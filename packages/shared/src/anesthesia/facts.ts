@@ -364,3 +364,62 @@ export function procedureNoteFill(input: {
 
   return { procedureName: c.operation.trim(), lines, notes: lines.join('\n') };
 }
+
+// --- Filling a procedure note from a case ---
+
+/**
+ * The cases a note can be filled from: the ones that have started (running, in recovery or
+ * signed; a case the list only planned has nothing charted). Newest first.
+ */
+export function startedCases<T extends Pick<SurgicalCaseRow, 'status' | 'createdAt'>>(cases: readonly T[]): T[] {
+  return cases
+    .map((c, index) => ({ c, index, ms: toMs(c.createdAt) ?? 0 }))
+    .filter(({ c }) => c.status !== 'planned')
+    .sort((a, b) => b.ms - a.ms || a.index - b.index)
+    .map(({ c }) => c);
+}
+
+/** One case in the pick list: "3 Mar 2026 · Made-up tibial nail". */
+export function caseChoiceLabel(c: Pick<SurgicalCaseRow, 'operation' | 'createdAt'>): string {
+  return [caseDay(c), c.operation.trim()].filter(Boolean).join(' · ');
+}
+
+/** The two fields of a procedure note that a fill may touch. */
+export interface NoteFillTarget {
+  procedureName: string;
+  notes: string;
+}
+
+/**
+ * True when the note's Notes already hold lines from this case's day: the block itself, or its
+ * first line with the rest edited since. A fill then asks before it adds anything.
+ */
+export function noteHasCaseLines(notes: string, fill: Pick<ProcedureNoteFill, 'lines'>): boolean {
+  const first = fill.lines[0]?.trim();
+  return !!first && notes.split('\n').some((line) => line.trim() === first);
+}
+
+export interface NoteFillResult extends NoteFillTarget {
+  /** Procedure Name was empty and now holds the operation. */
+  nameFilled: boolean;
+  /** The block was added to Notes. */
+  notesAdded: boolean;
+}
+
+/**
+ * Fills a procedure note from a case. Procedure Name is written only when it is empty. The block
+ * goes under whatever Notes already holds, and only once: when Notes already has lines from this
+ * case's day it is left alone, unless `again` says the person asked for the lines a second time.
+ * Nothing else of the note is touched and nothing but text is written.
+ */
+export function fillNoteFromCase(note: NoteFillTarget, fill: ProcedureNoteFill, options: { again?: boolean } = {}): NoteFillResult {
+  const nameFilled = note.procedureName.trim() === '' && fill.procedureName !== '';
+  const notesAdded = fill.notes !== '' && (options.again === true || !noteHasCaseLines(note.notes, fill));
+  const before = note.notes.trimEnd();
+  return {
+    procedureName: nameFilled ? fill.procedureName : note.procedureName,
+    notes: notesAdded ? (before ? `${before}\n\n${fill.notes}` : fill.notes) : note.notes,
+    nameFilled,
+    notesAdded,
+  };
+}

@@ -12,12 +12,16 @@ import {
   NO_KEY_FACTS,
   NOTE_FILL_HEADING,
   assessmentOfCase,
+  caseChoiceLabel,
   caseDay,
+  fillNoteFromCase,
   givenInTheatre,
   givenInTheatreRows,
   keyFacts,
   listFacts,
+  noteHasCaseLines,
   procedureNoteFill,
+  startedCases,
 } from './facts';
 import { lastReadingLine } from './rounds';
 import { at, dose, event, fluid, iso, monitors, reading } from './testing/fixtures';
@@ -478,5 +482,101 @@ describe('the rows the "Given in theatre" route sends', () => {
     const none = { case: surgicalCase({ id: 'case-b', createdAt: iso('10:00') }), doses: [dose('Ketamine', 13, 'mg', '10:05', { ...struck })] };
     expect(givenInTheatreRows([none])).toEqual([]);
     expect(givenInTheatre(givenInTheatreRows([one, none]))).toEqual(givenInTheatre([one, none]));
+  });
+});
+
+describe('filling a procedure note from a case', () => {
+  const res = response({
+    case: surgicalCase({ operation: 'Made-up tibial nail', technique: 'Spinal' }),
+    staff: [staff('Dr Made-up Surgeon', 'surgeon')],
+    events: [row(event('anesthesia_start', '14:00')), row(event('anesthesia_end', '15:30'))] as CaseRecordResponse['events'],
+    fluids: [row(fluid('blood_loss', 150, '14:45'))] as CaseRecordResponse['fluids'],
+  });
+  const fill = procedureNoteFill({ response: res });
+  const empty = { procedureName: '', notes: '' };
+
+  test('an empty note: the operation goes into Procedure Name and the block into Notes', () => {
+    const filled = fillNoteFromCase(empty, fill);
+    expect(filled).toEqual({ procedureName: 'Made-up tibial nail', notes: fill.notes, nameFilled: true, notesAdded: true });
+    expect(filled.notes.split('\n')[0]).toBe(`${NOTE_FILL_HEADING}, ${caseDay(res.case)}`);
+  });
+
+  test('Procedure Name is written only when it is empty: a typed name stays, spaces count as empty', () => {
+    expect(fillNoteFromCase({ procedureName: 'Typed by the surgeon', notes: '' }, fill).procedureName).toBe('Typed by the surgeon');
+    expect(fillNoteFromCase({ procedureName: 'Typed by the surgeon', notes: '' }, fill).nameFilled).toBe(false);
+    expect(fillNoteFromCase({ procedureName: '   ', notes: '' }, fill).procedureName).toBe('Made-up tibial nail');
+  });
+
+  test('Notes that already have text keep it: the block goes underneath, after one empty line', () => {
+    const filled = fillNoteFromCase({ procedureName: '', notes: 'Typed first.\n' }, fill);
+    expect(filled.notes).toBe(`Typed first.\n\n${fill.notes}`);
+    expect(filled.notes.startsWith('Typed first.')).toBe(true);
+  });
+
+  test('a second fill adds nothing: the block is in Notes once', () => {
+    const once = fillNoteFromCase(empty, fill);
+    const twice = fillNoteFromCase(once, fill);
+    expect(twice.notes).toBe(once.notes);
+    expect(twice.notesAdded).toBe(false);
+    expect(twice.nameFilled).toBe(false);
+    expect(twice.notes.split(NOTE_FILL_HEADING)).toHaveLength(2);
+    // Many taps, still once.
+    let note = { ...once };
+    for (let i = 0; i < 5; i += 1) note = fillNoteFromCase(note, fill);
+    expect(note.notes).toBe(once.notes);
+  });
+
+  test('the block was edited after the fill: still nothing is added, as long as its first line is there', () => {
+    const once = fillNoteFromCase(empty, fill);
+    const edited = { ...once, notes: once.notes.replace('Blood loss: 150 ml', 'Blood loss: about 200 ml, see the count') + '\nTyped after.' };
+    expect(noteHasCaseLines(edited.notes, fill)).toBe(true);
+    expect(fillNoteFromCase(edited, fill).notes).toBe(edited.notes);
+  });
+
+  test('asked for again by the person: the block is added a second time, under what is there', () => {
+    const once = fillNoteFromCase(empty, fill);
+    const again = fillNoteFromCase(once, fill, { again: true });
+    expect(again.notesAdded).toBe(true);
+    expect(again.notes).toBe(`${once.notes}\n\n${fill.notes}`);
+  });
+
+  test('a note keeps no link to the case: the result is two texts and two flags, nothing else', () => {
+    expect(Object.keys(fillNoteFromCase(empty, fill)).sort()).toEqual(['nameFilled', 'notes', 'notesAdded', 'procedureName']);
+    expect(JSON.stringify(fillNoteFromCase(empty, fill))).not.toContain(res.case.id);
+    expect(fill.notes).not.toContain(res.case.id);
+  });
+
+  test('a late entry on the record changes the next fill, never a note that was filled', () => {
+    const filledNote = fillNoteFromCase(empty, fill);
+    const later = procedureNoteFill({
+      response: { ...res, fluids: [...res.fluids, row(fluid('blood_loss', 100, '15:00'))] as CaseRecordResponse['fluids'] },
+    });
+    expect(later.notes).toContain('Blood loss: 250 ml');
+    expect(filledNote.notes).toContain('Blood loss: 150 ml');
+    expect(fillNoteFromCase(filledNote, later).notes).toBe(filledNote.notes);
+  });
+
+  test('the text names no dose, whatever was given', () => {
+    const withDoses = procedureNoteFill({ response: { ...res, doses: [row(dose('Ketamine', 50, 'mg', '14:05'))] as CaseRecordResponse['doses'] } });
+    expect(withDoses.notes).toBe(fill.notes);
+    expect(withDoses.notes).not.toMatch(/Ketamine|\bmg\b/);
+  });
+});
+
+describe('the cases a note can be filled from', () => {
+  const planned = surgicalCase({ id: 'c-planned', status: 'planned', createdAt: iso('18:00') });
+  const running = surgicalCase({ id: 'c-running', status: 'running', createdAt: iso('16:00') });
+  const recovery = surgicalCase({ id: 'c-recovery', status: 'recovery' as SurgicalCaseRow['status'], createdAt: iso('12:00') });
+  const signed = surgicalCase({ id: 'c-signed', status: 'signed', createdAt: iso('08:00'), operation: ' Made-up first operation ' });
+
+  test('a case that has started: running, in recovery or signed; a planned one is not offered', () => {
+    expect(startedCases([planned]).map((c) => c.id)).toEqual([]);
+    expect(startedCases([signed, planned, running, recovery]).map((c) => c.id)).toEqual(['c-running', 'c-recovery', 'c-signed']);
+    expect(startedCases([])).toEqual([]);
+  });
+
+  test('the pick list names a case by its day and its operation', () => {
+    expect(caseChoiceLabel(signed)).toBe(`${caseDay(signed)} · Made-up first operation`);
+    expect(caseChoiceLabel({ ...signed, operation: '' })).toBe(caseDay(signed));
   });
 });
