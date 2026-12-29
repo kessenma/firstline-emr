@@ -21,6 +21,7 @@ How to add a line:
 - [staff] [phone] Signing out asks whether to keep or remove this phone's patient data.
 - [staff] [phone] The Stanford Emergency Manual comes with the app and opens offline.
 - [staff] [phone] Profile shows the app's version and build.
+- [staff] [phone] Before refused anesthesia record changes are discarded, the phone offers to share a copy of them.
 - [admins] [web] Admins can sign a person out of their phones, their browsers or both.
 - [admins] [web] Privacy Settings: block screenshots on phones and choose how much push notices say.
 - [admins] [web] A Chart Access Record lists who opened which chart.
