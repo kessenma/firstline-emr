@@ -6,6 +6,7 @@
 // rooms below, with a dashed face where the person is missing, so the gaps card names them
 // in one line each and jumps to them instead of drawing every case a second time.
 
+import type React from "react";
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import type { CaseListItem, CaseSettings, WaitingPatient } from "@firstline/shared/my-cases";
@@ -84,6 +85,7 @@ export function DayQueues({
   onPlan,
   slots,
   teamFilled = 0,
+  underAnesthesia,
 }: {
   waiting: readonly WaitingPatient[];
   /** Day view: the Waiting pool beside the gaps (Week and Mission show it on the board). */
@@ -96,9 +98,15 @@ export function DayQueues({
   slots?: WaitingSlots;
   /** Places a room team will fill on publish (not counted as gaps). */
   teamFilled?: number;
+  /**
+   * A block drawn at the end of the gaps card, under the anesthesia line (the anesthesia
+   * record's queue of requests, components/anesthesia-list). Leave it out when it has nothing
+   * to draw: with it, the card shows in Week and Mission even when no case has a gap.
+   */
+  underAnesthesia?: React.ReactNode;
 }) {
   const none = missingSurgeon.length === 0 && missingAnesthesia.length === 0;
-  if (!showWaiting && none) return null;
+  if (!showWaiting && none && !underAnesthesia) return null;
   return (
     <section aria-label={showWaiting ? "Waiting and gaps" : "Gaps"} className={cn("grid gap-3", showWaiting && "md:grid-cols-2")}>
       {showWaiting && (
@@ -119,6 +127,7 @@ export function DayQueues({
             <GapLine title={anesthesiaQueueTitle(anesthesiaSource)} hint={anesthesiaQueueHint(anesthesiaSource)} cases={missingAnesthesia} withDay={!showWaiting} />
           </>
         )}
+        {underAnesthesia}
       </div>
     </section>
   );
