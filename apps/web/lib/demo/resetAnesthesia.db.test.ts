@@ -242,6 +242,11 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
         shortReadings: await onShort("case_readings"),
         drips: await count("case_infusion_steps"),
         requests: await count("anesthesia_requests"),
+        // The seed's one request (Phase 9), by its id: the same row after every reset.
+        seededRequests: (await pool.query(
+          "select id, patient_id, urgency, closed_at is not null as closed, held_by_id is not null as held from anesthesia_requests where demo_space is null order by id",
+        )).rows,
+        requestLines: await count("anesthesia_request_events"),
       };
     };
     const first = await read();
@@ -249,8 +254,11 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     expect(first.short).toEqual([{ id: first.short[0].id, status: "signed", shortKind: "line", patientId: sample.patientId, listed: true }]);
     expect(first.handoffs).toEqual([{ id: first.handoffs[0].id, case_id: sampleId, went_to: "recovery_area", receiver_user_id: null, receiver_name: "Hala Yacoub" }]);
     expect({ events: first.shortEvents, doses: first.shortDoses, fluids: first.shortFluids, readings: first.shortReadings }).toEqual({ events: 3, doses: 0, fluids: 0, readings: 0 });
-    // No drip and no request is seeded.
-    expect({ drips: first.drips, requests: first.requests }).toEqual({ drips: 0, requests: 0 });
+    // No drip is seeded. One request is (Phase 9): for later, open, held by nobody, with its
+    // one line of history, on another patient than the short case (which would close it).
+    expect({ drips: first.drips, requests: first.requests, requestLines: first.requestLines }).toEqual({ drips: 0, requests: 1, requestLines: 1 });
+    expect(first.seededRequests).toEqual([{ id: first.seededRequests[0].id, patient_id: first.seededRequests[0].patient_id, urgency: "later", closed: false, held: false }]);
+    expect(first.seededRequests[0].patient_id).not.toBe(sample.patientId);
     // The whole seed still holds one dose line.
     expect(await count("case_doses")).toBe(1);
     await markWritten();

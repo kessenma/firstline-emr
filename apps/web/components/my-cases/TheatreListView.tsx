@@ -54,6 +54,7 @@ import { DayBoard, timingFrom, type CardKit } from "./DayBoard";
 import { DayQueues } from "./DayQueues";
 import { PeopleRail } from "./Faces";
 import { AnesthesiaSettingsLink } from "@/components/anesthesia-settings/AnesthesiaSettingsLink";
+import { useRequestsQueue } from "@/components/anesthesia-list/RequestsQueue";
 import { FiltersRow, MissionPicker, ViewAndDay } from "./ListControls";
 import { MonthGrid } from "./MonthGrid";
 import { DayListDialog, DraftBar, HandOverDialog, ImportDialog, PublishDialog } from "./PlannerTools";
@@ -92,6 +93,8 @@ export default function TheatreListView() {
   const mission = m.missions.find((x) => x.id === missionId) ?? null;
   const settingsQ = useCaseSettings(missionId, m.ready);
   const s = settingsQ.data;
+  // The anesthesia record's queue of requests for this mission: nothing when it has nothing to draw.
+  const requestsQueue = useRequestsQueue(missionId, m.ready && !!s);
   const zone = s?.settings.timeZone ?? null;
   const today = todayIn(zone);
   const [filters, setFilters] = useState<CaseFilters>(NO_FILTERS);
@@ -425,6 +428,7 @@ export default function TheatreListView() {
               canPlan={canPlanFromQueue}
               onPlan={(w) => setPlanFor({ patient: w, day: shownDay })}
               slots={slots}
+              underAnesthesia={requestsQueue}
             />
           )}
           {shownView === "month" && (

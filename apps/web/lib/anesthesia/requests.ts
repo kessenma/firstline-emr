@@ -15,13 +15,20 @@
 //     their row (its time is older), and so does one who was meanwhile put on a case.
 //   - A request, or a mission's queue, that the caller may not see is answered like one that
 //     does not exist.
-import { and, asc, desc, eq, isNull, lte, or, sql } from "drizzle-orm";
+//   - Every answer says what the caller may do with each request (`about.moves`), worked out by
+//     the same pure rules PATCH decides by. A screen shows a button from that list and decides
+//     nothing itself. Beside it: only what a queue line may say of the patient (initials and
+//     record number), and whether the caller can open the chart by the rule as it is.
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import {
   ANESTHESIA_LEAD_MARKER,
   GIVE_TO_TARGET_MESSAGE,
   REQUEST_TOLD_AGAIN_MINUTES,
+  allowedRequestMoves,
+  decideGiveToOwnRight,
   decideRequestMove,
+  isShortCase,
   isToldAgain,
   leadsMission,
   mayTakeRequest,
@@ -29,11 +36,13 @@ import {
   type AnesthesiaRequestEventRow,
   type AnesthesiaRequestInput,
   type AnesthesiaRequestResponse,
-  type AnesthesiaRequestRow,
+  type AnesthesiaRequestsResponse,
+  type RequestAbout,
+  type RequestCandidate,
   type RequestEventKind,
   type RequestStanding,
 } from "@firstline/shared/anesthesia";
-import { ORG_SCOPE, callRecipients, initialsOf } from "@firstline/shared/my-cases";
+import { LEAD_ROLES, ORG_SCOPE, callRecipients, initialsOf } from "@firstline/shared/my-cases";
 import { isClinician } from "@firstline/shared/user";
 import { db } from "@/db";
 import {
@@ -55,6 +64,7 @@ import { missionIdsSql } from "@/lib/missions/membership";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "@/lib/my-cases/careTeam";
 import { sessionName } from "@/lib/my-cases/http";
 import type { DbOrTx, MissionScope, MyCasesTx } from "@/lib/my-cases/scope";
+import { checkChartAccess } from "@/lib/patient/chartAccessDb";
 import { lockCareTeamPlace } from "@/lib/server/careTeamPlace";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
 import { personSpecialtyNames } from "@/lib/specialties/read";
@@ -73,6 +83,8 @@ import { AnesthesiaError } from "./service";
 
 const NOT_FOUND = () => new AnesthesiaError("not_found", "Not Found");
 const LIST_LIMIT = 200;
+/** At most this many people are read for "Give it to". */
+const CANDIDATE_LIMIT = 200;
 /** The care-team role taking a request gives: an anesthesia provider's, as on a case (MC D8). */
 const TAKER_ROLE = "anesthesia_provider" as const;
 
@@ -115,14 +127,146 @@ async function eventsOf(handle: DbOrTx, requestId: string): Promise<AnesthesiaRe
   return rows.map(toRequestEventRow);
 }
 
-async function answer(handle: DbOrTx, r: AnesthesiaRequestDb, told?: number): Promise<AnesthesiaRequestResponse> {
-  return { request: toRequestRow(r), events: await eventsOf(handle, r.id), ...(told === undefined ? {} : { told }) };
+/** Someone the rules give nothing: not approved, of another space, or on a list whose mission is gone. */
+const OUTSIDER: Omit<RequestStanding, "userId"> = {
+  isAdmin: false,
+  markers: [],
+  isCurrentMember: false,
+  missionCompleted: true,
+  isClinician: false,
+  holdsAnesthesia: false,
+};
+
+/**
+ * The caller as the request rules see them on a request's list (`scope` null: its mission is
+ * gone, and only an admin's standing is left). Read on every call. Whether the caller is an
+ * admin is the session's to say, as at every other gate.
+ */
+async function actorOn(handle: DbOrTx, scope: MissionScope | null, session: UserSession): Promise<RequestStanding> {
+  const read = scope
+    ? await requestStandingOf(handle, scope, session.userId, session)
+    : { ...OUTSIDER, userId: session.userId, isClinician: isClinician(session.accountType) };
+  return { ...(read ?? { ...OUTSIDER, userId: session.userId }), isAdmin: session.isAdmin === true };
+}
+
+/** The lead markers a person carries on a list, by name: for a label after the name, nothing else. */
+function leadsOf(scope: MissionScope | null, userId: string | null): string[] {
+  if (!scope || !userId) return [];
+  const held = scope.roles.filter((r) => r.userId === userId).map((r) => String(r.role));
+  return LEAD_ROLES.filter((role) => held.includes(role));
+}
+
+/**
+ * What a screen needs beside each request (RequestAbout), for the caller. `chartOpen`: the
+ * route has already applied the chart rule to these requests' patient.
+ */
+async function aboutOf(
+  handle: DbOrTx,
+  rows: readonly AnesthesiaRequestDb[],
+  session: UserSession,
+  opts: { chartOpen?: boolean } = {},
+): Promise<Record<string, RequestAbout>> {
+  const out: Record<string, RequestAbout> = {};
+  if (rows.length === 0) return out;
+  const patientIds = [...new Set(rows.map((r) => r.patientId))];
+  const named = await handle
+    .select({ id: patients.id, firstName: patients.firstName, lastName: patients.lastName, mrn: patients.mrn })
+    .from(patients)
+    .where(inArray(patients.id, patientIds));
+  const patientOf = new Map(named.map((p) => [p.id, p]));
+  const openPatientIds = [...new Set(rows.filter((r) => r.closedAt === null).map((r) => r.patientId))];
+  const planned =
+    openPatientIds.length === 0
+      ? []
+      : await handle
+          .select({ patientId: surgicalCases.patientId, missionId: surgicalCases.missionId, plannedOn: surgicalCases.plannedOn, kind: surgicalCases.kind })
+          .from(surgicalCases)
+          .where(
+            and(
+              inArray(surgicalCases.patientId, openPatientIds),
+              eq(surgicalCases.status, "planned"),
+              isNull(surgicalCases.cancelledAt),
+              isNotNull(surgicalCases.plannedOn),
+            ),
+          )
+          .orderBy(asc(surgicalCases.plannedOn));
+  const lists = new Map<string, { scope: MissionScope | null; actor: RequestStanding }>();
+  for (const r of rows) {
+    const key = missionGone(r) ? "gone" : r.scopeKey;
+    if (!lists.has(key)) {
+      const scope = missionGone(r) ? null : await scopeOrNull(handle, r.missionId, session);
+      lists.set(key, { scope, actor: await actorOn(handle, scope, session) });
+    }
+    const { scope, actor } = lists.get(key)!;
+    const open = r.closedAt === null;
+    const p = patientOf.get(r.patientId);
+    // The patient's next planned operation on the request's own list: its members see that list.
+    const next = open ? planned.find((c) => c.patientId === r.patientId && c.missionId === r.missionId && !isShortCase(c)) : undefined;
+    out[r.id] = {
+      moves: allowedRequestMoves(actor, r),
+      patientInitials: initialsOf(p?.firstName, p?.lastName),
+      recordNumber: p?.mrn == null ? null : String(p.mrn),
+      askedByLeads: leadsOf(scope, r.askedById),
+      heldByLeads: leadsOf(scope, r.heldById),
+      // The chart rule as it is, asked without writing a record of chart access: nothing is opened here.
+      canOpenChart: opts.chartOpen === true || (open && (await checkChartAccess(session, r.patientId)).status === "allowed"),
+      casePlannedOn: next?.plannedOn ?? null,
+      localStaff: scope?.settings.anesthesiaSource === "local_staff",
+    };
+  }
+  return out;
+}
+
+/**
+ * The people a request can be given to: the approved accounts of the caller's space who could
+ * take it, without the one who holds it. Each is read and asked exactly as PATCH reads and asks
+ * the named person, so a name offered here is never refused for who they are.
+ */
+async function candidatesFor(handle: DbOrTx, r: AnesthesiaRequestDb, session: UserSession): Promise<RequestCandidate[]> {
+  const scope = missionGone(r) ? null : await scopeOrNull(handle, r.missionId, session);
+  if (!scope) return [];
+  const all = await handle
+    .select({
+      id: users.id,
+      accountType: users.accountType,
+      missions: missionIdsSql(users.id),
+      // Table names written out: see the note in leadStanding.ts.
+      isAdmin: sql<boolean>`EXISTS (SELECT 1 FROM admins a WHERE a.user_id = users.id)`,
+    })
+    .from(users)
+    .where(and(eq(users.authorized, true), demoSpaceFilter(users.demoSpace, session)));
+  const near = all
+    .filter((u) => u.id !== r.heldById && isClinician(u.accountType))
+    .filter((u) => u.isAdmin === true || scope.missionId === null || (u.missions ?? []).includes(scope.missionId))
+    .slice(0, CANDIDATE_LIMIT);
+  const out: RequestCandidate[] = [];
+  for (const u of near) {
+    const standing = await requestStandingOf(handle, scope, u.id, session);
+    if (standing && mayTakeRequest(standing)) out.push({ userId: u.id, name: standing.name, leads: leadsOf(scope, u.id) });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId));
+}
+
+async function answer(
+  handle: DbOrTx,
+  r: AnesthesiaRequestDb,
+  session: UserSession,
+  opts: { told?: number; people?: boolean; chartOpen?: boolean } = {},
+): Promise<AnesthesiaRequestResponse> {
+  const about = (await aboutOf(handle, [r], session, { chartOpen: opts.chartOpen }))[r.id];
+  return {
+    request: toRequestRow(r),
+    events: await eventsOf(handle, r.id),
+    about,
+    ...(opts.told === undefined ? {} : { told: opts.told }),
+    ...(opts.people && about.moves.includes("give_to") ? { giveTo: await candidatesFor(handle, r, session) } : {}),
+  };
 }
 
 const openFirst = [sql`${anesthesiaRequests.closedAt} IS NULL DESC`, desc(anesthesiaRequests.askedAt), desc(anesthesiaRequests.id)];
 
 /** A mission's queue, open requests first. Null when the caller may not see the mission. */
-export async function listMissionRequests(missionId: string | null, session: UserSession): Promise<AnesthesiaRequestRow[] | null> {
+export async function listMissionRequests(missionId: string | null, session: UserSession): Promise<AnesthesiaRequestsResponse | null> {
   const seen = await seenMission(db, missionId, session);
   if (!seen) return null;
   const rows = await db
@@ -131,25 +275,48 @@ export async function listMissionRequests(missionId: string | null, session: Use
     .where(and(eq(anesthesiaRequests.scopeKey, seen.scope.scopeKey), demoSpaceFilter(anesthesiaRequests.demoSpace, session)))
     .orderBy(...openFirst)
     .limit(LIST_LIMIT);
-  return rows.map(toRequestRow);
+  return { requests: rows.map(toRequestRow), about: await aboutOf(db, rows, session) };
 }
 
-/** A patient's requests, open one first. The route has applied the chart rule. */
-export async function listPatientRequests(patientId: string, session: UserSession): Promise<AnesthesiaRequestRow[]> {
+/**
+ * A patient's requests, open one first. The route has applied the chart rule, which is also
+ * all that asking needs: `mayAsk` is false only while the patient has an open request.
+ */
+export async function listPatientRequests(patientId: string, session: UserSession): Promise<AnesthesiaRequestsResponse> {
   const rows = await db
     .select()
     .from(anesthesiaRequests)
     .where(and(eq(anesthesiaRequests.patientId, patientId), demoSpaceFilter(anesthesiaRequests.demoSpace, session)))
     .orderBy(...openFirst)
     .limit(LIST_LIMIT);
-  return rows.map(toRequestRow);
+  // The list a new request would be on: the patient's mission, or the organization's own.
+  const [patient] = await db
+    .select({ missionId: patients.missionId })
+    .from(patients)
+    .where(and(eq(patients.id, patientId), demoSpaceFilter(patients.demoSpace, session)))
+    .limit(1);
+  const scope = patient ? ((await scopeOrNull(db, patient.missionId ?? null, session)) ?? (await scopeOrNull(db, null, session))) : null;
+  return {
+    requests: rows.map(toRequestRow),
+    about: await aboutOf(db, rows, session, { chartOpen: true }),
+    mayAsk: !!scope && !rows.some((r) => r.closedAt === null),
+    localStaff: scope?.settings.anesthesiaSource === "local_staff",
+  };
 }
 
-/** One request with its history. Null: no such request, or one the caller may not see. */
-export async function getRequest(id: string, session: UserSession, request: Request): Promise<AnesthesiaRequestResponse | null> {
+/**
+ * One request with its history. Null: no such request, or one the caller may not see.
+ * `people`: also who it can be given to, for a caller who may give it to someone.
+ */
+export async function getRequest(
+  id: string,
+  session: UserSession,
+  request: Request,
+  opts: { people?: boolean } = {},
+): Promise<AnesthesiaRequestResponse | null> {
   const r = await requestInSpace(db, id, session);
   if (!r || !(await maySee(db, r, session, request))) return null;
-  return answer(db, r);
+  return answer(db, r, session, { people: opts.people });
 }
 
 // ── History and notices ────────────────────────────────────────────────────────────────────
@@ -302,7 +469,7 @@ export async function askForAnesthesia(input: AnesthesiaRequestInput, session: U
     }
   }
   const [fresh] = await db.select().from(anesthesiaRequests).where(eq(anesthesiaRequests.id, made.id)).limit(1);
-  return answer(db, fresh ?? made, told);
+  return answer(db, fresh ?? made, session, { told, chartOpen: true });
 }
 
 // ── The care-team place taking gives ───────────────────────────────────────────────────────
@@ -376,25 +543,6 @@ async function afterPlaceRemoved(patientId: string, userId: string): Promise<voi
 
 // ── Moving a request ───────────────────────────────────────────────────────────────────────
 
-/** A stand-in for "someone who could take it", to ask only for the caller's own right. */
-const CAN_TAKE: Omit<RequestStanding, "userId"> = {
-  isAdmin: true,
-  markers: [],
-  isCurrentMember: false,
-  missionCompleted: false,
-  isClinician: true,
-  holdsAnesthesia: false,
-};
-
-const OUTSIDER: Omit<RequestStanding, "userId"> = {
-  isAdmin: false,
-  markers: [],
-  isCurrentMember: false,
-  missionCompleted: true,
-  isClinician: false,
-  holdsAnesthesia: false,
-};
-
 /** PATCH /requests/{id}. The route has checked the feature. */
 export async function moveRequest(
   id: string,
@@ -411,14 +559,10 @@ export async function moveRequest(
     const r = await requestInSpace(tx, id, session, true);
     if (!r || !(await maySee(tx, r, session, request))) throw NOT_FOUND();
     const scope = missionGone(r) ? null : await scopeOrNull(tx, r.missionId, session);
-    const standingFor = async (userId: string): Promise<RequestStanding | null> => {
-      if (scope) return requestStandingOf(tx, scope, userId, session);
-      // A request of a mission that is gone: only an admin's standing is left.
-      return userId === session.userId ? { ...OUTSIDER, userId, isAdmin: session.isAdmin === true, isClinician: isClinician(session.accountType) } : null;
-    };
-    const read = (await standingFor(session.userId)) ?? { ...OUTSIDER, userId: session.userId };
-    // Whether the caller is an admin is the session's to say, as at every other gate.
-    const actor: RequestStanding = { ...read, isAdmin: session.isAdmin === true };
+    // The named person of give_to. On a request whose mission is gone nobody can be named.
+    const standingFor = async (userId: string) => (scope ? requestStandingOf(tx, scope, userId, session) : null);
+    // The same reading the answers' list of allowed moves is worked out on (aboutOf).
+    const actor = await actorOn(tx, scope, session);
 
     if (r.closedAt) throw new AnesthesiaError("request_closed", "This request is closed.", undefined, { request: toRequestRow(r) });
 
@@ -426,7 +570,7 @@ export async function moveRequest(
     if (input.action === "give_to") {
       // The caller's own right first (403), then the named person (400). An account that is
       // unknown, not approved or of another space reads as a person who could not take it.
-      const own = decideRequestMove("give_to", actor, r, CAN_TAKE);
+      const own = decideGiveToOwnRight(actor, r);
       if (!own.allowed) throw new AnesthesiaError("not_allowed", own.message);
       if (!target || !mayTakeRequest(target)) throw new AnesthesiaError("invalid", "Invalid request", [GIVE_TO_TARGET_MESSAGE]);
     } else {
@@ -491,7 +635,7 @@ export async function moveRequest(
   await afterCareTeamAdds(adds);
   if (removedFrom) await afterPlaceRemoved(out.patientId, removedFrom);
   for (const n of notices) await sendRound2Notice(n);
-  return answer(db, out);
+  return answer(db, out, session);
 }
 
 // ── A case closed it, and "still not taken" ────────────────────────────────────────────────

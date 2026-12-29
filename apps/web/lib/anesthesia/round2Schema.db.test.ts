@@ -33,8 +33,11 @@ const TABLES = [
   "mission_drug_sheet_changes",
 ] as const;
 
-/** Rows a demo server's seed writes in these tables: one handoff on the sample case, nothing else. */
-const SEEDED: Record<string, number> = { case_handoffs: 1 };
+/**
+ * Rows a demo server's seed writes in these tables: one handoff on the sample case, and one
+ * open request with its one line of history. Nothing else.
+ */
+const SEEDED: Record<string, number> = { case_handoffs: 1, anesthesia_requests: 1, anesthesia_request_events: 1 };
 
 describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
   let pool: Pool;
@@ -206,11 +209,21 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
     expect(first.patients.length).toBeGreaterThan(5);
     expect(first.surgical_cases.length).toBeGreaterThan(0);
     // What the seed writes of round 2 (plan D25: each seed row comes with its screen). With the
-    // web record (Phase 8) came one handoff on the sample case and one signed short case; no
-    // drip, no request and no settings row are seeded (lib/demo/anesthesiaSample.ts).
+    // web record (Phase 8) came one handoff on the sample case and one signed short case; with
+    // the request on the web (Phase 9) one open request with its one line of history. No drip
+    // and no settings row are seeded (lib/demo/anesthesiaSample.ts, anesthesiaRequestSample.ts).
     for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: ${SEEDED[table] ?? 0}`);
     expect(await count("surgical_cases", "kind <> 'operation' or short_kind is not null")).toBe(1);
     expect(await count("surgical_cases", "kind = 'short' and short_kind = 'line' and status = 'signed' and demo_space is null")).toBe(1);
+    // The seed's request: asked for later, open, held by nobody.
+    const seededRequestRows = async () =>
+      (await q<{ id: string }>(
+        `select 'request ' || id::text as id from anesthesia_requests where demo_space is null
+         union all select 'line ' || id::text from anesthesia_request_events where demo_space is null order by 1`,
+      )).map((r) => r.id);
+    expect(await count("anesthesia_requests", "urgency = 'later' and closed_at is null and held_by_id is null and held_by_name is null")).toBe(SEEDED.anesthesia_requests);
+    const seededRequest = await seededRequestRows();
+    expect(seededRequest).toHaveLength(SEEDED.anesthesia_requests + SEEDED.anesthesia_request_events);
 
     // A visitor's rows in every new table, on the seeded clinic.
     const by = { id: (await one<{ id: string }>("select id from users where email = 'sara@demo.firstline.local'")).id, name: "Sara Made-up" };
@@ -231,6 +244,9 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
 
     expect(await demoReset()).toMatchObject({ outcome: "reset" });
     for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: ${SEEDED[table] ?? 0}`);
+    // The seed's request is back under its own id, open and untaken; the visitor's is gone.
+    expect(await seededRequestRows()).toEqual(seededRequest);
+    expect(await count("anesthesia_requests", "urgency = 'later' and closed_at is null and held_by_id is null and held_by_name is null")).toBe(SEEDED.anesthesia_requests);
     expect(await ids()).toEqual(first);
   }, 120_000);
 
@@ -546,7 +562,9 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
           const result = await tx.execute(sql.join(chunks, sql.raw("")));
           return ((result as unknown as { rows?: T[] }).rows ?? (result as unknown as T[])) as T[];
         };
-        // The seeded clinic's rows (no space): what every visitor's copy starts from.
+        // The seeded clinic's rows (no space): what every visitor's copy starts from. The requests
+        // that were there before this test (the seed's own open one among them) are read now.
+        const requestsBefore = await run<{ id: string; patient_id: string }>("select id::text as id, patient_id::text as patient_id from anesthesia_requests where demo_space is null");
         const by = { id: sara, name: "Sara Made-up" };
         const request = (
           await run<{ id: string }>(
@@ -591,6 +609,14 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
 
         await spaces.copyTemplateIntoSpace(tx as never, space, [{ templateId: sara, copyId: own }]);
         const first = await inSpace();
+        // A request belongs to a patient: the copy carries the requests of the patients it
+        // copied, each with its lines of history, and no other.
+        const copiedPatients = new Set((await run<{ id: string }>("select id::text as id from patients where demo_space = $1::uuid", [space])).map((r) => r.id));
+        const seededRequests = requestsBefore.filter((r) => copiedPatients.has(copyOf(r.patient_id))).map((r) => r.id);
+        const seededLines: string[] = [];
+        for (const id of seededRequests) {
+          seededLines.push(...(await run<{ id: string }>("select id::text as id from anesthesia_request_events where request_id = $1::uuid", [id])).map((r) => r.id));
+        }
         // A table keyed by a mission: every row of the seeded clinic (no space) has its copy.
         const copiesOfAll = async (table: string) =>
           (await run<{ id: string }>(`select id::text as id from "${table}" where demo_space is null`)).map((r) => copyOf(r.id)).sort();
@@ -598,8 +624,9 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
           case_infusion_steps: [copyOf(drip)],
           // The seed's own handoff (on the sample case) is copied too.
           case_handoffs: [...seededHandoffs.map(copyOf), copyOf(handoff)].sort(),
-          anesthesia_requests: [copyOf(request)],
-          anesthesia_request_events: [copyOf(event)],
+          // So are the requests of the patients the copy took, the seed's own among them.
+          anesthesia_requests: [request, ...seededRequests].map(copyOf).sort(),
+          anesthesia_request_events: [event, ...seededLines].map(copyOf).sort(),
           mission_anesthesia_settings: await copiesOfAll("mission_anesthesia_settings"),
           mission_drug_sheet_rows: await copiesOfAll("mission_drug_sheet_rows"),
           mission_drug_sheet_changes: await copiesOfAll("mission_drug_sheet_changes"),
@@ -624,6 +651,14 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
           mission_id: mission, scope_key: mission, updated_by_id: own,
         });
         expect((await run("select row_id::text, by_id::text from mission_drug_sheet_changes where id = $1::uuid", [copyOf(change)]))[0]).toEqual({ row_id: copyOf(sheet), by_id: own });
+        // The seed's own request: the visitor's copy is of the copy of its patient, open and untaken.
+        for (const id of seededRequests) {
+          const [original] = await run<{ patient_id: string; closed: boolean; held: boolean }>(
+            "select patient_id::text, closed_at is not null as closed, held_by_id is not null as held from anesthesia_requests where id = $1::uuid", [id]);
+          expect((await run("select patient_id::text, closed_at is not null as closed, held_by_id is not null as held from anesthesia_requests where id = $1::uuid", [copyOf(id)]))[0]).toEqual({
+            patient_id: copyOf(original.patient_id), closed: original.closed, held: original.held,
+          });
+        }
         // The seeded clinic's rows are as they were, and the lists' history has no copy.
         expect((await run<{ n: number }>("select count(*)::int as n from anesthesia_requests where id = $1::uuid and demo_space is null and closed_at is null", [request]))[0].n).toBe(1);
         expect((await run<{ n: number }>("select count(*)::int as n from anesthesia_list_changes"))[0].n).toBe(listChangesBefore + 1);

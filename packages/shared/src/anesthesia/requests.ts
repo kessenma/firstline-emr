@@ -193,16 +193,60 @@ export function validateRequestAction(body: unknown): ValidationResult<Anesthesi
   return { ok: true, value: { action, toUserId } };
 }
 
-/** GET /api/anesthesia/requests: the requests the caller may see, open ones first. */
-export interface AnesthesiaRequestsResponse {
-  requests: AnesthesiaRequestRow[];
+/**
+ * What a screen needs beside a request's row, worked out by the server for the caller on every
+ * answer. A screen decides no right: it offers a move only when `moves` lists it, and a link to
+ * the chart only with `canOpenChart`.
+ */
+export interface RequestAbout {
+  /** The moves the caller may make now (leadRights.ts, allowedRequestMoves). */
+  moves: RequestAction[];
+  /** The patient as a queue line names them: initials and record number, nothing else. */
+  patientInitials: string;
+  recordNumber: string | null;
+  /** The lead markers the asker and the holder carry on the request's mission (LEAD_ROLES). */
+  askedByLeads: string[];
+  heldByLeads: string[];
+  /** The caller can open the patient's chart today, by the chart rule as it is. */
+  canOpenChart: boolean;
+  /** The day of the patient's next planned operation on the request's list, when one is planned. */
+  casePlannedOn: string | null;
+  /** The request's list gets its anesthesia from local staff: no notice is sent there. */
+  localStaff: boolean;
 }
 
-/** One request with its history. `told` is how many people a notice went to on this call. */
+/** A person a request can be given to: someone who could take it. */
+export interface RequestCandidate {
+  userId: string;
+  name: string;
+  /** The lead markers the person carries on the request's mission (LEAD_ROLES). */
+  leads: string[];
+}
+
+/**
+ * GET /api/anesthesia/requests: the requests the caller may see, open ones first, and `about`
+ * each by its id. With `patientId`, also whether the caller may ask now (nobody may while the
+ * patient has an open request) and whether the patient's list gets its anesthesia from local
+ * staff.
+ */
+export interface AnesthesiaRequestsResponse {
+  requests: AnesthesiaRequestRow[];
+  about: Record<string, RequestAbout>;
+  mayAsk?: boolean;
+  localStaff?: boolean;
+}
+
+/**
+ * One request with its history. `told` is how many people a notice went to on this call.
+ * `giveTo` comes only when it was asked for (`?people=1`) by someone who may give the request
+ * to a person: the people who could take it, without the one who holds it.
+ */
 export interface AnesthesiaRequestResponse {
   request: AnesthesiaRequestRow;
   events: AnesthesiaRequestEventRow[];
+  about: RequestAbout;
   told?: number;
+  giveTo?: RequestCandidate[];
 }
 
 /** Open: not closed yet. A patient has at most one. */

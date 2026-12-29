@@ -150,6 +150,49 @@ export function decideRequestMove(
   }
 }
 
+/** A stand-in for "someone who could take it": asks `give_to` only for the giver's own right. */
+const SOMEONE_WHO_COULD_TAKE: Omit<RequestStanding, 'userId'> = {
+  isAdmin: true,
+  markers: [],
+  isCurrentMember: false,
+  missionCompleted: false,
+  isClinician: true,
+  holdsAnesthesia: false,
+};
+
+/** May this person give this request to someone at all? Who it goes to is asked when it is given. */
+export function decideGiveToOwnRight(
+  actor: RequestStanding,
+  request: { askedById: string | null; heldById: string | null },
+): RequestDecision {
+  return decideRequestMove('give_to', actor, request, SOMEONE_WHO_COULD_TAKE);
+}
+
+/** The moves in the order a screen offers them. */
+export const REQUEST_MOVES = ['take', 'give_back', 'give_to', 'close', 'withdraw'] as const satisfies readonly RequestMove[];
+
+/**
+ * What this person may do with this request now: the list the routes send beside a request, so
+ * a screen shows a button only where the server would carry the move out. It is worked out by
+ * the rules above and by nothing else, and PATCH decides by the same rules
+ * (apps/web/lib/anesthesia/requests.ts; a database test holds that the two never disagree).
+ *
+ *   - A closed request allows nothing.
+ *   - `take` is listed only while nobody holds the request: the second of two takers is refused.
+ *   - `give_to` is listed by the giver's own right. The named person is checked when it is given.
+ */
+export function allowedRequestMoves(
+  actor: RequestStanding,
+  request: { askedById: string | null; heldById: string | null; closedAt?: unknown },
+): RequestMove[] {
+  if (request.closedAt !== null && request.closedAt !== undefined && request.closedAt !== '') return [];
+  return REQUEST_MOVES.filter((move) => {
+    if (move === 'take') return request.heldById === null && decideRequestMove('take', actor, request).allowed;
+    if (move === 'give_to') return decideGiveToOwnRight(actor, request).allowed;
+    return decideRequestMove(move, actor, request).allowed;
+  });
+}
+
 /** Who is told again when a "now" request nobody took is passed up: the lead and the planners, members only. */
 export function isToldAgain(s: Pick<MissionStanding, 'markers' | 'isCurrentMember' | 'missionCompleted'>): boolean {
   return s.isCurrentMember && (leadsMission(s) || s.markers.includes(PLANNER_MARKER));

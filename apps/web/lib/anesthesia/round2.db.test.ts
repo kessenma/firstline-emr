@@ -24,7 +24,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { Pool } from "pg";
-import { REQUEST_TOLD_AGAIN_MINUTES, missionAnesthesiaDefaults } from "@firstline/shared/anesthesia";
+import { REQUEST_TOLD_AGAIN_MINUTES, SHORT_CASE_KIND_LABELS, missionAnesthesiaDefaults } from "@firstline/shared/anesthesia";
 import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { MISSION_ROLE_LABELS } from "@firstline/shared/my-cases";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
@@ -1109,6 +1109,209 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
     });
   });
 
+  // ── What an answer says the caller may do ────────────────────────────────────────────────
+
+  describe("a request's answer says what the caller may do", () => {
+    const MOVES = ["take", "give_back", "give_to", "close", "withdraw"] as const;
+    type State = "open" | "taken" | "closed";
+    const made: string[] = [];
+    /** A new patient with a request in this state: asked by the surgeon, taken by anes, or withdrawn. */
+    async function requestIn(state: State): Promise<{ id: string; patientId: string }> {
+      const patientId = await patient(A);
+      const asked = await ask(people.surgeon, patientId, { urgency: "later" });
+      expect(asked.status).toBe(201);
+      const id = asked.body.request.id as string;
+      made.push(id);
+      if (state === "taken") expect((await move(people.anes, id, "take")).status).toBe(200);
+      if (state === "closed") expect((await move(people.surgeon, id, "withdraw")).status).toBe(200);
+      return { id, patientId };
+    }
+
+    test("the list of moves and PATCH never disagree: for each person, each state and each move", async () => {
+      const callers = ["surgeon", "anes", "anes2", "lead", "adminDoc", "admin", "label", "planner", "triage"];
+      const disagreements: string[] = [];
+      let checked = 0;
+      for (const state of ["open", "taken", "closed"] as const) {
+        for (const name of callers) {
+          const who = people[name];
+          let r = await requestIn(state);
+          for (const action of MOVES) {
+            const read = await readRequest(who, r.id);
+            expect(read.status).toBe(200);
+            const listed = (read.body.about.moves as string[]).includes(action);
+            // The queue's answer and the patient's answer say the same as the request's own.
+            const inQueue = (await queue(who, `missionId=${A.id}`)).body.about[r.id].moves as string[];
+            expect(inQueue).toEqual(read.body.about.moves);
+            const done = await move(who, r.id, action, action === "give_to" ? people.anes2.userId : undefined);
+            const carriedOut = done.status === 200;
+            // The one move PATCH answers without doing anything: the holder tapping "take" again.
+            const repeat = action === "take" && state === "taken" && name === "anes";
+            if (repeat) {
+              expect({ listed, status: done.status, heldById: done.body.request.heldById }).toEqual({ listed: false, status: 200, heldById: people.anes.userId });
+            } else if (listed !== carriedOut) {
+              disagreements.push(`${state} ${name} ${action}: listed ${listed}, PATCH ${done.status}`);
+            }
+            if (!carriedOut) expect([403, 409]).toContain(done.status);
+            checked += 1;
+            // A move that was carried out changed the request: the next move starts from the state again.
+            if (carriedOut && !repeat) r = await requestIn(state);
+          }
+        }
+      }
+      expect(disagreements).toEqual([]);
+      expect(checked).toBe(3 * callers.length * MOVES.length);
+      // The requests this left open are closed, so later tests read a queue they know.
+      await q(`update anesthesia_requests set closed_at = now(), close_reason = 'withdrawn' where id = any($1::uuid[]) and closed_at is null`, [made]);
+    });
+
+    test("who is offered what: the asker, the holder, the lead, admins, and nobody else", async () => {
+      const open = await requestIn("open");
+      const movesOf = async (name: string, id: string) => (await readRequest(people[name], id)).body.about.moves;
+      expect(await movesOf("surgeon", open.id)).toEqual(["withdraw"]);
+      expect(await movesOf("anes", open.id)).toEqual(["take"]);
+      expect(await movesOf("lead", open.id)).toEqual(["take", "give_to", "close", "withdraw"]);
+      expect(await movesOf("adminDoc", open.id)).toEqual(["take", "give_to", "close", "withdraw"]);
+      // An admin whose account is not a clinician's hands a request on and never takes it.
+      expect(await movesOf("admin", open.id)).toEqual(["give_to", "close", "withdraw"]);
+      for (const name of ["label", "planner", "triage"]) expect(`${name}: ${await movesOf(name, open.id)}`).toBe(`${name}: `);
+
+      const taken = await requestIn("taken");
+      expect(await movesOf("anes", taken.id)).toEqual(["give_back", "close"]);
+      expect(await movesOf("anes2", taken.id)).toEqual([]);
+      expect(await movesOf("surgeon", taken.id)).toEqual(["withdraw"]);
+
+      // Someone who may not see the request is told nothing about it, moves included.
+      for (const name of ["outsider", "exLead", "leadOfC"]) expect(`${name}: ${(await readRequest(people[name], open.id)).status}`).toBe(`${name}: 404`);
+      await move(people.surgeon, open.id, "withdraw");
+      await move(people.surgeon, taken.id, "withdraw");
+    });
+
+    test("a queue line names the patient by initials and record number, and reading it opens no chart", async () => {
+      const { id, patientId } = await requestIn("open");
+      const stored = await one<{ mrn: unknown }>(`select mrn from patients where id = $1`, [patientId]);
+      const before = await q(`select id from chart_access_log where patient_id = $1`, [patientId]);
+      const answer = await queue(people.anes, `missionId=${A.id}`);
+      expect(answer.status).toBe(200);
+      const about = answer.body.about[id];
+      expect(Object.keys(about).sort()).toEqual(
+        ["askedByLeads", "canOpenChart", "casePlannedOn", "heldByLeads", "localStaff", "moves", "patientInitials", "recordNumber"].sort(),
+      );
+      expect(about).toMatchObject({ patientInitials: "Z.M.", canOpenChart: false, casePlannedOn: null, localStaff: false, askedByLeads: [], heldByLeads: [] });
+      expect(about.recordNumber).toBe(stored.mrn == null ? null : String(stored.mrn));
+      // Nothing of the patient beyond that: no name, and no part of the chart.
+      const sent = JSON.stringify(answer.body);
+      expect(sent).not.toContain("Zed");
+      expect(sent).not.toContain("Madeup");
+      expect(Object.keys(answer.body).sort()).toEqual(["about", "requests"]);
+      // Reading the queue is no chart open: nothing was written to the record of chart access.
+      expect(await chartOf(people.anes, patientId)).toBe("denied");
+      expect((await q(`select id from chart_access_log where patient_id = $1 and user_id = $2`, [patientId, people.anes.userId])).length).toBe(0);
+      expect((await q(`select id from chart_access_log where patient_id = $1`, [patientId])).length).toBe(before.length);
+      // The asker, who could open the chart before, is offered the way to it; so is the taker, once they took it.
+      expect((await queue(people.surgeon, `missionId=${A.id}`)).body.about[id].canOpenChart).toBe(true);
+      expect((await move(people.anes, id, "take")).body.about.canOpenChart).toBe(true);
+      expect((await queue(people.anes2, `missionId=${A.id}`)).body.about[id].canOpenChart).toBe(false);
+      await move(people.surgeon, id, "withdraw");
+    });
+
+    test("leads carry their marker's name for a label; a planner's marker is no label", async () => {
+      const patientId = await patient(A);
+      await marker(people.surgeon, A, "surgical_lead");
+      try {
+        const id = (await ask(people.surgeon, patientId, { urgency: "later" })).body.request.id;
+        expect((await move(people.lead, id, "take")).status).toBe(200);
+        const about = (await queue(people.triage, `missionId=${A.id}`)).body.about[id];
+        expect(about).toMatchObject({ askedByLeads: ["surgical_lead"], heldByLeads: ["anesthesia_lead"] });
+        expect((await move(people.lead, id, "give_back")).status).toBe(200);
+        expect((await move(people.adminDoc, id, "give_to", people.anes.userId)).status).toBe(200);
+        expect((await readRequest(people.planner, id)).body.about.heldByLeads).toEqual([]);
+        await move(people.surgeon, id, "withdraw");
+      } finally {
+        await unmark(people.surgeon, A, "surgical_lead");
+      }
+    });
+
+    test("who a request can be given to: asked for by someone who may give it, and every name is one PATCH takes", async () => {
+      const { id } = await requestIn("taken");
+      const people1 = (as: UserSession | null) => call(as, requestRoute.GET as Handler, "GET", `/api/anesthesia/requests/${id}?people=1`, undefined, { id });
+      // Not asked for: no list. Asked for by someone who may not give: no list either.
+      expect((await readRequest(people.lead, id)).body.giveTo).toBeUndefined();
+      for (const name of ["surgeon", "anes", "anes2", "label", "triage"]) expect(`${name}: ${(await people1(people[name])).body.giveTo}`).toBe(`${name}: undefined`);
+      const offered = (await people1(people.lead)).body.giveTo as { userId: string; name: string; leads: string[] }[];
+      // Clinicians who could take it: the lead, the other anesthesia member, the clinician admin. Not the holder,
+      // not the admin who is no clinician, not a member without the specialty, not someone of another mission.
+      // (A seeded database has accounts of its own: an admin there who is a clinician is offered too.)
+      expect(offered.map((c) => c.name).filter((name) => name.startsWith("Made-up "))).toEqual(["Made-up adminDoc", "Made-up anes2", "Made-up lead"]);
+      expect(offered.find((c) => c.name === "Made-up lead")!.leads).toEqual(["anesthesia_lead"]);
+      for (const candidate of offered) {
+        const { id: other } = await requestIn("open");
+        expect(`${candidate.name}: ${(await move(people.lead, other, "give_to", candidate.userId)).status}`).toBe(`${candidate.name}: 200`);
+        await move(people.surgeon, other, "withdraw");
+      }
+      // And a name that is not offered is refused when sent anyway.
+      expect((await move(people.lead, id, "give_to", people.surgeon.userId)).status).toBe(400);
+      await move(people.surgeon, id, "withdraw");
+    });
+
+    test("a patient's answer says whether one may ask: not while a request is open", async () => {
+      const patientId = await patient(A);
+      const none = await queue(people.surgeon, `patientId=${patientId}`);
+      expect(none.body).toMatchObject({ requests: [], about: {}, mayAsk: true, localStaff: false });
+      const id = (await ask(people.surgeon, patientId, { urgency: "later" })).body.request.id;
+      const open = await queue(people.surgeon, `patientId=${patientId}`);
+      expect(open.body.mayAsk).toBe(false);
+      expect(open.body.about[id]).toMatchObject({ moves: ["withdraw"], canOpenChart: true });
+      expect((await ask(people.adminDoc, patientId)).status).toBe(409);
+      await move(people.surgeon, id, "withdraw");
+      expect((await queue(people.surgeon, `patientId=${patientId}`)).body.mayAsk).toBe(true);
+      // Someone who cannot open the chart is told nothing, as before.
+      expect((await queue(people.anes, `patientId=${patientId}`)).status).toBe(404);
+    });
+
+    test("a list with local staff says so, before asking and on the request", async () => {
+      await q(`insert into mission_case_settings (mission_id, scope_key, anesthesia_source) values ($1::uuid, $1::text, 'local_staff')`, [A.id]);
+      try {
+        const patientId = await patient(A);
+        expect((await queue(people.surgeon, `patientId=${patientId}`)).body.localStaff).toBe(true);
+        const asked = await ask(people.surgeon, patientId);
+        expect(asked.body).toMatchObject({ told: 0, about: { localStaff: true } });
+        await move(people.surgeon, asked.body.request.id, "withdraw");
+      } finally {
+        await q(`delete from mission_case_settings where scope_key = $1`, [A.id]);
+      }
+    });
+
+    test("a planned operation for the patient is named by its day, and only while the request is open", async () => {
+      const patientId = await patient(A);
+      const id = (await ask(people.surgeon, patientId, { urgency: "later" })).body.request.id;
+      await q(
+        `insert into surgical_cases (id, patient_id, mission_id, operation, status, planned_on, created_at, created_by_id, created_by_name, device_id)
+         values (gen_random_uuid(), $1, $2, 'Made-up planned operation', 'planned', '2031-03-04', now(), $3, 'Made-up planner', 'web')`,
+        [patientId, A.id, people.planner.userId],
+      );
+      // An operation closes only a request that asked for the operation: this one stays open and names the day.
+      const about = (await queue(people.anes, `missionId=${A.id}`)).body.about[id];
+      expect(about.casePlannedOn).toBe("2031-03-04");
+      expect((await readRequest(people.surgeon, id)).body.request.closedAt).toBeNull();
+      await move(people.surgeon, id, "withdraw");
+      // Closed: nothing more is said of the plan.
+      expect((await queue(people.anes, `missionId=${A.id}`)).body.about[id]).toMatchObject({ casePlannedOn: null, moves: [], canOpenChart: false });
+    });
+
+    test("with the Beta feature off nothing is answered: no queue, no moves", async () => {
+      const { id, patientId } = await requestIn("open");
+      await setFeature(false);
+      try {
+        expect((await queue(people.lead, `missionId=${A.id}`)).status).toBe(403);
+        expect((await queue(people.surgeon, `patientId=${patientId}`)).status).toBe(403);
+        expect((await readRequest(people.lead, id)).status).toBe(403);
+      } finally {
+        await setFeature(true);
+      }
+      await move(people.surgeon, id, "withdraw");
+    });
+  });
+
   // ── Entries: drips and handoffs ──────────────────────────────────────────────────────────
 
   describe("drips and handoffs", () => {
@@ -1542,6 +1745,26 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       expect({ kind: item.kind, shortKind: item.shortKind }).toEqual({ kind: "short", shortKind: "line" });
       const kinds = new Set((list.cases as unknown as { kind: string }[]).map((c) => c.kind));
       expect([...kinds].every((k) => k === "short" || k === "operation")).toBe(true);
+    });
+
+    test.skipIf(!MOUNTED.listItemKind)("a short case's row reads its kind where an operation's reads the operation, is on today's list, and never wants a surgeon", async () => {
+      const patientId = await patient(A);
+      const short = await postCase(people.surgeon, shortBody(patientId, { shortKind: "airway_help" }));
+      expect(short.status).toBe(201);
+      const from = short.body.case.createdAt.slice(0, 10);
+      const list = await myCases.listCases({ missionId: A.id, mine: false, from }, people.admin);
+      const item = list.cases.find((c) => c.id === short.body.case.id)!;
+      // The list's rows draw `operation`: for a short case the phone names none, and the route stores the kind's label.
+      expect(item.operation).toBe(SHORT_CASE_KIND_LABELS.airway_help);
+      // Made running, with the day it was made as its day: it is on that day's list without anyone planning it.
+      expect(item.plannedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(item.status).not.toBe("planned");
+      expect(item.gaps).not.toContain("surgeon");
+      // What a person typed as the operation is kept, and the kind still travels beside it.
+      const named = await postCase(people.surgeon, shortBody(await patient(A), { shortKind: "line", operation: "Made-up line in the ward" }));
+      const again = await myCases.listCases({ missionId: A.id, mine: false, from }, people.admin);
+      const typed = again.cases.find((c) => c.id === named.body.case.id)! as unknown as { operation: string; kind: string; shortKind: string | null };
+      expect({ operation: typed.operation, kind: typed.kind, shortKind: typed.shortKind }).toEqual({ operation: "Made-up line in the ward", kind: "short", shortKind: "line" });
     });
 
     test.skipIf(!MOUNTED.copySettings)("Copy settings from takes the Anesthesia settings with the rest", async () => {

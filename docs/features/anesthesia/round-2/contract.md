@@ -348,9 +348,9 @@ the others come with their phase.
 | `GET /mission-settings?missionId=` | The mission's current members and admins; the organization's own (`org`, or no `missionId`): any approved account | | `MissionAnesthesiaSettingsResponse`: `{ settings, row, canEdit }`. With the Beta feature off: the defaults, `row` null, `canEdit` false | 5B |
 | `PUT /mission-settings` | An admin, or that mission's anesthesia lead | `missionId` (or `org`) plus `MissionAnesthesiaSettingsInput` | `MissionAnesthesiaSettingsResponse` | 5B |
 | `GET /api/anesthesia-settings/team?missionId=` (outside `/api/anesthesia`: the settings page's own route) | The mission's current members and admins; anyone else gets 404. `org` or no `missionId`: an empty team | | `MissionTeamResponse`: `{ team, localStaff }`. A member: `id`, `name`, `image`, `specialties`, `markers` (the stored names) and `level`, which is words only ("Nurse anesthetist, in training", or "Not stated"). The anesthesia lead first, then people holding Anesthesia, then the rest. With the Beta feature off: 403 `feature_off` | 6 |
-| `GET /requests?missionId=` or `?patientId=` | `missionId`: the mission's current members and admins. `patientId`: whoever may open that chart | | `AnesthesiaRequestsResponse`: `{ requests }`, open ones first, at most 200 | 5B |
-| `POST /requests` | Whoever may open that patient's chart | `AnesthesiaRequestInput` (`validateAnesthesiaRequest`) | `AnesthesiaRequestResponse`: `{ request, events, told }`, 201 | 5B |
-| `GET /requests/{id}` | Whoever may see its mission's queue or open its patient's chart | | `AnesthesiaRequestResponse` | 5B |
+| `GET /requests?missionId=` or `?patientId=` | `missionId`: the mission's current members and admins. `patientId`: whoever may open that chart | | `AnesthesiaRequestsResponse`: `{ requests, about }`, open ones first, at most 200; with `patientId` also `mayAsk` and `localStaff` | 5B, 9 |
+| `POST /requests` | Whoever may open that patient's chart | `AnesthesiaRequestInput` (`validateAnesthesiaRequest`) | `AnesthesiaRequestResponse`: `{ request, events, about, told }`, 201 | 5B, 9 |
+| `GET /requests/{id}` | Whoever may see its mission's queue or open its patient's chart | `?people=1`: also `giveTo`, for a caller who may give it to someone | `AnesthesiaRequestResponse` | 5B, 9 |
 | `PATCH /requests/{id}` | By action, below; first whoever may read it | `AnesthesiaRequestActionInput`: `{ action, toUserId? }` (`validateRequestAction`) | `AnesthesiaRequestResponse` | 5B |
 | `POST /drug-list`, `POST /templates` | Admins; and a lead while the switch is on | As today, plus an optional `basedOnUpdatedAt`. A body with a field the list does not have is refused (400) | As today, and one line in `anesthesia_list_changes` when something changed | 5B |
 | `GET /list-changes?list=` | Admins, and anesthesia leads | | `{ changes: AnesthesiaListChangeRow[] }`, newest first | 6C |
@@ -374,6 +374,24 @@ the others come with their phase.
   `operation` left out is the short kind's label. `staffing_mode` and `monitors` are stored
   null unless sent, as on a planned case. It changes no status of the patient. Its doses go
   through the same route and rules as any dose.
+- **What an answer says the caller may do** (Phase 9). Every answer that carries a request
+  carries `about` for it (`RequestAbout`, `packages/shared/src/anesthesia/requests.ts`), by the
+  request's id on the two lists. A screen shows a button only for a move `about.moves` lists and
+  decides nothing itself.
+  - `moves` is worked out by `allowedRequestMoves` (`leadRights.ts`) from the same reading of
+    the caller and the same rules `PATCH` decides by. A closed request lists nothing; `take` is
+    listed only while nobody holds the request; `give_to` is listed by the giver's own right. A
+    database test holds that the list and `PATCH` never disagree.
+  - `patientInitials` and `recordNumber` are all a queue line says of the patient.
+  - `canOpenChart` is the chart rule as it is, asked without writing a record of chart access:
+    the queue offers a link to the chart only to someone who can already open it.
+  - `askedByLeads`, `heldByLeads`: the lead markers those two carry on the request's mission,
+    by name, for a label after the name.
+  - `casePlannedOn`: the day of the patient's next planned operation on the request's list.
+  - `localStaff`: the request's list gets its anesthesia from local staff, so no notice is sent.
+  - `giveTo` (only with `?people=1`, only for a caller who may give the request to someone): the
+    approved accounts who could take it, without its holder, each read and asked exactly as
+    `PATCH` reads and asks the named person.
 - **Request actions** (`REQUEST_ACTIONS`). `take`: always a clinician, since taking puts the
   person on a care team: a current member of that mission who holds the Anesthesia specialty,
   the mission's anesthesia lead, or an admin. A lead or an admin whose account is not a
@@ -527,7 +545,8 @@ the parameter queries, and that the three server-only tables are in no rule).
 | `api.ts` (5B) | `SurgicalCaseRow` gains `kind`, `shortKind`; `CaseRecordResponse` gains `infusionSteps`, `handoffs`; five error codes; `TEMPLATE_INPUT_FIELDS`, `DRUG_INPUT_FIELDS`, and `basedOnUpdatedAt` on the two list inputs |
 | `infusions.ts` | `INFUSION_STEP_KINDS`, `INFUSION_TOTAL_SOURCES`, `CaseInfusionStep`, `CaseInfusionStepRow`, `validateInfusionStepFields`, `infusionsOf`, `runningInfusions` |
 | `handoffs.ts` | `HANDOFF_DESTINATIONS` and labels (draft), `CaseHandoff`, `CaseHandoffRow`, `validateHandoffFields`, `currentHandoff`, `ROUND2_ENTRY_TABLES` |
-| `requests.ts` | `REQUEST_REASONS` and labels (draft), `REQUEST_URGENCIES`, `REQUEST_CLOSE_REASONS`, `REQUEST_EVENT_KINDS`, `REQUEST_ACTIONS`, `REQUEST_TOLD_AGAIN_MINUTES` (draft), the row and response types, `validateAnesthesiaRequest`, `validateRequestAction`, `isOpenRequest`, `isUntakenRequest`, `caseClosesRequest`, `requestReasonLabel` |
+| `requests.ts` | `REQUEST_REASONS` and labels (draft), `REQUEST_URGENCIES`, `REQUEST_CLOSE_REASONS`, `REQUEST_EVENT_KINDS`, `REQUEST_ACTIONS`, `REQUEST_TOLD_AGAIN_MINUTES` (draft), the row and response types, `validateAnesthesiaRequest`, `validateRequestAction`, `isOpenRequest`, `isUntakenRequest`, `caseClosesRequest`, `requestReasonLabel`, `RequestAbout`, `RequestCandidate` |
+| `requestViews.ts` (9) | The words of a request for the chart's card and the queue, for the web now and the phone later: the buttons' labels, `WHO_CAN_TAKE`, `TAKING_OPENS_THE_CHART`, `requestToldWords`, `requestLineWords`, `requestEventWords`, `requestQueueOrder`, `agoWords`, the asking form (`AskDraft`, `readAskDraft`) |
 | `missionSettings.ts` | `MissionAnesthesiaSettings`, `missionAnesthesiaDefaults`, `missionAnesthesiaSettingsOf`, `validateMissionAnesthesiaSettings`, `mergeMissionAnesthesiaSettings`, `destinationsInForce`, `SHEET_KEEPERS`, `RECOVERY_ROUND_MINUTES` (draft) |
 | `listChanges.ts` | `LEAD_EDITABLE_LISTS`, `LIST_CHANGE_KINDS`, `LIST_CHANGE_BY_AS`, `AnesthesiaListChangeRow`, `listChangeKind`, `isLeadEditableList` |
 | `settingsPage.ts` (6) | The settings page's words and form, for the web now and the phone later: `anesthesiaSettingsPath`, `SETTING_WORDS`, `settingsDraftOf`, `readSettingsDraft`, `addDestination`, `MissionTeamResponse`, `orderTeam`, `levelLine`, `TEAM_LEAD_LABELS` (until the labels file of the leads work is on `main`), `adminHeldLines` |

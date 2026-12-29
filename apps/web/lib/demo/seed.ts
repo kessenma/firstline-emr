@@ -21,9 +21,10 @@
  *
  * The anesthesia record is a beta feature, off by default. A demo server has it on
  * (SeedDemoOptions.anesthesiaRecord): the seed then writes its switch, one signed, made-up
- * case with where the patient went after it, the assessment before it, and one signed short
- * case with no dose (lib/demo/anesthesiaSample.ts). No drip is seeded. The local script's seed
- * leaves all of it out, as before.
+ * case with where the patient went after it, the assessment before it, one signed short
+ * case with no dose (lib/demo/anesthesiaSample.ts), and one open request for anesthesia on a
+ * patient with no case (lib/demo/anesthesiaRequestSample.ts). No drip is seeded. The local
+ * script's seed leaves all of it out, as before.
  *
  * My cases (SeedDemoOptions.myCases, on for a demo server): both missions get a case list
  * (lib/demo/myCasesSample.ts): today's list published and tomorrow in draft at Amman (the
@@ -36,6 +37,7 @@ import { createHash, randomBytes } from "crypto";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
+import { anesthesiaRequestSample } from "./anesthesiaRequestSample";
 import { anesthesiaRunningSample, anesthesiaSampleAssessment, anesthesiaSampleCase, anesthesiaSampleShortCase } from "./anesthesiaSample";
 import { MY_CASES_SAMPLE_TIME_ZONE, myCasesSample } from "./myCasesSample";
 import { careTeamRoleFor, startStaffRole } from "@firstline/shared/my-cases";
@@ -95,7 +97,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-29.3";
+export const SEED_VERSION = "2026-12-29.4";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -1299,6 +1301,19 @@ export async function seedDemo(
       await db.insert(t.caseEvents).values(short.events);
       // The assessment before, an hour ahead of that case: the open case's key facts read it.
       await db.insert(t.anesthesiaAssessments).values(anesthesiaSampleAssessment(sampleInput));
+      // One open request for anesthesia, for later, on a patient of the mission who has no
+      // case: the Theatre list's "Asked for, no case yet" and the chart's card have a line to
+      // show. Asked by the patient's lead surgeon; held by nobody; no notice (later sends none).
+      const asked = anesthesiaRequestSample({
+        id,
+        patientId: byName("Gul").id,
+        missionId: mission.id,
+        askedBy: { id: staff.omar.id, name: name("omar") },
+        now: new Date(),
+        timeZone: MY_CASES_SAMPLE_TIME_ZONE,
+      });
+      await db.insert(t.anesthesiaRequests).values(asked.request);
+      await db.insert(t.anesthesiaRequestEvents).values(asked.events);
     }
 
     // ── My cases: the two missions' case lists (lib/demo/myCasesSample.ts) ──────

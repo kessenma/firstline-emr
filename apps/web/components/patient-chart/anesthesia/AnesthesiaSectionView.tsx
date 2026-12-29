@@ -1,9 +1,11 @@
 // apps/web/components/patient-chart/anesthesia/AnesthesiaSectionView.tsx
 // The Anesthesia section of the web chart, shown only while the beta feature is switched on.
 // It lists the patient's cases, opens one read-only, and holds the assessment before: the
-// newest one, a form for a doctor, and the ones a correction replaced.
+// newest one, a form for a doctor, and the ones a correction replaced. Above them: asking for
+// anesthesia (RequestCard.tsx).
 //
-// Cases are charted on the phone; the web reads them. The web writes only the assessment.
+// Cases are charted on the phone; the web reads them. The web writes the assessment and the
+// request for anesthesia, nothing else.
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -35,6 +37,7 @@ import { AnesthesiaCaseView } from "./AnesthesiaCaseView";
 import { AssessmentCard } from "./AssessmentCard";
 import { AssessmentForm } from "./AssessmentForm";
 import { ClearanceMarks, announceClearanceChange } from "./ClearanceMarks";
+import { RequestCard } from "./RequestCard";
 
 const card = "flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground";
 
@@ -120,6 +123,8 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
       {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
 
       <ClearanceMarks patientId={patientId} />
+
+      <RequestCard patientId={patientId} />
 
       <section className={card} data-anesthesia-before>
         <div className="flex flex-wrap items-center justify-between gap-2">
