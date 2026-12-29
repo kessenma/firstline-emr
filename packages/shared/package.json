@@ -43,7 +43,9 @@
     "./patient-portal": "./src/patient-portal/index.ts",
     "./medgemma": "./src/medgemma/index.ts",
     "./my-cases": "./src/my-cases/index.ts",
-    "./version": "./src/version/index.ts"
+    "./version": "./src/version/index.ts",
+    "./whatsNew": "./src/whatsNew/index.ts",
+    "./whatsNew/whats-new.generated.json": "./src/whatsNew/whats-new.generated.json"
   },
   "devDependencies": {
     "tsx": "^4.19.0"

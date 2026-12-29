@@ -49,6 +49,9 @@ echo "📱 Simulator can connect to: http://localhost:8081"
 echo "📱 Physical devices can connect to: http://$LOCAL_IP:8081"
 echo ""
 
+# What's new: CHANGELOG.md as the data file the app bundles (not committed).
+"$(dirname "$0")/build-whats-new.sh"
+
 # Start Rock dev server on all interfaces (0.0.0.0)
 # This allows both localhost (simulator) and local IP (physical devices) to connect
 rock start --host 0.0.0.0

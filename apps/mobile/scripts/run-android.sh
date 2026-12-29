@@ -89,6 +89,9 @@ else
     fi
 fi
 
+# --- What's new: CHANGELOG.md as the data file the app bundles (not committed) ---
+"$(dirname "$0")/build-whats-new.sh"
+
 # --- Run the app ---
 print_info "Running: rock run:android"
 echo ""
