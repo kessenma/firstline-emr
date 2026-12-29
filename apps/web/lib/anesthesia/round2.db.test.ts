@@ -823,6 +823,12 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       ]);
       // What it was and what it is.
       expect([mine[1].before?.name, mine[1].after?.name]).toEqual([`Made-up drug ${drugKey}`, "Made-up renamed drug"]);
+      // The admins' notice of a lead's change leads to where this History is shown.
+      const noticed = await q<{ redirect_to: string }>(
+        `select distinct redirect_to from notifications where source_id = $1 and (message like '% changed the drug list as %' or message like '% changed the case templates as %')`,
+        [people.lead.userId],
+      );
+      expect(noticed).toEqual([{ redirect_to: "/admin?section=beta-features" }]);
       expect(mine[2].before).toBeNull();
       // Newest first over the whole answer, and never more than the cap.
       const times = changes.map((c) => c.at);

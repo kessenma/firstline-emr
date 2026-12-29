@@ -52,7 +52,7 @@ export const LEADS_SWITCH_LINES: readonly { key: 'who' | 'can' | 'stays' | 'kept
   },
   {
     key: 'can',
-    text: `While this is on, a person who is ${lead} of a mission that is not completed, and is on that mission, can add, edit and switch off drugs on the drug list and case templates. The two lists are shared: a change is a change for every mission.`,
+    text: `While this is on, a person who is ${lead} of a mission that is not completed, and is on that mission, can add, edit and switch off drugs on the drug list, and case templates. The two lists are shared: a change is a change for every mission.`,
   },
   {
     key: 'stays',
