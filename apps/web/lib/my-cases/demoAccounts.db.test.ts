@@ -1,11 +1,12 @@
-// People a demo visitor may name in My cases, against a real
+// People a demo visitor may name in My cases, and the people a mission lists, against a real
 // Postgres (docs/features/demo-per-visitor.md). Accounts are not copied per visitor the way
 // patients are: a visitor's space holds their own accounts, and the rest of the seeded clinic
-// stays in no space. So a visitor marks and assigns the seeded clinic and their own accounts;
-// never another visitor's, nor the seeded account their own was copied from.
+// stays in no space. So a visitor marks, assigns and lists the seeded clinic and their own
+// accounts; never another visitor's, nor the seeded account their own was copied from.
 //
 // Before: marking anyone but oneself in a mission's Cases settings answered "Account Not Found"
-// (the lookup matched the visitor's own space only).
+// (the lookup matched the visitor's own space only), and GET /api/missions/{id}/members listed
+// the visitor twice (their own copy of Amira and the seeded Amira, a member of both missions).
 //
 // Runs only when MY_CASES_DEMO_ACCOUNTS_TEST_DATABASE_URL points at a scratch database built with
 // `bun scripts/check-migrations.ts --apply` and `bun scripts/seed-demo.ts` (so it carries the demo
@@ -74,6 +75,7 @@ describe.skipIf(!url)("people a demo visitor names in My cases, on a scratch dat
   const mark = (session: UserSession, userId: string, on = true) =>
     settings.setRole({ missionId: amman, userId, role: "planner", on }, session);
 
+  let members: (missionId: string, as: string) => Promise<string[]>;
   let visitorA = ""; // admin (triage with admin rights)
   let visitorADoctor = ""; // the same visitor's doctor account
   let visitorB = ""; // another visitor, admin
@@ -103,6 +105,20 @@ describe.skipIf(!url)("people a demo visitor names in My cases, on a scratch dat
     visitorADoctor = (await enter(kind("doctor", false), a.visitor)).user.id;
     visitorB = (await enter(kind("triage", true), null)).user.id;
 
+    const { NextRequest } = await import("next/server");
+    const { signSessionToken } = await import("@/lib/sessionToken");
+    const { startedSessionId } = await import("@/lib/testing/sessionTokens");
+    const route = await import("@/app/api/missions/[missionId]/members/route");
+    members = async (missionId, as) => {
+      const [row] = await q<{ email: string; token_version: number }>("select email, token_version from users where id = $1", [as]);
+      const token = signSessionToken({ id: as, email: row.email, sessionId: await startedSessionId(as) }, row.token_version);
+      const res = await route.GET(
+        new NextRequest(`http://localhost/api/missions/${missionId}/members`, { headers: { authorization: `Bearer ${token}` } }),
+        { params: Promise.resolve({ missionId }) },
+      );
+      expect(res.status).toBe(200);
+      return ((await res.json()) as { members: { id: string }[] }).members.map((m) => m.id).sort();
+    };
   });
 
   afterAll(async () => {
@@ -151,5 +167,17 @@ describe.skipIf(!url)("people a demo visitor names in My cases, on a scratch dat
     // Sara is the doctor template this visitor's doctor account came from.
     await expect(mark(a, sara)).rejects.toMatchObject({ message: "Account Not Found" });
     await expect(mark(await sessionOf(visitorB), visitorA)).rejects.toMatchObject({ message: "Account Not Found" });
+  });
+
+  test("a mission's member list shows each visitor once, with the seeded clinic and no other visitor", async () => {
+    const listA = await members(amman, visitorA);
+    expect(listA.filter((id) => id === visitorA)).toHaveLength(1);
+    expect(listA).not.toContain(amira);
+    expect(listA).not.toContain(visitorB);
+    expect(listA).toContain(omar);
+    const listB = await members(amman, visitorB);
+    expect(listB).toContain(visitorB);
+    expect(listB).not.toContain(visitorA);
+    expect(listB).not.toContain(amira);
   });
 });
