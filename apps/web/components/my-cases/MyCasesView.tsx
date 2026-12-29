@@ -46,6 +46,9 @@ import { roomSlots, showTime } from "./dayTimes";
 import { useTimePrefs } from "./useTimePrefs";
 import { FiltersRow, ViewAndDay } from "./ListControls";
 import { missionOfToday, useCaseList, useCaseMissions, useCaseSettings, useMyCaseList, useRefreshCases, useViewer } from "./useCaseData";
+// The anesthesia record's line under a running case (its own folder; mounted through CaseRow's `facts`).
+import { CaseFactsNote, caseFactsLine } from "@/components/anesthesia-list/CaseFactsLine";
+import { useCaseFacts } from "@/components/anesthesia-list/useCaseFacts";
 
 const seenKey = (today: string) => `fl_my_cases_seen:${today}`;
 
@@ -84,6 +87,7 @@ export default function MyCasesView() {
   // Mission: the picked mission's dates (today on, 62 days, when it has none).
   const range = view === "mission" && !m.mission ? { from: today, to: addDays(today, 61) } : rangeFor(view, day, today, m.mission);
   const listQ = useMyCaseList(range.from, range.to);
+  const anesthesiaFacts = useCaseFacts({ missionId: null, from: range.from, to: range.to, mine: true });
   const cases = listQ.data?.cases ?? [];
   // "Today with": everyone else on the viewer's cases today.
   const todayQ = useMyCaseList(today, today);
@@ -208,6 +212,7 @@ export default function MyCasesView() {
           </>
         }
       />
+      <CaseFactsNote facts={anesthesiaFacts} shown={shown} />
       <section aria-label="Today with" className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3">
         <h2 className="text-sm font-semibold">Today with</h2>
         {todayQ.isLoading ? (
@@ -273,7 +278,7 @@ export default function MyCasesView() {
                 <div key={r.room} className="flex flex-col gap-2">
                   <h3 className="text-caption font-semibold text-muted-foreground">{r.room}</h3>
                   {r.cases.map((c) => (
-                    <CaseRow key={c.id} c={c} viewerId={viewer?.userId ?? null} time={aboutTimes.get(c.id)} note={noteFor(c)} actions={menu(c)} />
+                    <CaseRow key={c.id} c={c} viewerId={viewer?.userId ?? null} time={aboutTimes.get(c.id)} note={noteFor(c)} actions={menu(c)} facts={caseFactsLine(anesthesiaFacts, c.id)} />
                   ))}
                 </div>
               ))}
@@ -281,7 +286,7 @@ export default function MyCasesView() {
                 <div className="flex flex-col gap-2">
                   <h3 className="text-caption font-semibold text-muted-foreground">Standby</h3>
                   {g.standby.map((c) => (
-                    <CaseRow key={c.id} c={c} viewerId={viewer?.userId ?? null} note={noteFor(c)} actions={menu(c)} />
+                    <CaseRow key={c.id} c={c} viewerId={viewer?.userId ?? null} note={noteFor(c)} actions={menu(c)} facts={caseFactsLine(anesthesiaFacts, c.id)} />
                   ))}
                 </div>
               )}
