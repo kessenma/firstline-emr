@@ -52,22 +52,26 @@ request went out in Phase 5B).
 Kyle chose the request over the "Anesthesia wanted" tag (Q68). This phase rewords what still
 describes the tag, in the same merge:
 
-- [ ] `docs/features/specialties-and-demo-entry/README.md`, the section `"Anesthesia wanted" on a
+- [x] `docs/features/specialties-and-demo-entry/README.md`, the section `"Anesthesia wanted" on a
       patient`: a first line saying it is replaced by the request, with a link to the work order.
       **Keep that heading's text exactly:** a test of the Start here steps
       (`apps/web/components/start-here/startHere.test.ts`) cuts the plan at it.
-- [ ] The same file, the rows A1 and A2 in its phase table and its waves table: "Not built.
+- [x] The same file, the rows A1 and A2 in its phase table and its waves table: "Not built.
       Carried by the anesthesia record's second round, Phases 9 and 10."
-- [ ] The same file, the Start here table, the demo row's step 'Find a patient marked "Anesthesia
+- [x] The same file, the Start here table, the demo row's step 'Find a patient marked "Anesthesia
       wanted" and write the assessment.' and the same words in
       `apps/web/components/start-here/startHere.ts`: both become a step that points at "Asked
       for, no case yet". They change together; the test compares them. The phone's copy of the
       steps too, if it has one by then.
-- [ ] `apps/docs/content/docs/about/roadmap.mdx`: the planned row 'Mark a patient as "Anesthesia
+- [x] `apps/docs/content/docs/about/roadmap.mdx`: the planned row 'Mark a patient as "Anesthesia
       wanted"…' becomes the request. (That page is otherwise Phase 11's; this one row is named
       here so the roadmap is true the day the request ships.)
 - [ ] A note to the My cases lead: its README's Coordinating line about the tag can point here.
+      (Written in the worker's report of 29 Dec 2026 for the anesthesia lead to pass on; not
+      ticked until it is passed on.)
 - [ ] A note to the specialties plan's lead before the first commit.
+      (The same: in the report of 29 Dec 2026, after the commits, because the worker has no
+      line to that lead. The rewording keeps the section's heading exactly.)
 
 ## Demo seed (moved here from Phase 11)
 
@@ -114,3 +118,18 @@ chart, closes when a short case is made for the patient, and the six tasks above
 
 The slim rows of the case lists already carry `kind` and `short_kind` (the work order's D33, with
 Phase 5). Marking a short case on the list needs no new column and no sync change here.
+
+## Built on 29 Dec 2026: what differs from the text above
+
+- The step and the sentences name the queue by its own title, "Asked for, no case yet". The
+  Theatre list draws the line "Needs anesthesia" only when a case lacks anesthesia, so the
+  queue is a block of its own at the end of the gaps card, under that line when it is there.
+- The mount point is one optional prop of `DayQueues`, `underAnesthesia`, passed from
+  `TheatreListView.tsx`, in a commit of its own.
+- The buttons come from the route: every answer about a request lists the moves its caller may
+  make, worked out by the same pure rules the PATCH uses. A database test holds that the list
+  and the PATCH never disagree.
+- Short cases: their rows read the kind (held by a test). The docs pages say nothing of short
+  cases yet, because nothing on the web or the phone makes one before Phase 10.
+- On a server today only the mission's anesthesia lead or an admin, as clinicians, can take a
+  request: no account can be given the Anesthesia specialty yet. The pages say so.
