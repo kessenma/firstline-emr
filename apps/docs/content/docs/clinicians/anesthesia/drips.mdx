@@ -1,0 +1,109 @@
+---
+title: Drips, on the phone (beta)
+description: Start a drip in the iPhone app, change its rate, stop it and type its total, without a connection; and what the worked-out figure is and when it shows.
+keyFiles:
+  - apps/mobile/src/components/patient-chart/anesthesia/InfusionPanel.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/RunningDrips.tsx
+  - apps/mobile/src/utils/anesthesia/drips.ts
+code:
+  - apps/mobile/src/utils/anesthesia/dripForm.ts
+  - apps/mobile/src/components/patient-chart/anesthesia/DosePanel.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/NowView.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/WatcherView.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/SummaryView.tsx
+  - apps/mobile/src/utils/anesthesia/caseSettings.ts
+  - apps/mobile/src/utils/anesthesia/rows.ts
+  - apps/mobile/src/utils/anesthesia/controlledDrugs.ts
+  - apps/mobile/src/utils/anesthesia/limitGaps.ts
+  - apps/mobile/src/services/anesthesiaCases.ts
+  - apps/mobile/src/services/powersync/anesthesiaUpload.ts
+  - apps/mobile/src/services/powersync/uploadRoutes.ts
+  - packages/shared/src/anesthesia/infusions.ts
+  - packages/shared/src/anesthesia/webRound2.ts
+  - packages/shared/src/anesthesia/missionSettings.ts
+  - docs/features/anesthesia/round-2/contract.md
+---
+
+<BetaNote />
+
+A drip is charted as entries of the record: its start, each change of rate, and its stop. Each is
+saved on the phone at once and uploaded when there is a connection, like a dose.
+
+The app never proposes a rate, a dose or a total. Every number field starts empty, there is no
+list of usual rates, and a unit is never converted.
+
+## Start a drip
+
+On **Now**, tap **Dose**, then **Drip instead…**.
+
+1. Choose the drug from the template's buttons or the drug list, or type it. Choosing a drug
+   fills in its name and nothing else.
+2. **Strength** is optional and kept exactly as typed.
+3. Type the **rate** on the number pad.
+4. Choose the **unit of the rate**, or type one. None is chosen for you.
+5. **Route** is optional.
+6. **Start drip**.
+
+The list of units is a draft, not yet checked by a clinician.
+
+## While it runs
+
+The **Now** tab and the **Watcher** tab list each running drip above the buttons, as one line:
+the drug, the rate as typed, and how long it has run. The line is text only. Nothing sounds or
+changes colour because of a rate or a time.
+
+- **New rate**: type the new rate. The unit starts on the one this drip is in; you can change
+  it. The drip keeps running. A rate is never edited: each change is its own entry.
+- **Stop**: see below.
+
+Handing over charting lists the running drips under **What is running**. Nothing stops them.
+
+## Stop a drip
+
+**Stop** lists each rate and how long it ran. **Total** is optional: type what was given in all
+and choose its unit, or leave it empty. A total in another unit than the rate's is kept as typed.
+
+**Anesthesia end** can be charted with a drip still running. The **After** tab and the
+**Missing** list then say "1 drip still running", and you can stop it there with its own time.
+A record can be signed with a drip not stopped; it then reads "Not stopped in this record".
+
+If the same drip is stopped on two phones, both stops are kept and the drip reads "Stopped
+twice". Strike the one that is wrong.
+
+## The worked-out figure
+
+**Show a worked-out figure** is one of
+[the mission's Anesthesia settings](/admin/mission-anesthesia-settings/). It is off unless the
+mission's lead or an admin switched it on.
+
+- **Off**: the stop form shows no figure at all. The total is the one you type.
+- **On**: beside the empty total field the form shows what the charted rates and times add up
+  to, with its working, for example "12 ml/h × 30 min + 6 ml/h × 1 h". Check it. **Use this**
+  puts it in the total field. Nothing is saved unless you tap it.
+
+The record says how each total came to be: **typed**, or **taken** when the figure was used
+unchanged. Typing over a taken figure makes it typed.
+
+A figure exists only when every rate of the drip is a plain amount per hour or per minute from
+the form's list, all in one amount (ml/h and ml/min, not ml/h and mg/h). For a rate per kg or
+a unit you typed, the form says no figure is worked out.
+
+A change of the setting applies from the next stop form you open. Entries already saved keep
+their mark.
+
+## Where a drip shows
+
+- **Summary**: a **Drips** block with each rate, its time and how long it ran, the stop and the
+  total a person entered. Each step is also a line of the record and can be struck.
+- **Controlled drugs**: for a controlled drug, the totals entered for its drips stand on the
+  drug's line, marked "drip". They are not added to **given**.
+- **Local anesthetic limit check**: drips are not counted. The check's block says how many
+  drips of a drug in the table it left out. See [the limit check](/clinicians/anesthesia/limit-check/).
+- **On the web**: the case shows its drips and their totals. See
+  [After surgery](/clinicians/anesthesia/after/).
+
+## Related
+
+- [During surgery, on the phone](/clinicians/anesthesia/during/)
+- [After surgery](/clinicians/anesthesia/after/)
+- [A mission's Anesthesia settings](/admin/mission-anesthesia-settings/)

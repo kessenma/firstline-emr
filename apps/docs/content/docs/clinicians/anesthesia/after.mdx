@@ -3,11 +3,13 @@ title: After surgery (beta)
 description: Hand over to recovery, read the Summary and the Missing list, log controlled drugs, sign the record, and read or print it on the web, with its drips, where the patient went, paper pages and short cases.
 keyFiles:
   - apps/mobile/src/components/patient-chart/anesthesia/AfterView.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/HandoffPanel.tsx
   - apps/web/components/patient-chart/anesthesia/CaseRecordView.tsx
   - apps/web/components/patient-chart/anesthesia/AnesthesiaPrintSheet.tsx
   - apps/web/components/patient-chart/anesthesia/KeyFacts.tsx
 code:
   - apps/mobile/src/components/patient-chart/anesthesia/SummaryView.tsx
+  - apps/mobile/src/utils/anesthesia/handoffForm.ts
   - apps/mobile/src/components/patient-chart/anesthesia/ControlledDrugPanel.tsx
   - apps/mobile/src/utils/anesthesia/after.ts
   - apps/mobile/src/utils/anesthesia/controlledDrugs.ts
@@ -46,9 +48,21 @@ code:
 
 The **After** tab appears once **Anesthesia end** is charted.
 
-- **Handover to recovery**: what was done and what was given, as charted, to read out.
-- **Rounds in recovery**: a line says when the next round is due, every 15 minutes. That
-  interval is a draft. It's text only; nothing sounds.
+- **Handover to recovery**: what was done and what was given, as charted, to read out. It
+  carries a drip that is still running, a stopped drip's total, and where the patient went.
+- A drip with no stop is said here, for example "1 drip still running", with **New rate** and
+  **Stop**. See [Drips](/clinicians/anesthesia/drips/).
+- **After the case**: **Where did the patient go?** opens a short form. Choose the place from
+  your mission's list (a draft list until the mission has its own), add a note if you like,
+  and say who took over: someone from the staff directory, a typed name, or nobody. Their
+  role is kept as you type it. A lead of the mission carries the label after the name. It is
+  one entry of the record and works without a connection.
+- A wrong entry: **Strike and chart the right one**. Both stay on the record. On a signed
+  record nothing is struck; **Add a late entry** adds the right one, marked as entered after
+  the signature.
+- **Rounds in recovery**: a line says when the next round is due. The interval is your
+  mission's setting, or 15 minutes, a draft, when the mission has none. It's text only;
+  nothing sounds.
 - **Note after the case**, with **Any complication?** Yes or No.
 
 <Shot id="anesafter-01-after-tab" where="ios-sim" alt="The After tab: the handover to recovery summary, rounds in recovery with the next round due, and the note after the case">
@@ -62,11 +76,15 @@ The **After** tab appears once **Anesthesia end** is charted.
 **Controlled drugs**, **Missing** and every entry.
 
 - **Missing** lists gaps in the record: a stretch with no round, a checklist pause not done, no
-  weight on the chart. It never judges a value.
+  weight on the chart, a drip still running after Anesthesia end, nothing charted about where
+  the patient went. It never judges a value.
+- **Drips** and **After the case** show what was charted: each rate with its time, the stop and
+  the total a person entered; where the patient went and who took over.
 - **Controlled drugs**: for a drug marked controlled, **Log drawn up or wasted** takes the
   amount drawn up, the amount wasted and who saw the waste. **Given** is added up from the
   doses and never typed twice. Drawn up more than given, with no waste recorded, shows under
-  **Missing**.
+  **Missing**. A total entered for a drip of the drug stands on its line, marked "drip", and
+  is not added to **Given**.
 
 <Shot id="anesafter-02-controlled-and-missing" where="ios-sim" alt="The Summary tab with the Controlled drugs block, Log drawn up or wasted, and the Missing list">
   Same app, Summary of a case with one controlled drug drawn up and given: the Controlled drugs

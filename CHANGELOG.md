@@ -44,6 +44,8 @@ How to add a line:
 - [staff] [phone] A procedure note can be filled from the case.
 - [staff] [web] The anesthesia record on the chart and its printed page show drips, where the patient went, and paper pages (beta).
 - [staff] [phone] The Theatre list shows anesthesia facts on running cases (beta).
+- [staff] [phone] Drips: start, change the rate, stop, and type the total (beta).
+- [staff] [phone] After a case: where the patient went and who took over (beta).
 
 ### Changed
 
