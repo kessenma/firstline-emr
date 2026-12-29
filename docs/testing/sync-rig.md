@@ -77,9 +77,9 @@ every request to another address during a run.
 - No real phone: no screen, hook or view model runs. What a screen shows is not checked.
 - No real radio: "offline" is a refused request and a cut socket, not a slow or half-open link.
 - No SQLCipher, no op-sqlite, no Keychain, no background or foreground life cycle of the OS.
-- The sign-in flow and four of the local writes (notes, care team, new patient, link code) are
-  copies of the statements in the app's React hooks. A change there needs the same change in
-  the rig (`src/phone/main.ts`, `src/phone/writes.ts`).
+- The sign-in flow, three of the local writes (notes, care team, new patient) and the link code
+  request are copies of the statements in the app's React hooks and screens. A change there
+  needs the same change in the rig (`src/phone/main.ts`, `src/phone/writes.ts`).
 - The anesthesia record is written only with `--anesthesia` (`run.sh run --seeds 1-30
   --anesthesia`, and the cases named `anesthesia-*`). The beta switch as the phone sees it
   (its cached org profile) is not modelled: a phone offers the record whatever the switch
@@ -177,7 +177,7 @@ more (F7, F8).
 | Where | `apps/mobile/src/components/patient-chart/messaging/TelegramLinkCode.tsx` (the offline branch makes the code and the message), `PowerSyncService.processTelegramLinkCodeChange` (sends a POST with no code), `apps/web/lib/telegram-db-helpers.ts` `generateLinkCode` (always makes a new one) |
 | Whose bug | The phone app and the route together: nothing carries the code |
 | How sure | Seen in the rig and confirmed by reading the code |
-| Status | No longer possible on `main` since PR #57: the phone makes a link code online only (the server makes it) and the button is disabled offline. The rig's `linkcode.create` step is now skipped, the case must pass, and the entry is gone from `findings.json`. |
+| Status | No longer possible on `main` since PR #57: the phone makes a link code online only (the server makes it) and the button is disabled offline. Branch `fix/offline-link-code-needs-connection` also takes the sentence "Making a link code needs a connection to the server." away once the phone is back online, so the button is offered again, and no longer sends a link code row an earlier build queued offline (the server would only make a different code). The sync sheet says instead "A Telegram link code for … wasn't saved on the server: Link codes are made only by the server now, so the code shown offline will not work. Make a new one while connected." The rig's link code step does what the screen does (no row; online it asks the server). The case must pass, a second case (`link-code-queued-by-earlier-build`) covers the old row, and the entry is gone from `findings.json`. Seen in jest and in the rig; not tried on a device. |
 
 ### F4. Two edits at the same moment put one person on a care team twice
 
@@ -202,6 +202,7 @@ more (F7, F8).
 | Whose bug | The phone app |
 | How sure | Seen in the rig with stand-in rows shaped like those features' rows, and confirmed by reading the guard. The features' own send loops do not run in the rig. |
 | Status | Fixed on branch `fix/queued-sends-asked-before-switch`. The guard now reads `ps_crud` and `offline_queue` (`readUnsentOnDisk`) and names what it found ("2 messages and 1 photo from the last person who signed in here haven't been sent yet …"), at a sign-in by another person, at a server switch and before the data is removed at sign-out. The case must pass now, and the entry is gone from `findings.json`. The rig's stand-in rows now carry the operations the features write. Seen in jest and in the rig; not tried on a device. |
+| Same for held anesthesia changes | Anesthesia changes the server refused for good are held in `anesthesia_unsent` until they are sent again from their case. They were cleared without a question the same way. Branch `fix/held-anesthesia-changes-asked-before-switch` counts them with the rest and names them ("2 refused anesthesia record changes from the last person who signed in here haven't been sent yet …"); "Send now" does not send them, and the message says "Refused anesthesia record changes are sent again from their case." Case `held-anesthesia-asked-on-account-switch` (failed on `main`, passes on the branch). |
 
 ### F6. Signing out while an upload is under way drops the rest of the batch
 

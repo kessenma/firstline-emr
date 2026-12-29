@@ -514,6 +514,15 @@ bucket_definitions:
         FROM users
         WHERE bucket.dir_id = 'staff' AND authorized = true AND demo_space IS NULL
 
+      # Mission membership (team_members; docs/features/programs/README.md PRG9): who belongs
+      # to which mission, as users.missions (above, the old copy) tells installed builds. Phones
+      # read these rows instead; the case_list bucket sends the same rows to accounts outside
+      # a demo space, and this one also to demo visitors (the seeded clinic's staff).
+      - SELECT id, kind, mission_id, user_id, joined_at, left_at, added_by_id, added_by_name,
+               left_by_id, how, created_at, updated_at
+        FROM team_members
+        WHERE bucket.dir_id = 'staff' AND demo_space IS NULL
+
   # Patient photos and documents (patient_media: the storage path, not the file), for the
   # chart's Images tab: every row for triage and admins; doctors get their charts' rows in
   # `chart`. The file itself is fetched through the API, which checks access to the chart.

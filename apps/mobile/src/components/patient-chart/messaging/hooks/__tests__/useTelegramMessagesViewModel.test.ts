@@ -99,6 +99,7 @@ jest.mock('../useTelegramTranslation', () => ({
 }));
 
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { updateTranslationsBody } from '@firstline/shared/messaging';
 import { installRecordingFormData } from '../../../../../testing/recordingFormData';
 import { clearDemoMedia } from '../../../../../services/demoMedia';
 import { installDemoUploadGuard } from '../../../../../services/demoUploads';
@@ -244,5 +245,80 @@ describe('a file waiting in the queue', () => {
       ['UPDATE offline_queue SET error = ?, attempted_at = ? WHERE id = ?', 'Not available in the demo', 'queue-tg-media-1'],
       ['UPDATE offline_queue SET error = ?, attempted_at = ? WHERE id = ?', 'Not available in the demo', 'queue-tg-media-2'],
     ]);
+  });
+});
+
+describe('translations waiting in the queue', () => {
+  const SAVE_URL = 'https://demo.example.org/api/telegram-thread/chat-42/update-translations';
+  const row = (id: string, data: string) => ({
+    id,
+    operation: 'update_telegram_translations',
+    table_name: 'telegram_threads',
+    record_id: CHAT,
+    data,
+  });
+  const today = updateTranslationsBody([{ id: 'm-1', translatedText: 'Hello' }]);
+  const removed = () =>
+    powersync.execute.mock.calls
+      .filter((call: any[]) => call[0] === 'DELETE FROM offline_queue WHERE id = ?')
+      .map((call: any[]) => call[1][0]);
+
+  it('a row queued in the earlier shape (messageId) is sent in the shape the route reads, then removed', async () => {
+    powersync.queue = [row('queue-translate-old', JSON.stringify({ translations: [{ messageId: 'm-1', translatedText: 'Hello' }] }))];
+    network.mockImplementation(async () => ({ ok: true, status: 200, json: async () => ({ success: true, updatedCount: 1, unknownIds: [] }) }));
+    renderChat();
+
+    await waitFor(() => expect(removed()).toEqual(['queue-translate-old']));
+
+    expect(network).toHaveBeenCalledTimes(1);
+    const [url, init] = network.mock.calls[0];
+    expect(url).toBe(SAVE_URL);
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(init.body)).toEqual(today);
+    expect(init.body).not.toContain('messageId');
+  });
+
+  it('a row queued in the shape of today is sent as it is', async () => {
+    powersync.queue = [row('queue-translate-new', JSON.stringify(today))];
+    network.mockImplementation(async () => ({ ok: true, status: 200, json: async () => ({ success: true, updatedCount: 1, unknownIds: [] }) }));
+    renderChat();
+
+    await waitFor(() => expect(removed()).toEqual(['queue-translate-new']));
+
+    expect(JSON.parse(network.mock.calls[0][1].body)).toEqual(today);
+  });
+
+  it('a row with nothing that can be saved is dropped with a line in the log, and no request is made', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    powersync.queue = [row('queue-translate-empty', 'not json'), row('queue-translate-new', JSON.stringify(today))];
+    network.mockImplementation(async () => ({ ok: true, status: 200, json: async () => ({ success: true, updatedCount: 1, unknownIds: [] }) }));
+    renderChat();
+
+    await waitFor(() => expect(removed()).toEqual(['queue-translate-empty', 'queue-translate-new']));
+
+    // Only the second row reached the server.
+    expect(network).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
+      '[Translation] Dropped a queued item with no translation that can be saved',
+    ]);
+  });
+
+  it('the server refuses the row: it stays, marked with the server\'s sentence (as other queued items)', async () => {
+    powersync.queue = [row('queue-translate-new', JSON.stringify(today))];
+    network.mockImplementation(async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: 'Made-up refusal' }),
+      text: async () => JSON.stringify({ error: 'Made-up refusal' }),
+    }));
+    renderChat();
+
+    await waitFor(() => expect(powersync.execute).toHaveBeenCalledTimes(1));
+
+    expect(removed()).toEqual([]);
+    const [sql, params] = powersync.execute.mock.calls[0];
+    expect(sql).toBe('UPDATE offline_queue SET error = ?, attempted_at = ? WHERE id = ?');
+    expect(params[0]).toBe('Made-up refusal');
+    expect(params[2]).toBe('queue-translate-new');
   });
 });

@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0103_my_cases_round2
+-- covers-journal-through: 0104_programs_groundwork
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -795,8 +795,10 @@ CREATE TABLE "missions" (
 	"group_chat_thread_id" uuid,
 	"created_by" uuid,
 	"urls" json DEFAULT '[]'::json,
+	"kind" varchar(16) DEFAULT 'mission' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "missions_kind_check" CHECK ("missions"."kind" in ('mission', 'program'))
 );
 
 CREATE TABLE "mission_attachments" (
@@ -1073,9 +1075,16 @@ CREATE TABLE "organization_profile" (
 	"leads_delete_patients" boolean DEFAULT false NOT NULL,
 	"chart_access_retention_days" integer,
 	"two_factor_reset_policy" varchar(16) DEFAULT 'any_admin' NOT NULL,
+	"work_style" varchar(16) DEFAULT 'missions' NOT NULL,
+	"mission_word" varchar(16) DEFAULT 'mission' NOT NULL,
+	"cycle_start_month" smallint DEFAULT 1 NOT NULL,
+	"time_zone" varchar(64),
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "organization_profile_single_row" CHECK ("organization_profile"."id" = 1)
+	CONSTRAINT "organization_profile_single_row" CHECK ("organization_profile"."id" = 1),
+	CONSTRAINT "organization_profile_work_style_check" CHECK ("organization_profile"."work_style" in ('missions', 'programs', 'both')),
+	CONSTRAINT "organization_profile_mission_word_check" CHECK ("organization_profile"."mission_word" in ('mission', 'program', 'project', 'deployment', 'service')),
+	CONSTRAINT "organization_profile_cycle_start_month_check" CHECK ("organization_profile"."cycle_start_month" between 1 and 12)
 );
 
 CREATE TABLE "patient_consents" (

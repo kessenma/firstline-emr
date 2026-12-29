@@ -12,7 +12,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { rxOrders } from "@/db/schema";
 import { loadGatedOrder } from "@/lib/rx-access-gate";
-import { isPrescriptionCancelled } from "@firstline/shared/medications";
+import { refusePharmacyWrite } from "@/lib/rx/pharmacyWrite";
 
 export const dynamic = "force-dynamic";
 
@@ -67,22 +67,11 @@ export async function PATCH(
       return NextResponse.json({ error: "rejected" }, { status: 401 });
     }
 
-    // Cancelled is not the same as dispensed, so it needs its own guard —
-    // `submitted` stays false on a withdrawn script.
-    if (isPrescriptionCancelled(gated.rxOrder)) {
-      return NextResponse.json(
-        { error: "This prescription has been cancelled", reason: "cancelled" },
-        { status: 409 },
-      );
-    }
-
-    // An order already marked completed is final — reopening it is a clinic
-    // decision, not a pharmacy one.
-    if (gated.rxOrder.submitted) {
-      return NextResponse.json(
-        { error: "This prescription has already been dispensed" },
-        { status: 409 },
-      );
+    // Cancelled, already dispensed and expired prescriptions are refused
+    // (lib/rx/pharmacyWrite.ts).
+    const refusal = refusePharmacyWrite(gated.rxOrder, new Date());
+    if (refusal) {
+      return NextResponse.json(refusal.body, { status: refusal.status });
     }
 
     const body = await request.json().catch(() => ({}));

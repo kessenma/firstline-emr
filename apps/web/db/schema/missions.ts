@@ -9,7 +9,9 @@ import {
   index,
   pgEnum,
   json,
+  check,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { users } from "./users";
 import { internalMessageThreads } from "./internalMessageThreads";
 
@@ -63,6 +65,9 @@ export const missions = pgTable(
     groupChatThreadId: uuid("group_chat_thread_id").references(() => internalMessageThreads.id),
     createdBy: uuid("created_by").references(() => users.id),
     urls: json("urls").$type<MissionUrl[]>().default([]),
+    // Programs (docs/features/programs/README.md D1, Phase 0): a trip with dates ('mission', the
+    // default) or an ongoing program ('program'). Nothing reads it yet (Phase 1).
+    kind: varchar("kind", { length: 16 }).default("mission").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -72,6 +77,7 @@ export const missions = pgTable(
       table.isActiveIntake,
     ),
     createdAtIdx: index("missions_created_at_idx").on(table.createdAt),
+    kindCheck: check("missions_kind_check", sql`${table.kind} in ('mission', 'program')`),
   }),
 );
 
