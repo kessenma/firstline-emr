@@ -136,7 +136,13 @@ export const DosePanel: React.FC<{
   // A local anesthetic the table in use has no row for: no check, and the form says so.
   const notChecked = hasDrug ? doseNotCheckedLine(limitTable, { drug: drugName, drugKey: draft.drugKey }) : null;
   const local = limitRow
-    ? { withEpinephrine, byVolume, volume: byVolume ? volumeDose(volume, strength, strengthUnit) : null }
+    ? {
+        withEpinephrine,
+        byVolume,
+        volume: byVolume ? volumeDose(volume, strength, strengthUnit) : null,
+        // As typed, so 1.000 ml gets the plain-number sentence instead of being read as 1.
+        typed: { volume, strength },
+      }
     : undefined;
 
   const typedDose = local?.byVolume ? (local.volume?.mg ?? null) : padNumber(draft.dose);

@@ -17,6 +17,7 @@ import { Phone, ChevronDown } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { CountryCodesWithNames } from '../../constants/countryCodes';
+import { digitsOnly } from '../../utils/numberTyping';
 
 interface PhoneInputFieldProps {
   label?: string;
@@ -34,7 +35,7 @@ interface PhoneInputFieldProps {
 
 // Format phone number as (xxx) xxx-xxxx for US numbers
 const formatPhoneNumber = (value: string): string => {
-  const cleaned = value.replace(/\D/g, '');
+  const cleaned = digitsOnly(value);
 
   if (cleaned.length <= 3) {
     return cleaned;
@@ -47,7 +48,7 @@ const formatPhoneNumber = (value: string): string => {
 
 // Remove formatting from phone number
 const unformatPhoneNumber = (value: string): string => {
-  return value.replace(/\D/g, '');
+  return digitsOnly(value);
 };
 
 export const PhoneInputField: React.FC<PhoneInputFieldProps> = ({
