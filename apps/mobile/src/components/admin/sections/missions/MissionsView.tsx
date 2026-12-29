@@ -40,6 +40,7 @@ import {
 import { launchImageLibrary } from 'react-native-image-picker';
 import { pick, isErrorWithCode, errorCodes } from '@react-native-documents/picker';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
+import { thrownText } from '../../../../utils/apiFailure';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import { LoadingState, EmptyState, ConfirmDialog } from '../../shared';
 import {
@@ -136,8 +137,8 @@ export function MissionsView() {
       resetCreateForm();
       setShowCreate(false);
       Alert.alert('Success', 'Mission created successfully');
-    } catch {
-      Alert.alert('Error', vm.error || 'Failed to create mission');
+    } catch (err) {
+      Alert.alert('Error', thrownText(err, 'Failed to create mission'));
     }
   }, [createForm, createHospitals, createUrls, vm, resetCreateForm]);
 
@@ -188,8 +189,8 @@ export function MissionsView() {
       setEditingMission(null);
       setEditHospitalExpanded(null);
       Alert.alert('Success', 'Mission updated');
-    } catch {
-      Alert.alert('Error', vm.error || 'Failed to update mission');
+    } catch (err) {
+      Alert.alert('Error', thrownText(err, 'Failed to update mission'));
     }
   }, [editingMission, editForm, editHospitals, editUrls, vm]);
 
@@ -199,16 +200,16 @@ export function MissionsView() {
       await vm.handleDeleteMission(deletingMission.id, archiveChat);
       setDeletingMission(null);
       setArchiveChat(true);
-    } catch {
-      Alert.alert('Error', vm.error || 'Failed to delete mission');
+    } catch (err) {
+      Alert.alert('Error', thrownText(err, 'Failed to delete mission'));
     }
   }, [deletingMission, archiveChat, vm]);
 
   const handleToggleActiveIntake = useCallback(async (mission: MissionWithCount) => {
     try {
       await vm.handleSetActiveIntake(mission.isActiveIntake ? null : mission.id);
-    } catch {
-      Alert.alert('Error', vm.error || 'Failed to update active intake');
+    } catch (err) {
+      Alert.alert('Error', thrownText(err, 'Failed to update active intake'));
     }
   }, [vm]);
 
@@ -249,8 +250,8 @@ export function MissionsView() {
       setSelectedUsersToAdd([]);
       setMemberModalMode('list');
       Alert.alert('Success', `Added ${selectedUsersToAdd.length} member(s)`);
-    } catch {
-      Alert.alert('Error', vm.error || 'Failed to add members');
+    } catch (err) {
+      Alert.alert('Error', thrownText(err, 'Failed to add members'));
     }
   }, [vm, selectedUsersToAdd]);
 
@@ -267,8 +268,8 @@ export function MissionsView() {
           onPress: async () => {
             try {
               await vm.handleRemoveMember(vm.selectedMissionId!, member.id);
-            } catch {
-              Alert.alert('Error', 'Failed to remove member');
+            } catch (err) {
+              Alert.alert('Error', thrownText(err, 'Failed to remove member'));
             }
           },
         },
@@ -295,7 +296,7 @@ export function MissionsView() {
       Alert.alert('Success', 'Attachment uploaded');
     } catch (err) {
       if (isErrorWithCode(err) && err.code === errorCodes.OPERATION_CANCELED) return;
-      Alert.alert('Error', 'Failed to upload attachment');
+      Alert.alert('Error', thrownText(err, 'Failed to upload attachment'));
     }
   }, [editingMission, vm]);
 
@@ -378,8 +379,8 @@ export function MissionsView() {
         country: mission.country,
         defaultIntakeHospital: hospitalName,
       });
-    } catch {
-      Alert.alert('Error', vm.error || 'Failed to update default hospital');
+    } catch (err) {
+      Alert.alert('Error', thrownText(err, 'Failed to update default hospital'));
     }
   }, [vm]);
 

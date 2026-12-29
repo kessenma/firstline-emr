@@ -47,3 +47,11 @@ export async function readFailure(
   const text = await response.text().catch(() => '');
   return failureMessage(response.status, text, fallback);
 }
+
+/**
+ * The sentence to show for an error a call threw: its message (view models throw the route's
+ * own words, read with readFailure), or `fallback` when it has none.
+ */
+export function thrownText(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message.trim() ? error.message.trim() : fallback;
+}
