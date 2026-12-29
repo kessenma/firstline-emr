@@ -8,7 +8,8 @@
 //   (hooks/useBottomChrome.ts). A screen that already ends above its own bar (the patient chart)
 //   passes `bottomInset`.
 // - Keyboard up: the footer rides just above the keyboard, with a "Hide keyboard" button (a number
-//   pad has no key to put itself away), and the field being typed in is scrolled into sight.
+//   pad has no key to put itself away), and the field being typed in is scrolled into sight
+//   (again when an error joins the footer and makes it taller).
 //   The keyboard's place is measured against the form (components/form/keyboard.ts,
 //   utils/keyboard.ts) instead of assumed, so it works under a header, the demo banner and in
 //   a Modal, and it adds nothing where the system has already made the room.
@@ -33,6 +34,7 @@ import {
   TouchableOpacity,
   View,
   type NativeScrollEvent,
+  type LayoutChangeEvent,
   type NativeSyntheticEvent,
   type ScrollViewProps,
   type StyleProp,
@@ -137,6 +139,30 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
     };
   }, [shown, overlap, reveal]);
 
+  // The footer grows when an error joins it (a refused Save) and the body shrinks by as much:
+  // with the keyboard up, the field being typed in would end up under the footer, error and
+  // all. Bring it back into sight once the new footer is laid out.
+  const footerHeight = useRef<number | null>(null);
+  const footerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (footerTimer.current) clearTimeout(footerTimer.current);
+    },
+    [],
+  );
+  const onFooterLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      const height = e?.nativeEvent?.layout?.height;
+      if (typeof height !== 'number') return;
+      const before = footerHeight.current;
+      footerHeight.current = height;
+      if (!shown || before === null || height <= before) return;
+      if (footerTimer.current) clearTimeout(footerTimer.current);
+      footerTimer.current = setTimeout(reveal, 50);
+    },
+    [shown, reveal],
+  );
+
   const ownOnScroll = scrollProps?.onScroll;
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     offset.current = e.nativeEvent.contentOffset.y;
@@ -188,6 +214,7 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
             footerStyle,
           ]}
           testID={testID ? `${testID}-footer` : 'form-footer'}
+          onLayout={onFooterLayout}
         >
           {error ? (
             <Text

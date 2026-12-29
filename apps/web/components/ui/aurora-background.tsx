@@ -65,7 +65,7 @@ export const AuroraBackground = ({
                 // Explicit role hues so the login page shows all user colors
                 return [
                     "bg-gradient-to-r from-[hsl(205_55%_56%)] via-[hsl(205_55%_56%)] to-[hsl(205_55%_56%)]", // doctor
-                    "bg-gradient-to-r from-[hsl(172_45%_41%)] via-[hsl(172_45%_41%)] to-[hsl(172_45%_41%)]", // evac
+                    "bg-gradient-to-r from-[hsl(172_45%_41%)] via-[hsl(172_45%_41%)] to-[hsl(172_45%_41%)]", // teal, between the two
                     "bg-gradient-to-r from-[hsl(222_30%_28%)] via-[hsl(222_30%_28%)] to-[hsl(222_30%_28%)]", // triage
                 ]
             case "orange":

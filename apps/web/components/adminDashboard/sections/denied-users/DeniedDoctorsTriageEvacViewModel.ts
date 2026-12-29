@@ -12,7 +12,7 @@ export interface User {
     firstName: string;
     lastName: string;
     email: string;
-    accountType: StoredAccountType | 'Evac';
+    accountType: StoredAccountType;
     doctorSpecialty?: string;
     countries?: string[];
     denialDate?: string;

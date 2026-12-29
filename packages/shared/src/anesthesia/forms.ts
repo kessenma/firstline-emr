@@ -6,7 +6,7 @@
 // converted.
 import { drugByKey, type DrugDef } from './catalog';
 import type { VolumeDose } from './localAnestheticLimits';
-import { padNumber } from './rounds';
+import { padNumber, unclearPadValue } from './rounds';
 import type { FluidKind } from './types';
 
 /** What a dose form saves. The phone's local tables and the server's routes both take it. */
@@ -60,6 +60,8 @@ export interface LocalAnestheticEntry {
   withEpinephrine: boolean;
   byVolume: boolean;
   volume: VolumeDose | null;
+  /** The volume and strength as typed, so a number that can't be read gets its sentence. */
+  typed?: { volume: string; strength: string };
 }
 
 export function readDose(
@@ -72,6 +74,10 @@ export function readDose(
   if (def?.antibiotic && draft.which.trim() !== '') drug = `${def.name}: ${draft.which.trim()}`;
   const route = draft.route.trim();
   if (local?.byVolume) {
+    const unclear = local.typed
+      ? (unclearPadValue('Volume', local.typed.volume) ?? unclearPadValue('Strength', local.typed.strength))
+      : null;
+    if (unclear) return { ok: false, error: unclear };
     if (!local.volume) return { ok: false, error: 'Enter the volume and the strength.' };
     if (route === '') return { ok: false, error: 'Choose the route.' };
     return {
@@ -90,7 +96,7 @@ export function readDose(
     };
   }
   const dose = padNumber(draft.dose);
-  if (dose === null) return { ok: false, error: 'Enter the dose.' };
+  if (dose === null) return { ok: false, error: unclearPadValue('Dose', draft.dose) ?? 'Enter the dose.' };
   if (dose <= 0) return { ok: false, error: 'Enter a dose above 0.' };
   const unit = draft.unit.trim();
   if (unit === '') return { ok: false, error: 'Choose the unit.' };
@@ -116,7 +122,7 @@ export function readFluid(
 ): { ok: true; value: { kind: FluidKind; volumeMl: number; label: string | null } } | { ok: false; error: string } {
   if (!kind) return { ok: false, error: 'Choose what this is.' };
   const volumeMl = padNumber(volume);
-  if (volumeMl === null) return { ok: false, error: 'Enter the volume in ml.' };
+  if (volumeMl === null) return { ok: false, error: unclearPadValue('Volume', volume) ?? 'Enter the volume in ml.' };
   if (volumeMl <= 0) return { ok: false, error: 'Enter a volume above 0.' };
   return { ok: true, value: { kind, volumeMl, label: label.trim() || null } };
 }
