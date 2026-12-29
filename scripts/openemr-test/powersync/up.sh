@@ -44,7 +44,7 @@ PS_PORT="${PS_PORT:-6096}"
 WEB_PORT="${PS_WEB_PORT:-3418}"
 CONTAINER="${PS_CONTAINER:-fl-p5-powersync}"
 # Same pin as the FROM line of apps/powersync-server/Dockerfile; change both together.
-IMAGE="${PS_IMAGE:-journeyapps/powersync-service:1.31.1@sha256:c08305a4f413291589de54b1b0ab08dcf41cac8eeb6bb07c81713271f65db62d}"
+IMAGE="${PS_IMAGE:-journeyapps/powersync-service:1.32.4@sha256:4b6ea04c510abac8fd3854690cfa0445224cc8327afa3328b125e60adfc91a77}"
 REPL_ROLE="fl_ps_repl"
 FRESH=0
 if [[ "${1:-}" == "--fresh" ]]; then FRESH=1; fi
