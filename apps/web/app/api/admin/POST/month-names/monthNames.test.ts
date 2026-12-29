@@ -97,6 +97,18 @@ describe("month names routes", () => {
     expect(r.body.settings.profile.show).toBe("numbers");
   });
 
+  test("the Maghreb names (PR-Q24) are accepted for Arabic", async () => {
+    for (const arabic of ["ar-dz", "ar-ma"] as const) {
+      fake.reset();
+      row = { id: 1, monthNames: {} };
+      (await import("@/lib/org/profile")).invalidateOrgProfile();
+      const r = await call("POST", { patient_intake: { arabic } });
+      expect(r.status).toBe(200);
+      expect(r.body.settings.patient_intake).toEqual({ show: "names", arabic, farsi: "fa" });
+      expect(written()[0].monthNames).toEqual({ patient_intake: { arabic } });
+    }
+  });
+
   test("going back to the defaults stores {}", async () => {
     row = { id: 1, monthNames: { rx_valid_till: { show: "numbers" } } };
     const r = await call("POST", { rx_valid_till: { show: "names" } });
@@ -112,6 +124,8 @@ describe("month names routes", () => {
       { no_such_form: { show: "numbers" } },
       { profile: { show: "letters" } },
       { patient_intake: { arabic: "fa-af" } },
+      { patient_intake: { arabic: "ar-tn" } },
+      { patient_intake: { arabic: "ar-maghreb" } },
       { patient_intake: { arabic: "ar-levant" }, profile: { colour: "red" } },
     ]) {
       fake.reset();

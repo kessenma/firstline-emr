@@ -78,6 +78,20 @@ describe.skipIf(!url)("month names on the organization profile, on a scratch dat
     expect(profile.toPublicProfile(saved).monthNames).toEqual(saved.monthNames);
   });
 
+  test("the Maghreb names (PR-Q24) store and read back like the others", async () => {
+    for (const arabic of ["ar-dz", "ar-ma"] as const) {
+      const current = (await profile.getOrgProfile()).monthNames;
+      const saved = await profile.updateOrgProfile(
+        { monthNames: storedMonthNames(mergeMonthNames(current, { patient_intake: { arabic } })) },
+        null,
+      );
+      expect(((await column()) as Record<string, any>).patient_intake.arabic).toBe(arabic);
+      profile.invalidateOrgProfile();
+      expect((await profile.getOrgProfile()).monthNames.patient_intake.arabic).toBe(arabic);
+      expect(saved.monthNames.patient_intake.arabic).toBe(arabic);
+    }
+  });
+
   test("back to the defaults stores {}", async () => {
     await profile.updateOrgProfile({ monthNames: storedMonthNames(DEFAULT_MONTH_NAME_SETTINGS) }, null);
     expect(await column()).toEqual({});

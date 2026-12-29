@@ -146,11 +146,21 @@ describe("month names per form, and the switch (PR-Q20)", () => {
     expect(selectedIn(html, "month-names")).toBe("en");
   });
 
-  test("an Arabic field offers Egyptian and Gulf, Levantine and Iraqi, and numbers", () => {
+  test("an Arabic field offers Egyptian and Gulf, Levantine and Iraqi, Algerian and Tunisian, Moroccan, and numbers", () => {
     const html = render({ form: "patient_intake", locale: "ar" }, {}, {});
     expect(options(html).slice(1, 3)).toEqual(["1 · يناير", "2 · فبراير"]);
-    expect(switchOptions(html)).toEqual(["يناير / فبراير / مارس…", "كانون الثاني / شباط / آذار…", "1 / 2 / 3…"]);
+    // May to July: the Moroccan names start like the Egyptian and Gulf ones.
+    expect(switchOptions(html)).toEqual([
+      "مايو / يونيو / يوليو…",
+      "أيار / حزيران / تموز…",
+      "ماي / جوان / جويلية…",
+      "ماي / يونيو / يوليوز…",
+      "1 / 2 / 3…",
+    ]);
     expect(html).toContain(">أسماء الأشهر<");
+    expect(attr(html, "data-part", "month")).toContain('dir="rtl"');
+    expect(attr(html, "data-part", "month-names")).toContain('dir="rtl"');
+    expect(attr(render({ form: "profile" }), "data-part", "month")).not.toContain("dir=");
   });
 
   test("the admin's Levantine and Iraqi names are the intake form's default in Arabic", () => {
@@ -158,6 +168,15 @@ describe("month names per form, and the switch (PR-Q20)", () => {
     expect(options(html).slice(1)).toEqual(monthLabels("ar-levant"));
     expect(options(html)[1]).toBe("1 · كانون الثاني");
     expect(selectedIn(html, "month-names")).toBe("ar-levant");
+  });
+
+  test("the admin's Algerian and Tunisian, or Moroccan, names are the intake form's default in Arabic", () => {
+    const dz = render({ form: "patient_intake", locale: "ar" }, {}, { patient_intake: { arabic: "ar-dz" } });
+    expect(options(dz).slice(1, 3)).toEqual(["1 · جانفي", "2 · فيفري"]);
+    expect(selectedIn(dz, "month-names")).toBe("ar-dz");
+    const ma = render({ form: "patient_intake", locale: "ar" }, {}, { patient_intake: { arabic: "ar-ma" } });
+    expect(options(ma)[8]).toBe("8 · غشت");
+    expect(selectedIn(ma, "month-names")).toBe("ar-ma");
   });
 
   test("the admin's Afghan Dari names are the intake form's default in Farsi", () => {
@@ -188,11 +207,12 @@ describe("month names per form, and the switch (PR-Q20)", () => {
 
   test("every set renders as its own labels, the number always next to the name", () => {
     for (const set of MONTH_NAME_SETS) {
-      const locale = set === "ar-levant" ? "ar" : set === "fa-af" ? "fa" : set === "numbers" ? "en" : set;
+      const arabic = set === "ar-levant" || set === "ar-dz" || set === "ar-ma" ? set : "ar";
+      const locale = arabic !== "ar" ? "ar" : set === "fa-af" ? "fa" : set === "numbers" ? "en" : set;
       const patch: MonthNamesPatch =
         set === "numbers"
           ? { patient_intake: { show: "numbers" } }
-          : { patient_intake: { arabic: set === "ar-levant" ? "ar-levant" : "ar", farsi: set === "fa-af" ? "fa-af" : "fa" } };
+          : { patient_intake: { arabic, farsi: set === "fa-af" ? "fa-af" : "fa" } };
       const shown = options(render({ form: "patient_intake", locale }, {}, patch)).slice(1);
       expect(shown).toEqual(monthLabels(set));
       shown.forEach((label, i) => expect(label.startsWith(String(i + 1))).toBe(true));

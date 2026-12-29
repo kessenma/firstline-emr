@@ -11,8 +11,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import {
   DATE_FORMS,
   DATE_FORM_TEXT,
+  FORM_MONTH_NAME_CHOICES,
   MONTH_NAME_SET_TEXT,
   monthLabels,
+  monthSampleMonths,
   type DateForm,
   type FormMonthNames,
   type MonthNameSet,
@@ -21,8 +23,20 @@ import { useDemo } from "@/components/demo/useDemo"
 import { DEMO_SECTION_NOTE } from "@/lib/demo/adminSections"
 import { useMonthNamesViewModel } from "./MonthNamesViewModel"
 
-/** A choice as the admin sees it: its name, then the first two months as the form shows them. */
-const choiceText = (set: MonthNameSet) => `${MONTH_NAME_SET_TEXT[set]} (${monthLabels(set).slice(0, 2).join(", ")}…)`
+/**
+ * A choice as the admin sees it: its name, then three months as the form shows them, the same
+ * three for every choice of a select (monthSampleMonths: May to July for Arabic, where the
+ * Moroccan names start like the Egyptian and Gulf ones). The months are wrapped in a bidi isolate
+ * so Arabic names keep their order inside the English option text. The selects sit one under the
+ * other: side by side they cut off the months, which is where the Arabic choices differ.
+ */
+const choiceText = (set: MonthNameSet, among: readonly MonthNameSet[]) => {
+  const labels = monthLabels(set)
+  const months = monthSampleMonths(among).map((m) => labels[m])
+  // Arabic-script names are listed with the Arabic comma, read right to left inside the isolate.
+  const sample = months.join(/[\u0600-\u06FF]/.test(months[0]) ? "، " : ", ")
+  return `${MONTH_NAME_SET_TEXT[set]} (\u2068${sample}…\u2069)`
+}
 
 const SELECT_CLASS =
   "flex h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-2 py-1 text-sm text-foreground shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
@@ -45,7 +59,7 @@ function Choice<K extends keyof FormMonthNames>({
   onChange: (form: DateForm, name: K, value: FormMonthNames[K]) => void
 }) {
   return (
-    <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-xs text-muted-foreground">
+    <label className="flex w-full max-w-xl flex-col gap-1 text-xs text-muted-foreground">
       {label}
       <select
         data-month-names={`${form}.${name}`}
@@ -59,8 +73,8 @@ function Choice<K extends keyof FormMonthNames>({
             {name === "show"
               ? set === "names"
                 ? `Number and name (${monthLabels("en").slice(0, 2).join(", ")}…)`
-                : choiceText("numbers")
-              : choiceText(set as MonthNameSet)}
+                : `${MONTH_NAME_SET_TEXT.numbers} (1, 2…)`
+              : choiceText(set as MonthNameSet, sets as readonly MonthNameSet[])}
           </option>
         ))}
       </select>
@@ -105,13 +119,13 @@ export function MonthNamesCard() {
                   {DATE_FORM_TEXT[form].label}
                   <span className="ml-2 text-xs font-normal text-muted-foreground">{DATE_FORM_TEXT[form].help}</span>
                 </div>
-                <div className="flex flex-wrap gap-3">
-                  <Choice form={form} name="show" label="Months show" value={s.show} sets={["names", "numbers"]} disabled={locked} onChange={change} />
+                <div className="flex flex-col gap-3">
+                  <Choice form={form} name="show" label="Months show" value={s.show} sets={FORM_MONTH_NAME_CHOICES.show} disabled={locked} onChange={change} />
                   {locales.includes("ar") && (
-                    <Choice form={form} name="arabic" label="In Arabic" value={s.arabic} sets={["ar", "ar-levant"]} disabled={locked || s.show === "numbers"} onChange={change} />
+                    <Choice form={form} name="arabic" label="In Arabic" value={s.arabic} sets={FORM_MONTH_NAME_CHOICES.arabic} disabled={locked || s.show === "numbers"} onChange={change} />
                   )}
                   {locales.includes("fa") && (
-                    <Choice form={form} name="farsi" label="In Farsi" value={s.farsi} sets={["fa", "fa-af"]} disabled={locked || s.show === "numbers"} onChange={change} />
+                    <Choice form={form} name="farsi" label="In Farsi" value={s.farsi} sets={FORM_MONTH_NAME_CHOICES.farsi} disabled={locked || s.show === "numbers"} onChange={change} />
                   )}
                 </div>
               </div>

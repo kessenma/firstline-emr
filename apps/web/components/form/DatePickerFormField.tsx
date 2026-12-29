@@ -39,6 +39,7 @@ import {
   monthNameSetChoices,
   monthNameSetSample,
   monthNameSetShown,
+  monthNamesDir,
   monthNamesLabel,
   type DateEntryMessageKey,
   type DateForm,
@@ -538,6 +539,8 @@ export function DatePickerFormField({
   const setChoices = monthNameSetChoices(wordsLocale);
   const [chosenSet, setChosenSet] = useState<MonthNameSet | null>(null);
   const monthSet = monthNameSetShown(wordsLocale, form ? monthNamesSetting?.[form] : undefined, chosenSet);
+  // Arabic-script choices read right to left inside their selects (number first, "…" at the end).
+  const choicesDir = monthNamesDir(wordsLocale) === "rtl" ? "rtl" : undefined;
   const [parts, setParts] = useState<DateParts>(() => {
     const d = value ?? defaultDate ?? fieldValueToDate(getValues(name), dateOnly);
     return d ? datePartsFromDate(startOfDay(d)) : EMPTY_PARTS;
@@ -628,6 +631,7 @@ export function DatePickerFormField({
               <span className={partLabel}>{asLabel(words.month, wordsLocale)}</span>
               <select
                 data-part="month"
+                dir={choicesDir}
                 autoComplete={dateOnly ? "bday-month" : "off"}
                 value={parts.month ?? ""}
                 aria-invalid={shown ? true : undefined}
@@ -685,13 +689,14 @@ export function DatePickerFormField({
             <span>{monthNamesLabel(wordsLocale)}</span>
             <select
               data-part="month-names"
+              dir={choicesDir}
               value={monthSet}
               onChange={(e) => setChosenSet(e.target.value as MonthNameSet)}
               className="h-8 rounded-md border border-input bg-transparent px-2 text-xs text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
             >
               {setChoices.map((choice) => (
                 <option key={choice} value={choice}>
-                  {monthNameSetSample(choice)}
+                  {monthNameSetSample(choice, setChoices)}
                 </option>
               ))}
             </select>
