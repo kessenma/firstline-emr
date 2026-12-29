@@ -3,8 +3,9 @@
 
 @plugin 'tailwindcss-animate';
 
-/* dark: follows the app theme (.dark on <html> from the themeMode cookie, or on #theme-root),
-   not the operating system's setting. */
+/* dark: follows the app theme (.dark on <html>, from the themeMode cookie before React loads,
+   then from ThemeProvider), not the operating system's setting. Only on <html>: the @theme
+   colours below are worked out on :root (lib/theme/applyTheme.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
