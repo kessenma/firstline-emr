@@ -24,58 +24,23 @@ import { RoleIcon } from '../../../ui/RoleIcon';
 import { useUserCreationViewModel } from '../../../../viewModels/admin/useUserCreationViewModel';
 import { LoadingState, ConfirmDialog } from '../../shared';
 import { accountTypeWord } from '@firstline/shared/patient';
-import { STORED_ACCOUNT_TYPES, isClinician, isTriage } from '@firstline/shared/user';
-
-// Constants
-const DOCTOR_SPECIALTIES = [
-  'Cardiology',
-  'Dermatology',
-  'Emergency Medicine',
-  'Family Medicine',
-  'Internal Medicine',
-  'Neurology',
-  'Orthopedics',
-  'Pediatrics',
-  'Psychiatry',
-  'Radiology',
-  'Surgery',
-  'Other',
-];
-
-const LANGUAGES = [
-  'English',
-  'Spanish',
-  'French',
-  'German',
-  'Italian',
-  'Portuguese',
-  'Arabic',
-  'Chinese',
-  'Japanese',
-  'Korean',
-  'Russian',
-  'Other',
-];
-
-const COUNTRIES = [
-  'United States',
-  'Canada',
-  'United Kingdom',
-  'Germany',
-  'France',
-  'Spain',
-  'Italy',
-  'Australia',
-  'Japan',
-  'South Korea',
-  'Other',
-];
+import {
+  MAX_DOCTOR_SPECIALTIES,
+  STORED_ACCOUNT_TYPES,
+  isClinician,
+  isTriage,
+} from '@firstline/shared/user';
 
 export const CreateUserView: React.FC = () => {
   const colors = useThemeColors();
   const {
     formData,
     updateField,
+    specialtyOptions,
+    languageOptions,
+    countryOptions,
+    toggleSpecialty,
+    canAddSpecialty,
     isEmailValid,
     emailExists,
     isValidatingEmail,
@@ -348,8 +313,62 @@ export const CreateUserView: React.FC = () => {
     </View>
   );
 
+  const toggleIn = (field: 'languages' | 'countries', value: string) => {
+    const current = formData[field];
+    updateField(
+      field,
+      current.includes(value) ? current.filter((v) => v !== value) : [...current, value],
+    );
+  };
+
+  const renderChips = (
+    options: readonly string[],
+    chosen: readonly string[],
+    onPress: (value: string) => void,
+    canAdd = true,
+  ) => (
+    <View style={styles.chipContainer}>
+      {options.map((option) => {
+        const isChosen = chosen.includes(option);
+        const disabled = !isChosen && !canAdd;
+        return (
+          <TouchableOpacity
+            key={option}
+            onPress={() => onPress(option)}
+            disabled={disabled}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: isChosen, disabled }}
+            style={[
+              styles.chip,
+              {
+                backgroundColor: isChosen ? colors.primary : colors.surface,
+                borderColor: isChosen ? colors.primary : colors.border,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.chipText,
+                {
+                  color: isChosen
+                    ? colors.textInverse
+                    : disabled
+                      ? colors.textSecondary
+                      : colors.text,
+                },
+              ]}
+            >
+              {option}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+
   const renderAccountSpecific = () => {
     if (!formData.accountType) return null;
+    const triage = isTriage(formData.accountType);
 
     return (
       <View style={styles.section}>
@@ -357,155 +376,27 @@ export const CreateUserView: React.FC = () => {
           {accountTypeWord(formData.accountType)} Information
         </Text>
 
-        {/* Doctor Specialty */}
         {isClinician(formData.accountType) && (
           <View style={styles.field}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Specialty * (Select at least one)
+              Specialties * (choose 1 or {MAX_DOCTOR_SPECIALTIES})
             </Text>
-            <View style={styles.chipContainer}>
-              {DOCTOR_SPECIALTIES.map((specialty) => (
-                <TouchableOpacity
-                  key={specialty}
-                  onPress={() => {
-                    const current = formData.doctorSpecialty;
-                    if (current.includes(specialty)) {
-                      updateField(
-                        'doctorSpecialty',
-                        current.filter((s) => s !== specialty)
-                      );
-                    } else {
-                      updateField('doctorSpecialty', [...current, specialty]);
-                    }
-                  }}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: formData.doctorSpecialty.includes(specialty)
-                        ? colors.primary
-                        : colors.surface,
-                      borderColor: formData.doctorSpecialty.includes(specialty)
-                        ? colors.primary
-                        : colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      {
-                        color: formData.doctorSpecialty.includes(specialty)
-                          ? colors.textInverse
-                          : colors.text,
-                      },
-                    ]}
-                  >
-                    {specialty}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            {renderChips(specialtyOptions, formData.doctorSpecialty, toggleSpecialty, canAddSpecialty)}
           </View>
         )}
 
-        {/* Countries (for Triage) */}
-        {isTriage(formData.accountType) && (
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Countries * (Select at least one)
-            </Text>
-            <View style={styles.chipContainer}>
-              {COUNTRIES.map((country) => (
-                <TouchableOpacity
-                  key={country}
-                  onPress={() => {
-                    const current = formData.countries;
-                    if (current.includes(country)) {
-                      updateField(
-                        'countries',
-                        current.filter((c) => c !== country)
-                      );
-                    } else {
-                      updateField('countries', [...current, country]);
-                    }
-                  }}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: formData.countries.includes(country)
-                        ? colors.primary
-                        : colors.surface,
-                      borderColor: formData.countries.includes(country)
-                        ? colors.primary
-                        : colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      {
-                        color: formData.countries.includes(country)
-                          ? colors.textInverse
-                          : colors.text,
-                      },
-                    ]}
-                  >
-                    {country}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        )}
-
-        {/* Languages (Optional for all) */}
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.textSecondary }]}>
-            Languages (Optional)
+            {triage ? 'Languages * (Select at least one)' : 'Languages (Optional)'}
           </Text>
-          <View style={styles.chipContainer}>
-            {LANGUAGES.map((language) => (
-              <TouchableOpacity
-                key={language}
-                onPress={() => {
-                  const current = formData.languages;
-                  if (current.includes(language)) {
-                    updateField(
-                      'languages',
-                      current.filter((l) => l !== language)
-                    );
-                  } else {
-                    updateField('languages', [...current, language]);
-                  }
-                }}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: formData.languages.includes(language)
-                      ? colors.primary
-                      : colors.surface,
-                    borderColor: formData.languages.includes(language)
-                      ? colors.primary
-                      : colors.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    {
-                      color: formData.languages.includes(language)
-                        ? colors.textInverse
-                        : colors.text,
-                    },
-                  ]}
-                >
-                  {language}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          {renderChips(languageOptions, formData.languages, (v) => toggleIn('languages', v))}
+        </View>
+
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Countries (Optional)
+          </Text>
+          {renderChips(countryOptions, formData.countries, (v) => toggleIn('countries', v))}
         </View>
       </View>
     );
