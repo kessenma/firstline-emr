@@ -3,7 +3,7 @@ import { Table } from "@/components/ui/Table/Table";
 import { Button } from "@/components/ui/button";
 import { Loader2, UserRoundCheck, UserRoundMinus } from "lucide-react";
 import { useAdminManagementViewModel } from "./AdminManagementViewModel";
-import type { User } from "@/db/schema/users";
+import type { ExistingAdminRow } from "@firstline/shared/admin";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +17,8 @@ import { TableColumn } from "@/components/ui/Table/types";
 export default function AdminManagementView() {
   const {
     adminsData,
+    isLoading,
+    loadFailed,
     handleRemoveAdmin,
     handleAddAdmin,
     searchUsers,
@@ -26,7 +28,7 @@ export default function AdminManagementView() {
 
   const [isAddAdminOpen, setIsAddAdminOpen] = useState(false);
 
-  const columns: TableColumn<User>[] = [
+  const columns: TableColumn<ExistingAdminRow>[] = [
     {
       key: "firstName",
       id: "firstName",
@@ -46,11 +48,14 @@ export default function AdminManagementView() {
       width: "w-48",
     },
     {
-      key: "createdAt",
-      id: "createdAt",
+      key: "adminStartDate",
+      id: "adminStartDate",
       header: "Start Date",
       width: "w-40",
-      render: (value) => new Date(value as string).toLocaleDateString("en-US"),
+      render: (value) => {
+        const date = value ? new Date(value as string) : null;
+        return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-US") : "—";
+      },
     },
     {
       key: "actions",
@@ -70,7 +75,7 @@ export default function AdminManagementView() {
     },
   ];
 
-  if (!adminsData || adminsData.length === 0) {
+  if (isLoading && adminsData.length === 0) {
     return (
       <div className="flex justify-center items-center py-4">
         <Loader2 className="h-8 w-8 animate-spin text-foreground" />
@@ -123,18 +128,24 @@ export default function AdminManagementView() {
       </div>
 
       <div className="rounded-lg overflow-hidden border border-border">
-        <Table
-          data={adminsData}
-          columns={columns}
-          backgroundColor="background"
-          textColor="foreground"
-          borderColor="border"
-          headerBackgroundColor="muted"
-          headerTextColor="muted-foreground"
-          hoverBackgroundColor="muted/50"
-          hoverTextColor="foreground"
-          stickyHeader={true}
-        />
+        {adminsData.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+            {loadFailed ? "Couldn't load the admin list. Try again later." : "No admins to show."}
+          </p>
+        ) : (
+          <Table
+            data={adminsData}
+            columns={columns}
+            backgroundColor="background"
+            textColor="foreground"
+            borderColor="border"
+            headerBackgroundColor="muted"
+            headerTextColor="muted-foreground"
+            hoverBackgroundColor="muted/50"
+            hoverTextColor="foreground"
+            stickyHeader={true}
+          />
+        )}
       </div>
     </div>
   );
