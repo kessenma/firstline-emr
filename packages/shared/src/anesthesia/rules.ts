@@ -139,14 +139,18 @@ function change(
   };
 }
 
-/** Tables whose entries are charting. Naming staff or writing an assessment is not. */
-const CHARTING_TABLES: readonly EntryTableName[] = [
+/**
+ * Tables whose entries are charting. Naming staff or writing an assessment is not, and neither
+ * is the handoff after a case. A step of a drip (round 2) is charting, as a dose is.
+ */
+const CHARTING_TABLES: readonly string[] = [
   'case_events',
   'case_doses',
   'case_fluids',
   'case_readings',
   'case_checklist',
   'case_controlled_drugs',
+  'case_infusion_steps',
 ];
 
 /**
@@ -159,7 +163,8 @@ export function chartingEffectOfEntry(input: {
   caseStatus: SurgicalCaseStatus;
   holder: ChartingHolder;
   requester: ChartingRequester;
-  table: EntryTableName;
+  /** The entry's table: one of the first contract's, or one of round 2's two. */
+  table: EntryTableName | 'case_infusion_steps' | 'case_handoffs';
   /** For case_events. */
   eventKind?: string;
   enteredAt: string;
