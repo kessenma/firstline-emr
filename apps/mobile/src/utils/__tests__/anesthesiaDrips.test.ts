@@ -2,7 +2,8 @@
 // does not exist, and the lines the charting screens read.
 //
 // Every drug here is made up and every rate is a test value: no number stands for a real regimen.
-import { infusionsOf, type CaseInfusionStep, type Infusion } from '@firstline/shared/anesthesia';
+import { infusionsOf, numberAsTyped, type CaseInfusionStep, type Infusion } from '@firstline/shared/anesthesia';
+import { readTypedNumber } from '@firstline/shared/visits';
 import { at, infusionStep } from '@firstline/shared/anesthesia/testing';
 import {
   DRIP_AMOUNT_UNITS,
@@ -26,6 +27,7 @@ import {
   runningDrips,
 } from '../anesthesia/drips';
 import { caseMissionSettings, caseSettingsScope } from '../anesthesia/caseSettings';
+import { readDripStop, takeFigure } from '../anesthesia/dripForm';
 
 const DRUG = 'Test drug';
 const start = (id: string, clock: string, rate: number, rateUnit: string, over: Partial<CaseInfusionStep> = {}) =>
@@ -122,9 +124,11 @@ describe('the worked-out figure', () => {
     expect(figureAtStop({ settingOn: true, drip: perKg, stopAtMs: at('15:00') })).toEqual({ kind: 'none', why: FIGURE_NOT_PLAIN });
   });
 
-  test('only the worked-out number is rounded: three decimals, or three figures below 1', () => {
-    expect(roundFigure(31.44449)).toBe(31.444);
-    expect(roundFigure(31.4445)).toBe(31.445);
+  test('only the worked-out number is rounded: two decimals from 1 up, or three figures below 1', () => {
+    expect(roundFigure(31.4449)).toBe(31.44);
+    expect(roundFigure(31.446)).toBe(31.45);
+    expect(roundFigure(1.8541667)).toBe(1.85);
+    expect(roundFigure(0.99949)).toBe(0.999);
     expect(roundFigure(0.0123456)).toBe(0.0123);
     expect(roundFigure(0.000456789)).toBe(0.000457);
     expect(roundFigure(0)).toBe(0);
@@ -177,6 +181,11 @@ describe('the figure, for random lists of steps', () => {
       if (figure.kind !== 'figure') continue;
       expect(figure.unit).toBe(amount);
       expect(figure.amount).toBe(roundFigure(expected));
+      // The number shown is one this app reads when it is typed: never the shape of 1.854.
+      expect(readTypedNumber(numberAsTyped(figure.amount))).toEqual({ ok: true, value: figure.amount });
+      // Taking it always saves it, as the number shown.
+      const taken = takeFigure(figure, untilMs)!;
+      expect(readDripStop(one(steps), taken)).toMatchObject({ ok: true, value: { total: { amount: figure.amount, unit: amount, source: 'taken' } } });
       expect(Math.abs(figure.amount - expected)).toBeLessThanOrEqual(Math.max(0.0005, expected * 0.005));
     }
   });
@@ -211,6 +220,10 @@ describe('the lines the charting screens read', () => {
   test('each rate and how long it ran, for the stop form', () => {
     const drip = one([start('d1', '14:00', 12, 'ml/h'), change('d1', '14:42', 6, 'ml/h')]);
     expect(ratePeriodsLines(ratePeriods(drip, at('15:52'))!)).toEqual(['12 ml/h for 42 min', '6 ml/h for 1 h 10 min']);
+    // To the second, the way the figure's working says it (seen on a simulator: "for 2 min" beside "× 1 min 37 s").
+    const short = one([start('s1', '14:00:00', 7, 'mg/min')]);
+    expect(ratePeriodsLines(ratePeriods(short, at('14:01:37'))!)).toEqual(['7 mg/min for 1 min 37 s']);
+    expect(dripFigure(short, at('14:01:37'))).toMatchObject({ working: '7 mg/min × 1 min 37 s', text: '11.32 mg' });
   });
 
   test('"1 drip still running": a stop that counts ends it, a struck stop does not', () => {

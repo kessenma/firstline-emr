@@ -147,6 +147,11 @@ export function stopTotalSource(draft: DripStopDraft): InfusionTotalSource {
 export function readDripStop(drip: Infusion, draft: DripStopDraft): Read<Extract<InfusionStepValue, { step: 'stop' }>> {
   const base = { step: 'stop' as const, ...dripIdentity(drip) };
   if (draft.total.trim() === '') return { ok: true, value: { ...base, total: null } };
+  // A taken figure is the number the app showed, with its unit. It is not read back as typed
+  // text: the rule for typed numbers (2.5 or 2500?) is for what a person typed.
+  if (stopTotalSource(draft) === 'taken' && draft.taken) {
+    return { ok: true, value: { ...base, total: { amount: draft.taken.amount, unit: draft.taken.unit, source: 'taken' } } };
+  }
   const unclear = unclearPadValue('Total', draft.total);
   if (unclear) return { ok: false, error: unclear };
   const n = padNumber(draft.total);
@@ -154,8 +159,5 @@ export function readDripStop(drip: Infusion, draft: DripStopDraft): Read<Extract
   const unit = draft.totalUnit.trim();
   if (unit === '') return { ok: false, error: "Choose the total's unit, or type one." };
   if (unit.length > INFUSION_LIMITS.unitMax) return { ok: false, error: tooLong('The unit', INFUSION_LIMITS.unitMax) };
-  const source = stopTotalSource(draft);
-  // A taken figure is saved as the number that was shown, not as it reads back from the field.
-  const amount = source === 'taken' && draft.taken ? draft.taken.amount : n;
-  return { ok: true, value: { ...base, total: { amount, unit, source } } };
+  return { ok: true, value: { ...base, total: { amount: n, unit, source: 'typed' } } };
 }

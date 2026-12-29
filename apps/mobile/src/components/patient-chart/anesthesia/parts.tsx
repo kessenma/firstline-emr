@@ -70,7 +70,9 @@ export const BigButton: React.FC<{
   labelStyle?: StyleProp<TextStyle>;
   /** Text-scale cap (fixed chrome such as the chart's anesthesia row). */
   maxFontSizeMultiplier?: number;
-}> = ({ label, onPress, variant = 'primary', disabled, style, testID, compact, labelStyle, maxFontSizeMultiplier }) => {
+  /** What a screen reader says, where the label alone does not say which thing the button acts on. */
+  spokenLabel?: string;
+}> = ({ label, onPress, variant = 'primary', disabled, style, testID, compact, labelStyle, maxFontSizeMultiplier, spokenLabel }) => {
   const footerScale = useContext(FooterTextScale);
   return (
     <Button
@@ -81,7 +83,7 @@ export const BigButton: React.FC<{
       disabled={disabled}
       style={[compact ? styles.bigButtonCompact : styles.bigButton, style]}
       textStyle={labelStyle}
-      accessibilityLabel={label}
+      accessibilityLabel={spokenLabel ?? label}
       testID={testID}
     >
       {label}

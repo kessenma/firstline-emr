@@ -289,6 +289,14 @@ describe('the lines of running drips', () => {
     expect(onStop).toHaveBeenCalledWith('d2');
   });
 
+  it('each button is read out with its drip’s drug, so two drips do not give two buttons with one name', () => {
+    const view = render(<RunningDrips steps={steps} nowMs={now} canChart onNewRate={jest.fn()} onStop={jest.fn()} />);
+    expect(view.getByTestId('anesthesia-drip-new-rate-d1').props.accessibilityLabel).toBe('New rate: Test drug');
+    expect(view.getByTestId('anesthesia-drip-stop-d1').props.accessibilityLabel).toBe('Stop drip: Test drug');
+    expect(view.getByTestId('anesthesia-drip-new-rate-d2').props.accessibilityLabel).toBe('New rate: Other test drug');
+    expect(view.getByTestId('anesthesia-drip-stop-d2').props.accessibilityLabel).toBe('Stop drip: Other test drug');
+  });
+
   it('read only: the lines, no buttons. No drip running: nothing at all', () => {
     const view = render(<RunningDrips steps={steps} nowMs={now} canChart={false} onNewRate={jest.fn()} onStop={jest.fn()} />);
     expect(view.getByTestId('anesthesia-drip-line-d1')).toBeTruthy();

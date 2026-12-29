@@ -43,6 +43,7 @@ export const RunningDrips: React.FC<{
             <View style={styles.buttons}>
               <BigButton
                 label="New rate"
+                spokenLabel={`New rate: ${drip.drug.trim()}`}
                 variant="outline"
                 compact
                 onPress={() => onNewRate(drip.infusionId)}
@@ -51,6 +52,7 @@ export const RunningDrips: React.FC<{
               />
               <BigButton
                 label="Stop"
+                spokenLabel={`Stop drip: ${drip.drug.trim()}`}
                 variant="outline"
                 compact
                 onPress={() => onStop(drip.infusionId)}

@@ -87,9 +87,13 @@ export function ratePeriods(drip: Infusion, untilMs: number): RatePeriod[] | nul
   return out;
 }
 
-/** "20 ml/h for 42 min", "15 ml/h for 1 h 10 min": each rate as typed and how long it ran, one per line. */
+/**
+ * "20 ml/h for 42 min", "15 ml/h for 1 h 10 min 5 s": each rate as typed and how long it ran, one
+ * per line. To the second, the same way the figure's working gives it, so one time is not said
+ * two ways on one form.
+ */
 export function ratePeriodsLines(periods: readonly RatePeriod[]): string[] {
-  return periods.map((p) => `${rateText(p)} for ${formatMinutes(p.untilMs - p.fromMs)}`);
+  return periods.map((p) => `${rateText(p)} for ${exactDuration(p.seconds)}`);
 }
 
 // --- The figure ---
@@ -125,13 +129,15 @@ export function exactDuration(seconds: number): string {
 }
 
 /**
- * The figure as it is shown and saved: three decimals, or three significant figures when it is
- * below 1, so a small amount is not rounded away. Only this worked-out number is ever rounded;
- * nothing a person typed is.
+ * The figure as it is shown and saved: two decimals from 1 up, or three significant figures
+ * when it is below 1, so a small amount is not rounded away. From 1 up a third decimal would
+ * give a number such as 1.854, the shape this app refuses as unclear when it is typed (2.5 or
+ * 2500?); the figure never has it. Only this worked-out number is ever rounded; nothing a
+ * person typed is.
  */
 export function roundFigure(n: number): number {
   if (!Number.isFinite(n) || n <= 0) return 0;
-  const decimals = n >= 1 ? 3 : Math.min(9, 2 - Math.floor(Math.log10(n)));
+  const decimals = n >= 1 ? 2 : Math.min(9, 2 - Math.floor(Math.log10(n)));
   return Number(n.toFixed(decimals));
 }
 

@@ -117,6 +117,28 @@ describe('stopping a drip', () => {
     expect(readDripStop(drip, taken)).toMatchObject({ ok: true, value: { total: { amount: 6, unit: 'ml', source: 'taken' } } });
   });
 
+  test('a figure with decimals is taken and saved (seen on a simulator: 1.854 was refused as unclear)', () => {
+    // By hand: 12 × 123 s + 6 × 124 s + 9 × 495 s, over 3600 = 0.41 + 0.2067 + 1.2375 = 1.8542 ml.
+    const drip = one([
+      infusionStep('start', 'Test drug', '14:00:00', { id: 'd1', rate: 12, rateUnit: 'ml/h' }),
+      infusionStep('rate', 'Test drug', '14:02:03', { infusionId: 'd1', rate: 6, rateUnit: 'ml/h' }),
+      infusionStep('rate', 'Test drug', '14:04:07', { infusionId: 'd1', rate: 9, rateUnit: 'ml/h' }),
+    ]);
+    const figure = dripFigure(drip, at('14:12:22'));
+    expect(figure).toMatchObject({ kind: 'figure', amount: 1.85, text: '1.85 ml', working: '12 ml/h × 2 min 3 s + 6 ml/h × 2 min 4 s + 9 ml/h × 8 min 15 s' });
+    const taken = takeFigure(figure, at('14:12:22'))!;
+    expect(taken.total).toBe('1.85');
+    expect(readDripStop(drip, taken)).toMatchObject({ ok: true, value: { total: { amount: 1.85, unit: 'ml', source: 'taken' } } });
+  });
+
+  test('a taken number is never read back as typed text; the same digits typed by a person still are', () => {
+    const drip = running(12, 'ml/h');
+    const shown = { total: '1.854', totalUnit: 'ml', taken: { amount: 1.854, unit: 'ml', atMs: at('14:30') } };
+    expect(readDripStop(drip, shown)).toMatchObject({ ok: true, value: { total: { amount: 1.854, unit: 'ml', source: 'taken' } } });
+    const typed = readDripStop(drip, { ...shown, taken: null });
+    expect(typed.ok).toBe(false);
+  });
+
   test('anything typed or changed after the tap makes it a typed total', () => {
     const taken = takeFigure(dripFigure(running(12, 'ml/h'), at('14:30')), at('14:30'))!;
     expect(stopTotalSource({ ...taken, total: '6.5' })).toBe('typed');
