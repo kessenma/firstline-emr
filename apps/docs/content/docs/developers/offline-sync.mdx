@@ -96,11 +96,10 @@ local write ──► PowerSync queue ──► uploadData() ──► UPLOAD_RO
 - While the app runs, the SDK opens a dropped sync stream again every 5 s. When the app comes back
   to the foreground with the stream down, `SyncNetworkController` reconnects at once (iOS stops
   the app in the background). A pause chosen with the Wi-Fi only setting stays.
-- `@powersync/react-native` 2.1.0 brings `@powersync/shared-internals` 1.1.1, which never gave
-  up on a connection that closed while it opened: retries stopped until a relaunch, and the next
-  sign-in on the phone did not sync either. <Source path="patches/@powersync__shared-internals@1.1.1.patch" />
-  applies the upstream fix (1.5.0); `syncSdkWebSocket.test.ts` runs the installed SDK code to check
-  it. Drop the patch when the SDK is updated past it.
+- `@powersync/react-native` before 2.4.0 never gave up on a connection that closed while it
+  opened: retries stopped until a relaunch, and the next sign-in on the phone did not sync
+  either. The app carried the upstream fix as a pnpm patch until the SDK update;
+  `syncSdkWebSocket.test.ts` runs the installed SDK code so a later SDK can't lose it unseen.
 - Sign-out waits at most 10 s for sync to stop and the database to close, then goes on.
 
 ## Adding a synced table

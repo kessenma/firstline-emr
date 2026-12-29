@@ -25,6 +25,7 @@ import { doseTotals, fluidTotals, formatAmount, totalText } from '@firstline/sha
 import type { AnesCase, CaseRecord, StepKind } from '@firstline/shared/anesthesia';
 import type { LimitTable } from '@firstline/shared/anesthesia';
 import { CaseHeader } from './CaseHeader';
+import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { CaseLimitCheck } from './LimitCheck';
 import { stepsLeft } from '../../../utils/anesthesia/stepsLeft';
 import { BigButton, BulletLine, QuietChip, TimeChoice } from './parts';
@@ -156,6 +157,7 @@ export const NowView: React.FC<{
 
   return (
     <ScrollView contentContainerStyle={styles.content} testID="anesthesia-now-view">
+      <EmergencyManualEntry row testID="anesthesia-now-emergency-manual" />
       <CaseHeader anesCase={anesCase} facts={facts} timers={timers} nowMs={nowMs} />
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>

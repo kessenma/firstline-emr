@@ -22,7 +22,7 @@ import { isClinician } from "@firstline/shared/user";
 import { db } from "@/db";
 import { caseAssignments, caseListDrafts, patients, surgicalCases, users } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
-import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { demoAccountFilter, demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, sessionName } from "./http";
 import { actorOf, loadScope, loadWritableScope, type MissionScope, type MyCasesTx } from "./scope";
 import { saveInTx } from "./drafts";
@@ -65,7 +65,7 @@ export async function importList(input: ImportInput, session: UserSession): Prom
     ? await db
         .select({ id: users.id, email: users.email, firstName: users.firstName, lastName: users.lastName, accountType: users.accountType })
         .from(users)
-        .where(and(eq(users.authorized, true), demoSpaceFilter(users.demoSpace, session), inArray(sql`lower(${users.email})`, emails)))
+        .where(and(eq(users.authorized, true), demoAccountFilter(session), inArray(sql`lower(${users.email})`, emails)))
     : [];
   input.rows.forEach((row, index) => {
     const problems = importRowProblems(row);

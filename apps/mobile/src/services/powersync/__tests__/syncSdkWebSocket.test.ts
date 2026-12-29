@@ -1,9 +1,9 @@
 // The sync SDK's WebSocket stream must give up on a connection that closes while it is still
 // opening. With @powersync/shared-internals 1.1.1 as published it waited forever: the SDK's
 // retry loop stopped, the phone never synced again until the app was relaunched, and the next
-// sign-in on the same database never started syncing (IOS3). The fix is the upstream one
-// (1.5.0), applied through patches/@powersync__shared-internals@1.1.1.patch. This runs the
-// installed SDK code with a stand-in WebSocket, so it fails again if the fix goes missing.
+// sign-in on the same database never started syncing (IOS3). Fixed upstream in 1.5.0 (we
+// carried it as a pnpm patch until the SDK update). This runs the installed SDK code with a
+// stand-in WebSocket, so it fails again if a later SDK loses the fix.
 import fs from 'fs';
 import path from 'path';
 

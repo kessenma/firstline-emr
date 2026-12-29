@@ -7,12 +7,13 @@
 
 import type React from "react";
 import { useCallback, useMemo } from "react";
-import type { CaseListItem, LocalStaffRow } from "@firstline/shared/my-cases";
+import { leadLabelOf, type CaseListItem, type LocalStaffRow, type MissionRoleRow } from "@firstline/shared/my-cases";
 import { isClinician } from "@firstline/shared/user";
 import { useToast } from "@/components/hooks/useToast";
 import { ROLE_WORDS, isLive } from "./caseListView";
 import { personName, type DirectoryPerson } from "./CaseDialogs";
 import { DRAG_PERSON, personKeyOf, roleForDrop, type RailPerson } from "./Faces";
+import { useCaseSettings } from "./useCaseData";
 import type { PersonChoice } from "./useCaseActions";
 
 /** The mission's clinicians: its members, or every approved clinician when nobody is a member. */
@@ -22,11 +23,13 @@ export function missionClinicians(people: readonly DirectoryPerson[], missionId:
   return members.length ? members : clinicians;
 }
 
-/** Rail people, busiest first: role = the role they hold most in the range, else a guess. */
+/** Rail people, busiest first: role = the role they hold most in the range, else a guess.
+ * `markers` (the mission's marker rows) puts a lead's label after the name. */
 export function railPeople(
   cases: readonly CaseListItem[],
   clinicians: readonly DirectoryPerson[],
   localStaff: readonly LocalStaffRow[],
+  markers: readonly MissionRoleRow[] = [],
 ): RailPerson[] {
   const counts = new Map<string, { n: number; roles: Map<string, number> }>();
   for (const c of cases)
@@ -44,7 +47,7 @@ export function railPeople(
   };
   const staff = clinicians.map((p) => {
     const anesthesia = (p.doctorSpecialty ?? []).some((x) => /anesth/i.test(x));
-    return { key: p.id, userId: p.id, name: personName(p), image: p.image ?? null, role: roleOf(p.id, anesthesia ? "Anesthesia" : "Surgeon"), count: counts.get(p.id)?.n ?? 0 };
+    return { key: p.id, userId: p.id, name: personName(p), image: p.image ?? null, role: roleOf(p.id, anesthesia ? "Anesthesia" : "Surgeon"), count: counts.get(p.id)?.n ?? 0, lead: leadLabelOf(markers, p.id) };
   });
   const local = localStaff
     .filter((x) => x.active)
@@ -64,9 +67,11 @@ export function usePeopleRail(o: {
 }) {
   const { setToast } = useToast();
   const { enabled, missionId, cases, people, localStaff, canPut, inDraft, addPerson } = o;
+  // The mission's markers, from the settings the page already loads (the same query).
+  const markers = useCaseSettings(missionId, enabled).data?.roles;
   const rail = useMemo(
-    () => (enabled ? railPeople(cases, missionClinicians(people ?? [], missionId), localStaff ?? []) : []),
-    [enabled, cases, people, missionId, localStaff],
+    () => (enabled ? railPeople(cases, missionClinicians(people ?? [], missionId), localStaff ?? [], markers) : []),
+    [enabled, cases, people, missionId, localStaff, markers],
   );
 
   /** Drop handlers for a case row or block (only planned, not cancelled cases take a face). */

@@ -72,3 +72,23 @@ Redeploy the sync service after the web deploy.`
 The contract is pushed, the rehearsal and the proof that no synced row was rewritten are in the
 report, and the lead has the ordered steps for the deploy: web, the migrate log, then the sync
 service by hand.
+
+## Added on the night of 28 Dec 2026
+
+Built on `feat/anes2-server`. What the build and the lead's check added (the work order's D30,
+D31, D33):
+
+- **The rules name the markers.** Every parameter query that reads `mission_roles` ends with
+  `AND (role = 'planner' OR role = 'anesthesia_lead')`. Keep the brackets: the sync service
+  refuses the file without them, and it refuses `IN` with a list. A test reads every parameter
+  query of the file and fails on one that reads the markers without the two names.
+- **The slim case lists carry `kind` and `short_kind`**, in the four slim selects and in the
+  phone's names for the list (`apps/mobile/src/db/myCasesSchema.ts`). No screen reads them yet.
+- **This phase goes to `main` before Phase 14**, alone, and the sync service is redeployed
+  before Phase 14 follows.
+- **"The next free number on the day" means: merge `main` first, then generate the migration,
+  last.** `main` gained another plan's migration between this phase's build and its check; a
+  migration generated before that merge was not applied in the rehearsal. The check now stops
+  when no migration is applied or a stored migration differs.
+- **The sync service warns** that the style of the rules file is deprecated. Nothing to do in
+  this phase; see [the write-up](../../../sync-rules-rewrite/README.md).
