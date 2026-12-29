@@ -7,6 +7,9 @@
 
 import compat from "./compat.json";
 
+// Which build each phone runs, and the minimum build (PRG10).
+export * from "./phoneBuild";
+
 export interface Semver {
   major: number;
   minor: number;
