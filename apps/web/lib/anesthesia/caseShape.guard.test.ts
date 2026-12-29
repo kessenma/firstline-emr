@@ -113,6 +113,11 @@ const NAMED: Record<string, { count: number; kind: Kind; why: string }> = {
     kind: "decides-non-null",
     why: "which role the person charting holds, from a mode the row reader took from caseShape",
   },
+  "apps/mobile/src/utils/anesthesia/listFacts.ts": {
+    count: 2,
+    kind: "passes-on",
+    why: "the list line of a record the phone holds: hands the monitors to the shared listFacts as stored (null while not answered), and listFacts asks caseShape; the mode goes there through staffingAsStored",
+  },
   "apps/mobile/src/screens/anesthesia/AnesthesiaCaseScreen.tsx": {
     count: 1,
     kind: "decides-non-null",

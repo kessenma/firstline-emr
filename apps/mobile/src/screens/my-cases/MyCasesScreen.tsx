@@ -19,6 +19,8 @@ import { useMyCases } from '../../hooks/useMyCases';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { useTimePrefs } from '../../hooks/useTimePrefs';
+import { CaseFactsNote, caseFactsLine } from '../../components/anesthesia-list/CaseFactsLine';
+import { useAnesthesiaListFacts } from '../../hooks/useAnesthesiaListFacts';
 import { spacing, typography } from '../../utils/theme';
 import {
   applyFilters,
@@ -67,6 +69,8 @@ const GAP_WORD = { surgeon: 'surgeon', assistant: 'assistant', anesthesia: 'anes
 const callWhat = (c: CallRow, item: CaseItem) =>
   `the ${GAP_WORD[c.gap]} place on ${item.operation || 'a case'} (${item.initials})${item.plannedOn ? ` on ${dayLabel(item.plannedOn)}` : ''}`;
 
+const NO_CARDS: CaseItem[] = [];
+
 export default function MyCasesScreen() {
   // Lists show patient initials and operations: no screenshots where the org blocks them.
   useSecureScreen();
@@ -101,6 +105,10 @@ export default function MyCasesScreen() {
   const range = rangeFor(view, day, today, mission);
   const shown = useMemo(() => applyFilters(mine.filter((i) => inRangeOf(i.plannedOn, range)), filters, userId), [mine, range.from, range.to, filters, userId]);
   const { open, done } = splitDone(shown);
+  // Anesthesia round 2: what the record says of a running or recovering case, as one read-only
+  // line in its card. The cards in view are handed over; the month view has no cards.
+  const anesthesiaShown = view === 'month' ? NO_CARDS : shown;
+  const anesthesiaFacts = useAnesthesiaListFacts({ shown: anesthesiaShown, mine: true, missionId: null, missionZone: data.settingsOf(missionOfView).timeZone, prefs: time.prefs });
 
   const rooms = useMemo(() => [...new Set(mine.map((i) => i.room).filter((r): r is string => !!r))].sort(), [mine]);
   const roles = useMemo(() => [...new Set(mine.flatMap((i) => placeOf(i, userId).roles))], [mine, userId]);
@@ -179,6 +187,7 @@ export default function MyCasesScreen() {
       testID={`my-cases-card-${i.id}`}
       onPress={() => navigation.navigate('PatientChart', { patientId: i.patientId })}
     >
+      {caseFactsLine(anesthesiaFacts, i.id)}
       {actionsFor(i)}
     </CaseCard>
   );
@@ -316,6 +325,7 @@ export default function MyCasesScreen() {
             setDay(d);
           }}
         />
+        <CaseFactsNote facts={anesthesiaFacts} shown={anesthesiaShown} />
         <View style={styles.filterRow}>
           <TouchableOpacity onPress={() => setShowFilters((s) => !s)} accessibilityRole="button" accessibilityLabel="Filters">
             <Text style={[styles.link, { color: colors.text }]}>{`Filters${filterCount(filters) ? ` (${filterCount(filters)})` : ''} ${showFilters ? '▲' : '▼'}`}</Text>
