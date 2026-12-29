@@ -115,10 +115,19 @@ describe('a case whose staffing mode and monitors are stored', () => {
 });
 
 describe('the staffing in words', () => {
-  const modes: (StaffingMode | null)[] = [null, ...STAFFING_MODES.map((m) => m.key)];
+  // The catalog words a mode that is chosen; a case with none is worded here alone (above:
+  // "a person reads that the staffing is not chosen").
+  const modes: StaffingMode[] = STAFFING_MODES.map((m) => m.key);
   const watchers = [undefined, false, true];
 
-  test('the label and the line say what the catalog says, for every mode and both watcher answers', () => {
+  test('a case with no mode reads the same with every watcher answer, and never asks the catalog', () => {
+    for (const noSeparateWatcher of watchers) {
+      expect(staffingLabelOfCase({ staffingMode: null, noSeparateWatcher })).toBe(STAFFING_NOT_CHOSEN_LABEL);
+    }
+    expect(staffingLineOfCase({ staffingMode: null, noSeparateWatcher: true })).toBe(`${STAFFING_NOT_CHOSEN_LABEL} · ${NO_SEPARATE_WATCHER}`);
+  });
+
+  test('the label and the line say what the catalog says, for every chosen mode and both watcher answers', () => {
     for (const staffingMode of modes) {
       for (const noSeparateWatcher of watchers) {
         const c = { staffingMode, noSeparateWatcher };

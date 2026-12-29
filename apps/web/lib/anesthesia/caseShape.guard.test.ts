@@ -8,8 +8,8 @@
 // something from a field that may be null? Then it reads the case through caseShape.ts.
 //
 // What it cannot see: a whole row passed on unnamed (`{ ...row }`, `select()`), and code
-// outside the folders below. The phone's reader (apps/mobile) is not covered yet; it moves onto
-// caseShape.ts in a later phase and its folders are added here then.
+// outside the folders below. The phone's reader (apps/mobile/src/utils/anesthesia/rows.ts)
+// reads a case through caseShape.ts too, and the phone's folders are among the roots.
 import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -17,13 +17,19 @@ import ts from "typescript";
 
 const REPO = join(import.meta.dir, "../../../..");
 
-/** The folders that hold the record's shared logic and its web side. */
+/** The folders that hold the record's shared logic, its web side and its phone side. */
 const ROOTS = [
   "packages/shared/src/anesthesia",
   "apps/web/lib/anesthesia",
   "apps/web/lib/export",
   "apps/web/app/api/anesthesia",
   "apps/web/components/patient-chart/anesthesia",
+  "apps/mobile/src/utils/anesthesia",
+  "apps/mobile/src/components/patient-chart/anesthesia",
+  "apps/mobile/src/screens/anesthesia",
+  "apps/mobile/src/hooks",
+  "apps/mobile/src/services",
+  "apps/mobile/src/db",
 ];
 
 const FIELDS = ["staffingMode", "monitors", "staffing_mode"];
@@ -91,6 +97,56 @@ const NAMED: Record<string, { count: number; kind: Kind; why: string }> = {
     count: 1,
     kind: "shows-view-model",
     why: "shows header.monitors, the lines webRecord.ts prepared",
+  },
+  "apps/mobile/src/utils/anesthesia/rows.ts": {
+    count: 16,
+    kind: "passes-on",
+    why: "the phone's row reader: hands the stored mode and monitors to caseShape and keeps its answer and whether each was chosen; staffingAsStored gives the words a null mode back; a new case writes the form's choice",
+  },
+  "apps/mobile/src/utils/anesthesia/running.ts": {
+    count: 3,
+    kind: "decides-non-null",
+    why: "what is running, for a handover: rounds and reminders from a mode the row reader took from caseShape",
+  },
+  "apps/mobile/src/utils/anesthesia/charting.ts": {
+    count: 3,
+    kind: "decides-non-null",
+    why: "which role the person charting holds, from a mode the row reader took from caseShape",
+  },
+  "apps/mobile/src/screens/anesthesia/AnesthesiaCaseScreen.tsx": {
+    count: 1,
+    kind: "decides-non-null",
+    why: "which tab a case opens on (the watcher's for a surgeon-led case), from a mode that is never null here",
+  },
+  "apps/mobile/src/components/patient-chart/anesthesia/NowView.tsx": {
+    count: 2,
+    kind: "decides-non-null",
+    why: "the reminders and whether the round line shows, from a mode that is never null here",
+  },
+  "apps/mobile/src/components/patient-chart/anesthesia/WatcherView.tsx": {
+    count: 1,
+    kind: "decides-non-null",
+    why: "the reminders, from a mode that is never null here",
+  },
+  "apps/mobile/src/components/patient-chart/anesthesia/RoundPanel.tsx": {
+    count: 3,
+    kind: "decides-non-null",
+    why: "a round's fields from monitors that are never null here, and the voice question from the mode",
+  },
+  "apps/mobile/src/components/patient-chart/anesthesia/SummaryView.tsx": {
+    count: 1,
+    kind: "decides-non-null",
+    why: "lists each monitor as in use or not, from monitors that are never null here; the staffing words go through staffingAsStored and caseShape",
+  },
+  "apps/mobile/src/components/patient-chart/anesthesia/StartCaseView.tsx": {
+    count: 6,
+    kind: "writes",
+    why: "the start-a-case form on the phone: its draft; nothing stored is read",
+  },
+  "apps/mobile/src/db/anesthesiaSchema.ts": {
+    count: 2,
+    kind: "shape",
+    why: "the two columns of the phone's local table",
   },
 };
 
