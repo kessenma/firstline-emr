@@ -10,7 +10,8 @@ has a small switch for the month names (open-prs board, PR-Q20); its label lives
 **Every text below other than the English was written by a machine, not by a reader of the
 language.** These are new sentences with no earlier text to keep, so the app shows them (as Kyle
 asked on the open-prs board, PR-Q13), and each line says `not confirmed` until a reader confirms
-it. The month names (also the Levantine and Iraqi, and the Afghan Dari, names the switch offers) and
+it. The month names (also the Levantine and Iraqi, Algerian and Tunisian, Moroccan and Afghan Dari
+names the switch offers) and
 the Day / Month / Year labels are CLDR's own text and are not listed here.
 
 ## What a reader of a language does
