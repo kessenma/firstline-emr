@@ -40,16 +40,35 @@ import {
 import { formatWhen, Panel, StatusBadge } from "./parts";
 import type { DataExchangeViewModel } from "./DataExchangeViewModel";
 import { useCliKeysViewModel, type CliKeysViewModel } from "./useCliKeysViewModel";
+import { useDemo } from "@/components/demo/useDemo";
+import { DemoBlockedSection } from "@/components/adminDashboard/shared/DemoBlockedSection";
+import { demoBlockedPart } from "@/lib/demo/adminSections";
 
 export function CliKeysPanel({ vm }: { vm: DataExchangeViewModel }) {
+  // On a demo the policy blocks the keys (lib/demo/adminSections.ts): say so, load nothing.
+  const demo = useDemo();
+  const off = demo ? demoBlockedPart("data-exchange/cli-keys") : null;
+  if (off) {
+    return (
+      <Panel title={CLI_KEYS_TITLE}>
+        <DemoBlockedSection section={off} />
+      </Panel>
+    );
+  }
+  return <CliKeysPanelLive vm={vm} />;
+}
+
+function CliKeysPanelLive({ vm }: { vm: DataExchangeViewModel }) {
   const kvm = useCliKeysViewModel(vm);
   return <CliKeysPanelView kvm={kvm} now={new Date()} />;
 }
 
+const CLI_KEYS_TITLE = "Command-line keys";
+
 export function CliKeysPanelView({ kvm, now }: { kvm: CliKeysViewModel; now: Date }) {
   return (
     <Panel
-      title="Command-line keys"
+      title={CLI_KEYS_TITLE}
       description="Let the firstline command run exports, imports and OpenEMR work from a terminal or a scheduled job. Each key acts as the admin who made it; runs show in Past runs as from the command line."
       actions={
         !kvm.formOpen ? (

@@ -14,7 +14,7 @@ Usage Guide
      )
    }
 
-   ThemeProvider sets .dark from the user's theme setting. Colours are one greyscale theme for
+   ThemeProvider sets .dark on <html> from the user's theme setting. Colours are one greyscale theme for
    every account (design-system Phase 7): the old role-* / brand-* classes that tinted
    --primary and --accent per account type are gone (role colours stay for icons and chips).
 
@@ -40,6 +40,7 @@ import type { ReactNode } from "react";
 import { useMemo, useEffect } from "react";
 import { useUserSettings } from "@/components/user-profile/settings/UserSettingsViewModel";
 import { useThemeStore } from "@/stores/useThemeStore";
+import { applyThemeMode, type ThemeMode } from "@/lib/theme/applyTheme";
 
 type ThemeProviderMode = "user" | "admin" | "neutral";
 
@@ -69,49 +70,23 @@ export function ThemeProvider({
         : "system");
 
   useEffect(() => {
-    const root =
-      typeof document !== "undefined"
-        ? document.getElementById("theme-root") || document.documentElement
+    if (typeof document === "undefined") return;
+    // On <html>, not on the #theme-root div below: see lib/theme/applyTheme.ts.
+    const root = document.documentElement;
+    const media =
+      typeof window !== "undefined" && window.matchMedia
+        ? window.matchMedia("(prefers-color-scheme: dark)")
         : null;
-    if (!root) return;
-
-    const applyMode = (mode: "light" | "dark" | "system") => {
-      if (mode === "dark") {
-        root.classList.add("dark");
-        root.setAttribute("data-theme", "dark");
-      } else if (mode === "light") {
-        root.classList.remove("dark");
-        root.setAttribute("data-theme", "light");
-      } else {
-        const prefersDark =
-          typeof window !== "undefined" &&
-          window.matchMedia &&
-          window.matchMedia("(prefers-color-scheme: dark)").matches;
-        if (prefersDark) {
-          root.classList.add("dark");
-          root.setAttribute("data-theme", "dark");
-        } else {
-          root.classList.remove("dark");
-          root.setAttribute("data-theme", "light");
-        }
-      }
-    };
-
-    applyMode(themeMode as "light" | "dark" | "system");
+    const mode = themeMode as ThemeMode;
+    applyThemeMode(root, mode, Boolean(media?.matches));
     try {
       const maxAge = 60 * 60 * 24 * 365;
       document.cookie = `themeMode=${encodeURIComponent(themeMode)}; path=/; max-age=${maxAge}`;
     } catch (e) {}
-    const media =
-      typeof window !== "undefined"
-        ? window.matchMedia("(prefers-color-scheme: dark)")
-        : null;
-    const handler = () => applyMode("system");
-    if (media && themeMode === "system")
-      media.addEventListener("change", handler);
+    const handler = () => applyThemeMode(root, "system", Boolean(media?.matches));
+    if (media && mode === "system") media.addEventListener("change", handler);
     return () => {
-      if (media && themeMode === "system")
-        media.removeEventListener("change", handler);
+      if (media && mode === "system") media.removeEventListener("change", handler);
     };
   }, [themeMode]);
 

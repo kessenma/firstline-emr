@@ -19,7 +19,7 @@ import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 import { useTelegramMessagesImageGalleryViewModel } from "./TelegramMessagesImageGalleryViewModel";
 import { useTelegramMessagesVideoGalleryViewModel } from "./TelegramMessagesVideoGalleryViewModel";
 import { MediaViewer } from "@/components/ui/MediaViewer";
-import { RadioCard } from "@/components/ui/radio-card";
+import { ToggleGroup } from "@/components/ui/toggle-group";
 import { DEMO_MEDIA_LABEL } from "@/lib/demo/tryMedia";
 
 interface TelegramMessagesGalleryViewProps {
@@ -99,35 +99,18 @@ const TelegramMessagesGalleryView: React.FC<
   return (
     <div className="bg-background">
       <div className="w-full max-w-4xl mx-auto pb-16 text-foreground">
-        {/* Media Type Toggle */}
-        <RadioCard.Root
-          className="flex justify-center w-full mb-6 gap-4"
-          value={mediaType}
-          onValueChange={(value) => setMediaType(value as "images" | "videos")}
-        >
-          <RadioCard.Item
-            value="images"
-            className={`text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
-              mediaType === "images"
-                ? "bg-primary text-primary-foreground shadow-md"
-                : "bg-muted text-muted-foreground"
-            }`}
-          >
-            <ImageIcon size={16} />
-            Images
-          </RadioCard.Item>
-          <RadioCard.Item
-            value="videos"
-            className={`text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
-              mediaType === "videos"
-                ? "bg-primary text-primary-foreground shadow-md"
-                : "bg-muted text-muted-foreground"
-            }`}
-          >
-            <Video size={16} />
-            Videos
-          </RadioCard.Item>
-        </RadioCard.Root>
+        {/* Media type (a ToggleGroup: a radio card's corner check covered the short labels) */}
+        <div className="mb-6 flex justify-center">
+          <ToggleGroup
+            label="Media"
+            value={mediaType}
+            onValueChange={setMediaType}
+            options={[
+              { value: "images", label: "Images", icon: <ImageIcon size={16} /> },
+              { value: "videos", label: "Videos", icon: <Video size={16} /> },
+            ]}
+          />
+        </div>
 
         <div className="border border-border p-8 my-2 bg-card text-foreground shadow-sm rounded-lg">
           <div style={{ minWidth: "75%" }}>

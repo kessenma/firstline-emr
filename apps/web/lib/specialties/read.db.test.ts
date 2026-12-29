@@ -30,6 +30,7 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
   let schema: typeof import("@/db/schema");
   let read: typeof import("./read");
   let orm: typeof import("drizzle-orm");
+  let realAuth: typeof import("@/lib/auth");
   const ENV = ["DEMO_MODE", "JWT_SECRET", "NEXTAUTH_SECRET"] as const;
   const saved = Object.fromEntries(ENV.map((name) => [name, process.env[name]]));
 
@@ -78,6 +79,9 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
     mock.module("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
     mock.module("next-auth/next", () => ({ getServerSession: async () => null }));
     mock.module("next-auth", () => ({ getServerSession: async () => null }));
+    // The real sign-in callbacks, taken before "@/lib/auth" is replaced below: from Bun 1.5 a
+    // module mocked in this file stays mocked for a later `?real` import here too.
+    realAuth = (await import(`${new URL("../auth.ts", import.meta.url).pathname}?real`)) as typeof import("@/lib/auth");
     mock.module("@/lib/auth", () => ({ authOptions: {} }));
 
     pool = new Pool({ connectionString: url, max: 2 });
@@ -451,8 +455,7 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
       expect((await currentWebSessionRights({ id, wv: 0 }))?.doctorSpecialty).toEqual(["Anesthesia", eight[0], name]);
 
       // The real sign-in callbacks (other test files replace "@/lib/auth" for the whole run).
-      const real = await import(`${new URL("../auth.ts", import.meta.url).pathname}?real`);
-      const { authOptions } = real as typeof import("@/lib/auth");
+      const { authOptions } = realAuth;
       // Every cookie names an open staff session (lib/sessions/).
       const { startedSessionId } = await import("@/lib/testing/sessionTokens");
       // A later read of the cookie: the rights are read again from the database.

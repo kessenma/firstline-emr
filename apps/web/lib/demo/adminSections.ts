@@ -146,6 +146,13 @@ export const DEMO_BLOCKED_ADMIN_PARTS: Readonly<Record<string, DemoBlockedSectio
       "Add, edit or switch off the templates a case starts from. The built-in templates above are the ones in use here.",
     blockedRoutes: ["/api/anesthesia/templates"],
   },
+  // Data exchange → Command-line keys. The list itself is blocked (no key is made on a demo), so
+  // the panel shows this instead of loading it and failing with a 403.
+  "data-exchange/cli-keys": {
+    description:
+      "Make keys that let the firstline command run exports, imports and OpenEMR work from a terminal or a scheduled job, and revoke them.",
+    blockedRoutes: ["/api/admin/data-exchange/cli-keys", "/api/admin/data-exchange/cli-keys/[id]"],
+  },
 };
 
 /** The note shown in place of a blocked section's controls. */
