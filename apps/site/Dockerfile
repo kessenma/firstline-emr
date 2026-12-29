@@ -7,7 +7,7 @@
 #
 # Output is plain HTML/CSS/JS served by nginx. There's no Node.js at runtime.
 
-FROM node:22-slim AS base
+FROM node:22.24-slim AS base
 RUN corepack enable && corepack prepare pnpm@8.15.4 --activate
 WORKDIR /repo
 
