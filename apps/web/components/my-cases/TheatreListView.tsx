@@ -343,7 +343,7 @@ export default function TheatreListView() {
         actions={
           <>
             <MissionPicker missions={m.missions} missionId={missionId} ready={m.ready} onChange={pickMission} />
-            <AnesthesiaSettingsLink missionId={missionId} show={!!s && (!!viewer?.isAdmin || s.mine.isAnesthesiaLead)} />
+            <AnesthesiaSettingsLink missionId={missionId} show={!!s} />
             <Link href="/my-cases" className={cn(buttonVariants({ intent: "outline", size: "sm" }))}>
               My cases
             </Link>
