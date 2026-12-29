@@ -4,6 +4,9 @@
 
 import type {
   AnesthesiaAssessmentRow,
+  AnesthesiaRequestInput,
+  AnesthesiaRequestResponse,
+  AnesthesiaRequestsResponse,
   AssessmentFormBody,
   CaseRecordResponse,
   CasesResponse,
@@ -12,6 +15,7 @@ import type {
   EntryWriteResponse,
   GivenInTheatreResponse,
   PatientClearanceResponse,
+  RequestAction,
   TemplatesResponse,
 } from "@firstline/shared/anesthesia";
 
@@ -66,3 +70,28 @@ export const saveTriageMark = (patientId: string, cleared: boolean) =>
 /** What was given in theatre, for the chart's Medications. Refused while the feature is off. */
 export const fetchGivenInTheatre = (patientId: string) =>
   call<GivenInTheatreResponse>(`/api/anesthesia/given?patientId=${q(patientId)}`);
+
+// ── Asking for anesthesia (docs/features/anesthesia/round-2/contract.md, Routes) ───────────────
+// Every answer says what this person may do with each request (`about.moves`): the screens show
+// their buttons from that, and a refusal comes back in the server's own words.
+
+/** A patient's requests, the open one first, and whether this person may ask now. */
+export const fetchPatientRequests = (patientId: string) =>
+  call<AnesthesiaRequestsResponse>(`/api/anesthesia/requests?patientId=${q(patientId)}`);
+
+/** A mission's queue (`org`: the organization's own list), open requests first. */
+export const fetchMissionRequests = (missionId: string | null) =>
+  call<AnesthesiaRequestsResponse>(`/api/anesthesia/requests?missionId=${q(missionId ?? "org")}`);
+
+/** One request with its history; `people`: also who it can be given to. */
+export const fetchRequest = (id: string, people = false) =>
+  call<AnesthesiaRequestResponse>(`/api/anesthesia/requests/${q(id)}${people ? "?people=1" : ""}`);
+
+export const askForAnesthesia = (body: AnesthesiaRequestInput) => post<AnesthesiaRequestResponse>("/api/anesthesia/requests", body);
+
+export const moveRequest = (id: string, action: RequestAction, toUserId?: string) =>
+  call<AnesthesiaRequestResponse>(`/api/anesthesia/requests/${q(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(toUserId ? { action, toUserId } : { action }),
+  });
