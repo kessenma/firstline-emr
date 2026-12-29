@@ -198,6 +198,8 @@ with a recommended answer first.
 | IOS1 | Calls for help on places a room doesn't have to fill (an assistant) stay off the phone; it lists calls for empty required places only |
 | IOS2 | Later: the phone's Theatre list numbers places as on screen, like the web, instead of the stored list number (for now a moved case goes to the end of its room) |
 | IOS3 | Look into it: phone sync reconnects without a relaunch after the server comes back, and starts after "Sign out and remove data" and signing in as someone else |
+| SYNC1 | Check the reconnect fix (PR #117) on the Android emulator too |
+| SYNC2 | Upgrade PowerSync on the phone and the server to current versions, as its own change with new phone builds, and drop the SDK patch from #117 |
 
 ## Work order (round 2)
 
