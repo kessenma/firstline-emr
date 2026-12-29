@@ -26,6 +26,7 @@ import { NextRequest } from "next/server";
 import { Pool } from "pg";
 import { REQUEST_TOLD_AGAIN_MINUTES, missionAnesthesiaDefaults } from "@firstline/shared/anesthesia";
 import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
+import { MISSION_ROLE_LABELS } from "@firstline/shared/my-cases";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 import type { UserSession } from "@/lib/dal";
 import { dalStandIn } from "@/lib/testing/dalStandIn";
@@ -71,6 +72,8 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
   let clearanceRoute: typeof import("@/app/api/anesthesia/clearance-setting/route");
   let uploadRoute: typeof import("@/app/api/patient/[id]/upload-photo/route");
   let rolesRoute: typeof import("@/app/api/my-cases/roles/route");
+  let teamRoute: typeof import("@/app/api/anesthesia-settings/team/route");
+  let pageOpen: typeof import("@/lib/anesthesia-settings/open");
   let requests: typeof import("./requests");
   let settingsLib: typeof import("./missionSettings");
   let myCases: typeof import("@/lib/my-cases/cases");
@@ -292,6 +295,8 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
     clearanceRoute = await import("@/app/api/anesthesia/clearance-setting/route");
     uploadRoute = await import("@/app/api/patient/[id]/upload-photo/route");
     rolesRoute = await import("@/app/api/my-cases/roles/route");
+    teamRoute = await import("@/app/api/anesthesia-settings/team/route");
+    pageOpen = await import("@/lib/anesthesia-settings/open");
 
     // Anesthesia is a specialty of a field a new server has not switched on.
     await q(`update specialty_fields set in_use = true where id in (select field_id from specialties where name = $1)`, [ANESTHESIA]);
@@ -1179,7 +1184,7 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       const taken = await postEntry(people.surgeon, "handoffs", { ...tent, enteredAt: new Date().toISOString(), happenedAt: new Date().toISOString() });
       expect(taken.status).toBe(201);
       // An account as receiver: its role is a label on the entry and gives that account nothing.
-      const receiver = await postEntry(people.surgeon, "handoffs", { ...entryBase(caseId, 0), wentTo: "ward", receiverUserId: people.label.userId, receiverName: "Made-up label", receiverRole: "Anesthesia lead" });
+      const receiver = await postEntry(people.surgeon, "handoffs", { ...entryBase(caseId, 0), wentTo: "ward", receiverUserId: people.label.userId, receiverName: "Made-up label", receiverRole: MISSION_ROLE_LABELS.anesthesia_lead.label });
       expect(receiver.status).toBe(201);
       expect(await chartOf(people.label, patientId)).toBe("denied");
       expect((await putSettings(people.label, A.id, { dripFigure: true })).status).toBe(403);
@@ -1366,6 +1371,91 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
 
   // ── The Beta feature ─────────────────────────────────────────────────────────────────────
 
+  // ── The settings page (Phase 6): who gets a page, and its team ───────────────────────────
+
+  describe("the Anesthesia settings page", () => {
+    const team = (as: UserSession | null, missionId: string) =>
+      call(as, teamRoute.GET as unknown as Handler, "GET", `/api/anesthesia-settings/team?missionId=${missionId}`);
+
+    test("a page for the mission's current members and admins; nobody else gets one", async () => {
+      for (const name of ["lead", "anes", "surgeon", "planner", "triage", "label", "admin", "adminDoc"]) {
+        const opened = await pageOpen.openSettingsPage(A.id, people[name]);
+        expect({ name, mission: opened?.mission }).toEqual({ name, mission: { id: A.id, name: A.name, completed: false } });
+      }
+      // A lead of another mission, an ex-member with a leftover marker, an outsider: no page.
+      for (const name of ["outsider", "exLead", "leadOfC"]) {
+        expect({ name, opened: await pageOpen.openSettingsPage(A.id, people[name]) }).toEqual({ name, opened: null });
+      }
+      expect(await pageOpen.openSettingsPage(unknown(), people.admin)).toBeNull();
+      expect(await pageOpen.openSettingsPage("not-an-id", people.admin)).toBeNull();
+    });
+
+    test("a completed mission says so, and its lead reads without changing", async () => {
+      const opened = await pageOpen.openSettingsPage(C.id, people.leadOfC);
+      expect(opened?.mission).toEqual({ id: C.id, name: C.name, completed: true });
+      const read = await getSettings(people.leadOfC, C.id);
+      expect(read.status).toBe(200);
+      expect(read.body.canEdit).toBe(false);
+    });
+
+    test("the page asks the server who may change: the lead and admins, and nobody else on the mission", async () => {
+      const canEdit: Record<string, boolean> = {};
+      for (const name of ["lead", "admin", "adminDoc", "anes", "surgeon", "planner", "triage", "label"]) {
+        canEdit[name] = (await getSettings(people[name], A.id)).body.canEdit;
+      }
+      expect(canEdit).toEqual({ lead: true, admin: true, adminDoc: true, anes: false, surgeon: false, planner: false, triage: false, label: false });
+    });
+
+    test("an organization that keeps no missions has a page of its own, with no team", async () => {
+      const opened = await pageOpen.openSettingsPage("org", people.surgeon);
+      expect(opened?.mission.id).toBeNull();
+      const answer = await call(people.surgeon, teamRoute.GET as unknown as Handler, "GET", "/api/anesthesia-settings/team");
+      expect(answer.status).toBe(200);
+      expect(answer.body.team).toEqual([]);
+    });
+
+    // What a level reads when an account states one is held beside its reader
+    // (lib/anesthesia-settings/team.db.test.ts): no file of this folder names a kind.
+    test("the team: the anesthesia lead first, then another lead, then Anesthesia, then the rest; local staff at the end", async () => {
+      const staff = await one<{ id: string }>(
+        `insert into mission_local_staff (mission_id, scope_key, name, role) values ($1::uuid, $1::text, 'Made-up local nurse', 'Recovery nurse') returning id`,
+        [A.id],
+      );
+      try {
+        const answer = await team(people.surgeon, A.id);
+        expect(answer.status).toBe(200);
+        const names = answer.body.team.map((m: { name: string }) => m.name);
+        // The anesthesia lead, then the one who holds the surgical lead's label, then the two who hold
+        // Anesthesia, then everyone else by name (a planner is no lead). The ex-member is not there.
+        expect(names).toEqual(["Made-up lead", "Made-up label", "Made-up anes", "Made-up anes2", "Made-up planner", "Made-up surgeon", "Made-up triage"]);
+        const byName = Object.fromEntries(answer.body.team.map((m: { name: string }) => [m.name, m]));
+        expect(byName["Made-up lead"].markers).toEqual(["anesthesia_lead"]);
+        expect(byName["Made-up label"].markers).toEqual(["surgical_lead"]);
+        expect(byName["Made-up planner"].markers).toEqual(["planner"]);
+        expect(byName["Made-up anes"]).toMatchObject({ specialties: [ANESTHESIA], level: "Not stated", markers: [] });
+        expect(byName["Made-up surgeon"]).toMatchObject({ specialties: [SPINE], level: "Not stated" });
+        expect(answer.body.localStaff).toEqual([{ name: "Made-up local nurse", role: "Recovery nurse" }]);
+        // Words only: no key of a kind, no stage, no account word, no e-mail.
+        expect(Object.keys(byName["Made-up anes"]).sort()).toEqual(["id", "image", "level", "markers", "name", "specialties"]);
+        expect(JSON.stringify(answer.body)).not.toMatch(/example\.test|account/i);
+      } finally {
+        await q(`delete from mission_local_staff where id = $1`, [staff.id]);
+      }
+    });
+
+    test("the team of a mission is read by its members and admins; anyone else gets the answer of a mission that is not there", async () => {
+      expect((await team(null, A.id)).status).toBe(401);
+      for (const name of ["lead", "anes", "triage", "label", "admin"]) expect({ name, status: (await team(people[name], A.id)).status }).toEqual({ name, status: 200 });
+      const missing = await team(people.admin, unknown());
+      expect(missing.status).toBe(404);
+      for (const name of ["outsider", "exLead", "leadOfC"]) {
+        const answer = await team(people[name], A.id);
+        expect({ name, status: answer.status, body: answer.body }).toEqual({ name, status: 404, body: missing.body });
+      }
+      expect((await call(people.admin, teamRoute.GET as unknown as Handler, "GET", "/api/anesthesia-settings/team?missionId=not-an-id")).status).toBe(404);
+    });
+  });
+
   describe("with the Beta feature off", () => {
     let patientId = "";
     let caseId = "";
@@ -1404,6 +1494,14 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
         expect({ name, status: answer.status, code: answer.body?.code }).toEqual({ name, status: 403, code: "feature_off" });
       }
       expect((await one(`select held_by_id from anesthesia_requests where id = $1`, [requestId])).held_by_id).toBeNull();
+    });
+
+    test("there is no settings page and no team to read, for the lead and for an admin", async () => {
+      for (const name of ["lead", "admin", "anes"]) {
+        expect({ name, opened: await pageOpen.openSettingsPage(A.id, people[name]) }).toEqual({ name, opened: null });
+        const answer = await call(people[name], teamRoute.GET as unknown as Handler, "GET", `/api/anesthesia-settings/team?missionId=${A.id}`);
+        expect({ name, status: answer.status, code: answer.body.code }).toEqual({ name, status: 403, code: "feature_off" });
+      }
     });
 
     test("the settings read answers the defaults, whatever is stored, and nobody may change them", async () => {
@@ -1479,7 +1577,14 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       const first = await leadNotice.tellLeadMarked(marked, people.admin);
       // With the route's one added call in the tree (a commit of its own), the route told them.
       const told = await toldOf(people.anes2, await markerId(people.anes2));
-      expect(told).toEqual([`Made-up admin marked you as anesthesia lead of ${A.name}. Its Anesthesia settings are yours to set.`]);
+      const address = (process.env.PUBLIC_URL || process.env.NEXTAUTH_URL || "").replace(/\/+$/, "");
+      expect(told).toEqual([
+        `Made-up admin marked you as anesthesia lead of ${A.name}. Its Anesthesia settings are yours to set, on the web${
+          address ? `: ${address}/anesthesia-settings/${A.id}` : " (Theatre list, Anesthesia settings)."
+        }`,
+      ]);
+      // The notice opens the mission's page.
+      expect((await one(`select redirect_to from notifications where source_id = $1`, [await markerId(people.anes2)])).redirect_to).toBe(`/anesthesia-settings/${A.id}`);
       expect(first).toBe(MOUNTED.leadNotice ? 0 : 1);
       expect(await leadNotice.tellLeadMarked(marked, people.admin)).toBe(0);
       expect((await mark(people.anes2, true)).status).toBe(200);

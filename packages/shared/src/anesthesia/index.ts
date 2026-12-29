@@ -37,3 +37,5 @@ export * from './requests';
 export * from './missionSettings';
 export * from './listChanges';
 export * from './templateButtons';
+// Round 2, Phase 6: the words and the form of a mission's Anesthesia settings page.
+export * from './settingsPage';
