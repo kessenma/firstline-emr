@@ -33,9 +33,12 @@ describe('the words of the page', () => {
     expect(page.SETTING_WORDS.dripFigure.defaultWords).toBe('off');
   });
 
-  test('the minutes between rounds are a reminder, not an alarm', () => {
+  test('the minutes between rounds: kept for a screen that does not use them yet, and never an alarm', () => {
     const help = page.SETTING_WORDS.recoveryRoundMinutes.help;
-    expect(help).toContain('reminder');
+    // Nothing reads the stored minutes yet (the phone's recovery screen counts its own built-in
+    // interval), so the sentence promises no reminder. Change both when a screen reads them.
+    expect(help).toContain("It is kept for the record's recovery screen, which does not use it yet.");
+    expect(help).not.toMatch(/shows when|reminder/i);
     expect(help).toContain('It is not an alarm: nothing sounds and nothing is coloured.');
     expect(page.SETTING_WORDS.recoveryRoundMinutes.defaultWords).toBe('15 minutes');
   });

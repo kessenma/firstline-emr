@@ -60,7 +60,7 @@ export const SETTING_WORDS: Record<'dripFigure' | 'listLastRound' | 'recoveryRou
   recoveryRoundMinutes: {
     label: 'Minutes between rounds in recovery',
     help:
-      'How often rounds are charted in recovery on this mission. The record shows when the next round is due, as a reminder. It is not an alarm: nothing sounds and nothing is coloured.',
+      "How often rounds are charted in recovery on this mission. It is kept for the record's recovery screen, which does not use it yet. It is not an alarm: nothing sounds and nothing is coloured.",
     defaultWords: `${RECOVERY_ROUND_MINUTES.default} minutes`,
   },
   destinations: {
