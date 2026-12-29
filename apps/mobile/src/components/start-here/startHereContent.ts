@@ -95,7 +95,8 @@ const CONTENT: Record<StartHereKind, StartHereContent> = {
       {
         key: 'emergency-manual',
         text: 'Emergency manual.',
-        where: "It opens from here and from the top of every chart's Info tab, without a connection.",
+        where:
+          "It opens from here, from the top of every chart's Info tab and from the top of an open case, without a connection.",
         link: { type: 'emergency_manual' },
       },
     ],
