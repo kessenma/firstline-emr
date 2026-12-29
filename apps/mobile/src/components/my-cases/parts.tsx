@@ -2,8 +2,8 @@
 // Small pieces My cases and the Theatre list share: the screen header, choice chips, the case
 // card, banners. Greyscale by default; status colours are the conventional ones (green go,
 // amber caution, red stop) and always come with words.
-import React from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Info, X } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
@@ -253,11 +253,20 @@ export const PanelModal: React.FC<{ visible: boolean; title: string; subtitle?: 
   testID,
 }) => {
   const colors = useThemeColors();
+  const { height: windowHeight } = useWindowDimensions();
+  // A page sheet starts below the top of the screen, and KeyboardAvoidingView measures from the
+  // sheet: the gap is added back so the footer clears the keyboard.
+  const [sheetHeight, setSheetHeight] = useState(0);
   if (!visible) return null;
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaProvider>
-        <SafeAreaView style={[styles.panel, { backgroundColor: colors.background }]} edges={['top', 'bottom', 'left', 'right']} testID={testID}>
+        <SafeAreaView
+          style={[styles.panel, { backgroundColor: colors.background }]}
+          edges={['top', 'bottom', 'left', 'right']}
+          testID={testID}
+          onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}
+        >
           <ScreenHeader
             title={title}
             subtitle={subtitle}
@@ -267,10 +276,19 @@ export const PanelModal: React.FC<{ visible: boolean; title: string; subtitle?: 
               </TouchableOpacity>
             }
           />
-          <ScrollView contentContainerStyle={styles.panelContent} keyboardShouldPersistTaps="handled">
-            {children}
-          </ScrollView>
-          {footer ? <View style={[styles.panelFooter, { borderTopColor: colors.border, backgroundColor: colors.surface }]}>{footer}</View> : null}
+          {/* iOS: the footer rides above the keyboard (the number pad has no return key, so Save
+              sat behind it), and the focused field is brought into view (the assistant's day
+              start and end sat behind the keyboard). Android resizes the window itself. */}
+          <KeyboardAvoidingView
+            style={styles.panel}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            keyboardVerticalOffset={sheetHeight > 0 ? Math.max(0, windowHeight - sheetHeight) : 0}
+          >
+            <ScrollView contentContainerStyle={styles.panelContent} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+              {children}
+            </ScrollView>
+            {footer ? <View style={[styles.panelFooter, { borderTopColor: colors.border, backgroundColor: colors.surface }]}>{footer}</View> : null}
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </SafeAreaProvider>
     </Modal>

@@ -77,7 +77,8 @@ async function call(module: string, url: string, body: unknown, params: Record<s
 const forgedPrescriber = { prescribingDr: "Someone Else", drEmail: "else@example.test", drId: FORGED };
 const rxBody = {
   doctorSpecialty: "Cardiology",
-  validTill: new Date(0).toISOString(),
+  // A day ahead: a date already over is refused (PR-Q3).
+  validTill: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
   city: "Made-up City",
   prescriptions: [{ diagnosis: "x", medication: "Made-up medicine", dosage: "1", frequency: "daily" }],
   ...forgedPrescriber,

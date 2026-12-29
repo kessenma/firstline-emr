@@ -41,7 +41,7 @@ import { useTimePrefs } from '../../hooks/useTimePrefs';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { groupByDay, groupByRoom, isLive, itemsWithDrafts, type CaseItem } from '../../utils/myCases/list';
 import { allowed, editsDraft, hasPlannerOn, type MissionContext } from '../../utils/myCases/actor';
-import { acceptAsk, addNewCase, addPerson, cancelCase, moveInRoom, nextPosition, removePerson, setCaseField } from '../../utils/myCases/draftEdit';
+import { acceptAsk, addNewCase, addPerson, cancelCase, moveInRoom, nextPosition, placeInNewRoom, removePerson, setCaseField } from '../../utils/myCases/draftEdit';
 import { daysOf, dayWord, inRangeOf, monthCells, rangeFor, type CalendarView } from '../../utils/myCases/calendar';
 import { aboutTimes } from '../../utils/myCases/dayTimes';
 import { alreadyOn, missionPeople, personKeyOf, roleForPick, roomFaces, sheetPeople, teamFaces, type SheetPerson } from '../../utils/myCases/faces';
@@ -120,7 +120,10 @@ export default function TheatreListScreen() {
   const [missionId, setMissionId] = useState<string | null>(route.params?.missionId ?? null);
   const today = data.todayOf(missionId);
   const [view, setView] = useState<CalendarView>('day');
-  const [day, setDay] = useState<string>(route.params?.day ?? today);
+  // The day picked, or null for the mission's today: the mission's zone comes with the synced
+  // settings, so a first render can still have the phone's date (a day off on another zone).
+  const [pickedDay, setDay] = useState<string | null>(route.params?.day ?? null);
+  const day = pickedDay ?? today;
   const [panel, setPanel] = useState<EditPanel | null>(null);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState(false);
@@ -592,7 +595,9 @@ export default function TheatreListScreen() {
         onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('MyCases'))}
         right={<InfoButton label={STEPS_INFO_TITLE} onPress={() => setInfo(true)} testID="theatre-info" />}
       />
-      <ScrollView contentContainerStyle={styles.content} testID="theatre-list">
+      {/* "handled": the panels (Modal) are React children of this list, so with the default a tap
+          in a panel while its keyboard is up only closed the keyboard (iOS). */}
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" testID="theatre-list">
         {data.missions.length > 1 ? (
           <Chips<string> label="Mission" options={data.missions.slice(0, 6).map((m) => ({ value: m.id, label: m.name }))} value={missionId ?? ''} onChange={(m) => setMissionId(m || null)} />
         ) : null}
@@ -723,7 +728,10 @@ export default function TheatreListScreen() {
         onDetails={(item, c) =>
           void edit((d) => {
             let next = d;
-            if (c.room !== item.room) next = setCaseField(next, item.id, 'room', c.room, stamp());
+            if (c.room !== item.room) {
+              next = setCaseField(next, item.id, 'room', c.room, stamp());
+              next = setCaseField(next, item.id, 'listPosition', placeInNewRoom(shownAll, item.id, item.plannedOn, c.room), stamp());
+            }
             if (c.plannedMinutes !== item.plannedMinutes) next = setCaseField(next, item.id, 'plannedMinutes', c.plannedMinutes, stamp());
             if (c.standby !== item.standby) next = setCaseField(next, item.id, 'standby', c.standby, stamp());
             if (c.operation !== item.operation) next = setCaseField(next, item.id, 'operation', c.operation, stamp());

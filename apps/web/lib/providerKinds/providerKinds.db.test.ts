@@ -677,7 +677,8 @@ describe.skipIf(!url)("kinds of care provider, on a scratch database", () => {
       const rx = await call(rxRoute.POST as never, "POST", `/api/patient/${patient.id}/medications/rx-order`, token, {
         doctorSpecialty: "Spine",
         city: "Amman",
-        validTill: "2027-01-31",
+        // A day ahead: a date already over is refused (PR-Q3).
+        validTill: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
         prescriptions: [{ diagnosis: "Made-up", medication: "Paracetamol", dosage: "500 mg", frequency: "daily" }],
       }, { id: patient.id });
       expect(`${rx.status}`).toMatch(/^20[01]$/);

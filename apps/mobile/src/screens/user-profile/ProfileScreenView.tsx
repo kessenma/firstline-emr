@@ -66,10 +66,10 @@ import {
   AppVersionFooter,
 } from './components';
 import { useMissions, useMyMissions, type MissionOption } from '../../hooks/useMissions';
+import { useMissionMembers } from '../../hooks/useMissionMembers';
 import { formatDiagnosticsDescription } from '../../utils/gatherSyncDiagnostics';
 import type { FeedbackPrefill } from './components/FeedbackSheet';
-import { usePowerSyncQuery, useSyncStatus } from '../../hooks/powersync';
-import { TABLES } from '../../db';
+import { useSyncStatus } from '../../hooks/powersync';
 import { FeatureFlags } from '../../config/featureFlags';
 import { formatDob } from '@firstline/shared/patient-utils';
 import { useIsDemo } from '../../hooks/useOrgProfile';
@@ -162,16 +162,9 @@ export default function ProfileScreenView() {
   } = useProfileViewModel(user?.id || '');
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
-  // Missions data from PowerSync (offline) — query user's missions column directly
-  const userMissionsQuery = usePowerSyncQuery<{ missions: string | null }>(
-    `SELECT missions FROM ${TABLES.USERS} WHERE id = ? LIMIT 1`,
-    [user?.id || ''],
-  );
-  const rawUserMissions = userMissionsQuery.data?.[0]?.missions;
-  const userMissionIds: string[] | null = (() => {
-    if (!rawUserMissions) return null;
-    try { return JSON.parse(rawUserMissions); } catch { return null; }
-  })();
+  // Missions data from PowerSync (offline): the account's current team_members rows (PRG9).
+  const { missionsOf, loading: membershipLoading } = useMissionMembers(!!user?.id);
+  const userMissionIds: string[] | null = membershipLoading ? null : missionsOf(user?.id);
   const { missions: myMissions, loading: myMissionsLoading } = useMyMissions(userMissionIds);
   const { missions: allMissions, loading: allMissionsLoading } = useMissions();
   const { isDownloading: isSyncDownloading, isConnecting: isSyncConnecting } = useSyncStatus({
@@ -199,13 +192,13 @@ export default function ProfileScreenView() {
   }));
 
   const shouldUseMissionFallback = !userMissionIds &&
-    (userMissionsQuery.isLoading || isSyncDownloading || isSyncConnecting);
+    (membershipLoading || isSyncDownloading || isSyncConnecting);
   const missionsToRender: MissionOption[] = userMissionIds
     ? myMissions
     : shouldUseMissionFallback
       ? allMissions
       : [];
-  const missionSectionLoading = userMissionsQuery.isLoading || myMissionsLoading || allMissionsLoading;
+  const missionSectionLoading = membershipLoading || myMissionsLoading || allMissionsLoading;
   // Always show the section — zero-mission users need the edit affordance to enroll
   const shouldShowMissionsSection = true;
 
