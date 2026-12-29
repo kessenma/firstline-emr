@@ -26,7 +26,7 @@ import {
   users,
 } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
-import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { demoAccountFilter, demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, invalid, notFound, sessionName } from "./http";
 import { actorOf, loadScope, loadWritableScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
 import { afterCareTeamAdds, addCareTeamPlace, type CareTeamAdd } from "./careTeam";
@@ -163,7 +163,7 @@ export async function setRole(input: MissionRoleInput, session: UserSession): Pr
     const [person] = await tx
       .select({ id: users.id })
       .from(users)
-      .where(and(eq(users.id, input.userId), eq(users.authorized, true), demoSpaceFilter(users.demoSpace, session)))
+      .where(and(eq(users.id, input.userId), eq(users.authorized, true), demoAccountFilter(session)))
       .limit(1);
     if (!person) throw notFound("Account Not Found");
     const where = and(
