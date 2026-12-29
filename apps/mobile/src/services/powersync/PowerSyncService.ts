@@ -142,7 +142,7 @@ const CONNECT_TIMEOUT_MS = 60_000;
 // Sign-out and "remove data" wait this long for the sync to stop and the database to close.
 // The SDK's disconnect() waits for the running sync attempt to end; with SDK 2.1.0 an attempt
 // whose connection closed while opening never ended, so sign-out waited forever and the
-// data was never removed (patches/@powersync__shared-internals@1.1.1.patch fixes the cause).
+// data was never removed (fixed in the SDK since; __tests__/syncSdkWebSocket.test.ts).
 // Past this, sign-out goes on without it.
 const RELEASE_TIMEOUT_MS = 10_000;
 

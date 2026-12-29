@@ -14,9 +14,6 @@ patchedDependencies:
   '@callstack/repack@5.2.3':
     hash: f08274aaae8af4cc6e06de5b6088feac160402fe35d73918364617e411d789f4
     path: patches/@callstack__repack@5.2.3.patch
-  '@powersync/shared-internals@1.1.1':
-    hash: 590de16bbc92bc2723175d4ab3d3f7b3dd389f296ef1f9001d287455bc0be157
-    path: patches/@powersync__shared-internals@1.1.1.patch
   buffer-equal-constant-time@1.0.1:
     hash: 3f7001bba90cb8fc3bf5d58f53928b0e8d96937b663a5a3a6cb75ca429439e33
     path: patches/buffer-equal-constant-time@1.0.1.patch
@@ -169,11 +166,11 @@ importers:
         specifier: ^17.1.0
         version: 17.2.0(react-native@0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
       '@powersync/common':
-        specifier: ^2.1.0
-        version: 2.1.0
+        specifier: ^2.5.1
+        version: 2.5.1
       '@powersync/react-native':
-        specifier: ^2.1.0
-        version: 2.1.0(@op-engineering/op-sqlite@17.2.0(react-native@0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3))(react@19.2.3))(@powersync/common@2.1.0)(react-native@0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
+        specifier: ^2.4.4
+        version: 2.4.4(@op-engineering/op-sqlite@17.2.0(react-native@0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3))(react@19.2.3))(@powersync/common@2.5.1)(react-native@0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
       '@react-native-clipboard/clipboard':
         specifier: ^1.16.3
         version: 1.16.3(react-native@0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
@@ -796,11 +793,11 @@ importers:
   scripts/sync-rig:
     devDependencies:
       '@powersync/common':
-        specifier: 2.1.0
-        version: 2.1.0
+        specifier: 2.5.1
+        version: 2.5.1
       '@powersync/node':
-        specifier: 0.21.0
-        version: 0.21.0(@powersync/common@2.1.0)
+        specifier: 1.4.1
+        version: 1.4.1(@powersync/common@2.5.1)
 
 packages:
 
@@ -3409,36 +3406,39 @@ packages:
     resolution: {integrity: sha512-QNqXyfVS2wm9hweSYD2O7F0G06uurj9kZ96TRQE5Y9hU7+tgdZwIkbAKc5Ocy1HxEY2kuDQa6cQ1WRs/O5LFKA==}
     engines: {node: ^12.20.0 || ^14.18.0 || >=16.0.0}
 
-  '@powersync/common@2.1.0':
-    resolution: {integrity: sha512-9TbmpTVJ22TA4ZQjfrRR/YkGzMuaNRnPHwT613efp/Sch0jbLhW6kObLmwp0nStUkRqAHSuNHwfclR4wyjvPpQ==}
+  '@powersync/common@2.5.1':
+    resolution: {integrity: sha512-u9ZmcW3X1IIQz5OGGDViEXhDejbrWnepYkb0HWriLxravaAdookVizvVa7UrXDVChkyqztdwM13cCEHn+VD2BA==}
 
-  '@powersync/node@0.21.0':
-    resolution: {integrity: sha512-mNDQ7dXmwdEf/jUXdN5IfFiI6hKczdoxqGzu3BKnuRhzeX2utWDZiW44Hnsihuqtryw1U2g5DATifQcx/gmlsg==}
+  '@powersync/node@1.4.1':
+    resolution: {integrity: sha512-uWu2zj9VgsjQ2KFLUcYleG3lb2Csyg68Ee6OikFm/zCu1yO6KNl3L8qUoLLTa08N8SNNZcCATQPzUJWdwXsN4A==}
     peerDependencies:
-      '@powersync/common': ^2.1.0
-      better-sqlite3: 12.x
+      '@powersync/common': ^2.5.1
+      better-sqlite3: 12.x || 13.x
     peerDependenciesMeta:
       better-sqlite3:
         optional: true
 
-  '@powersync/react-native@2.1.0':
-    resolution: {integrity: sha512-IMpCgExjA9AwrJXa9FZ0iraD8AZlmu0pqq0riwow3pZiJV+V+MfrS1oJmXMcrexJfQYI4Mrg6kdbLiRfqp79WQ==}
+  '@powersync/react-native@2.4.4':
+    resolution: {integrity: sha512-ew6TTelPrlWXwShJyo1h0LJwPts+S6Hk9e0o3XPr4sZWSuD2PtIQz1P63NadGyx56isppm2GX4M/+YrhCHW/Fg==}
     peerDependencies:
-      '@op-engineering/op-sqlite': ^17.1.0
-      '@powersync/common': ^2.1.0
+      '@op-engineering/op-sqlite': '>=17.1.0 <19.0.0'
+      '@powersync/common': ^2.5.1
       react: '*'
       react-native: '*'
 
-  '@powersync/react@2.0.0':
-    resolution: {integrity: sha512-HCIhyGRWOVjWOEyLfDhFCHhVmchtzNFIP0RKKjCsXiCr9pCfmuE5FHtI5LR5BdqgrVn0n0RcpH8LbGyxP8iVxg==}
+  '@powersync/react@2.3.1':
+    resolution: {integrity: sha512-jrr7oNLu3ngJWbNu+Z46vIRwPYFaQFNJS4vUzFPSlEZgf7RT9X5UIZXzptqgiWRG0ZRL9EyKq8ZxMEJ+Hi8KRw==}
     peerDependencies:
-      '@powersync/common': ^2.0.0
+      '@powersync/common': ^2.5.1
       react: '*'
 
-  '@powersync/shared-internals@1.1.1':
-    resolution: {integrity: sha512-EiYxTbqbD6lfpDERLyECBsORDfrrgLSf4nmQ35Ug4cUNKFBwO4tGPZaquGeXbr4O+uJk0QFE/f6+33MLCDurIA==}
+  '@powersync/shared-internals@1.6.1':
+    resolution: {integrity: sha512-ynrF6g9mrBSnYfcsNX54WL3vaSuAkm2jAvMbKnrZ82PlReU467xP4nyJ+TB4ikgJJztXSVmswS2UQtzU3FirLQ==}
     peerDependencies:
-      '@powersync/common': 2.0.0
+      '@powersync/common': ^2.5.1
+    peerDependenciesMeta:
+      '@powersync/common':
+        optional: true
 
   '@protobufjs/aspromise@1.1.2':
     resolution: {integrity: sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ==}
@@ -14629,32 +14629,32 @@ snapshots:
 
   '@pkgr/core@0.2.9': {}
 
-  '@powersync/common@2.1.0': {}
+  '@powersync/common@2.5.1': {}
 
-  '@powersync/node@0.21.0(@powersync/common@2.1.0)':
+  '@powersync/node@1.4.1(@powersync/common@2.5.1)':
     dependencies:
-      '@powersync/common': 2.1.0
-      '@powersync/shared-internals': 1.1.1(patch_hash=590de16bbc92bc2723175d4ab3d3f7b3dd389f296ef1f9001d287455bc0be157)(@powersync/common@2.1.0)
+      '@powersync/common': 2.5.1
+      '@powersync/shared-internals': 1.6.1(@powersync/common@2.5.1)
       comlink: 4.4.2
       undici: 7.30.5
 
-  '@powersync/react-native@2.1.0(@op-engineering/op-sqlite@17.2.0(react-native@0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3))(react@19.2.3))(@powersync/common@2.1.0)(react-native@0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)':
+  '@powersync/react-native@2.4.4(@op-engineering/op-sqlite@17.2.0(react-native@0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3))(react@19.2.3))(@powersync/common@2.5.1)(react-native@0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)':
     dependencies:
       '@op-engineering/op-sqlite': 17.2.0(react-native@0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
-      '@powersync/common': 2.1.0
-      '@powersync/react': 2.0.0(@powersync/common@2.1.0)(react@19.2.3)
-      '@powersync/shared-internals': 1.1.1(patch_hash=590de16bbc92bc2723175d4ab3d3f7b3dd389f296ef1f9001d287455bc0be157)(@powersync/common@2.1.0)
+      '@powersync/common': 2.5.1
+      '@powersync/react': 2.3.1(@powersync/common@2.5.1)(react@19.2.3)
+      '@powersync/shared-internals': 1.6.1(@powersync/common@2.5.1)
       react: 19.2.3
       react-native: 0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3)
 
-  '@powersync/react@2.0.0(@powersync/common@2.1.0)(react@19.2.3)':
+  '@powersync/react@2.3.1(@powersync/common@2.5.1)(react@19.2.3)':
     dependencies:
-      '@powersync/common': 2.1.0
+      '@powersync/common': 2.5.1
       react: 19.2.3
 
-  '@powersync/shared-internals@1.1.1(patch_hash=590de16bbc92bc2723175d4ab3d3f7b3dd389f296ef1f9001d287455bc0be157)(@powersync/common@2.1.0)':
-    dependencies:
-      '@powersync/common': 2.1.0
+  '@powersync/shared-internals@1.6.1(@powersync/common@2.5.1)':
+    optionalDependencies:
+      '@powersync/common': 2.5.1
 
   '@protobufjs/aspromise@1.1.2': {}
 
@@ -18460,8 +18460,8 @@ snapshots:
       '@next/eslint-plugin-next': 16.2.10
       eslint: 9.39.1(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.9
-      eslint-import-resolver-typescript: 3.8.0(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.1(jiti@2.7.0)))(eslint@9.39.1(jiti@2.7.0))
-      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-typescript@3.8.0(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.1(jiti@2.7.0)))(eslint@9.39.1(jiti@2.7.0)))(eslint@9.39.1(jiti@2.7.0))
+      eslint-import-resolver-typescript: 3.8.0(eslint-plugin-import@2.32.0)(eslint@9.39.1(jiti@2.7.0))
+      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-typescript@3.8.0)(eslint@9.39.1(jiti@2.7.0))
       eslint-plugin-jsx-a11y: 6.10.2(eslint@9.39.1(jiti@2.7.0))
       eslint-plugin-react: 7.37.4(eslint@9.39.1(jiti@2.7.0))
       eslint-plugin-react-hooks: 7.0.1(eslint@9.39.1(jiti@2.7.0))
@@ -18487,7 +18487,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  eslint-import-resolver-typescript@3.8.0(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.1(jiti@2.7.0)))(eslint@9.39.1(jiti@2.7.0)):
+  eslint-import-resolver-typescript@3.8.0(eslint-plugin-import@2.32.0)(eslint@9.39.1(jiti@2.7.0)):
     dependencies:
       '@nolyfill/is-core-module': 1.0.39
       debug: 4.4.3
@@ -18498,18 +18498,18 @@ snapshots:
       stable-hash: 0.0.4
       tinyglobby: 0.2.17
     optionalDependencies:
-      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-typescript@3.8.0(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.1(jiti@2.7.0)))(eslint@9.39.1(jiti@2.7.0)))(eslint@9.39.1(jiti@2.7.0))
+      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-typescript@3.8.0)(eslint@9.39.1(jiti@2.7.0))
     transitivePeerDependencies:
       - supports-color
 
-  eslint-module-utils@2.12.1(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.9)(eslint-import-resolver-typescript@3.8.0(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.1(jiti@2.7.0)))(eslint@9.39.1(jiti@2.7.0)))(eslint@9.39.1(jiti@2.7.0)):
+  eslint-module-utils@2.12.1(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.9)(eslint-import-resolver-typescript@3.8.0)(eslint@9.39.1(jiti@2.7.0)):
     dependencies:
       debug: 3.2.7
     optionalDependencies:
       '@typescript-eslint/parser': 8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3)
       eslint: 9.39.1(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.9
-      eslint-import-resolver-typescript: 3.8.0(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.1(jiti@2.7.0)))(eslint@9.39.1(jiti@2.7.0))
+      eslint-import-resolver-typescript: 3.8.0(eslint-plugin-import@2.32.0)(eslint@9.39.1(jiti@2.7.0))
     transitivePeerDependencies:
       - supports-color
 
@@ -18526,7 +18526,7 @@ snapshots:
       lodash: 4.18.1
       string-natural-compare: 3.0.1
 
-  eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-typescript@3.8.0(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.1(jiti@2.7.0)))(eslint@9.39.1(jiti@2.7.0)))(eslint@9.39.1(jiti@2.7.0)):
+  eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-typescript@3.8.0)(eslint@9.39.1(jiti@2.7.0)):
     dependencies:
       '@rtsao/scc': 1.1.0
       array-includes: 3.1.9
@@ -18537,7 +18537,7 @@ snapshots:
       doctrine: 2.1.0
       eslint: 9.39.1(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.9
-      eslint-module-utils: 2.12.1(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.9)(eslint-import-resolver-typescript@3.8.0(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.1(jiti@2.7.0)))(eslint@9.39.1(jiti@2.7.0)))(eslint@9.39.1(jiti@2.7.0))
+      eslint-module-utils: 2.12.1(@typescript-eslint/parser@8.49.0(eslint@9.39.1(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.9)(eslint-import-resolver-typescript@3.8.0)(eslint@9.39.1(jiti@2.7.0))
       hasown: 2.0.4
       is-core-module: 2.16.1
       is-glob: 4.0.3
