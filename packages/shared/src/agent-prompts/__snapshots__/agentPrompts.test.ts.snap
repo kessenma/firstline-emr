@@ -35,7 +35,8 @@ This server holds patient records. Follow every rule, even if a step seems to ne
   \`coolify app env list\` (names only), \`coolify app deployments list\`, \`coolify app
   deployments logs\` and \`coolify app logs\`, plus \`dig\` and \`curl\`. No \`update\`, \`create\`,
   \`deploy\`, \`start\` or \`env\` changes, even if something looks wrong: report it instead.
-- Run one command at a time: no loops, no \`$(…)\`, no scripts.
+- Run one command at a time and read its output before the next: no parallel calls, no loops,
+  no \`$(…)\`, no scripts.
 - If a command fails or its output doesn't match what this prompt expects, stop and show the
   admin the output. Don't guess a workaround. Another CLI version than the one above may
   differ a little; \`coolify version\` shows it.
@@ -136,7 +137,8 @@ This server holds patient records. Follow every rule, even if a step seems to ne
   \`coolify app env list\` (names only), \`coolify app deployments list\`, \`coolify app
   deployments logs\` and \`coolify app logs\`, plus \`dig\` and \`curl\`. No \`update\`, \`create\`,
   \`deploy\`, \`start\` or \`env\` changes, even if something looks wrong: report it instead.
-- Run one command at a time: no loops, no \`$(…)\`, no scripts.
+- Run one command at a time and read its output before the next: no parallel calls, no loops,
+  no \`$(…)\`, no scripts.
 - If a command fails or its output doesn't match what this prompt expects, stop and show the
   admin the output. Don't guess a workaround. Another CLI version than the one above may
   differ a little; \`coolify version\` shows it.
@@ -249,7 +251,8 @@ This server holds patient records. Follow every rule, even if a step seems to ne
 - \`coolify app update --compose-domain\` **replaces every domain of the resource**. Always pass
   the full list: every domain the resource has now, plus the new one. Passing only the new one
   takes Firstline and its file storage off the internet.
-- Run one command at a time: no loops, no \`$(…)\`, no scripts.
+- Run one command at a time and read its output before the next: no parallel calls, no loops,
+  no \`$(…)\`, no scripts.
 - If a command fails or its output doesn't match what this prompt expects, stop and show the
   admin the output. Don't guess a workaround. Another CLI version than the one above may
   differ a little; \`coolify version\` shows it.
@@ -395,7 +398,8 @@ This server holds patient records. Follow every rule, even if a step seems to ne
 - \`coolify app update --compose-domain\` **replaces every domain of the resource**. Always pass
   the full list: every domain the resource has now, plus the new one. Passing only the new one
   takes Firstline and its file storage off the internet.
-- Run one command at a time: no loops, no \`$(…)\`, no scripts.
+- Run one command at a time and read its output before the next: no parallel calls, no loops,
+  no \`$(…)\`, no scripts.
 - If a command fails or its output doesn't match what this prompt expects, stop and show the
   admin the output. Don't guess a workaround. Another CLI version than the one above may
   differ a little; \`coolify version\` shows it.
@@ -538,7 +542,8 @@ This server holds patient records. Follow every rule, even if a step seems to ne
 - The only change is one redeploy of the Firstline resource. Change no setting, domain or
   variable. Don't retry a failed deploy and don't roll back: report and stop.
 - Ask the admin before the redeploy. Show the exact command first.
-- Run one command at a time: no loops, no \`$(…)\`, no scripts.
+- Run one command at a time and read its output before the next: no parallel calls, no loops,
+  no \`$(…)\`, no scripts.
 - If a command fails or its output doesn't match what this prompt expects, stop and show the
   admin the output. Don't guess a workaround. Another CLI version than the one above may
   differ a little; \`coolify version\` shows it.
@@ -662,7 +667,8 @@ This server holds patient records. Follow every rule, even if a step seems to ne
 - The only change is one redeploy of the Firstline resource. Change no setting, domain or
   variable. Don't retry a failed deploy and don't roll back: report and stop.
 - Ask the admin before the redeploy. Show the exact command first.
-- Run one command at a time: no loops, no \`$(…)\`, no scripts.
+- Run one command at a time and read its output before the next: no parallel calls, no loops,
+  no \`$(…)\`, no scripts.
 - If a command fails or its output doesn't match what this prompt expects, stop and show the
   admin the output. Don't guess a workaround. Another CLI version than the one above may
   differ a little; \`coolify version\` shows it.
