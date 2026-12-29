@@ -150,6 +150,9 @@ export const TRANSCRIPT: TranscriptLine[] = [
       'If something goes wrong later, run the same command with --doctor.',
     ],
   },
+  { kind: 'blank' },
+  { kind: 'question', text: 'Use the Coolify CLI or an AI agent with this server?', hint: '[y/N]', answer: '' },
+  { kind: 'info', text: "Coolify's API is off again. Run again with --agent to leave it on for the Coolify CLI." },
 ];
 
 /** Plain text of the whole run, for screen readers and reduced-motion users. */

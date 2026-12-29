@@ -125,6 +125,13 @@ checking the server. Built now with what the CLI can do today. When the CLI fixe
 | Storage address in env is internal (`http://rustfs-server:9100`), an IP or has a port | `agentPromptValues` keeps only a public scheme + domain; otherwise the filled prompt asks the admin for that address | 1 |
 | A value Firstline reads carries credentials or a query (`https://user:pw@host/?token=`) | Only scheme and domain are kept; the secret guard test covers it | 1 |
 | Admin's CLI is newer and shows `docker_compose_domains` | Prompt compares it with the list and stops on a difference (D4) | 1 |
+| Installer re-run without `--sync-domain` on an install with sync on | The "For the Coolify CLI" block reads the domains from Coolify's database, so sync is still listed | 4 |
+| Coolify stores compose domains without the port (`https://host`, not `https://host:3000`) | The install file lists plain addresses, not the `--compose-domain` form; the prompt builder adds the ports | 4 |
+| A service with two domains, or a service beyond web/storage/sync with a domain | The file lists every domain of a service (comma-separated) and an "Other domains" line | 4 |
+| Coolify's API was already on before the install (other tools use it) | Left on whatever the answer; the "off again" line shows only when the installer switched it on | 4 |
+| Install fails after the installer turned the API on, with `--agent` | Yes takes effect only at the very end, so a failed run puts the API back as it was | 4 |
+| `--token` (the admin's own token) | The API was on already; the question and `--agent` only print the steps | 4 |
+| `--keep-token` | Unchanged: keeps the installer's `root` token and the API. Not for agents (D6); the docs don't suggest it | 4 |
 
 ## Phases
 
@@ -189,13 +196,25 @@ checking the server. Built now with what the CLI can do today. When the CLI fixe
 
 ### Phase 4: installer
 
-- [ ] D7 question and output in `scripts/install/install.sh`, plus `--agent` / `FIRSTLINE_AGENT=1`
+- [x] D7 question and output in `scripts/install/install.sh`, plus `--agent` / `FIRSTLINE_AGENT=1`
   for non-interactive runs; "For the Coolify CLI" block in the install file.
-- [ ] `apps/site/components/install/transcript.ts` shows the new question.
-- [ ] Install test on the test server (`scripts/install/test/run.sh install --name <n> --keep`),
+- [x] `apps/site/components/install/transcript.ts` shows the new question.
+- [x] Install test on the test server (`scripts/install/test/run.sh install --name <n> --keep`),
   then `--doctor` still passes, then clean up.
 - Done when: a test install with `--agent` leaves the API on and prints the steps; without it the
   API is off as before.
+- Notes: section 7 at the end of `install.sh` holds the whole change apart from the flag, the usage
+  lines and one condition in `cleanup_token` (`KEEP_API`), so a merge with `feat/push-gateway*`
+  (F9) touches few shared lines. The question is the last thing the installer prints, after the
+  summary and the setup code. `--doctor` needed no change.
+- Result (29 Dec 2026, re-runs over the tagent test install, `--non-interactive` as the harness
+  runs it): API switched off first; without `--agent` the run passed and the API was off again
+  (`is_api_enabled=f`, no `firstline-installer` token left), with the line "Coolify's API is off
+  again…". With `--agent` the run passed, the API stayed on (`t`), the token steps and the
+  firstline.care address were printed and no installer token was left. Both runs wrote one
+  "For the Coolify CLI" block (resource UUID, project, Firstline, storage and sync addresses).
+  `--doctor` afterwards: no problems, one warning (Coolify has no domain, as before). The
+  interactive question was checked locally with section 7 and stubbed helpers (y, Enter).
 
 ### Phase 5: docs
 
@@ -252,9 +271,9 @@ checking the server. Built now with what the CLI can do today. When the CLI fixe
 | 1 Prompt builder | Done: `packages/shared/src/agent-prompts/` (`@firstline/shared/agent-prompts`) |
 | 2 firstline.care | Done: `/install/agent/` page, `<task>.md` files, install page block |
 | 3 Server Setup card | Done; checked on the test install |
-| 4 Installer | Not started |
+| 4 Installer | Done: `--agent` and the question; checked on the test install |
 | 5 Docs | Not started |
 | 6 After CLI fixes | Waiting on coolify-cli#127/#128 |
 | 7 Coolify 4.7.13 | Waiting on Q1 |
 
-Next task: Phase 4 (installer).
+Next task: Phase 5 (docs).

@@ -27,6 +27,8 @@
 #   --repo URL --branch NAME source to deploy (default: the public repo, main)
 #   --token TOKEN            use your own Coolify API token
 #   --keep-token             keep the installer's Coolify API token for the CLI
+#   --agent                  leave Coolify's API on for the Coolify CLI or an AI agent
+#                            (asked at the end otherwise; the answer defaults to no)
 #   --skip-dns               don't wait for DNS to point at this server
 #   --check-only             run the checks, show this server's IP address and stop
 #   --no-login-wait          new Coolify: don't wait for you to log in to it
@@ -64,6 +66,7 @@ REPO="${FIRSTLINE_REPO:-https://github.com/kessenma/firstline-emr}"
 BRANCH="${FIRSTLINE_BRANCH:-main}"
 TOKEN="${FIRSTLINE_COOLIFY_TOKEN:-}"
 KEEP_TOKEN="${FIRSTLINE_KEEP_TOKEN:-0}"
+AGENT="${FIRSTLINE_AGENT:-0}"
 SKIP_DNS="${FIRSTLINE_SKIP_DNS:-0}"
 LOGIN_WAIT="${FIRSTLINE_LOGIN_WAIT:-1}"
 COOLIFY_INSTALL_VERSION="${FIRSTLINE_COOLIFY_VERSION:-$COOLIFY_TESTED}"
@@ -95,6 +98,8 @@ Firstline installer. Run on the server as root:
   --repo URL --branch NAME source to deploy (default: the public repo, main)
   --token TOKEN            use your own Coolify API token
   --keep-token             keep the installer's Coolify API token for the CLI
+  --agent                  leave Coolify's API on for the Coolify CLI or an AI agent
+                           (asked at the end otherwise; the answer defaults to no)
   --skip-dns               don't wait for DNS to point at this server
   --check-only             run the checks, show this server's IP address and stop
   --no-login-wait          new Coolify: don't wait for you to log in to it
@@ -121,6 +126,7 @@ while [ $# -gt 0 ]; do
     --branch) BRANCH="$2"; shift 2 ;;
     --token) TOKEN="$2"; shift 2 ;;
     --keep-token) KEEP_TOKEN=1; shift ;;
+    --agent) AGENT=1; shift ;;
     --skip-dns) SKIP_DNS=1; shift ;;
     --check-only) CHECK_ONLY=1; shift ;;
     --no-login-wait) LOGIN_WAIT=0; shift ;;
@@ -231,10 +237,11 @@ tinker() { # run PHP inside the Coolify container
 
 TOKEN_ID=""
 API_WAS_ENABLED=""
+KEEP_API=0 # set at the end when the admin wants the Coolify CLI (section 7)
 cleanup_token() {
   if [ -n "$TOKEN_ID" ] && [ "$KEEP_TOKEN" != 1 ]; then
     tinker "Laravel\\Sanctum\\PersonalAccessToken::where('id', $TOKEN_ID)->delete();" >/dev/null 2>&1 || true
-    if [ "$API_WAS_ENABLED" = "0" ]; then
+    if [ "$API_WAS_ENABLED" = "0" ] && [ "$KEEP_API" != 1 ]; then
       tinker "\$s = App\\Models\\InstanceSettings::get(); \$s->is_api_enabled = false; \$s->save();" >/dev/null 2>&1 || true
     fi
   fi
@@ -1023,5 +1030,50 @@ if [ "$NEW_COOLIFY" = 1 ]; then
 fi
 if [ "$KEEP_TOKEN" = 1 ] && [ -n "$TOKEN_ID" ]; then
   info "Coolify API token kept for the CLI: coolify context add firstline $COOLIFY_URL '$TOKEN'"
+fi
+
+# ---------------------------------------------------------------- 7. Coolify CLI and AI agents
+# docs/features/agent-setup/plan.md (D7). Kept in one block: other branches edit this file too.
+# The installer's own token is deleted either way; the admin makes their own for the CLI.
+
+# The values a prompt for an agent needs, read from Coolify so a re-run without
+# --sync-domain still lists every domain. Falls back to what this run was given.
+cli_domains="$(cq "select coalesce(nullif(docker_compose_domains, ''), '{}') from applications where uuid = '$APP_UUID'" |
+  jq -r 'to_entries[] | select((.value.domain // "") != "") | "\(.key)=\(.value.domain)"' 2>/dev/null || true)"
+[ -n "$cli_domains" ] || cli_domains="$(printf 'web=https://%s:3000\nrustfs-server=https://%s:9100' "$DOMAIN" "$STORAGE_DOMAIN"
+  [ -z "$SYNC_DOMAIN" ] || printf '\npowersync=https://%s:6061' "$SYNC_DOMAIN")"
+cli_host() { # every domain of one service, without ports
+  printf '%s\n' "$cli_domains" | sed -n "s#^$1=##p" | head -1 | sed -E 's#(://[^:/,]+)(:[0-9]+)?[^,]*#\1#g; s#,#, #g'
+}
+cli_other="$(printf '%s\n' "$cli_domains" | grep -Ev '^(web|rustfs-server|powersync)=' | paste -sd ' ' - || true)"
+{
+  echo
+  echo "For the Coolify CLI (https://firstline.care/install/agent/)"
+  echo "Resource UUID: $APP_UUID"
+  echo "Project:       $PROJECT"
+  echo "Firstline:     $(cli_host web)"
+  echo "Storage:       $(cli_host rustfs-server)"
+  if [ -n "$(cli_host powersync)" ]; then echo "Sync:          $(cli_host powersync)"; else echo "Sync:          off"; fi
+  [ -z "$cli_other" ] || echo "Other domains: $cli_other"
+} >> "$INSTALL_TXT"
+
+if [ "$AGENT" != 1 ] && [ "$INTERACTIVE" = 1 ]; then
+  echo
+  confirm "Use the Coolify CLI or an AI agent with this server?" N && AGENT=1
+fi
+if [ "$AGENT" = 1 ]; then
+  KEEP_API=1
+  echo
+  printf '  %sCoolify CLI and AI agents%s\n' "$B" "$N"
+  info "Coolify's API stays on. Make a token for the CLI yourself, on your own computer:"
+  info "1. In Coolify: Keys & Tokens → API tokens. Permissions read, write and deploy."
+  info "   Never root or read:sensitive: without them the token can't read passwords or keys."
+  info "2. Install the Coolify CLI, then run this yourself (not through an agent):"
+  info "   coolify context add firstline ${COOLIFY_DASHBOARD:-$COOLIFY_URL} <token>"
+  info "The token reaches every resource in your Coolify team. Delete it when you're done."
+  info "Prompts for an agent: https://firstline.care/install/agent/"
+  info "The values they need are in $INSTALL_TXT (For the Coolify CLI)."
+elif [ "$API_WAS_ENABLED" = 0 ] && [ "$KEEP_TOKEN" != 1 ]; then
+  info "Coolify's API is off again. Run again with --agent to leave it on for the Coolify CLI."
 fi
 echo
