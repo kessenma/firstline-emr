@@ -97,6 +97,10 @@ export const organizationProfile = pgTable(
     cycleStartMonth: smallint("cycle_start_month").default(1).notNull(),
     // Its time zone, an IANA name (null: UTC, as today; D3).
     timeZone: varchar("time_zone", { length: 64 }),
+    // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md, plan D22): while on, an
+    // anesthesia lead of a mission that is not completed may change the drug list and the case
+    // templates. Never the limit table, the clearances or the Beta switch. Default off.
+    anesthesiaLeadsEditLists: boolean("anesthesia_leads_edit_lists").default(false).notNull(),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
