@@ -4,7 +4,9 @@ import { accountTypeWord } from "@firstline/shared/patient";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { formatDob } from "@firstline/shared/patient-utils";
+import { leadLabelOf } from "@firstline/shared/my-cases";
 import {
   Sheet,
   SheetContent,
@@ -13,6 +15,8 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { Avatar } from "@/components/ui/avatar";
+import { LeadLabel } from "@/components/ui/lead-label";
+import { getSettings } from "@/components/my-cases/casesApi";
 import {
   MessageSquare,
   Loader2,
@@ -218,6 +222,15 @@ export function MissionInfoSheet({
   };
 
   const currentUserId = (session?.user as any)?.id;
+
+  // The mission's markers (an admin sets them in its Cases settings): a lead carries a label
+  // after the name. The same read the case lists make; without it the names show as before.
+  const markers = useQuery({
+    queryKey: ["case-settings", missionId],
+    queryFn: () => getSettings(missionId),
+    enabled: isOpen && !!missionId,
+    staleTime: 30_000,
+  }).data?.roles;
 
   const statusColors: Record<string, string> = {
     planned: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
@@ -481,13 +494,16 @@ export function MissionInfoSheet({
                         className="h-10 w-10 shrink-0"
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">
-                          {member.firstName} {member.lastName}
-                          {isCurrentUser && (
-                            <span className="text-xs text-muted-foreground ml-1">
-                              (you)
-                            </span>
-                          )}
+                        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-medium">
+                          <span className="min-w-0 truncate">
+                            {member.firstName} {member.lastName}
+                            {isCurrentUser && (
+                              <span className="text-xs text-muted-foreground ml-1">
+                                (you)
+                              </span>
+                            )}
+                          </span>
+                          <LeadLabel label={leadLabelOf(markers, member.id)} />
                         </p>
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs text-muted-foreground">

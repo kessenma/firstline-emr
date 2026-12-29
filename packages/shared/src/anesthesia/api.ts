@@ -805,6 +805,17 @@ function oneOf<T extends string>(b: Body, key: string, values: readonly T[], err
   return values[0];
 }
 
+/**
+ * The monitors of a case as POST /cases checks them: every monitor answered (in use or not), a
+ * reason kept only for one not in use. The start of a case from the My cases list checks them the
+ * same way (validateStartInput in my-cases/api.ts), so both store the same shape.
+ */
+export function validateMonitors(v: unknown): ValidationResult<Monitors> {
+  const errors: string[] = [];
+  const value = monitorsFrom(v, errors);
+  return done(value, errors);
+}
+
 function monitorsFrom(v: unknown, errors: string[]): Monitors {
   const raw = plainObject(v) ?? {};
   const out = {} as Monitors;

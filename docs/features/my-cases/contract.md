@@ -30,6 +30,7 @@ Four things hold everywhere:
 | Mission key | A mission's id, or `org` for an organization that uses no missions (one list and one set of settings for the whole organization). Routes take `missionId` (a uuid, or `null`/absent for `org`); tables store both `mission_id` (nullable, for the foreign key) and `scope_key` (never null: the id as text, or `org`) |
 | Day | A calendar date (`YYYY-MM-DD`) in the mission's time zone (D9) |
 | Planner, anesthesia lead | Markers per mission (`mission_roles`, D5). Any approved account may hold them. Admins can always plan |
+| Surgical lead | A third marker per mission, set where the other two are (anesthesia round 2, D21). A label: it is not one of the markers that plan (`PLANNING_MISSION_ROLES`), the only ones a rule of the web app or its server counts (`apps/web/lib/my-cases/markerRows.guard.test.ts`). Only a current member of the mission can be marked; the row stays until an admin takes it away |
 | Draft mode | The mission plans through drafts: its style is not **Pick your own**, or a planner is marked (`planningMode` in `rules.ts`). Otherwise **live mode** |
 | Live | A change written to the case tables at once, seen by everyone |
 | On the case | An assignment of the account on that case with `state = 'on'`, `published_at` set and `removed_at` null |
@@ -168,7 +169,7 @@ without a row and write a row on the first change.
 `id` uuid primary key default random; `demo_space` uuid (the caller's space, set by the route
 or the visitor's copy); `mission_id` → `missions` cascade; `scope_key`
 varchar(40) not null; `user_id` uuid not null → `users` cascade; `role` varchar(16) not null
-(`planner`, `anesthesia_lead`; `MISSION_ROLES`); `added_by_id` → `users` set null; `created_at`.
+(`planner`, `anesthesia_lead`, `surgical_lead`; `MISSION_ROLES`); `added_by_id` → `users` set null; `created_at`.
 Unique (`scope_key`, `user_id`, `role`, `demo_space`), nulls not distinct.
 
 ### `mission_local_staff` (new, D13)
@@ -338,9 +339,9 @@ can read.
 | --- | --- | --- | --- |
 | `GET /settings?missionId=` | Approved | | `CaseSettingsResponse`: `{ missionId, settings, timeZoneSet, roles, localStaff, hasPlanner, mine: { isPlanner, isAnesthesiaLead } }` |
 | `PUT /settings` | Admins | `CaseSettingsInput`: `{ missionId, style?, itinerary?, dayArrangedBy?, anesthesiaSource?, timeZone?, rooms?, reminderTime?, reminderPush? }` | `CaseSettingsResponse` |
-| `POST /roles` | Admins | `MissionRoleInput`: `{ missionId, userId, role, on }` | `CaseSettingsResponse` |
+| `POST /roles` | Admins | `MissionRoleInput`: `{ missionId, userId, role, on }`. `surgical_lead` with `on: true` for someone who is not a current member of the mission (or for `org`): 400 `invalid` | `CaseSettingsResponse` |
 | `POST /local-staff` | Admins, planners | `LocalStaffInput`: `{ missionId, id?, name, role?, active? }` | `CaseSettingsResponse` |
-| `GET /settings/copy?fromMissionId=&toMissionId=` | Admins | | `CopySettingsPreview`: `{ changes: [{ field, from, to }], localStaff: { count, names }, portal: { from, to } or null, lastTime: { planners: names, anesthesiaLeads: names } }` |
+| `GET /settings/copy?fromMissionId=&toMissionId=` | Admins | | `CopySettingsPreview`: `{ changes: [{ field, from, to }], localStaff: { count, names }, portal: { from, to } or null, lastTime: { planners: names, anesthesiaLeads: names, surgicalLeads: names } }` |
 | `POST /settings/copy` | Admins | `CopySettingsInput`: `{ fromMissionId, toMissionId, includeLocalStaff }` | `CaseSettingsResponse` plus `copied: { settings, localStaff, portal }` |
 
 - A style change to **Pick your own** turns every *asked* row of that mission into `on`
@@ -349,7 +350,7 @@ can read.
 - Copy takes: style, itinerary, who arranges the day, anesthesia source, time zone, rooms,
   reminder time and push, the local staff list (when `includeLocalStaff`), and the patient
   portal's mission settings (`portal_mission_settings`, not its notice texts). It never copies
-  planners or anesthesia leads; the preview names last time's.
+  planners, anesthesia leads or surgical leads; the preview names last time's.
 - `timeZone` must be a name `Intl.DateTimeFormat` accepts; `reminderTime` `HH:MM`; `rooms` as
   in the table.
 

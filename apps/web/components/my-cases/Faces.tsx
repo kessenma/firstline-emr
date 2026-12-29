@@ -14,6 +14,7 @@
 import type React from "react";
 import { initialsOf, type AssignmentRole, type AssignmentRow } from "@firstline/shared/my-cases";
 import { Avatar } from "@/components/ui/avatar";
+import { LeadLabel } from "@/components/ui/lead-label";
 import { cn } from "@/lib/utils";
 import { ROLE_WORDS, isLive } from "./caseListView";
 
@@ -159,6 +160,8 @@ export const DRAG_PERSON = "application/x-firstline-person";
 export interface RailPerson extends FacePerson {
   role: string;
   count: number;
+  /** A lead's label after the name (the words: missionRoleLabels.ts). Absent for everyone else. */
+  lead?: string | null;
 }
 
 export function PeopleRail({ people, canDrag, rangeWord }: { people: readonly RailPerson[]; canDrag: boolean; rangeWord: string }) {
@@ -185,8 +188,11 @@ export function PeopleRail({ people, canDrag, rangeWord }: { people: readonly Ra
             )}
           >
             <Face person={p} size="md" ring={false} />
-            <span className="flex flex-col leading-tight">
-              <span className="text-sm font-medium">{p.name}</span>
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span className="text-sm font-medium">{p.name}</span>
+                <LeadLabel label={p.lead} />
+              </span>
               <span className="text-caption text-muted-foreground">{`${p.role} · ${p.count === 1 ? "1 case" : `${p.count} cases`}`}</span>
             </span>
           </li>

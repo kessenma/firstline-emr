@@ -3,7 +3,9 @@
 // and answers, and the validators the routes use. Pure: no database, no React.
 
 import type { DraftData } from './draft';
+import type { Monitors } from '../anesthesia/types';
 import { isValidDay, isValidTimeZone } from './days';
+import { validateMonitors } from '../anesthesia/api';
 
 // ── Value lists ────────────────────────────────────────────────────────────────────────────
 
@@ -43,8 +45,19 @@ export const ASSIGNMENT_VIA = ['self', 'planner', 'call'] as const;
 export type AssignmentVia = (typeof ASSIGNMENT_VIA)[number];
 
 /** D5: markers per mission, never account types or provider kinds. */
-export const MISSION_ROLES = ['planner', 'anesthesia_lead'] as const;
+export const MISSION_ROLES = ['planner', 'anesthesia_lead', 'surgical_lead'] as const;
 export type MissionRole = (typeof MISSION_ROLES)[number];
+
+/**
+ * The markers that plan: the planning rule reads them, and their holders read and change the
+ * mission's list whether or not they are its members (contract: Who reads a mission's list).
+ * Any other marker is a label. A marker added to MISSION_ROLES stays outside this list until
+ * someone puts it here.
+ */
+export const PLANNING_MISSION_ROLES = ['planner', 'anesthesia_lead'] as const satisfies readonly MissionRole[];
+export type PlanningMissionRole = (typeof PLANNING_MISSION_ROLES)[number];
+export const isPlanningMissionRole = (role: unknown): role is PlanningMissionRole =>
+  (PLANNING_MISSION_ROLES as readonly unknown[]).includes(role);
 
 /** D16. */
 export const CALL_GAPS = ['surgeon', 'assistant', 'anesthesia'] as const;
@@ -540,7 +553,7 @@ export interface CopySettingsPreview {
   changes: Array<{ field: keyof CaseSettings; from: unknown; to: unknown }>;
   localStaff: { count: number; names: string[] };
   portal: { from: Record<string, unknown>; to: Record<string, unknown> | null } | null;
-  lastTime: { planners: string[]; anesthesiaLeads: string[] };
+  lastTime: { planners: string[]; anesthesiaLeads: string[]; surgicalLeads: string[] };
 }
 
 export interface CopySettingsInput {
@@ -586,7 +599,8 @@ export interface CasePlanPatch {
 
 export interface StartCaseInput {
   staffingMode?: 'provider' | 'surgeon_led' | 'local_only';
-  monitors?: Record<string, { inUse: boolean; reason?: string | null }>;
+  /** Checked as the record's POST /cases checks them (validateMonitors). */
+  monitors?: Monitors;
   deviceId?: string;
   startedAt?: string;
 }
@@ -1235,8 +1249,10 @@ export function validateStartInput(body: unknown): Result<StartCaseInput> {
     else details.push('staffingMode must be provider, surgeon_led or local_only');
   }
   if (has(o, 'monitors') && o.monitors !== undefined) {
-    if (isObj(o.monitors)) out.monitors = o.monitors as StartCaseInput['monitors'];
-    else details.push('monitors must be an object');
+    // Checked exactly as the record's own POST /cases checks them (one validator for both).
+    const monitors = validateMonitors(o.monitors);
+    if (monitors.ok) out.monitors = monitors.value;
+    else details.push(...monitors.errors);
   }
   if (has(o, 'deviceId') && o.deviceId !== undefined) {
     if (typeof o.deviceId === 'string' && o.deviceId.length <= 128) out.deviceId = o.deviceId;

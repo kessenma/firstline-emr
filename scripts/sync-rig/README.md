@@ -83,11 +83,11 @@ unchanged. React Native modules are replaced at the edges only.
 | `src/services/LocalDataGuard.ts`, `sessionRights.ts`, `utils/sessionUser.ts`, `utils/sessionEnded.ts` | sign-in and sign-out questions, a session the server ended |
 | `OfflineAccountSwitcherService.ts` | the account-type switch and its rows in `offline_queue` |
 | `visitsLogic.ts`, `clinicalListsLogic.ts`, `utils/dashboardRow.ts`, `db/specialtySql.ts`, `@firstline/shared` | the builders of local writes |
-| `@powersync/common` 2.1.0 (the version the app pins) | the sync client, with the same Rust core extension |
+| `@powersync/common` 2.5.1 (the version the app pins) | the sync client, with the same Rust core extension |
 
 | Stand-in | In place of | What it costs |
 |---|---|---|
-| `@powersync/node` 0.21.0 (`src/phone/ps-shim.ts`) | `@powersync/react-native` with op-sqlite and SQLCipher | Not encrypted; `node:sqlite` instead of op-sqlite; the sync stream is undici's WebSocket, not React Native's. Retry delay 1 s instead of 5 s. |
+| `@powersync/node` 1.4.1 (`src/phone/ps-shim.ts`) | `@powersync/react-native` with op-sqlite and SQLCipher | Not encrypted; `node:sqlite` instead of op-sqlite; the sync stream is undici's WebSocket, not React Native's. Retry delay 1 s instead of 5 s. |
 | `src/phone/preload.ts` | `react-native` (Platform, Settings, Alert), MMKV, the Keychain, react-native-fs, device-info, NetInfo | Files in the phone's folder. `Alert.alert` is recorded and answered by the scenario. No real Keychain failures. |
 | `__DEV__ = false` plus one allowance (`src/phone/preload.ts`) | a release build | The app's release rules run, including "encrypted connections only" (`utils/encryptedTransport.ts`). The one exception: plain `http://` and `ws://` to the rig's own stack on this machine (its web and sync host:port, loopback only). The app's file is loaded with `isPlainTransport` wrapped for that; the file itself is not changed. |
 | `src/phone/main.ts` | `AuthContext`, the sign-in screen, the waiting room (React) | The same calls in the same order, written again. A change there needs the same change here. |
@@ -105,7 +105,7 @@ devDependencies of this folder's `package.json`. The folder is a pnpm workspace 
 depends on it: the web image installs from `apps/web/package.json` alone, the site and docs
 images install what `turbo prune` keeps for them (the rig is not among it), and
 `.dockerignore` leaves `scripts/` out of the repository-root build context. Its version must follow the
-app's `@powersync/common` (0.21.0 goes with 2.1.0); the rig refuses to start when the two
+app's `@powersync/common` (1.4.1 goes with 2.5.1); the rig refuses to start when the two
 differ.
 
 Not chosen: a phone modelled as SQLite tables fed by `/sync/stream`. It would need a second

@@ -106,7 +106,9 @@ Use a different bot from the patient-facing one.
 - **PowerSync image.** The sync service is pinned to one PowerSync release, tag and digest, in the
   `FROM` line of <Source path="apps/powersync-server/Dockerfile" />. To update it, replace both with
   the new release's tag and its digest (`docker buildx imagetools inspect
-  journeyapps/powersync-service:TAG` prints it), then redeploy.
+  journeyapps/powersync-service:TAG` prints it), then redeploy. Don't move to a new major version of
+  it yet: PowerSync has said that version won't start with sync rules written the way ours are, and
+  rewriting them is on the [roadmap](/about/roadmap/).
 - **Build-time settings.** Changing a `NEXT_PUBLIC_*` variable only takes effect after the web app is
   rebuilt.
 - **The Deploy workflow.** Your fork includes `.github/workflows/deploy.yml`, which deploys Firstline's

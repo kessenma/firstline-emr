@@ -6,6 +6,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import {
   DEFAULT_CASE_SETTINGS,
   assistantRulesOf,
+  isPlanningMissionRole,
   specialtyMinutesOf,
   scopeKeyOf,
   type CaseActor,
@@ -162,6 +163,7 @@ export const plannersOf = (scope: MissionScope) =>
  * Who may read a mission's case list (Q24; contract: Round 2, Who reads a mission's list): its
  * current members (team_members), its planners and anesthesia leads, and admins. The
  * organization's own list (no mission) is open to every approved account, as on phones.
+ * A marker counts here only when it is one that plans (PLANNING_MISSION_ROLES).
  */
 export async function canReadMission(
   handle: DbOrTx,
@@ -169,7 +171,7 @@ export async function canReadMission(
   session: Pick<UserSession, "userId" | "isAdmin">,
 ): Promise<boolean> {
   if (scope.missionId === null || session.isAdmin === true) return true;
-  if (scope.roles.some((r) => r.userId === session.userId)) return true;
+  if (scope.roles.some((r) => r.userId === session.userId && isPlanningMissionRole(r.role))) return true;
   return isMissionMember(handle, session.userId, scope.missionId);
 }
 

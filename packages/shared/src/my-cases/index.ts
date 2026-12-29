@@ -5,6 +5,7 @@ export * from './api';
 export * from './rules';
 export * from './draft';
 export * from './days';
+export * from './missionRoleLabels';
 export * from './dayList';
 // Round 2: durations learned from finished cases, room teams.
 export * from './durations';

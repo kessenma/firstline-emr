@@ -20,6 +20,7 @@ How to add a line:
 - [staff] [web, phone] Backup codes for two-step sign-in, for when your phone is lost.
 - [staff] [phone] Signing out asks whether to keep or remove this phone's patient data.
 - [staff] [phone] The Stanford Emergency Manual comes with the app and opens offline.
+- [staff] [phone] The Emergency manual opens from the top of an open anesthesia case.
 - [staff] [phone] Profile shows the app's version and build.
 - [staff] [phone] Before refused anesthesia record changes are discarded, the phone offers to share a copy of them.
 - [admins] [web] Admins can sign a person out of their phones, their browsers or both.
@@ -30,6 +31,7 @@ How to add a line:
 - [admins] [web] A Chart Access Record lists who opened which chart.
 - [admins] [web] An Appearance section for your logo and colors, used on staff pages and the phone.
 - [admins] [web] Server Setup shows the server's version number.
+- [admins] [web] A mission can have a surgical lead, shown beside the anesthesia lead wherever the mission's people are listed.
 - [staff] [web] An open anesthesia case shows the assessment's key facts (beta).
 - [staff] [web] The chart's Medications lists what was given in theatre (beta).
 - [staff] [web] A procedure note can be filled from the case.
@@ -42,6 +44,11 @@ How to add a line:
 - [staff] [web, phone] Changes to your account type or specialties go to an admin for approval.
 - [staff] [web, phone] Staff screens say "clinician" where they said "doctor".
 - [it] [server] Stored files are encrypted and are read only through the app.
+
+### Fixed
+
+- [staff] [phone] The Round button on the anesthesia watcher's screen shows its whole label.
+- [staff] [phone] An open anesthesia case keeps its tabs in reach at the largest text sizes.
 
 ### Upgrade notes
 

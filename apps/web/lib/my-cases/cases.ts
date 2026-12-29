@@ -32,7 +32,7 @@ import {
   users,
 } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
-import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { demoAccountFilter, demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, invalid, notFound, sessionName } from "./http";
 import {
   caseItem,
@@ -189,7 +189,7 @@ async function accountName(tx: MyCasesTx, userId: string, session: UserSession):
   const [u] = await tx
     .select({ firstName: users.firstName, lastName: users.lastName })
     .from(users)
-    .where(and(eq(users.id, userId), eq(users.authorized, true), demoSpaceFilter(users.demoSpace, session)))
+    .where(and(eq(users.id, userId), eq(users.authorized, true), demoAccountFilter(session)))
     .limit(1);
   return u ? [u.firstName, u.lastName].filter(Boolean).join(" ") : null;
 }
