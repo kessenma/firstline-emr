@@ -77,67 +77,124 @@ export type AdminSectionId =
   | 'verify-auth-migration'
   | 'server-setup';
 
-/** Platform-agnostic section metadata (no icon/component). */
+/**
+ * Where a section is on the phone app:
+ * - 'section': the phone has the section.
+ * - 'link': a phone row that opens the web admin at `/admin?section=<id>`, with one line on why.
+ * - 'none': not on the phone yet (a later phase of docs/features/admin-parity ports it).
+ */
+export type AdminSectionOnPhone = 'section' | 'link' | 'none';
+
+/**
+ * Platform-agnostic section metadata (no icon/component). The one list both admin
+ * dashboards read their titles, subtitles and categories from; icons and views stay in
+ * each app.
+ */
 export interface AdminSectionMeta {
   id: AdminSectionId;
   title: string;
   subtitle?: string;
   category: AdminSectionCategory;
+  /** The phone app's id for the section (its routes, saved state and views use it). */
+  appId: string;
+  onPhone: AdminSectionOnPhone;
 }
 
 export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   // User Management
-  { id: 'create-user', title: 'Create New Clinician or Triage User', subtitle: 'Create Clinician or Triage User', category: 'userManagement' },
-  { id: 'new-signups', title: 'New Signups', subtitle: 'Pending user approvals', category: 'userManagement' },
-  { id: 'existing-users', title: 'Existing Clinicians & Triage', subtitle: 'Clinicians and Triage', category: 'userManagement' },
-  { id: 'denied-users', title: 'Denied Clinicians & Triage', subtitle: 'Rejected signups', category: 'userManagement' },
-  { id: 'profile-update-requests', title: 'Profile Update Requests', subtitle: 'Review profile change requests', category: 'userManagement' },
-  { id: 'admin-management', title: 'Admin Management', subtitle: 'Manage admin users', category: 'userManagement' },
-  { id: 'password-reset', title: 'Password Reset', subtitle: 'Reset user passwords', category: 'userManagement' },
+  { id: 'create-user', appId: 'createUser', onPhone: 'section', title: 'Create New Clinician or Triage User', subtitle: 'Create Clinician or Triage User', category: 'userManagement' },
+  { id: 'new-signups', appId: 'newSignups', onPhone: 'section', title: 'New Signups', subtitle: 'Pending user approvals', category: 'userManagement' },
+  { id: 'existing-users', appId: 'existing', onPhone: 'section', title: 'Existing Clinicians & Triage', subtitle: 'Clinicians and Triage', category: 'userManagement' },
+  { id: 'denied-users', appId: 'denied', onPhone: 'section', title: 'Denied Clinicians & Triage', subtitle: 'Rejected signups', category: 'userManagement' },
+  { id: 'profile-update-requests', appId: 'profileUpdateRequests', onPhone: 'section', title: 'Profile Update Requests', subtitle: 'Review profile change requests', category: 'userManagement' },
+  { id: 'admin-management', appId: 'addAdmin', onPhone: 'section', title: 'Admin Management', subtitle: 'Manage admin users', category: 'userManagement' },
+  { id: 'password-reset', appId: 'pwReset', onPhone: 'section', title: 'Password & 2FA Reset', subtitle: 'Reset a password or two-factor sign-in', category: 'userManagement' },
 
   // Notifications
-  { id: 'notifications', title: 'Notifications', subtitle: 'Send notifications to users', category: 'notifications' },
-  { id: 'staff-bot', title: 'Staff Telegram Bot', subtitle: 'Notices in Telegram, without Apple push', category: 'notifications' },
+  { id: 'notifications', appId: 'notifications', onPhone: 'section', title: 'Notifications', subtitle: 'Send notifications to users', category: 'notifications' },
+  { id: 'staff-bot', appId: 'staffBot', onPhone: 'section', title: 'Staff Telegram Bot', subtitle: 'Notices in Telegram, without Apple push', category: 'notifications' },
 
   // Clinical Operations
-  { id: 'medical-orders', title: 'Medical Orders', subtitle: 'View and manage orders', category: 'clinicalOperations' },
-  { id: 'care-team-conflicts', title: 'Care Team Conflicts', subtitle: 'Resolve duplicate lead assignments', category: 'clinicalOperations' },
-  { id: 'chart-access-record', title: 'Chart Access Record', subtitle: 'Who opened which chart, and 24-hour looks', category: 'clinicalOperations' },
+  { id: 'medical-orders', appId: 'medOrder', onPhone: 'section', title: 'Medical Orders', subtitle: 'View and manage orders', category: 'clinicalOperations' },
+  { id: 'care-team-conflicts', appId: 'careTeamConflicts', onPhone: 'none', title: 'Care Team Conflicts', subtitle: 'Resolve duplicate lead assignments', category: 'clinicalOperations' },
+  { id: 'chart-access-record', appId: 'chartAccessRecord', onPhone: 'none', title: 'Chart Access Record', subtitle: 'Who opened which chart, and 24-hour looks', category: 'clinicalOperations' },
 
   // Patient Intake
-  { id: 'telegram-bot-settings', title: 'Telegram Bot Settings', subtitle: 'Patient intake configuration', category: 'patientIntake' },
+  { id: 'telegram-bot-settings', appId: 'patientIntake', onPhone: 'section', title: 'Telegram Bot Settings', subtitle: 'What the patient bot sends new patients', category: 'patientIntake' },
 
   // Organization
-  { id: 'organization-profile', title: 'Organization Profile', subtitle: 'Name, contact details and settings', category: 'organization' },
-  { id: 'appearance', title: 'Appearance', subtitle: 'Logo and colors, with a preview', category: 'organization' },
-  { id: 'privacy-settings', title: 'Privacy Settings', subtitle: 'Push detail, screenshots, deleting patients', category: 'organization' },
-  { id: 'legal-documents', title: 'Legal Documents', subtitle: 'Terms, privacy and patient agreement', category: 'organization' },
-  { id: 'beta-features', title: 'Beta Features', subtitle: 'Switch on features that are still being tried', category: 'organization' },
+  { id: 'organization-profile', appId: 'organizationProfile', onPhone: 'none', title: 'Organization Profile', subtitle: 'Name, contact details and settings', category: 'organization' },
+  { id: 'appearance', appId: 'appearance', onPhone: 'none', title: 'Appearance', subtitle: 'Logo and colors, with a preview', category: 'organization' },
+  { id: 'privacy-settings', appId: 'privacySettings', onPhone: 'none', title: 'Privacy Settings', subtitle: 'Push detail, screenshots, deleting patients', category: 'organization' },
+  { id: 'legal-documents', appId: 'legalDocuments', onPhone: 'none', title: 'Legal Documents', subtitle: 'Terms, privacy and patient agreement', category: 'organization' },
+  { id: 'beta-features', appId: 'betaFeatures', onPhone: 'section', title: 'Beta Features', subtitle: 'Switch on features that are still being tried', category: 'organization' },
 
   // Missions
-  { id: 'missions-management', title: 'Missions Management', subtitle: 'Create and manage medical missions', category: 'missions' },
-  { id: 'mission-join-requests', title: 'Mission Join Requests', subtitle: 'Review mission join requests', category: 'missions' },
+  { id: 'missions-management', appId: 'missions', onPhone: 'section', title: 'Missions Management', subtitle: 'Create and manage medical missions', category: 'missions' },
+  { id: 'mission-join-requests', appId: 'missionJoinRequests', onPhone: 'none', title: 'Mission Join Requests', subtitle: 'Review mission join requests', category: 'missions' },
 
   // Analytics & Statistics
-  { id: 'statistics', title: 'Statistics', subtitle: 'User and system statistics', category: 'analyticsStatistics' },
-  { id: 'analytics-dashboard', title: 'Analytics Dashboard', subtitle: 'System analytics and metrics', category: 'analyticsStatistics' },
+  { id: 'statistics', appId: 'statistics', onPhone: 'section', title: 'Statistics', subtitle: 'User and system statistics', category: 'analyticsStatistics' },
+  { id: 'analytics-dashboard', appId: 'analytics', onPhone: 'section', title: 'Analytics Dashboard', subtitle: 'System analytics and metrics', category: 'analyticsStatistics' },
 
   // System Tools
-  { id: 'server-setup', title: 'Server Setup', subtitle: 'Every setting: what is set, what is missing', category: 'systemTools' },
-  { id: 'powersync-service', title: 'PowerSync Service', subtitle: 'Offline sync functionality', category: 'systemTools' },
-  { id: 'phone-builds', title: 'Phone Builds', subtitle: 'Which app build each phone runs', category: 'systemTools' },
-  { id: 'translation-service', title: 'Translation Service', subtitle: 'Translation health and testing', category: 'systemTools' },
+  { id: 'server-setup', appId: 'serverSetup', onPhone: 'none', title: 'Server Setup', subtitle: 'Every setting: what is set, what is missing', category: 'systemTools' },
+  { id: 'powersync-service', appId: 'powerSyncService', onPhone: 'section', title: 'PowerSync Service', subtitle: 'Offline sync functionality', category: 'systemTools' },
+  { id: 'phone-builds', appId: 'phoneBuilds', onPhone: 'section', title: 'Phone Builds', subtitle: 'Which app build each phone runs', category: 'systemTools' },
+  { id: 'translation-service', appId: 'translationService', onPhone: 'section', title: 'Translation Service', subtitle: 'Translation health and testing', category: 'systemTools' },
   // Section id stays 'image-storage' — it is a routing key (deep links,
   // persisted prefs); only the display strings say "media".
-  { id: 'image-storage', title: 'Media Storage', subtitle: 'Browse stored media', category: 'systemTools' },
-  { id: 'clear-test-data', title: 'Clear Test Data', subtitle: 'Remove test data (dev only)', category: 'systemTools' },
-  { id: 'database-backups', title: 'Database Backups', subtitle: 'Backup & restore from mobile', category: 'systemTools' },
-  { id: 'data-exchange', title: 'Data Exchange', subtitle: 'Export and import patients as FHIR files', category: 'systemTools' },
-  { id: 'verify-auth-migration', title: 'Verify Auth Migration', subtitle: 'Test passkeys, 2FA & Zitadel after a move', category: 'systemTools' },
+  { id: 'image-storage', appId: 'imageStorage', onPhone: 'section', title: 'Media Storage', subtitle: 'Browse stored media', category: 'systemTools' },
+  // The phone's section only points to the web admin until it is ported (Q1).
+  { id: 'clear-test-data', appId: 'clearTestData', onPhone: 'section', title: 'Clear Test Data', subtitle: 'Find and delete test patients', category: 'systemTools' },
+  { id: 'database-backups', appId: 'databaseBackup', onPhone: 'section', title: 'Database Backups', subtitle: 'Create and manage backups', category: 'systemTools' },
+  { id: 'data-exchange', appId: 'dataExchange', onPhone: 'none', title: 'Data Exchange', subtitle: 'Export and import patients as FHIR files', category: 'systemTools' },
+  { id: 'verify-auth-migration', appId: 'verifyAuthMigration', onPhone: 'section', title: 'Verify Auth Migration', subtitle: 'Test passkeys, 2FA & Zitadel after a move', category: 'systemTools' },
 
   // Feedback
-  { id: 'user-feedback', title: 'User Feedback', subtitle: 'Review user feedback and bug reports', category: 'feedback' },
+  { id: 'user-feedback', appId: 'userFeedback', onPhone: 'section', title: 'User Feedback', subtitle: 'Review user feedback and bug reports', category: 'feedback' },
 ];
+
+/** A section only the phone has. Kept out of AdminSectionId, which names web sections. */
+export interface PhoneOnlyAdminSectionMeta {
+  appId: string;
+  title: string;
+  subtitle?: string;
+  category: AdminSectionCategory;
+}
+
+export const PHONE_ONLY_ADMIN_SECTIONS: PhoneOnlyAdminSectionMeta[] = [
+  { appId: 'patientMedia', title: 'Patient Media', subtitle: "Browse all patients' photos and documents", category: 'systemTools' },
+];
+
+/**
+ * Parts of a section the phone has that stay on the web admin (Q6, Q7): the phone shows a
+ * row that opens the web at the section. Key "<section id>/<part>".
+ */
+export const ADMIN_WEB_ONLY_PARTS = {
+  'database-backups/restore': {
+    why: 'Restoring a backup replaces the whole database, so it is done on the web admin.',
+  },
+  'missions-management/cases-settings': {
+    why: "A mission's case settings are set on the web admin, next to the anesthesia lists.",
+  },
+  'beta-features/drug-list': {
+    why: 'The anesthesia drug list is edited on the web admin, where there is room for it.',
+  },
+  'beta-features/templates': {
+    why: 'Anesthesia case templates are edited on the web admin, where there is room for them.',
+  },
+} as const satisfies Record<`${AdminSectionId}/${string}`, { why: string }>;
+
+/** The section with this id, or null. */
+export function adminSectionMeta(id: string): AdminSectionMeta | null {
+  return ADMIN_SECTIONS.find((s) => s.id === id) ?? null;
+}
+
+/** The section the phone calls `appId` (phone-only sections are not in this list), or null. */
+export function adminSectionByAppId(appId: string): AdminSectionMeta | null {
+  return ADMIN_SECTIONS.find((s) => s.appId === appId) ?? null;
+}
 
 // ── Permissions ──
 
