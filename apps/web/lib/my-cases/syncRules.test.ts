@@ -164,7 +164,9 @@ describe("My cases on phones (sync rules)", () => {
   // whose two sides use different parameters, which is what the filter is without them.
   test("every parameter query that reads the markers names the two that give rights", () => {
     const reading = parameterQueries().filter((q) => /\bmission_roles\b/.test(q.query));
-    expect(reading.map((q) => q.bucket).sort()).toEqual(["anesthesia_mission", "case_drafts", "case_list_mission"]);
+    // Only My cases' two buckets read the markers. The anesthesia bucket (anesthesia_mission)
+    // goes to current members only and must not read them: its own test says why.
+    expect(reading.map((q) => q.bucket).sort()).toEqual(["case_drafts", "case_list_mission"]);
     for (const q of reading) {
       expect(`${q.bucket}: ${q.query.endsWith(` ${MARKERS_THAT_COUNT}`)}`).toBe(`${q.bucket}: true`);
       expect(`${q.bucket}: ${q.query.split("role =").length - 1}`).toBe(`${q.bucket}: 2`);

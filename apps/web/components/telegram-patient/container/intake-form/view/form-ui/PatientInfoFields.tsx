@@ -76,6 +76,7 @@ export function PatientInfoFields({ form, language }: PatientInfoFieldsProps) {
             type="past"
             dateOnly
             locale={DATE_ENTRY_LOCALE_BY_LANGUAGE[safeLanguage]}
+            form="patient_intake"
           />
         </div>
       </div>

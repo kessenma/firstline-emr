@@ -6,10 +6,10 @@
 //
 // No route writes these tables yet, so the rows here are written with SQL.
 //
-// Runs only when ANESTHESIA_ROUND2_TEST_DATABASE_URL points at a scratch database built with
+// Runs only when ANESTHESIA_SCHEMA_TEST_DATABASE_URL points at a scratch database built with
 // `bun scripts/check-migrations.ts --apply` and `bun scripts/seed-demo.ts`:
 //
-//   ANESTHESIA_ROUND2_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5499/<scratch> bun test lib/anesthesia/round2Schema.db.test.ts
+//   ANESTHESIA_SCHEMA_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5499/<scratch> bun test lib/anesthesia/round2Schema.db.test.ts
 //
 // IT RESETS THE WHOLE DATABASE it is pointed at, the way a demo server's nightly reset does:
 // give it a throwaway copy and nothing else. It sets DEMO_MODE only while the reset runs.
@@ -18,7 +18,7 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { ROUND2_ENTRY_TABLES } from "@firstline/shared/anesthesia";
 
-const url = process.env.ANESTHESIA_ROUND2_TEST_DATABASE_URL;
+const url = process.env.ANESTHESIA_SCHEMA_TEST_DATABASE_URL;
 // The backup, the restore and the reset use the app's `db`, which reads DATABASE_URL on first use.
 if (url) process.env.DATABASE_URL = url;
 

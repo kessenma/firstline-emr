@@ -48,6 +48,7 @@ choose its word for "mission" at setup and later; plan the consultation queue no
 | PRG7 | How is the word chosen? | From a fixed list (Mission, Program, Project, Deployment, Service), each translated | D2 as written; the keys are `MISSION_WORD_KEYS` |
 | PRG8 | Where is it set? | A setup checklist step, changeable in Organization Profile | Phase 1 (setup step, profile fields) |
 | PRG9 | Retire the `users.missions` copy before the first live client? | Yes, once phones read `team_members` | Step 1 (phones read `team_members`) in Phase 0; the drop waits for the phone build (Tracking) |
+| PRG10 | How do we know every phone has updated? | "Yes: build a minimum phone version check first, then remove the old list" | Built on `feat/min-phone-version` (Phone Builds, below); step 2 of PRG9 waits on its numbers |
 
 ## Why this is needed
 
@@ -195,10 +196,86 @@ so it is cheapest now. Two steps:
    reads `users.missions`. The staff directory bucket sends the rows to every approved account
    (demo visitors too), as it sends `users.missions`.
 2. **Later:** drop the column, its trigger (`team_members_users_missions`) and the copy in the
-   sync rules, once installed phones read `team_members` (Tracking says which build).
+   sync rules, once installed phones read `team_members` (Tracking says which build). The steps
+   are in [PRG9 step 2: the drop plan](#prg9-step-2-the-drop-plan).
 
 **Done when:** the upgrade rehearsal from `main`'s seeded database passes, every existing mission
 has `kind = 'mission'`, and no screen changes.
+
+### PRG9 step 2: the drop plan
+
+Nothing is dropped yet. This waits for proof that no staff phone still reads `users.missions`.
+
+**How we know (PRG10, built on `feat/min-phone-version`).** Each phone states its platform,
+version and build in the `X-Firstline-App` header on the sync token refresh and its API calls.
+The server keeps the latest on the phone's staff session row (`staff_sessions.app_platform`,
+`app_version`, `app_build`, migration `0106_phone_builds`), with `last_active_at` as its last
+request. Admin → System Tools → **Phone Builds** (web and phone) lists every open phone sign-in
+of an approved account and two counts: phones on a build older than the minimum, and phones on
+an unknown build. Unknown means a build from before the header (iOS 1.0.141 and older, and the
+Android builds of the same code): they read `users.missions`, so they are exactly the phones
+this drop would break. They are never refused (they could not show a notice); only the count
+shows them. The minimum build per platform is a server setting (`PHONE_MIN_BUILD_IOS`,
+`PHONE_MIN_BUILD_ANDROID`, empty = no minimum): a phone that states a lower build gets "update
+required" from the sync token route and a full-screen "Update Firstline" notice, keeps its local
+data and stops syncing until it updates.
+
+A phone session lasts at most 30 days from sign-in (`STAFF_SESSION_DAYS`), so an old phone used
+at any point in the last 30 days still has an open row and still shows in the list, unless its
+person signed out.
+
+**The condition.** Both counts at 0 on Phone Builds on two checks 30 days apart, with checks in
+between (write each date and the two numbers in Tracking), on every server we run (the demo, the
+test install, each organisation's).
+
+**Steps, in order:**
+
+1. Ship the phone release that carries this check (iOS 1.0.142 (143) or later; the Android
+   release of the same code). If a build without the header went out first, raise
+   `FIRST_VERSION_THAT_REPORTS` in `packages/shared/src/version/phoneBuild.ts` to the first
+   build that has it, so the admin wording stays true.
+2. Once that build is in the stores (TestFlight, App Store, Play or the APK link), set
+   `PHONE_MIN_BUILD_IOS` to its build number (143) and `PHONE_MIN_BUILD_ANDROID` to the Android
+   one, on every server. Point `APP_STORE_URL` / `PLAY_STORE_URL` at the listing if the server has
+   its own; otherwise the notice links firstline.care/download.
+3. Watch Phone Builds. For each phone on an unknown build: ask its person to update. A phone that
+   is lost or not used any more: Existing Clinicians & Triage → End sessions → Sign out of all
+   phones, which ends its row and takes it off the list.
+4. When the condition holds, release A (stop using the copy; the column stays):
+   - Server: every reader and writer of `users.missions` goes through `team_members`
+     (`apps/web/lib/missions/membership.ts`). Find them with
+     `git grep -n "users\.missions\|missions: users\|\.missions\b" apps/web apps/cli packages/shared`
+     (today these files mention it, some only in comments: `lib/storage/mediaAccess.ts`,
+     `lib/backup/restoreService.ts`, `lib/demo/seed.ts`, `lib/testAccounts/missionShape.ts`,
+     `lib/my-cases/calls.ts`, the mission routes `missions/[missionId]/leave`,
+     `admin/POST/assign-mission-members`, `admin/POST/delete-mission`).
+   - Sync rules: take `missions` out of the three `users` selects in
+     `apps/powersync-server/config/sync-rules.yaml`; the phone's local schema
+     (`apps/mobile/src/db/powerSyncSchema.ts`, `users.missions`) loses the column in the same PR
+     (`uploadRoutes.test.ts` compares the two).
+   - One migration: `DROP TRIGGER team_members_users_missions ON team_members;` and
+     `DROP FUNCTION team_members_users_missions();`, with
+     `-- gate: allow-auto-apply — nothing reads users.missions any more (PRG9 step 2)` at the top
+     (the deploy gate refuses DROP otherwise).
+   - Restore: a backup from before My cases round 2 holds `users.missions` and no
+     `team_members` rows; `restoreService.ts` turns them into rows by calling the SQL function
+     `team_members_backfill()`, which reads the column. Move that conversion into the restore
+     code (from the backup's own user records) in this release, so release B can drop the column
+     and the function.
+   - Deploy the web, then redeploy the sync service by hand and check its log for "Activated new
+     replication stream"; every phone downloads again once.
+5. One release later, release B (drop the column): a migration with
+   `DROP FUNCTION team_members_backfill();` and `ALTER TABLE users DROP COLUMN missions;` and the
+   same gate line, the column out of
+   `apps/web/db/schema/users.ts`, the baseline regenerated, the users column map in
+   `apps/web/lib/backup/columnMaps.ts` without it. Before the push: the upgrade rehearsal from
+   `main`'s seeded database, the guard
+   `apps/mobile/src/utils/__tests__/missionMembership.guard.test.ts`, and the grep above finding
+   nothing.
+
+**If an old phone turns up after the drop:** it shows no missions for its person and still syncs
+everything else; updating fixes it. Raising the minimum does not stop it (it states no build), so
+step 3 matters.
 
 ## Flows
 
@@ -316,6 +393,7 @@ Phase 0 items:
 | Demo seed, CLI mission shapes | Nothing needed: the column defaults fill them |
 | Upgrade rehearsal from `main`'s seeded database | Done (every mission `kind = 'mission'`) |
 | PRG9 step 1: phones read `team_members`, guard against `users.missions` | Done |
-| PRG9 step 2: drop `users.missions`, its trigger and its sync rule column | Waiting: the first phone release built after this change (iOS after 1.0.141, build 142; the Android release of the same code) must be installed on every staff phone first. There is no minimum-version check yet, so an admin confirms the phones have updated, or that check lands first |
+| PRG9 step 2: drop `users.missions`, its trigger and its sync rule column | Waiting: the first phone release built after this change (iOS after 1.0.141, build 142; the Android release of the same code) must be installed on every staff phone first. The minimum phone version check (PRG10) shows it: Phone Builds at 0 below the minimum and 0 unknown on two checks 30 days apart ([the drop plan](#prg9-step-2-the-drop-plan)). Checks so far: none |
+| PRG10: phones state their build, Phone Builds (web and phone admin), minimum per platform with the "Update Firstline" notice (migration `0106_phone_builds`) | Built on `feat/min-phone-version` (PR open, not merged) |
 
 Next task: Phase 1 on its own branch; PRG9 step 2 once the phones have updated.

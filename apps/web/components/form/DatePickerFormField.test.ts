@@ -3,6 +3,9 @@
 // birth on the patient intake form, staff new patient, Patient Info, sign-up and the profile,
 // and for a prescription's valid-till date.
 //
+// Which month names it shows is each form's admin setting, and the person filling it can switch
+// under the boxes (open-prs board, PR-Q20; docs/features/date-entry/month-name-sets.md).
+//
 // The prescription form's valid-till picker starts at today (PR-Q3): earlier days are disabled
 // in the calendar and not taken when typed. Days are compared, not hours, so today itself can
 // still be picked at any hour. A typed day before it is read like an impossible date (not stored,
@@ -11,9 +14,21 @@ import { describe, expect, test } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FormProvider, useForm } from "react-hook-form";
+import {
+  DEFAULT_MONTH_NAME_SETTINGS,
+  MONTH_NAME_SETS,
+  mergeMonthNames,
+  monthLabels,
+  type MonthNamesPatch,
+} from "@firstline/shared/patient-utils";
+import { DEFAULT_ORG_PROFILE, OrgProvider } from "@/components/org/OrgProvider";
 import { DatePickerFormField, isBeforeMinDay } from "./DatePickerFormField";
 
-function render(props: Record<string, unknown>, defaultValues: Record<string, unknown> = {}) {
+function render(
+  props: Record<string, unknown>,
+  defaultValues: Record<string, unknown> = {},
+  monthNames?: MonthNamesPatch,
+) {
   function Wrapper() {
     const form = useForm({ defaultValues });
     return React.createElement(
@@ -22,10 +37,23 @@ function render(props: Record<string, unknown>, defaultValues: Record<string, un
       React.createElement(DatePickerFormField, { name: "dob", type: "past", dateOnly: true, ...props } as never),
     );
   }
-  return renderToStaticMarkup(React.createElement(Wrapper));
+  const field = React.createElement(Wrapper);
+  if (!monthNames) return renderToStaticMarkup(field);
+  const profile = { ...DEFAULT_ORG_PROFILE, monthNames: mergeMonthNames(DEFAULT_MONTH_NAME_SETTINGS, monthNames) };
+  return renderToStaticMarkup(React.createElement(OrgProvider, { profile }, field));
 }
 
-const options = (html: string) => [...html.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((m) => m[1]);
+/** The options of one select (the month: data-part="month"; the switch: "month-names"). */
+const selectOptions = (html: string, part: string) => {
+  const select = new RegExp(`<select[^>]*data-part="${part}"[^>]*>([\\s\\S]*?)</select>`).exec(html)?.[1] ?? "";
+  return [...select.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((m) => m[1]);
+};
+const options = (html: string) => selectOptions(html, "month");
+const switchOptions = (html: string) => selectOptions(html, "month-names");
+const selectedIn = (html: string, part: string) => {
+  const select = new RegExp(`<select[^>]*data-part="${part}"[^>]*>([\\s\\S]*?)</select>`).exec(html)?.[1] ?? "";
+  return /<option value="([^"]*)" selected="">/.exec(select)?.[1] ?? null;
+};
 const attr = (html: string, name: string, value: string) =>
   new RegExp(`<[^>]*${name}="${value}"[^>]*>`).exec(html)?.[0] ?? "";
 
@@ -106,5 +134,88 @@ describe("the first day a date picker allows", () => {
 
   test("without a first day nothing is held back", () => {
     expect(isBeforeMinDay(new Date(2001, 0, 1), undefined)).toBe(false);
+  });
+});
+
+describe("month names per form, and the switch (PR-Q20)", () => {
+  test("nothing set: today's names, and a switch to numbers only", () => {
+    const html = render({ form: "profile" });
+    expect(options(html)[1]).toBe("1 · January");
+    expect(html).toContain(">Month names<");
+    expect(switchOptions(html)).toEqual(["January / February / March…", "1 / 2 / 3…"]);
+    expect(selectedIn(html, "month-names")).toBe("en");
+  });
+
+  test("an Arabic field offers Egyptian and Gulf, Levantine and Iraqi, Algerian and Tunisian, Moroccan, and numbers", () => {
+    const html = render({ form: "patient_intake", locale: "ar" }, {}, {});
+    expect(options(html).slice(1, 3)).toEqual(["1 · يناير", "2 · فبراير"]);
+    // May to July: the Moroccan names start like the Egyptian and Gulf ones.
+    expect(switchOptions(html)).toEqual([
+      "مايو / يونيو / يوليو…",
+      "أيار / حزيران / تموز…",
+      "ماي / جوان / جويلية…",
+      "ماي / يونيو / يوليوز…",
+      "1 / 2 / 3…",
+    ]);
+    expect(html).toContain(">أسماء الأشهر<");
+    expect(attr(html, "data-part", "month")).toContain('dir="rtl"');
+    expect(attr(html, "data-part", "month-names")).toContain('dir="rtl"');
+    expect(attr(render({ form: "profile" }), "data-part", "month")).not.toContain("dir=");
+  });
+
+  test("the admin's Levantine and Iraqi names are the intake form's default in Arabic", () => {
+    const html = render({ form: "patient_intake", locale: "ar" }, {}, { patient_intake: { arabic: "ar-levant" } });
+    expect(options(html).slice(1)).toEqual(monthLabels("ar-levant"));
+    expect(options(html)[1]).toBe("1 · كانون الثاني");
+    expect(selectedIn(html, "month-names")).toBe("ar-levant");
+  });
+
+  test("the admin's Algerian and Tunisian, or Moroccan, names are the intake form's default in Arabic", () => {
+    const dz = render({ form: "patient_intake", locale: "ar" }, {}, { patient_intake: { arabic: "ar-dz" } });
+    expect(options(dz).slice(1, 3)).toEqual(["1 · جانفي", "2 · فيفري"]);
+    expect(selectedIn(dz, "month-names")).toBe("ar-dz");
+    const ma = render({ form: "patient_intake", locale: "ar" }, {}, { patient_intake: { arabic: "ar-ma" } });
+    expect(options(ma)[8]).toBe("8 · غشت");
+    expect(selectedIn(ma, "month-names")).toBe("ar-ma");
+  });
+
+  test("the admin's Afghan Dari names are the intake form's default in Farsi", () => {
+    const html = render({ form: "patient_intake", locale: "fa" }, {}, { patient_intake: { farsi: "fa-af" } });
+    expect(options(html).slice(1, 3)).toEqual(["1 · جنوری", "2 · فبروری"]);
+    expect(switchOptions(html)).toEqual(["ژانویه / فوریه / مارس…", "جنوری / فبروری / مارچ…", "1 / 2 / 3…"]);
+    expect(selectedIn(html, "month-names")).toBe("fa-af");
+  });
+
+  test("numbers only: 1 to 12, and a stored date keeps its month selected", () => {
+    const html = render({ form: "profile" }, { dob: "1992-01-10" }, { profile: { show: "numbers" } });
+    expect(options(html).slice(1)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]);
+    expect(html).toMatch(/<option value="0" selected="">1<\/option>/);
+    expect(attr(html, "data-part", "day")).toContain('value="10"');
+    expect(selectedIn(html, "month-names")).toBe("numbers");
+  });
+
+  test("a form's setting is its own: other forms, and a field without a form, keep the names", () => {
+    const setting: MonthNamesPatch = { patient_intake: { show: "numbers", arabic: "ar-levant" } };
+    expect(options(render({ form: "patient_intake" }, {}, setting))[1]).toBe("1");
+    expect(options(render({ form: "new_patient" }, {}, setting))[1]).toBe("1 · January");
+    expect(options(render({ locale: "ar" }, {}, setting))[1]).toBe("1 · يناير");
+    // Levantine names chosen, numbers off: an English field still shows English names.
+    expect(options(render({ form: "patient_intake" }, {}, { patient_intake: { arabic: "ar-levant" } }))[1]).toBe(
+      "1 · January",
+    );
+  });
+
+  test("every set renders as its own labels, the number always next to the name", () => {
+    for (const set of MONTH_NAME_SETS) {
+      const arabic = set === "ar-levant" || set === "ar-dz" || set === "ar-ma" ? set : "ar";
+      const locale = arabic !== "ar" ? "ar" : set === "fa-af" ? "fa" : set === "numbers" ? "en" : set;
+      const patch: MonthNamesPatch =
+        set === "numbers"
+          ? { patient_intake: { show: "numbers" } }
+          : { patient_intake: { arabic, farsi: set === "fa-af" ? "fa-af" : "fa" } };
+      const shown = options(render({ form: "patient_intake", locale }, {}, patch)).slice(1);
+      expect(shown).toEqual(monthLabels(set));
+      shown.forEach((label, i) => expect(label.startsWith(String(i + 1))).toBe(true));
+    }
   });
 });

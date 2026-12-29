@@ -445,21 +445,22 @@ makes every phone download its data again once**, after the sync service is rede
 | `surgical_cases.kind`, `.short_kind` | `anesthesia_record`, `chart`; `case_list`, `case_list_mission`, `case_list_admin`, `demo_case_list` | With the full case row, and with the slim row of My cases' lists |
 | `patient_media.case_id` | `chart_media`, `chart` | With the photo's row |
 | `mission_anesthesia_settings` | `org_reference`; `demo_space` | Every approved account, every mission's row, as `mission_case_settings` |
-| `anesthesia_requests` | `org_reference` (requests of no mission), `anesthesia_mission`, `anesthesia_mission_admin`; `demo_space` | As `case_calls`: a mission's requests to its members, planners and anesthesia leads, and to admins |
-| `mission_drug_sheet_rows` | `org_reference` (a sheet of no mission), `anesthesia_mission`, `anesthesia_mission_admin`; `demo_space` | The mission's people and admins |
+| `anesthesia_requests` | `org_reference` (requests of no mission), `anesthesia_mission`, `anesthesia_mission_admin`; `demo_space` | A mission's requests to its current members and to admins, nobody else |
+| `mission_drug_sheet_rows` | `org_reference` (a sheet of no mission), `anesthesia_mission`, `anesthesia_mission_admin`; `demo_space` | The mission's current members and admins |
 | `anesthesia_request_events`, `anesthesia_list_changes`, `mission_drug_sheet_changes` | None | Server only |
 
-- **Two new buckets, each with the parameter queries of a My cases bucket, word for word:**
-  `anesthesia_mission` as `case_list_mission`, `anesthesia_mission_admin` as `case_list_admin`.
-  They send requests and the drugs sheet and nothing else. Rows of no mission, and every
-  mission's settings, ride in `org_reference`, which asks who gets it as `case_list` does
-  (every approved account). So each table reaches exactly the people the matching My cases
-  table reaches. A test holds the parameter queries equal.
-- **A marker counts only when it gives a right.** The query on `mission_roles` names the two
-  markers that count, `planner` and `anesthesia_lead`
-  (`AND (role = 'planner' OR role = 'anesthesia_lead')`). A marker that is only a label, or one
-  added later, brings nothing to a phone until it is named there. The parentheses are needed:
-  the sync service refuses the rules without them.
+- **Two new buckets.** They send requests and the drugs sheet and nothing else.
+  `anesthesia_mission` goes to a mission's **current members only** (`team_members`,
+  `left_at IS NULL`): it has no parameter query over `mission_roles`, so someone who left
+  gets nothing whatever marker row remains, as the routes answer them 404. A planner or an
+  anesthesia lead gets it by being a member. `anesthesia_mission_admin` goes to admins, with
+  the parameter query of `case_list_admin`. A test holds both, and fails if a query over
+  `mission_roles` comes back.
+- Rows of no mission, and every mission's settings, ride in `org_reference`, which asks who
+  gets it as `case_list` does (every approved account).
+- None of these tables is in a My cases bucket. `case_list_mission` and `case_drafts` still
+  count a planner's or an anesthesia lead's marker row (`AND (role = 'planner' OR role =
+  'anesthesia_lead')`), also after the person left: that brings My cases' rows, none of these.
 - **No new demo bucket.** A demo visitor's rows are in their own `demo_space` bucket, which
   goes to that visitor's accounts only. The rules for demo buckets allow no other
   (`apps/web/lib/demo/spaceSyncRules.test.ts`).
@@ -469,9 +470,8 @@ makes every phone download its data again once**, after the sync service is rede
   so a phone that holds only the list row of a case can mark a short case on the Theatre
   list. The phone declares the two names on `case_list`; no screen, hook or type reads them
   yet. The slim list's other columns are My cases', held by that feature's own test.
-- A request tells a mission's people that a patient wants anesthesia, with the reason: the same
-  people who already get that patient's planned cases and calls. It carries no clinical data
-  beyond the reason.
+- A request tells a mission's current members that a patient wants anesthesia, with the
+  reason. It carries no clinical data beyond the reason.
 
 Tests: `apps/web/lib/anesthesia/syncRules.test.ts` (the record's buckets) and
 `apps/web/lib/anesthesia/round2SyncRules.test.ts` (which table is in which bucket, the columns,

@@ -3,6 +3,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { PHONE_APP_HEADER, notePhoneApp } from "@/lib/sessions/phoneBuilds";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import {
@@ -141,6 +142,11 @@ export async function verifySessionFromRequest(
   // A demo server notes that someone is using it, at most once a minute
   // (lib/demo/activity.ts). Without DEMO_MODE this returns at once.
   if (current) noteDemoActivity(current.userId);
+  // A phone's stated build (X-Firstline-App) is kept on its session row, written only when it
+  // changes (lib/sessions/phoneBuilds.ts). Not awaited.
+  if (current && session.bearerSessionId) {
+    void notePhoneApp(session.bearerSessionId, request.headers.get(PHONE_APP_HEADER));
+  }
   return current;
 }
 

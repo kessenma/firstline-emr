@@ -230,7 +230,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                     <FormProvider {...form}>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {isEditing
-                                ? <DatePickerFormField name="dob" label="Date of Birth" type='past' dateOnly/>
+                                ? <DatePickerFormField name="dob" label="Date of Birth" type='past' dateOnly form="patient_info"/>
                                 :<ReadOnlyField
                                     fieldName="dob"
                                     fieldLabel="Date of Birth"

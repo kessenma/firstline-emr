@@ -1083,29 +1083,25 @@ bucket_definitions:
   # request says that a patient wants anesthesia and why, to the people who already get that
   # patient's planned cases and calls.
   #
-  # Each bucket has the parameter queries of a My cases bucket, word for word, so each table
-  # reaches exactly the people the matching My cases table reaches: anesthesia_mission as
-  # case_list_mission, anesthesia_mission_admin as case_list_admin. A test holds them equal
-  # (apps/web/lib/anesthesia/round2SyncRules.test.ts). Rows of no mission and every mission's
-  # settings are in org_reference; a demo visitor's rows are in demo_space. The histories
+  # anesthesia_mission goes to a mission's current members and to nobody else;
+  # anesthesia_mission_admin to admins, with the parameter query of case_list_admin. A test
+  # holds both (apps/web/lib/anesthesia/round2SyncRules.test.ts). Rows of no mission and every
+  # mission's settings are in org_reference; a demo visitor's rows are in demo_space. The histories
   # (anesthesia_request_events, anesthesia_list_changes, mission_drug_sheet_changes) are in no
   # rule: they stay on the server.
   #
-  # To a mission's current members, its planners and its anesthesia leads. Someone who leaves
-  # loses the rows at the next sync.
+  # To a mission's current members (team_members, left_at IS NULL), as the web routes give the
+  # request queue: nobody else but admins reads it there. Someone who leaves loses the rows
+  # at the next sync, whatever marker they still hold.
   #
-  # A marker (mission_roles) counts only when it is one of the two that give rights, named
-  # here: a marker that is only a label brings nothing, and neither does one added later
-  # until it is named. Keep the parentheses: without them the service refuses the rules
-  # ("Left and right sides of OR must use the same parameters").
+  # No parameter query over mission_roles here, on purpose: a marker row outlives a
+  # membership, and this bucket carries patients' requests. A planner or an anesthesia lead
+  # gets it by being a member. This is narrower than case_list_mission.
   anesthesia_mission:
     parameters:
       - SELECT mission_id FROM team_members
         WHERE user_id = request.user_id() AND kind = 'mission' AND left_at IS NULL
           AND mission_id IS NOT NULL AND demo_space IS NULL
-      - SELECT mission_id FROM mission_roles
-        WHERE user_id = request.user_id() AND mission_id IS NOT NULL AND demo_space IS NULL
-          AND (role = 'planner' OR role = 'anesthesia_lead')
     data:
       - SELECT id, patient_id, mission_id, scope_key, reason, reason_other, urgency, wanted_on,
                asked_by_id, asked_by_name, asked_at, held_by_id, held_by_name, held_since,

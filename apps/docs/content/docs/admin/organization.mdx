@@ -11,6 +11,9 @@ code:
   - apps/web/components/adminDashboard/code-list-notices/
   - apps/web/app/api/admin/GET/org-profile/route.ts
   - apps/web/app/api/admin/POST/org-profile/route.ts
+  - apps/web/app/api/admin/GET/month-names/route.ts
+  - apps/web/app/api/admin/POST/month-names/route.ts
+  - packages/shared/src/patient-utils/monthNames.ts
   - apps/web/app/api/admin/POST/org-logo/route.ts
   - apps/web/app/api/admin/GET/legal-documents/route.ts
   - apps/web/app/api/admin/GET/code-list-notices/route.ts
@@ -86,6 +89,23 @@ The logo and the colors are in [Appearance](#appearance).
   less frequent diagnoses). Online, phones search the full list on the server either way.
 - Both lists are already in the app, so nothing is downloaded. Phones switch the next time they
   reach the server. It's saved as soon as you pick it.
+
+### Month names in date fields
+
+Date fields ask for the day, the month and the year, and list each month by its number and name
+(`1 · January`). The **Month names in date fields** card picks, for each form that has one, which
+names it shows first:
+
+- **Months show**: the number and the name (the default), or numbers only.
+- On the patient intake form, which shows the patient's language: **In Arabic**, the Egyptian and
+  Gulf names (`1 · يناير`, the default), the Levantine and Iraqi names (`1 · كانون الثاني`), the
+  Algerian and Tunisian names (`1 · جانفي`) or the Moroccan names (`8 · غشت`), and
+  **In Farsi**, the Iranian names (`1 · ژانویه`, the default) or the Afghan Dari names
+  (`1 · جنوری`).
+
+Whoever fills in the form can switch to the other names, or to numbers only, with **Month names**
+under the field. Stored dates don't change. Each choice is saved as soon as you pick it, and forms
+opened from then on use it.
 
 ## Appearance
 

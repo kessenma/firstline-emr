@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0105_anesthesia_round2
+-- covers-journal-through: 0107_anesthesia_round2
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -695,7 +695,10 @@ CREATE TABLE "staff_sessions" (
 	"device_label" varchar(80),
 	"last_ip" varchar(45),
 	"app_version" varchar(50),
-	"data_shape" integer
+	"app_platform" varchar(8),
+	"app_build" integer,
+	"data_shape" integer,
+	CONSTRAINT "staff_sessions_app_platform_check" CHECK ("staff_sessions"."app_platform" in ('ios', 'android'))
 );
 
 CREATE TABLE "oidc_access_tokens" (
@@ -1080,6 +1083,7 @@ CREATE TABLE "organization_profile" (
 	"mission_word" varchar(16) DEFAULT 'mission' NOT NULL,
 	"cycle_start_month" smallint DEFAULT 1 NOT NULL,
 	"time_zone" varchar(64),
+	"month_names" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"anesthesia_leads_edit_lists" boolean DEFAULT false NOT NULL,
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,

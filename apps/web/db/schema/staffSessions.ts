@@ -1,6 +1,6 @@
 // db/schema/staffSessions.ts
 import { sql } from "drizzle-orm";
-import { pgTable, uuid, varchar, integer, timestamp, index } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, integer, timestamp, index, check } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
 // One row per staff sign-in: a browser, a phone, and later a command line
@@ -32,14 +32,23 @@ export const staffSessions = pgTable(
     endReason: varchar("end_reason", { length: 24 }),
     deviceLabel: varchar("device_label", { length: 80 }),
     lastIp: varchar("last_ip", { length: 45 }),
-    // Phones only, as the app states them at sign-in.
+    // Phones only. The version, platform and build come from the header the app sends on its
+    // requests (X-Firstline-App, @firstline/shared/version); builds from before the header
+    // leave them empty (PRG10, the admin's Phone Builds list).
     appVersion: varchar("app_version", { length: 50 }),
+    appPlatform: varchar("app_platform", { length: 8 }).$type<"ios" | "android">(),
+    appBuild: integer("app_build"),
+    // Phones only: the data shape number the app stated at sign-in.
     dataShape: integer("data_shape"),
   },
   (table) => ({
     openByUserIdx: index("staff_sessions_open_user_id_idx")
       .on(table.userId)
       .where(sql`${table.endedAt} is null`),
+    appPlatformCheck: check(
+      "staff_sessions_app_platform_check",
+      sql`${table.appPlatform} in ('ios', 'android')`,
+    ),
   }),
 );
 

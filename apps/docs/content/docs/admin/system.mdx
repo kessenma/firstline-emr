@@ -5,10 +5,17 @@ keyFiles:
   - apps/web/components/adminDashboard/sections/database-backups/DatabaseBackupsViewModel.ts
   - apps/web/components/adminDashboard/sections/image-storage/useImageStorageViewModel.ts
   - apps/web/components/adminDashboard/sections/powersync/PowerSyncViewModel.ts
+  - apps/web/components/adminDashboard/sections/phone-builds/PhoneBuildsViewModel.ts
 code:
   - apps/web/components/adminDashboard/sections/database-backups/
   - apps/web/components/adminDashboard/sections/image-storage/
   - apps/web/components/adminDashboard/sections/powersync/
+  - apps/web/components/adminDashboard/sections/phone-builds/
+  - apps/web/app/api/admin/GET/phone-builds/route.ts
+  - apps/web/lib/sessions/phoneBuilds.ts
+  - packages/shared/src/version/phoneBuild.ts
+  - apps/mobile/src/screens/UpdateRequiredScreen.tsx
+  - apps/mobile/src/components/admin/sections/phoneBuilds/
   - apps/web/components/adminDashboard/sections/translation-service/
   - apps/web/components/adminDashboard/sections/verify-auth-migration/
   - apps/web/app/api/admin/GET/backups/
@@ -120,6 +127,42 @@ license: treat it as sensitive. A usage bar appears if IT set `OBJECT_STORAGE_QU
 
 Health of the iPhone app's offline sync service and sync problems users reported. The **Pending
 Queue** and **Processed Queue** tabs aren't connected to real sync data yet. On a self-hosted install the service runs once offline sync is turned on: see [Service: offline sync](/services/offline-sync/).
+
+## Phone Builds
+
+Which Firstline app build each signed-in phone runs, and when it last reached this server. Each
+person's phones are listed with the version and build (for example `1.0.142 (143)`: the number in
+brackets is the build) and **Last seen**. The phone admin dashboard has the same list.
+
+Two counts sit on top:
+
+- **Phones on a build older than the minimum.** These phones have been asked to update: they show
+  a full-screen **Update Firstline** notice with a link to get the update, and stop syncing until
+  they are updated. Nothing on the phone is deleted; changes not yet sent go out after the update.
+- **Phones on an unknown build (older than 1.0.142).** Builds from before phones stated their
+  build. They are never refused, because they can't show the notice: ask their owners to update.
+  A phone nobody uses any more can be signed out from
+  [Existing Clinicians & Triage](/admin/users/#existing-clinicians--triage) (**End sessions**,
+  **Sign out of all phones**), which takes it off the list.
+
+Only phones of approved accounts with an open sign-in are listed. A phone sign-in lasts at most 30
+days, so a phone that hasn't been used for longer drops off by itself.
+
+### Set the minimum build
+
+The minimum is a server setting, one per platform, so IT sets it where the server's other settings
+live (Coolify, or the `.env` file of the install), then restarts the web app:
+
+| Setting | Value |
+| --- | --- |
+| `PHONE_MIN_BUILD_IOS` | The lowest iPhone build allowed to sync, the number in brackets: `143` for `1.0.142 (143)` |
+| `PHONE_MIN_BUILD_ANDROID` | The same for Android |
+
+Empty, the default, means no minimum. **Server Setup** shows both under *Addresses and app links*.
+The notice links to `APP_STORE_URL` or `PLAY_STORE_URL` when they are set, and to
+[firstline.care/download](https://firstline.care/download/) otherwise. Raise the minimum only once
+the build is in the store or TestFlight, or phones are asked to install an update they can't get
+yet. A phone sees a new minimum the next time the app starts and syncs.
 
 ## Translation Service
 
