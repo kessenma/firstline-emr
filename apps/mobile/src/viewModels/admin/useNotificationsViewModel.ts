@@ -21,14 +21,14 @@ interface AdminNotificationImage {
   contentType: string;
 }
 
+// A sent notice as an admin's phone holds it. Who it went to is not here: the server keeps that
+// in notification_recipients, which isn't synced to phones.
 interface AdminNotification {
   id: string;
   message: string;
   type: 'announcement' | 'alert' | 'reminder';
   senderId: string;
   senderName?: string;
-  notifyDoctors: boolean;
-  notifyTriage: boolean;
   actionUrl?: string;
   description?: string;
   links?: AdminNotificationLink[];
@@ -80,24 +80,30 @@ interface UseNotificationsViewModelReturn {
   canSend: boolean;
 }
 
-// Database row type from PowerSync
+// Database row type from PowerSync: the columns the sync rules send an admin (global bucket),
+// plus the sender's name from the synced users rows.
 interface DbAdminNotification {
   id: string;
-  title: string | null;
   message: string;
   type: string;
   sender_id: string;
-  notify_doctors: number;
-  notify_triage: number;
   action_url: string | null;
   description: string | null;
   links: string | null;
   images: string | null;
   created_at: string;
+  sender_first_name: string | null;
+  sender_last_name: string | null;
 }
 
-const HISTORY_SQL =
-  'SELECT * FROM admin_notifications ORDER BY created_at DESC LIMIT 50';
+const HISTORY_SQL = `
+  SELECT n.id, n.message, n.type, n.sender_id, n.action_url, n.description, n.links, n.images,
+         n.created_at, u.first_name AS sender_first_name, u.last_name AS sender_last_name
+  FROM admin_notifications n
+  LEFT JOIN users u ON u.id = n.sender_id
+  ORDER BY n.created_at DESC
+  LIMIT 50
+`;
 
 const NOT_READY_ERROR = new Error('Offline sync not available.');
 
@@ -119,8 +125,8 @@ function mapRowToAdminNotification(row: DbAdminNotification): AdminNotification 
     message: row.message,
     type: row.type as 'announcement' | 'alert' | 'reminder',
     senderId: row.sender_id,
-    notifyDoctors: row.notify_doctors === 1,
-    notifyTriage: row.notify_triage === 1,
+    senderName:
+      [row.sender_first_name, row.sender_last_name].filter(Boolean).join(' ').trim() || undefined,
     actionUrl: row.action_url ?? undefined,
     description: row.description ?? undefined,
     links: safeParseArray<AdminNotificationLink>(row.links),

@@ -322,16 +322,14 @@ export function NotificationsView() {
                   {notif.message}
                 </Text>
 
-                <View style={styles.notificationFooter}>
-                  <Text style={[styles.notificationRecipients, { color: colors.textSecondary }]}>
-                    Recipients: {getRecipientsText(notif)}
-                  </Text>
-                  {notif.senderName && (
+                {/* Who it went to isn't on the phone (notification_recipients isn't synced). */}
+                {notif.senderName ? (
+                  <View style={styles.notificationFooter}>
                     <Text style={[styles.notificationSender, { color: colors.textSecondary }]}>
                       By: {notif.senderName}
                     </Text>
-                  )}
-                </View>
+                  </View>
+                ) : null}
               </View>
             ))}
           </View>
@@ -491,9 +489,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  notificationRecipients: {
-    fontSize: 12,
   },
   notificationSender: {
     fontSize: 12,
