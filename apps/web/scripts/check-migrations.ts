@@ -83,6 +83,10 @@ const POST_BASELINE_FILES = [
   // My cases round 2: mission membership rows (team_members) and the trigger that keeps
   // users.missions as their copy; the backfill from users.missions. After my_cases.sql.
   "my_cases_round2.sql",
+  // Anesthesia round 2: demo spaces of the new entry tables, of requests and of the two
+  // histories, and the trigger that closes a request when a case is made. Functions and
+  // triggers only. After demo_spaces.sql (it uses demo_space_from_patient).
+  "anesthesia_round2.sql",
 ];
 
 const APPLY = process.argv.includes("--apply");

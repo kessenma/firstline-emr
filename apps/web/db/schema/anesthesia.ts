@@ -28,6 +28,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type {
+  CaseKind,
   CaseStaffRole,
   FluidKind,
   LimitTableId,
@@ -36,6 +37,7 @@ import type {
   PauseKey,
   ProviderType,
   ReminderKey,
+  ShortCaseKind,
   StepKind,
 } from "@firstline/shared/anesthesia";
 import { patients } from "./patients";
@@ -146,6 +148,12 @@ export const surgicalCases = pgTable(
     // My cases round 2 (Q38): when the case started and ended, for durations. Set once.
     startedAt: timestamp("started_at", { withTimezone: true }),
     endedAt: timestamp("ended_at", { withTimezone: true }),
+    // Round 2 (docs/features/anesthesia/round-2/contract.md): an operation, as every case was
+    // before, or a short case (anesthesia work outside an operation). Text, with the values in
+    // @firstline/shared/anesthesia shortCase.ts. Set when the case is made, never changed.
+    kind: varchar("kind", { length: 16 }).$type<CaseKind>().default("operation").notNull(),
+    // Only on a short case: what it was for (a draft list, SHORT_CASE_KINDS).
+    shortKind: varchar("short_kind", { length: 32 }).$type<ShortCaseKind>(),
   },
   (table) => [
     index("surgical_cases_patient_created_idx").on(table.patientId, table.createdAt),
@@ -158,8 +166,9 @@ export const surgicalCases = pgTable(
  * What every charted entry carries (plan D8): when it happened, when it was typed, when the
  * server got it, who charted it (account and a name snapshot), on which device, whether it was
  * struck, what it corrects, and whether it was added after the case was signed.
+ * Exported for the round 2 entry tables (anesthesiaRound2.ts).
  */
-const entryColumns = () => ({
+export const entryColumns = () => ({
   id: uuid("id").primaryKey(),
   caseId: uuid("case_id")
     .references(() => surgicalCases.id, { onDelete: "cascade" })

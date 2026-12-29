@@ -13,8 +13,9 @@ import { column, Table } from '@powersync/react-native';
 
 // What every charted entry carries (plan D8): when it happened, when it was typed, who typed
 // it, on which device, whether it was struck, and what the server adds (`received_at` is null
-// until the server has stored the row).
-const caseEntryColumns = {
+// until the server has stored the row). Exported for the round 2 entry tables
+// (anesthesiaRound2Schema.ts).
+export const caseEntryColumns = {
   case_id: column.text,
   patient_id: column.text,
   happened_at: column.text, // ISO timestamp
@@ -33,7 +34,7 @@ const caseEntryColumns = {
   updated_at: column.text, // ISO timestamp
 };
 
-const caseEntryOptions = {
+export const caseEntryOptions = {
   indexes: {
     case_idx: ['case_id'],
   },
@@ -85,6 +86,11 @@ const surgical_cases = new Table(
     cancel_reason: column.text,
     plan_changed_at: column.text,
     plan_changed_by_name: column.text,
+    // Round 2 (docs/features/anesthesia/round-2/contract.md): 'operation' or 'short', and what
+    // a short case was for. Read with caseKindOf (@firstline/shared/anesthesia): null on a row
+    // made on this phone, and a value this build does not know, both read as an operation.
+    kind: column.text,
+    short_kind: column.text,
   },
   {
     indexes: {

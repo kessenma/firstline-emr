@@ -76,13 +76,25 @@ export const SPACE_TABLES = [
   // skipped by `on conflict do nothing`).
   "case_room_teams",
   "team_members",
+  // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md, Demo): drips, handoffs
+  // and requests belong to their patient; a request's history to its request (BY_PARENT); the
+  // settings and the drugs sheet, with its history, to no patient (MISSION_KEYED).
+  // anesthesia_list_changes is not here: the two lists cannot be saved on a demo.
+  "case_infusion_steps",
+  "case_handoffs",
+  "anesthesia_requests",
+  "anesthesia_request_events",
+  "mission_anesthesia_settings",
+  "mission_drug_sheet_rows",
+  "mission_drug_sheet_changes",
 ] as const;
 
 export type SpaceTable = (typeof SPACE_TABLES)[number];
 
 /**
- * Space tables that belong to no patient (My cases): a copy takes the seeded clinic's rows
- * (demo_space null), and the routes fill demo_space from the caller's session.
+ * Space tables that belong to no patient (My cases, and anesthesia round 2's settings and drugs
+ * sheet): a copy takes the seeded clinic's rows (demo_space null), and the routes fill
+ * demo_space from the caller's session.
  */
 const MISSION_KEYED: ReadonlySet<SpaceTable> = new Set([
   "mission_case_settings",
@@ -92,7 +104,18 @@ const MISSION_KEYED: ReadonlySet<SpaceTable> = new Set([
   "case_list_publications",
   "case_room_teams",
   "team_members",
+  "mission_anesthesia_settings",
+  "mission_drug_sheet_rows",
+  "mission_drug_sheet_changes",
 ]);
+
+/**
+ * Tables that belong to a patient through a parent row of another table: the column naming the
+ * parent, and the parent's table (which has `patient_id`).
+ */
+const BY_PARENT: Partial<Record<SpaceTable, { column: string; parent: SpaceTable }>> = {
+  anesthesia_request_events: { column: "request_id", parent: "anesthesia_requests" },
+};
 
 /** Tables that belong to a patient through a Telegram thread, and the column naming it. */
 const BY_THREAD: Partial<Record<SpaceTable, string>> = {
@@ -139,6 +162,12 @@ function templateFilter(table: SpaceTable): SQL {
   if (threadColumn) {
     return sql`src.${sql.identifier(threadColumn)} in (
       select t.id from telegram_threads t where t.patient_id in (${TEMPLATE_PATIENTS}))`;
+  }
+  const byParent = BY_PARENT[table];
+  if (byParent) {
+    return sql`src.${sql.identifier(byParent.column)} in (
+      select parent.id from ${sql.identifier(byParent.parent)} parent
+       where parent.patient_id in (${TEMPLATE_PATIENTS}))`;
   }
   return sql`src.patient_id in (${TEMPLATE_PATIENTS})`;
 }
