@@ -166,6 +166,18 @@ describe("the page, state by state", () => {
     expect(html).not.toContain("data-draft-note");
   });
 
+  test("the Default mark follows what the form shows, before anything is saved", () => {
+    // Nothing stored; the person has switched the drip figure on and typed 20 minutes.
+    const html = render({ settings: form(response({ canEdit: true }), { dripFigure: true, recoveryRoundMinutes: "20" }) });
+    expect(text(html)).toContain("Default: off");
+    expect(text(html)).toContain("Default: 15 minutes");
+    // The third setting is untouched and still reads as the default.
+    expect((html.match(/data-default-mark="true"[^>]*>Default</g) ?? []).length).toBe(1);
+    // A stored value put back to the built-in one reads as the default again.
+    const back = render({ settings: form(response({ canEdit: true, stored: { dripFigure: true } }), { dripFigure: false }) });
+    expect((back.match(/data-default-mark="true"[^>]*>Default</g) ?? []).length).toBe(3);
+  });
+
   test("saving: the controls wait and the page says so", () => {
     const html = render({ settings: form(response({ canEdit: true }), { dripFigure: true }), save: { phase: "saving" } });
     expect(html).toContain('data-save-state="saving"');
@@ -230,6 +242,8 @@ describe("the team", () => {
   test("an organization that keeps no missions has no team block to open", () => {
     const html = render({ mission: { id: null, name: "Organization", completed: false }, team: { phase: "ready", value: { team: [], localStaff: [] } } });
     expect(text(html)).toContain("An organization that keeps no missions has no mission team to show.");
+    expect(text(html)).toContain("Settings for this organization");
+    expect(text(html)).not.toContain("Settings for this mission");
     expect(html).toContain('href="/theatre-list?mission=org"');
   });
 });

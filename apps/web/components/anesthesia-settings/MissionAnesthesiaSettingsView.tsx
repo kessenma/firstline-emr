@@ -38,8 +38,8 @@ import {
   TEAM_EMPTY,
   TEAM_TITLE,
   askAnAdmin,
-  isDefaultSetting,
   lastChangedLine,
+  missionAnesthesiaDefaults,
   leadLabelsOnPage,
   levelLine,
   teamCountWords,
@@ -168,10 +168,17 @@ function SettingsBlock({ form, save, locked, mission, newPlace, placeError, form
   const changed = lastChangedLine(response.row?.updatedByName, response.row ? formatWhen(response.row.updatedAt) : null);
   const minutes = SETTING_WORDS.recoveryRoundMinutes;
   const places = SETTING_WORDS.destinations;
+  // The mark beside a value says whether the value SHOWN is the built-in one.
+  const builtIn = missionAnesthesiaDefaults();
+  const shownIsDefault = {
+    dripFigure: draft.dripFigure === builtIn.dripFigure,
+    listLastRound: draft.listLastRound === builtIn.listLastRound,
+    recoveryRoundMinutes: draft.recoveryRoundMinutes.trim() === String(builtIn.recoveryRoundMinutes),
+  };
 
   return (
     <section className={BLOCK} aria-labelledby="settings-title" data-block="settings" data-can-edit={canEdit ? "yes" : "no"}>
-      <SectionHeader title={<span id="settings-title">Settings for this mission</span>} role="cardTitle" />
+      <SectionHeader title={<span id="settings-title">{mission.id ? "Settings for this mission" : "Settings for this organization"}</span>} role="cardTitle" />
       <div className="mt-2 space-y-2">
         {!response.row && (
           <Text tone="muted" data-defaults-note>
@@ -195,7 +202,7 @@ function SettingsBlock({ form, save, locked, mission, newPlace, placeError, form
           id="dripFigure"
           words={SETTING_WORDS.dripFigure}
           checked={draft.dripFigure}
-          isDefault={isDefaultSetting("dripFigure", inForce)}
+          isDefault={shownIsDefault.dripFigure}
           disabled={disabled}
           onChange={(next) => on.change({ dripFigure: next })}
         />
@@ -203,7 +210,7 @@ function SettingsBlock({ form, save, locked, mission, newPlace, placeError, form
           id="listLastRound"
           words={SETTING_WORDS.listLastRound}
           checked={draft.listLastRound}
-          isDefault={isDefaultSetting("listLastRound", inForce)}
+          isDefault={shownIsDefault.listLastRound}
           disabled={disabled}
           onChange={(next) => on.change({ listLastRound: next })}
         />
@@ -216,26 +223,27 @@ function SettingsBlock({ form, save, locked, mission, newPlace, placeError, form
             {minutes.help}
           </Text>
           <div className="flex flex-wrap items-center gap-3">
-            <Input
-              id="setting-minutes"
-              type="number"
-              inputMode="numeric"
-              min={RECOVERY_ROUND_MINUTES.min}
-              max={RECOVERY_ROUND_MINUTES.max}
-              step={1}
-              value={draft.recoveryRoundMinutes}
-              readOnly={!canEdit}
-              disabled={saving}
-              onChange={(event) => on.change({ recoveryRoundMinutes: event.target.value })}
-              aria-describedby="setting-minutes-help"
-              className="w-24"
-            />
+            <div className="w-24">
+              <Input
+                id="setting-minutes"
+                type="number"
+                inputMode="numeric"
+                min={RECOVERY_ROUND_MINUTES.min}
+                max={RECOVERY_ROUND_MINUTES.max}
+                step={1}
+                value={draft.recoveryRoundMinutes}
+                readOnly={!canEdit}
+                disabled={saving}
+                onChange={(event) => on.change({ recoveryRoundMinutes: event.target.value })}
+                aria-describedby="setting-minutes-help"
+              />
+            </div>
             <Text role="label" as="span">
               minutes
             </Text>
-            <DefaultMark isDefault={isDefaultSetting("recoveryRoundMinutes", inForce)} words={minutes.defaultWords} />
+            <DefaultMark isDefault={shownIsDefault.recoveryRoundMinutes} words={minutes.defaultWords} />
           </div>
-          {isDefaultSetting("recoveryRoundMinutes", inForce) && (
+          {shownIsDefault.recoveryRoundMinutes && (
             <Text role="caption" tone="muted" as="p">
               {RECOVERY_MINUTES_DRAFT_NOTE}
             </Text>
@@ -492,7 +500,7 @@ function HeldBlock({ held, organization, isAdmin }: Pick<MissionAnesthesiaSettin
       )}
       {isAdmin && (
         <div className="mt-3">
-          <Button intent="link" asChild>
+          <Button intent="link" asChild className="px-0">
             <Link href="/admin?section=beta-features">Open these in the admin dashboard</Link>
           </Button>
         </div>
@@ -524,7 +532,7 @@ export function MissionAnesthesiaSettingsView(props: MissionAnesthesiaSettingsVi
       </div>
 
       {/* Narrow: settings, team, organization, drugs. Wide: the team stays beside the settings. */}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_auto_1fr]">
         <div className="min-w-0 lg:col-start-1">
           {settings.phase === "loading" && (
             <section className={BLOCK} aria-busy="true" aria-label="Loading the settings" data-block="settings" data-loading>
