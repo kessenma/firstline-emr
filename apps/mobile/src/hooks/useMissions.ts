@@ -97,8 +97,8 @@ export function useMissions() {
 }
 
 /**
- * Returns only missions the given user is assigned to.
- * Uses the `users.missions` JSON array column synced via PowerSync.
+ * Returns only the missions in `userMissionIds` (the account's current team_members rows,
+ * hooks/useMissionMembers.ts).
  */
 export function useMyMissions(userMissionIds: string[] | null) {
   const { missions, loading } = useMissions();
