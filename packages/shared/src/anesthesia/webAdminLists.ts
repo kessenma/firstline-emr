@@ -48,13 +48,19 @@ export function listKeyFromName(name: string, taken: readonly string[]): string 
   return `${base}_${taken.length + 1}`;
 }
 
-/** Strengths as typed, one per comma or line ("0.5%, 50 mg/ml"). Kept as text, never parsed. */
+/**
+ * Strengths as typed, one per comma or line ("0.5%, 50 mg/ml"). Kept as text, never parsed.
+ * A comma between two digits is a decimal comma and stays inside its strength ("0,5%").
+ */
 export function splitStrengths(typed: string): string[] {
   return typed
-    .split(/[,\n]/)
+    .split(STRENGTH_BREAK)
     .map((s) => s.trim())
     .filter((s) => s !== '');
 }
+
+// A line break, or a comma that is not between two digits (Latin, Arabic-Indic or Persian).
+const STRENGTH_BREAK = /\n|,(?![0-9\u0660-\u0669\u06f0-\u06f9])|(?<![0-9\u0660-\u0669\u06f0-\u06f9]),/;
 
 // --- Drugs ---
 

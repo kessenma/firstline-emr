@@ -8,11 +8,24 @@ import React from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
-import { caseView, type CaseRecordResponse } from "@firstline/shared/anesthesia";
+import {
+  AIRWAY_ITEMS,
+  ASA_CLASS_OPTIONS,
+  HISTORY_ITEMS,
+  TECHNIQUES,
+  WEB_DEVICE_ID,
+  caseView,
+  expectedDifficultAirway,
+  isAnesthesiaReady,
+  keyFacts,
+  type AnesthesiaAssessmentRow,
+  type CaseRecordResponse,
+} from "@firstline/shared/anesthesia";
 import { ANESTHESIA_BETA_NOTE, ANESTHESIA_BETA_PRINT_NOTE } from "@firstline/shared/beta-features";
 import { AnesthesiaPrintSheet } from "@/components/patient-chart/anesthesia/AnesthesiaPrintSheet";
 import { CaseRecordView } from "@/components/patient-chart/anesthesia/CaseRecordView";
 import type {
+  AnesthesiaAssessment,
   CaseChecklistRecord,
   CaseDoseRecord,
   CaseEventRecord,
@@ -22,6 +35,7 @@ import type {
   SurgicalCase,
 } from "@/db/schema";
 import {
+  toAssessmentRow,
   toCaseRow,
   toChecklistRow,
   toDoseRow,
@@ -30,7 +44,13 @@ import {
   toReadingRow,
   toStaffRow,
 } from "@/lib/anesthesia/rows";
-import { KETAMINE_IV_MG_PER_KG, SAMPLE_DEVICE_ID, anesthesiaSampleCase, type AnesthesiaSample } from "./anesthesiaSample";
+import {
+  KETAMINE_IV_MG_PER_KG,
+  SAMPLE_DEVICE_ID,
+  anesthesiaSampleAssessment,
+  anesthesiaSampleCase,
+  type AnesthesiaSample,
+} from "./anesthesiaSample";
 import { seedId } from "./seed";
 
 const WEIGHT_KG = 81.5;
@@ -260,5 +280,106 @@ describe("the sample case: what the chart shows at first sight", () => {
   test("nothing in it reads as advice", () => {
     const words = JSON.stringify(sample()).toLowerCase();
     expect(words).not.toMatch(/should|recommend|advis|suggest|target|too (high|low)|maximum|limit/);
+  });
+});
+
+describe("the assessment before", () => {
+  const input = (over: Partial<Parameters<typeof anesthesiaSampleAssessment>[0]> = {}) => ({
+    id: seedId,
+    patientId: PATIENT,
+    weightKg: WEIGHT_KG,
+    surgeon: SURGEON,
+    missionId: null,
+    hospital: "Sample Field Hospital",
+    day: DAY,
+    ...over,
+  });
+  const seeded = anesthesiaSampleAssessment(input());
+  /** The seed's row as GET /api/anesthesia/assessments would send it. */
+  const asRow = (r = seeded): AnesthesiaAssessmentRow =>
+    toAssessmentRow({ status: "final", struckAt: null, struckById: null, struckByName: null, replaces: null, demoSpace: null, ...r } as AnesthesiaAssessment);
+  const source = readFileSync(join(import.meta.dir, "anesthesiaSample.ts"), "utf8");
+
+  test("one row of the same patient, with a seed id of its own, the same on every run", () => {
+    expect(seeded.patientId).toBe(PATIENT);
+    expect(seeded.id).toMatch(UUID_V5);
+    expect(everyRow(sample()).map((r) => r.id)).not.toContain(seeded.id);
+    expect(JSON.stringify(anesthesiaSampleAssessment(input()))).toBe(JSON.stringify(seeded));
+    expect(anesthesiaSampleAssessment(input({ patientId: seedId("patients", "another-made-up-patient") })).id).not.toBe(seeded.id);
+  });
+
+  test("it belongs to the patient, was written on the web before the case, by the surgeon who charted", () => {
+    expect(seeded.caseId).toBeNull();
+    expect(seeded.deviceId).toBe(WEB_DEVICE_ID);
+    expect([seeded.authorId, seeded.authorName]).toEqual([SURGEON.id, SURGEON.name]);
+    for (const day of [DAY, new Date("2026-12-17T00:00:01.000Z"), new Date("2026-12-17T23:59:59.000Z")]) {
+      const row = anesthesiaSampleAssessment(input({ day }));
+      expect((row.happenedAt as Date).toISOString()).toBe("2026-12-17T06:00:00.000Z");
+      expect((row.happenedAt as Date).getTime()).toBeLessThan((sample({ day }).surgicalCase.createdAt as Date).getTime());
+    }
+  });
+
+  test("every answer is one of the form's own options", () => {
+    expect(ASA_CLASS_OPTIONS.map((o) => o.value)).toContain(seeded.asaClass as number);
+    const airway = seeded.airway as Record<string, string>;
+    for (const [key, value] of Object.entries(airway)) {
+      const item = AIRWAY_ITEMS.find((i) => i.key === key);
+      expect(`${key}: ${item?.options.some((o) => o.value === value)}`).toBe(`${key}: true`);
+    }
+    const history = seeded.history as Record<string, string>;
+    for (const [key, value] of Object.entries(history)) {
+      expect(`${key}: ${HISTORY_ITEMS.some((i) => i.key === key) && ["yes", "no"].includes(value)}`).toBe(`${key}: true`);
+    }
+    expect(TECHNIQUES).toContain(seeded.plan as string);
+    // The plan is the technique the case was then done with.
+    expect(seeded.plan).toBe(sample().surgicalCase.technique);
+  });
+
+  test("an ASA class, two airway findings that are not normal, two history items answered yes, the airway question answered", () => {
+    const facts = keyFacts([asRow()]);
+    expect(facts.asa).toBe("II");
+    expect(facts.airway.map((f) => f.text)).toEqual(["Mallampati II", "Teeth missing"]);
+    expect(facts.history.map((f) => f.text)).toEqual(["Asthma or lung disease", "Smokes"]);
+    expect(expectedDifficultAirway(asRow())).toBe("no");
+    expect(facts.line).toBe("ASA II · Mallampati II · Teeth missing · Asthma or lung disease · Smokes");
+  });
+
+  test("it says Ready, so the case that follows is a case of a patient who was assessed", () => {
+    expect(seeded.ready).toBe(true);
+    expect(seeded.consentNoted).toBe(true);
+    expect(isAnesthesiaReady([asRow()])).toBe(true);
+  });
+
+  test("it carries no dose, no drug and no fasting time", () => {
+    expect([seeded.lastSolidsAt, seeded.lastClearFluidsAt, seeded.note]).toEqual([null, null, null]);
+    const body = source.split("export function anesthesiaSampleAssessment")[1].split("export function anesthesiaSampleCase")[0];
+    expect(body).not.toMatch(/\bmg\b|\bml\b|dose|drug|ketamine/i);
+    expect(JSON.stringify(seeded)).not.toMatch(/ketamine|\bmg\b/i);
+  });
+
+  test("the open case shows its key facts under the header and on the printed page", () => {
+    const shown = caseView({ response: response(sample()), templates: [], patientAssessments: [asRow()], weightKg: WEIGHT_KG, nowMs: Date.now() });
+    expect(shown.assessment?.id).toBe(seeded.id);
+    const screen = text(renderToStaticMarkup(React.createElement(CaseRecordView, { view: shown, weightLine: "81.5 kg", allergyLine: "Allergy: Penicillin" })));
+    expect(screen).toContain("Key facts from the assessment ASA II · Mallampati II · Teeth missing · Asthma or lung disease · Smokes");
+    expect(screen).toContain("Airway expected to be difficult: no");
+    const paper = text(
+      renderToStaticMarkup(
+        React.createElement(AnesthesiaPrintSheet, {
+          view: shown,
+          patient: { name: "Made-up Patient", recordNumber: null, born: null },
+          weightLine: "81.5 kg",
+          allergyLine: "Allergy: Penicillin",
+          organization: "Firstline Demo Clinic",
+          printedAt: "20 Dec 2026 10:00",
+        }),
+      ),
+    );
+    expect(paper).toContain("Key facts from the assessment: ASA II · Mallampati II · Teeth missing · Asthma or lung disease · Smokes");
+  });
+
+  test("the case's own rows are what they were: the assessment is a row beside them", () => {
+    expect(Object.keys(sample()).sort()).toEqual(["checklist", "doses", "events", "fluids", "readings", "staff", "surgicalCase"]);
+    expect(sample().doses).toHaveLength(1);
   });
 });

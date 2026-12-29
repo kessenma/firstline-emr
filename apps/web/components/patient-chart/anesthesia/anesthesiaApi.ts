@@ -10,6 +10,7 @@ import type {
   DrugListResponse,
   EntriesResponse,
   EntryWriteResponse,
+  GivenInTheatreResponse,
   PatientClearanceResponse,
   TemplatesResponse,
 } from "@firstline/shared/anesthesia";
@@ -61,3 +62,7 @@ export const fetchClearance = (patientId: string) =>
 
 export const saveTriageMark = (patientId: string, cleared: boolean) =>
   post<PatientClearanceResponse>("/api/anesthesia/clearance", { patientId, cleared });
+
+/** What was given in theatre, for the chart's Medications. Refused while the feature is off. */
+export const fetchGivenInTheatre = (patientId: string) =>
+  call<GivenInTheatreResponse>(`/api/anesthesia/given?patientId=${q(patientId)}`);

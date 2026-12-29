@@ -12,10 +12,12 @@
 # docs and site images), so @firstline/shared is linked by the workspace. Bun runs the build
 # and the server, as before; pnpm (on Node, which pnpm needs) only installs.
 
-FROM oven/bun:1 AS base
+# Base images are pinned to a minor version, so a rebuild of the same commit gets the same Bun
+# and Node apart from patch releases. Move them on purpose (and CI's bun-version with Bun).
+FROM oven/bun:1.5 AS base
 
 # pnpm 8.15.4, the version "packageManager" in package.json pins; Node 22 for pnpm and turbo.
-FROM node:22-slim AS pnpm
+FROM node:22.24-slim AS pnpm
 RUN corepack enable && corepack prepare pnpm@8.15.4 --activate
 WORKDIR /repo
 
@@ -152,7 +154,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Install bash (Coolify compatibility) and the PostgreSQL 17 client.
 # pg_dump/pg_restore are used by the admin "Include authentication" backup path
 # to snapshot and restore the separate Zitadel identity database. The client
-# MAJOR version must be >= the Postgres server's (17). The oven/bun:1 base is
+# MAJOR version must be >= the Postgres server's (17). The oven/bun:1.5 base is
 # Debian 13 "trixie", whose main repo already ships postgresql-client-17, so we
 # install it directly — no PGDG repo needed. If the base ever drops below a
 # Debian that ships pg17 in main, add the PGDG apt repo for the right codename.

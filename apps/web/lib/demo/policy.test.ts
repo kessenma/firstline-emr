@@ -324,6 +324,7 @@ describe("the anesthesia record on a demo", () => {
       `${A}/clearance`,
       `${A}/clearance-setting`,
       `${A}/drug-list`,
+      `${A}/given`,
       `${A}/limit-table`,
       `${A}/templates`,
     ]);
@@ -363,6 +364,12 @@ describe("the anesthesia record on a demo", () => {
     ] as const) {
       expect(`${method} ${path}: ${demoDecision(method, path)}`).toBe(`${method} ${path}: allow`);
     }
+  });
+
+  test("what was given in theatre is read for real, and the route answers nothing but a read", () => {
+    expect(demoDecision("GET", `${A}/given?patientId=${id}`)).toBe("allow");
+    expect(ruleByRoute.get(`${A}/given`)?.read).toBe("allow");
+    expect(anesthesiaRoutes.find((r) => r.route === `${A}/given`)?.methods).toEqual(["GET"]);
   });
 
   test("the limit table can be picked; the reset puts it back to none", () => {

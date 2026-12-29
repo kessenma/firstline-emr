@@ -5,6 +5,7 @@ keyFiles:
   - apps/web/components/patient-chart/Medications/rx/RXOrderViewModel.ts
   - apps/web/components/patient-chart/Medications/rx/RxOrderDrawerViewModel.ts
   - apps/web/app/api/patient/[id]/medications/rx-order/[rxOrderId]/send-to-patient/route.ts
+  - apps/web/app/api/anesthesia/given/route.ts
 code:
   - apps/web/components/patient-chart/Medications/
   - apps/web/app/api/patient/[id]/medications/rx-order/
@@ -25,6 +26,7 @@ code:
   - apps/web/db/migrations/0072_publish_rx_order_items.sql
   - apps/mobile/src/components/patient-chart/medications/
   - packages/shared/src/medications/
+  - packages/shared/src/anesthesia/facts.ts
 ---
 
 Only Clinician accounts write and send prescriptions, and each one names the clinician who was signed in
@@ -117,6 +119,24 @@ their reason.
   Request for Unavailable Medications. Fill one medicine with a quantity and don't submit. Show
   the patient fields at the top and the Submit Medical Order button.
 </Shot>
+
+## Given in theatre <Beta /> [#given-in-theatre]
+
+When the [anesthesia record](/clinicians/anesthesia/) is switched on, the foot of **Medications**
+lists what was charted as given during each of the patient's cases.
+
+<Shot id="rx-05-given-in-theatre" where="web" alt="Given in theatre at the foot of Medications, with its Beta badge: one case with its day, and one line with the time, the drug with its dose and unit, and the route">
+  Local demo, entered as a clinician. Mahmoud Qasem's chart, Medications, scrolled to the foot:
+  the Given in theatre list with the sample case and its one made-up dose line.
+</Shot>
+
+- One line per dose: the time, the drug, the dose and unit as typed, and the route. Lines sit
+  under their case and its day, newest case first.
+- It is read from the record. Nothing here is a prescription or a medication order, nothing is
+  added up, and no unit is converted.
+- A dose that was struck on the record isn't listed.
+- Whoever can open the chart can read it; nobody changes anything here. With no dose charted it
+  says **Nothing charted in theatre.**
 
 ## On the iPhone
 

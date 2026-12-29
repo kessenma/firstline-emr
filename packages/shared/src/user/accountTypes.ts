@@ -26,20 +26,11 @@ export const CLINICIAN_WORDS: readonly string[] = ['Doctor', 'Clinician'];
 export const STORED_ACCOUNT_TYPES = [CLINICIAN, TRIAGE] as const;
 export type StoredAccountType = (typeof STORED_ACCOUNT_TYPES)[number];
 
-/**
- * A third word some forms and sessions carry. The database's enum does not hold it, so no
- * account has it; it is neither a clinician nor triage.
- */
-export const EVAC = 'Evac' as const;
-
 /** What a session says for a stored word this code does not know. */
 export const UNKNOWN_ACCOUNT_TYPE = 'Unknown' as const;
 
 /** The account types a session can carry. */
-export type SessionAccountType =
-  | StoredAccountType
-  | typeof EVAC
-  | typeof UNKNOWN_ACCOUNT_TYPE;
+export type SessionAccountType = StoredAccountType | typeof UNKNOWN_ACCOUNT_TYPE;
 
 /** True for an account that treats patients, under the word stored today or after the rename. */
 export function isClinician(accountType: unknown): boolean {
@@ -69,6 +60,5 @@ export function isStoredAccountType(accountType: unknown): accountType is Stored
 export function sessionAccountType(stored: unknown): SessionAccountType {
   if (isClinician(stored)) return CLINICIAN;
   if (isTriage(stored)) return TRIAGE;
-  if (stored === EVAC) return EVAC;
   return UNKNOWN_ACCOUNT_TYPE;
 }

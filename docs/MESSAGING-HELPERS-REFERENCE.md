@@ -150,7 +150,7 @@ const participants = await getThreadParticipantsWithUserData(
 //   lastName: string,
 //   email: string,
 //   image: string,
-//   accountType: "Doctor" | "Triage" | "Evac",
+//   accountType: "Doctor" | "Triage",
 //   doctorSpecialty: string[]
 // }
 ```

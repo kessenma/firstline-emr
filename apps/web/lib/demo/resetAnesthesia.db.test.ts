@@ -1,6 +1,6 @@
 // A demo reset and the anesthesia record, against a real Postgres: the switch is on after every
-// reset, the sample case is there again with the same id, and what a visitor charted or picked
-// is gone. Runs only when DEMO_RESET_TEST_DATABASE_URL points at a scratch database built with
+// reset, the sample case and the assessment before it are there again with the same ids, and
+// what a visitor charted or picked is gone. Runs only when DEMO_RESET_TEST_DATABASE_URL points at a scratch database built with
 // `bun scripts/check-migrations.ts --apply` and `bun scripts/seed-demo.ts` (so it carries the
 // demo marker).
 //
@@ -15,6 +15,8 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "@/db/schema";
 import {
+  expectedDifficultAirway,
+  keyFacts,
   validateCaseInput,
   validateEntryInput,
   validateLimitTableChoice,
@@ -76,6 +78,8 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
   });
 
   let sampleId = "";
+  let assessmentId = "";
+  const assessments = () => db.select().from(schema.anesthesiaAssessments);
 
   test("the first reset switches the record on and writes the one sample case", async () => {
     await markWritten();
@@ -94,10 +98,20 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     expect(await count("case_doses")).toBe(1);
     expect(await count("case_fluids")).toBe(2);
     expect(await count("case_checklist")).toBe(2);
-    // Nothing picked, no lists of the organization's own, no assessment, no mark.
-    for (const table of ["la_limit_tables", "drug_list", "case_templates", "anesthesia_assessments", "patient_clearances", "case_controlled_drugs"]) {
+    // Nothing picked, no lists of the organization's own, no mark.
+    for (const table of ["la_limit_tables", "drug_list", "case_templates", "patient_clearances", "case_controlled_drugs"]) {
       expect(`${table}: ${await count(table)}`).toBe(`${table}: 0`);
     }
+    // One assessment before, on the sample case's patient, with a seed id and the airway question answered.
+    const seeded = await assessments();
+    expect(seeded).toHaveLength(1);
+    expect(seeded[0].patientId).toBe(cases[0].patientId);
+    expect(seeded[0].id).toBe(seedId("anesthesia_assessments", `${cases[0].patientId}:before-closed-reduction`));
+    expect(seeded[0].caseId).toBeNull();
+    expect(seeded[0].status).toBe("final");
+    expect(expectedDifficultAirway(seeded[0])).toBe("no");
+    expect(seeded[0].happenedAt.getTime()).toBeLessThan(cases[0].createdAt.getTime());
+    assessmentId = seeded[0].id;
     const [state] = (await pool.query("select seed_version from demo_state where id = 1")).rows;
     expect(state.seed_version).toBe(SEED_VERSION);
 
@@ -175,7 +189,7 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
 
     expect(await recordCases()).toBe(2);
     expect(await count("case_readings")).toBe(9);
-    expect(await count("anesthesia_assessments")).toBe(1);
+    expect(await count("anesthesia_assessments")).toBe(2);
     expect(await count("la_limit_tables")).toBe(1);
     expect(await beta.isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE)).toBe(false);
 
@@ -187,7 +201,8 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     expect(await recordCases()).toBe(1);
     expect(await count("case_readings")).toBe(8);
     expect(await count("case_events")).toBe(6);
-    expect(await count("anesthesia_assessments")).toBe(0);
+    // The visitor's assessment went; the seeded one is the same row as before.
+    expect((await assessments()).map((a) => a.id)).toEqual([assessmentId]);
     expect(await count("la_limit_tables")).toBe(0);
     expect(await svc.currentLimitTable(handle())).toBeNull();
     // The switch is on again, and the sample case is the same row as before.
@@ -204,6 +219,16 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     expect((await pool.query("select last_reset_at from demo_state where id = 1")).rows[0].last_reset_at).toEqual(before);
     expect(await beta.isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE)).toBe(true);
     expect((await sampleCases()).map((c) => c.id)).toEqual([sampleId]);
+    expect((await assessments()).map((a) => a.id)).toEqual([assessmentId]);
+  });
+
+  test("a third reset writes the same assessment again, and the case view reads its key facts", async () => {
+    await markWritten();
+    expect((await reset.resetDemo()).outcome).toBe("reset");
+    const rows = await svc.listEntries(handle(), "anesthesia_assessments", { patientId: (await sampleCases())[0].patientId });
+    expect(rows.map((a) => a.id)).toEqual([assessmentId]);
+    expect(keyFacts(rows).line).toBe("ASA II · Mallampati II · Teeth missing · Asthma or lung disease · Smokes");
+    expect(keyFacts(rows).expectedDifficultAirway).toBe("no");
   });
 
   test("without DEMO_MODE the same call reads and writes nothing", async () => {
@@ -215,5 +240,35 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     } finally {
       process.env.DEMO_MODE = "true";
     }
+  });
+
+  test("a visitor's own copy of the chart carries its own copy of the assessment, and the next reset keeps it as one row", async () => {
+    const session = await import("./session");
+    const { demoCopyId } = await import("./spaces");
+    const entry = await session.enterDemo("doctor", "198.51.100.77", null);
+    if (!entry.ok) throw new Error(`${entry.status} ${entry.error}`);
+    const space = (await pool.query("select demo_space::text as s from users where id = $1", [entry.user.id])).rows[0].s as string;
+    expect(space).toBeTruthy();
+    const copies = () =>
+      pool.query(
+        `select a.id, a.demo_space::text as space, a.airway from anesthesia_assessments a
+           join patients p on p.id = a.patient_id
+          where p.demo_space = $1::uuid`,
+        [space],
+      );
+    const first = (await copies()).rows;
+    expect(first).toHaveLength(1);
+    // Its own row, found again by its id: the copy id of the seeded row in this space.
+    expect(first[0].id).toBe(demoCopyId(space, assessmentId));
+    expect(first[0].id).not.toBe(assessmentId);
+    expect(first[0].space).toBe(space);
+    expect(first[0].airway.expected_difficult).toBe("no");
+    // The seeded clinic's own row is untouched.
+    expect((await pool.query("select count(*)::int as n from anesthesia_assessments where demo_space is null")).rows[0].n).toBe(1);
+
+    await markWritten();
+    expect(await reset.resetDemo()).toEqual({ outcome: "reset", bootstrapped: false, visitorsKept: 1 });
+    expect((await copies()).rows.map((r) => r.id)).toEqual([first[0].id]);
+    expect((await pool.query("select id from anesthesia_assessments where demo_space is null")).rows.map((r) => r.id)).toEqual([assessmentId]);
   });
 });
