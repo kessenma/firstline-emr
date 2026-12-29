@@ -30,6 +30,10 @@ code:
   - apps/mobile/src/services/myCasesReminder.ts
   - apps/mobile/src/services/powersync/draftUpload.ts
   - apps/mobile/src/utils/offlineClaims.ts
+  - apps/mobile/src/components/anesthesia-list/CaseFactsLine.tsx
+  - apps/mobile/src/hooks/useAnesthesiaListFacts.ts
+  - apps/mobile/src/utils/anesthesia/listFacts.ts
+  - apps/mobile/src/services/anesthesiaListFacts.ts
 ---
 
 The iPhone app (it also runs on iPad) keeps a copy of the patient records on your phone, so you can
@@ -172,6 +176,12 @@ phone, so they open without signal.
   the scheduling assistant ([Planner tools](/clinicians/planner-tools/)).
 - A mission's leads carry their label after the name, as on the web: in a planner's
   **People** list on the Theatre list (offline too) and in the mission's **Team Members**.
+- While a case is **Running** or in **Recovery**, its card carries the anesthesia record's line
+  (beta), in the web's words: see
+  [A running case's line](/clinicians/my-cases/#a-running-cases-line-beta). When the patient's
+  chart is on your phone the line is read from the phone and shows without signal. For any
+  other case it needs a connection and shows only if you can open that record; otherwise the
+  card is as it always was. The phone reads it again once a minute.
 
 <Shots>
   <Shot id="mobile-19-month" where="ios-sim" alt="The Theatre list in Month view on the iPhone: a calendar grid with case counts and faces">
