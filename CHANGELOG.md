@@ -43,6 +43,7 @@ How to add a line:
 ### Fixed
 
 - [staff] [phone] The Round button on the anesthesia watcher's screen shows its whole label.
+- [staff] [phone] An open anesthesia case keeps its tabs in reach at the largest text sizes.
 
 ### Upgrade notes
 
