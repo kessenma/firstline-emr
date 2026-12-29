@@ -27,6 +27,7 @@ import {
 } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { copyMissionAnesthesiaSettings } from "@/lib/anesthesia/missionSettings";
 import { MyCasesError, invalid, notFound, sessionName } from "./http";
 import { actorOf, loadScope, loadWritableScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
 import { afterCareTeamAdds, addCareTeamPlace, type CareTeamAdd } from "./careTeam";
@@ -337,6 +338,8 @@ export async function copyApply(
     const values: Partial<CaseSettings> = {};
     for (const f of COPIED_FIELDS) (values as Record<string, unknown>)[f] = from.settings[f];
     await upsertSettings(tx, to, values, session.userId);
+    // The mission's Anesthesia settings go with the rest (anesthesia round 2, D17).
+    await copyMissionAnesthesiaSettings(tx, input.fromMissionId, input.toMissionId, session, sessionName(session));
     if (input.includeLocalStaff) {
       const have = new Set(to.localStaff.map((s) => s.name.toLowerCase()));
       const fresh = from.localStaff.filter((s) => s.active && !have.has(s.name.toLowerCase()));
