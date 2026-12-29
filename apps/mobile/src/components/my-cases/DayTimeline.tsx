@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensio
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { SYSTEM_MONO_FAMILY } from '../../theme/typography';
-import { clockToMinutes, roomSlots, showTime, type TimePrefs } from '../../utils/myCases/dayTimes';
+import { clockToMinutes, hourColumnWidth, roomSlots, showTime, type TimePrefs } from '../../utils/myCases/dayTimes';
 import { caseStack, type FacePerson, type ImageOf } from '../../utils/myCases/faces';
 import type { CaseItem } from '../../utils/myCases/list';
 import { FaceRow, FaceStack } from './Faces';
@@ -16,7 +16,6 @@ import { FaceRow, FaceStack } from './Faces';
 const lh = (n: number) => Math.round(n * 1.25);
 const PX_PER_MIN = 1.1;
 const COL = 168;
-const HOURS_W = 52;
 
 export interface TimelineRoom {
   room: string | null;
@@ -36,9 +35,7 @@ export const DayTimeline: React.FC<{
   highlight?: (item: CaseItem) => boolean;
 }> = ({ day, rooms, dayStart, dayEnd, missionZone, prefs, imageOf, onPressCase, highlight }) => {
   const colors = useThemeColors();
-  const { width } = useWindowDimensions();
-  // One or two rooms fill the screen; more scroll sideways at the narrowest readable width.
-  const col = Math.max(COL, Math.floor((width - spacing.md * 2 - HOURS_W) / Math.max(1, rooms.length)));
+  const { width, fontScale } = useWindowDimensions();
   const start = clockToMinutes(dayStart) ?? 480;
   const slotsByRoom = rooms.map((r) => roomSlots(r.items.filter((i) => !i.standby && !i.cancelledAt), dayStart));
   const lastEnd = Math.max(clockToMinutes(dayEnd) ?? start + 480, ...slotsByRoom.flatMap((m) => [...m.values()].map((s) => s.end)));
@@ -47,11 +44,16 @@ export const DayTimeline: React.FC<{
   for (let h = Math.floor(start / 60) * 60; h <= end; h += 60) hours.push(h);
   const height = (end - start) * PX_PER_MIN + 8;
   const label = (m: number) => showTime(day, m, { missionZone, prefs }).text;
+  const hourLabels = hours.map((h) => (h >= start ? label(h) : ''));
+  // Larger text (iOS Dynamic Type, Android font size) widens the labels too.
+  const hoursW = hourColumnWidth(hourLabels, typography.fontSize.xs * Math.max(1, fontScale));
+  // One or two rooms fill the screen; more scroll sideways at the narrowest readable width.
+  const col = Math.max(COL, Math.floor((width - spacing.md * 2 - hoursW) / Math.max(1, rooms.length)));
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.scroll} testID="day-timeline">
       <View>
         <View style={[styles.headRow]}>
-          <View style={{ width: HOURS_W }} />
+          <View style={{ width: hoursW }} />
           {rooms.map((r) => (
             <View key={r.room ?? 'none'} style={[styles.head, { width: col, borderColor: colors.border }]}>
               <Text style={[styles.room, { color: colors.text }]} numberOfLines={1}>
@@ -62,10 +64,10 @@ export const DayTimeline: React.FC<{
           ))}
         </View>
         <View style={[styles.body, { height }]}>
-          <View style={{ width: HOURS_W }}>
-            {hours.map((h) => (
-              <Text key={h} style={[styles.hour, { top: (h - start) * PX_PER_MIN - 7, color: colors.textSecondary }]}>
-                {h >= start ? label(h) : ''}
+          <View style={{ width: hoursW }}>
+            {hours.map((h, n) => (
+              <Text key={h} numberOfLines={1} style={[styles.hour, { top: (h - start) * PX_PER_MIN - 7, color: colors.textSecondary }]}>
+                {hourLabels[n]}
               </Text>
             ))}
           </View>
@@ -119,7 +121,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: spacing.xs, paddingBottom: spacing.xs, gap: 2, borderLeftWidth: 1 },
   room: { fontSize: typography.fontSize.base, lineHeight: lh(typography.fontSize.base), fontWeight: typography.fontWeight.bold },
   body: { flexDirection: 'row' },
-  hour: { position: 'absolute', right: 6, fontFamily: SYSTEM_MONO_FAMILY, fontSize: typography.fontSize.xs, lineHeight: lh(typography.fontSize.xs) },
+  hour: { position: 'absolute', left: 0, right: 6, textAlign: 'right', fontFamily: SYSTEM_MONO_FAMILY, fontSize: typography.fontSize.xs, lineHeight: lh(typography.fontSize.xs) },
   col: { borderLeftWidth: 1, position: 'relative' },
   line: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth },
   block: { position: 'absolute', left: 4, right: 4, borderWidth: 1, borderRadius: borderRadius.sm, paddingHorizontal: 6, paddingVertical: 3, gap: 1, overflow: 'hidden' },

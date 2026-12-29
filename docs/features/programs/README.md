@@ -1,6 +1,6 @@
 # Programs: organisations that run all year, not in missions
 
-Status: plan, round 2, nothing built. Round 1 was written 28 Dec 2026 on
+Status: plan, round 2; Phase 0 built on `feat/programs-groundwork` (see Tracking). Round 1 was written 28 Dec 2026 on
 `docs/my-cases-followups`; this version folds in Kyle's answers to PRG1–PRG5 and is written on
 `docs/programs-round2` from `main` at 20590529. Paths are from the repository root.
 
@@ -44,6 +44,10 @@ choose its word for "mission" at setup and later; plan the consultation queue no
 | PRG3 | Which word shows? | **An organisation setting to rename "Mission"**, asked at setup, changeable in admin settings | D2 rewritten: a word from a translated list (translations rule out free text, F8) |
 | PRG4 | When to plan the consultation queue? | **Now**; triage approves anything MedGemma suggests; organisations plan their own queue logic | New plan [`docs/features/consultation-queue/`](../consultation-queue/README.md) |
 | PRG5 | How long does membership last? | Until they leave or an admin removes them | D4 unchanged |
+| PRG6 | Build the schema groundwork now? | Yes: five columns, dark, one small migration | [Phase 0](#phase-0-schema-groundwork-now), migration `0104_programs_groundwork` |
+| PRG7 | How is the word chosen? | From a fixed list (Mission, Program, Project, Deployment, Service), each translated | D2 as written; the keys are `MISSION_WORD_KEYS` |
+| PRG8 | Where is it set? | A setup checklist step, changeable in Organization Profile | Phase 1 (setup step, profile fields) |
+| PRG9 | Retire the `users.missions` copy before the first live client? | Yes, once phones read `team_members` | Step 1 (phones read `team_members`) in Phase 0; the drop waits for the phone build (Tracking) |
 
 ## Why this is needed
 
@@ -181,9 +185,17 @@ default key, and `cycleFor()`, both with tests.
 | `patients.mission_id` as several missions | Visits and cases already carry their own mission (A7) |
 
 **Before the first live client, not dark:** retire the `users.missions` copy once every phone
-reads `team_members` (`apps/mobile/src/hooks/useMyCases.ts` falls back to the copy;
-`apps/mobile/src/screens/user-profile/components/MissionEnrollmentSheet.tsx` still reads it).
-Removing a column phones read is the painful kind of change (F4), so it is cheapest now (PRG9).
+reads `team_members` (PRG9). Removing a column phones read is the painful kind of change (F4),
+so it is cheapest now. Two steps:
+
+1. **Done (Phase 0):** the phone reads `team_members` everywhere it read the copy
+   (`hooks/useMissionMembers.ts`, `utils/missionMembership.ts`: My cases, the profile's missions
+   and enrollment sheet, the admin missions screen's member counts and members, the recipient
+   picker), and `utils/__tests__/missionMembership.guard.test.ts` fails for new phone code that
+   reads `users.missions`. The staff directory bucket sends the rows to every approved account
+   (demo visitors too), as it sends `users.missions`.
+2. **Later:** drop the column, its trigger (`team_members_users_missions`) and the copy in the
+   sync rules, once installed phones read `team_members` (Tracking says which build).
 
 **Done when:** the upgrade rehearsal from `main`'s seeded database passes, every existing mission
 has `kind = 'mission'`, and no screen changes.
@@ -268,7 +280,7 @@ organisation's time zone.
 ## Open questions
 
 For the board **programs** (https://questions.testing.firstline.care/b/programs), each with the
-recommended answer first.
+recommended answer first. All four were answered as recommended (see Decisions).
 
 | # | Question | Recommended |
 | --- | --- | --- |
@@ -289,8 +301,21 @@ recommended answer first.
 
 | Phase | Status |
 | --- | --- |
-| 0 schema groundwork | Not started |
+| 0 schema groundwork | Done on `feat/programs-groundwork` (PR to `main`): items below |
 | 1 programs, word, setup step | Not started |
 | 2 cycles | Not started |
 
-Next task: answers to PRG6–PRG9, then Phase 0 on its own branch.
+Phase 0 items:
+
+| Item | Status |
+| --- | --- |
+| `missions.kind`, `organization_profile.work_style`, `mission_word`, `cycle_start_month`, `time_zone` (migration `0104_programs_groundwork`, checks on each list) | Done, dark |
+| Typed accessor: `getOrgWorkSettings()` / `OrgProfile.work` (`apps/web/lib/org/profile.ts`), lists and checks in `packages/shared/src/org/workStyle.ts` | Done, nothing reads it |
+| `missionWord()` and `cycleFor()` with tests (`packages/shared/src/org/workStyle.ts`) | Done, nothing reads them |
+| Side lists: baseline, backups column map, phone local schema (`missions.kind`) | Done |
+| Demo seed, CLI mission shapes | Nothing needed: the column defaults fill them |
+| Upgrade rehearsal from `main`'s seeded database | Done (every mission `kind = 'mission'`) |
+| PRG9 step 1: phones read `team_members`, guard against `users.missions` | Done |
+| PRG9 step 2: drop `users.missions`, its trigger and its sync rule column | Waiting: the first phone release built after this change (iOS after 1.0.141, build 142; the Android release of the same code) must be installed on every staff phone first. There is no minimum-version check yet, so an admin confirms the phones have updated, or that check lands first |
+
+Next task: Phase 1 on its own branch; PRG9 step 2 once the phones have updated.

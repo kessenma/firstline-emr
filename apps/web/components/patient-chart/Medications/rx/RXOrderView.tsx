@@ -101,6 +101,8 @@ export default function RXOrderView({
             <DatePickerFormField
               name="validTill"
               type="future"
+              // Today is the first day allowed: the server refuses a day already over (PR-Q3).
+              minDate={new Date()}
               value={toDate(rxOrder.validTill)}
               onChange={(date) => handleInputChange("validTill", date)}
             />

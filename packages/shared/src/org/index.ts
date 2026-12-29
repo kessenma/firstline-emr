@@ -5,6 +5,7 @@ export * from "./placeholders";
 export * from "./colors";
 export * from "./legal";
 export * from "./appLinks";
+export * from "./workStyle";
 
 /**
  * Put the organization name into a translated string: "Welcome to {org}".

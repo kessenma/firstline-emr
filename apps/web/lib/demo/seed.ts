@@ -20,8 +20,9 @@
  * prescription links (create a prescription in the app to get those).
  *
  * The anesthesia record is a beta feature, off by default. A demo server has it on
- * (SeedDemoOptions.anesthesiaRecord): the seed then writes its switch and one signed, made-up
- * case (lib/demo/anesthesiaSample.ts). The local script's seed leaves both out, as before.
+ * (SeedDemoOptions.anesthesiaRecord): the seed then writes its switch, one signed, made-up
+ * case and the assessment before it (lib/demo/anesthesiaSample.ts). The local script's seed
+ * leaves all of it out, as before.
  *
  * My cases (SeedDemoOptions.myCases, on for a demo server): both missions get a case list
  * (lib/demo/myCasesSample.ts): today's list published and tomorrow in draft at Amman (the
@@ -34,8 +35,10 @@ import { createHash, randomBytes } from "crypto";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
-import { anesthesiaSampleCase } from "./anesthesiaSample";
+import { anesthesiaSampleAssessment, anesthesiaSampleCase } from "./anesthesiaSample";
 import { myCasesSample } from "./myCasesSample";
+import { careTeamRoleFor } from "@firstline/shared/my-cases";
+import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 import { builtinProviderKindId } from "@/lib/providerKinds/builtin";
 import { planRxItems } from "@/lib/rx/items";
 import { BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
@@ -91,7 +94,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-28.1";
+export const SEED_VERSION = "2026-12-28.3";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -1258,15 +1261,16 @@ export async function seedDemo(
     ]);
 
     // ── Anesthesia record (demo servers only) ───────────────────────────────
-    // The switch, on for every visitor, and one finished, signed case on Mahmoud: after the
-    // fracture clinic weighed him, before the pre-op visit for the nailing. No limit-table
+    // The switch, on for every visitor, and one finished, signed case on Mahmoud with the
+    // assessment before it: after the fracture clinic weighed him, before the pre-op visit for
+    // the nailing. No limit-table
     // choice, no drug list and no templates: the built-in drafts are in use and the local
     // anesthetic check stays off until someone picks a table.
     if (options.anesthesiaRecord) {
       await db
         .insert(t.orgFeatureFlags)
         .values(BETA_FEATURES_ON_IN_DEMO.map((key) => ({ key, enabled: true })));
-      const sample = anesthesiaSampleCase({
+      const sampleInput = {
         id,
         patientId: mahmoud.id,
         weightKg: MAHMOUD_WEIGHT_KG,
@@ -1274,7 +1278,8 @@ export async function seedDemo(
         missionId: mission.id,
         hospital: "Al-Amal Field Hospital",
         day: daysAgo(3),
-      });
+      };
+      const sample = anesthesiaSampleCase(sampleInput);
       await db.insert(t.surgicalCases).values(sample.surgicalCase);
       await db.insert(t.caseStaff).values(sample.staff);
       await db.insert(t.caseChecklist).values(sample.checklist);
@@ -1282,6 +1287,8 @@ export async function seedDemo(
       await db.insert(t.caseReadings).values(sample.readings);
       await db.insert(t.caseDoses).values(sample.doses);
       await db.insert(t.caseFluids).values(sample.fluids);
+      // The assessment before, an hour ahead of that case: the open case's key facts read it.
+      await db.insert(t.anesthesiaAssessments).values(anesthesiaSampleAssessment(sampleInput));
     }
 
     // ── My cases: the two missions' case lists (lib/demo/myCasesSample.ts) ──────
@@ -1323,6 +1330,43 @@ export async function seedDemo(
       await db.insert(t.missionLocalStaff).values(mc.localStaff);
       await db.insert(t.surgicalCases).values(mc.cases);
       await db.insert(t.caseAssignments).values(mc.assignments);
+      // D8 (contract: Care team): a live, published assignment puts its person on the patient's
+      // care team, as putting someone on a case does in the app. Without it the person's phone
+      // holds the chart (reason 'case') while the web's chart rule refuses it. The patient rows'
+      // copy of the care team (written above, the same people as the care-team rows) gains them.
+      const staffById = new Map(Object.values(staff).map((s) => [s.id, s]));
+      type CareTeamCopy = CareTeamMemberJSON[];
+      const copies = new Map<string, CareTeamCopy>();
+      for (const a of mc.assignments) {
+        if (!a.userId || a.state !== "on" || !a.publishedAt || a.removedAt) continue;
+        const patient = patients.find((p) => p.id === a.patientId);
+        const member = staffById.get(a.userId);
+        if (!patient || !member) continue;
+        const copy = copies.get(patient.id) ?? [...((patient.careTeam as CareTeamCopy | null) ?? [])];
+        copies.set(patient.id, copy);
+        if (copy.some((m) => m.userId === a.userId)) continue;
+        const place = careTeamRoleFor(a.role, copy.some((m) => m.isLead));
+        await db.insert(t.patientCareTeam).values({
+          id: id("patient_care_team", `${patient.id}:${a.userId}`),
+          patientId: patient.id,
+          userId: a.userId,
+          role: place.role,
+          isLead: place.isLead,
+          assignedBy: a.addedById ?? null,
+          assignedAt: a.publishedAt,
+        });
+        copy.push({
+          userId: member.id,
+          firstName: member.firstName ?? "",
+          lastName: member.lastName ?? "",
+          email: member.email,
+          role: place.role,
+          isLead: place.isLead,
+        });
+      }
+      for (const [patientId, copy] of copies) {
+        await db.update(t.patients).set({ careTeam: copy }).where(eq(t.patients.id, patientId));
+      }
       await db.insert(t.caseListPublications).values(mc.publications);
       await db.insert(t.caseListDrafts).values(mc.drafts);
       await db.insert(t.caseRoomTeams).values(mc.roomTeams);
@@ -1333,11 +1377,14 @@ export async function seedDemo(
           .where(eq(t.patients.id, plan.patientId));
       }
       // Mission members (team_members; a trigger keeps users.missions as their copy): who a
-      // call for someone to take a case can reach.
+      // call for someone to take a case can reach, and who reads and changes a mission's list.
+      // Amira is the account a demo visitor's Triage and Admin copies are made from: a member of
+      // both, so a visitor's triage copy without admin rights can use My cases too.
       const irbidId = seedId("missions", "irbid");
       const joinedFrom = Date.now() - 7 * 86_400_000;
       let joinedN = 0;
       for (const [key, missionIds] of [
+        ["amira", [mission.id, irbidId]],
         ["omar", [mission.id, irbidId]],
         ["sara", [mission.id, irbidId]],
         ["james", [mission.id, irbidId]],

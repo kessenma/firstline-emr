@@ -23,6 +23,8 @@ const users = new Table(
     account_type: column.text, // 'Doctor' | 'Triage'
     doctor_specialty: column.text, // JSON array as text
     countries: column.text, // JSON array as text
+    // The old copy of mission membership: synced for installed builds that read it; this build
+    // reads team_members instead (PRG9, utils/__tests__/missionMembership.guard.test.ts).
     missions: column.text, // JSON array of mission UUIDs as text
     image: column.text,
     authorized: column.integer, // boolean as 0/1
@@ -733,6 +735,9 @@ const missions = new Table(
     urls: column.text, // JSON array of {url, displayName} objects
     group_chat_thread_id: column.text, // UUID foreign key to internal_message_threads.id
     created_by: column.text, // UUID foreign key to users.id
+    // 'mission' or 'program' (docs/features/programs/README.md D1). Synced now so builds know it
+    // before any program exists; nothing reads it yet (Phase 1).
+    kind: column.text,
     created_at: column.text, // ISO timestamp
     updated_at: column.text, // ISO timestamp
   },
