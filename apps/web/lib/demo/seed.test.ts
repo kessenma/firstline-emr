@@ -430,9 +430,38 @@ describe("seedDemo", () => {
       expect(requests.map((r) => [r.urgency, r.heldById, r.closedAt, r.caseId, r.recipientCount])).toEqual([["later", null, null, null, 0]]);
       expect(requests[0].patientId).not.toBe(shortCase.patientId);
       expect((run.inserted.get("anesthesia_request_events") ?? []).map((e) => [e.requestId, e.what])).toEqual([[requests[0].id, "asked"]]);
+      // The history of the two lists (Phase 6C, lib/demo/anesthesiaListHistorySample.ts): three
+      // sample lines, only with the case lists, since two of them name the person the lists
+      // mark to lead Amman's anesthesia. One as an admin, two as that lead; a name or a place
+      // in the list each. Neither list itself gets a row: the built-in ones stay in use.
+      const lines = run.inserted.get("anesthesia_list_changes") ?? [];
+      const changed = (l: Record<string, unknown>) => {
+        const before = l.before as Record<string, unknown>;
+        const after = l.after as Record<string, unknown>;
+        return Object.keys(after).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+      };
+      expect(lines.map((l) => [l.list, l.change, l.byAs, changed(l)])).toEqual(
+        "myCases" in more
+          ? [
+              ["drug_list", "changed", "admin", ["position"]],
+              ["drug_list", "changed", "anesthesia_lead", ["name"]],
+              ["case_templates", "changed", "anesthesia_lead", ["position"]],
+            ]
+          : [],
+      );
+      if ("myCases" in more) {
+        const lead = (run.inserted.get("mission_roles") ?? []).filter((r) => r.role === "anesthesia_lead");
+        expect(lead).toHaveLength(1);
+        expect(lines.map((l) => [l.byId === lead[0].userId, l.missionId ?? null])).toEqual([[false, null], [true, lead[0].missionId], [true, lead[0].missionId]]);
+        for (const l of lines) expect(UUID_V5.test(String(l.id))).toBe(true);
+        const again = recordingTx();
+        await seedDemo(again.tx, { ...options, ...more });
+        expect(again.inserted.get("anesthesia_list_changes")!.map((l) => l.id)).toEqual(lines.map((l) => l.id));
+      }
+      for (const table of ["drug_list", "case_templates"]) expect(`${table}: ${run.inserted.has(table)}`).toBe(`${table}: false`);
     }
     // A reset wipes both tables the seed now writes or could write, so it can write them again.
-    for (const table of ["case_handoffs", "case_infusion_steps"]) expect(`${table}: ${(WIPE_TABLES as readonly string[]).includes(table)}`).toBe(`${table}: true`);
+    for (const table of ["case_handoffs", "case_infusion_steps", "anesthesia_list_changes"]) expect(`${table}: ${(WIPE_TABLES as readonly string[]).includes(table)}`).toBe(`${table}: true`);
   });
 
   test("the short case is listed under its day on the case list's clock when the seed writes the lists", async () => {

@@ -206,6 +206,8 @@ const NAMED: Record<string, string> = {
   "apps/web/lib/anesthesia/requests.ts": "who may move a request, and who is told when one is asked or passed up",
   "apps/web/lib/anesthesia/leadNotice.ts": "tells a newly marked lead once; gives no right and reads none",
   "apps/web/lib/demo/myCasesSample.ts": "the demo's made-up markers: one seeded anesthesia lead on a mission; a row of made-up data, decides nothing",
+  "apps/web/lib/demo/anesthesiaListHistorySample.ts":
+    "the demo's three sample lines of the lists' history: two say they were made in the lead's capacity; rows of made-up data, decides nothing",
   "apps/web/lib/anesthesia/service.ts": "writes the lead's mission on a line of the lists' history; decides nothing",
   "apps/web/app/api/anesthesia/drug-list/route.ts": "tells admins when the save was a lead's; the gate before it decided",
   "apps/web/app/api/anesthesia/templates/route.ts": "tells admins when the save was a lead's; the gate before it decided",
