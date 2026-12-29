@@ -151,6 +151,12 @@ export const UPLOAD_ROUTES = {
   admin_notifications: readOnly(VIA_API),
   user_profile_logs: readOnly('audit trail the server writes on profile changes'),
   user_feedback: readOnly(VIA_API),
+  // Read by the admin's phone backup (P3B); admins change them on the web.
+  legal_documents: readOnly('admins edit and publish them on the web'),
+  legal_document_versions: readOnly('written by the server when an admin publishes a document'),
+  user_agreements: readOnly('written by the server when someone accepts a document'),
+  patient_consents: readOnly('written by the server from the patient intake form'),
+  mission_requests: readOnly('asked and reviewed through the mission request routes'),
 } as const satisfies Record<string, UploadRoute>;
 
 export type UploadRoutedTable = keyof typeof UPLOAD_ROUTES;

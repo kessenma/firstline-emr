@@ -29,7 +29,7 @@ import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import { useBackupViewModel } from '../../../../viewModels/admin/useBackupViewModel';
 import PassphraseModal from './PassphraseModal';
 import { StorageFileRow } from './StorageFileRow';
-import type { BackupMode } from '@firstline/shared/admin';
+import { isKeptOnServer, type BackupMode } from '@firstline/shared/admin';
 
 export default function BackupView() {
   const colors = useThemeColors();
@@ -59,6 +59,7 @@ export default function BackupView() {
     cancelExport,
     exportToFile,
     availableTables,
+    selectableTables,
   } = useBackupViewModel();
 
   const getTableCount = (tableName: string) =>
@@ -134,7 +135,7 @@ export default function BackupView() {
         </View>
         <Text style={[styles.modeDescription, { color: colors.textSecondary }]}>
           {backupMode === 'clinical'
-            ? 'Backs up patient data, notes, orders, messages, and notifications.'
+            ? 'Backs up patient data, notes, orders and messages.'
             : 'Full database export including user accounts for server migration. Excludes 2FA credentials.'}
         </Text>
       </View>
@@ -143,7 +144,7 @@ export default function BackupView() {
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Tables ({selectedTables.length}/{availableTables.length})
+            Tables ({selectedTables.length}/{selectableTables.length})
           </Text>
           <View style={styles.selectButtons}>
             <TouchableOpacity onPress={selectAll}>
@@ -161,6 +162,25 @@ export default function BackupView() {
         </View>
 
         {availableTables.map((tableName) => {
+          // Only a server backup holds these: shown muted, never selected or counted.
+          if (isKeptOnServer(tableName)) {
+            return (
+              <View
+                key={tableName}
+                testID={`backup-table-${tableName}`}
+                style={[styles.tableRow, { borderBottomColor: colors.border }]}
+                accessible
+                accessibilityLabel={`${tableName}: kept on the server, not in a phone backup`}
+                accessibilityState={{ disabled: true }}
+              >
+                <Server size={20} color={colors.textTertiary} />
+                <Text style={[styles.tableName, { color: colors.textTertiary }]}>{tableName}</Text>
+                <Text style={[styles.tableCount, { color: colors.textTertiary }]}>
+                  Kept on the server
+                </Text>
+              </View>
+            );
+          }
           const isSelected = selectedTables.includes(tableName);
           const count = getTableCount(tableName);
           const readError = getTableError(tableName);
@@ -169,6 +189,7 @@ export default function BackupView() {
           return (
             <TouchableOpacity
               key={tableName}
+              testID={`backup-table-${tableName}`}
               style={[
                 styles.tableRow,
                 { borderBottomColor: colors.border },

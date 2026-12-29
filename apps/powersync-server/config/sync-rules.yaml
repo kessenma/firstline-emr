@@ -131,7 +131,7 @@ bucket_definitions:
   # Uses request.user_id() to validate the requesting user is an admin
   # Only outputs global_id so all data queries use the same shared bucket
   #
-  # Deliberately left at the default priority (3) — 24 data queries covering the
+  # Deliberately left at the default priority (3) — 29 data queries covering the
   # entire database. Admins are users first; their own caseload (user_data) and
   # messaging should land before the admin firehose.
   global:
@@ -327,6 +327,38 @@ bucket_definitions:
       # Telegram link codes (admin view)
       - SELECT *
         FROM telegram_link_codes
+        WHERE bucket.global_id = 'global'
+
+      # Tables an admin's phone backup reads (FULL_MIGRATION_TABLES in @firstline/shared/admin),
+      # with the columns a server backup holds (apps/web/lib/backup/columnMaps.ts), so a backup
+      # made on the phone is the same as one made on the server. The phone only reads them.
+      # Legal documents, their published versions and who agreed to which version.
+      - SELECT id, kind, language, draft_markdown, draft_checkboxes, template_id,
+               translation_checked_by, translation_checked_at, current_version_id, updated_by,
+               updated_at
+        FROM legal_documents
+        WHERE bucket.global_id = 'global'
+
+      - SELECT id, document_id, version, markdown, source_markdown, source_checkboxes, content,
+               checkboxes, requires_reacceptance, translation_checked, base_version_id,
+               effective_at, published_by, published_at
+        FROM legal_document_versions
+        WHERE bucket.global_id = 'global'
+
+      - SELECT id, user_id, version_id, kind, template_id, platform, accepted_at
+        FROM user_agreements
+        WHERE bucket.global_id = 'global'
+
+      # Patient consents: every patient's, as admins hold every chart. Not intake_token_id (the
+      # intake link's token row, which no backup carries either).
+      - SELECT id, patient_id, version_id, template_id, language, checked, accepted_at
+        FROM patient_consents
+        WHERE bucket.global_id = 'global'
+
+      # Mission join requests
+      - SELECT id, user_id, mission_id, status, reviewed_by, reviewed_at, review_notes,
+               created_at, updated_at
+        FROM mission_requests
         WHERE bucket.global_id = 'global'
 
   # Every chart, for triage and admins (sync_scope.scope = 'all'): every patient with every
@@ -1303,7 +1335,8 @@ bucket_definitions:
 
   # What every visitor's admin account sees of the seeded clinic (as global, without the
   # clinic's patients and charts, staff messages and Telegram link codes): its people, admins and
-  # settings, announcements, profile logs and requests, missions and feedback.
+  # settings, announcements, profile logs and requests, missions and feedback, the legal
+  # documents and agreements, and mission join requests.
   demo_admin:
     parameters:
       - SELECT 'admin' AS admin_id FROM admins
@@ -1390,6 +1423,29 @@ bucket_definitions:
 
       - SELECT *
         FROM user_feedback
+        WHERE bucket.admin_id = 'admin'
+
+      # The organization's legal documents, agreements and mission join requests, as in global.
+      # Not patient_consents: they belong to the seeded clinic's patients.
+      - SELECT id, kind, language, draft_markdown, draft_checkboxes, template_id,
+               translation_checked_by, translation_checked_at, current_version_id, updated_by,
+               updated_at
+        FROM legal_documents
+        WHERE bucket.admin_id = 'admin'
+
+      - SELECT id, document_id, version, markdown, source_markdown, source_checkboxes, content,
+               checkboxes, requires_reacceptance, translation_checked, base_version_id,
+               effective_at, published_by, published_at
+        FROM legal_document_versions
+        WHERE bucket.admin_id = 'admin'
+
+      - SELECT id, user_id, version_id, kind, template_id, platform, accepted_at
+        FROM user_agreements
+        WHERE bucket.admin_id = 'admin'
+
+      - SELECT id, user_id, mission_id, status, reviewed_by, reviewed_at, review_notes,
+               created_at, updated_at
+        FROM mission_requests
         WHERE bucket.admin_id = 'admin'
 
   # The organization's lists every visitor shares (as org_reference, without the seeded clinic's
