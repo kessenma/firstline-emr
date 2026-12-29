@@ -5,10 +5,12 @@ import type { AnesthesiaAssessmentRow } from './api';
 import { TECHNIQUES } from './catalog';
 import { at, iso } from './testing/fixtures';
 import {
+  AIRWAY_EXPECTED_DIFFICULT_KEY,
   AIRWAY_ITEMS,
   ASA_CLASS_OPTIONS,
   ASA_NUMERALS,
   ASSESSMENT_EMPTY_ERROR,
+  ASSESSMENT_NOTE_KEY,
   ASSESSMENT_READY_NEEDS,
   HISTORY_ITEMS,
   MALLAMPATI_OPTIONS,
@@ -17,6 +19,7 @@ import {
   assessmentDraftFrom,
   assessmentLines,
   emptyAssessmentDraft,
+  expectedDifficultAirway,
   fastingText,
   isAnesthesiaReady,
   isoToLocalInput,
@@ -85,9 +88,20 @@ describe('the lists', () => {
     }
   });
 
-  test('the airway findings: Mallampati I to IV, mouth opening, neck movement, teeth', () => {
-    expect(AIRWAY_ITEMS.map((i) => i.key)).toEqual(['mallampati', 'mouth_opening', 'neck_movement', 'teeth']);
+  test('the airway findings: Mallampati I to IV, mouth opening, neck movement, teeth, and the tick', () => {
+    expect(AIRWAY_ITEMS.map((i) => i.key)).toEqual(['mallampati', 'mouth_opening', 'neck_movement', 'teeth', 'expected_difficult']);
     expect(MALLAMPATI_OPTIONS.map((o) => o.value)).toEqual(['1', '2', '3', '4']);
+  });
+
+  test('the tick "Airway expected to be difficult" is a yes or a no a person gives, under a key of its own', () => {
+    const tick = AIRWAY_ITEMS.find((i) => i.key === AIRWAY_EXPECTED_DIFFICULT_KEY);
+    expect(tick?.label).toBe('Airway expected to be difficult');
+    expect(tick?.options).toEqual([
+      { value: 'yes', label: 'Yes' },
+      { value: 'no', label: 'No' },
+    ]);
+    expect(AIRWAY_EXPECTED_DIFFICULT_KEY).not.toBe(ASSESSMENT_NOTE_KEY);
+    expect(AIRWAY_ITEMS.filter((i) => i.key === AIRWAY_EXPECTED_DIFFICULT_KEY)).toHaveLength(1);
   });
 
   test('history items have distinct keys', () => {
@@ -320,5 +334,47 @@ describe('reading stored assessments', () => {
   test('ready or not, with who and when', () => {
     expect(readyLine(row('09:00', { ready: true }))).toMatch(/^Ready · Dr Test, 3 Mar 2026 09:00$/);
     expect(readyLine(row('09:00', { ready: false }))).toMatch(/^Not ready · Dr Test, /);
+  });
+});
+
+describe('the tick "Airway expected to be difficult"', () => {
+  test('the form sends the answer under its own key, beside the other findings', () => {
+    const read = readAssessmentDraft(filled({ airway: { mallampati: '3', expected_difficult: 'yes' } }), context());
+    expect(read.ok && read.value.airway).toEqual({ mallampati: '3', expected_difficult: 'yes' });
+    const no = readAssessmentDraft(filled({ airway: { expected_difficult: 'no' } }), context());
+    expect(no.ok && no.value.airway).toEqual({ expected_difficult: 'no' });
+  });
+
+  test('left alone, nothing is sent for it: no answer is not a "no"', () => {
+    const read = readAssessmentDraft(filled({ airway: { mallampati: '3' } }), context());
+    expect(read.ok && Object.keys(read.value.airway)).toEqual(['mallampati']);
+    const odd = readAssessmentDraft(filled({ airway: { expected_difficult: 'maybe' } }), context());
+    expect(odd.ok && odd.value.airway).toEqual({});
+  });
+
+  test('a correction starts from the answer that was stored, and from none when none was', () => {
+    expect(assessmentDraftFrom(row('08:00', { airway: { expected_difficult: 'yes' } })).airway).toEqual({ expected_difficult: 'yes' });
+    expect(assessmentDraftFrom(row('08:00', { airway: { mallampati: '4' } })).airway).toEqual({ mallampati: '4' });
+    expect(assessmentDraftFrom(row('08:00', { airway: { expected_difficult: true } })).airway).toEqual({});
+  });
+
+  test('read back as given: yes, no, or nothing for an assessment without it', () => {
+    expect(expectedDifficultAirway(row('08:00', { airway: { expected_difficult: 'yes' } }))).toBe('yes');
+    expect(expectedDifficultAirway(row('08:00', { airway: { expected_difficult: 'no' } }))).toBe('no');
+    expect(expectedDifficultAirway(row('08:00', { airway: { mallampati: '4', mouth_opening: 'limited' } }))).toBeNull();
+    expect(expectedDifficultAirway(row('08:00', { airway: {} }))).toBeNull();
+    expect(expectedDifficultAirway(row('08:00', { airway: { expected_difficult: 'YES' } }))).toBeNull();
+  });
+
+  test('nothing works it out: the worst findings without the tick give no answer', () => {
+    const worst = row('08:00', { airway: { mallampati: '4', mouth_opening: 'limited', neck_movement: 'limited', teeth: 'loose' } });
+    expect(expectedDifficultAirway(worst)).toBeNull();
+    expect(assessmentLines(worst).find((l) => l.label === 'Airway')?.value).not.toContain('expected to be difficult');
+  });
+
+  test('the stored assessment reads it in the form\'s words, yes or no', () => {
+    const airwayOf = (airway: Record<string, unknown>) => assessmentLines(row('08:00', { airway })).find((l) => l.label === 'Airway')?.value;
+    expect(airwayOf({ mallampati: '3', expected_difficult: 'yes' })).toBe('Mallampati III: only the base of the uvula seen · Airway expected to be difficult: yes');
+    expect(airwayOf({ expected_difficult: 'no' })).toBe('Airway expected to be difficult: no');
   });
 });

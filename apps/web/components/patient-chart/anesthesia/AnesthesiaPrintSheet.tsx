@@ -26,6 +26,7 @@ import {
 import { printPaper, printRoleStyle, type PrintRoleName } from "@firstline/shared/theme";
 import { pageStretches } from "@/lib/anesthesia/pageLayout";
 import { AnesthesiaPageGrid, PAGE_KEY_LINE } from "./AnesthesiaPageGrid";
+import { KeyFactsPrintLine } from "./KeyFacts";
 
 export interface PrintPatient {
   name: string;
@@ -126,6 +127,8 @@ export function AnesthesiaPrintSheet({
         </div>
         <div style={{ ...size("section"), fontWeight: 600 }}>{who}</div>
       </div>
+
+      <KeyFactsPrintLine assessment={assessment} style={{ ...box, fontWeight: 600 }} labelStyle={{ color: printPaper.muted, fontWeight: 400 }} />
 
       <div style={{ display: "grid", gridTemplateColumns: "1.25fr 1.6fr 1.25fr 1.3fr", gap: 4 }}>
         <div style={box}>

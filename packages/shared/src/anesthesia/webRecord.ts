@@ -26,13 +26,11 @@ import {
   NO_SEPARATE_WATCHER,
   STEP_LABELS,
   drugListInUse,
-  emptyMonitors,
-  staffingLabel,
-  staffingLine,
   templateByKey,
   type CaseTemplate,
   type DrugMark,
 } from './catalog';
+import { caseShape, monitorsOrNone, staffingLabelOfCase, staffingLineOfCase } from './caseShape';
 import { CHECKLIST_PAUSES, pauseSummary, type ChecklistPause } from './checklist';
 import { entryTimeLabel, formatClock, formatDay, toMs } from './clock';
 import { byHappened, isStruck } from './entries';
@@ -180,8 +178,9 @@ export function caseListLine(c: SurgicalCaseRow): CaseListLine {
     id: c.id,
     operation: c.operation,
     day: formatDay(c.createdAt),
-    // "Surgeon-led" with the plan's sentence beside it when nobody separate watched (catalog.ts).
-    mode: staffingLine(c.staffingMode, c),
+    // "Surgeon-led" with the plan's sentence beside it when nobody separate watched; "Staffing
+    // not chosen yet" on a case the list planned (caseShape.ts).
+    mode: staffingLineOfCase(c),
     status: CASE_STATUS_LABELS[c.status] ?? c.status,
     chartedBy: c.chartingUserName?.trim() || c.createdByName?.trim() || 'not recorded',
   };
@@ -223,8 +222,10 @@ export interface MonitorLine {
 }
 
 export function monitorLines(monitors: SurgicalCaseRow['monitors']): MonitorLine[] {
+  // Null on a case the list planned: caseShape.ts says what is read then (none in use).
+  const stored = monitorsOrNone(monitors);
   return MONITORS.map((m) => {
-    const state = monitors?.[m.key];
+    const state = stored?.[m.key];
     return { key: m.key, label: m.label, inUse: state?.inUse === true, reason: state?.inUse ? '' : (state?.reason ?? '').trim() };
   });
 }
@@ -261,7 +262,7 @@ export function caseHeader(
     operation: c.operation,
     day: formatDay(c.createdAt),
     status: CASE_STATUS_LABELS[c.status] ?? c.status,
-    mode: staffingLabel(c.staffingMode, c),
+    mode: staffingLabelOfCase(c),
     technique: c.technique.trim() || 'not recorded',
     template: template.name,
     hospital: c.hospital?.trim() || null,
@@ -450,10 +451,11 @@ export function missingOfCase(input: {
   nowMs: number;
 }): MissingItem[] {
   const c = input.response.case;
+  // A case planned on the case list has no staffing or monitors until someone chooses them:
+  // caseShape.ts says what the list reads then.
+  const shape = caseShape(c);
   return missingList({
-    // A case planned on the case list has no staffing or monitors until it starts: the list
-    // then reads as for a case with a provider and no monitor in use (as the phone does).
-    anesCase: { staffingMode: c.staffingMode ?? 'provider', monitors: c.monitors ?? emptyMonitors() },
+    anesCase: { staffingMode: shape.staffingMode, monitors: shape.monitors },
     template: input.template,
     record: recordOf(input.response),
     drugs: drugListInUse(input.drugs),

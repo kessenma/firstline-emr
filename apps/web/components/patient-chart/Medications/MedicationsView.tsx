@@ -7,6 +7,7 @@ import RXOrderView from "./rx/RXOrderView";
 import MedOrderView from "@/components/patient-chart/Medications/med/MedOrderView";
 import PreviousMedicationsView from "./previous/PreviousMedicationsView";
 import RxOrderDrawerView from "./rx/RxOrderDrawerView";
+import { GivenInTheatre } from "./GivenInTheatre";
 import { usePatientDashboard } from "@/components/patient-chart/PatientViewModelContext";
 import { BarLoader } from "react-spinners";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
@@ -466,6 +467,8 @@ export default function MedicationsView({ patientId }: MedicationsViewProps) {
               )}
             </motion.div>
           )}
+          {/* What the anesthesia record says was given during a case: read-only, beta. */}
+          <GivenInTheatre patientId={patientId} />
         </div>
       </motion.div>
       <RxOrderDrawerView
