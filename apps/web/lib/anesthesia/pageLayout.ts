@@ -9,6 +9,7 @@ import {
   GRAPH_LINES,
   graphY,
   type GraphPoint,
+  type PageDripRow,
   type PageEvent,
   type PageModel,
   type PageRow,
@@ -85,6 +86,31 @@ export interface PageStretch {
 const cut = (row: PageRow, from: number, to: number): PageRow => ({ ...row, cells: row.cells.slice(from, to) });
 
 /**
+ * A drip's row cut to one stretch of the page: the part of its bar that falls in the stretch,
+ * with the rates set there. A bar that began before the stretch or runs on past it says so, and
+ * a drip that does not reach the stretch keeps its row, empty, so every stretch has the same
+ * rows and the same totals at the right.
+ */
+export function cutDripRow(row: PageDripRow, fromMinute: number, toMinute: number): PageDripRow {
+  const length = toMinute - fromMinute;
+  const start = row.fromMinute ?? row.marks[0]?.minute ?? row.toMinute ?? 0;
+  const end = row.toMinute ?? Number.POSITIVE_INFINITY;
+  const marks = row.marks.filter((m) => m.minute >= fromMinute && m.minute < toMinute).map((m) => ({ ...m, minute: m.minute - fromMinute }));
+  if (end < fromMinute || start >= toMinute) {
+    // Not in this stretch: nothing is drawn (no length, and no end of its own).
+    return { ...row, fromMinute: 0, toMinute: 0, marks: [], continues: { before: true, after: true } };
+  }
+  return {
+    ...row,
+    fromMinute: Math.max(0, start - fromMinute),
+    toMinute: end >= toMinute ? (row.toMinute === null ? null : length) : end - fromMinute,
+    marks,
+    // A start that is not on the record is no start to mark either.
+    continues: { before: start < fromMinute || row.fromMinute === null, after: end >= toMinute },
+  };
+}
+
+/**
  * The page cut into stretches of at most `maxColumns` columns, for a sheet of paper. Totals
  * stay those of the whole case on every stretch, as the right-hand column of the paper form.
  */
@@ -109,6 +135,7 @@ export function pageStretches(page: PageModel, maxColumns: number): PageStretch[
       points: inside(page.points),
       events: inside<PageEvent>(page.events),
       eventCells: page.eventCells.slice(from, to),
+      ...(page.dripRows ? { dripRows: page.dripRows.map((r) => cutDripRow(r, fromMinute, toMinute)) } : {}),
     };
     out.push({ page: part, label: stretchLabel(part) });
   }

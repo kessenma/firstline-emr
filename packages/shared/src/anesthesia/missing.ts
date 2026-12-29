@@ -9,6 +9,7 @@ import { antibioticCharted, roundsExpected } from './reminders';
 import { asksRespondsToVoice } from './rounds';
 import { isPause, stepTimes, tourniquetIsUp } from './steps';
 import { ROUND_INTERVAL_MS } from './timers';
+import { SHORT_CASE_MISSING, SHORT_KINDS_THAT_NEED_A_DOSE, type CaseKind, type ShortCaseKind } from './shortCase';
 import type { AnesCase, CaseReading, CaseRecord, RoundNumberKey } from './types';
 
 export interface MissingItem {
@@ -63,7 +64,30 @@ function countWithout(rounds: readonly CaseReading[], keys: readonly RoundNumber
  */
 export const NO_ANTIBIOTIC_BEFORE_INCISION = 'No dose marked as an antibiotic before incision';
 
+/**
+ * The Missing list of a short case (plan D9; the rules are shortCase.ts's draft): no start or
+ * end time, no dose for a block or a sedation, no note. Nothing else is asked of a short case.
+ * `hasDrip`: the case has a drip entry that counts; a block or a sedation given as a drip is
+ * not listed as having no dose.
+ */
+export function shortMissingList(input: { shortKind: ShortCaseKind | null; record: CaseRecord; hasDrip?: boolean }): MissingItem[] {
+  const { shortKind, record } = input;
+  const out: MissingItem[] = [];
+  const steps = stepTimes(record);
+  const add = (key: keyof typeof SHORT_CASE_MISSING) => out.push({ key, text: SHORT_CASE_MISSING[key] });
+  if (steps.anesthesia_start === undefined) add('anesthesia_start');
+  if (steps.anesthesia_end === undefined) add('anesthesia_end');
+  if (shortKind !== null && SHORT_KINDS_THAT_NEED_A_DOSE.includes(shortKind) && active(record.doses).length === 0 && !input.hasDrip) add('no_dose');
+  if (!active(record.events).some((e) => e.kind === 'note' && (e.detail ?? '').trim() !== '')) add('no_note');
+  return out;
+}
+
 export function missingList(input: {
+  /** Round 2: a short case gets the short list (shortMissingList). Left out: an operation. */
+  kind?: CaseKind;
+  shortKind?: ShortCaseKind | null;
+  /** A short case with a drip entry that counts. */
+  hasDrip?: boolean;
   anesCase: Pick<AnesCase, 'staffingMode' | 'monitors'>;
   template: Pick<CaseTemplate, 'steps' | 'reminders'>;
   record: CaseRecord;
@@ -74,6 +98,7 @@ export function missingList(input: {
   nowMs: number;
 }): MissingItem[] {
   const { anesCase, template, record, drugs, weightKg, nowMs } = input;
+  if (input.kind === 'short') return shortMissingList({ shortKind: input.shortKind ?? null, record, hasDrip: input.hasDrip });
   const out: MissingItem[] = [];
   const steps = stepTimes(record);
   const mode = anesCase.staffingMode;

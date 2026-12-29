@@ -10,8 +10,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANESTHESIA_RECORD_FEATURE, BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
 import { evaluateChartAccess } from "@firstline/shared/care-team";
+import { todayIn } from "@firstline/shared/my-cases";
 import { VITAL_SIGNS } from "@firstline/shared/visits";
 import { KETAMINE_IV_MG_PER_KG, SAMPLE_DEVICE_ID } from "./anesthesiaSample";
+import { MY_CASES_SAMPLE_TIME_ZONE } from "./myCasesSample";
 import { WIPE_TABLES } from "./resetPlan";
 import {
   DEMO_ADMIN_KEY,
@@ -329,7 +331,7 @@ describe("seedDemo", () => {
     expect(inserted.get("org_feature_flags")!.map((r) => r.key)).toContain(ANESTHESIA_RECORD_FEATURE);
   });
 
-  test("and writes one signed case on the patient who has a weight, the same rows every time", async () => {
+  test("and writes one signed case on the patient who has a weight, the same rows every time (and, from round 2, a short case beside it)", async () => {
     const first = recordingTx();
     const second = recordingTx();
     const options = { password: { mode: "shared" as const, password: "a-test-password" }, anesthesiaRecord: true };
@@ -337,9 +339,14 @@ describe("seedDemo", () => {
     await seedDemo(second.tx, options);
     const { inserted } = first;
 
+    // Round 2 seeds a signed short case on the same patient (held by the test of its own below),
+    // so the operation is told from it by its kind: one of each, and no other case.
     const cases = inserted.get("surgical_cases")!;
-    expect(cases).toHaveLength(1);
-    const [sample] = cases;
+    expect(cases).toHaveLength(2);
+    const operations = cases.filter((c) => c.kind !== "short");
+    expect(operations).toHaveLength(1);
+    const [sample] = operations;
+    const [shortCase] = cases.filter((c) => c.kind === "short");
     const patient = inserted.get("patients")!.find((p) => p.id === sample.patientId)!;
     expect([patient.firstName, patient.lastName]).toEqual(["Mahmoud", "Qasem"]);
     expect(sample.status).toBe("signed");
@@ -366,8 +373,10 @@ describe("seedDemo", () => {
       for (const row of rows) {
         expect(`${table}: ${UUID_V5.test(String(row.id))}`).toBe(`${table}: true`);
         expect(row.patientId).toBe(patient.id);
-        if (table !== "surgical_cases") expect(row.caseId).toBe(sample.id);
+        // An entry is the operation's, but for the short case's three steps.
+        if (table !== "surgical_cases") expect([sample.id, table === "case_events" ? shortCase.id : sample.id]).toContain(row.caseId);
       }
+      if (table !== "surgical_cases" && table !== "case_events") expect(rows.every((r) => r.caseId === sample.id)).toBe(true);
       expect(second.inserted.get(table)!.map((r) => r.id)).toEqual(rows.map((r) => r.id));
     }
     expect(inserted.get("case_readings")!.length).toBe(8);
@@ -375,6 +384,58 @@ describe("seedDemo", () => {
 
     // No limit-table choice (the check stays off until someone picks a table), no lists, no marks.
     for (const table of NEVER_SEEDED) expect(`${table}: ${inserted.has(table)}`).toBe(`${table}: false`);
+  });
+
+  test("round 2: where the patient went after the signed case, one signed short case with no dose, and no drip", async () => {
+    const first = recordingTx();
+    const second = recordingTx();
+    const options = { password: { mode: "shared" as const, password: "a-test-password" }, anesthesiaRecord: true };
+    await seedDemo(first.tx, options);
+    await seedDemo(second.tx, options);
+    const { inserted } = first;
+    const cases = inserted.get("surgical_cases")!;
+    const [sample] = cases.filter((c) => c.kind !== "short");
+    const [shortCase] = cases.filter((c) => c.kind === "short");
+
+    // One handoff, on the signed operation, before its signature.
+    const handoffs = inserted.get("case_handoffs")!;
+    expect(handoffs).toHaveLength(1);
+    expect([handoffs[0].caseId, handoffs[0].patientId, handoffs[0].wentTo]).toEqual([sample.id, sample.patientId, "recovery_area"]);
+    expect(handoffs[0].receiverUserId).toBeNull();
+    expect((handoffs[0].enteredAt as Date).getTime()).toBeLessThan((sample.signedAt as Date).getTime());
+    expect(second.inserted.get("case_handoffs")!.map((r) => r.id)).toEqual([handoffs[0].id]);
+
+    // The short case: the same patient and mission, signed before the operation was made.
+    expect([shortCase.patientId, shortCase.missionId, shortCase.status, shortCase.shortKind]).toEqual([sample.patientId, sample.missionId, "signed", "line"]);
+    expect((shortCase.signedAt as Date).getTime()).toBeLessThan((sample.createdAt as Date).getTime());
+    expect(UUID_V5.test(String(shortCase.id))).toBe(true);
+    expect(second.inserted.get("surgical_cases")!.map((c) => c.id)).toEqual(cases.map((c) => c.id));
+    // Nothing on it but its three steps: no dose, no fluid, no reading, no pause, no staff row, no handoff.
+    expect(inserted.get("case_events")!.filter((e) => e.caseId === shortCase.id).map((e) => e.kind)).toEqual(["anesthesia_start", "note", "anesthesia_end"]);
+    for (const table of ["case_doses", "case_fluids", "case_readings", "case_checklist", "case_staff", "case_handoffs", "case_controlled_drugs"]) {
+      expect(`${table}: ${(inserted.get(table) ?? []).some((r) => r.caseId === shortCase.id)}`).toBe(`${table}: false`);
+    }
+    // The whole seed still holds one dose line, the cited one.
+    expect(inserted.get("case_doses")).toHaveLength(1);
+
+    // No drip and no request for anesthesia, with or without the case lists.
+    for (const more of [{}, { myCases: true }]) {
+      const run = recordingTx();
+      await seedDemo(run.tx, { ...options, ...more });
+      for (const table of ["case_infusion_steps", "anesthesia_requests"]) expect(`${table}: ${run.inserted.has(table)}`).toBe(`${table}: false`);
+    }
+    // A reset wipes both tables the seed now writes or could write, so it can write them again.
+    for (const table of ["case_handoffs", "case_infusion_steps"]) expect(`${table}: ${(WIPE_TABLES as readonly string[]).includes(table)}`).toBe(`${table}: true`);
+  });
+
+  test("the short case is listed under its day on the case list's clock when the seed writes the lists", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, anesthesiaRecord: true, myCases: true });
+    const [shortCase] = inserted.get("surgical_cases")!.filter((c) => c.kind === "short");
+    expect(shortCase.plannedOn).toBe(todayIn(MY_CASES_SAMPLE_TIME_ZONE, shortCase.createdAt as Date));
+    // It is not one of the planned list's rows: no room, no place on a list, nobody put on it.
+    expect([shortCase.room ?? null, shortCase.listPosition ?? null]).toEqual([null, null]);
+    expect(inserted.get("case_assignments")!.some((a) => a.caseId === shortCase.id)).toBe(false);
   });
 
   test("and one assessment before, on the same patient, the same row every time", async () => {
