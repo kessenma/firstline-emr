@@ -15,6 +15,7 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { useAuth } from '../../../contexts/AuthContext';
 import { usePatientChart } from '../PatientChartContext';
 import { MedicationCard } from './MedicationCard';
+import { GivenInTheatre } from './GivenInTheatre';
 import { RxOrderCreationSheet } from './RxOrderCreationSheet';
 import { MedOrderCreationSheet } from './MedOrderCreationSheet';
 import { RxOrderDetailSheet } from './RxOrderDetailSheet';
@@ -251,6 +252,9 @@ export const MedicationsView: React.FC = () => {
           keyExtractor={item => item.id}
           renderItem={renderItem}
           ListEmptyComponent={renderEmptyState}
+          // What the anesthesia record says was given during a case: read-only, beta. It is the
+          // list's last row, under prescriptions and medication orders, and scrolls with them.
+          ListFooterComponent={<GivenInTheatre patientId={patientId} />}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl

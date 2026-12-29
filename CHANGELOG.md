@@ -37,6 +37,9 @@ How to add a line:
 - [staff] [web] The chart's Medications lists what was given in theatre (beta).
 - [staff] [web] A procedure note can be filled from the case.
 - [staff] [web] The Theatre list shows anesthesia facts on running cases (beta).
+- [staff] [phone] An open anesthesia case shows the assessment's key facts (beta).
+- [staff] [phone] The chart's Medications lists what was given in theatre (beta).
+- [staff] [phone] A procedure note can be filled from the case.
 
 ### Changed
 
@@ -51,6 +54,8 @@ How to add a line:
 
 - [staff] [phone] The Round button on the anesthesia watcher's screen shows its whole label.
 - [staff] [phone] An open anesthesia case keeps its tabs in reach at the largest text sizes.
+- [staff] [phone] An anesthesia case whose staffing was not chosen yet says so.
+- [staff] [phone] The anesthesia forms can be filled in at the largest text sizes on a small phone.
 
 ### Upgrade notes
 

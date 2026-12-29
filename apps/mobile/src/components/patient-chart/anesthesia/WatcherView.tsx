@@ -31,6 +31,8 @@ export const WatcherView: React.FC<{
   template: CaseTemplate;
   record: CaseRecord;
   facts: ChartFacts;
+  /** The assessment's key facts as one line, for the header. */
+  keyFacts?: string | null;
   nowMs: number;
   readOnly: boolean;
   limitTable?: LimitTable | null;
@@ -40,7 +42,7 @@ export const WatcherView: React.FC<{
   /** Opens the dose form with this drug picked (or none, for "Another drug"). */
   onDose: (drugKey: string | null) => void;
   onCallForHelp: () => void;
-}> = ({ anesCase, template, record, facts, nowMs, readOnly, limitTable = null, lists = BUILT_IN_LISTS, onRound, onDose, onCallForHelp }) => {
+}> = ({ anesCase, template, record, facts, keyFacts, nowMs, readOnly, limitTable = null, lists = BUILT_IN_LISTS, onRound, onDose, onCallForHelp }) => {
   const colors = useThemeColors();
   const timers = caseTimers(record, nowMs);
   const chips = reminders({ mode: anesCase.staffingMode, template, record, drugs: lists.drugMarks, nowMs });
@@ -53,7 +55,7 @@ export const WatcherView: React.FC<{
   return (
     <ScrollView contentContainerStyle={styles.content} testID="anesthesia-watcher-view">
       <EmergencyManualEntry row testID="anesthesia-watcher-emergency-manual" />
-      <CaseHeader anesCase={anesCase} facts={facts} timers={timers} nowMs={nowMs} />
+      <CaseHeader anesCase={anesCase} facts={facts} timers={timers} nowMs={nowMs} keyFacts={keyFacts} />
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text style={[styles.line, { color: colors.text }]}>

@@ -6,6 +6,7 @@ keyFiles:
   - apps/web/components/patient-chart/Medications/rx/RxOrderDrawerViewModel.ts
   - apps/web/app/api/patient/[id]/medications/rx-order/[rxOrderId]/send-to-patient/route.ts
   - apps/web/app/api/anesthesia/given/route.ts
+  - apps/mobile/src/components/patient-chart/medications/GivenInTheatre.tsx
 code:
   - apps/web/components/patient-chart/Medications/
   - apps/web/app/api/patient/[id]/medications/rx-order/
@@ -137,6 +138,9 @@ lists what was charted as given during each of the patient's cases.
 - A dose that was struck on the record isn't listed.
 - Whoever can open the chart can read it; nobody changes anything here. With no dose charted it
   says **Nothing charted in theatre.**
+- In the iPhone app it is the last thing on the chart's **Meds** tab, under the orders. It is
+  read from the phone's own copy of the chart, so it is there without a connection. If the
+  chart isn't on the phone it says so; that doesn't mean nothing was given.
 
 ## On the iPhone
 
