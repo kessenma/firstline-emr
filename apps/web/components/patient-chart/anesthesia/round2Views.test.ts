@@ -82,10 +82,20 @@ describe("drips on the case view", () => {
 
   test("each rate as typed with its time and how long it ran", () => {
     expect(shown).toContain("Madeupofol strength 10 mg/mL · IV");
-    expect(shown).toContain("14:10 Started at 7 ml/h 25 min Dr Test");
-    expect(shown).toContain("14:35 Changed to 11 ml/h 35 min Dr Test");
+    // Each row says how long the rate ran and who charted it twice in the markup: in columns for a
+    // wide screen, and under the rate for a narrow one (one of the two is hidden by the screen's width).
+    expect(shown).toContain("14:10 Started at 7 ml/h Ran for 25 min · Dr Test 25 min Dr Test");
+    expect(shown).toContain("14:35 Changed to 11 ml/h Ran for 35 min · Dr Test 35 min Dr Test");
     // A rate per kg is written as typed, to the last digit, in its own unit.
     expect(shown).toContain("14:20 Started at 0.0125 mcg/kg/min not ended in this record");
+  });
+
+  test("on a narrow screen the last two columns sit under the rate, and no part is left to scroll sideways", () => {
+    const drips = renderToStaticMarkup(React.createElement(InfusionLines, { infusions: viewOf(madeUpRound2Case()).infusions! }));
+    expect(drips).not.toContain("overflow-x-auto");
+    expect(drips).not.toContain("min-w-");
+    expect(drips.split("data-infusion-rate-narrow").length - 1).toBe(3);
+    expect(drips.split('class="hidden py-1').length - 1).toBe(6);
   });
 
   test("the stop, and the total a person entered with whether it was typed", () => {

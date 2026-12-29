@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/anesthesia/after/
 // apps/web/components/patient-chart/anesthesia/InfusionLines.tsx
 // The drips of one case, read-only: each rate as typed with its time and how long it ran, the
 // stop, and the total a person entered with whether they typed it or took the figure the
@@ -25,28 +24,37 @@ export function InfusionLines({ infusions }: { infusions: readonly InfusionLine[
           </div>
           {drip.startNote && <span className="text-sm text-foreground">{drip.startNote}</span>}
           {drip.rates.length > 0 && (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[420px] text-left text-sm text-foreground">
-                <thead>
-                  <tr className="border-b border-border text-xs text-muted-foreground">
-                    <th className="py-1 pr-3 font-medium">Time</th>
-                    <th className="py-1 pr-3 font-medium">Rate, as typed</th>
-                    <th className="py-1 pr-3 font-medium">Ran for</th>
-                    <th className="py-1 font-medium">Charted by</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {drip.rates.map((r) => (
-                    <tr key={r.id} className="border-b border-border last:border-b-0" data-infusion-rate={r.id}>
+            // On a narrow screen the last two columns go under the rate, so nothing is cut off or
+            // scrolled out of sight.
+            <table className="w-full table-fixed text-left text-sm text-foreground">
+              <thead>
+                <tr className="border-b border-border text-xs text-muted-foreground">
+                  <th className="w-16 py-1 pr-3 font-medium sm:w-[16%]">Time</th>
+                  <th className="py-1 pr-3 font-medium sm:w-[36%]">Rate, as typed</th>
+                  <th className="hidden w-[24%] py-1 pr-3 font-medium sm:table-cell">Ran for</th>
+                  <th className="hidden w-[24%] py-1 font-medium sm:table-cell">Charted by</th>
+                </tr>
+              </thead>
+              <tbody>
+                {drip.rates.map((r) => {
+                  const ranFor = r.ranFor ?? "not ended in this record";
+                  return (
+                    <tr key={r.id} className="border-b border-border align-top last:border-b-0" data-infusion-rate={r.id}>
                       <td className="py-1 pr-3 tabular-nums">{r.time}</td>
-                      <td className="py-1 pr-3">{`${r.what === "start" ? "Started at" : "Changed to"} ${r.rate}`}</td>
-                      <td className="py-1 pr-3">{r.ranFor ?? "not ended in this record"}</td>
-                      <td className="py-1">{r.by}</td>
+                      <td className="py-1 pr-3">
+                        {`${r.what === "start" ? "Started at" : "Changed to"} ${r.rate}`}
+                        <span className={`block sm:hidden ${label}`} data-infusion-rate-narrow>
+                          {r.ranFor ? `Ran for ${ranFor}` : ranFor}
+                          {` · ${r.by}`}
+                        </span>
+                      </td>
+                      <td className="hidden py-1 pr-3 sm:table-cell">{ranFor}</td>
+                      <td className="hidden py-1 sm:table-cell">{r.by}</td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  );
+                })}
+              </tbody>
+            </table>
           )}
           <span className="text-sm text-foreground" data-infusion-stop>
             {drip.stopped}

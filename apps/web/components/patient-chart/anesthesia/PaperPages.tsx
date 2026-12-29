@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/anesthesia/after/
 // apps/web/components/patient-chart/anesthesia/PaperPages.tsx
 // The paper pages of one case (plan D12): photos of a paper anesthesia record, listed with when
 // each was added, opened in the chart's viewer, and added through the chart's own upload.
@@ -110,7 +109,8 @@ export function PaperPages({ patientId, caseId, signedAt, mayAdd }: PaperPagesPr
         media={shown && shownUrl ? { url: shownUrl, fileName: `Paper page ${(open ?? 0) + 1}`, mimeType: shown.contentType ?? undefined } : null}
         onClose={() => setOpen(null)}
         hasMultiple={pages.length > 1}
-        currentIndex={open ?? 0}
+        // The viewer counts from one ("1 of 2"), as the chart's gallery hands it.
+        currentIndex={(open ?? 0) + 1}
         totalItems={pages.length}
         onPrev={() => setOpen((i) => (i === null ? i : (i - 1 + pages.length) % pages.length))}
         onNext={() => setOpen((i) => (i === null ? i : (i + 1) % pages.length))}

@@ -24,7 +24,7 @@ import type { CaseDose, CaseRecord } from './types';
 export const TOTAL_SOURCE_WORDS: Readonly<Record<InfusionTotalSource, string>> = { typed: 'typed', taken: 'taken' };
 /** What the two words mean, under any list that shows them. */
 export const DRIP_TOTAL_KEY_LINE =
-  'A drip\'s total is the one a person entered. typed: they typed it. taken: they took the figure the charting screen showed. Nothing here is worked out.';
+  'A drip\'s total is the one a person entered. typed: they typed it. taken: they took the figure the charting screen showed. No total is worked out here.';
 export const DRIP_NO_TOTAL = 'No total entered';
 export const DRIP_NOT_STOPPED = 'Not stopped in this record';
 export const DRIP_NO_START = 'Start not on the record';

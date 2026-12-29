@@ -37,7 +37,7 @@ export function PaperPageList({
             >
               {url && !isPdfPage(page) ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={url} alt={`Paper page ${index + 1}`} className="h-full w-full object-cover" />
+                <img src={url} alt={`Paper page ${index + 1}`} className="h-full w-full object-cover object-top" />
               ) : (
                 <FileText className="h-8 w-8 text-muted-foreground" aria-hidden />
               )}
