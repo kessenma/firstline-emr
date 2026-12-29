@@ -44,9 +44,10 @@ Not sent: name, contact details, record number, messages, images.
 Up to three specialties **from the list**, best first, with one short reason for the first (at most
 12 words, "hand injury, tendon"), or "not sure", as JSON in a fixed shape (forced by the runtime
 where it can). The answer is kept short because writing is most of the time on a small server
-(MG12, default taken; README, Making it cheaper). Anything
-not in the list is dropped (D5). No priority, no diagnosis, no advice. Answer limit generous
-(1,024 tokens), because the model may think first (README, Facts).
+(MG12, Kyle: "start with 3 and see how that goes, I'm ok with tinkering"; measured on ARM: 58
+tokens, 16 s a patient, against 50 and 14 s for one; README, Measured on an 8 GB ARM server).
+Anything not in the list is dropped (D5). No priority, no diagnosis, no advice. Answer limit
+generous (1,024 tokens), because the model may think first (README, Facts).
 
 ## When it runs
 
