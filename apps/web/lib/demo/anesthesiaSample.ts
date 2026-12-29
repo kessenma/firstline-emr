@@ -17,9 +17,15 @@
 //   - Readings are plain made-up numbers. Nothing here is drawn or worded differently because
 //     of a value.
 //
+// The assessment before (anesthesiaSampleAssessment, below) is as made-up as the case: one
+// assessment of the same patient, written an hour before the case by the same surgeon, so the
+// open case has key facts to show and the new airway question has an answer. It carries no
+// dose and no fasting time; its class and findings are picked answers of the form, not values.
+//
 // The rows are written the way lib/anesthesia/service.ts writes them (createCase, createStaff,
 // createCharted with a correction, updateCase to signed), with seed ids, so a reset writes the
 // same rows again. No imports from scripts/, no environment, no random ids (seed.test.ts).
+import { AIRWAY_EXPECTED_DIFFICULT_KEY, WEB_DEVICE_ID } from "@firstline/shared/anesthesia";
 import type * as t from "@/db/schema";
 
 /**
@@ -75,14 +81,62 @@ const ROUNDS: ReadonlyArray<readonly [number, number, number, number, number, "y
   [45, 86, 128, 82, 99, "yes"],
 ];
 
+/** The moment the case starts, on its day. */
+const startOf = (day: Date) => Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), START_HOUR_UTC);
+
+/** The assessment is written this long before the case starts. */
+const ASSESSED_MINUTES_BEFORE = 60;
+
+/**
+ * The one assessment before, on the sample case's patient. It belongs to the patient (no case
+ * id), as an assessment made on the web chart does, so the case reads it as the patient's
+ * newest. Every answer is one of the form's own options
+ * (packages/shared/src/anesthesia/webAssessment.ts):
+ *   - an ASA class and a plan, so it can say Ready;
+ *   - two airway findings that are not "normal" (a Mallampati class, teeth missing), two that
+ *     are, and the question "Airway expected to be difficult" answered no;
+ *   - two history items answered yes and two answered no.
+ * No fasting time: that would be a number of hours nobody has cited.
+ */
+export function anesthesiaSampleAssessment(input: AnesthesiaSampleInput): typeof t.anesthesiaAssessments.$inferInsert {
+  const { id, patientId, surgeon } = input;
+  const assessedAt = new Date(startOf(input.day) - ASSESSED_MINUTES_BEFORE * MINUTE_MS);
+  return {
+    id: id("anesthesia_assessments", `${patientId}:before-closed-reduction`),
+    patientId,
+    caseId: null,
+    happenedAt: assessedAt,
+    enteredAt: assessedAt,
+    receivedAt: assessedAt,
+    updatedAt: assessedAt,
+    authorId: surgeon.id,
+    authorName: surgeon.name,
+    // Assessments are written on the web chart.
+    deviceId: WEB_DEVICE_ID,
+    uploadedById: surgeon.id,
+    asaClass: 2,
+    asaEmergency: false,
+    airway: {
+      mallampati: "2",
+      mouth_opening: "normal",
+      neck_movement: "normal",
+      teeth: "missing",
+      [AIRWAY_EXPECTED_DIFFICULT_KEY]: "no",
+    },
+    lastSolidsAt: null,
+    lastClearFluidsAt: null,
+    history: { lungs: "yes", smoker: "yes", own_problem: "no", family_problem: "no" },
+    // The technique the case was then done with.
+    plan: "General",
+    consentNoted: true,
+    ready: true,
+    note: null,
+  };
+}
+
 export function anesthesiaSampleCase(input: AnesthesiaSampleInput): AnesthesiaSample {
   const { id, patientId, surgeon } = input;
-  const start = Date.UTC(
-    input.day.getUTCFullYear(),
-    input.day.getUTCMonth(),
-    input.day.getUTCDate(),
-    START_HOUR_UTC,
-  );
+  const start = startOf(input.day);
   const at = (minute: number) => new Date(start + minute * MINUTE_MS);
   const caseId = id("surgical_cases", `${patientId}:closed-reduction`);
 

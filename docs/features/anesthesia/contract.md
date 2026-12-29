@@ -807,7 +807,21 @@ with a watcher named by typed text, three days before "now", from 07:00 UTC.
   line cited in `research/01-clinical.md` section 5) times the weight on the seeded chart,
   163 mg. No other dose is seeded because that file cites no other number that is a dose to
   give. A new seeded dose needs a number cited there, with the source in a comment beside it.
-- No limit-table choice, no drug list, no templates, no assessment, no controlled-drug line.
+- No limit-table choice, no drug list, no templates, no controlled-drug line.
+- **One assessment before** (`anesthesiaSampleAssessment`), on the same patient, written an
+  hour before the case by the surgeon who charted it: ASA class II, Mallampati II, teeth
+  missing, mouth opening and neck movement normal, "Airway expected to be difficult" answered
+  no, asthma or lung disease and smoking answered yes, two history items answered no, plan
+  General, consent noted, Ready. Every answer is an option of the form. It carries no dose and
+  no fasting time. It belongs to the patient (no case id), so the open case reads it as the
+  patient's newest and shows its key facts.
+  - **The reset** writes the same row again: it has a seed id.
+  - **A visitor's own copy** of the chart carries its own copy of the row (the copy id of the
+    seeded row in that visitor's space), kept as one row by every later reset.
+  - **A copy made before this row was seeded does not get it**, at the next reset or any later
+    one: the reset puts a copy back as it was. That visitor sees the case with "No assessment"
+    until their copy is made again: by starting fresh, or after a day without using the demo
+    (the next reset then removes the copy, and entering again makes a new one from the seed).
 
 Checks: `packages/shared/src/beta-features/betaNotes.test.ts`,
 `apps/web/lib/demo/anesthesiaSample.test.ts`, `seed.test.ts`, `policy.test.ts`,

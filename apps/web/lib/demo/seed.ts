@@ -20,8 +20,9 @@
  * prescription links (create a prescription in the app to get those).
  *
  * The anesthesia record is a beta feature, off by default. A demo server has it on
- * (SeedDemoOptions.anesthesiaRecord): the seed then writes its switch and one signed, made-up
- * case (lib/demo/anesthesiaSample.ts). The local script's seed leaves both out, as before.
+ * (SeedDemoOptions.anesthesiaRecord): the seed then writes its switch, one signed, made-up
+ * case and the assessment before it (lib/demo/anesthesiaSample.ts). The local script's seed
+ * leaves all of it out, as before.
  *
  * My cases (SeedDemoOptions.myCases, on for a demo server): both missions get a case list
  * (lib/demo/myCasesSample.ts): today's list published and tomorrow in draft at Amman (the
@@ -34,7 +35,7 @@ import { createHash, randomBytes } from "crypto";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
-import { anesthesiaSampleCase } from "./anesthesiaSample";
+import { anesthesiaSampleAssessment, anesthesiaSampleCase } from "./anesthesiaSample";
 import { myCasesSample } from "./myCasesSample";
 import { builtinProviderKindId } from "@/lib/providerKinds/builtin";
 import { planRxItems } from "@/lib/rx/items";
@@ -91,7 +92,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-28.1";
+export const SEED_VERSION = "2026-12-28.2";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -1258,15 +1259,16 @@ export async function seedDemo(
     ]);
 
     // ── Anesthesia record (demo servers only) ───────────────────────────────
-    // The switch, on for every visitor, and one finished, signed case on Mahmoud: after the
-    // fracture clinic weighed him, before the pre-op visit for the nailing. No limit-table
+    // The switch, on for every visitor, and one finished, signed case on Mahmoud with the
+    // assessment before it: after the fracture clinic weighed him, before the pre-op visit for
+    // the nailing. No limit-table
     // choice, no drug list and no templates: the built-in drafts are in use and the local
     // anesthetic check stays off until someone picks a table.
     if (options.anesthesiaRecord) {
       await db
         .insert(t.orgFeatureFlags)
         .values(BETA_FEATURES_ON_IN_DEMO.map((key) => ({ key, enabled: true })));
-      const sample = anesthesiaSampleCase({
+      const sampleInput = {
         id,
         patientId: mahmoud.id,
         weightKg: MAHMOUD_WEIGHT_KG,
@@ -1274,7 +1276,8 @@ export async function seedDemo(
         missionId: mission.id,
         hospital: "Al-Amal Field Hospital",
         day: daysAgo(3),
-      });
+      };
+      const sample = anesthesiaSampleCase(sampleInput);
       await db.insert(t.surgicalCases).values(sample.surgicalCase);
       await db.insert(t.caseStaff).values(sample.staff);
       await db.insert(t.caseChecklist).values(sample.checklist);
@@ -1282,6 +1285,8 @@ export async function seedDemo(
       await db.insert(t.caseReadings).values(sample.readings);
       await db.insert(t.caseDoses).values(sample.doses);
       await db.insert(t.caseFluids).values(sample.fluids);
+      // The assessment before, an hour ahead of that case: the open case's key facts read it.
+      await db.insert(t.anesthesiaAssessments).values(anesthesiaSampleAssessment(sampleInput));
     }
 
     // ── My cases: the two missions' case lists (lib/demo/myCasesSample.ts) ──────
