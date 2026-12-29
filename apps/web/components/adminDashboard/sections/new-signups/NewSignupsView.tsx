@@ -6,6 +6,7 @@ import React, { useState, useEffect } from "react";
 import {
   UserRoundCheck,
   UserRoundMinus,
+  ListChecks,
   Loader2,
   Mail,
   User as UserIcon,
@@ -32,6 +33,7 @@ import { denyConfirmMessage } from "@/components/adminDashboard/denyConfirm";
 import { useConfirmAction } from "../useConfirmAction";
 import { ConfirmActionDialog } from "../ConfirmActionDialog";
 import { approveSignupsRequest } from "../confirmRequests";
+import { selectAllLabel } from "./selectAll";
 import { motion } from "framer-motion";
 import { isClinician } from "@firstline/shared/user";
 
@@ -51,6 +53,8 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
     setSelectedMissionId,
     handleBulkAction,
     handleCheckboxChange,
+    handleSelectAll,
+    isAllSelected,
     isCountryVisible,
     isDoctorSpecialtyVisible,
     toggleCountryVisibility,
@@ -300,15 +304,30 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
           </Button>
         </div>
 
-        <Button
-          onClick={() => setConfirmDeny(true)}
-          variant="outline"
-          disabled={selectedUsers.length === 0}
-          className="w-full sm:w-auto"
-        >
-          <UserRoundMinus className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-          <span className="text-sm sm:text-base">Deny Selected</span>
-        </Button>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <Button
+            type="button"
+            onClick={handleSelectAll}
+            variant="outline"
+            disabled={newSignups.length === 0}
+            className="w-full sm:w-auto"
+          >
+            <ListChecks className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+            <span className="text-sm sm:text-base">
+              {selectAllLabel(isAllSelected, newSignups.length)}
+            </span>
+          </Button>
+
+          <Button
+            onClick={() => setConfirmDeny(true)}
+            variant="outline"
+            disabled={selectedUsers.length === 0}
+            className="w-full sm:w-auto"
+          >
+            <UserRoundMinus className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+            <span className="text-sm sm:text-base">Deny Selected</span>
+          </Button>
+        </div>
       </div>
 
       {isMobile ? (

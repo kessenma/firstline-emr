@@ -54,4 +54,10 @@ describe("confirmed actions go through the confirm dialog", () => {
       for (const direct of v.neverDirect) expect(src).not.toMatch(direct);
     });
   }
+
+  test("new signups has the Select All button", () => {
+    const src = read("new-signups/NewSignupsView.tsx");
+    expect(src).toContain("onClick={handleSelectAll}");
+    expect(src).toContain("selectAllLabel(isAllSelected, newSignups.length)");
+  });
 });
