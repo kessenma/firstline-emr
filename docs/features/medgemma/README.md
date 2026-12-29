@@ -5,6 +5,8 @@ Status: plan, round 3, nothing built except the greyed buttons. Round 1 was writ
 This round adds his answers to MG6–MG9 and a measured test of the model in a memory-capped
 container ([Measured](#measured-the-model-in-a-memory-capped-container)), written on
 `docs/medgemma-round3` from `main` at b54ead66. Facts were read on the pages linked, 28 Dec 2026.
+[Making it cheaper](#making-it-cheaper) (settings, files, other engines and servers, measured) was
+added on `docs/medgemma-efficiency` from `main` at e815c2eb.
 
 ## Goal
 
@@ -80,6 +82,18 @@ A new request is a new file with the same headings (see [Writing a request](#wri
   and reservation per service (`deploy.resources.limits.memory`) and a long health-check start
   period. The compose pattern carries over to R3; the model baked into the image doesn't (Firstline
   doesn't ship the weights), and it has no sleep on idle (llama.cpp server does).
+- [TensorFold](https://tensorfold.dev) ([source](https://github.com/ashhart/TensorFold), Apache
+  2.0, read 28 Dec 2026 at commit 406f7822) is a Zig engine for Apple silicon, NVIDIA and AMD GPUs,
+  mostly serving MLX and NVFP4 checkpoints. It does have a CPU engine (`--backend=cpu`, GGUF
+  serving since 1.4.9), but only for dense Llama, Mistral, Qwen2 and Qwen3 GGUF files and one
+  Qwen3.5-2B checkpoint, text only, with plain decoding (no drafter on the CPU)
+  (`zig/src/native/cpu.zig`). Gemma 4 E4B, the base of MedGemma 2 E4B, appears only in a Metal and
+  CUDA adapter that its recipe says is not yet checked on a device, and MedGemma is not in its [supported models](https://github.com/ashhart/TensorFold/blob/main/docs/supported-models.md).
+  Its other CPU path, Ling-3.0-tiny on aarch64 Linux, takes token IDs and has no server or
+  tokenizer. So it can't run MedGemma on Firstline's CPU-only servers. The ideas it is built on
+  carry over, and we measured each with llama.cpp in [Making it cheaper](#making-it-cheaper):
+  reusing the prompt prefix (worth it), drafting tokens (MTP: no gain on a CPU), one thread per
+  core given (yes), and memory measured per setting (done).
 
 ## Facts
 
@@ -211,23 +225,32 @@ part), and these settings, all measured below:
 ```sh
 docker run --memory 4g --memory-swap 4g --cpus 4 \
   -v <models>:/models:ro ghcr.io/ggml-org/llama.cpp:server \
-  -m /models/medgemma-2-E4B-it-Q4_K_M.gguf -c 4096 --parallel 1 \
+  -m /models/medgemma-2-E4B-it-Q4_K_M.gguf -c 4096 --parallel 1 -t 4 -tb 4 \
   --reasoning-budget 0 --sleep-idle-seconds 120 --no-webui --host 0.0.0.0 --port 8080
 ```
 
 Keep the default memory-mapped loading (never `--no-mmap` / `--load-mode none`: that needs 7 GB),
-leave out `--mmproj`, and send every request with a JSON schema (D5). The cap means that if memory
-runs short, the kernel drops the model's file cache or stops the model, never the database or the
-web app. Fits servers with 12 GB or more, and 8 GB servers on the Standard install, where R5
-postpones a batch while an update builds. Batches only (R4). *Changed after MG6:* round 2 said
-16 GB or more with an 8 GB cap.
+leave out `--mmproj`, and send every request with a JSON schema (D5). Set `-t` and `-tb` to the
+`--cpus` number: `--cpus` is a time share, not a list of cores, so without them llama.cpp starts a
+thread for every core of the server and the threads wait on each other. Keep llama.cpp's prompt
+cache on (its default) and build each prompt with the fixed part first (instructions, the
+specialty list in a stable order, the answer shape) and the patient's fields last: from the second
+patient of a batch on, only the patient part is read ([Making it cheaper](#making-it-cheaper)).
+The cap means that if memory runs short, the kernel drops the model's file cache or stops the
+model, never the database or the web app. Fits servers with 12 GB or more, and 8 GB servers on the
+Standard install, where R5 postpones a batch while an update builds. Batches only (R4). *Changed
+after MG6:* round 2 said 16 GB or more with an 8 GB cap. *Added in Making it cheaper:* `-t`/`-tb`
+and the prompt order.
 
 **R4. Triage suggestions in scheduled batches.** The admin picks every 1, 3, 6, 12 or 24 hours
 (default 1 hour), plus **Run now**. Each batch takes new patients with no specialty and a chief
 complaint or diagnosis, and no suggestion for their current details yet; at most 50 a batch, and it
 stops before the next one is due. The model wakes for the batch (6–15 s measured, more on slow
-disks) and sleeps after (R5). On a connection the admin marks as fast enough (R2, or an outside
-service), triage also gets a **Suggest now** button on a row. *Kyle: yes (MG7).*
+disks) and sleeps after (R5). Patients are sent one after another, not several at once (measured:
+no faster, see [Making it cheaper](#making-it-cheaper)). A full batch of 50 takes about 3 minutes
+on our test machine and, by our estimate, about 10 minutes on a 4 vCPU x86 server (15 without the
+prompt order of R3); either fits an hourly schedule. On a connection the admin marks as fast enough
+(R2, or an outside service), triage also gets a **Suggest now** button on a row. *Kyle: yes (MG7).*
 
 **R5. No pausing other services; check free memory instead.** Only translation (~2 GB) would free
 real memory, and it and video calls are things staff are using. Before each batch on **this
@@ -317,16 +340,122 @@ What it shows:
   left 45 s after the last request, 13–16 s to wake and answer.
 
 **What 4 GB buys:** the 4-bit E4B, text only, one request at a time, a 4K context, at full speed.
-It does not buy the image part (+0.6–1 GB), longer contexts or parallel requests (the context
-grows with both), reading the file into memory, or any larger model.
+It does not buy the image part (+0.6–1 GB), reading the file into memory, or any larger model.
+Longer contexts are cheap for this model (16K costs 0.3 GB more, below); two requests at once fit,
+four don't ([Making it cheaper](#making-it-cheaper)).
 
 **Limits of this test.** The speeds are Apple silicon cores; a 4 vCPU x86 cloud server is about
 four times slower (5 tokens a second writing in Facts), so plan on about 20 s a suggestion there
-and up to 20 minutes for a batch of 50, which still fits an hourly schedule. The memory figures
+and up to 20 minutes for a batch of 50 (about 10 with the prompt order of R3, [Making it
+cheaper](#making-it-cheaper)), which still fits an hourly schedule. The memory figures
 should carry over (same file, same server), but whether llama.cpp's x86 build keeps the same
 3.3 GiB working copy is not checked: Phase 2 repeats the 4 GB run on an 8 GB x86 test server
 before the docs promise it. The model file sat on a fast SSD; slow disks make loading and any
 re-reading slower. One prompt, one patient: a speed test, not a quality test.
+
+### Making it cheaper
+
+28 Dec 2026, on Kyle's question: can we take anything from TensorFold (see
+[Related work](#related-work-found-linked-not-repeated)), or other libraries or strategies, to run
+the model as cheaply as possible on a low-cost server?
+
+**How.** The R3 container as above (4 GB cap, `--cpus 4`, file mapped, no image part, JSON
+schema, `-c 4096`), a newer image (`ghcr.io/ggml-org/llama.cpp:server` build 13741, commit
+96585a55b), in a VM of our own on the same Mac mini (4 vCPU, 7 GiB). A new prompt shaped like the
+real one: the fixed part first (instructions, the 11 specialties with a line each, the answer
+shape; 346 tokens), then one of 10 made-up patients (83–118 tokens). Each patient has one obvious
+specialty, and every run that finished gave the expected one for all 10 (a speed test, not a
+quality test). Medians of 3 runs. **The Mac was not quiet**: other agents' work kept its load
+average at 2–22 (12 cores), with Docker builds of the web image during some runs, so single
+requests sometimes stalled (writing at 2–4 tokens a second); compare rows by their medians, and
+small differences not at all. Rows compared in one sitting say so.
+
+| Strategy | Measured effect | Memory (of the 4 GB) | Adopt? |
+| --- | --- | --- | --- |
+| **Fixed part first, prompt cache on** (llama.cpp's default) | Reading the prompt: 5.2 s for the first patient, 1.2 s for each next one (346 of about 445 tokens reused). One suggestion 7.2 s, then 3.2 s; 10 patients 36 s, against 71 s with the cache off | No change (3.3 GiB own) | **Yes** (R3) |
+| Keep the cache over sleep (`--slot-save-path`, save and restore a slot) | Sleep empties the cache: the first request after waking took 13.6 s, nothing reused. Restoring a saved slot wakes the model and took 7.9 s (the restore itself 49 ms); the next patient then reused the 346 tokens (3.5 s) | 75 MB file a slot, on disk | No: saves about 2 s once a batch, and the file holds the last patient's note on disk, in the model's own form |
+| Two patients at once (`--parallel 2 -c 8192`) | 10 patients sent together: 40 s, against 62 s on one slot with the 10 sent together and 36 s sent one after another. Each slot misses the cache on its first patient, and two answers written together took about 4.5 s each, against 2.5 s alone | 3.6–3.7 GiB own (the file cache squeezed to 0.3 GiB) | No: no faster than one after another on 4 cores |
+| Four at once (`--parallel 4 -c 16384`) | Stopped by the kernel, out of memory, in 2 of 3 runs at 4 GB; the third took 51 s. With the Q4_0 file (below) four fit and took 42 s | 3.9 GiB own (Q4_0: 3.4–3.5) | No |
+| **Threads** (`-t`, `-tb`) | Reading / writing, tokens a second: `-t 2` 43 / 13; `-t 3` 61 / 18; **`-t 4` 80 / 20**; `-t 3 -tb 4` 75 / 17; `-t 4 -tb 2` 40 / 13 | No change | **Yes**: both equal to `--cpus` (R3) |
+| 8-bit attention cache (`-ctk q8_0 -ctv q8_0 -fa on`) | Same speed within the noise (4K: 89 / 24 against 72 / 14; 8K: 75 / 18 against 75 / 19) | Cache 104 → 55 MiB at 4K, 168 → 89 MiB at 8K | No: 50–80 MiB isn't worth a setting |
+| Q4_0 file, rearranged at load ([mradermacher i1-Q4_0](https://huggingface.co/mradermacher/medgemma-2-E4B-it-i1-GGUF), 5.19 GB), against Q4_K_M | Same specialty for all 10 patients in every run. Reading 94 against 86, writing 22 against 22 tokens a second; one suggestion 7.2 against 7.3 s (medians over 33 and 96 requests) | 2.8 against 3.3 GiB own | Not on this machine; Phase 2 checks it on x86 (below) |
+| Drafting with Gemma 4 E4B's MTP assistant ([GGUF](https://huggingface.co/AtomicChat/gemma-4-E4B-it-assistant-GGUF), Q8_0, 99 MB; `--spec-type draft-mtp`) | 47% of drafted tokens accepted; writing 22 against 23 tokens a second; same answers. No MedGemma assistant exists; this one belongs to the general Gemma 4 E4B | +0.2 GiB own | No: on a CPU, checking the drafts costs about what they save |
+| N-gram drafting (`--spec-type ngram-mod`) | No drafts made on these short answers; no change | No change | No |
+| ik_llama.cpp ([source](https://github.com/ikawrakow/ik_llama.cpp), commit c11dbea, built from source in 5 minutes; supports Gemma 4 E4B on the CPU; needs `--jinja` for the model's chat template) | Same answers. Reading 157 against 92 tokens a second, writing 21 against 24; 10 patients 32 s against 38 s (medians, mainline's image run alongside in the same sitting). Its run-time repacking (`-rtr`) reads the whole file into memory and was stopped, out of memory, at 4 GB | 0.5 GiB own (it computes from the mapped file; 3.5 GiB of the file stays cached), against 3.4 GiB | Not yet: no official image (we would build and publish one) and no sleep on idle. Worth a run on the x86 test server (Phase 2) |
+| **Skip unchanged patients** | Not measured: a patient whose fields haven't changed since the last suggestion is not sent again (the input fingerprint, D8; [triage-specialty.md](triage-specialty.md), When it runs) | – | **Yes**, already in the plan |
+
+What it shows:
+
+- **Reading the prompt is the cost the cache removes.** The fixed part is three quarters of each
+  prompt; with it first and identical for every patient (same specialty order, no date, counts or
+  patient details in it), the server reads only the patient part from the second patient on. Any
+  change in the fixed part (an edited specialty list) costs one full read, then it is cached again.
+- **Sleep empties the cache**, which is fine: the first patient of each batch fills it again.
+  Saving and restoring a slot would win about 2 s a batch and leave patient text on disk.
+- **More slots don't help on 4 cores.** Writing was limited by the cores here, not by memory, so
+  two answers at once took almost twice as long each, and every extra slot reads the fixed part
+  once more. Four slots don't fit in 4 GB.
+- **Threads equal to the cores given.** Fewer threads lose speed in proportion, and fewer batch
+  threads than threads (`-t 4 -tb 2`) made reading slow and the runs jumpy. On a shared-vCPU
+  server expect the same kind of jumps as on our busy Mac, so batches, not buttons (R4).
+- **The attention cache is small already.** Only 4 of the model's 42 layers keep a full-length
+  cache; 20 keep a window of the last 512 tokens and 18 reuse an earlier layer's, so 4K costs
+  104 MiB and 16K 296 MiB (3.5 GiB own in all). Longer contexts fit in 4 GB if a request ever needs
+  one.
+- **Q4_0 against Q4_K_M: a tie here.** Q4_0 needs 0.5 GiB less of its own memory but wasn't
+  faster where it counts. On x86 it may differ: llama.cpp's x86 build rearranges Q4_0 and Q4_K
+  weights for its fast path but not Q8_0 or Q6_K (`ggml/src/ggml-cpu/repack.cpp`), and the Q4_K_M
+  file keeps 216 of its tensors in Q8_0 (the Q4_0 file none). Phase 2 runs both on the x86 test
+  server; until then the docs keep Q4_K_M from ggml-org (R7).
+- **ik_llama.cpp reads prompts faster and keeps little of its own.** It read prompts about 1.7
+  times as fast and wrote slightly slower, and it held 0.5 GiB of its own memory, against 3.4 GiB
+  for llama.cpp's rearranged copy of the weights; the rest is file cache the kernel can drop. It
+  has no sleep on idle, which matters less when so little is its own. Its speed on x86 isn't
+  measured here, so the x86 test server is where it should be compared; switching means building
+  and publishing our own image.
+- **On x86, writing is the larger cost.** At the published 5 tokens a second a 50-token answer
+  takes about 10 s, against under 2 s to read a patient once the fixed part is cached (our
+  estimate). Shorter answers are then the main lever: about 2 s a suggestion for every 10 tokens
+  fewer ([MG12](#open-questions)).
+
+**Hourly batch estimate.** On our test machine: wake 6–15 s, the first patient 7.2 s, each next
+one 3.2 s, so 50 patients in about 3 minutes (6 before). On a 4 vCPU x86 server, from the published
+speeds in [Facts](#the-smallest-build-on-a-cpu) (our estimate): the first patient about 17 s, each
+next about 12 s, so about 10 minutes for 50 (about 15 without the prompt order). An hourly schedule
+has room for either.
+
+#### Low-cost servers (looked up, not tried)
+
+Hetzner Cloud plans with 8 GB, price a month excluding VAT (a public IPv4 address adds €0.50),
+read 28 Dec 2026:
+
+| Plan | Cores | vCPU | Memory | € a month | Orderable now |
+| --- | --- | --- | --- | --- | --- |
+| CX33 | Shared, Intel or AMD | 4 | 8 GB | 8.49 | No, "not available" |
+| CAX21 | Shared, Ampere Altra (ARM) | 4 | 8 GB | 10.49 | No, "not available" |
+| CPX32 | Shared, AMD | 4 | 8 GB | 29.99 (Helsinki) to 35.49 (Nuremberg); €0.048 an hour | Yes |
+| CCX13 | Dedicated, AMD | 2 | 8 GB | 36.49 (Helsinki) to 42.99 (Nuremberg) | Yes |
+| CCX23 | Dedicated, AMD | 4 | 16 GB | 72.99 to 85.99 | Yes |
+
+CPX and CCX prices are from the price data behind Hetzner's own [cloud pages](https://www.hetzner.com/cloud/general-purpose/)
+(`/_resources/app/data/bench/cloud_data.json`). Hetzner's [Cost-Optimized page](https://www.hetzner.com/cloud/cost-optimized/)
+lists CX and CAX as "not available" without a price; their prices are from Hetzner's 15 June 2026
+price table as copied by [Northflank](https://northflank.com/blog/hetzner-cloud-server-price-increases)
+and [cloudspend](https://cloudspend.xyz/article/hetzner-price-increase-2026/) (Hetzner's own table
+page no longer loads).
+
+- **Shared or dedicated.** Shared vCPUs (CX, CPX, CAX) vary with the neighbours, as our busy Mac
+  did; fine for batches. Dedicated (CCX) is steady, but at 8 GB it has 2 vCPUs, about half the
+  speed, and since June 2026 it costs more than a shared plan with 4.
+- **ARM (CAX).** Its Ampere Altra (Neoverse N1) cores have the dot-product instructions
+  (`asimddp`) but not the 8-bit matrix ones (`i8mm`) or SVE
+  ([Arm N1 manual](https://developer.arm.com/documentation/100616/latest/),
+  [Spare Cores, CAX21](https://sparecores.com/server/hcloud/cax21)). llama.cpp then uses its
+  dot-product kernels for the rearranged 4-bit weights, the same kernels the official image chose
+  in our test (it reported DOTPROD, not i8mm), and each vCPU is a whole core. So CAX suits this on
+  paper; not measured, and not orderable at the moment.
+- **For the Phase 2 x86 check:** CPX32, the same 4 vCPU / 8 GB as Firstline's tested minimum,
+  billed by the hour (a few hours of tests cost well under €1) ([MG11](#open-questions)).
 
 ## Ground every request shares
 
@@ -414,9 +543,12 @@ cell, Suggest now on fast connections, the outside-service rules.
 
 - [ ] `docker-compose.medgemma.yml`: llama.cpp server image, model volume, the settings in R3
   (4 GB cap with swap equal to it, memory-mapped, no image part, 4K context, one request at a
-  time, sleep on idle), internal port only
+  time, threads equal to the cpus, sleep on idle), internal port only
 - [ ] Repeat the 4 GB run of [Measured](#measured-the-model-in-a-memory-capped-container) on an
-  8 GB x86 test server before the docs promise 8 GB
+  8 GB x86 test server before the docs promise 8 GB (server: MG11); in the same sitting, the
+  Q4_0 file against Q4_K_M, `--parallel 2` against one slot, and ik_llama.cpp against llama.cpp
+  ([Making it cheaper](#making-it-cheaper))
+- [ ] Phase 1's prompt builder puts the fixed part first and the patient last (R3)
 - [ ] The docs recipe for servers with 12 GB or more, and 8 GB on the Standard install (MG10); the
   free-memory postpone shown in admin
 
@@ -477,7 +609,18 @@ Each file: **Kyle's words** (if any) · **Who and where** · **Today without a m
 For the board **medgemma** (https://questions.testing.firstline.care/b/medgemma), each with the
 recommended answer first.
 
-MG6–MG10 are answered (see [Decisions from Kyle](#decisions-from-kyle)). None open.
+MG6–MG10 are answered (see [Decisions from Kyle](#decisions-from-kyle)). Open, from
+[Making it cheaper](#making-it-cheaper):
+
+- **MG11. Which server for the Phase 2 x86 check?** Recommended: a Hetzner CPX32 (4 shared AMD
+  vCPU, 8 GB, €29.99 a month in Helsinki, billed by the hour, so a few hours of tests cost well
+  under €1). Others: wait until CX33 (€8.49) or CAX21 (ARM, €10.49) can be ordered again; a CCX13
+  (2 dedicated vCPU, €36.49).
+- **MG12. How long may the model's answer be?** Writing is the larger cost on x86 (about 2 s a
+  suggestion for every 10 tokens). [triage-specialty.md](triage-specialty.md) asked for up to three
+  specialties, each with a short reason. Recommended (taken as the default in
+  [triage-specialty.md](triage-specialty.md)): up to three specialties, a reason (at most 12
+  words) for the first one only. Others: a reason for each, as written before; one specialty only.
 
 ## Tracking
 
@@ -485,7 +628,7 @@ MG6–MG10 are answered (see [Decisions from Kyle](#decisions-from-kyle)). None 
 | --- | --- |
 | 0 common ground | Not started (greyed buttons exist) |
 | 1 triage specialty | Not started |
-| 2 model container | Not started; 4 GB cap measured (R3) |
+| 2 model container | Not started; 4 GB cap measured (R3); cheaper settings measured (Making it cheaper) |
 | 3 diagnosis to operation | Not started |
 | 4 explain a plan | Not started |
 
