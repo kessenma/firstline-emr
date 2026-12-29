@@ -45,3 +45,8 @@ mission's people are listed.`
 ## Done when
 
 The same two people carry the same labels on the web and on the simulator, offline too.
+
+## Added on the night of 28 Dec 2026
+
+A label is never a right (the work order's D30). Where the phone asks whether a person plans a
+mission, it reads the shared list `PLANNING_MISSION_ROLES`, not "holds a marker".

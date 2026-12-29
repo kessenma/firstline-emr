@@ -1,10 +1,11 @@
 # Anesthesia record, round 2: the work order
 
 Status: a plan, 28 Dec 2026. Second pass the same day, after Kyle answered Q65 to Q70 and My
-cases reached `main`; a third, small one that evening, after Q71 to Q73. `origin/main` is merged
-into this branch (`anesthesia-gaps-plan`), last at 5c795250, and every path and name below was
-checked against the merged tree. Phase 0 is built; Phases 1, 5 and 2A are being built
-([Tracking](#tracking)).
+cases reached `main`; a third, small one that evening, after Q71 to Q73; and dated additions
+late that night ([Added on the night of 28 Dec 2026](#added-on-the-night-of-28-dec-2026)).
+`origin/main` is merged into this branch (`anesthesia-gaps-plan`), last at 87b37b8e, and every
+path and name below was checked against the merged tree. Phases 0 and 1 are on `main`; Phases
+5, 5B, 14 and 2A are built and wait their turn ([Tracking](#tracking)).
 
 **Not clinical advice.** Written from public sources and from the code by people who are not
 clinicians. Everything new in the record stays **Beta** ("Beta. Not yet reviewed by an
@@ -181,6 +182,24 @@ of that commit. Counts are from the merged tree.
 | D27 | **Drugs on a mission is a second feature with its own folder and phases.** This work order carries three things for it: its sheet's tables in the one migration (D16), the lead's right and labels, and a link from the settings page. "Used on this mission" moves there (its Phase DR1), where it is first shown | Kyle, Q67: "a fully fledged feature" | Growing it inside this file |
 | D28 | **Phase 5 is split.** Phase 5: the contract, the schema, the one migration, the sync rules, the side lists. Phase 5B: the routes and the rights. Each is pushed alone | The answers added four tables and a switch; one run could not check both a migration and three access changes properly | One phase |
 | D29 | **Phone screens reach Kyle as screenshots and a short recording after each phone phase. A build goes to his phone when a group of phases is ready.** Three groups, in the order the phone lane works: (1) 2A, 15 and 2: the manual row, the labels, the read-only parts. (2) 7, 4 and 13: drips and After, the list's facts, the lead's page. (3) 10 and the drugs plan's DR3: the short case, the request, the paper photo, the drugs sheet. The lead may regroup. The second group's build is out before anyone charts a drip | Kyle, Q73. Each build is an upload and a wait; three are enough to try everything on a real phone | A build after every phone phase; one build at the end of the round |
+
+## Added on the night of 28 Dec 2026
+
+What the builds found and what was decided after the third pass. Nothing above is reworded.
+Where a line here and a line above differ, the line here is the newer one.
+
+| # | Decision | Reason | Not chosen |
+| --- | --- | --- | --- |
+| D30 | **A marker gives a right only where it is named.** The sync rules' parameter queries that read the markers, and the rule that lets a person read and change a mission's list (`canReadMission`), now name the two markers that plan: `planner` and `anesthesia_lead`. On the web these are one shared list, `PLANNING_MISSION_ROLES`; in the rules they are written out, `AND (role = 'planner' OR role = 'anesthesia_lead')`. `surgical_lead` is on neither: it is a label (D21). A marker added later gives nothing until someone names it. The rules' part is in Phase 5's branch, the web's in Phase 14's | Both used to ask whether a person held a marker, not which. With two markers that both plan, that was the same thing. A third that is only a label would have counted: measured by Phase 14's worker on a local stack before anything was merged | Leaving "any marker" in place and trusting the label |
+| D31 | **Phase 5 reaches `main` and the sync service before Phase 14 reaches `main`.** Order: 5 alone, the sync service redeployed, then 14 alone, then 5B alone | Phase 5 carries the rules' filter. A label marker must not exist on a server whose sync rules still count any marker | Phase 14 first, as the first wave had it |
+| D32 | **Every right Phase 5B adds asks for three things at once: the marker by name, current membership of that mission, and a mission that is not completed.** A marker row left over after someone has gone from the mission gives nothing new, and neither does a marker that is only a label. One function answers it (`leadsMission`), and a guard test holds that no rule of this round counts marker rows | D1 and D22 said "the anesthesia lead of a mission". The build had to say what that means for someone who has left | The marker alone |
+| D33 | **The slim case lists carry `kind` and `short_kind`.** The four slim selects of My cases' lists send both columns, with Phase 5 | A phone that holds only a case's list row can then mark a short case on the Theatre list. Adding the two columns in the phase that shows the mark would have cost every phone one more download (D16) | Adding them with Phase 9 or 10 |
+| D34 | **Known, and left to the My cases thread:** in My cases a planner's or an anesthesia lead's marker is its own grant. A person who holds one gets the mission's list for as long as the marker row is there, also after they have left the mission; an admin takes the marker away. That is My cases' rule and that thread's to change. This round's new rights do not copy it (D32), and Phase 5's own bucket for requests and the drugs sheet is being narrowed to current members | Not ours to change from here | Changing My cases' rule in this round's branches |
+| D35 | **For the night of 28 Dec 2026, checked phases may go to `main` without a review stop each; one review in the morning takes their place.** Kyle asked, about 22:45, whether the work could go on "while I'm asleep and I can check in the morning". The lead read that as this clearance and told him so. The lead still reads every phase that changes rights line by line before it goes. Not covered: the page for local staff (the drugs plan's DR5), the cutover, anything on Kyle's own phone, testers outside the team | Kyle's message; the lead's reading of it | D24's stop after each web phase, for that one night. D24 stands for every later night |
+
+Three small changes went into My cases' files for D30 and D33, each a commit that can be taken
+out by itself: the filter in its two parameter queries, the web rule, and the two columns in its
+slim selects. Its lead agreed to all three that night.
 
 ## Leads on a mission
 
@@ -532,19 +551,19 @@ hone it, and then once looking good ship to mobile."
 
 | # | Phase | Lane | Starts | Pushes alone | Kyle looks at |
 | --- | --- | --- | --- | --- | --- |
-| 0 | [Groundwork, nothing to see](phases/0-groundwork.md) | web | Built and checked; goes to `main` with Phase 1 | No | Nothing to see |
-| 14 | [Leads are visible: the labels file, the surgical lead, labels on the web](phases/14-leads-visible-web.md) | web | Next in the web lane | **Yes** (a marker an admin can set) | The demo, with the one wording question |
+| 0 | [Groundwork, nothing to see](phases/0-groundwork.md) | web | On `main` | No | Nothing to see |
+| 14 | [Leads are visible: the labels file, the surgical lead, labels on the web](phases/14-leads-visible-web.md) | web | Built; after Phase 5 is live on the sync service (D31) | **Yes** (a marker an admin can set) | The demo, with the one wording question |
 | 14B | Honing: the words Kyle picks | web | After his answer | No | |
 | 15 | [Leads are visible on the phone](phases/15-leads-visible-phone.md) | phone | After 14B | No | Screenshots |
-| 2A | [The Emergency manual row (phone only)](phases/2A-manual-row.md) | phone | Being built | No | Screenshots |
-| 1 | [Read-only on the web: key facts, Given in theatre, Fill from the case](phases/1-web-read-only.md) | web | Being built, on top of 0 | No | The demo |
+| 2A | [The Emergency manual row (phone only)](phases/2A-manual-row.md) | phone | Built; waits for its turn | No | Screenshots |
+| 1 | [Read-only on the web: key facts, Given in theatre, Fill from the case](phases/1-web-read-only.md) | web | On `main` | No | The demo |
 | 1B | Honing of 1 | web | After his notes | No | |
 | 2 | [Read-only on the phone](phases/2-phone-read-only.md) | phone | After 1B | No | Screenshots, then a build |
 | 3 | [Theatre list facts: route and web row](phases/3-list-facts-web.md) | web | After 0 and 14 | No | The demo |
 | 3B | Honing of 3 | web | After his notes | No | |
 | 4 | [Theatre list facts on the phone](phases/4-list-facts-phone.md) | phone | After 3B | No | Screenshots, then a build |
-| 5 | [The one migration, sync, contract](phases/5-migration-and-server.md) | web | Being built | **Yes** (a migration and the sync rules) | Nothing to see |
-| 5B | [Routes and rights](phases/5B-routes-and-rights.md) | web | After 5 | **Yes** (access) | Nothing to see |
+| 5 | [The one migration, sync, contract](phases/5-migration-and-server.md) | web | Built; first of the three that go alone (D31) | **Yes** (a migration and the sync rules) | Nothing to see |
+| 5B | [Routes and rights](phases/5B-routes-and-rights.md) | web | Built; after 5 and 14 are on `main` | **Yes** (access) | Nothing to see |
 | 6 | [The Anesthesia settings page and the lead's notice](phases/6-settings-page.md) | web | After 5B and 14 | No | The demo |
 | 6C | [The admin's switch, and the lead's editors for the two lists](phases/6C-lists-editor.md) | web | After 6 | No | The demo |
 | 6B | Honing of 6 and 6C | web | After his notes | No | |
@@ -563,9 +582,9 @@ neighbours.
 
 ### What can start now
 
-My cases is on `main`. Four phases needed nothing that was not there on 28 Dec 2026. Two of them
-are being built (2A and 5), beside Phase 1; Phase 14 is next in the web lane, and DR1 follows
-when a lane is free:
+My cases is on `main`. Four phases needed nothing that was not there on 28 Dec 2026. Three of
+them are built since (14, 2A and 5; see [Tracking](#tracking)), and DR1 follows when a lane is
+free:
 
 | Phase | Lane | Branch | Brief |
 | --- | --- | --- | --- |
@@ -575,7 +594,6 @@ when a lane is free:
 | DR1 | web | `feat/drugs-used` | The drugs plan's first phase: a read-only Drugs page for admins from a mission's row, with what the records say was used and what was asked for. No table, no new right, no phone build. Review stop on the demo |
 
 Run at most two web workers and one phone worker at a time (the shared machine's memory).
-Phases 1 and 5 hold the two web lanes now; 14 takes the first that is free, then DR1.
 
 ### Which phases can run side by side
 
@@ -587,8 +605,8 @@ value), and, between 14 and 5B, My cases' shared file of types
 
 | Wave | Web lane A | Web lane B | Phone lane |
 | --- | --- | --- | --- |
-| 1 (now) | 0 (built), then 1 (being built) | 5 (being built), pushed alone | 2A (being built) |
-| 2 | 14, pushed alone, then DR1 | 5B, pushed alone | 2 (after 1B) |
+| 1 | 0, then 1 (both on `main`) | 5 (built), pushed alone | 2A (built) |
+| 2 | 14 (built), pushed alone after 5 (D31), then DR1 | 5B (built), pushed alone | 2 (after 1B) |
 | 3 | 3 | 6, then 6C | 15 (after 14B) |
 | 4 | 8 | 9 | 7; 4 (after 3B) |
 | 5 | DR2, then DR2A | | 13 (after 6B) |
@@ -660,6 +678,8 @@ seed ids so the nightly reset writes the same rows again.
 | Other work | Where | What meets | Who goes first |
 | --- | --- | --- | --- |
 | **My cases** (on `main`, second round included; its lead answered a note on 28 Dec 2026) | [../../my-cases/README.md](../../my-cases/README.md) | Our mounts in its files, each named to that thread before the phase starts: one optional prop on `CaseRow` for a line under the row (Phase 3); one optional prop on `DayQueues` for a block under the anesthesia line (Phase 9); the phone card's `children` (Phases 4, 10); `gapsOf` and `kind` on a list item, "Copy settings from", one call in the roles route (Phase 5B); a third value in `MISSION_ROLES`, one block in the Cases dialog, one field on a rail person (Phase 14); one more call in its sweep (Phase 5B). Its lead's words: add facts "via a slot", keep Anesthesia settings in "its own file/table", and stay out of its second-round migration and its planning helpers. We do all three | My cases is on `main`; we ask before each mount. Our own code lives in new folders: `apps/web/components/anesthesia-list/`, `apps/web/components/anesthesia-settings/`, `apps/mobile/src/components/anesthesia-list/` |
+| **My cases, the night of 28 Dec 2026** | [../../my-cases/contract.md](../../my-cases/contract.md) | Three small commits in its files, for D30 and D33: the two markers named in its two parameter queries that read `mission_roles`; the same in `canReadMission`; `kind` and `short_kind` in its four slim selects and in the phone's names for the list. Its rule that a marker is its own grant (D34) is untouched | Its lead agreed to all three that night. Each commit can be taken out by itself; if one breaks something of that thread's, ours is reverted, its code is not patched |
+| **The sync rules' rewrite** (a write-up, nothing built) | [../../sync-rules-rewrite/README.md](../../sync-rules-rewrite/README.md) | The sync service warns that the style our rules are written in goes away in its next major version. Everything this round adds to the rules is in that style, the OR in brackets of D30 included; that write-up counts it | Nothing to order now. The rewrite comes after this round (its question S1). Until then the image stays pinned |
 | **Availability** (a plan, not built) | [../../availability/README.md](../../availability/README.md) | **The surgical lead.** Kyle answered its AV7 on 28 Dec 2026: yes, per mission, optional, set beside the anesthesia lead in the mission's Cases settings and copied by "Copy settings from". It would let the marker enter time off for the mission's surgical members (AV8: members of their mission in their field only). Kyle's Q65 note asks for the lead to be visible. One marker, not two | Settled on 28 Dec 2026 with the My cases lead: Phase 14 builds the marker (a label, no right, the block in the Cases dialog, the labels file), and `MISSION_ROLES` and that dialog are this plan's to change for it. The availability plan is not being built now. It will read the marker later; its right to enter time off comes with that plan, with its own test |
 | **Mission statistics** (a plan, not built) | [../../mission-stats/README.md](../../mission-stats/README.md) | Its "drugs by drug" for admins and planners and the drugs plan's "used" are one count over the same doses | Whichever starts first writes the function in that plan's folder; the other calls it. Its Statistics tab and our Drugs and Anesthesia settings buttons sit on the same mission row |
 | **Programs** (groundwork on `main` since 28 Dec 2026; its screens are not built) | [../../programs/README.md](../../programs/README.md) | A program is a mission that does not end: per-mission settings, leads and the sheet work unchanged, and "a mission that is not completed" is always true for one. The word "mission" comes from one helper (`missionWord` in `packages/shared/src/org/workStyle.ts`); our labels file and pages take the word from it. Its groundwork added dark columns to missions and to the organization's profile, and moved the phone's membership reads onto `team_members` (`apps/mobile/src/utils/missionMembership.ts`). Our switch for leads (D22) is one more column on that same profile table | Programs went first. Phase 5's migration comes after the programs groundwork migration and takes the next free number on the day. We keep out of what the My cases lead has in hand there: `apps/mobile/src/hooks/useMissions.ts`, `apps/mobile/src/screens/user-profile/components/MissionEnrollmentSheet.tsx` and the programs README |
@@ -757,7 +777,7 @@ layout questions wait for the review stops, with screenshots.
 | The exact clicks on the demo for each review stop | The lines in the phase files are the intent, not a tested path | Each web phase's worker writes them from a real run |
 | Whether a visitor's kept copy gets new seed rows at the reset | What Kyle sees in a browser that already has a demo account | The first seed-changing phase tries it; until then, a private window |
 | Which address the demo is on for Kyle's link | The lead's review note | The lead |
-| Whether My cases clears a person's markers when they leave a mission | A surgical lead who has left | Phase 14 asks that thread |
+| Whether My cases clears a person's markers when they leave a mission | A surgical lead who has left | Answered on the night of 28 Dec 2026: it does not; a marker row stays until an admin takes it away (D34). For a label that matters to nothing (D30) |
 | How My cases' sweep is started | The request's one second notice rides it | Phase 5B reads it before building on it |
 | A rate that can be cited for a seeded drip | Whether Kyle sees a drip on the demo or on screenshots | Phase 8 looks in the source the sample already uses |
 | Whether the Watcher and Summary tabs scroll as one view | Where the manual row goes on them | Two screenshots per tab in Phase 2A |
@@ -787,6 +807,8 @@ layout questions wait for the review stops, with screenshots.
   a migration number in a plan or a commit.
 - Only Phases 5B and 14 change who may do what. A phase that finds it needs a new right stops and
   tells the lead.
+- A rule never asks whether a person holds a marker. It names the marker, and for this round's
+  rights it also asks for current membership and a mission that is not completed (D30, D32).
 - Before touching a file under `apps/web/components/my-cases/`, `apps/web/lib/my-cases/`,
   `apps/mobile/src/components/my-cases/` or `packages/shared/src/my-cases/`, tell the lead; keep
   the edit to the mount point named in the phase file.
@@ -804,21 +826,21 @@ layout questions wait for the review stops, with screenshots.
 
 | Phase | Status |
 | --- | --- |
-| Plan | Third pass written 28 Dec 2026 on `anesthesia-gaps-plan`, with `main` at 5c795250 merged in. Q56 to Q73 answered; no question is open |
-| 0 Groundwork | **Built** on `feat/anes2-groundwork` (3880e769) and checked by the lead, 28 Dec 2026. Not on `main` yet: it goes with Phase 1 |
-| 14 Leads visible, web | Not started. Next in the web lane. Builds the `surgical_lead` marker (agreed with the My cases lead) |
+| Plan | Third pass written 28 Dec 2026 on `anesthesia-gaps-plan`; additions late that night (D30 to D35), with `main` at 87b37b8e merged in. Q56 to Q73 answered; no question is open. The rows below are as of about midnight, 28 to 29 Dec 2026 |
+| 0 Groundwork | **On `main`** since 28 Dec 2026, with Phase 1 |
+| 14 Leads visible, web | **Built** on `feat/mission-leads-visible` and read by the lead. Waits for Phase 5 to be live on the sync service, then goes alone (D31). A change to the demo's seed (an anesthesia clinician as the seeded anesthesia lead) is being made on top |
 | 14B Honing: the words | Not started. After Kyle's answer at the review stop |
 | 15 Leads visible, phone | Not started. After 14B |
-| 2A Emergency manual row | **Being built** on `feat/anes2-manual-row` since 28 Dec 2026 |
-| 1 Web read-only | **Being built** on `feat/anes2-web-read` since 28 Dec 2026, on top of Phase 0 |
+| 2A Emergency manual row | **Built** on `feat/anes2-manual-row`. Waits for its turn in the phone lane |
+| 1 Web read-only | **On `main`** since 28 Dec 2026. Kyle's notes on its screens are still open (1B) |
 | 1B Honing of 1 | Not started. After Kyle's notes |
 | 2 Phone read-only | Not started. After 1B |
-| 3 List facts, web | Not started. After 0 and 14 |
+| 3 List facts, web | **Being built**: given out on 28 Dec 2026 to the worker of Phase 14, after its seed change |
 | 3B Honing of 3 | Not started. After Kyle's notes |
 | 4 List facts, phone | Not started. After 3B |
-| 5 Migration, sync, contract | **Being built** on `feat/anes2-server` since 28 Dec 2026. Its worker owns `docs/features/anesthesia/round-2/contract.md`. It needs the drugs sheet's column list (Q72) |
-| 5B Routes and rights | Not started. After 5. Q71 is answered: an open request opens no chart |
-| 6 Settings page, web | Not started. After 5B and 14 |
+| 5 Migration, sync, contract | **Built** on `feat/anes2-server`, with the drugs sheet's columns (Q72), the markers named in the rules (D30) and the two columns in the slim lists (D33). `main` gained a migration of another plan that evening, so this one is being generated again, last, on top of `main`. Then the lead's check, then `main` alone, then the sync service (D31) |
+| 5B Routes and rights | **Built** on `feat/anes2-routes` and read by the lead line by line (D32). One change came out of that read and is made: taking a request needs a clinician account. Goes alone, after 5 and 14 |
+| 6 Settings page, web | Given out late on 28 Dec 2026, after two small fixes to 5B. After 5B and 14 |
 | 6C Switch and editors | Not started. After 6 |
 | 6B Honing of 6 and 6C | Not started. After Kyle's notes |
 | 13 Settings page, phone | Not started. After 6B |
@@ -831,5 +853,5 @@ layout questions wait for the review stops, with screenshots.
 | 11 Docs pass | Not started. Last |
 | 12 Voice experiment | Not started. After 10 |
 
-Next task: the lead gives the Phase 5 worker the drugs sheet's column list (the drugs plan's Data
-model), then dispatches 14 when a web lane is free.
+Next task: the lead's check of Phase 5 once its migration is generated again; then 5 alone, the
+sync service, 14 alone, 5B alone (D31).
