@@ -247,7 +247,7 @@ export default function ExistingDoctorsTriageEvacView() {
             key: 'doctorSpecialty',
             header: 'Clinician Specialty',
             hidden: !isDoctorSpecialtyVisible,
-            render: (value: string | undefined) => value || 'N/A'
+            render: (value: string[] | null | undefined) => (Array.isArray(value) && value.length > 0 ? value.join(', ') : 'N/A')
         },
         {
             key: 'countries',
