@@ -25,10 +25,9 @@ All under `/api/anesthesia`, each with its rule in `apps/web/lib/demo/policy.ts`
   writes one line to the request's history.
   - Who may take: a clinician on that mission who holds the Anesthesia specialty, the mission's
     anesthesia lead, an admin who is a clinician. Who may give it to someone: the lead and admins.
-  - Until a request is taken it opens no chart for anyone. Q71 asks Kyle whether anesthesia
-    staff on the mission should be able to open that one chart while the request is open. If he
-    says yes, that read rule and its line in the chart access record are added here, in this push,
-    with a row in the guard test. Do not start this phase before Q71 is answered.
+  - Until a request is taken it opens no chart for anyone. Kyle, Q71: "No: take it first, then
+    read. Taking is one tap and can be given back". The guard test has a row for it: an open
+    request gives nobody a chart they could not open before, the lead included.
   - "Now" sends one notice through `sendCaseNotice` to the people `callRecipients` names for the
     anesthesia gap, and to the lead. The asker's answer says how many people were told.
   - **Still not taken:** a "now" request nobody took after ten minutes (a constant in

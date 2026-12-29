@@ -1,6 +1,6 @@
 # Phase DR5: the page for local staff
 
-Branch `feat/drugs-local-report` off `origin/main`. Web/server lane. Read D8, D9, D10 and F6 to
+Branch `feat/drugs-local-report` off `origin/main`. Web/server lane. Read D8, D9, D10, D13 and F6 to
 F9 of [the plan](../README.md), then the prescription pages' check in full:
 `apps/web/lib/rx-access-gate.ts` and `apps/web/lib/rx-access-policy.ts`.
 
@@ -26,14 +26,17 @@ branch for security before it goes to `main`.**
    wrong code, ended, locked) gives one answer, except "wait" where the person has to be told.
 3. **After the check** the browser holds a short-lived proof for that one link.
 4. **What the page reads:** the organization's name, the mission's name, the name of the person
-   asking, the sheet's drug names and strengths. A test lists the fields of the answer and fails
+   asking, the sheet's drug names, strengths and count units. A test lists the fields of the answer and fails
    on any other.
-5. **What it writes:** its own report row. Per listed drug: yes, no or not known, and an amount
-   note. Up to 20 added names. The sender's name and role. Every text has a length cap, the body
+5. **What it writes:** its own report row. Per listed drug: yes, no or not known; a number, only
+   for a row that has a count unit, whole, from 1 to 999999, checked on the server; a short
+   note. Up to 20 added names, each with a note and no number. The sender's name and role. Every text has a length cap, the body
    has a size cap, and nothing is stored as markup. A test sends more than each cap and a body
    with markup.
 6. **What the lead does:** take all, take a line, set aside, end the link. Taking writes sheet
-   rows through DR2's save, with `source` `local_report` and "reported by".
+   rows through DR2's save, with `source` `local_report` and "reported by". A taken number takes
+   the place of the sheet's on-site number; it is never added to it. Until it is taken it is in
+   no filter and in no "short by" line.
 7. **What ends a link:** its date; the lead; the report being taken; the mission being completed;
    the Beta feature being switched off.
 8. **Limits:** the check's own; at most five open links per mission; at most ten sends per link.
@@ -46,7 +49,9 @@ branch for security before it goes to `main`.**
 ## Files
 
 - `apps/web/db/schema/missionDrugReports.ts` (new) and one generated migration.
-- `apps/web/lib/anesthesia/drugReports.ts` (new): make, check, read, send, take, end.
+- `apps/web/lib/anesthesia/drugReports.ts` (new): make, check, read, send, take, end. The rule
+  for what a send may hold sits in a pure file beside it, as the pharmacist's page keeps its
+  write rule apart (`apps/web/lib/rx/pharmacyWrite.ts`), so it is tested without a request.
 - `apps/web/app/api/mission-drug-report/[id]/unlock/route.ts`,
   `apps/web/app/api/mission-drug-report/[id]/route.ts` (new, outside sign-in) and
   `apps/web/app/api/anesthesia/drug-reports/route.ts` (new, for leads and admins).
@@ -61,7 +66,10 @@ branch for security before it goes to `main`.**
 - The page's answer holds only the fields of point 4.
 - A send past each cap is refused; a send after the end is refused; a second send replaces the
   first and the first is kept.
-- Nothing reaches `mission_drug_sheet_rows` before a lead takes it.
+- A number that is not whole, out of range, or for a row without a unit is refused and nothing
+  is stored.
+- Nothing reaches `mission_drug_sheet_rows` before a lead takes it. A taken number replaces and
+  does not add.
 - A lead of another mission can neither read nor take the report.
 - The demo rule, and that the two tables are wiped by the reset.
 

@@ -60,7 +60,7 @@ and Back.
 ## Review
 
 The short case's screen has no web twin. Screenshots and a short recording of the run above go
-to Kyle; a build when he asks (Q73).
+to Kyle. The build goes to his phone with its group, the third (Kyle, Q73; the work order's D29).
 
 ## Docs that travel with it
 

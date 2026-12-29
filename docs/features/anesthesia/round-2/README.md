@@ -1,9 +1,10 @@
 # Anesthesia record, round 2: the work order
 
 Status: a plan, 28 Dec 2026. Second pass the same day, after Kyle answered Q65 to Q70 and My
-cases reached `main`. `origin/main` is merged into this branch (`anesthesia-gaps-plan`), first at
-d8128f7a and again at 117e1539, and every path and name below was checked against the merged
-tree. Phase 0 is being built; nothing else is.
+cases reached `main`; a third, small one that evening, after Q71 to Q73. `origin/main` is merged
+into this branch (`anesthesia-gaps-plan`), last at 5c795250, and every path and name below was
+checked against the merged tree. Phase 0 is built; Phases 1, 5 and 2A are being built
+([Tracking](#tracking)).
 
 **Not clinical advice.** Written from public sources and from the code by people who are not
 clinicians. Everything new in the record stays **Beta** ("Beta. Not yet reviewed by an
@@ -50,7 +51,7 @@ twin is built.
 ## Decisions from Kyle
 
 The anesthesia board. All answered on 28 Dec 2026: Q56 to Q64 about 12:15 to 12:30, Q65 to Q70
-about 18:04 to 18:10 (EST). His words are in the lead's notes; quotes below are his.
+about 18:04 to 18:10, Q71 to Q73 at 19:53 (EST). His words are in the lead's notes; quotes below are his.
 
 | Q | Question | Decision | His note, where it changes the design |
 | --- | --- | --- | --- |
@@ -69,6 +70,9 @@ about 18:04 to 18:10 (EST). His words are in the lead's notes; quotes below are 
 | Q68 | The request, or the "Anesthesia wanted" tag? | The request takes over; the tag is not built | "as long as it is not the lazy way out" ([answered below](#is-the-request-the-lazy-way-out), D26) |
 | Q69 | Who sees the facts on the Theatre list? | Only people who can already open that case's record | None (D13 as written) |
 | Q70 | The lead's page on the phone? | Web now; the phone shows the settings read-only | "build for web now, deploy to the demo/testing site, send me a link to view, hone it, and then once looking good ship to mobile" (D24, D25; the phone page is Phase 13) |
+| Q71 | Before someone takes a request, can anesthesia staff open that patient's chart? | "No: take it first, then read. Taking is one tap and can be given back" | No note. The request stays as written (D26); Phase 5B's guard test holds that an open request opens no chart |
+| Q72 | Drug amounts: a typed note, or a number the app can add up? | "Both: a number where the lead wants one, a note otherwise" | No note. Not what the plan recommended. [The drugs plan](../drugs-on-a-mission/README.md) says what a number is and the one comparison the app makes. Six more columns join Phase 5's migration |
+| Q73 | How to look at the screens that exist only on the phone? | "Screenshots and a short recording after each phone phase; a build when a group is ready" | No note. D29 names the groups |
 
 ## Outcome we want
 
@@ -102,7 +106,10 @@ about 18:04 to 18:10 (EST). His words are in the lead's notes; quotes below are 
 
 Read first on `origin/feat/my-cases` at 82a15dd6, then again on `main` at d8128f7a after the
 merge. The eleven commits `main` gained up to 117e1539 the same evening changed one thing here:
-the availability plan's questions were answered (F27). Every branch of My cases, its phone, command line and docs rounds included, is an ancestor
+the availability plan's questions were answered (F27). Later that evening `main` reached 5c795250,
+merged in for the third pass: the programs groundwork (F33), fixes to My cases on the phone, the
+fix for held anesthesia changes on an account switch, and a rule that refuses an expired
+prescription at the pharmacy. No file this plan names was renamed or removed. Every branch of My cases, its phone, command line and docs rounds included, is an ancestor
 of that commit. Counts are from the merged tree.
 
 | # | Finding | Where | Consequence |
@@ -121,7 +128,7 @@ of that commit. Counts are from the merged tree.
 | F12 | The record's lists (`drug_list`, `case_templates`, `la_limit_tables`), the clearance setting and the Beta switch are one per organization, changed by admins, blocked on a demo | [../contract.md](../contract.md); `apps/web/components/adminDashboard/sections/beta-features/anesthesia/AnesthesiaSettingsView.tsx` | D3, D22: one per organization still; an admin's switch lets leads edit two of them |
 | F13 | **Kinds of care provider (K1) are on `main`, server only.** The catalogue has six kinds; accounts carry a kind and a training stage (`qualified`, `in_training`, `student`); sign-up, admin create-user and profile requests accept them. No screen asks for them or shows them (K2 web and K3 phone are not built), and no sync rule sends them to phones. On a real server everyone reads "Not stated"; on the demo, seeded staff carry a kind (doctors at three stages and a nurse; no anesthesia kind) | `apps/web/db/schema/providerKinds.ts`; `apps/web/lib/providerKinds/statement.ts`; `packages/shared/src/user/providerKinds.ts`; `apps/web/lib/providerKinds/label.guard.test.ts`; `apps/web/lib/demo/seed.ts` | The "level" line on the lead's page reads these on the server. It will say "Not stated" for most people until K2. A kind is a label, never a right: our route joins the guard's list as a display-only reader |
 | F14 | Mission membership is a table, `team_members`, read through one module with a guard test against other readers | `apps/web/lib/missions/membership.ts`; `apps/web/lib/missions/membership.guard.test.ts` | The team list on the lead's page reads that module. Nothing is waited for |
-| F15 | The case has `started_at` and `ended_at`; the record's own service sets them when a case begins to run and when it ends. Both are in the slim list rows. The list is synced by mission membership (`case_list_mission`). Six buckets select from `surgical_cases` | `apps/web/lib/anesthesia/service.ts`; `apps/web/db/schema/anesthesia.ts`; `apps/powersync-server/config/sync-rules.yaml` | "Time since the start" needs no column of ours (see F32 for which start). Our sync lines name six selects, not four |
+| F15 | The case has `started_at` and `ended_at`; the record's own service sets them when a case begins to run and when it ends. Both are in the slim list rows. The list is synced by mission membership (`case_list_mission`). Six buckets select from `surgical_cases` | `apps/web/lib/anesthesia/service.ts`; `apps/web/db/schema/anesthesia.ts`; `apps/powersync-server/config/sync-rules.yaml` | "Time since the start" needs no column of ours. It is not read from `started_at`: see F32 for which start it is. Our sync lines name six selects, not four |
 | F16 | Notices go out through one service; My cases adds the category `case_list` with its own user switch and quiet hours (`sendCaseNotice`). The same service can tell every admin (`sendToAdmins`) | `apps/web/lib/my-cases/notices.ts`; `apps/web/lib/NotificationService.ts` | The request's notices, the lead's notice and the admins' notice of a lead's list change use what exists. No new user setting |
 | F17 | The phone's open case: a fixed frame (the Beta line, a header with initials and operation, tabs, strips), then one scrolling view per tab. On the Now tab the first scrolling row is the case header | `apps/mobile/src/screens/anesthesia/AnesthesiaCaseScreen.tsx`; `apps/mobile/src/screens/anesthesia/anesthesiaScreen.tsx`; `apps/mobile/src/components/patient-chart/anesthesia/NowView.tsx` | D15: the Emergency manual row is the first row inside the scrolling views, above the header. Seen on Now and After in the code; Watcher and Summary to confirm in the phase |
 | F18 | The Emergency manual is a PDF inside the phone app, opened by one component. The web has no copy | `apps/mobile/src/components/patient-chart/anesthesia/EmergencyManualEntry.tsx`; `apps/mobile/src/assets/stanford-emergency-manual/README.md` | Phone only |
@@ -130,7 +137,7 @@ of that commit. Counts are from the merged tree.
 | F21 | The chart access record writes who opened which chart (`chart_access_log`: open, export, look, look-ended, delete). It does not record reads of single sections | `apps/web/db/schema/chartAccess.ts`; `apps/web/lib/patient/chartAccessRecord.ts` | Nothing new is recorded for "Given in theatre" (it is inside an opened chart). The list facts are read without opening a chart: D13 keeps them to people who could open the record anyway |
 | F22 | The data shape is one number (`DATA_SHAPE`, 1) and the window around it (versions plan D3) is not built yet. A change to the sync rules makes every phone download again (its F7) | `packages/shared/src/user/dataShape.ts`; [the versions plan](../../versions-and-whats-new/plan.md) | One migration, one sync change, in one phase (D16) |
 | F23 | Dictation on the phone: three ways on a note (Guided, Hands-Free, Smart). Speech comes from a native module: Apple's recognizer on the iPhone, nothing yet on Android. Hands-Free is a fixed flow over the four fields of a procedure note. Two test files touch dictation, neither the engine nor the flow | `apps/mobile/src/native/NativeSpeechRecognition.ts`; `apps/mobile/src/components/patient-chart/notes/voice-dictation/useHandsFreeDictation.ts` | Likely why it felt shaky and is hard to test (read in the code, not tried): one platform, a flow tied to one form, and nothing that can be run without a phone and a voice. Phase 12 is an experiment with a written result |
-| F24 | A case planned on the list has no staffing mode and no monitors until it starts. The web's reader (`missingOfCase`, `monitorLines`) and the phone's row reader each fill in defaults their own way | `packages/shared/src/anesthesia/webRecord.ts`; `apps/mobile/src/utils/anesthesia/rows.ts` | Phase 0 gives every reader one helper |
+| F24 | A case planned on the list has no staffing mode and no monitors until it starts. The web's readers (`missingOfCase`, `monitorLines`, and two more that Phase 0's build found: `caseListLine` and `caseHeader`, which name the staffing) and the phone's row reader each fill in defaults their own way | `packages/shared/src/anesthesia/webRecord.ts`; `apps/mobile/src/utils/anesthesia/rows.ts`; `staffingLabel` in `packages/shared/src/anesthesia/catalog.ts` | Phase 0 moved the four shared readers onto one helper (`packages/shared/src/anesthesia/caseShape.ts`) and added a guard test over the shared and web folders (`apps/web/lib/anesthesia/caseShape.guard.test.ts`). The phone's reader is not covered yet. Phase 2 does three things in this order: moves the phone's reader onto the helper, adds the phone's folders to the guard test's roots, then drops the null branch `staffingLabel` still has |
 | F25 | Requests for unavailable medicines are per patient, with each medicine as typed text; an admin view lists them all (the admin docs page: "for pharmacy and procurement"). The pharmacist's page is a page outside sign-in, behind a check; it reads one prescription and writes fixed columns of that order, the dispenser's name, contact and a note as typed among them | `apps/web/db/schema/medOrders.ts`; `apps/web/components/adminDashboard/sections/med-orders/MedOrdersView.tsx`; `apps/docs/content/docs/admin/clinical.mdx`; `apps/web/app/api/rx-order-qr-code/pharmacy/[uuid]/route.ts`; `apps/web/lib/rx-access-gate.ts` | The ground for [Drugs on a mission](#drugs-on-a-mission). The first pass of this plan said that page takes no typed input; that was wrong |
 | F26 | **My cases, with its second round, is on `main`.** The boards take slots for a room, a day and the waiting list (`BoardSlots`), not for a case. The gaps and the Needs anesthesia line are in `DayQueues`, whose slots are the waiting list's | `apps/web/components/my-cases/WeekBoard.tsx`; `apps/web/components/my-cases/DayQueues.tsx`; `apps/web/components/my-cases/TheatreListView.tsx`; `apps/web/components/my-cases/MyCasesView.tsx` | Nothing waits for My cases any more. Our two web mounts are each one new optional prop, agreed with that thread: a line under a case's row (Phase 3) and a block under the anesthesia gap line (Phase 9) |
 | F27 | There are two markers, `planner` and `anesthesia_lead`. The words "Planners" and "Anesthesia lead" are typed in the dialog where an admin sets them. The stored column is text of 16 characters with no list of allowed values. The availability plan has a third marker and calls it **Surgical lead**. Kyle answered its AV7 the same day: yes, per mission, and it "can be optional maybe"; that plan puts it beside the anesthesia lead in the mission's Cases settings and lets it reach only the mission's members in its field (its AV8). The app already says "lead surgeon" and "Surgeon (Lead)" for something else: the lead of one patient's care team. A phone build compares markers by name, so it ignores one it does not know | `MISSION_ROLES` in `packages/shared/src/my-cases/api.ts`; `apps/web/components/adminDashboard/sections/missions/cases/MissionCasesDialog.tsx`; `apps/web/db/schema/myCases.ts`; [the availability plan](../../availability/README.md); `ROLE_LABELS` in `packages/shared/src/care-team/constants.ts` | D20, D21: one labels file; a third marker that needs no migration; the word "Surgical lead", not "Lead surgeon" |
@@ -138,8 +145,8 @@ of that commit. Counts are from the merged tree.
 | F29 | A planned case names no template until it starts: only the record's own create sets `template_key`. A medication order has no mission of its own; its patient has one | `apps/web/lib/anesthesia/service.ts`; `apps/web/db/schema/medOrders.ts`; `apps/web/db/schema/patients.ts` | In the drugs plan: "needed" is a name a person ticks, and "asked for" is read through the patient |
 | F30 | The demo: seeded patients are a template; each visitor gets their own copy, with the seeded account they enter as replaced by their own. A nightly reset (03:00 UTC) seeds again and puts back the copies still in use. Markers, mission settings and membership are copied per visitor too. A visitor enters with or without admin rights, as triage or as a clinician | `apps/web/lib/demo/spaces.ts`; `apps/web/lib/demo/seed.ts` (`SEED_VERSION`); `apps/web/lib/demo/visitorRules.ts`; `apps/web/components/demo/demoEntry.ts` | D25: seed rows travel with the phase that first shows them; each phase says what the row does to the reset and to a visitor's copy |
 | F31 | A "now" call for a case goes to the mission's clinicians who hold the patient's specialty or Anesthesia and are not on the case (`callRecipients`). My cases runs a sweep for reminders | `apps/web/lib/my-cases/calls.ts`; `apps/web/lib/my-cases/sweep.ts` | D26: the request reaches the same people, and its one second notice rides that sweep (how the sweep is started is confirmed in Phase 5B) |
-| F32 | There are two starts. The record's own clock runs from the "Anesthesia start" step (the case header's "since start"). The case's `started_at` is set when its status becomes running | `apps/mobile/src/components/patient-chart/anesthesia/CaseHeader.tsx`; `apps/web/lib/anesthesia/service.ts` | The list's line uses the step when it is charted and says "started … ago" from the case otherwise (Phase 3) |
-| F33 | Plans that reached `main` on 28 Dec 2026 and meet this one: mission statistics (drugs "by drug" for admins and planners, from the same doses), programs (a program is a mission that does not end; the word "mission" will come from one helper; one migration of its own), availability (the surgical lead, F27), the consultation queue (its own requests table, `consult_requests`, for another kind of work) | [mission-stats](../../mission-stats/README.md); [programs](../../programs/README.md); [availability](../../availability/README.md); [consultation-queue](../../consultation-queue/README.md) | [Coordinating with](#coordinating-with) |
+| F32 | There are two starts. The record's own clock runs from the "Anesthesia start" step (the case header's "since start"). The case's `started_at` is set when its status becomes running. The two can differ: a case can run before the step is charted, and the step's time is one a person gave | `apps/mobile/src/components/patient-chart/anesthesia/CaseHeader.tsx`; `apps/web/lib/anesthesia/service.ts`; `listFacts` in `packages/shared/src/anesthesia/facts.ts` (Phase 0) | "Time since the start" is the charted step, on every screen of this round. Phase 0's facts module reads the step and never `started_at`. Only the list's line has a fallback: when the step is not charted it says "started … ago" from the case, in those other words, so the two clocks are never shown as one (D13, Phase 3) |
+| F33 | Plans that reached `main` on 28 Dec 2026 and meet this one: mission statistics (drugs "by drug" for admins and planners, from the same doses), programs (a program is a mission that does not end; its groundwork reached `main` the same evening: dark columns on missions and on the organization's profile in a migration of its own, the phone's membership reads moved onto `team_members`, and the helper for the word "mission"), availability (the surgical lead, F27), the consultation queue (its own requests table, `consult_requests`, for another kind of work) | [mission-stats](../../mission-stats/README.md); [programs](../../programs/README.md); [availability](../../availability/README.md); [consultation-queue](../../consultation-queue/README.md) | [Coordinating with](#coordinating-with) |
 
 ## Architecture decisions
 
@@ -157,7 +164,7 @@ of that commit. Counts are from the merged tree.
 | D10 | **"Given in theatre" is a read.** A list on the chart's Medications area, under prescriptions and medication orders: case day, drug, dose and unit as typed, route, time. A struck dose is not shown. Stopped drips show as "drip, {total} over {time}" once drips exist. Nothing is copied into prescriptions or orders, and nothing is sent to OpenEMR | Q62; F7 | Copying doses into a medication table |
 | D11 | **"Fill from the case" writes text into the procedure note's own fields:** the operation into Procedure Name when that is empty, and a block of lines into Notes (day and times, technique, ASA class, surgeon and anesthesia by name, blood loss and fluids in, as charted). The surgeon edits it like any text. The note keeps no link to the case | Q56; F6. A signed note must not change when the record gets a late entry; old phones and exports read the note unchanged | A live link; new keys in the note's JSON |
 | D12 | **A paper page is a chart photo that names its case:** `patient_media.case_id` and the source `anesthesia_paper`. It uses the upload, the offline queue and the viewers that exist. The record lists its pages with who added them and when; adding one after signing is allowed and shown with its time | Q56; F8 | A new upload route or a new files table |
-| D13 | **Theatre list facts come from the record through one function and one route of ours.** Time since the start, who is charting (with a lead's label), the count of Missing lines, the ASA class when 4 or higher and the airway tick, and the last round with its age ("14:05 · 118/72 · 76 · SpO2 98 · 6 min ago"). The age is always beside the values, no colour judges a value, nothing alerts. A person sees the facts of a case only when they could open that case's record today; otherwise the row is as it is now. The phone works them out from the rows it holds and asks the route for the rest when online | Q63; Kyle confirmed who sees them in Q69; F9, F21 | Showing the facts to everyone on the mission; a new sync bucket for them |
+| D13 | **Theatre list facts come from the record through one function and one route of ours.** Time since the start (the charted "Anesthesia start" step, the record's own clock, not the case's `started_at`; F32), who is charting (with a lead's label), the count of Missing lines, the ASA class when 4 or higher and the airway tick, and the last round with its age ("14:05 · 118/72 · 76 · SpO2 98 · 6 min ago"). The age is always beside the values, no colour judges a value, nothing alerts. A person sees the facts of a case only when they could open that case's record today; otherwise the row is as it is now. The phone works them out from the rows it holds and asks the route for the rest when online | Q63; Kyle confirmed who sees them in Q69; F9, F21 | Showing the facts to everyone on the mission; a new sync bucket for them |
 | D14 | **The request is a row of its own, `anesthesia_requests`,** one open request per patient: a reason from a draft list, now or later (with a day), who asked, who holds it, how it closed. It feeds **Needs anesthesia**. Taking it puts the taker on the patient's care team, as being put on a case does (MC D8), so the chart opens by a rule that exists. A short case made for the patient closes it; an operation closes it only when the reason was the operation. D26 says what else it must do | Q60; Kyle chose it over the tag in Q68; F10 | The "Anesthesia wanted" specialty tag as the way to ask |
 | D15 | **The Emergency manual row is the first row of the open case's scrolling content,** on the Now, Watcher, After and Summary tabs and on the short case's screen. It is the existing button. It scrolls away with the page | Q64 ("re enforced into memory"); F17, F18 | A fixed bar; a row on the sideways page view |
 | D16 | **All new stored fields that reach phones land in one additive migration, in Phase 5,** with the sync rules and the phone's schema names, so phones download once. That includes the drugs plan's sheet. No phase before it changes a table or a rule. One later migration is planned, in the drugs plan: two tables that never reach phones, so no rule changes and nothing downloads again | F22; versions plan F7 | A migration per feature |
@@ -173,6 +180,7 @@ of that commit. Counts are from the merged tree.
 | D26 | **The request has to be better than the tag, not cheaper.** The asker sees how many people were told, who took it and when, and is told when it is taken, given back or closed. A "now" request nobody took after ten minutes (a draft) tells the lead and the planners once more and tells the asker it was passed up; never a third time. The person who took it can give it back; the lead and admins can give it to a named person. Who may take one: a clinician on the mission who holds Anesthesia, the anesthesia lead, an admin who is a clinician. Every move is kept | Kyle, Q68: "as long as it is not the lazy way out"; F31 | One notice and silence |
 | D27 | **Drugs on a mission is a second feature with its own folder and phases.** This work order carries three things for it: its sheet's tables in the one migration (D16), the lead's right and labels, and a link from the settings page. "Used on this mission" moves there (its Phase DR1), where it is first shown | Kyle, Q67: "a fully fledged feature" | Growing it inside this file |
 | D28 | **Phase 5 is split.** Phase 5: the contract, the schema, the one migration, the sync rules, the side lists. Phase 5B: the routes and the rights. Each is pushed alone | The answers added four tables and a switch; one run could not check both a migration and three access changes properly | One phase |
+| D29 | **Phone screens reach Kyle as screenshots and a short recording after each phone phase. A build goes to his phone when a group of phases is ready.** Three groups, in the order the phone lane works: (1) 2A, 15 and 2: the manual row, the labels, the read-only parts. (2) 7, 4 and 13: drips and After, the list's facts, the lead's page. (3) 10 and the drugs plan's DR3: the short case, the request, the paper photo, the drugs sheet. The lead may regroup. The second group's build is out before anyone charts a drip | Kyle, Q73. Each build is an upload and a wait; three are enough to try everything on a real phone | A build after every phone phase; one build at the end of the round |
 
 ## Leads on a mission
 
@@ -211,10 +219,11 @@ Kyle, Q68: "I'll go with your suggestion here as long as it is not the lazy way 
   was told, who took it, when); a "now" request nobody takes goes to the lead and the planners a
   second time; the lead can hand it to a named person; every move is kept. The tag had none of
   these: it had no owner, no "nobody answered", and no history.
-- **What it still does not do.** Nobody can read the chart before taking the request. If that
-  matters in practice, the way to add it is narrow: while a request is open, anesthesia staff on
-  that mission may open that one chart, and every such open is recorded. That is a new access,
-  so it is Kyle's choice (Q71).
+- **What it still does not do, by Kyle's choice.** Nobody can read the chart before taking the
+  request. He was asked (Q71) and answered: "No: take it first, then read. Taking is one tap and
+  can be given back". If that turns out to matter in practice, the way to add it is narrow:
+  while a request is open, anesthesia staff on that mission may open that one chart, and every
+  such open is recorded. It is not built.
 - **Why it is not the cheaper one.** The tag was a specialty on a patient plus a chip. The
   request is a table, a history, three notices, five actions, a queue on two screens and a seed.
   It costs more to build. It was recommended because one named person answers for each request.
@@ -237,7 +246,7 @@ change there; the phase writes them into `docs/features/anesthesia/round-2/contr
 | `mission_anesthesia_settings` (new) | `id`, `demo_space`, `mission_id` (cascade), `scope_key`, `drip_figure` boolean default false, `list_last_round` boolean default true, `recovery_round_minutes` integer default 15, `destinations` jsonb default `[]` (empty = the built-in draft list), `sheet_keepers` (for the drugs plan), updated by (id, name), timestamps | Unique per mission key and demo space |
 | `organization_profile` | `anesthesia_leads_edit_lists` boolean, not null, default false | D22. Like the switch that lets a care-team lead delete a patient |
 | `anesthesia_list_changes` (new, server only) | `id`, `list` (`drug_list`, `case_templates`), `row_key`, `change` (`added`, `changed`, `switched_off`, `switched_on`), `before` and `after` (jsonb), by (id, name), `by_as` (`admin`, `anesthesia_lead`), `mission_id` (the lead's mission, set null), `at` | Append-only. Written for admins' changes too |
-| `mission_drug_sheet_rows`, `mission_drug_sheet_changes` (new) | See [the drugs plan](../drugs-on-a-mission/README.md) | The first reaches phones; the second does not |
+| `mission_drug_sheet_rows`, `mission_drug_sheet_changes` (new) | See [the drugs plan](../drugs-on-a-mission/README.md), Data model | The first reaches phones; the second does not. The first holds the columns for Kyle's Q72 answer: a count unit, and a number, a note, who and when for on site and for needed |
 | `patient_media` | `case_id` → `surgical_cases` (set null); new source value `anesthesia_paper` | The source is text; no enum changes |
 
 Functions and triggers go in a post-baseline file of their own,
@@ -290,7 +299,7 @@ Every new table and column is checked against each list, in Phase 5:
 | Phases 0, 1, 3, 14 and the drugs plan's first phase | No difference. No table or rule changes. It ignores the surgical lead marker (it compares markers by name) | New read-only lines; the leads' labels |
 | Phase 5 is deployed and the sync service redeployed | Downloads its data again, once. Then works as before. It does not show drips, handoffs, requests or paper marks, and shows a short case as an ordinary case | Nothing new on screen yet |
 | Phase 5B | No difference | The routes answer; nothing on screen until Phases 6, 8 and 9 |
-| The phone phases (2A, 2, 4, 7, 10, 13, 15), one JS-only build each or grouped | An older build still cannot see a running drip. Until the versions plan's window exists there is no "update" banner | |
+| The phone phases (2A, 2, 4, 7, 10, 13, 15), JS-only, sent to Kyle's phone in three groups (D29) | An older build still cannot see a running drip. Until the versions plan's window exists there is no "update" banner | |
 | The drugs plan's later migration | No download: its two tables reach no phone | |
 
 - Everything is added; nothing is moved or removed (versions plan D4). We recommend the data shape
@@ -516,23 +525,25 @@ hone it, and then once looking good ship to mobile."
 - The phone phase for the same thing starts after the B.
 - A phase with nothing to see (0, 5, 5B) has no stop. A phase that exists only on the phone (2A,
   7, most of 10) is shown to Kyle as screenshots and a short recording.
+- Every phone phase ends with screenshots and a short recording for Kyle. A build goes to his
+  phone when a group is ready (Kyle, Q73; the groups are in D29).
 
 ### The phases
 
 | # | Phase | Lane | Starts | Pushes alone | Kyle looks at |
 | --- | --- | --- | --- | --- | --- |
-| 0 | [Groundwork, nothing to see](phases/0-groundwork.md) | web | Being built | No | Nothing to see |
-| 14 | [Leads are visible: the labels file, the surgical lead, labels on the web](phases/14-leads-visible-web.md) | web | Now | **Yes** (a marker an admin can set) | The demo, with the one wording question |
+| 0 | [Groundwork, nothing to see](phases/0-groundwork.md) | web | Built and checked; goes to `main` with Phase 1 | No | Nothing to see |
+| 14 | [Leads are visible: the labels file, the surgical lead, labels on the web](phases/14-leads-visible-web.md) | web | Next in the web lane | **Yes** (a marker an admin can set) | The demo, with the one wording question |
 | 14B | Honing: the words Kyle picks | web | After his answer | No | |
 | 15 | [Leads are visible on the phone](phases/15-leads-visible-phone.md) | phone | After 14B | No | Screenshots |
-| 2A | [The Emergency manual row (phone only)](phases/2A-manual-row.md) | phone | Now | No | Screenshots |
-| 1 | [Read-only on the web: key facts, Given in theatre, Fill from the case](phases/1-web-read-only.md) | web | After 0 | No | The demo |
+| 2A | [The Emergency manual row (phone only)](phases/2A-manual-row.md) | phone | Being built | No | Screenshots |
+| 1 | [Read-only on the web: key facts, Given in theatre, Fill from the case](phases/1-web-read-only.md) | web | Being built, on top of 0 | No | The demo |
 | 1B | Honing of 1 | web | After his notes | No | |
 | 2 | [Read-only on the phone](phases/2-phone-read-only.md) | phone | After 1B | No | Screenshots, then a build |
 | 3 | [Theatre list facts: route and web row](phases/3-list-facts-web.md) | web | After 0 and 14 | No | The demo |
 | 3B | Honing of 3 | web | After his notes | No | |
 | 4 | [Theatre list facts on the phone](phases/4-list-facts-phone.md) | phone | After 3B | No | Screenshots, then a build |
-| 5 | [The one migration, sync, contract](phases/5-migration-and-server.md) | web | Now, beside 0 | **Yes** (a migration and the sync rules) | Nothing to see |
+| 5 | [The one migration, sync, contract](phases/5-migration-and-server.md) | web | Being built | **Yes** (a migration and the sync rules) | Nothing to see |
 | 5B | [Routes and rights](phases/5B-routes-and-rights.md) | web | After 5 | **Yes** (access) | Nothing to see |
 | 6 | [The Anesthesia settings page and the lead's notice](phases/6-settings-page.md) | web | After 5B and 14 | No | The demo |
 | 6C | [The admin's switch, and the lead's editors for the two lists](phases/6C-lists-editor.md) | web | After 6 | No | The demo |
@@ -552,32 +563,35 @@ neighbours.
 
 ### What can start now
 
-My cases is on `main`. Beside Phase 0, four phases need nothing that is not there today:
+My cases is on `main`. Four phases needed nothing that was not there on 28 Dec 2026. Two of them
+are being built (2A and 5), beside Phase 1; Phase 14 is next in the web lane, and DR1 follows
+when a lane is free:
 
 | Phase | Lane | Branch | Brief |
 | --- | --- | --- | --- |
-| 14 | web | `feat/mission-leads-visible` | Agree the touch points with the My cases thread first. Add the labels file and its guard test. Add `surgical_lead` to the markers; the server refuses it for a person who is not a member. One more block in the mission's Cases dialog. The label after a lead's name in the mission sheet's team and on the Theatre list's people. A guard test that the new marker opens nothing. Seed one surgical lead. Pushed alone. Review stop with three screenshots and the one wording question |
+| 14 | web | `feat/mission-leads-visible` | The My cases lead agreed on 28 Dec 2026: this phase builds the marker, and `MISSION_ROLES` and the Cases dialog are ours to change for it. Add the labels file and its guard test. Add `surgical_lead` to the markers; the server refuses it for a person who is not a member. One more block in the mission's Cases dialog. The label after a lead's name in the mission sheet's team and on the Theatre list's people. A guard test that the new marker opens nothing. Seed one surgical lead. Pushed alone. Review stop with three screenshots and the one wording question |
 | 2A | phone | `feat/anes2-manual-row` | Put the existing Emergency manual button first in the scrolling content of the Now, Watcher, After and Summary views. Two screenshots per tab before any sentence about where it sits. Jest for its place; the manual's own tests unchanged. No web twin, no review stop: eight screenshots to Kyle |
-| 5 | web | `feat/anes2-server` | Contract first, pushed alone. Then the schema, one additive migration with the next free number, the sync rules, the phone's schema names and every side list, for the record's new tables, the list-edit switch with its history, and the drugs sheet. Prove no synced row is rewritten. No route and no right: those are 5B. Pushed alone, with the ordered deploy steps for the lead |
+| 5 | web | `feat/anes2-server` | Contract first, pushed alone. Then the schema, one additive migration with the next free number, the sync rules, the phone's schema names and every side list, for the record's new tables, the list-edit switch with its history, and the drugs sheet with its number columns (Q72). Prove no synced row is rewritten. No route and no right: those are 5B. Pushed alone, with the ordered deploy steps for the lead |
 | DR1 | web | `feat/drugs-used` | The drugs plan's first phase: a read-only Drugs page for admins from a mission's row, with what the records say was used and what was asked for. No table, no new right, no phone build. Review stop on the demo |
 
-Run at most two web workers and one phone worker at a time (the shared machine's memory). With
-Phase 0 in one web lane, the other takes 14, then 5; DR1 follows when a lane is free.
+Run at most two web workers and one phone worker at a time (the shared machine's memory).
+Phases 1 and 5 hold the two web lanes now; 14 takes the first that is free, then DR1.
 
 ### Which phases can run side by side
 
-Three lanes. Phases in one row share no file, with three known exceptions where each adds lines of
+Three lanes. Phases in one row share no file, with four known exceptions where each adds lines of
 its own: the shared anesthesia folder's index, the demo's table of rules
-(`apps/web/lib/demo/policy.ts`), and the seed with its version (the later merge takes the next
-value).
+(`apps/web/lib/demo/policy.ts`), the seed with its version (the later merge takes the next
+value), and, between 14 and 5B, My cases' shared file of types
+(`packages/shared/src/my-cases/api.ts`).
 
 | Wave | Web lane A | Web lane B | Phone lane |
 | --- | --- | --- | --- |
-| 1 (now) | 0 (being built) | 14, then DR1 | 2A |
-| 2 | 1 | 5, pushed alone | 15 (after 14B) |
-| 3 | 3 | 5B, pushed alone | 2 (after 1B) |
-| 4 | 6, then 6C | 8 | 7; 4 (after 3B) |
-| 5 | 9 | DR2 | 13 (after 6B) |
+| 1 (now) | 0 (built), then 1 (being built) | 5 (being built), pushed alone | 2A (being built) |
+| 2 | 14, pushed alone, then DR1 | 5B, pushed alone | 2 (after 1B) |
+| 3 | 3 | 6, then 6C | 15 (after 14B) |
+| 4 | 8 | 9 | 7; 4 (after 3B) |
+| 5 | DR2, then DR2A | | 13 (after 6B) |
 | 6 | DR4, then DR5 (pushed alone) | 11 | 10 (after 9B); DR3 |
 | 7 | DR6 | | 12 |
 
@@ -646,9 +660,9 @@ seed ids so the nightly reset writes the same rows again.
 | Other work | Where | What meets | Who goes first |
 | --- | --- | --- | --- |
 | **My cases** (on `main`, second round included; its lead answered a note on 28 Dec 2026) | [../../my-cases/README.md](../../my-cases/README.md) | Our mounts in its files, each named to that thread before the phase starts: one optional prop on `CaseRow` for a line under the row (Phase 3); one optional prop on `DayQueues` for a block under the anesthesia line (Phase 9); the phone card's `children` (Phases 4, 10); `gapsOf` and `kind` on a list item, "Copy settings from", one call in the roles route (Phase 5B); a third value in `MISSION_ROLES`, one block in the Cases dialog, one field on a rail person (Phase 14); one more call in its sweep (Phase 5B). Its lead's words: add facts "via a slot", keep Anesthesia settings in "its own file/table", and stay out of its second-round migration and its planning helpers. We do all three | My cases is on `main`; we ask before each mount. Our own code lives in new folders: `apps/web/components/anesthesia-list/`, `apps/web/components/anesthesia-settings/`, `apps/mobile/src/components/anesthesia-list/` |
-| **Availability** (a plan, not built) | [../../availability/README.md](../../availability/README.md) | **The surgical lead.** Kyle answered its AV7 on 28 Dec 2026: yes, per mission, optional, set beside the anesthesia lead in the mission's Cases settings and copied by "Copy settings from". It would let the marker enter time off for the mission's surgical members (AV8: members of their mission in their field only). Kyle's Q65 note asks for the lead to be visible. One marker, not two | Whichever phase is built first adds the value and the block in the dialog; the other finds them there. Phase 14 adds the marker as a label and can start now. That plan adds the right, with its own test. The lead tells that thread before either starts |
+| **Availability** (a plan, not built) | [../../availability/README.md](../../availability/README.md) | **The surgical lead.** Kyle answered its AV7 on 28 Dec 2026: yes, per mission, optional, set beside the anesthesia lead in the mission's Cases settings and copied by "Copy settings from". It would let the marker enter time off for the mission's surgical members (AV8: members of their mission in their field only). Kyle's Q65 note asks for the lead to be visible. One marker, not two | Settled on 28 Dec 2026 with the My cases lead: Phase 14 builds the marker (a label, no right, the block in the Cases dialog, the labels file), and `MISSION_ROLES` and that dialog are this plan's to change for it. The availability plan is not being built now. It will read the marker later; its right to enter time off comes with that plan, with its own test |
 | **Mission statistics** (a plan, not built) | [../../mission-stats/README.md](../../mission-stats/README.md) | Its "drugs by drug" for admins and planners and the drugs plan's "used" are one count over the same doses | Whichever starts first writes the function in that plan's folder; the other calls it. Its Statistics tab and our Drugs and Anesthesia settings buttons sit on the same mission row |
-| **Programs** (a plan, not built) | [../../programs/README.md](../../programs/README.md) | A program is a mission that does not end: per-mission settings, leads and the sheet work unchanged, and "a mission that is not completed" is always true for one. The word "mission" will come from one helper (`missionWord`); our labels file and pages take the word from it once it exists. Its own migration adds columns phones read | Either. If its migration and Phase 5 are in review the same week, the leads agree the order |
+| **Programs** (groundwork on `main` since 28 Dec 2026; its screens are not built) | [../../programs/README.md](../../programs/README.md) | A program is a mission that does not end: per-mission settings, leads and the sheet work unchanged, and "a mission that is not completed" is always true for one. The word "mission" comes from one helper (`missionWord` in `packages/shared/src/org/workStyle.ts`); our labels file and pages take the word from it. Its groundwork added dark columns to missions and to the organization's profile, and moved the phone's membership reads onto `team_members` (`apps/mobile/src/utils/missionMembership.ts`). Our switch for leads (D22) is one more column on that same profile table | Programs went first. Phase 5's migration comes after the programs groundwork migration and takes the next free number on the day. We keep out of what the My cases lead has in hand there: `apps/mobile/src/hooks/useMissions.ts`, `apps/mobile/src/screens/user-profile/components/MissionEnrollmentSheet.tsx` and the programs README |
 | **Consultation queue** (a plan, not built) | [../../consultation-queue/README.md](../../consultation-queue/README.md) | Two queues with requests. Its table is `consult_requests`; ours is `anesthesia_requests`. Different work, different rules, no shared table | Nothing to order. If both are on one screen one day, they stay two groups |
 | **Kinds of care provider** (K2 web, K3 phone screens) | [../../clinician-roles/README.md](../../clinician-roles/README.md) and [the specialties plan](../../specialties-and-demo-entry/README.md) | The level line reads what K1 stores. That proposal's later "who may do what" screen could one day name who charts the record; a lead is not a kind and no kind makes a lead | The level fills in as K2 and K3 let people state a kind. The page never says a person was checked |
 | **"Anesthesia wanted"** (A1, A2) | [The specialties plan](../../specialties-and-demo-entry/README.md) | Kyle chose the request (Q68). Phase 9 rewords the section, the rows A1 and A2, the Start here step and the roadmap row, and must keep one heading's text for a test | Phase 9, after a note to that plan's lead |
@@ -695,6 +709,7 @@ seed ids so the nightly reset writes the same rows again.
 - The Emergency manual row is on four tabs and the short case's screen, not on the sideways page
   view, and not on the web (the web has no copy of the manual).
 - The working words are "Anesthesia lead" and "Surgical lead" until Kyle has seen them (D20).
+- Builds reach Kyle's phone in three groups (D29). The lead may regroup.
 - Only a member of a mission can be its surgical lead. The marker opens nothing (D21).
 - The list-edit switch is one for the organization. It covers the drug list and the templates.
   With it on, any anesthesia lead of a mission that is not completed may edit (D22).
@@ -724,20 +739,16 @@ facts (Q69), the request over the tag (Q68), the lead as a marker (Q65). This pa
 | "Needed" in the drugs plan | A list of names a person confirms, from planned cases and their templates | A list a person ticks; planned cases are not read at all | A planned case names no template until it starts (F29) |
 | Phase 5 | One phase, larger | Split into 5 (migration) and 5B (routes and rights) | Four more tables and a switch arrived with the answers |
 | "Used on this mission" | Already in Phase 6 | Moved to the drugs plan's first phase | It is first shown there, and that phase can start now |
+| Numbers on the drugs sheet (Q72), third pass | "say exactly which sums and comparisons exist"; the question's own example was "needed 40, on site 20" and sorting by what is short | One comparison ("short by", on one row), a filter for it, no sum, and no sorting by a number | Rows are in different units, so ranking 20 ampoules above 3 bottles would compare what cannot be compared. "Used" is in the dose's unit and is never taken off what is on site |
+| The sheet's columns, third pass | The Phase 5 worker was told the two amount columns are real fields now | Six more columns: a needed number and note, and who and when for each of the two parts | "Needed 40, on site 20" needs two numbers, and a number must show its age on a phone with no connection. The rows reach phones, so a column added later is a second download |
+| The programs groundwork, third pass | In flight | On `main` already, with its migration | Seen in the merged tree |
 
 Everything else in the lead's readings is taken as written.
 
 ## Open questions
 
-For the anesthesia board, section "Round 2 work order". None is about wording or layout; those
-wait for the review stops. The same three are in the lead's notes folder as a JSON list. The run
-counts are estimates.
-
-| # | Question | Recommended | What another answer costs | Needed before |
-| --- | --- | --- | --- | --- |
-| Q71 | Before someone takes a request, can anesthesia staff open that chart? | No: take it first. Taking is one tap and can be given back | Yes, while a request is open: about one more run, and a new access (every such open is recorded) | Phase 5B |
-| Q72 | Amounts on the drugs sheet: a typed note, or numbers the app can add up? | A typed note, shown with who wrote it and when | Numbers: about one more run, and a stale number looks exact | The drugs plan's DR2. Not Phase 5: both shapes are in the migration |
-| Q73 | How do you want to look at screens that exist only on the phone? | Screenshots and a short recording after each phone phase; a build to your phone when a group is ready | A build after every phone phase: more uploads, each a wait | The first phone phase after 2A |
+None. Q71 to Q73 were answered on 28 Dec 2026; they are in [Decisions from Kyle](#decisions-from-kyle). Wording and
+layout questions wait for the review stops, with screenshots.
 
 ## Could not find out
 
@@ -752,7 +763,7 @@ counts are estimates.
 | Whether the Watcher and Summary tabs scroll as one view | Where the manual row goes on them | Two screenshots per tab in Phase 2A |
 | Why dictation felt shaky to Kyle | F23 is from the code, not from use | Phase 12 starts by asking him and trying it on an iPhone |
 | Which phone builds are in use on each server | Who is affected by the one download | The lead, on the day (`push_devices.app_version`) |
-| Whether another plan's migration lands near Phase 5 | Two downloads | The leads agree the order |
+| Whether another plan's migration (mission statistics, availability, the cutover) lands near Phase 5 | Two downloads. The programs groundwork migration is on `main` already; Phase 5 comes after it | The leads agree the order |
 
 ## Rules for agents working on this
 
@@ -793,20 +804,20 @@ counts are estimates.
 
 | Phase | Status |
 | --- | --- |
-| Plan | Second pass written 28 Dec 2026 on `anesthesia-gaps-plan`, with `main` at 117e1539 merged in. Q56 to Q70 answered; Q71 to Q73 open |
-| 0 Groundwork | **Being built** on `feat/anes2-groundwork` since 28 Dec 2026 |
-| 14 Leads visible, web | Not started. Can start now |
+| Plan | Third pass written 28 Dec 2026 on `anesthesia-gaps-plan`, with `main` at 5c795250 merged in. Q56 to Q73 answered; no question is open |
+| 0 Groundwork | **Built** on `feat/anes2-groundwork` (3880e769) and checked by the lead, 28 Dec 2026. Not on `main` yet: it goes with Phase 1 |
+| 14 Leads visible, web | Not started. Next in the web lane. Builds the `surgical_lead` marker (agreed with the My cases lead) |
 | 14B Honing: the words | Not started. After Kyle's answer at the review stop |
 | 15 Leads visible, phone | Not started. After 14B |
-| 2A Emergency manual row | Not started. Can start now |
-| 1 Web read-only | Not started. After 0 |
+| 2A Emergency manual row | **Being built** on `feat/anes2-manual-row` since 28 Dec 2026 |
+| 1 Web read-only | **Being built** on `feat/anes2-web-read` since 28 Dec 2026, on top of Phase 0 |
 | 1B Honing of 1 | Not started. After Kyle's notes |
 | 2 Phone read-only | Not started. After 1B |
 | 3 List facts, web | Not started. After 0 and 14 |
 | 3B Honing of 3 | Not started. After Kyle's notes |
 | 4 List facts, phone | Not started. After 3B |
-| 5 Migration, sync, contract | Not started. Can start now |
-| 5B Routes and rights | Not started. After 5. Needs Q71 |
+| 5 Migration, sync, contract | **Being built** on `feat/anes2-server` since 28 Dec 2026. Its worker owns `docs/features/anesthesia/round-2/contract.md`. It needs the drugs sheet's column list (Q72) |
+| 5B Routes and rights | Not started. After 5. Q71 is answered: an open request opens no chart |
 | 6 Settings page, web | Not started. After 5B and 14 |
 | 6C Switch and editors | Not started. After 6 |
 | 6B Honing of 6 and 6C | Not started. After Kyle's notes |
@@ -820,5 +831,5 @@ counts are estimates.
 | 11 Docs pass | Not started. Last |
 | 12 Voice experiment | Not started. After 10 |
 
-Next task: the lead dispatches 14, 2A, 5 and the drugs plan's DR1 beside Phase 0, and pushes Q71
-to Q73 to the board.
+Next task: the lead gives the Phase 5 worker the drugs sheet's column list (the drugs plan's Data
+model), then dispatches 14 when a web lane is free.

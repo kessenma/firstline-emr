@@ -21,7 +21,9 @@ the "who took over" picker, the lead's settings screen).
   `apps/mobile/src/screens/user-profile/components/MissionInfoSheet.tsx`: one label each (the
   first is My cases' file: agreed with that thread first).
 - A small helper that answers "which markers does this person hold on this mission" from the
-  synced rows, with a test.
+  synced rows, with a test. Who is on a mission is read through
+  `apps/mobile/src/utils/missionMembership.ts`, which reached `main` with the programs
+  groundwork. Change neither that file nor `apps/mobile/src/hooks/useMissions.ts`.
 
 ## Looked at on a simulator
 
@@ -30,7 +32,8 @@ off the row. Light and dark. Android on the emulator.
 
 ## Review
 
-Screenshots to Kyle; the build rides with the next phone phase.
+Screenshots and a short recording to Kyle. The build goes to his phone with its group, the first
+(Kyle, Q73; the work order's D29).
 
 ## Docs that travel with it
 

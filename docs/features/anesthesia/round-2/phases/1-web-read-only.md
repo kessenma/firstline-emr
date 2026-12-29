@@ -3,7 +3,8 @@
 Branch `feat/anes2-web-read` off `origin/main`, after Phase 0 is merged. Web/server lane.
 Read D6, D10, D11, D24, D25 and the edge cases under "The record".
 
-**Starts:** after Phase 0. **Pushes alone:** no. **Phone build:** no.
+**Starts:** being built since 28 Dec 2026, on top of Phase 0's branch; the two go to `main`
+together. **Pushes alone:** no. **Phone build:** no.
 **Migration, sync rule:** none. **Access:** one new read route that follows the record's read rule.
 
 ## What a person can do after it

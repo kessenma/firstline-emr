@@ -45,7 +45,7 @@ request went out in Phase 5B).
 - The queue shows no free text beyond the 80 characters of "other".
 - With the mission's anesthesia given by local staff: no notice, and the group's wording says so.
 - Until a request is taken, the queue line is all anyone sees who could not already open the
-  chart (Q71 asks Kyle whether that should change).
+  chart. Kyle, Q71: "No: take it first, then read".
 
 ## The tag this replaces: tasks
 

@@ -14,7 +14,7 @@ is cumbersome. What it takes, and what stays apart:
 | --- | --- | --- |
 | "Asked for" on the Drugs page (DR1) | Yes | A read through the patient's mission |
 | A mission filter in the admin's medication orders (`apps/web/app/api/admin/GET/med-orders/route.ts`, `apps/web/components/adminDashboard/sections/med-orders/MedOrdersView.tsx`) and a link to it from the Drugs page | Yes, here | Small: the orders already name their patient |
-| On an order's medicine: "on this mission's sheet: on site" when the typed name equals a sheet row's name | Yes, here, exact names only | A hint for whoever procures; nothing is matched loosely |
+| On an order's medicine: "on this mission's sheet: on site" when the typed name equals a sheet row's name | Yes, here, exact names only | A hint for whoever procures; nothing is matched loosely. It carries the value (on site, not on site, not known) and never the sheet's number: an order's quantity is typed text, and the two are not set against each other |
 | Fulfilling, validating or closing an order from the Drugs page | No | That is the admin's own flow |
 | One vocabulary for medicine names | No | A feature of its own; typed names stay typed |
 

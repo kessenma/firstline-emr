@@ -3,7 +3,7 @@
 Branch `feat/anes2-manual-row` off `origin/main`. Phone lane. Read D15 and F17 of
 [the work order](../README.md).
 
-**Starts:** now. It needs nothing from Phase 0 and has no web twin (the web has no copy of the
+**Starts:** being built since 28 Dec 2026. It needs nothing from Phase 0 and has no web twin (the web has no copy of the
 manual), so it does not wait for a review stop.
 **Pushes alone:** no. **Phone build:** yes, JS only. **Migration, sync rule, access:** none.
 

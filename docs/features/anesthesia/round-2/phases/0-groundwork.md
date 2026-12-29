@@ -3,7 +3,8 @@
 Branch `feat/anes2-groundwork` off `origin/main`, once My cases is on `main`. Web/server worktree.
 Read the work order's Findings F1, F5, F24 and Decisions D6, D10, D11, D13 first.
 
-**Starts:** being built since 28 Dec 2026, on `main` at d8128f7a (My cases is on `main`).
+**Status:** built on `feat/anes2-groundwork` and checked by the lead, 28 Dec 2026 (3880e769). It
+was started on `main` at d8128f7a and goes to `main` with Phase 1.
 **Pushes alone:** no. **Phone build:** no.
 **Migration, sync rule, access:** none.
 
@@ -62,3 +63,20 @@ None. Nothing a person sees changes. No `CHANGELOG.md` line.
 
 The snapshot files are equal, the new tests pass, the three breaks are caught, and the branch's
 diff touches no screen, route, table or sync rule.
+
+## What the build found (28 Dec 2026)
+
+Checked against `origin/feat/anes2-groundwork` before writing. The work order's F24 and F32 say
+the same.
+
+- Two more readers named the staffing than F24 had listed: `caseListLine` and `caseHeader`. All
+  four shared readers go through `caseShape.ts` now.
+- A guard test, `apps/web/lib/anesthesia/caseShape.guard.test.ts`, covers the shared and web
+  folders. The phone's folders are not in its roots yet. Phase 2 moves the phone's reader, adds
+  those folders, and only then drops the null branch `staffingLabel` still has in
+  `packages/shared/src/anesthesia/catalog.ts`.
+- "Time since the start" in the facts module is the charted "Anesthesia start" step. It is not
+  the case's `started_at`, and the two can differ.
+- The words in `facts.ts` (the airway phrases, the lines of the note) are a draft for a
+  clinician. They are questions 34 to 36 in
+  [the questions for an anesthetist](../../research/04-questions-for-an-anesthetist.md).
