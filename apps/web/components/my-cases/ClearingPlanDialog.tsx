@@ -27,7 +27,7 @@ export interface ClearingTarget {
 export const CLEARED_STATUS = "Pre-Op / Cleared";
 
 /** May this account mark a patient cleared (the dashboard's own check, usePatientMutations)? */
-export const canClear = (accountType: string | null | undefined): boolean => isTriage(accountType) || accountType === "Evac";
+export const canClear = (accountType: string | null | undefined): boolean => isTriage(accountType);
 
 export function ClearingPlanDialog({ target, onOpenChange }: { target: ClearingTarget | null; onOpenChange: (open: boolean) => void }) {
   const { setToast } = useToast();
