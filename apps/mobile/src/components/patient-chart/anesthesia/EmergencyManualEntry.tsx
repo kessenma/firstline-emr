@@ -5,12 +5,17 @@
 // info sheet), and in Start here in Settings. It is fixed nowhere: not at the top of the
 // record's own screens (Kyle, board Q38, 21 Dec 2026) and not on the chart's "Anesthesia
 // record" bar, which stays in place between the chart's header and its tabs (board Q42, 22 Dec
-// 2026: "Move it into the chart's Info tab, so it scrolls away with the page"). It is part of
-// the Beta feature: with the organization's switch off it draws nothing.
+// 2026: "Move it into the chart's Info tab, so it scrolls away with the page"). On an open case
+// it is the first row of what scrolls in the Now, Watcher, After and Summary tabs (`row`; round
+// 2, D15; board Q64: "if it is at the top of a case that is fine, but I don't want it to be
+// sticky"): seen on a large and a small iPhone, it goes up with the tab's page, under the case's
+// header and tabs, which stay. It is part of the Beta feature: with the organization's switch
+// off it draws nothing.
 //
 // The manual opens over the screen (EmergencyManualViewer, a window of its own). The screen
 // underneath stays as it was. The page last read is remembered here for as long as this
-// screen stays open, so going back to the manual in the same emergency lands where the
+// screen stays open (an open case keeps it itself, for all its tabs and forms:
+// EmergencyManualPage), so going back to the manual in the same emergency lands where the
 // reader was.
 //
 // Opening it charts nothing, and nothing in the record opens it: no reading, alarm or entry

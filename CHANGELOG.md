@@ -20,6 +20,7 @@ How to add a line:
 - [staff] [web, phone] Backup codes for two-step sign-in, for when your phone is lost.
 - [staff] [phone] Signing out asks whether to keep or remove this phone's patient data.
 - [staff] [phone] The Stanford Emergency Manual comes with the app and opens offline.
+- [staff] [phone] The Emergency manual opens from the top of an open anesthesia case.
 - [staff] [phone] Profile shows the app's version and build.
 - [admins] [web] Admins can sign a person out of their phones, their browsers or both.
 - [admins] [web] Privacy Settings: block screenshots on phones and choose how much push notices say.
