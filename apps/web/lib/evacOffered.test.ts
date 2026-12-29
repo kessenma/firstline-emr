@@ -1,16 +1,10 @@
-// The account type Evac is offered and accepted nowhere (Kyle's answer Q10 on the sync-rig board).
-// The database's account_type list never held it: a form or route that offered it led to a
-// server error on save. This reads the web app's source files (scripts included) and the shared package's and fails
-// when one names Evac as a value, outside the short list below.
-//
-// What may still name it, and why:
-// - packages/shared/src/user/accountTypes.ts: a session that carries the word is read as
-//   "Evac", neither a clinician nor triage (sessionAccountType). No account can have it; the
-//   reader is kept so older phones and tests keep their meaning.
-// - packages/shared/src/patient/enums.ts: the display word for such a session.
-// - packages/shared/src/anesthesia/webClearance.ts: a rule list that names it; it grants
-//   nothing to anyone, since no account holds the word.
-// Test files may use it as data (a word outside the list).
+// The account type Evac is offered, accepted and read nowhere (Kyle's answers Q10 on the sync-rig
+// board and PR-Q10 on the open-prs board). The database's account_type list never held it: a
+// form or route that offered it led to a server error on save, and the session readers that
+// kept the word are gone too (an old session that says it is read as "Unknown", no rights).
+// This reads the web app's source files (scripts included), the phone's and the shared
+// package's, and fails when one names Evac as a value. Test files may use it as data (a word
+// outside the list).
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -21,13 +15,9 @@ const ROOTS = [
   "apps/web/components",
   "apps/web/lib",
   "apps/web/scripts",
+  "apps/mobile/src",
   "packages/shared/src",
 ];
-const READERS = new Set([
-  "packages/shared/src/user/accountTypes.ts",
-  "packages/shared/src/patient/enums.ts",
-  "packages/shared/src/anesthesia/webClearance.ts",
-]);
 // The word on its own, in any capitalisation; not medEvac, med-evac or evacuation.
 const WORD = /(?<![A-Za-z-])evac(?![A-Za-z-])/i;
 
@@ -43,12 +33,11 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("the account type Evac", () => {
-  test("no source file offers or accepts it, outside the readers listed", () => {
+  test("no source file offers, accepts or reads it", () => {
     const found: string[] = [];
     for (const root of ROOTS) {
       for (const file of sourceFiles(join(repo, root))) {
         const rel = relative(repo, file);
-        if (READERS.has(rel)) continue;
         readFileSync(file, "utf8")
           .split("\n")
           .forEach((line, i) => {

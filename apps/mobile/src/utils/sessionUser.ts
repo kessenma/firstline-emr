@@ -5,7 +5,6 @@
 // from the server (GET /api/user/{id}) changes the rights the phone acts on.
 
 import {
-  EVAC,
   isKnownAccountType,
   sessionEndReasonFromCode,
   UNKNOWN_ACCOUNT_TYPE,
@@ -29,14 +28,14 @@ const TOKEN_FIELDS = ['token', 'authToken', 'powerSyncToken'] as const;
 /**
  * The account type the phone keeps for what a server sent. A word for a clinician or for
  * triage (the helpers of @firstline/shared/user decide, under the word stored today or after
- * the rename) and `Evac` are kept as sent. Any other word is kept as `Unknown`, which is also
+ * the rename) is kept as sent. Any other word is kept as `Unknown`, which is also
  * what the server's session says for a stored word it does not know: an account of a type
  * this app does not know has no clinician right and opens no chart (plan
  * docs/features/specialties-and-demo-entry, D23). It is never dropped in favour of the type
  * the phone held before.
  */
 export function keptAccountType(sent: string): string {
-  return isKnownAccountType(sent) || sent === EVAC ? sent : UNKNOWN_ACCOUNT_TYPE;
+  return isKnownAccountType(sent) ? sent : UNKNOWN_ACCOUNT_TYPE;
 }
 
 /**

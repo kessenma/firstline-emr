@@ -117,10 +117,9 @@ apps/web/
 - Uses `PushDevicesService.deleteDevice()`
 
 **Authentication Flow**:
-1. Verify session from request
-2. Check if user exists
-3. Verify user has admin role (`accountType === "Evac"`)
-4. Process request or return 401/403
+1. Verify session from request (`verifySessionFromRequest` in `lib/dal.ts`)
+2. Check the session is an admin's (`session.isAdmin`: the account has a row in `admins`)
+3. Process request or return 403
 
 ### 3. ViewModel Layer (`AdminPushDevicesViewModel.ts`)
 
@@ -271,7 +270,7 @@ export interface DeviceStats {
 ## Security Considerations
 
 1. **Authentication**: All endpoints verify user session
-2. **Authorization**: Only admin users (`accountType === "Evac"`) can access
+2. **Authorization**: Only admins (`session.isAdmin`, a row in `admins`) can access; the account type plays no part
 3. **Validation**: Action types are validated before processing
 4. **Confirmation**: Destructive actions (delete) require user confirmation
 5. **Token Protection**: Device tokens are displayed but can be filtered
@@ -338,7 +337,7 @@ export interface DeviceStats {
 
 **Solutions**:
 - Check server logs for detailed error
-- Verify user has `accountType === "Evac"`
+- Verify the account is an admin (has a row in `admins`)
 - Ensure push_devices table exists
 - Check database connection
 

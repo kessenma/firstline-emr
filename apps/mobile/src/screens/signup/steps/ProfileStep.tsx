@@ -13,6 +13,7 @@ import { useSignupContext } from '../SignupContext';
 import { DoctorSpecialties } from '../../../data/doctorSpecialty';
 import { LanguagesList } from '../../../data/languages';
 import { CountriesList } from '../../../data/countries';
+import { digitsOnly } from '../../../utils/numberTyping';
 import { signInGround as ground } from '../../../theme/signInGround';
 import { isClinician } from '@firstline/shared/user';
 
@@ -31,7 +32,7 @@ const DateInput: React.FC<{
         value={value}
         onChangeText={(text) => {
           // Auto-format as user types
-          const cleaned = text.replace(/\D/g, '');
+          const cleaned = digitsOnly(text);
           let formatted = cleaned;
           if (cleaned.length > 2) {
             formatted = cleaned.slice(0, 2) + '/' + cleaned.slice(2);

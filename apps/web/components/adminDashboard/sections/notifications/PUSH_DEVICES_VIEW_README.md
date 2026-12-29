@@ -147,7 +147,7 @@ Permanently deletes a device.
 
 All endpoints require:
 1. **Valid session**: User must be logged in
-2. **Admin role**: User's `accountType` must be `"Evac"`
+2. **Admin**: the account has a row in `admins` (`session.isAdmin`); the account type plays no part
 
 Non-admin users receive a `403 Forbidden` response.
 
