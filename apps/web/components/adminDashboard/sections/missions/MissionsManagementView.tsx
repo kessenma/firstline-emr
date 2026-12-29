@@ -40,6 +40,7 @@ import {
   CalendarClock,
 } from "lucide-react";
 import { MissionCasesDialog } from "./cases/MissionCasesDialog";
+import { AnesthesiaSettingsLink } from "@/components/anesthesia-settings/AnesthesiaSettingsLink";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -435,6 +436,7 @@ export default function MissionsManagementView() {
           <Button intent="outline" size="sm" onClick={() => setCasesMission(mission)} aria-label={`Cases settings for ${mission.name}`} title="Cases">
             <CalendarClock className="w-4 h-4" />
           </Button>
+          <AnesthesiaSettingsLink missionId={mission.id} show iconOnly missionName={mission.name} />
           <Button
             size="sm"
             variant="outline"
