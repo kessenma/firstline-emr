@@ -67,7 +67,7 @@ import { useCaseActions, type PersonChoice } from "./useCaseActions";
 import { useCaseList, useCaseMissions, useCaseSettings, useDraftEditor, usePatientSummaries, useRefreshCases, useViewer } from "./useCaseData";
 import { usePeopleRail } from "./usePeopleRail";
 // The anesthesia record's line under a running case (its own folder; mounted through CaseRow's `facts`).
-import { CaseFactsNote, caseFactsLine } from "@/components/anesthesia-list/CaseFactsLine";
+import { CaseFactsList, CaseFactsNote, caseFactsLine } from "@/components/anesthesia-list/CaseFactsLine";
 import { useCaseFacts } from "@/components/anesthesia-list/useCaseFacts";
 // Planner tools, round 2 (package W2b): built in their own files, mounted through the boards' slots.
 import { AssistantPanel } from "./AssistantPanel";
@@ -123,7 +123,7 @@ export default function TheatreListView() {
   const draftRange = { from: addDays(today, -1), to: addDays(today, 60) };
   const editor = useDraftEditor(missionId, draftRange.from, draftRange.to, m.ready && editsDrafts);
   const listQ = useCaseList(missionId, range.from, range.to, m.ready && !!s);
-  const anesthesiaFacts = useCaseFacts({ missionId, from: range.from, to: range.to }, m.ready && !!s);
+  const anesthesiaFacts = useCaseFacts({ missionId, from: range.from, to: range.to, missionZone: s?.settings.timeZone }, m.ready && !!s);
   const refresh = useRefreshCases();
   // Live cases a draft moved here from a day outside the range (Move what didn't happen).
   const moved = useMemo(() => movedInto(editsDrafts ? editor.drafts : [], { from: range.from, to: range.to }), [editsDrafts, editor.drafts, range.from, range.to]);
@@ -354,7 +354,8 @@ export default function TheatreListView() {
           </>
         }
       />
-      <CaseFactsNote facts={anesthesiaFacts} shown={shown} />
+      <CaseFactsNote facts={anesthesiaFacts} shown={shownView === "month" ? [] : shown} />
+      {shownView === "day" && <CaseFactsList facts={anesthesiaFacts} shown={shown} />}
 
       <ViewAndDay view={shownView} onView={setView} day={shownDay} today={today} onDay={setDay} onMission={mission ? () => setView("mission") : null} />
       <FiltersRow filters={filters} onChange={setFilters} options={options} />
