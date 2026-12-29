@@ -44,10 +44,15 @@ describe('the words of the page', () => {
   });
 
   test('a setting no screen reads yet says so', () => {
-    // Nothing reads these two switches yet. Each sentence loses its last part with the phase
-    // that builds the screen (the drips on the phone; the round on the Theatre list).
+    // Nothing reads the drip switch yet: its sentence loses its last part with the phase that
+    // builds the screen (the drips on the phone).
     expect(page.SETTING_WORDS.dripFigure.help).toContain('No screen charts a drip yet, so this changes nothing today.');
-    expect(page.SETTING_WORDS.listLastRound.help).toContain('The list does not show a round yet, so this changes nothing today.');
+    // The Theatre list reads the other one now (apps/web/lib/anesthesia/listFacts.ts): its help
+    // says what the setting does and no longer that nothing reads it.
+    expect(page.SETTING_WORDS.listLastRound.help).toBe(
+      'On a case that is running or in recovery, the Theatre list shows the last charted round and how long ago it was charted, as plain text.',
+    );
+    expect(page.SETTING_WORDS.listLastRound.help).not.toMatch(/yet|nothing today/);
   });
 
   test('no sentence proposes a dose, a rate or a limit, or names a unit of one', () => {
