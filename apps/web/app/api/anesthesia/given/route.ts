@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/prescriptions/
 // app/api/anesthesia/given/route.ts
 // GET ?patientId=  what was given in theatre: for each of the patient's cases, the doses that
 //                  are not struck, as charted (drug, dose and unit as typed, route, time).

@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/prescriptions/
 // apps/web/components/patient-chart/Medications/GivenInTheatre.tsx
 // "Given in theatre" at the foot of the chart's Medications: what the anesthesia record says
 // was given during each of the patient's cases. Read-only. One line per dose that is not
