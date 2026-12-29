@@ -26,6 +26,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { sections } from "../../sectionRegistry"
 import { useAdminSectionNav } from "../../context/AdminSectionNavContext"
 import { useOrganizationProfileViewModel, type DetailsForm } from "./OrganizationProfileViewModel"
+import { MonthNamesCard } from "./MonthNamesCard"
 
 /** 5969 → "5,969". */
 const formatCount = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")
@@ -300,6 +301,8 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
           </Button>
         </CardContent>
       </Card>
+
+      <MonthNamesCard />
     </div>
   )
 }
