@@ -28,8 +28,8 @@ like the default (يناير, فبراير) but goes on with ماي, يوليو�
 - Not: changing what is stored (`YYYY-MM-DD` for a date of birth, the ISO time of local midnight
   for a prescription's valid-till date), the calendar popover (English only, as before), the phone
   app (it has no such date field), or per-mission settings (the forms are the organization's).
-- Not: remembering the switch for a patient. It holds while the form is open (see "Remembering
-  the switch" below).
+- The switch is remembered for the patient (PR-Q25): in the browser on the intake form, on the
+  patient's record once the form is sent (see "Remembering the switch" below).
 
 ## Findings that shape the design
 
@@ -92,13 +92,19 @@ a form id is used nowhere, so a new form using the field has to be added to the 
   in Arabic, where the Moroccan names begin like the default ones (يناير / فبراير / مارس) and the
   field shows May to July instead (`مايو / يونيو / يوليو`, `أيار / حزيران / تموز`,
   `ماي / جوان / جويلية`, `ماي / يونيو / يوليوز`). Numbers only is always `1 / 2 / 3`. The admin
-  card writes its choices the same way, with the numbers (`5 · ماي, 6 · جوان, 7 · جويلية…`). It starts at the form's default and is kept in the field's state
-  only: nothing about it is stored or sent.
+  card writes its choices the same way, with the numbers (`5 · ماي, 6 · جوان, 7 · جويلية…`). It starts at the form's default, unless the person chose before
+  (D8). The stored date never depends on it.
 - **D7 Labels.** With names: `1 · كانون الثاني` (number first, as PR-Q11 decided). Numbers only:
   `1` … `12`. The month a date already holds stays selected when the set changes (the value is the
   month's number, 0-11 as before). In Arabic, Farsi, Pashto and Urdu the month select and the
   switch are set right to left (`monthNamesDir`), so `1 · يناير` reads number first and a sample's
   `…` falls at its end; the rest of the intake form keeps its left-to-right layout, as before.
+- **D8 Remembering the switch** (PR-Q25, "Both: browser on intake, record once they're a
+  patient"). The field starts with the first of these that it offers (`monthNameSetStart`): the
+  switch moved on this page, the choice kept in this browser for the field's language (intake
+  only), the patient's record (`patients.month_names`), then the form's admin default. A choice
+  in another language's names is passed over, so staff English forms keep English names
+  (PR-Q22). Details: "Remembering the switch" below.
 
 ## The name sets
 
@@ -163,28 +169,57 @@ few spellings of its own); they can be added the same way if an organization ask
 | Arabic chosen for an English-only form | Stored like any other choice; no field shows it until that form shows Arabic. The admin card doesn't offer it there. |
 | A demo visitor | Sees the setting, can't change it (policy blocks the POST); the switch on forms works. |
 | Backup and restore | `month_names` is in the backup column map as JSON text. |
+| Shared clinic tablet | The intake keeps the switch in the browser until the form is sent, then removes every language's entry: the next person starts from the admin default. A form left unsent keeps it for the next person in that language (there is no "start over" on the intake form to clear it). |
+| The patient's language changes after the intake | The record keeps the set; a field in the new language doesn't offer it and starts from the default. Patient Info still lists it, so staff can put it back to the default. |
+| A send that fails | The choice stays in the browser; the person is still on the form. |
+| Phone backup restored | The phone doesn't hold `month_names`; the restore leaves the record's value alone. |
 
 ## Open questions
 
 | Question | Default (built) |
 | --- | --- |
 | Should the switch on English staff forms also offer other languages' names (a clinician typing a date a patient says in Arabic)? | No: English names or numbers only (Kyle, PR-Q22: no change). |
-| Should the switch be remembered for the patient (next form, next visit)? | Kyle (PR-Q23): yes, save their preferred month format; where is asked separately. Not built: it holds while the form is open; nothing is stored. |
 
 Answered: English staff forms keep English names or numbers only (PR-Q22); the Maghreb names
-were added as two sets (PR-Q24).
+were added as two sets (PR-Q24); the switch is remembered in the browser on intake and on the
+patient's record once they're a patient (PR-Q23, PR-Q25).
 
-## Remembering the switch (PR-Q23, not built)
+## Remembering the switch (PR-Q23, PR-Q25)
 
-Kyle would save a patient's preferred month names; where they are kept is still open. Two places:
-**the browser** (local storage, keyed by language) needs no server change and works on the public
-intake form, where the visitor is not a patient yet, but an intake tablet shared by a clinic would
-hand one person's choice to the next, and the choice doesn't follow the patient to another device
-or to the staff forms; **the patient record** (a new `patients` column and migration, read and
-written by the intake and chart routes) follows the patient everywhere and suits staff entering
-dates for them, but an intake visitor has no record until the form is submitted, so the choice can
-only be saved then (with the form) and used from the next form on, and every reader of the column
-needs the chart access rule and a place in backups and sync.
+Kyle's answer (PR-Q25): "Both: browser on intake, record once they're a patient". Built:
+
+- **Intake form (browser).** When the person switches, the field keeps the set in the browser's
+  local storage under `firstline.monthNames.<field language>` (`ar`, `fa`, …;
+  `apps/web/components/form/monthNamesMemory.ts`), so a choice made on the Arabic form never
+  shows on the Farsi one. A reload or coming back to the form starts with it. Nothing else is
+  kept there: no name, no link, no date.
+- **Sending the intake form.** The set kept for the form's language goes with the form
+  (`monthNames` in the POST body; nothing when the person didn't switch, so a choice already on
+  the record is never wiped). The route stores a known set on the patient
+  (`app/api/telegram-intake-form/[token]/intakeMonthNames.ts`) in the same update as the answers.
+  Once the send succeeds, every `firstline.monthNames.*` entry is removed from the browser, so
+  on a shared clinic tablet the next person starts from the admin default. A refused send keeps
+  it. The intake form has no "start over" or reset, so there is nothing else to clear.
+- **The record.** `patients.month_names` (nullable `varchar(32)`, a set id; null = the form's
+  admin default), added by the generated migration `0108_patient_month_names`. Every intake link
+  already has a patient row behind it, so a patient whose record holds a set (sent before, or set
+  by staff) opens a new intake form with it (the form's GET sends it through
+  `intakeFormPatientView`); a choice in this browser comes first.
+- **Patient Info (staff).** Its own date field is an English staff form and keeps English names
+  (PR-Q22), so the patient's choice is a row of its own under Email: "Month names", with three
+  sample months. Edit Information turns it into a select (Form default, the sets of the
+  patient's language, numbers only) with a line saying it is for the patient's own forms and
+  that staff forms keep English names; Save Information stores it through
+  the chart's `PATCH /api/patient/{id}`, under the same rule as the other chart fields (signed
+  out 401; staff who can open the chart may change it; a doctor outside the care team gets 404;
+  an unknown value 400). Patients have no session, so they change it only on their own form.
+- **Not a clinical fact.** It is left out of the printable chart (`serializePatient`, Full and
+  Anonymous) and the FHIR export, and kept in server backups (column map). The phone app does
+  not get it: the sync rules list the patient columns they send and this one is not added, so
+  the phone stays unaware of it (it has no such date field).
+- **Where the patient's own forms with the date field are**: the intake form only, today. A
+  patient-facing form that adds the field later passes `savedMonthNames` (and
+  `rememberMonthNames` when the visitor may not be a patient yet).
 
 ## Rules for agents working on this
 
@@ -197,6 +232,6 @@ needs the chart access rule and a place in backups and sync.
 
 | Phase | Status |
 | --- | --- |
-| Admin setting per form, the switch, CLDR sets, routes, migration, tests | built in this branch (draft PR; Kyle reviews) |
-| Algerian/Tunisian and Moroccan Arabic sets (PR-Q24), switch samples that tell the Arabic sets apart | built in this branch |
-| Remembering the switch (PR-Q23) | waiting for where (browser or patient record) |
+| Admin setting per form, the switch, CLDR sets, routes, migration, tests | on main (PR #116) |
+| Algerian/Tunisian and Moroccan Arabic sets (PR-Q24), switch samples that tell the Arabic sets apart | on main (PR #116) |
+| Remembering the switch (PR-Q23, PR-Q25) | built: browser on intake, `patients.month_names` once sent, Patient Info row |

@@ -40,6 +40,7 @@ import { Label } from '@/components/ui/label';
 import { useUnitSystem } from '@/hooks/useUnitSystem';
 import { MeasureValue } from '@/components/units/MeasureValue';
 import { MeasureEntryField } from '@/components/units/MeasureEntryField';
+import { PatientMonthNamesField } from './PatientMonthNamesField';
 
 /** pmhx, pshx, famhx, allergies, currentMeds, prevMeds: written by the list routes only. */
 const LEGACY_FIELD_KEYS = Object.values(LEGACY_COLUMN_CAMEL);
@@ -47,6 +48,8 @@ const patientFormSchema = z.object({
     patientName: z.string(),
     patientID: z.string(),
     language: z.string().optional(),
+    // The patient's month names (PR-Q25): a MonthNameSet id, or null for the form's default.
+    monthNames: z.string().nullable().optional(),
     // "YYYY-MM-DD" from the date field (dateOnly), or the chart's Date before it is edited.
     dob: z.union([z.date(), z.string()]),
     bmi: z.string().optional(),
@@ -117,6 +120,9 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
     const [measureError, setMeasureError] = useState<string | null>(null);
     const measureShown = (value: number | null, unit: string | null) =>
         value != null && unit ? <MeasureValue value={value} unit={unit} system={unitSystem} /> : 'N/A';
+    // The patient's month names (PR-Q25), as saved last from this screen or as loaded.
+    const [monthNamesSaved, setMonthNamesSaved] = useState<{ value: string | null } | null>(null);
+    const savedMonthNames = monthNamesSaved ? monthNamesSaved.value : (expandedDetails?.monthNames ?? null);
     const defaultValues = useMemo(() => {
         return expandedDetails
             ? {
@@ -183,6 +189,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                     if (response.ok) {
                         console.log("Patient updated successfully");
                         setSavedMeasures(nextMeasures);
+                        setMonthNamesSaved({ value: (patientData.monthNames as string | null | undefined) ?? null });
                         setPatientInfo({
                             ...patientData,
                             dob: dobToLocalDate(patientData.dob as string | undefined) ?? expandedDetails?.dob,
@@ -276,6 +283,13 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                                 ? <SelectFormField form={form} fieldName='language' fieldLabel="Language Spoken" selectOptions={LanguagesList} defaultValue={expandedDetails?.language || ""} classNames='mt-2 mb-6 p-2'/>
                                 : <ReadOnlyField fieldName="language" fieldLabel="Language Spoken" value={expandedDetails?.language || 'N/A'}/>
                             }
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <PatientMonthNamesField
+                                isEditing={isEditing}
+                                saved={savedMonthNames}
+                                language={expandedDetails?.language}
+                            />
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {isEditing

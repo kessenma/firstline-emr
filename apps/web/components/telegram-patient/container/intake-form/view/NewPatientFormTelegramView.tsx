@@ -3,6 +3,7 @@
 
 import { useState, useEffect, useRef, useMemo } from "react";
 import { FormProvider } from "react-hook-form";
+import type { MonthNameSet } from "@firstline/shared/patient-utils";
 import { useLanguageStore } from "@/stores/useLanguageStore";
 import { usePatientFormStore } from "@/stores/usePatientFormStore";
 import {
@@ -31,6 +32,8 @@ type NewPatientFormTelegramViewProps = {
   patientId?: string;
   setFormDataStateAction: (data: any) => void;
   setShowModalAction: (show: boolean) => void;
+  /** The month names on the patient's record (PR-Q25); null: the form's default. */
+  savedMonthNames?: MonthNameSet | null;
 };
 
 export function NewPatientFormTelegramView({
@@ -39,6 +42,7 @@ export function NewPatientFormTelegramView({
   patientId,
   setFormDataStateAction,
   setShowModalAction,
+  savedMonthNames = null,
 }: NewPatientFormTelegramViewProps) {
   // Use the language from the Zustand store
   const { language } = useLanguageStore();
@@ -128,7 +132,7 @@ export function NewPatientFormTelegramView({
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6 mt-4">
         {/* Patient Information Fields */}
-        <PatientInfoFields form={form} language={language} />
+        <PatientInfoFields form={form} language={language} savedMonthNames={savedMonthNames} />
 
         {/* Height and weight, with a units switch (optional) */}
         <HeightWeightField form={form} language={language} />

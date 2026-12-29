@@ -40,6 +40,9 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       country: "country",
       city: "city",
       language: "language",
+      // The patient's month names in date fields (PR-Q25): a display choice, backed up so a
+      // restore keeps it. Phone backups don't hold it (the phone doesn't sync it).
+      month_names: "monthNames",
       occupation: "occupation",
       chief_complaint: "chiefComplaint",
       diagnosis: "diagnosis",

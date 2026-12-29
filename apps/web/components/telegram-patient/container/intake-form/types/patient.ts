@@ -21,5 +21,7 @@ export interface PartialPatientFormData {
   hasSubmittedInfo?: boolean;
   preferredLanguage?: string;
   telegramChatId?: string;
+  /** The month names on the patient's record, from the form's GET (PR-Q25). */
+  monthNames?: import("@firstline/shared/patient-utils").MonthNameSet | null;
   [key: string]: any;
 }

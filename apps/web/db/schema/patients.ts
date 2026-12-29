@@ -95,6 +95,10 @@ export const patients = pgTable(
     country: varchar("country", { length: 255 }),
     city: varchar("city", { length: 255 }),
     language: varchar("language", { length: 100 }),
+    // The month names the patient picked in the date field of their own forms (a MonthNameSet
+    // id from @firstline/shared/patient-utils, e.g. "ar-levant"; PR-Q25). Null: the form's
+    // admin default. A display choice, not clinical data: kept out of exports and phone sync.
+    monthNames: varchar("month_names", { length: 32 }),
     occupation: varchar("occupation", { length: 255 }),
 
     // Medical information

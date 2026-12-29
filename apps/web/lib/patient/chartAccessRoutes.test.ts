@@ -260,6 +260,8 @@ const base = "http://localhost:3456";
 const cases: Case[] = [
   { name: "chart GET", module: "@/app/api/patient/[id]/route", method: "GET", path: (p) => `/api/patient/${p}`, refused: 403 },
   { name: "chart PATCH (chart field)", module: "@/app/api/patient/[id]/route", method: "PATCH", path: (p) => `/api/patient/${p}`, body: { diagnosis: "Made-up diagnosis" } },
+  // The patient's month names (PR-Q25): saved from Patient Info under the same rule.
+  { name: "chart PATCH (month names)", module: "@/app/api/patient/[id]/route", method: "PATCH", path: (p) => `/api/patient/${p}`, body: { monthNames: "ar-levant" } },
   { name: "chart PATCH (rx order)", module: "@/app/api/patient/[id]/route", method: "PATCH", path: (p) => `/api/patient/${p}`, body: { rxOrderId: SUB, updatedRxOrder: { rxDispenserName: "X" } } },
   { name: "consents GET", module: "@/app/api/patient/[id]/consents/route", method: "GET", path: (p) => `/api/patient/${p}/consents` },
   { name: "export GET", module: "@/app/api/patient/[id]/export/route", method: "GET", path: (p) => `/api/patient/${p}/export?mode=full`, records: "export" },
@@ -563,6 +565,47 @@ describe("routes that stay open to a doctor outside the team", () => {
       MISSING,
     );
     expect(r.status).toBe(200);
+  });
+});
+
+describe("a patient's month names on the chart PATCH (PR-Q25)", () => {
+  const save = (monthNames: unknown): Case => ({
+    name: "chart PATCH (month names)",
+    module: "@/app/api/patient/[id]/route",
+    method: "PATCH",
+    path: (p) => `/api/patient/${p}`,
+    body: { monthNames },
+  });
+
+  for (const who of ["teamDoctor", "nurse", "adminDoctor"] as const) {
+    test(`${who} (can open the chart) saves them, and puts them back to the default with null`, async () => {
+      currentUser = users[who];
+      for (const value of ["ar-levant", null]) {
+        touched = [];
+        const r = await call(save(value), PATIENT);
+        expect(r.status).toBe(200);
+        expect(touched).toContain("update:patients");
+      }
+    });
+  }
+
+  test("a value that is no set is refused with 400 before anything is written", async () => {
+    currentUser = users.adminDoctor;
+    for (const junk of ["levant", 7, { set: "ar" }]) {
+      touched = [];
+      const r = await call(save(junk), PATIENT);
+      expect(r.status).toBe(400);
+      expect(r.body.field).toBe("monthNames");
+      expect(touched.filter((t) => !t.startsWith("select:"))).toEqual([]);
+    }
+  });
+
+  test("a doctor outside the team is refused before the value is even read", async () => {
+    currentUser = users.outsideDoctor;
+    touched = [];
+    const r = await call(save("levant"), PATIENT);
+    expect(r.status).toBe(404);
+    expect(touched).toEqual([]);
   });
 });
 
