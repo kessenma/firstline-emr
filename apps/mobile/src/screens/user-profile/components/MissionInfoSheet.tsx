@@ -48,6 +48,8 @@ import { accountTypeWord } from '@firstline/shared/patient';
 import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
 import { openServerLink } from '../../../utils/serverLinks';
 import { typeStyles } from '../../../theme/typography';
+import { LEAD_NAME_ROW, LeadLabel } from '../../../components/ui/LeadLabel';
+import { useLeadLabels } from '../../../hooks/useLeadLabels';
 
 interface MissionMember {
   id: string;
@@ -81,6 +83,8 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
     mission?.id || null,
   );
   const { viewAttachment, loadingFile } = useMissionMedia();
+  // A lead's label after the name in Team Members, from the marker rows this phone holds.
+  const leadOf = useLeadLabels(mission?.id ?? null, visible && !!mission?.id);
   const [members, setMembers] = useState<MissionMember[]>([]);
   const [membersLoading, setMembersLoading] = useState(false);
   const [creatingDmFor, setCreatingDmFor] = useState<string | null>(null);
@@ -523,10 +527,13 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
                   </Text>
                 </View>
                 <View style={styles.memberInfo}>
-                  <Text style={[styles.memberName, { color: colors.text }]}>
-                    {member.firstName} {member.lastName}
-                    {member.id === user?.id ? ' (you)' : ''}
-                  </Text>
+                  <View style={LEAD_NAME_ROW}>
+                    <Text style={[styles.memberName, styles.memberNameInRow, { color: colors.text }]}>
+                      {member.firstName} {member.lastName}
+                      {member.id === user?.id ? ' (you)' : ''}
+                    </Text>
+                    <LeadLabel label={leadOf(member.id)} testID={`mission-member-lead-${member.id}`} />
+                  </View>
                   <Text style={[styles.memberRole, { color: colors.textSecondary }]}>
                     {accountTypeWord(member.accountType)}
                     {member.doctorSpecialty?.length > 0
@@ -674,6 +681,9 @@ const styles = StyleSheet.create({
   },
   memberName: {
     ...typeStyles.bodyStrong,
+  },
+  memberNameInRow: {
+    flexShrink: 1,
   },
   memberRole: {
     ...typeStyles.caption,

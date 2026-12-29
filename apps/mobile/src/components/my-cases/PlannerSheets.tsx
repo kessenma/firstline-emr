@@ -25,6 +25,7 @@ import { ROLE_WORDS } from '../../utils/myCases/rows';
 import { faceSrc, type SheetPerson } from '../../utils/myCases/faces';
 import { ROOM_TEAM_ROLES, TEAM_ROLE_WORDS } from '../../utils/myCases/plannerTools';
 import type { PersonInfo } from '../../hooks/useMyCases';
+import { LEAD_NAME_ROW, LeadLabel } from '../ui/LeadLabel';
 import { Face } from './Faces';
 import { MedGemmaButton } from './MedGemmaButton';
 import { BodyText, Chips, PanelModal, SectionTitle, SmallButton } from './parts';
@@ -33,14 +34,17 @@ const lh = (n: number) => Math.round(n * 1.25);
 
 // ─── People sheet ───────────────────────────────────────────────────────────────────────────
 
-export const PeopleSheet: React.FC<{ visible: boolean; people: readonly SheetPerson[]; dayWord: string; onPick: (p: SheetPerson) => void; onClose: () => void }> = ({
-  visible,
-  people,
-  dayWord,
-  onPick,
-  onClose,
-}) => {
+export const PeopleSheet: React.FC<{
+  visible: boolean;
+  people: readonly SheetPerson[];
+  dayWord: string;
+  /** A lead's label after the name (hooks/useLeadLabels.ts). A label only: it changes nothing a tap does. */
+  leadOf?: (userId: string | null) => string | null;
+  onPick: (p: SheetPerson) => void;
+  onClose: () => void;
+}> = ({ visible, people, dayWord, leadOf, onPick, onClose }) => {
   const colors = useThemeColors();
+  const lead = (p: SheetPerson) => leadOf?.(p.userId ?? null) ?? null;
   return (
     <PanelModal visible={visible} title="People" subtitle={`${dayWord} · tap a face, then a case`} onClose={onClose} testID="people-sheet">
       {people.length === 0 ? <BodyText muted>Nobody on this mission yet.</BodyText> : null}
@@ -50,12 +54,15 @@ export const PeopleSheet: React.FC<{ visible: boolean; people: readonly SheetPer
           onPress={() => onPick(p)}
           style={[styles.personRow, { borderColor: colors.border }]}
           accessibilityRole="button"
-          accessibilityLabel={`${p.name}, ${ROLE_WORDS[p.role]}, ${p.count === 1 ? '1 case' : `${p.count} cases`}`}
+          accessibilityLabel={`${p.name}, ${lead(p) ? `${lead(p)}, ` : ''}${ROLE_WORDS[p.role]}, ${p.count === 1 ? '1 case' : `${p.count} cases`}`}
           testID={`people-sheet-${p.key}`}
         >
           <Face person={p} size={40} dim={p.count === 0} />
           <View style={styles.grow}>
-            <Text style={[styles.name, { color: p.count === 0 ? colors.textSecondary : colors.text }]}>{p.name}</Text>
+            <View style={LEAD_NAME_ROW}>
+              <Text style={[styles.name, styles.nameInRow, { color: p.count === 0 ? colors.textSecondary : colors.text }]}>{p.name}</Text>
+              <LeadLabel label={lead(p)} testID={`people-sheet-lead-${p.key}`} />
+            </View>
             <Text style={[styles.small, { color: colors.textSecondary }]}>{`${ROLE_WORDS[p.role]} · ${p.count === 1 ? '1 case' : `${p.count} cases`}`}</Text>
           </View>
         </TouchableOpacity>
@@ -286,6 +293,7 @@ export const AssistantSheet: React.FC<{
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   personRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderBottomWidth: 1, paddingVertical: spacing.sm },
+  nameInRow: { flexShrink: 1 },
   name: { fontSize: typography.fontSize.md, lineHeight: lh(typography.fontSize.md), fontWeight: typography.fontWeight.semibold },
   small: { fontSize: typography.fontSize.sm, lineHeight: lh(typography.fontSize.sm) },
   block: { gap: spacing.xs },
