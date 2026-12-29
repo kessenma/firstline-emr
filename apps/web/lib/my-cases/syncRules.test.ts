@@ -45,6 +45,21 @@ function dataQueries(text: string): Query[] {
       };
     });
 }
+/** Every parameter query of the rules file, as one line each, with its bucket. */
+function parameterQueries(): Array<{ bucket: string; query: string }> {
+  const names = [...code(RULES).matchAll(/\n {2}([a-z_]+):\n/g)].map((m) => m[1]);
+  return names.flatMap((name) => {
+    const head = code(bucket(name)).split(/\n\s+data:\n/)[0];
+    const body = head.split(/\n\s+parameters:\n/)[1] ?? "";
+    return `\n${body}`
+      .split(/\n\s+- /)
+      .slice(1)
+      .map((q) => ({ bucket: name, query: q.replace(/\s+/g, " ").trim() }));
+  });
+}
+/** The two markers that give rights. A marker that is only a label is never named here. */
+const MARKERS_THAT_COUNT = "AND (role = 'planner' OR role = 'anesthesia_lead')";
+
 const columnsOf = (table: PgTable) =>
   Object.values(getTableColumns(table))
     .map((c) => c.name)
@@ -99,6 +114,10 @@ describe("My cases on phones (sync rules)", () => {
     expect(b).toContain("SELECT mission_id FROM team_members");
     expect(b).toContain("WHERE user_id = request.user_id() AND kind = 'mission' AND left_at IS NULL");
     expect(b).toContain("SELECT mission_id FROM mission_roles");
+    expect(parameterQueries().filter((q) => q.bucket === "case_list_mission").map((q) => q.query)).toEqual([
+      "SELECT mission_id FROM team_members WHERE user_id = request.user_id() AND kind = 'mission' AND left_at IS NULL AND mission_id IS NOT NULL AND demo_space IS NULL",
+      `SELECT mission_id FROM mission_roles WHERE user_id = request.user_id() AND mission_id IS NOT NULL AND demo_space IS NULL ${MARKERS_THAT_COUNT}`,
+    ]);
     expect(mission.map((q) => q.client).sort()).toEqual(["case_assignments", "case_calls", "case_list", "case_room_teams"]);
     for (const q of mission) expect(q.where).toBe("mission_id = bucket.mission_id AND demo_space IS NULL");
   });
@@ -127,9 +146,29 @@ describe("My cases on phones (sync rules)", () => {
 
   test("drafts go to the mission's planners and anesthesia lead, and to admins", () => {
     expect(bucket("case_drafts")).toContain("SELECT scope_key FROM mission_roles");
+    expect(parameterQueries().filter((q) => q.bucket === "case_drafts").map((q) => q.query)).toEqual([
+      `SELECT scope_key FROM mission_roles WHERE user_id = request.user_id() AND demo_space IS NULL ${MARKERS_THAT_COUNT}`,
+    ]);
     expect(drafts.map((q) => q.where)).toEqual(["scope_key = bucket.scope_key AND demo_space IS NULL"]);
     expect(bucket("case_drafts_admin")).toContain("FROM admins");
     expect(draftsAdmin.map((q) => q.where)).toEqual(["bucket.drafts_id = 'drafts' AND demo_space IS NULL"]);
+  });
+
+  // A marker row brings rows to a phone only when it is a planner's or an anesthesia lead's.
+  // The two are named, so a marker that is only a label, or one added later, is left out
+  // until it is named in the rules and here. Not read from MISSION_ROLES on purpose: that
+  // list may grow by a label. The parentheses are needed: the sync service refuses an OR
+  // whose two sides use different parameters, which is what the filter is without them.
+  test("every parameter query that reads the markers names the two that give rights", () => {
+    const reading = parameterQueries().filter((q) => /\bmission_roles\b/.test(q.query));
+    expect(reading.map((q) => q.bucket).sort()).toEqual(["anesthesia_mission", "case_drafts", "case_list_mission"]);
+    for (const q of reading) {
+      expect(`${q.bucket}: ${q.query.endsWith(` ${MARKERS_THAT_COUNT}`)}`).toBe(`${q.bucket}: true`);
+      expect(`${q.bucket}: ${q.query.split("role =").length - 1}`).toBe(`${q.bucket}: 2`);
+    }
+    // The marker rows themselves still go to every approved account, whatever they say:
+    // a label is shown, it only opens nothing.
+    expect(list.find((q) => q.client === "mission_roles")?.where).toBe("bucket.cases_id = 'cases' AND demo_space IS NULL");
   });
 
   test("a visitor's space: the same tables plus drafts, rows of their space only", () => {

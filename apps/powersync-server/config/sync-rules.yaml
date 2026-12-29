@@ -984,6 +984,11 @@ bucket_definitions:
 
   # A mission's case list (Q24): to its current members (team_members), its planners and
   # anesthesia leads (mission_roles). Someone who leaves loses the rows at the next sync.
+  #
+  # A marker counts only when it is one of the two that give rights, named in the query: a
+  # marker that is only a label brings nothing, and neither does one added later until it is
+  # named. Keep the parentheses: without them the service refuses the rules. The marker rows
+  # themselves still go to every approved account in case_list above, whatever they say.
   case_list_mission:
     priority: 2
     parameters:
@@ -992,6 +997,7 @@ bucket_definitions:
           AND mission_id IS NOT NULL AND demo_space IS NULL
       - SELECT mission_id FROM mission_roles
         WHERE user_id = request.user_id() AND mission_id IS NOT NULL AND demo_space IS NULL
+          AND (role = 'planner' OR role = 'anesthesia_lead')
     data:
       - SELECT id, patient_id, mission_id, operation, hospital, status, planned_on, room,
                list_position, planned_minutes, standby, confirmed_at, confirmed_by_name,
@@ -1053,6 +1059,7 @@ bucket_definitions:
     parameters:
       - SELECT scope_key FROM mission_roles
         WHERE user_id = request.user_id() AND demo_space IS NULL
+          AND (role = 'planner' OR role = 'anesthesia_lead')
     data:
       - SELECT id, mission_id, scope_key, day, data, edited_by_id, edited_by_name, edited_at,
                edited_on, reminded_at, created_at
