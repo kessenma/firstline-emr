@@ -53,7 +53,7 @@ import { Face } from "@/components/my-cases/Faces";
 import { BetaBadge } from "@/components/patient-chart/anesthesia/BetaBadge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Alert, AlertDescription } from "@/components/ui/Alert";
-import { Badge } from "@/components/ui/badge";
+import { LeadLabel } from "@/components/ui/lead-label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -426,9 +426,7 @@ function TeamBlock({ team, mission }: Pick<MissionAnesthesiaSettingsViewProps, "
                                 {person.name}
                               </Text>
                               {labels.map((label) => (
-                                <Badge key={label} variant="secondary" data-lead-label>
-                                  {label}
-                                </Badge>
+                                <LeadLabel key={label} label={label} />
                               ))}
                             </div>
                             <Text role="caption" tone="muted" as="p">

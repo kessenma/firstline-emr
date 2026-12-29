@@ -3,6 +3,7 @@
 // may not say, what a draft sends, and the order of the team.
 import { describe, expect, test } from 'bun:test';
 import { ANESTHESIA_BETA_NOTE } from '../beta-features';
+import { LEAD_ROLES, MISSION_ROLE_LABELS } from '../my-cases/missionRoleLabels';
 import { DRUG_LIST, TEMPLATES } from './catalog';
 import { missionAnesthesiaDefaults, builtInDestinations, validateMissionAnesthesiaSettings, type MissionAnesthesiaSettings } from './missionSettings';
 import * as page from './settingsPage';
@@ -13,9 +14,9 @@ const sentences = (): string[] =>
     .flatMap((value) => {
       if (typeof value === 'string') return [value];
       if (value === page.SETTING_WORDS) return Object.values(page.SETTING_WORDS).flatMap((w) => [w.label, w.help, w.defaultWords]);
-      if (value === page.TEAM_LEAD_LABELS) return Object.values(page.TEAM_LEAD_LABELS);
       return [];
     })
+    .concat(page.leadLabelsOnPage([...LEAD_ROLES]))
     .concat([page.askAnAdmin('Made-up clinic'), page.levelLine('Not stated'), page.lastChangedLine('Made-up person', '1 Jan 2027, 10:00') ?? '']);
 
 describe('the words of the page', () => {
@@ -148,22 +149,33 @@ describe('the team', () => {
     ...over,
   });
 
-  test('the anesthesia lead first, then people holding Anesthesia, then the rest; by name inside each', () => {
+  test('the anesthesia lead first, then another lead, then people holding Anesthesia, then the rest; by name inside each', () => {
     const team = [
       member('Zed surgeon', { specialties: ['Spine'] }),
+      member('Sam surgeon', { markers: ['surgical_lead'], specialties: ['Spine'] }),
       member('Yara nurse', { specialties: ['Anesthesia'] }),
       member('Bo lead', { markers: ['anesthesia_lead'], specialties: ['Foot & Ankle'] }),
       member('Ana nurse', { specialties: ['Anesthesia'] }),
       member('Abe planner', { markers: ['planner'] }),
     ];
-    expect(page.orderTeam(team).map((m) => m.name)).toEqual(['Bo lead', 'Ana nurse', 'Yara nurse', 'Abe planner', 'Zed surgeon']);
+    expect(page.orderTeam(team).map((m) => m.name)).toEqual(['Bo lead', 'Sam surgeon', 'Ana nurse', 'Yara nurse', 'Abe planner', 'Zed surgeon']);
   });
 
-  test('the label is the lead\'s, and a marker the page has no words for shows none and moves nobody', () => {
-    expect(page.leadLabelsOnPage(['anesthesia_lead'])).toEqual(['Anesthesia lead']);
+  test('a lead\'s label is read from the labels file; a planner and an unknown marker show none and move nobody', () => {
+    // The words come from the labels file, the anesthesia lead's first whatever the order stored.
+    expect(page.leadLabelsOnPage(['anesthesia_lead'])).toEqual([MISSION_ROLE_LABELS.anesthesia_lead.label]);
+    expect(page.leadLabelsOnPage(['surgical_lead'])).toEqual([MISSION_ROLE_LABELS.surgical_lead.label]);
+    expect(page.leadLabelsOnPage(['surgical_lead', 'planner', 'anesthesia_lead'])).toEqual([
+      MISSION_ROLE_LABELS.anesthesia_lead.label,
+      MISSION_ROLE_LABELS.surgical_lead.label,
+    ]);
+    // A planner is not a lead, and a marker this build does not know shows nothing.
     expect(page.leadLabelsOnPage(['planner'])).toEqual([]);
-    expect(page.leadLabelsOnPage(['surgical_lead'])).toEqual([]);
-    expect(page.teamRank(member('x', { markers: ['surgical_lead'] }))).toBe(3);
+    expect(page.leadLabelsOnPage(['zz_made_up'])).toEqual([]);
+    // A surgical lead is listed with the leads, after the anesthesia lead; it is still only a label.
+    expect(page.teamRank(member('x', { markers: ['surgical_lead'] }))).toBe(1);
+    expect(page.teamRank(member('x', { markers: ['anesthesia_lead', 'surgical_lead'] }))).toBe(0);
+    expect(page.teamRank(member('x', { markers: ['zz_made_up'] }))).toBe(3);
     expect(page.teamCountWords(1, 0)).toBe('1 person');
     expect(page.teamCountWords(7, 2)).toBe('7 people, 2 local staff');
   });

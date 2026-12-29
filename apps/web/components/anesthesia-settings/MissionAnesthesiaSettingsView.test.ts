@@ -26,6 +26,7 @@ import {
   type MissionAnesthesiaSettingsResponse,
   type MissionTeamResponse,
 } from "@firstline/shared/anesthesia";
+import { MISSION_ROLE_LABELS } from "@firstline/shared/my-cases";
 import { DEFAULT_ORG_PROFILE, OrgProvider } from "@/components/org/OrgProvider";
 import { AnesthesiaSettingsLink } from "./AnesthesiaSettingsLink";
 import {
@@ -231,11 +232,14 @@ describe("the team", () => {
     const words = text(html);
     expect(words).toContain("Team on this mission");
     expect(words).toContain("3 people, 1 local staff");
-    expect(words).toContain("Made-up Lead Anesthesia lead");
+    expect(words).toContain(`Made-up Lead ${MISSION_ROLE_LABELS.anesthesia_lead.label}`);
+    // The surgical lead's label shows too, read from the same file; it is a label and nothing more.
+    expect(words).toContain(`Made-up Surgeon ${MISSION_ROLE_LABELS.surgical_lead.label}`);
+    expect(words).not.toContain(`Made-up Nurse ${MISSION_ROLE_LABELS.anesthesia_lead.label}`);
     expect(words).toContain("Level: Nurse anesthetist, in training");
     expect(words).toContain("Level: Not stated");
     expect(words).toContain("Made-up Local Recovery nurse");
-    expect((html.match(/data-lead-label/g) ?? []).length).toBe(1);
+    expect((html.match(/data-lead-label/g) ?? []).length).toBe(2);
     expect(words).toContain("A level is what is stated on the account. It is a label");
   });
 

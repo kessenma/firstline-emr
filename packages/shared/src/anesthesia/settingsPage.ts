@@ -14,6 +14,7 @@ import { PUBLISHED_TABLES, type LimitTableId } from './localAnestheticLimits';
 import { surgeryClearanceLabel, type SurgeryClearanceRule } from './webClearance';
 import { HANDOFF_DESTINATIONS, HANDOFF_DESTINATION_LABELS, HANDOFF_LIMITS, type HandoffDestination } from './handoffs';
 import { ANESTHESIA_LEAD_MARKER } from './leadRights';
+import { LEAD_ROLES, MISSION_ROLE_LABELS } from '../my-cases/missionRoleLabels';
 import {
   MISSION_ANESTHESIA_LIMITS,
   RECOVERY_ROUND_MINUTES,
@@ -237,8 +238,9 @@ export interface MissionTeamResponse {
 export const ANESTHESIA_SPECIALTY_NAME = 'Anesthesia';
 
 /**
- * 0: the anesthesia lead; 1: another lead whose label this page shows; 2: holds Anesthesia;
- * 3: everyone else. A marker the page has no label for (see TEAM_LEAD_LABELS) moves nobody.
+ * 0: the mission's anesthesia lead; 1: another lead (a marker of LEAD_ROLES in the labels
+ * file); 2: holds Anesthesia; 3: everyone else. A marker that is no lead's (a planner's, one
+ * this build does not know) moves nobody. The order is for reading only: it gives nothing.
  */
 export function teamRank(member: Pick<MissionTeamMember, 'markers' | 'specialties'>): number {
   if (member.markers.includes(ANESTHESIA_LEAD_MARKER)) return 0;
@@ -258,20 +260,12 @@ export function levelLine(level: string): string {
 }
 
 /**
- * The words after a lead's name on this page. They are spelled here until the labels file of
- * the leads work (packages/shared/src/my-cases/missionRoleLabels.ts, MISSION_ROLE_LABELS) is on
- * this branch's base; then this constant goes and the page reads that file. A marker with no
- * entry here shows no label: the surgical lead's words arrive with that file.
+ * The words after a lead's name on this page, the mission's anesthesia lead first. They are
+ * read from the one file that spells them (packages/shared/src/my-cases/missionRoleLabels.ts);
+ * a planner's marker and a marker this build does not know show no label.
  */
-export const TEAM_LEAD_LABELS: Readonly<Record<string, string>> = {
-  [ANESTHESIA_LEAD_MARKER]: 'Anesthesia lead',
-};
-
-/** The labels a person carries on this mission, the anesthesia lead's first. */
 export function leadLabelsOnPage(markers: readonly string[]): string[] {
-  return Object.keys(TEAM_LEAD_LABELS)
-    .filter((marker) => markers.includes(marker))
-    .map((marker) => TEAM_LEAD_LABELS[marker]);
+  return LEAD_ROLES.filter((lead) => markers.includes(lead)).map((lead) => MISSION_ROLE_LABELS[lead].label);
 }
 
 export const TEAM_TITLE = 'Team on this mission';
