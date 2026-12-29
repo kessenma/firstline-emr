@@ -150,6 +150,8 @@ export async function GET(
         url: patientMedia.url,
         contentType: patientMedia.contentType,
         source: patientMedia.source,
+        // The anesthesia case a photo of a paper record names; null on every other photo.
+        caseId: patientMedia.caseId,
         uploadedAt: patientMedia.uploadedAt,
       })
       .from(patientMedia)

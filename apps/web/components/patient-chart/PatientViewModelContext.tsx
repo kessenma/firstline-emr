@@ -58,6 +58,8 @@ export interface PatientPhoto {
   contentType?: string | null;
   /** "upload" | "video_call"; null on rows predating the column. */
   source?: string | null;
+  /** The anesthesia case a photo of a paper record belongs to (source "anesthesia_paper"); null on every other photo. */
+  caseId?: string | null;
 }
 
 interface PatientContext {

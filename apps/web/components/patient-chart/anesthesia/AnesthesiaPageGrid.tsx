@@ -6,10 +6,14 @@
 // A view only. What is in each cell comes from buildPage() in @firstline/shared/anesthesia;
 // this file draws it. Every mark has the same colour whatever its value, and a value beyond the
 // scale is pinned to the edge with its number written beside it.
+//
+// A drip (round 2) is a row of its own: a bar from its start to its stop, with the rate written
+// as typed where it was set, and the total a person entered at the right. A bar is the same
+// whatever the rate.
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import type { PageModel, PageRow } from "@firstline/shared/anesthesia";
+import { COLUMN_MIN, type PageDripRow, type PageModel, type PageRow } from "@firstline/shared/anesthesia";
 import { printRoleStyle, printRoles, ptToPx } from "@firstline/shared/theme";
 import { columnWidthFor, graphLines, graphMarks, pressurePath } from "@/lib/anesthesia/pageLayout";
 
@@ -19,6 +23,7 @@ type Row =
   | { kind: "header" }
   | { kind: "section"; title: string }
   | { kind: "row"; row: PageRow }
+  | { kind: "drip"; row: PageDripRow }
   | { kind: "graph" }
   | { kind: "events" };
 
@@ -94,6 +99,10 @@ export function AnesthesiaPageGrid({
 
   const rows: Row[] = [{ kind: "header" }, { kind: "section", title: "Drugs" }];
   page.drugRows.forEach((row) => rows.push({ kind: "row", row }));
+  if (page.dripRows && page.dripRows.length > 0) {
+    rows.push({ kind: "section", title: "Drips" });
+    page.dripRows.forEach((row) => rows.push({ kind: "drip", row }));
+  }
   if (page.fluidRows.length > 0) {
     rows.push({ kind: "section", title: "Fluids and losses" });
     page.fluidRows.forEach((row) => rows.push({ kind: "row", row }));
@@ -130,6 +139,7 @@ export function AnesthesiaPageGrid({
               </span>
             )}
             {r.kind === "row" && <span className="font-medium">{r.row.label}</span>}
+            {r.kind === "drip" && <span className="truncate font-medium">{r.row.label}</span>}
             {r.kind === "graph" &&
               lines
                 .filter((l) => l.strong)
@@ -153,6 +163,38 @@ export function AnesthesiaPageGrid({
           {rows.map((r, i) => {
             const h = heightOf(r);
             if (r.kind === "section") return <div key={i} style={{ height: h }} />;
+            if (r.kind === "drip") {
+              // A bar from the start to the stop, at the same weight whatever the rate. A drip
+              // with no stop on the record runs on to the edge, open-ended.
+              const perMinute = columnWidth / COLUMN_MIN;
+              const drip = r.row;
+              const from = drip.fromMinute ?? drip.marks[0]?.minute ?? drip.toMinute ?? 0;
+              const to = drip.toMinute ?? count * COLUMN_MIN;
+              const left = Math.max(0, from * perMinute);
+              const right = Math.min(gridWidth, Math.max(left, to * perMinute));
+              const cap = compact ? 6 : 8;
+              return (
+                <div key={i} className={`relative ${rowLine}`} style={{ height: h, width: gridWidth }} data-drip-row={drip.id}>
+                  {right > left && <div className="absolute bg-foreground" style={{ left, width: right - left, bottom: compact ? 3 : 5, height: 2 }} data-drip-bar />}
+                  {drip.fromMinute !== null && !drip.continues?.before && (
+                    <div className="absolute bg-foreground" style={{ left, bottom: compact ? 3 : 5, width: 2, height: cap }} />
+                  )}
+                  {drip.toMinute !== null && !drip.continues?.after && (
+                    <div className="absolute bg-foreground" style={{ left: Math.max(0, right - 2), bottom: compact ? 3 : 5, width: 2, height: cap }} data-drip-stop />
+                  )}
+                  {drip.marks.map((m, n) => (
+                    <span
+                      key={n}
+                      className="absolute whitespace-nowrap font-medium"
+                      style={{ ...small, lineHeight: 1, left: Math.max(0, m.minute * perMinute) + 3, top: compact ? 1 : 3 }}
+                      data-drip-rate
+                    >
+                      {m.text}
+                    </span>
+                  ))}
+                </div>
+              );
+            }
             if (r.kind === "graph") {
               return (
                 <div key={i} className={rowLine} style={{ height: h }}>
@@ -234,6 +276,7 @@ export function AnesthesiaPageGrid({
           <div key={i} className={`flex items-center px-1.5 ${r.kind === "section" ? "" : rowLine}`} style={{ height: heightOf(r) }}>
             {r.kind === "header" && <span className="font-medium text-muted-foreground">Totals</span>}
             {r.kind === "row" && <span className="font-semibold">{r.row.total}</span>}
+            {r.kind === "drip" && <span className="font-semibold">{r.row.total}</span>}
           </div>
         ))}
       </div>
