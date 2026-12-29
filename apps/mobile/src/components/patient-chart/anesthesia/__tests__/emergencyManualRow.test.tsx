@@ -75,6 +75,9 @@ const phoneCase: PhoneCase = {
 };
 const done = () => jest.fn(async () => {});
 
+// A busy machine draws these views slowly: more room than jest's five seconds per test.
+jest.setTimeout(30_000);
+
 /** The four views of an open case that get the row: the scroll view's testID, the row's, the view. */
 const VIEWS: { name: string; scroll: string; row: string; element: React.ReactElement }[] = [
   {

@@ -15,7 +15,7 @@
 //
 // Opening it charts nothing, and nothing in the record opens it: no reading, alarm or entry
 // leads here. A person taps the button.
-import React, { useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import {
   Keyboard,
   StyleSheet,
@@ -35,6 +35,15 @@ function viewer() {
   return (require('./EmergencyManualViewer') as typeof import('./EmergencyManualViewer')).EmergencyManualViewer;
 }
 
+/**
+ * The page last read, kept by a screen that draws the button in views that come and go. The
+ * open case is such a screen: each tab has its own view, and a form takes the view's place
+ * while it is open (seen on a simulator: without this, the manual started at its first page
+ * again after a note form was opened and closed). A button outside such a screen keeps the
+ * page itself, as before.
+ */
+export const EmergencyManualPage = React.createContext<React.MutableRefObject<number | null> | null>(null);
+
 export const EmergencyManualEntry: React.FC<{
   style?: StyleProp<ViewStyle>;
   /** The same button without margins of its own, for a list that sets the gaps between its rows. */
@@ -43,7 +52,8 @@ export const EmergencyManualEntry: React.FC<{
 }> = ({ style, row = false, testID = 'anesthesia-emergency-manual' }) => {
   const { enabled } = useAnesthesiaFeature();
   const [open, setOpen] = useState(false);
-  const lastPage = useRef<number | null>(null);
+  const ownPage = useRef<number | null>(null);
+  const lastPage = useContext(EmergencyManualPage) ?? ownPage;
   // Android, Display size changed in Settings while the manual is open: the app follows the
   // change in place, but a window that is already open keeps its old measure (seen on an
   // emulator: the pages and the Contents button ran off the right edge until the manual
