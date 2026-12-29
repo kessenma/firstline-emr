@@ -14,63 +14,15 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import {
-  Users,
-  UserCheck,
-  UserX,
-  BriefcaseMedical,
-  ShieldCheck,
-  ShieldAlert,
-  RotateCcw,
-  Bell,
-  Trash2,
-  BotMessageSquare,
-  UserPlus,
-  Image as ImageIcon,
-  Images,
-  BarChart2,
-  ChartNoAxesColumn,
-  Database,
-  Smartphone,
-  Languages,
-  FlaskConical,
-  MessageSquare,
-  MapPin,
-  HardDriveDownload,
-  Send,
-  X,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { X, type LucideIcon } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { AdminAccordionItem, AdminDashboardHeader } from './index';
-import { NewSignupsView } from './sections/newSignups';
-import { ExistingUsersView } from './sections/existingUsers';
-import { AdminManagementView } from './sections/adminManagement';
-import { DeniedUsersView } from './sections/deniedUsers';
-import { StatisticsView } from './sections/statistics';
-import { ImageStorageView } from './sections/imageStorage';
-import { PatientMediaView } from './sections/patientMedia';
-import { CreateUserView } from './sections/createUser';
-import { PasswordResetView } from './sections/passwordReset';
-import { NotificationsView } from './sections/notifications';
-import { StaffBotAdminView } from './sections/staffBot';
-import { MedOrdersView } from './sections/medicalOrders';
-import { AnalyticsView } from './sections/analytics';
-import { PatientIntakeView } from './sections/patientIntake';
-import { ClearTestDataView } from './sections/clearTestData';
-import { ProfileUpdateRequestsView } from './sections/profileUpdateRequests';
-import { TranslationServiceView } from './sections/translationService';
-import { BetaFeaturesView } from './sections/betaFeatures';
-import { PowerSyncServiceView } from './sections/powerSyncService';
-import { PhoneBuildsView } from './sections/phoneBuilds';
-import { UserFeedbackView } from './sections/userFeedback';
-import { MissionsView } from './sections/missions';
-import { BackupView } from './sections/backup';
-import { VerifyAuthMigrationView } from './sections/verifyAuthMigration';
+import { SECTION_VIEWS } from './sectionComponents';
+import { PHONE_ADMIN_SECTIONS, adminHelpLines } from '../../utils/adminSections';
 import { checkAdminApiHealth } from '../../utils/admin/apiDebug';
 import { DemoSectionNote } from './shared/DemoSectionNote';
-import { isAdminSectionBlockedInDemo } from '../../utils/demoAdminSections';
+import { demoAdminSectionNote, isAdminSectionBlockedInDemo } from '../../utils/demoAdminSections';
 import { useIsDemo } from '../../hooks/useOrgProfile';
 import { OpenCoolifyRow, SetupChecklistCard, SetupChecklistShowAgain } from './setupChecklist';
 import { useSetupChecklistViewModel } from '../../viewModels/admin/useSetupChecklistViewModel';
@@ -78,7 +30,8 @@ import { useKeyboardOverlap } from '../form/keyboard';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { adminSectionListsPatients } from '../../utils/patientNameScreens';
 
-// Section configurations
+// Section configurations: titles and subtitles from the shared list (utils/adminSections),
+// icons and views from sectionComponents.tsx.
 interface SectionConfig {
   id: string;
   title: string;
@@ -86,155 +39,14 @@ interface SectionConfig {
   icon: LucideIcon;
   badge?: number;
   disabled?: boolean;
-  component?: React.ComponentType<any>;
 }
 
-const ADMIN_SECTIONS: SectionConfig[] = [
-  {
-    id: 'createUser',
-    title: 'Create New User',
-    subtitle: 'Create Clinician or Triage User',
-    icon: UserPlus,
-  },
-  {
-    id: 'newSignups',
-    title: 'New Signups',
-    subtitle: 'Pending user approvals',
-    icon: Users,
-  },
-  {
-    id: 'existing',
-    title: 'Existing Users',
-    subtitle: 'Clinicians and Triage',
-    icon: UserCheck,
-  },
-  {
-    id: 'denied',
-    title: 'Denied Users',
-    subtitle: 'Rejected signups',
-    icon: UserX,
-  },
-  {
-    id: 'profileUpdateRequests',
-    title: 'Profile Update Requests',
-    subtitle: 'Review profile change requests',
-    icon: ShieldAlert,
-  },
-  {
-    id: 'addAdmin',
-    title: 'Admin Management',
-    subtitle: 'Manage admin users',
-    icon: ShieldCheck,
-  },
-  {
-    id: 'pwReset',
-    title: 'Password & 2FA Reset',
-    subtitle: 'Reset a password or two-factor sign-in',
-    icon: RotateCcw,
-  },
-  {
-    id: 'notifications',
-    title: 'Notifications',
-    subtitle: 'Send notifications to users',
-    icon: Bell,
-  },
-  {
-    id: 'staffBot',
-    title: 'Staff Telegram Bot',
-    subtitle: 'Notices in Telegram, without Apple push',
-    icon: Send,
-  },
-  {
-    id: 'missions',
-    title: 'Missions Management',
-    subtitle: 'Create and manage medical missions',
-    icon: MapPin,
-  },
-  {
-    id: 'medOrder',
-    title: 'Medical Orders',
-    subtitle: 'View and manage orders',
-    icon: BriefcaseMedical,
-  },
-  {
-    id: 'statistics',
-    title: 'Statistics',
-    subtitle: 'User and system statistics',
-    icon: ChartNoAxesColumn,
-  },
-  {
-    id: 'clearTestData',
-    title: 'Clear Test Data',
-    subtitle: 'On the web admin',
-    icon: Trash2,
-  },
-  {
-    id: 'patientIntake',
-    title: 'Telegram Intake Messages',
-    subtitle: 'What the patient bot sends new patients',
-    icon: BotMessageSquare,
-  },
-  {
-    id: 'imageStorage',
-    title: 'Media Storage',
-    subtitle: 'Browse stored media',
-    icon: ImageIcon,
-  },
-  {
-    id: 'patientMedia',
-    title: 'Patient Media',
-    subtitle: "Browse all patients' photos and documents",
-    icon: Images,
-  },
-  {
-    id: 'analytics',
-    title: 'Analytics Dashboard',
-    subtitle: 'System analytics and metrics',
-    icon: BarChart2,
-  },
-  {
-    id: 'translationService',
-    title: 'Translation Service',
-    subtitle: 'Translation health and testing',
-    icon: Languages,
-  },
-  {
-    id: 'betaFeatures',
-    title: 'Beta Features',
-    subtitle: 'Switch on features that are still being tried',
-    icon: FlaskConical,
-  },
-  {
-    id: 'userFeedback',
-    title: 'User Feedback',
-    subtitle: 'Review user feedback and bug reports',
-    icon: MessageSquare,
-  },
-  {
-    id: 'powerSyncService',
-    title: 'PowerSync Service',
-    subtitle: 'Offline sync functionality',
-    icon: Database,
-  },
-  {
-    id: 'phoneBuilds',
-    title: 'Phone Builds',
-    subtitle: 'Which app build each phone runs',
-    icon: Smartphone,
-  },
-  {
-    id: 'databaseBackup',
-    title: 'Database Backups',
-    subtitle: 'Create and manage backups',
-    icon: HardDriveDownload,
-  },
-  {
-    id: 'verifyAuthMigration',
-    title: 'Verify Auth Migration',
-    subtitle: 'Test passkeys, 2FA & Zitadel after a move',
-    icon: ShieldCheck,
-  },
-];
+const ADMIN_SECTIONS: SectionConfig[] = PHONE_ADMIN_SECTIONS.map(section => ({
+  id: section.id,
+  title: section.title,
+  subtitle: section.subtitle,
+  icon: SECTION_VIEWS[section.id].icon,
+}));
 
 interface AdminDashboardViewProps {
   initialOpenSection?: string | null;
@@ -372,107 +184,11 @@ export default function AdminDashboardView({
 
       // Demo server: a section it doesn't allow opens with a note, not a form that fails.
       if (isDemo && isAdminSectionBlockedInDemo(section.id)) {
-        return <DemoSectionNote />;
+        return <DemoSectionNote description={demoAdminSectionNote(section.id)} />;
       }
 
-      // Render actual section components
-      switch (section.id) {
-        case 'createUser':
-          return <CreateUserView />;
-
-        case 'newSignups':
-          return <NewSignupsView />;
-
-        case 'existing':
-          return <ExistingUsersView />;
-
-        case 'denied':
-          return <DeniedUsersView />;
-
-        case 'profileUpdateRequests':
-          return <ProfileUpdateRequestsView />;
-
-        case 'addAdmin':
-          return <AdminManagementView />;
-
-        case 'pwReset':
-          return <PasswordResetView />;
-
-        case 'notifications':
-          return <NotificationsView />;
-
-        case 'staffBot':
-          return <StaffBotAdminView />;
-
-        case 'missions':
-          return <MissionsView />;
-
-        case 'medOrder':
-          return <MedOrdersView />;
-
-        case 'statistics':
-          return <StatisticsView />;
-
-        case 'analytics':
-          return <AnalyticsView />;
-
-        case 'patientIntake':
-          return <PatientIntakeView />;
-
-        case 'imageStorage':
-          return <ImageStorageView />;
-
-        case 'patientMedia':
-          return <PatientMediaView />;
-
-        case 'clearTestData':
-          return <ClearTestDataView />;
-
-        case 'translationService':
-          return <TranslationServiceView />;
-
-        case 'betaFeatures':
-          // On a demo the section shows what is on, with every switch locked.
-          return <BetaFeaturesView demo={isDemo} />;
-
-        case 'userFeedback':
-          return <UserFeedbackView />;
-
-        case 'powerSyncService':
-          return <PowerSyncServiceView />;
-
-        case 'phoneBuilds':
-          return <PhoneBuildsView />;
-
-        case 'databaseBackup':
-          return <BackupView />;
-
-        case 'verifyAuthMigration':
-          return <VerifyAuthMigrationView />;
-
-        default:
-          // Placeholder content for not-yet-implemented sections
-          return (
-            <View style={styles.placeholderContent}>
-              <Text
-                style={[
-                  styles.placeholderText,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                {section.title} component will be implemented here.
-              </Text>
-              <Text
-                style={[
-                  styles.placeholderSubtext,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                Section ID: {section.id}
-              </Text>
-            </View>
-          );
-      }
+      const view = SECTION_VIEWS[section.id as keyof typeof SECTION_VIEWS];
+      return view ? view.render({ isDemo }) : null;
     },
     [sectionLoadingStates, colors, isDemo],
   );
@@ -593,17 +309,7 @@ export default function AdminDashboardView({
             <Text
               style={[styles.helpParagraph, { color: colors.textSecondary }]}
             >
-              • Create New User - Create clinician or triage accounts{'\n'}•
-              New Signups - Review and approve pending user registrations{'\n'}•
-              Existing Users - View and manage active users{'\n'}• Denied Users
-              - Manage rejected signups{'\n'}• Admin Management - Add or remove
-              admin privileges{'\n'}• Password & 2FA Reset - Reset a password or two-factor sign-in
-              {'\n'}• Notifications - Send system notifications{'\n'}• Medical
-              Orders - View medical order history{'\n'}• Statistics - View
-              system statistics{'\n'}• Analytics - Access detailed analytics
-              {'\n'}• Telegram Intake Messages - What the patient bot sends new
-              patients{'\n'}• Media Storage - Browse stored media{'\n'}• Clear
-              Test Data - On the web admin
+              {adminHelpLines().join('\n')}
             </Text>
 
             <Text style={[styles.helpSectionTitle, { color: colors.text }]}>
@@ -718,19 +424,6 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: spacing.md,
     fontSize: typography.fontSize.base,
-  },
-  placeholderContent: {
-    padding: spacing.lg,
-    alignItems: 'center',
-  },
-  placeholderText: {
-    fontSize: typography.fontSize.base,
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  placeholderSubtext: {
-    fontSize: typography.fontSize.sm,
-    textAlign: 'center',
   },
   emptyState: {
     padding: spacing.xxxl,

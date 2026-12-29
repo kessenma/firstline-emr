@@ -127,10 +127,10 @@ describe('patient name screens hold the screen protection', () => {
     expect(adminSectionListsPatients('patientMedia')).toBe(true);
     expect(adminSectionListsPatients('existing')).toBe(false);
     expect(adminSectionListsPatients(null)).toBe(false);
-    // The ids are the admin dashboard's own section ids.
-    const dashboard = read('components/admin/AdminDashboardView.tsx');
+    // The ids are the admin dashboard's own section ids, each with a view.
+    const views = read('components/admin/sectionComponents.tsx');
     for (const id of ADMIN_SECTIONS_WITH_PATIENT_NAMES) {
-      expect(dashboard).toContain(`case '${id}':`);
+      expect(views).toMatch(new RegExp(`^  ${id}: \\{ icon: `, 'm'));
     }
   });
 });
