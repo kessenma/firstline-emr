@@ -26,6 +26,7 @@ import { NextRequest } from "next/server";
 import { Pool } from "pg";
 import { REQUEST_TOLD_AGAIN_MINUTES, missionAnesthesiaDefaults } from "@firstline/shared/anesthesia";
 import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
+import { MISSION_ROLE_LABELS } from "@firstline/shared/my-cases";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 import type { UserSession } from "@/lib/dal";
 import { dalStandIn } from "@/lib/testing/dalStandIn";
@@ -1183,7 +1184,7 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       const taken = await postEntry(people.surgeon, "handoffs", { ...tent, enteredAt: new Date().toISOString(), happenedAt: new Date().toISOString() });
       expect(taken.status).toBe(201);
       // An account as receiver: its role is a label on the entry and gives that account nothing.
-      const receiver = await postEntry(people.surgeon, "handoffs", { ...entryBase(caseId, 0), wentTo: "ward", receiverUserId: people.label.userId, receiverName: "Made-up label", receiverRole: "Anesthesia lead" });
+      const receiver = await postEntry(people.surgeon, "handoffs", { ...entryBase(caseId, 0), wentTo: "ward", receiverUserId: people.label.userId, receiverName: "Made-up label", receiverRole: MISSION_ROLE_LABELS.anesthesia_lead.label });
       expect(receiver.status).toBe(201);
       expect(await chartOf(people.label, patientId)).toBe("denied");
       expect((await putSettings(people.label, A.id, { dripFigure: true })).status).toBe(403);
