@@ -35,6 +35,7 @@ import {
   twoFactorResetPolicyOrDefault,
   type TwoFactorResetPolicy,
 } from "@firstline/shared/2fa";
+import { monthNameSettingsOr, type MonthNameSettings } from "@firstline/shared/patient-utils";
 import { db } from "@/db";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import { PROFILE_ID, writeOrgProfile, type OrgProfilePatch } from "./profileWrite";
@@ -76,6 +77,8 @@ export interface OrgProfile {
   twoFactorResetPolicy: TwoFactorResetPolicy;
   /** Programs groundwork (dark): how the organisation works, its word, quarters, zone. */
   work: OrgWorkSettings;
+  /** Which month names each form's date field shows by default (PR-Q20), defaults filled in. */
+  monthNames: MonthNameSettings;
   updatedBy: string | null;
   updatedAt: Date | null;
 }
@@ -116,6 +119,7 @@ export function profileFromRow(row: OrganizationProfileRow | null | undefined): 
       cycleStartMonth: cycleStartMonthOr(row?.cycleStartMonth),
       timeZone: orgTimeZoneOr(row?.timeZone),
     },
+    monthNames: monthNameSettingsOr(row?.monthNames),
     updatedBy: row?.updatedBy ?? null,
     updatedAt: row?.updatedAt ?? null,
   };
@@ -185,6 +189,7 @@ export function toPublicProfile(
     services: publicServiceUrls(),
     phoneCodeList: profile.phoneCodeList,
     blockScreenshots: profile.blockScreenshots,
+    monthNames: profile.monthNames,
   };
 }
 
