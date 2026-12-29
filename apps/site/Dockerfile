@@ -8,7 +8,7 @@
 # Output is plain HTML/CSS/JS served by nginx. There's no Node.js at runtime.
 
 FROM node:22.24-slim AS base
-RUN corepack enable && corepack prepare pnpm@8.15.4 --activate
+RUN corepack enable && corepack prepare pnpm@10.34.10 --activate
 WORKDIR /repo
 
 # 1. Prune the monorepo down to just the site app + a matching lockfile

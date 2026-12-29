@@ -1,9 +1,11 @@
 // apps/mobile/src/services/powersync/SyncNetworkController.ts
 // Network-aware sync controller: disconnects PowerSync on cellular when WiFi-only is enabled
 
+import { AppState, type AppStateStatus, type NativeEventSubscription } from 'react-native';
 import NetInfo, { NetInfoState, NetInfoStateType } from '@react-native-community/netinfo';
 import { storage } from '../../utils/mmkv';
 import { readPersonString, writePersonValue } from '../../utils/personPreferences';
+import { shouldReconnectOnForeground } from '../../utils/syncReconnect';
 import { TokenStorage } from '../TokenStorage';
 import { PowerSyncService } from './PowerSyncService';
 import { errorForLog } from '../../utils/logSafe';
@@ -14,6 +16,9 @@ const MMKV_KEY = 'data_sync_wifi_only';
 export class SyncNetworkController {
   private static instance: SyncNetworkController;
   private unsubscribeNetInfo: (() => void) | null = null;
+  // Back in the foreground: reconnect a stream that went down meanwhile (utils/syncReconnect.ts).
+  private appStateSubscription: NativeEventSubscription | null = null;
+  private lastAppState: AppStateStatus | null = null;
   private isActive = false;
   // Track whether WE disconnected sync (vs user logout or other disconnect)
   private syncPausedByController = false;
@@ -46,6 +51,11 @@ export class SyncNetworkController {
       }, SyncNetworkController.DEBOUNCE_MS);
     });
 
+    this.lastAppState = AppState.currentState;
+    this.appStateSubscription = AppState.addEventListener('change', (next) => {
+      void this.handleAppStateChange(next);
+    });
+
     console.log('[SyncNetworkController] Started monitoring');
   }
 
@@ -61,9 +71,35 @@ export class SyncNetworkController {
       this.unsubscribeNetInfo();
       this.unsubscribeNetInfo = null;
     }
+    this.appStateSubscription?.remove();
+    this.appStateSubscription = null;
+    this.lastAppState = null;
     this.isActive = false;
     this.syncPausedByController = false;
     console.log('[SyncNetworkController] Stopped monitoring');
+  }
+
+  /**
+   * Back in the foreground with the sync stream down (iOS stopped the app while the server
+   * was away, or a connection died meanwhile): connect again now instead of waiting for the
+   * SDK's next retry. A pause chosen by the Wi-Fi only setting stays.
+   */
+  private async handleAppStateChange(next: AppStateStatus): Promise<void> {
+    const previous = this.lastAppState;
+    this.lastAppState = next;
+    const powerSync = PowerSyncService.getInstance();
+    const reconnect = shouldReconnectOnForeground(previous, next, {
+      hasDatabase: powerSync.hasDatabase,
+      connected: powerSync.isConnected(),
+      pausedByNetworkChoice: this.syncPausedByController,
+    });
+    if (!reconnect) return;
+    console.log('[SyncNetworkController] Back in the foreground and not syncing; reconnecting');
+    try {
+      await powerSync.reconnect();
+    } catch (error) {
+      console.warn('[SyncNetworkController] Reconnect on foreground failed:', errorForLog(error));
+    }
   }
 
   /**
