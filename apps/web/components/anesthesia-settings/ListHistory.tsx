@@ -3,7 +3,7 @@
 // The History under the drug list and under the case templates: what changed, who, when, and
 // whether they acted as an admin or as the mission's lead. It is drawn only for a caller the
 // server answers (GET /api/anesthesia/list-changes): the state comes in, and `none` draws
-// nothing. Every word is from @firstline/shared/anesthesia (listHistory.ts).
+// nothing. The words are from @firstline/shared/anesthesia (listHistory.ts).
 //
 // Also here: what the two editors show when a save was refused.
 "use client";
@@ -11,6 +11,7 @@
 import React, { useState } from "react";
 import {
   LISTS_LOCKED_KEPT,
+  LIST_CHANGES_MAX,
   LIST_HISTORY_DEMO_NOTE,
   LIST_HISTORY_EMPTY,
   LIST_HISTORY_FAILED,
@@ -22,6 +23,7 @@ import {
   byAsWords,
   changesOfList,
   listChangeWords,
+  listHistoryCapped,
   staleSaveWords,
   type LeadEditableList,
   type ListSaveRefusal,
@@ -112,6 +114,11 @@ export function ListHistory({ list, state, demo = false, defaultOpen = false, fo
                 );
               })}
             </ol>
+          )}
+          {lines.length >= LIST_CHANGES_MAX && (
+            <p className="text-xs text-muted-foreground" data-list-history-capped>
+              {listHistoryCapped(lines.length)}
+            </p>
           )}
           {!all && lines.length > shown.length && (
             <div>

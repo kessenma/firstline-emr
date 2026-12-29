@@ -13,6 +13,7 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
+  LEAD_EDITABLE_LISTS,
   LIST_SAVE_FAILED,
   readListSaveRefusal,
   type AnesthesiaListChangeRow,
@@ -112,6 +113,15 @@ function historyState(query: { isLoading: boolean; data: ListChangesResponse | u
   return query.error ? { phase: "failed" } : { phase: "none" }
 }
 
+/**
+ * The History of both lists and what the caller may change. Each list is asked for by itself,
+ * so each shows its own newest lines up to the route's cap. `about` is the same in every answer.
+ */
+export async function loadListChanges(): Promise<ListChangesResponse> {
+  const answers = await Promise.all(LEAD_EDITABLE_LISTS.map((list) => callJson<ListChangesResponse>(`/api/anesthesia/list-changes?list=${list}`)))
+  return { changes: answers.flatMap((answer) => answer.changes), about: answers[0].about }
+}
+
 export function useListsEditor(): ListsEditor {
   const { setToast } = useToast()
   const queryClient = useQueryClient()
@@ -124,7 +134,7 @@ export function useListsEditor(): ListsEditor {
   // caller whose right ended keeps the editors (read-only) until the next save says so.
   const history = useQuery({
     queryKey: LIST_KEYS.history,
-    queryFn: () => callJson<ListChangesResponse>("/api/anesthesia/list-changes"),
+    queryFn: loadListChanges,
     retry: false,
     refetchOnWindowFocus: false,
   })

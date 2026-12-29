@@ -20,6 +20,7 @@ import {
   LISTS_ARE_SHARED,
   LISTS_LOCKED_KEPT,
   LISTS_SWITCHED_OFF,
+  LIST_CHANGES_MAX,
   LIST_HISTORY_DEMO_NOTE,
   LIST_HISTORY_EMPTY,
   LIST_HISTORY_FAILED,
@@ -373,6 +374,10 @@ describe("the History under a list", () => {
     const html = history({ state: { phase: "ready", changes: many } });
     expect((html.match(/data-list-change=/g) ?? []).length).toBe(LIST_HISTORY_FIRST);
     expect(text(html)).toContain(`Show all ${LIST_HISTORY_FIRST + 2}`);
+    expect(html).not.toContain("data-list-history-capped");
+    // At the route's cap the History says that only the newest are shown.
+    const capped = Array.from({ length: LIST_CHANGES_MAX }, (_, i) => line({ id: `k-${i}`, change: "added", after: { name: `Made-up drug ${i}` } }));
+    expect(text(history({ state: { phase: "ready", changes: capped } }))).toContain(`The newest ${LIST_CHANGES_MAX} changes are shown.`);
   });
 });
 
