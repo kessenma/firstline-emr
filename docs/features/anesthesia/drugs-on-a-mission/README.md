@@ -3,7 +3,7 @@
 Status: a plan, 28 Dec 2026. Second pass the same day, after Kyle answered Q72. Nothing here is
 built. It is a second feature beside the anesthesia record's second round
 ([the work order](../round-2/README.md)), written on `anesthesia-gaps-plan` with `main` merged in
-(1e563dd4). Paths are from the repository root. F and D numbers here are this file's own; "round
+(5c795250). Paths are from the repository root. F and D numbers here are this file's own; "round
 2 D13" means the work order's.
 
 **Not clinical advice, and not a stock system.** Written by people who are not clinicians. It

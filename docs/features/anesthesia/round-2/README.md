@@ -2,7 +2,7 @@
 
 Status: a plan, 28 Dec 2026. Second pass the same day, after Kyle answered Q65 to Q70 and My
 cases reached `main`; a third, small one that evening, after Q71 to Q73. `origin/main` is merged
-into this branch (`anesthesia-gaps-plan`), last at 1e563dd4, and every path and name below was
+into this branch (`anesthesia-gaps-plan`), last at 5c795250, and every path and name below was
 checked against the merged tree. Phase 0 is built; Phases 1, 5 and 2A are being built
 ([Tracking](#tracking)).
 
@@ -106,7 +106,7 @@ about 18:04 to 18:10, Q71 to Q73 at 19:53 (EST). His words are in the lead's not
 
 Read first on `origin/feat/my-cases` at 82a15dd6, then again on `main` at d8128f7a after the
 merge. The eleven commits `main` gained up to 117e1539 the same evening changed one thing here:
-the availability plan's questions were answered (F27). Later that evening `main` reached 1e563dd4,
+the availability plan's questions were answered (F27). Later that evening `main` reached 5c795250,
 merged in for the third pass: the programs groundwork (F33), fixes to My cases on the phone, the
 fix for held anesthesia changes on an account switch, and a rule that refuses an expired
 prescription at the pharmacy. No file this plan names was renamed or removed. Every branch of My cases, its phone, command line and docs rounds included, is an ancestor
@@ -804,7 +804,7 @@ layout questions wait for the review stops, with screenshots.
 
 | Phase | Status |
 | --- | --- |
-| Plan | Third pass written 28 Dec 2026 on `anesthesia-gaps-plan`, with `main` at 1e563dd4 merged in. Q56 to Q73 answered; no question is open |
+| Plan | Third pass written 28 Dec 2026 on `anesthesia-gaps-plan`, with `main` at 5c795250 merged in. Q56 to Q73 answered; no question is open |
 | 0 Groundwork | **Built** on `feat/anes2-groundwork` (3880e769) and checked by the lead, 28 Dec 2026. Not on `main` yet: it goes with Phase 1 |
 | 14 Leads visible, web | Not started. Next in the web lane. Builds the `surgical_lead` marker (agreed with the My cases lead) |
 | 14B Honing: the words | Not started. After Kyle's answer at the review stop |
