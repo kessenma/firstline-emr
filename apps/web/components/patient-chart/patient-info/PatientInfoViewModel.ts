@@ -40,6 +40,8 @@ export class PatientInfoViewModel {
             country: this.patient?.country,
             city: this.patient?.city,
             language: this.patient?.language,
+            // The patient's month names in date fields (PR-Q25); null = the form's default.
+            monthNames: this.patient?.monthNames ?? null,
             email: this.patient?.email,
             occupation: this.patient?.occupation,
             drinkCount: this.patient?.drinkCount,

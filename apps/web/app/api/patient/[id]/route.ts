@@ -15,6 +15,7 @@ import { hasLegacyText, oldAppLegacyFields, pickLegacyFields } from "@/lib/clini
 import { applyLegacyText } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 import { readTypedMeasures } from "@firstline/shared/visits";
+import { readPatientMonthNamesUpdate } from "@firstline/shared/patient-utils";
 import { dashboardRowView, isDashboardOnlyUpdate } from "@/lib/patient/chartAccess";
 import { mayDeletePatient, patientDeleteRefusal } from "@/lib/patient/patientDeletion";
 import { getOrgProfile } from "@/lib/org/profile";
@@ -91,6 +92,8 @@ export async function GET(
         country: patients.country,
         city: patients.city,
         language: patients.language,
+        // The patient's month names in date fields (PR-Q25): Patient Info shows and edits them.
+        monthNames: patients.monthNames,
         occupation: patients.occupation,
         chiefComplaint: patients.chiefComplaint,
         diagnosis: patients.diagnosis,
@@ -482,6 +485,13 @@ export async function PATCH(
         return NextResponse.json({ error: measures.error }, { status: 400 });
       }
       Object.assign(updateData, measures.value);
+
+      // The patient's month names (PR-Q25): a known set, or null for the form's default.
+      const monthNames = readPatientMonthNamesUpdate(patientUpdateData.monthNames);
+      if (!monthNames.ok) {
+        return NextResponse.json({ error: monthNames.error, field: "monthNames" }, { status: 400 });
+      }
+      if (monthNames.value !== undefined) updateData.monthNames = monthNames.value;
 
       // Clear the unassigned-specialty flag when specialties are updated
       if (patientUpdateData.specialties !== undefined) {

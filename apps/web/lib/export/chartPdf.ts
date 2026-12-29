@@ -75,6 +75,8 @@ export function serializePatient(patient: Row | null | undefined, mode: ExportMo
   if (!patient) return null;
 
   const base: Row = { ...patient };
+  // The patient's month names in date fields (PR-Q25) are a display choice, not part of the chart.
+  delete base.monthNames;
 
   if (base.createdAt) base.createdAt = iso(base.createdAt);
   if (base.updatedAt) base.updatedAt = iso(base.updatedAt);
