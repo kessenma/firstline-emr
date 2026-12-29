@@ -383,7 +383,7 @@ makes every phone download its data again once**, after the sync service is rede
 | Table | Buckets | To whom |
 | --- | --- | --- |
 | `case_infusion_steps`, `case_handoffs` | `anesthesia_record`, `chart` | Exactly where `case_doses` goes: triage and admins every case; a doctor the charts they hold |
-| `surgical_cases.kind`, `.short_kind` | `anesthesia_record`, `chart` | With the full case row |
+| `surgical_cases.kind`, `.short_kind` | `anesthesia_record`, `chart`; `case_list`, `case_list_mission`, `case_list_admin`, `demo_case_list` | With the full case row, and with the slim row of My cases' lists |
 | `patient_media.case_id` | `chart_media`, `chart` | With the photo's row |
 | `mission_anesthesia_settings` | `org_reference`; `demo_space` | Every approved account, every mission's row, as `mission_case_settings` |
 | `anesthesia_requests` | `org_reference` (requests of no mission), `anesthesia_mission`, `anesthesia_mission_admin`; `demo_space` | As `case_calls`: a mission's requests to its members, planners and anesthesia leads, and to admins |
@@ -406,10 +406,10 @@ makes every phone download its data again once**, after the sync service is rede
   (`apps/web/lib/demo/spaceSyncRules.test.ts`).
 - **Every column but `demo_space`** of each table, listed by name, and the same list in every
   bucket that sends the table.
-- **The slim list (`case_list` and its three siblings) does not carry `kind` yet.** Its column
-  list is My cases', held by that feature's own test. Until it does, a phone that holds only
-  the list row of a case shows a short case as an ordinary one. Adding the two columns there is
-  a sync change, and belongs in the same deploy as this one.
+- **The slim list (`case_list` and its three siblings) carries `kind` and `short_kind` too,**
+  so a phone that holds only the list row of a case can mark a short case on the Theatre
+  list. The phone declares the two names on `case_list`; no screen, hook or type reads them
+  yet. The slim list's other columns are My cases', held by that feature's own test.
 - A request tells a mission's people that a patient wants anesthesia, with the reason: the same
   people who already get that patient's planned cases and calls. It carries no clinical data
   beyond the reason.

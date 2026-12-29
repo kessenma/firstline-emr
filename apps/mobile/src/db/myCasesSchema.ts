@@ -38,6 +38,10 @@ const case_list = new Table(
     // Round 2 (Q38): set once by the server when the case starts and ends.
     started_at: column.text,
     ended_at: column.text,
+    // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md, Sync): names only,
+    // no screen, hook or type reads them yet.
+    kind: column.text, // 'operation' | 'short'
+    short_kind: column.text, // which short case; null for an operation
   },
   { indexes: { mission_day_idx: ['mission_id', 'planned_on'], patient_idx: ['patient_id'] } },
 );

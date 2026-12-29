@@ -940,7 +940,7 @@ bucket_definitions:
       - SELECT id, patient_id, mission_id, operation, hospital, status, planned_on, room,
                list_position, planned_minutes, standby, confirmed_at, confirmed_by_name,
                cancelled_at, cancelled_by_name, cancel_reason, created_by_id, created_at,
-               updated_at, started_at, ended_at
+               updated_at, started_at, ended_at, kind, short_kind
         FROM surgical_cases AS case_list
         WHERE bucket.cases_id = 'cases' AND mission_id IS NULL AND demo_space IS NULL
 
@@ -1002,7 +1002,7 @@ bucket_definitions:
       - SELECT id, patient_id, mission_id, operation, hospital, status, planned_on, room,
                list_position, planned_minutes, standby, confirmed_at, confirmed_by_name,
                cancelled_at, cancelled_by_name, cancel_reason, created_by_id, created_at,
-               updated_at, started_at, ended_at
+               updated_at, started_at, ended_at, kind, short_kind
         FROM surgical_cases AS case_list
         WHERE mission_id = bucket.mission_id AND demo_space IS NULL
 
@@ -1032,7 +1032,7 @@ bucket_definitions:
       - SELECT id, patient_id, mission_id, operation, hospital, status, planned_on, room,
                list_position, planned_minutes, standby, confirmed_at, confirmed_by_name,
                cancelled_at, cancelled_by_name, cancel_reason, created_by_id, created_at,
-               updated_at, started_at, ended_at
+               updated_at, started_at, ended_at, kind, short_kind
         FROM surgical_cases AS case_list
         WHERE bucket.cases_id = 'cases' AND mission_id IS NOT NULL AND demo_space IS NULL
 
@@ -1159,7 +1159,7 @@ bucket_definitions:
       - SELECT id, patient_id, mission_id, operation, hospital, status, planned_on, room,
                list_position, planned_minutes, standby, confirmed_at, confirmed_by_name,
                cancelled_at, cancelled_by_name, cancel_reason, created_by_id, created_at,
-               updated_at, started_at, ended_at
+               updated_at, started_at, ended_at, kind, short_kind
         FROM surgical_cases AS case_list
         WHERE demo_space = bucket.space
 

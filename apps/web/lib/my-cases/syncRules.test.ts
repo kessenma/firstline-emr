@@ -82,6 +82,9 @@ const SLIM = [
   "cancelled_at", "cancelled_by_name", "cancel_reason", "created_by_id", "created_at", "updated_at",
   // Round 2 (Q38).
   "started_at", "ended_at",
+  // Anesthesia round 2: a short case (a block, a line, help with an airway) is marked on the
+  // list. `kind` is `operation` for every case made before; no screen reads the two yet.
+  "kind", "short_kind",
 ].sort();
 
 describe("My cases on phones (sync rules)", () => {

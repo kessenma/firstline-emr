@@ -98,13 +98,20 @@ describe("anesthesia round 2 on phones (sync rules)", () => {
     expect(of("case_handoffs")[0].columns).toEqual(columnsOf(schema.caseHandoffs));
   });
 
-  test("the kind of a case rides with the full case row; the slim list is My cases' and unchanged", () => {
+  test("the kind of a case rides with the full case row, and with the slim row of every case list", () => {
     const full = ALL.filter((q) => q.table === "surgical_cases" && q.client === "surgical_cases");
     expect(full.map((q) => q.bucket)).toEqual(["anesthesia_record", "chart"]);
     for (const q of full) {
       expect(q.columns).toEqual(columnsOf(schema.surgicalCases));
       expect(q.columns).toContain("kind");
       expect(q.columns).toContain("short_kind");
+    }
+    // The slim list of My cases (client table case_list), so a short case can be marked on
+    // the Theatre list without another change of the rules.
+    const slim = ALL.filter((q) => q.table === "surgical_cases" && q.client === "case_list");
+    expect(slim.map((q) => q.bucket)).toEqual(["case_list", "case_list_mission", "case_list_admin", "demo_case_list"]);
+    for (const q of slim) {
+      expect(`${q.bucket}: ${q.columns.includes("kind")} ${q.columns.includes("short_kind")}`).toBe(`${q.bucket}: true true`);
     }
   });
 

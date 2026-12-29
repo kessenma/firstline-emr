@@ -548,7 +548,7 @@ In `apps/powersync-server/config/sync-rules.yaml`:
 
 | Bucket | To whom | What |
 | --- | --- | --- |
-| `case_list` | Every approved account without a demo space (as `org_reference`) | `surgical_cases AS case_list` (the slim columns: `id`, `patient_id`, `mission_id`, `operation`, `hospital`, `status`, `planned_on`, `room`, `list_position`, `planned_minutes`, `standby`, `confirmed_at`, `confirmed_by_name`, `cancelled_at`, `cancelled_by_name`, `cancel_reason`, `created_by_id`, `created_at`, `updated_at`); every `case_assignments` row; every `case_calls` row; every `mission_case_settings`, `mission_roles` and `mission_local_staff` row. Rows with a demo space are left out of every table |
+| `case_list` | Every approved account without a demo space (as `org_reference`) | `surgical_cases AS case_list` (the slim columns: `id`, `patient_id`, `mission_id`, `operation`, `hospital`, `status`, `planned_on`, `room`, `list_position`, `planned_minutes`, `standby`, `confirmed_at`, `confirmed_by_name`, `cancelled_at`, `cancelled_by_name`, `cancel_reason`, `created_by_id`, `created_at`, `updated_at`; round 2 adds `started_at`, `ended_at`; the anesthesia record's second round adds `kind`, `short_kind`); every `case_assignments` row; every `case_calls` row; every `mission_case_settings`, `mission_roles` and `mission_local_staff` row. Rows with a demo space are left out of every table |
 | `case_drafts` | Planners and anesthesia leads, per mission key (`mission_roles`) | `case_list_drafts` of that mission key |
 | `case_drafts_admin` | Admins without a demo space | Every `case_list_drafts` row without a demo space |
 | `demo_case_list` | A demo visitor's own accounts, per space | The same tables as `case_list` plus `case_list_drafts`, rows of their space only |
@@ -1019,3 +1019,6 @@ migration carries the gate note for its one trigger-driven copy.
   of a room's team (409 `two_roles`, `RoomTeamCopyResponse.skipped`, `RoomTeamSkip`);
   `StartTodayResponse.laterCase`. Removing a test-account set also removes notices left with
   no recipient.
+- 28 Dec 2026: the slim `case_list` select gains `kind` and `short_kind` in its four buckets
+  (the anesthesia record's second round: a short case is marked on the list). The phone
+  declares both on `case_list`; nothing reads them yet.
