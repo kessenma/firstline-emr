@@ -326,6 +326,9 @@ describe("the anesthesia record on a demo", () => {
       `${A}/drug-list`,
       `${A}/given`,
       `${A}/limit-table`,
+      `${A}/mission-settings`,
+      `${A}/requests`,
+      `${A}/requests/[id]`,
       `${A}/templates`,
     ]);
     // A route added to the folder without a rule fails here: decide what a visitor may do with it.
@@ -364,6 +367,28 @@ describe("the anesthesia record on a demo", () => {
     ] as const) {
       expect(`${method} ${path}: ${demoDecision(method, path)}`).toBe(`${method} ${path}: allow`);
     }
+  });
+
+  test("round 2: drips and handoffs chart like doses; a mission's settings and requests are real in the visitor's own space", () => {
+    for (const [method, path] of [
+      ["GET", `${A}/infusion-steps?caseId=${id}`],
+      ["POST", `${A}/infusion-steps`],
+      ["PATCH", `${A}/infusion-steps/${id}`],
+      ["POST", `${A}/handoffs`],
+      ["PATCH", `${A}/handoffs/${id}`],
+      ["GET", `${A}/mission-settings?missionId=${id}`],
+      ["PUT", `${A}/mission-settings`],
+      ["GET", `${A}/requests?missionId=${id}`],
+      ["POST", `${A}/requests`],
+      ["GET", `${A}/requests/${id}`],
+      ["PATCH", `${A}/requests/${id}`], // take, give back, give to, withdraw, close
+    ] as const) {
+      expect(`${method} ${path}: ${demoDecision(method, path)}`).toBe(`${method} ${path}: allow`);
+    }
+    // The two new static routes are not read as entry tables.
+    expect(demoRuleFor(`${A}/requests`)?.route).toBe(`${A}/requests`);
+    expect(demoRuleFor(`${A}/mission-settings`)?.route).toBe(`${A}/mission-settings`);
+    expect(demoRuleFor(`${A}/requests/${id}`)?.route).toBe(`${A}/requests/[id]`);
   });
 
   test("what was given in theatre is read for real, and the route answers nothing but a read", () => {

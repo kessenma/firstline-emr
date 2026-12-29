@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const gate = await listWriteGate(request);
+    const gate = await listWriteGate(request, "clearance_setting");
     if (!gate.ok) return gate.response;
     const parsed = validateSetClearanceSetting(await readJson(request));
     if (!parsed.ok) return badRequest([parsed.error]);

@@ -15,6 +15,8 @@ import {
   shortCaseKindLabel,
   shortCaseKindOf,
   validateCaseKind,
+  SHORT_CASE_STARTS_NOW,
+  validateCaseCreate,
 } from './shortCase';
 
 describe('the kind of a stored case', () => {
@@ -73,5 +75,73 @@ describe('a body that makes a case', () => {
     expect(validateCaseKind({ kind: 'long' })).toEqual({ ok: false, errors: ['kind must be operation or short.'] });
     expect(validateCaseKind(null).ok).toBe(false);
     expect(validateCaseKind([]).ok).toBe(false);
+  });
+});
+
+describe('making a case', () => {
+  // Ids are built here, not written out, so no long literal sits in the file.
+  const uuid = (n: number) => `${String(n).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const monitors = Object.fromEntries(
+    ['pulse_oximeter', 'bp_cuff', 'ecg', 'capnography', 'temperature'].map((k) => [k, { inUse: k === 'pulse_oximeter' }]),
+  );
+  const short = {
+    id: uuid(1),
+    patientId: uuid(2),
+    kind: 'short',
+    shortKind: 'nerve_block',
+    createdAt: '2026-03-03T13:55:00.000Z',
+    deviceId: 'device-1',
+  };
+  const operation = { ...short, kind: undefined, shortKind: undefined, operation: 'Tibial nail', staffingMode: 'provider', monitors };
+  const errorsOf = (r: { ok: boolean; errors?: string[] }) => (r.ok ? [] : (r.errors ?? []));
+
+  test('a short case needs its kind and nothing of an operation\'s setup', () => {
+    const r = validateCaseCreate(short);
+    expect(errorsOf(r)).toEqual([]);
+    if (!r.ok) return;
+    expect(r.value).toMatchObject({
+      kind: 'short',
+      shortKind: 'nerve_block',
+      status: 'running',
+      operation: 'Nerve block',
+      templateKey: '',
+      staffingMode: null,
+      monitors: null,
+      skippedSteps: [],
+    });
+  });
+
+  test('it is always started now', () => {
+    expect(validateCaseCreate({ ...short, status: 'running' }).ok).toBe(true);
+    const planned = validateCaseCreate({ ...short, status: 'planned' });
+    expect(errorsOf(planned)).toEqual([SHORT_CASE_STARTS_NOW]);
+  });
+
+  test('what was typed as its line is kept; a staffing mode and monitors are stored only when sent', () => {
+    const r = validateCaseCreate({ ...short, operation: ' Block for the left arm ', staffingMode: 'provider', monitors });
+    expect(r.ok && r.value.operation).toBe('Block for the left arm');
+    expect(r.ok && r.value.staffingMode).toBe('provider');
+    expect(r.ok && r.value.monitors?.pulse_oximeter.inUse).toBe(true);
+    expect(validateCaseCreate({ ...short, staffingMode: 'nobody' }).ok).toBe(false);
+  });
+
+  test('it still needs its id, its patient, its time and its device', () => {
+    const r = validateCaseCreate({ kind: 'short', shortKind: 'line' });
+    expect(r.ok).toBe(false);
+    expect(errorsOf(r).length).toBeGreaterThanOrEqual(4);
+    expect(validateCaseCreate({ ...short, shortKind: undefined }).ok).toBe(false);
+    expect(validateCaseCreate({ ...short, shortKind: 'tea' }).ok).toBe(false);
+  });
+
+  test('an operation is read as before, and says it is one', () => {
+    const r = validateCaseCreate(operation);
+    expect(errorsOf(r)).toEqual([]);
+    expect(r.ok && r.value).toMatchObject({ kind: 'operation', shortKind: null, staffingMode: 'provider', status: 'running' });
+    // Nothing of an operation's setup became optional.
+    expect(validateCaseCreate({ ...operation, staffingMode: undefined }).ok).toBe(false);
+    expect(validateCaseCreate({ ...operation, monitors: undefined }).ok).toBe(false);
+    expect(validateCaseCreate({ ...operation, operation: '' }).ok).toBe(false);
+    expect(validateCaseCreate({ ...operation, shortKind: 'line' }).ok).toBe(false);
+    expect(validateCaseCreate({ ...operation, status: 'planned' }).ok).toBe(true);
   });
 });

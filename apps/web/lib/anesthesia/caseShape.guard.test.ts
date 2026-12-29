@@ -68,6 +68,11 @@ const NAMED: Record<string, { count: number; kind: Kind; why: string }> = {
     kind: "shape",
     why: "the row's and the input's types, and the validator of POST /cases, which refuses a case without both",
   },
+  "packages/shared/src/anesthesia/shortCase.ts": {
+    count: 14,
+    kind: "writes",
+    why: "the reader of POST /cases for a short case: neither is asked for there, and both are stored null unless sent, as on a planned case; nothing stored is read",
+  },
   "packages/shared/src/anesthesia/types.ts": {
     count: 2,
     kind: "shape",

@@ -1,0 +1,91 @@
+---
+title: A mission's anesthesia settings (beta)
+description: The page where a mission's anesthesia lead, or an admin, answers four questions about how the anesthesia record works on that mission, with the team beside it.
+keyFiles:
+  - apps/web/components/anesthesia-settings/MissionAnesthesiaSettingsView.tsx
+  - packages/shared/src/anesthesia/settingsPage.ts
+code:
+  - apps/web/components/anesthesia-settings/
+  - apps/web/app/anesthesia-settings/
+  - apps/web/app/api/anesthesia/mission-settings/route.ts
+  - apps/web/app/api/anesthesia-settings/team/route.ts
+  - apps/web/lib/anesthesia-settings/
+  - apps/web/lib/anesthesia/missionSettings.ts
+  - apps/web/lib/anesthesia/leadNotice.ts
+  - packages/shared/src/anesthesia/missionSettings.ts
+  - packages/shared/src/anesthesia/leadRights.ts
+  - docs/features/anesthesia/round-2/contract.md
+---
+
+<BetaNote />
+
+Each mission has its own **Anesthesia settings** page on the web. The mission's anesthesia lead
+answers four questions there; an admin can answer them too. Everyone else on the mission can
+read the page.
+
+<Shot id="missionanes-01-page" where="web" alt="A mission's Anesthesia settings page: the four settings on the left, each with its default, and the team on the right">
+  Local demo, entered with admin rights, the anesthesia record switched on. Admin Dashboard →
+  Missions Management → the Anesthesia settings button on Amman Orthopedic Mission. Nothing
+  saved yet, so each setting reads Default. The team is the demo's own: its seed marks one
+  member anesthesia lead and one surgical lead.
+</Shot>
+
+## How to get there
+
+- **An admin:** Admin Dashboard → **Missions Management** → the **Anesthesia settings** button
+  on the mission's row, beside **Cases**.
+- **The lead:** the notice sent when an admin marks them, or the **Anesthesia settings** link
+  at the top of the mission's Theatre list. Members see the same link.
+- An admin marks the lead in the mission's [Cases settings](/admin/missions/#cases).
+
+The page is there while the anesthesia record is [switched on](/admin/beta-features/).
+
+## The four settings
+
+| Setting | What it changes | Built in |
+| --- | --- | --- |
+| **Drip totals: show a worked-out figure** | When a drip is stopped, a person types the total given. With this on, a figure worked out from the charted rates and times shows beside that field, and one tap takes it. Nothing is filled in for them. No screen charts a drip yet, so this changes nothing today. | Off |
+| **Theatre list: show the last round** | A case that is running or in recovery shows its last charted round and how long ago, as plain text. The list does not show a round yet, so this changes nothing today. | On |
+| **Minutes between rounds in recovery** | How often rounds are charted in recovery. It is kept for the record's recovery screen, which does not use it yet. It is not an alarm: nothing sounds and nothing is coloured. | 15, a draft |
+| **Where patients go after a case** | The places offered when someone charts where a patient went. Switch one off, or add your own. | A draft list |
+
+- Nothing here is a dose, a rate or a limit.
+- Each setting says **Default** while it has its built-in value. The page shows who changed
+  the settings last, and when.
+- The list of places stays marked as a draft until it is saved for the mission.
+- **Save settings** saves all four. A save the server refuses leaves what you set on the
+  screen, so it can be copied.
+- On a completed mission only an admin can still change them.
+- [Copy settings from…](/admin/missions/#cases) takes these four with the rest of a mission's
+  Cases settings.
+
+## The team
+
+The team block lists the mission's current members: its leads first, each with the label an
+admin gave them, then everyone else by name, and the local staff names from Cases settings.
+
+<Shot id="missionanes-02-team" where="web-phone" alt="The team block in a narrow browser window: each person's name, specialties and a line for their level, with the mission's two leads labelled">
+  Same page in a phone-width browser window, scrolled to the team block. Each lead carries a
+  label; the second line under each name is the level the account states, or Not stated.
+</Shot>
+
+- A lead's label is the mark an admin put on that person for this mission. It is not a kind
+  of account and says nothing about training.
+- The line under each name is the kind of care provider and stage their account states, or
+  **Not stated**. It is a label: nobody is asked for it here, and it changes nothing a person
+  may do.
+- Nothing about a person can be changed on this page.
+
+## Set for the whole organization
+
+The page also shows, read-only, what an admin holds for every mission: the beta switch, the
+drug list, the templates, the local anesthetic limit table and the clearances. Admins change
+those under [Anesthesia record settings](/admin/anesthesia-settings/).
+
+## Related
+
+- [Anesthesia record settings](/admin/anesthesia-settings/)
+- [Missions](/admin/missions/)
+- [My cases and the Theatre list](/clinicians/my-cases/)
+- Code: <Source path="apps/web/components/anesthesia-settings/" />, the page's words in
+  <Source path="packages/shared/src/anesthesia/settingsPage.ts" />.

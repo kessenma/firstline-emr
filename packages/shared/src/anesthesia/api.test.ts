@@ -19,7 +19,7 @@ import {
   validateLimitTableChoice,
   validateTemplateInput,
 } from './api';
-import { OWN_TABLE_NEEDS_A_ROW } from './limitChoiceSave';
+import { LIMIT_CHOICE_NEEDS_A_TABLE, OWN_TABLE_NEEDS_A_ROW } from './limitChoiceSave';
 import { LOAD_CALC_TABLE, STATPEARLS_TABLE, activeTable } from './localAnestheticLimits';
 import { emptyMonitors } from './catalog';
 import { VITAL_SIGNS } from '../visits';
@@ -371,6 +371,18 @@ describe('the organization lists', () => {
     expect(r.ok && r.value).toMatchObject({ key: 'morphine', strengths: ['10 mg/ml'], controlled: true, antibiotic: false, active: true });
     expect(r.ok && Object.keys(r.value).some((k) => /dose|limit|max/i.test(k))).toBe(false);
     expect(validateDrugInput({ key: 'morphine', name: 'Morphine' }).ok).toBe(false);
+  });
+
+  test('a limit table choice says its table: a body without tableId is refused, "no table" is said with null', () => {
+    const blank = { name: 'Madeupcaine', mgPerKg: '', maxMg: '200', epiMgPerKg: '', epiMaxMg: '' };
+    for (const body of [{}, { ownRows: [] }, { ownRows: [blank] }, { id: '123e4567-e89b-42d3-a456-426614174000' }, { table: 'statpearls' }]) {
+      expect(validateLimitTableChoice(body)).toEqual({ ok: false, errors: [LIMIT_CHOICE_NEEDS_A_TABLE] });
+    }
+    // Said on purpose, in either spelling of the field: saved as before.
+    expect(validateLimitTableChoice({ tableId: null })).toEqual({ ok: true, value: { id: null, tableId: null, ownRows: [] } });
+    expect(validateLimitTableChoice({ table_id: null }).ok).toBe(true);
+    expect(validateLimitTableChoice({ tableId: '' }).ok).toBe(true);
+    expect(validateLimitTableChoice({ tableId: 'statpearls' }).ok).toBe(true);
   });
 
   test('the limit table choice is which table, or the organization’s own rows as typed', () => {

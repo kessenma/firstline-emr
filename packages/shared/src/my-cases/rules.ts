@@ -262,13 +262,17 @@ export function decide(action: RuleAction, actor: CaseActor, ctx: RuleContext): 
 
 // ── Helpers the routes and screens share ───────────────────────────────────────────────────
 
-/** What a case is missing (D16): a surgeon, an assistant, anesthesia. Live rows only. */
+/**
+ * What a case is missing (D16): a surgeon, an assistant, anesthesia. Live rows only.
+ * `shortCase` (anesthesia round 2, D9): anesthesia work outside an operation never needs a
+ * surgeon.
+ */
 export function gapsOf(
   liveRoles: readonly AssignmentRole[],
-  opts: { wantsAssistant?: boolean } = {},
+  opts: { wantsAssistant?: boolean; shortCase?: boolean } = {},
 ): CallGap[] {
   const out: CallGap[] = [];
-  if (!liveRoles.includes('surgeon')) out.push('surgeon');
+  if (!opts.shortCase && !liveRoles.includes('surgeon')) out.push('surgeon');
   if (opts.wantsAssistant && !liveRoles.includes('assistant')) out.push('assistant');
   if (!liveRoles.some((r) => r === 'anesthesia_provider' || r === 'supervisor')) out.push('anesthesia');
   return out;
