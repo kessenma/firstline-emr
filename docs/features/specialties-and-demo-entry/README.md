@@ -785,7 +785,7 @@ docs.firstline.care.
 | Triage | 1. Open the Patient Dashboard and find a patient who is Not Cleared. 2. Give a patient a specialty and a priority. 3. Register a new made-up patient. · Guide: Triage |
 | Clinician, orthopedics | 1. Open a patient in your specialty. 2. Write a note. 3. Open a chart outside your specialty: join the care team, or look for 24 hours with a reason (without admin rights). · Guide: Clinicians |
 | Clinician, anesthesia `Beta`, on an organization's server | 1. Open a patient's chart and find the Anesthesia record bar. 2. Write the assessment before anesthesia. 3. Start a case. 4. The local anesthetic check is off until an admin picks a limit table. 5. Emergency manual. · Guide: Anesthesia record |
-| Clinician, anesthesia `Beta`, in the demo | 1. Open the signed sample case and read the page. 2. Open the case that is running and add a reading. 3. Find a patient marked "Anesthesia wanted" and write the assessment. 4. Pick a limit table (Admin, with admin rights), then type a made-up local anesthetic dose to see the check. 5. Emergency manual. · Guide: Anesthesia record |
+| Clinician, anesthesia `Beta`, in the demo | 1. Open the signed sample case and read the page. 2. Open the case that is running and add a reading. 3. Open the Theatre list and find "Asked for, no case yet" under Needs anesthesia. 4. Pick a limit table (Admin, with admin rights), then type a made-up local anesthetic dose to see the check. 5. Emergency manual. · Guide: Anesthesia record |
 | Clinician, mental health `Beta` | 1. Open the made-up patient. 2. Read the notes and the visit. 3. Write a note. 4. Send the patient a message. · "Firstline has no mental-health forms yet. This shows what exists today. Statuses are still the surgical ones." · Guide: Mental health (beta) |
 | With admin rights, added to any | Open the Admin dashboard and look at the list of users. · Guide: Admin |
 
@@ -859,6 +859,13 @@ content is quoted, listed or indexed anywhere (its licence; see the anesthesia p
   `admin/beta-features.mdx` and `clinicians/anesthesia/index.mdx`.
 
 ## "Anesthesia wanted" on a patient
+
+**Replaced by the request for anesthesia (Kyle, Q68). The tag is not built.** Asking for
+anesthesia is a request of its own, with a person who answers for it and a history: see
+[Is the request the lazy way out?](../anesthesia/round-2/README.md#is-the-request-the-lazy-way-out)
+in the anesthesia record's second round, and its
+[Phase 9](../anesthesia/round-2/phases/9-web-request-and-list.md). What follows is kept as the
+record of what was planned.
 
 | | |
 | --- | --- |
@@ -2069,8 +2076,8 @@ deploy before the next one.
 | B4 | `feat/demo-anesthesia-seed` | A visitor who picks Anesthesia finds a signed case, a running one, one in recovery, a planned one with a **Ready** assessment, and a patient with "Anesthesia" wanted | `apps/web/lib/demo/seed.ts`, `anesthesiaSample.ts`, `SEED_VERSION`, the role word in `ROLE_TEMPLATE` | None | No | `lib/demo/visitors.ts`, `packages/shared/src/demo/types.ts` |
 | B5 | `feat/demo-mental-health-seed` | A visitor who picks Mental health finds the made-up patient and a docs page that says what exists | The seed, `SEED_VERSION`, the role word, a docs page "Mental health (beta)" | None | No | The same two |
 | B6 | `feat/start-here` | "Start here" for every kind, web then phone | Two runs | None | Yes, for the phone run | None |
-| A1 | `feat/anesthesia-wanted` | Triage or a care-team clinician marks a patient "Anesthesia wanted" on the web | `packages/shared/src/care-team/specialty-change.ts`, `denySpecialtyChange` in `apps/web/lib/patient/chartAccessDb.ts`, the chart's Anesthesia section | None · none · **widens who may change one specialty, and through it who opens the chart: pushed alone** | No | Both files; agreed with that thread first |
-| A2 | `feat/anesthesia-wanted-phone` | The same on the phone, offline too | `AnesthesiaChartEntry.tsx`, `MobilePatientDashboardTable.tsx` | None; the server's rule decides | Yes | None |
+| A1 | `feat/anesthesia-wanted` | **Not built. Carried by the anesthesia record's second round, Phases 9 and 10.** Was: triage or a care-team clinician marks a patient "Anesthesia wanted" on the web | `packages/shared/src/care-team/specialty-change.ts`, `denySpecialtyChange` in `apps/web/lib/patient/chartAccessDb.ts`, the chart's Anesthesia section | None · none · **widens who may change one specialty, and through it who opens the chart: pushed alone** | No | Both files; agreed with that thread first |
+| A2 | `feat/anesthesia-wanted-phone` | **Not built. Carried by the anesthesia record's second round, Phases 9 and 10.** Was: the same on the phone, offline too | `AnesthesiaChartEntry.tsx`, `MobilePatientDashboardTable.tsx` | None; the server's rule decides | Yes | None |
 | W3 | `docs/clinician-word` | The user docs and the site say "Clinician"; the section "Clinicians" becomes "Staff guides" | About 200 lines in 44 pages under `apps/docs/content/docs`, 17 on the site | None | No | Wording in its pages |
 | W4 | `feat/patient-words` | English texts patients read say "clinician"; proposals for seven languages in the file to confirm | [The remaining words](#the-remaining-words-w4-and-other-languages) | None | Yes, for texts the phone carries | None |
 | X1 | `chore/drop-old-word` | The helpers stop accepting `Doctor`; the down script is retired | `accountTypes.ts`, `account_words.sql` | One (functions) | No | None |
@@ -2092,18 +2099,18 @@ The two columns of a row can run at the same time: they share no file.
 | 4 | T2, then K2 | K3 |
 | 5 | B4, B5, then B2 | T5 |
 | 6 | W4, then K4 | K4 (phone run), then B6 (phone) |
-| 7 | A1, then T3, W3 with K5 | A2 |
+| 7 | T3, W3 with K5 | |
+| | A1: not built. Carried by the anesthesia record's second round, Phases 9 and 10 | A2: the same |
 | Later | T6, B6 (web), X1 | |
 
-- Pushed alone, one at a time: G2 (tokens), G3, G4 and K1 (a migration each), the cutover, A1
-  (access).
+- Pushed alone, one at a time: G2 (tokens), G3, G4 and K1 (a migration each), the cutover.
 - What a build before the cutover sees at each stage: no difference through wave 3; from the
   cutover, the sentence.
 - Phone builds: one for the cutover. After it, builds are ordinary updates with no download,
   because no later phase changes a sync rule.
 - B3 runs before the cutover because it needs only B1; its build goes out with the cutover's.
 - G7 starts with the word helper, which needs G1, and takes the data shape once G2 is pushed.
-  A2 starts when A1 is merged.
+  A1 and A2 are not built: the request for anesthesia takes their place.
 
 ## First wave
 
@@ -2250,7 +2257,8 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | B6 "Start here" on the web | Built on `feat/start-here-web`, 22 Dec: the card after entering the demo when asked for, **Start here** in Profile for triage and clinician accounts on every server, the wizard's third question, the fast path's tick box, the Profile box's link; the anesthesia and mental-health rows built and not yet visible to anyone |
 | B6 "Start here" on the phone | Wave 6 |
 | W3 the docs and the site say "Clinician" | Built on `docs/clinician-word-2`, 22 Dec: 42 docs pages, the section title "Staff guides", five illustration titles, two site dialogs; what stays "doctor" and the 15 screenshots to retake are listed in [What W3 built](#what-w3-built-docs-and-site-22-dec-docsclinician-word-2). Waits for the lead's review |
-| A1, T3, K5, A2 | Wave 7 |
+| T3, K5 | Wave 7 |
+| A1, A2 | Not built. Carried by the anesthesia record's second round, Phases 9 and 10. |
 | T6, X1 | Later |
 | X2 | Not scheduled |
 

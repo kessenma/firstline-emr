@@ -298,7 +298,13 @@ const CONTENT: Record<StartHereKind, StartHereContent> = {
     steps: [
       { key: "signed-sample", text: "Open the signed sample case and read the page." },
       { key: "running-case", text: "Open the case that is running and add a reading." },
-      { key: "anesthesia-wanted", text: 'Find a patient marked "Anesthesia wanted" and write the assessment.' },
+      // A request for anesthesia took the place of the "Anesthesia wanted" tag (the anesthesia
+      // record's second round, Phase 9, which seeds one open request on the demo).
+      {
+        key: "asked-for-anesthesia",
+        text: 'Open the Theatre list and find "Asked for, no case yet" under Needs anesthesia.',
+        where: "On the web: My cases, then Theatre list.",
+      },
       {
         key: "limit-table",
         text: "Pick a limit table (Admin, with admin rights), then type a made-up local anesthetic dose to see the check.",
