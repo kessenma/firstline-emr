@@ -9,7 +9,7 @@
 // show it as "Not on the server" and it can be sent again later (contract, "Uploads").
 //
 // The phone holds, never drops: a change leaves this table only by being sent again.
-import { ANESTHESIA_TABLES, ENTRY_ROUTE_SEGMENTS, toMs } from '@firstline/shared/anesthesia';
+import { ANESTHESIA_TABLES, SERVER_ENTRY_ROUTE_SEGMENTS, toMs } from '@firstline/shared/anesthesia';
 import { UNSENT_TABLE, json, text, type Row, type Statement } from './rows';
 
 /** What the upload connector hands over when the server refuses a change. */
@@ -48,7 +48,7 @@ export const UNSENT_CASES_SQL = `SELECT * FROM ${UNSENT_TABLE} WHERE table_name 
 export const UNSENT_ALL_SQL = `SELECT * FROM ${UNSENT_TABLE}`;
 
 /** The tables a held change may belong to, parents first: the order it is sent again in. */
-const SEND_ORDER: readonly string[] = [ANESTHESIA_TABLES.CASES, ...Object.values(ENTRY_ROUTE_SEGMENTS)];
+const SEND_ORDER: readonly string[] = [ANESTHESIA_TABLES.CASES, ...Object.values(SERVER_ENTRY_ROUTE_SEGMENTS)];
 
 const COLUMN = /^[a-z][a-z0-9_]*$/;
 
