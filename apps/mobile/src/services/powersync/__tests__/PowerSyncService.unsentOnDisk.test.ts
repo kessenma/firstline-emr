@@ -11,6 +11,9 @@ jest.mock('@powersync/react-native', () => {
     closed = false;
     waitForReady = jest.fn(async () => {});
     getAll = jest.fn(async (sql: string) => {
+      if (/FROM patients/.test(sql)) return FakePowerSyncDatabase.rows.patients ?? [];
+      if (/FROM surgical_cases/.test(sql)) return FakePowerSyncDatabase.rows.cases ?? [];
+      if (/^SELECT \* FROM anesthesia_unsent$/.test(sql)) return FakePowerSyncDatabase.rows.heldRows ?? [];
       if (/FROM ps_crud/.test(sql)) return FakePowerSyncDatabase.rows.crud ?? [];
       if (/FROM offline_queue/.test(sql)) return FakePowerSyncDatabase.rows.queue ?? [];
       if (/FROM anesthesia_unsent/.test(sql)) return FakePowerSyncDatabase.rows.held ?? [];
@@ -86,5 +89,57 @@ describe('PowerSyncService.readUnsentOnDisk', () => {
     const service = new PowerSyncService();
     await expect(service.readUnsentOnDisk({})).resolves.toEqual({ changes: 0, queued: [], heldAnesthesia: 0 });
     expect(FakeDb.instances).toHaveLength(0);
+  });
+});
+
+describe('PowerSyncService.readHeldAnesthesiaOnDisk', () => {
+  const HELD_ROW = {
+    id: 'case_events:e1',
+    table_name: 'case_events',
+    row_id: 'e1',
+    case_id: 'c1',
+    patient_id: 'p1',
+    op: 'PUT',
+    data: '{"kind":"note","detail":"More fluid"}',
+    code: 'case_signed',
+    message: 'This record is signed.',
+    refused_at: '2026-12-28T14:01:00.000Z',
+  };
+
+  beforeEach(() => {
+    FakeDb.instances.length = 0;
+    FakeDb.rows = {
+      heldRows: [HELD_ROW],
+      patients: [{ id: 'p1', first_name: 'Layla', last_name: 'Barakat', mrn: 42 }],
+      cases: [{ id: 'c1', patient_id: 'p1', operation: 'Hernia repair' }],
+    };
+    dbFileExists.mockResolvedValue(true);
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('signed out: reads the held changes with their patients and cases, then closes the file', async () => {
+    const service = new PowerSyncService();
+    const onDisk = await service.readHeldAnesthesiaOnDisk({});
+    expect(onDisk.held).toHaveLength(1);
+    expect(onDisk.held[0]).toMatchObject({ table: 'case_events', rowId: 'e1', data: { detail: 'More fluid' } });
+    expect(onDisk.patients).toEqual(FakeDb.rows.patients);
+    expect(onDisk.cases).toEqual(FakeDb.rows.cases);
+    expect(FakeDb.instances[0].closed).toBe(true);
+  });
+
+  it('asks for patient names and record numbers only, never contact details', async () => {
+    const service = new PowerSyncService();
+    await service.readHeldAnesthesiaOnDisk({});
+    const db = FakeDb.instances[0] as unknown as { getAll: jest.Mock };
+    const patientSql = db.getAll.mock.calls.map((c) => c[0] as string).find((q) => /FROM patients/.test(q));
+    expect(patientSql).toMatch(/^SELECT id, first_name, last_name, mrn FROM patients/);
+  });
+
+  it('nothing held: no patient or case is read', async () => {
+    FakeDb.rows = { heldRows: [] };
+    const service = new PowerSyncService();
+    await expect(service.readHeldAnesthesiaOnDisk({})).resolves.toEqual({ held: [], patients: [], cases: [] });
   });
 });
