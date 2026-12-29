@@ -4,7 +4,9 @@
 // - a planner and an unmarked member carry none; a marker of another mission gives none here;
 // - the labels are read from the phone's own marker rows: the one request made is the
 //   members list the sheet already asked for;
-// - closed, the sheet reads no marker rows.
+// - closed, the sheet reads no marker rows;
+// - at the standard text sizes a member's row is as it was; from the first accessibility size
+//   on the row wraps and the Message button no longer shares the name's line.
 // The words come from the shared labels file. Made-up people only.
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
@@ -50,6 +52,12 @@ jest.mock('../../../../utils/storage', () => ({ getStoredToken: async () => 'mad
 jest.mock('../../../../config', () => ({ getApiUrl: (p: string) => `http://server.invalid/api${p}` }));
 jest.mock('../../../../utils/serverLinks', () => ({ openServerLink: jest.fn(async () => true) }));
 
+let mockFontScale = 1;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 375, height: 667, scale: 2, fontScale: mockFontScale }),
+}));
+
 import { MissionInfoSheet } from '../MissionInfoSheet';
 
 const ANES = MISSION_ROLE_LABELS.anesthesia_lead.label;
@@ -82,6 +90,7 @@ const MISSION: import('../../../../hooks/useMissions').MissionOption = {
 const mockFetch = jest.fn(async (_url: string) => ({ ok: true, status: 200, json: async () => ({ members: MEMBERS }) }));
 
 beforeEach(() => {
+  mockFontScale = 1;
   mockQuery.mockClear();
   mockFetch.mockClear();
   (globalThis as { fetch?: unknown }).fetch = mockFetch;
@@ -113,6 +122,35 @@ describe('the mission sheet’s Team Members', () => {
     await waitFor(() => expect(view.getByTestId('mission-member-lead-sara')).toBeTruthy(), { timeout: 10_000 });
     expect(mockQuery.mock.calls.some(([sql, , options]) => sql === MISSION_MARKERS_SQL && options?.enabled === true)).toBe(true);
     expect(mockFetch.mock.calls.map(([url]) => url)).toEqual(['http://server.invalid/api/missions/mission-a/members']);
+  });
+
+  it('a member’s row: one line with the button at the standard sizes, wrapping from the first accessibility size on', async () => {
+    const rowAt = async (scale: number) => {
+      mockFontScale = scale;
+      const view = render(<MissionInfoSheet visible onClose={jest.fn()} mission={MISSION} />);
+      await waitFor(() => expect(view.getByTestId('mission-member-sara')).toBeTruthy(), { timeout: 10_000 });
+      const row = view.getByTestId('mission-member-sara');
+      const info = row.findAll((n) => typeof n.type === 'string' && flat(n.props.style).flex === 1)[0];
+      const button = view.getAllByText('Message')[0].parent;
+      let box = button;
+      while (box && flat(box.props.style).minWidth === undefined) box = box.parent;
+      const out = { row: flat(row.props.style), info: flat(info.props.style), button: flat(box?.props.style) };
+      view.unmount();
+      return out;
+    };
+    for (const scale of [1, 1.35]) {
+      const at = await rowAt(scale);
+      expect(at.row.flexWrap).toBeUndefined();
+      expect(at.info.flexBasis).toBeUndefined();
+      expect(at.button.height).toBe(34);
+    }
+    for (const scale of [1.79, 3.1]) {
+      const at = await rowAt(scale);
+      expect(at.row.flexWrap).toBe('wrap');
+      expect(at.info.flexBasis).toBe('70%');
+      expect(at.button.height).toBeUndefined();
+      expect(at.button.minHeight).toBe(34);
+    }
   });
 
   it('closed, it reads no marker rows', () => {
