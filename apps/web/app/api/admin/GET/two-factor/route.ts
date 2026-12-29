@@ -10,10 +10,10 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { loadAdminResetFacts } from "@/lib/recoveryCodes";
 import { getTwoFactorResetPolicy, latestRequestView } from "@/lib/twoFactorResetPolicy";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
@@ -23,10 +23,8 @@ import type { AdminTwoFactorPolicySummary, AdminTwoFactorSummary } from "@firstl
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session || !session.isAdmin) {
-    return NextResponse.json({ message: "Unauthorized access" }, { status: 403 });
-  }
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
 
   const userId = new URL(request.url).searchParams.get("userId") ?? "";
   if (!UUID.test(userId)) {

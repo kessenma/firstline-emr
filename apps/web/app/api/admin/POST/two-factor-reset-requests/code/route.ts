@@ -9,16 +9,14 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { makeResetCode } from "@/lib/twoFactorResetPolicy";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session || !session.isAdmin) {
-    return NextResponse.json({ message: "Unauthorized access" }, { status: 403 });
-  }
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
 
   const body = (await request.json().catch(() => null)) as { requestId?: unknown } | null;
   const requestId = body?.requestId;

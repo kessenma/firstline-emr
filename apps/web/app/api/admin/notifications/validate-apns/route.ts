@@ -1,14 +1,12 @@
 // apps/web/app/api/admin/notifications/validate-apns/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 
 export async function GET(request: NextRequest) {
   try {
     // Verify admin session
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const gorushUrl =
       process.env.GORUSH_URL || "http://gorush:8088";

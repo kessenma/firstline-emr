@@ -3,6 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import {
   notifications,
@@ -10,20 +11,13 @@ import {
   notificationRecipients,
 } from "@/db/schema";
 import { and, eq, ilike, inArray, desc, count, sql } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { enumValueProblem } from "@/lib/enumField";
 
 export async function GET(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      console.log("Unauthorized access attempted");
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Parse query parameters
     const { searchParams } = new URL(request.url);

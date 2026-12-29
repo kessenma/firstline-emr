@@ -285,12 +285,16 @@ describe.skipIf(!url)("kinds of care provider, on a scratch database", () => {
     test("POST /api/admin/POST/create-user: anyone else is refused as before, and nobody is made", async () => {
       const clinician = await tokenFor(await person());
       const before = await everything();
-      for (const token of [clinician, null]) {
+      // The admin rule (lib/org/http.ts): signed in but not an admin 403, signed out 401.
+      for (const [token, status, text] of [
+        [clinician, 403, "Only an admin can do this."],
+        [null, 401, "Your session has ended. Sign in again."],
+      ] as const) {
         await refused(
           createUser(token, newAccount({ providerKind: "doctor", trainingStage: "qualified" })),
           before,
-          403,
-          { message: "Unauthorized access" },
+          status,
+          { error: text, message: text },
         );
       }
     });

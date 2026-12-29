@@ -1,11 +1,11 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { missions } from "@/db/schema/missions";
 import { users } from "@/db/schema/users";
 import { eq, sql } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { memberOfMissionSql } from "@/lib/missions/membership";
 import { notificationService } from "@/lib/NotificationService";
 import type { MissionHospital } from "@/db/schema/missions";
@@ -90,13 +90,8 @@ function computeChangeSummary(
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { missionId, name, country, city, hospitals, defaultIntakeHospital, description, status, startDate, endDate, urls } =
       await request.json();

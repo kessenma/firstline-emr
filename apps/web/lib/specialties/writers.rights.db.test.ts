@@ -145,9 +145,17 @@ describe.skipIf(!url)("who may write specialties, on a scratch database", () => 
         doctorSpecialty: [SPINE, NOT_A_SPECIALTY],
       };
       const before = await everythingHeld();
-      for (const token of [null, clinician, triage]) {
-        await refused(call(POST, "POST", "/api/admin/POST/create-user", token, body), before, 403, {
-          message: "Unauthorized access",
+      // The admin rule (lib/org/http.ts): signed out 401, signed in but not an admin 403.
+      const signedOut = "Your session has ended. Sign in again.";
+      const adminsOnly = "Only an admin can do this.";
+      for (const [token, status, text] of [
+        [null, 401, signedOut],
+        [clinician, 403, adminsOnly],
+        [triage, 403, adminsOnly],
+      ] as const) {
+        await refused(call(POST, "POST", "/api/admin/POST/create-user", token, body), before, status, {
+          error: text,
+          message: text,
         });
       }
     });

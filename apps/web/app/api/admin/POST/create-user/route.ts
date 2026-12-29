@@ -4,10 +4,10 @@ export const dynamic = "force-dynamic";
 
 import { SPECIALTY_INPUT_REFUSED, specialtyInputWithinCap } from "@/lib/specialties/inputCap";
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { ensureUserModels } from "@/utils/user-model-utils";
 import { randomHexCode } from "@/lib/randomCodes";
 import {
@@ -40,13 +40,8 @@ interface CreateUserRequest {
 export async function POST(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Parse request body
     const {

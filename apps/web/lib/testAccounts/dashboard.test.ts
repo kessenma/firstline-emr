@@ -72,7 +72,8 @@ describe("the dashboard's remove form", () => {
 
   test("on: only a signed-in admin, and only a form from this server's own pages", async () => {
     const asked: unknown[] = [];
-    expect((await dashboardRemoveRoute(form({ label: "run-1" }), deps({ asked, session: async () => null }))).status).toBe(403);
+    // Signed out 401, signed in but not an admin 403: the rule of every admin route (lib/org/http.ts).
+    expect((await dashboardRemoveRoute(form({ label: "run-1" }), deps({ asked, session: async () => null }))).status).toBe(401);
     expect((await dashboardRemoveRoute(form({ label: "run-1" }), deps({ asked, session: async () => ({ ...ADMIN, isAdmin: false }) }))).status).toBe(403);
     for (const headers of [{}, { origin: "https://elsewhere.example.org" }, { origin: "null" }, { referer: `${OWN}/admin` }]) {
       const answer = await dashboardRemoveRoute(form({ label: "run-1" }, headers), deps({ asked }));

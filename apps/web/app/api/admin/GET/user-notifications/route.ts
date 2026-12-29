@@ -3,6 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import {
   userNotifications,
@@ -11,7 +12,6 @@ import {
   userSettings,
 } from "@/db/schema";
 import { eq, and, desc, count, inArray } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { demoVisitorRowFilter } from "@/lib/demo/visitorTargets";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 import { toAdminUserNotificationRow } from "@/lib/notifications/adminUserNotificationRow";
@@ -19,14 +19,8 @@ import { toAdminUserNotificationRow } from "@/lib/notifications/adminUserNotific
 export async function GET(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      console.log("User notifications: Unauthorized access attempt");
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     console.log("User notifications: Admin access verified");
 
