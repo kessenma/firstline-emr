@@ -45,6 +45,18 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
   // (lib/demo/myCasesSample.ts), which this suite leaves out.
   const recordCases = async () =>
     Number((await pool.query(`select count(*)::int as n from surgical_cases where planned_on is null`)).rows[0].n);
+  // Entries of the record's own cases, by the same rule: the case of the seeded list that is
+  // running (anesthesiaRunningSample in lib/demo/anesthesiaSample.ts) has a day, and its rows
+  // are held by the test of their own below.
+  const entriesOf = async (table: "case_readings" | "case_events") =>
+    Number((await pool.query(`select count(*)::int as n from "${table}" e join surgical_cases c on c.id = e.case_id where c.planned_on is null`)).rows[0].n);
+  /** The list's running case with its rows on the record, in the seeded clinic (no visitor's copy). */
+  const runningCase = async () => {
+    const cases = (await pool.query("select id, status, charting_user_name as charting, staffing_mode as mode from surgical_cases where status = 'running' and demo_space is null")).rows;
+    const ids = async (table: string) =>
+      (await pool.query(`select id from "${table}" where case_id = any($1::uuid[]) order by id`, [cases.map((c) => c.id)])).rows.map((r) => r.id as string);
+    return { cases, readings: await ids("case_readings"), events: await ids("case_events"), staff: await ids("case_staff"), doses: await ids("case_doses"), fluids: await ids("case_fluids"), checklist: await ids("case_checklist") };
+  };
   const flags = async () =>
     (await db.select({ key: schema.orgFeatureFlags.key, enabled: schema.orgFeatureFlags.enabled }).from(schema.orgFeatureFlags)).sort(
       (a, b) => a.key.localeCompare(b.key),
@@ -94,7 +106,7 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     expect(cases[0].status).toBe("signed");
     expect(cases[0].signedByName).toBe("Omar Khalil");
     sampleId = cases[0].id;
-    expect(await count("case_readings")).toBe(8);
+    expect(await entriesOf("case_readings")).toBe(8);
     expect(await count("case_doses")).toBe(1);
     expect(await count("case_fluids")).toBe(2);
     expect(await count("case_checklist")).toBe(2);
@@ -188,7 +200,7 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     await beta.setBetaFeature(ANESTHESIA_RECORD_FEATURE, false, amira().id);
 
     expect(await recordCases()).toBe(2);
-    expect(await count("case_readings")).toBe(9);
+    expect(await entriesOf("case_readings")).toBe(9);
     expect(await count("anesthesia_assessments")).toBe(2);
     expect(await count("la_limit_tables")).toBe(1);
     expect(await beta.isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE)).toBe(false);
@@ -199,8 +211,8 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     // The visitor's rows went.
     expect(await db.select().from(schema.surgicalCases).where(eq(schema.surgicalCases.id, caseId))).toHaveLength(0);
     expect(await recordCases()).toBe(1);
-    expect(await count("case_readings")).toBe(8);
-    expect(await count("case_events")).toBe(6);
+    expect(await entriesOf("case_readings")).toBe(8);
+    expect(await entriesOf("case_events")).toBe(6);
     // The visitor's assessment went; the seeded one is the same row as before.
     expect((await assessments()).map((a) => a.id)).toEqual([assessmentId]);
     expect(await count("la_limit_tables")).toBe(0);
@@ -211,6 +223,25 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     const again = await sampleCases();
     expect(again.map((c) => c.id)).toEqual([sampleId]);
     expect(again[0].status).toBe("signed");
+  });
+
+  test("every reset leaves one case of the seeded list running: the same rows each time, rounds and no dose", async () => {
+    const first = await runningCase();
+    expect(first.cases).toHaveLength(1);
+    expect({ charting: first.cases[0].charting, mode: first.cases[0].mode }).toEqual({ charting: "Sara Nasser", mode: "surgeon_led" });
+    expect({ readings: first.readings.length, events: first.events.length, doses: first.doses, fluids: first.fluids, checklist: first.checklist }).toEqual({
+      readings: 8,
+      events: 1,
+      doses: [],
+      fluids: [],
+      checklist: [],
+    });
+    expect(first.staff.length).toBeGreaterThanOrEqual(2);
+    // It is a case of the list (it has a day), so the record's own cases are still one.
+    expect(await recordCases()).toBe(1);
+    await markWritten();
+    expect((await reset.resetDemo()).outcome).toBe("reset");
+    expect(await runningCase()).toEqual(first);
   });
 
   test("with nothing written since, the next call changes nothing and the switch stays on", async () => {

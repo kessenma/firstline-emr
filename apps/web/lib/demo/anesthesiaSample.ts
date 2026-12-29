@@ -17,6 +17,9 @@
 //   - Readings are plain made-up numbers. Nothing here is drawn or worded differently because
 //     of a value.
 //
+// A second case is running when the seed has finished (anesthesiaRunningSample, at the end of
+// this file): one of today's list, with the "Anesthesia start" step and rounds, and no dose.
+//
 // The assessment before (anesthesiaSampleAssessment, below) is as made-up as the case: one
 // assessment of the same patient, written an hour before the case by the same surgeon, so the
 // open case has key facts to show and the new airway question has an answer. It carries no
@@ -315,4 +318,136 @@ export function anesthesiaSampleCase(input: AnesthesiaSampleInput): AnesthesiaSa
   );
 
   return { surgicalCase, staff, events, doses, fluids, readings, checklist };
+}
+
+// ── A case that is running now ───────────────────────────────────────────────────────────────
+//
+// One case of today's Amman list (lib/demo/myCasesSample.ts plans it) is running when the seed
+// has finished, so the Theatre list and My cases have a line from the anesthesia record to show.
+// The list's own rows are not rewritten: the seed starts the case the way Start on the list does
+// (lib/my-cases/cases.ts startCase: the case, its staff from the people on it, the patient's
+// status) and adds a few entries on top.
+//
+//   - Surgeon-led, charted on the surgeon's sign-in with a watcher who has no account, like the
+//     signed case above. The surgeon is the seeded doctor, so a visitor who enters as a
+//     clinician is on the case and can chart on it.
+//   - NO dose, no fluid and no assessment are seeded on it: only the "Anesthesia start" step and
+//     rounds of plain made-up numbers. The checklist is not filled in either, so the Missing
+//     list has lines to count.
+//   - Its times are set from the moment the seed runs. A demo is seeded once a night, so later
+//     in the day the line reads many hours since the start and an old last round. That is true
+//     to what was charted.
+
+/** The case began to run this long before the seed ran; the step and the rounds follow. */
+const RUNNING_STARTED_MINUTES_AGO = 47;
+const RUNNING_STEP_MINUTE = 3;
+
+/** Minute of the case → pulse, systolic, diastolic, SpO2. Made up. */
+const RUNNING_ROUNDS: ReadonlyArray<readonly [number, number, number, number, number]> = [
+  [8, 78, 124, 78, 99],
+  [13, 76, 120, 76, 99],
+  [18, 74, 118, 74, 98],
+  [23, 75, 116, 74, 98],
+  [28, 73, 118, 76, 99],
+  [33, 72, 120, 76, 98],
+  [38, 74, 118, 72, 98],
+  [43, 76, 118, 72, 98],
+];
+
+export interface AnesthesiaRunningInput {
+  /** seedIds() of the running seed. */
+  id: (table: string, key: string) => string;
+  /** The planned case of today's list, and its patient. */
+  caseId: string;
+  patientId: string;
+  /** The seeded doctor: the case's surgeon, who started it and charts on their sign-in. */
+  surgeon: { id: string; name: string };
+  /** Everyone on the case's list besides the surgeon, as Start writes them onto the record. */
+  others: ReadonlyArray<{ userId: string | null; name: string; role: "surgeon" | "anesthesia_provider" | "supervisor" | "nurse" }>;
+  /** The moment the seed runs. */
+  now: Date;
+}
+
+export interface AnesthesiaRunningSample {
+  /** What Start changes on the case's row. */
+  caseUpdate: Partial<typeof t.surgicalCases.$inferInsert>;
+  /** The patient's status once a case of theirs runs. */
+  patientStatus: "Peri-Op / In Surgery";
+  staff: Array<typeof t.caseStaff.$inferInsert>;
+  events: Array<typeof t.caseEvents.$inferInsert>;
+  readings: Array<typeof t.caseReadings.$inferInsert>;
+}
+
+export function anesthesiaRunningSample(input: AnesthesiaRunningInput): AnesthesiaRunningSample {
+  const { id, caseId, patientId, surgeon } = input;
+  const start = input.now.getTime() - RUNNING_STARTED_MINUTES_AGO * MINUTE_MS;
+  const at = (minute: number) => new Date(start + minute * MINUTE_MS);
+  const entry = (table: string, key: string, minute: number) => ({
+    id: id(table, `${caseId}:running:${key}`),
+    caseId,
+    patientId,
+    happenedAt: at(minute),
+    enteredAt: at(minute),
+    receivedAt: at(minute),
+    updatedAt: at(minute),
+    authorId: surgeon.id,
+    authorName: surgeon.name,
+    deviceId: SAMPLE_DEVICE_ID,
+    uploadedById: surgeon.id,
+  });
+  const staffRow = (key: string, over: Pick<AnesthesiaRunningSample["staff"][number], "userId" | "name" | "role">) => ({
+    id: id("case_staff", `${caseId}:running:${key}`),
+    caseId,
+    patientId,
+    providerType: null,
+    fromAt: at(0),
+    createdAt: at(0),
+    receivedAt: at(0),
+    updatedAt: at(0),
+    authorId: surgeon.id,
+    authorName: surgeon.name,
+    deviceId: SAMPLE_DEVICE_ID,
+    uploadedById: surgeon.id,
+    ...over,
+  });
+
+  return {
+    caseUpdate: {
+      status: "running",
+      startedAt: at(0),
+      staffingMode: "surgeon_led",
+      monitors: {
+        pulse_oximeter: { inUse: true, reason: "" },
+        bp_cuff: { inUse: true, reason: "" },
+        ecg: { inUse: false, reason: "Not available here" },
+        capnography: { inUse: false, reason: "Not available here" },
+        temperature: { inUse: false, reason: "Not needed for this case" },
+      },
+      noSeparateWatcher: false,
+      chartingUserId: surgeon.id,
+      chartingUserName: surgeon.name,
+      chartingDeviceId: SAMPLE_DEVICE_ID,
+      chartingSince: at(0),
+      updatedAt: at(0),
+    },
+    patientStatus: "Peri-Op / In Surgery",
+    staff: [
+      staffRow("surgeon", { userId: surgeon.id, name: surgeon.name, role: "surgeon" }),
+      ...input.others.map((who, i) => staffRow(`other:${i}`, { userId: who.userId, name: who.name, role: who.role })),
+      // The watcher has no account: named by typed text, as on the signed case.
+      staffRow("watcher", { userId: null, name: "Rami Sabbagh, nurse", role: "watcher" }),
+    ],
+    events: [{ ...entry("case_events", "anesthesia_start", RUNNING_STEP_MINUTE), kind: "anesthesia_start", detail: null }],
+    readings: RUNNING_ROUNDS.map(([minute, pulse, systolic, diastolic, spo2]) => ({
+      ...entry("case_readings", `round:${minute}`, minute),
+      pulse,
+      systolic,
+      diastolic,
+      spo2,
+      etco2: null,
+      respiration: null,
+      temperature: null,
+      respondsToVoice: null,
+    })),
+  };
 }
