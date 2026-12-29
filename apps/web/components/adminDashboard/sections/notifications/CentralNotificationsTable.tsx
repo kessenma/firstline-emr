@@ -125,7 +125,7 @@ export function CentralNotificationsTable({ notifications }: CentralNotification
             mobileSize: "small",
         },
         {
-            key: "_id",
+            key: "id",
             header: "Actions",
             render: (value, notification) => (
                 <div className="flex space-x-2">

@@ -137,7 +137,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
 
     const newExpandedLogs: Record<string, boolean> = {};
     filteredLogs.forEach((log) => {
-      newExpandedLogs[log._id] = newExpandedState;
+      newExpandedLogs[log.id] = newExpandedState;
     });
     setExpandedLogs(newExpandedLogs);
   };
@@ -296,7 +296,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
                           <div className="space-y-2">
                             {groupedLogs[dateStr].map((log, index) => (
                               <motion.div
-                                key={log._id || `log-${dateStr}-${index}`}
+                                key={log.id || `log-${dateStr}-${index}`}
                                 className={`border rounded-lg p-3 bg-card ${log.isAdminAction ? "border-primary" : "border-border"}`}
                                 initial={{ opacity: 0, y: 5 }}
                                 animate={{ opacity: 1, y: 0 }}
@@ -304,7 +304,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
                               >
                                 <div
                                   className="flex flex-col cursor-pointer"
-                                  onClick={() => toggleLogExpansion(log._id)}
+                                  onClick={() => toggleLogExpansion(log.id)}
                                 >
                                   <div className="flex justify-between items-center">
                                     <div className="font-medium truncate">
@@ -314,7 +314,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
                                     </div>
                                     <motion.div
                                       animate={{
-                                        rotate: expandedLogs[log._id] ? 180 : 0,
+                                        rotate: expandedLogs[log.id] ? 180 : 0,
                                       }}
                                       transition={{ duration: 0.3 }}
                                     >
@@ -331,7 +331,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
                                 </div>
 
                                 <AnimatePresence>
-                                  {expandedLogs[log._id] && (
+                                  {expandedLogs[log.id] && (
                                     <motion.div
                                       initial={{ height: 0, opacity: 0 }}
                                       animate={{ height: "auto", opacity: 1 }}

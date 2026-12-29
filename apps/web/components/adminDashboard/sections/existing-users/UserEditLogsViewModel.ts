@@ -17,7 +17,7 @@ import {
 type ProfileChange = ProfileLogChange
 
 export interface UserProfileLog {
-    _id: string
+    id: string
     userId: string
     changedBy: string
     changedAt: Date
