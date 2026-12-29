@@ -17,8 +17,8 @@ import React from 'react';
 import { Keyboard, ScrollView, StyleSheet, Text, View, type KeyboardEvent } from 'react-native';
 import { act, render } from '@testing-library/react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
-import { templateByKey } from '@firstline/shared/anesthesia';
-import { at, anesCase, monitors, record } from '@firstline/shared/anesthesia/testing';
+import { builtInDestinations, templateByKey } from '@firstline/shared/anesthesia';
+import { at, anesCase, infusionStep, monitors, record } from '@firstline/shared/anesthesia/testing';
 import { BETA_LINE } from '../../../../utils/anesthesia/feature';
 import { CHROME_MAX_FONT_SCALE } from '../../../../utils/textScale';
 
@@ -41,6 +41,8 @@ jest.mock('../../../ui/Dialog', () => ({
 
 import { HandoverPanel } from '../ChartingParts';
 import { DosePanel } from '../DosePanel';
+import { HandoffPanel } from '../HandoffPanel';
+import { InfusionPanel } from '../InfusionPanel';
 import { FluidPanel, NotePanel } from '../FluidNotePanels';
 import { BODY_MIN_SHARE, HIDE_KEYBOARD_LABEL } from '../KeyboardForm';
 import { BetaLine, BigButton, Notes, Panel } from '../parts';
@@ -61,7 +63,7 @@ const facts = { initials: 'M.Q.', weight: { kg: 62, measuredAt: null }, allergie
 const saved = () => jest.fn(async () => {});
 const running = { now: ['Technique: Spinal', 'No round yet'], reminders: [], totals: [] };
 
-/** The six forms: its name, the form, the labels of its footer's buttons, whether its footer holds a pad. */
+/** The forms (the first round's six and round 2's three): its name, the form, the labels of its footer's buttons, whether its footer holds a pad. */
 const FORMS: { name: string; form: () => React.ReactElement; footerButtons: string[]; pad: boolean }[] = [
   {
     name: 'round',
@@ -101,6 +103,37 @@ const FORMS: { name: string; form: () => React.ReactElement; footerButtons: stri
       <HandoverPanel running={running} directory={[]} currentName="Dr Amira Haddad" onClose={jest.fn()} onHandOver={saved()} />
     ),
     footerButtons: ['Hand over'],
+    pad: false,
+  },
+  // Round 2. A made-up drug at a test rate.
+  {
+    name: 'start a drip',
+    form: () => <InfusionPanel mode={{ kind: 'start' }} steps={[]} template={spinal} figureShown={false} nowMs={now} onClose={jest.fn()} onSave={saved()} />,
+    footerButtons: ['Start drip'],
+    pad: true,
+  },
+  {
+    name: 'stop a drip',
+    form: () => (
+      <InfusionPanel
+        mode={{ kind: 'stop', infusionId: 'd1' }}
+        steps={[infusionStep('start', 'Test drug', '14:00', { id: 'd1', rate: 1, rateUnit: 'ml/h' })]}
+        template={spinal}
+        figureShown
+        nowMs={now}
+        onClose={jest.fn()}
+        onSave={saved()}
+      />
+    ),
+    footerButtons: ['Stop drip'],
+    pad: true,
+  },
+  {
+    name: 'after the case',
+    form: () => (
+      <HandoffPanel destinations={builtInDestinations()} destinationsAreDraft directory={[]} nowMs={now} onClose={jest.fn()} onSave={saved()} />
+    ),
+    footerButtons: ['Save'],
     pad: false,
   },
 ];

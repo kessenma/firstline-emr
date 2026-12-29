@@ -14,8 +14,10 @@ import {
   PUBLISHED_TABLES,
   active,
   canonicalDrugKey,
+  infusionsOf,
   rowFor,
   type CaseDose,
+  type CaseInfusionStep,
   type LimitTable,
 } from '@firstline/shared/anesthesia';
 
@@ -74,4 +76,20 @@ export function dosesNotCheckedLines(table: LimitTable | null, doses: readonly (
     if (line && !lines.includes(line)) lines.push(line);
   }
   return lines;
+}
+
+/**
+ * Drips do not feed the limit check (plan D19): the check's own arithmetic is not touched and
+ * counts doses only. This says so in one line, with how many drips of a drug in the table it
+ * left out. Null while the check is off or the case has no such drip. Struck entries do not
+ * count; a stopped drip counts like a running one.
+ */
+export function dripsLeftOutLine(table: LimitTable | null, steps: readonly CaseInfusionStep[]): string | null {
+  if (!table) return null;
+  const n = infusionsOf(steps).filter((drip) => {
+    const first = drip.start ?? drip.rates[0] ?? drip.stops[0];
+    return rowFor(table, { drug: drip.drug, drugKey: first?.drugKey ?? null }) !== null;
+  }).length;
+  if (n === 0) return null;
+  return `Drips are not counted by this check. ${n} ${n === 1 ? 'drip' : 'drips'} of a drug in this table ${n === 1 ? 'is' : 'are'} left out.`;
 }

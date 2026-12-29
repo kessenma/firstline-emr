@@ -63,7 +63,9 @@ export const StaffField: React.FC<{
   directory: readonly StaffDirectoryEntry[];
   /** Extra one-tap choices shown before the directory (the operating surgeon as the watcher). */
   extra?: { label: string; pick: StaffPick }[];
-}> = ({ label, value, onChange, directory, extra }) => {
+  /** Words shown after a person's name in the list (a lead's label). They change nothing that is saved. */
+  labelOf?: (userId: string | null | undefined) => string | null;
+}> = ({ label, value, onChange, directory, extra, labelOf }) => {
   const colors = useThemeColors();
   const typed = value?.name ?? '';
   const picked = !!value?.userId;
@@ -90,7 +92,7 @@ export const StaffField: React.FC<{
         {matches.map((m) => (
           <BigButton
             key={m.userId}
-            label={m.name}
+            label={labelOf?.(m.userId) ? `${m.name} (${labelOf(m.userId)})` : m.name}
             variant="outline"
             compact
             onPress={() => onChange({ userId: m.userId, name: m.name })}

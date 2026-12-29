@@ -9,7 +9,16 @@ import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
-import { DRAFT_LABEL, formatClock, lastReadingLine, type CaseRecord } from '@firstline/shared/anesthesia';
+import {
+  DRAFT_LABEL,
+  afterLines,
+  formatClock,
+  lastReadingLine,
+  type CaseHandoff,
+  type CaseInfusionStep,
+  type CaseRecord,
+} from '@firstline/shared/anesthesia';
+import type { MarkerOfPerson } from '@firstline/shared/my-cases';
 import {
   RECOVERY_ROUND_INTERVAL_MIN,
   afterView,
@@ -24,6 +33,12 @@ import { active } from '@firstline/shared/anesthesia';
 import { BigButton, ChoiceChips, Notes, SectionLabel, useUnsavedBack } from './parts';
 import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { KeyboardForm } from './KeyboardForm';
+import { RunningDrips } from './RunningDrips';
+
+const NO_STEPS: readonly CaseInfusionStep[] = [];
+const NO_HANDOFFS: readonly CaseHandoff[] = [];
+
+export const HANDOFF_NOT_CHARTED = 'Not charted yet.';
 
 export const AfterView: React.FC<{
   anesCase: PhoneCase;
@@ -44,7 +59,41 @@ export const AfterView: React.FC<{
    */
   noteDraft?: RecoveryNoteDraft;
   onNoteDraft?: (next: RecoveryNoteDraft) => void;
-}> = ({ anesCase, record, afterNotes, nowMs, canChart, onRound, onSaveNote, onOpenSummary, onLeave, noteDraft, onNoteDraft }) => {
+  /** Round 2: the case's drip entries. A drip with no stop is said here and can be stopped. */
+  infusionSteps?: readonly CaseInfusionStep[];
+  onDripRate?: (infusionId: string) => void;
+  onDripStop?: (infusionId: string) => void;
+  /** Round 2: where the patient went and who took over, struck ones included. */
+  handoffs?: readonly CaseHandoff[];
+  /** The markers of the case's mission, for a lead's label after the receiver's name. A label only. */
+  leads?: readonly MarkerOfPerson[] | null;
+  /** Opens the form. With an id: that entry is struck and replaced. */
+  onHandoff?: (replacesId: string | null) => void;
+  /** Minutes between rounds in recovery: the mission's setting. Left out: the default. */
+  recoveryRoundMinutes?: number;
+  /** True when that number is the mission's own row, not the built-in default. */
+  recoveryRoundIsMissions?: boolean;
+}> = ({
+  anesCase,
+  record,
+  afterNotes,
+  nowMs,
+  canChart,
+  onRound,
+  onSaveNote,
+  onOpenSummary,
+  onLeave,
+  noteDraft,
+  onNoteDraft,
+  infusionSteps = NO_STEPS,
+  onDripRate,
+  onDripStop,
+  handoffs = NO_HANDOFFS,
+  leads = null,
+  onHandoff,
+  recoveryRoundMinutes = RECOVERY_ROUND_INTERVAL_MIN,
+  recoveryRoundIsMissions = false,
+}) => {
   const colors = useThemeColors();
   const [ownDraft, setOwnDraft] = useState<RecoveryNoteDraft>(emptyRecoveryNote);
   const draft = noteDraft ?? ownDraft;
@@ -55,8 +104,9 @@ export const AfterView: React.FC<{
   const noteBox = useRef<View>(null);
   useUnsavedBack(draft.text.trim() !== '' || draft.complication !== null, onLeave);
 
-  const view = afterView(record, nowMs);
-  const summary = handoverSummary({ operation: anesCase.operation, technique: anesCase.technique, record });
+  const view = afterView(record, nowMs, recoveryRoundMinutes);
+  const summary = handoverSummary({ operation: anesCase.operation, technique: anesCase.technique, record, infusionSteps, handoffs, leads, nowMs });
+  const went = afterLines(handoffs, leads);
   const notes = active(afterNotes);
   const signed = anesCase.status === 'signed';
   const box = [styles.box, { backgroundColor: colors.surface, borderColor: colors.border }];
@@ -94,7 +144,48 @@ export const AfterView: React.FC<{
         ))}
       </View>
 
-      <SectionLabel hint={`A round every ${RECOVERY_ROUND_INTERVAL_MIN} minutes. ${DRAFT_LABEL}.`}>Rounds in recovery</SectionLabel>
+      {/* "1 drip still running": said here after Anesthesia end, with the way to stop it. */}
+      <RunningDrips
+        steps={infusionSteps}
+        nowMs={nowMs}
+        canChart={canChart && !!onDripRate && !!onDripStop}
+        onNewRate={(id) => onDripRate?.(id)}
+        onStop={(id) => onDripStop?.(id)}
+        countLine
+        testID="anesthesia-after-drips"
+      />
+
+      <SectionLabel hint="Where the patient went and who took over. One entry of the record.">After the case</SectionLabel>
+      <View style={box} testID="anesthesia-after-handoff">
+        {went.all.length === 0 ? (
+          <Text style={muted}>{HANDOFF_NOT_CHARTED}</Text>
+        ) : (
+          went.all.map((h) => (
+            <Text key={h.id} style={text}>{`${h.time}  ${h.text} (${h.by})`}</Text>
+          ))
+        )}
+        {canChart && onHandoff ? (
+          went.current === null ? (
+            <BigButton label="Where did the patient go?" onPress={() => onHandoff(null)} testID="anesthesia-after-open-handoff" />
+          ) : signed ? (
+            // A signed record: nothing is struck. A new entry is a late entry and is the one in force.
+            <BigButton label="Add a late entry" variant="outline" onPress={() => onHandoff(null)} testID="anesthesia-after-open-handoff" />
+          ) : (
+            <BigButton
+              label="Strike and chart the right one"
+              variant="outline"
+              onPress={() => onHandoff(went.current?.id ?? null)}
+              testID="anesthesia-after-fix-handoff"
+            />
+          )
+        ) : null}
+      </View>
+
+      <SectionLabel
+        hint={`A round every ${recoveryRoundMinutes} minutes. ${recoveryRoundIsMissions ? "Your mission's setting." : `${DRAFT_LABEL}.`}`}
+      >
+        Rounds in recovery
+      </SectionLabel>
       <View style={box} testID="anesthesia-after-rounds">
         {!signed && recoveryRoundLine(view) ? (
           <Text style={[styles.timer, { color: colors.text }]} testID="anesthesia-after-next-round">{recoveryRoundLine(view)}</Text>
