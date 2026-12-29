@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 import { storageService } from "@/lib/storage";
 import { restoreBackupFile } from "@/lib/backup/restoreService";
 import { decryptBackup } from "@/lib/backup/encryptionService";
-import { BackupFileError, storedBackupSource } from "@/lib/backup/stream/backupFile";
+import { BackupFileError, MissingBackupTablesError, storedBackupSource } from "@/lib/backup/stream/backupFile";
 import { applyAuthBundle, computeAuthPreflight } from "@/lib/backup/authBundle";
 import { isZitadelConnected } from "@/lib/backup/zitadelDump";
 import {
@@ -267,6 +267,12 @@ export async function POST(request: Request) {
       throw error;
     }
   } catch (error) {
+    if (error instanceof MissingBackupTablesError) {
+      return NextResponse.json(
+        { message: error.message, missingTables: error.missingTables },
+        { status: 400 },
+      );
+    }
     if (error instanceof BackupFileError) {
       return NextResponse.json({ message: error.message }, { status: 400 });
     }
