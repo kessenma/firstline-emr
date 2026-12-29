@@ -364,6 +364,13 @@ export interface CaseListItem {
   startedAt?: string | null;
   endedAt?: string | null;
   expected?: ExpectedMinutes;
+  /**
+   * Anesthesia round 2: an operation or a short case (anesthesia work outside an operation),
+   * and what a short case was for. The server always sends both; optional so rows a phone
+   * builds from sync still type-check. A row without them is an operation.
+   */
+  kind?: 'operation' | 'short';
+  shortKind?: string | null;
 }
 
 export interface WaitingPatient {

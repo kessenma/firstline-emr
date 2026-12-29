@@ -33,6 +33,7 @@ import { caseAssignments, caseCalls, caseListDrafts, caseRoomTeams, patients, su
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { profileImageUrl } from "@/lib/profile/imageUrl";
+import { caseKindOf, shortCaseKindOf } from "@firstline/shared/anesthesia";
 import { patientSpecialtyNames } from "@/lib/specialties/read";
 import { durationsTable } from "./durations";
 import { iso, type DbOrTx, type MissionScope } from "./scope";
@@ -217,6 +218,8 @@ export async function caseItems(
       toConfirm: !c.confirmedAt && !c.cancelledAt && c.status === "planned" && day != null && day <= today,
       startedAt: iso(c.startedAt),
       endedAt: iso(c.endedAt),
+      kind: caseKindOf(c.kind),
+      shortKind: shortCaseKindOf(c),
       expected: expectedMinutes(
         { plannedMinutes: c.plannedMinutes, operation: c.operation, surgeonId, specialties: p.specialties ?? [] },
         table,
