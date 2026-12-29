@@ -1,8 +1,9 @@
 // Month names per form and the patient's switch (open-prs board, PR-Q20).
 //
 // Kyle's answer: "an admin setting per form plus a patient switch". Arabic fields can show the
-// Egyptian and Gulf names (CLDR ar, PR #81's default) or the Levantine and Iraqi names
-// (كانون الثاني…); Farsi fields the Iranian names (CLDR fa) or the Afghan Dari names (جنوری…);
+// Egyptian and Gulf names (CLDR ar, PR #81's default), the Levantine and Iraqi names
+// (كانون الثاني…), or, since PR-Q24, the Algerian and Tunisian names (جانفي…) and the Moroccan
+// names (يوليوز, غشت…); Farsi fields the Iranian names (CLDR fa) or the Afghan Dari names (جنوری…);
 // any field numbers only. The month's number always stays next to the name.
 
 import { describe, expect, test } from "bun:test";
@@ -29,6 +30,9 @@ import {
   monthNameSetSample,
   monthNameSetShown,
   monthNameSettingsOr,
+  monthSampleMonths,
+  monthNamesDir,
+  FORM_MONTH_NAME_CHOICES,
   monthNames,
   monthNamesLabel,
   storedMonthNames,
@@ -64,6 +68,18 @@ describe("the name sets", () => {
     expect(monthNames("fa-af")![1]).toBe("فبروری");
   });
 
+  test("the Maghreb names: Algeria and Tunisia share one set, Morocco has its own (PR-Q24)", () => {
+    expect(cldrMonths("ar-TN")).toEqual([...monthNames("ar-dz")!]);
+    expect(cldrMonths("ar-DZ")).toEqual([...monthNames("ar-dz")!]);
+    expect(cldrMonths("ar-MA")).toEqual([...monthNames("ar-ma")!]);
+    expect(monthNames("ar-dz")!.slice(0, 2)).toEqual(["جانفي", "فيفري"]);
+    expect(monthNames("ar-dz")![6]).toBe("جويلية");
+    expect(monthNames("ar-ma")!.slice(6, 9)).toEqual(["يوليوز", "غشت", "شتنبر"]);
+    // Every Arabic set differs from every other: two sets, not one, for the Maghreb.
+    const arabic = FORM_MONTH_NAME_CHOICES.arabic.map((set) => monthNames(set)!.join(","));
+    expect(new Set(arabic).size).toBe(4);
+  });
+
   test("the eight intake languages' sets are PR #81's names, unchanged", () => {
     for (const locale of DATE_ENTRY_LOCALES) {
       expect(monthNames(locale)).toEqual(dateEntryWords(locale).months);
@@ -75,6 +91,8 @@ describe("the name sets", () => {
     expect(monthLabels("ar-levant").slice(0, 3)).toEqual(["1 · كانون الثاني", "2 · شباط", "3 · آذار"]);
     expect(monthLabels("ar-levant")[11]).toBe("12 · كانون الأول");
     expect(monthLabels("fa-af").slice(0, 2)).toEqual(["1 · جنوری", "2 · فبروری"]);
+    expect(monthLabels("ar-dz")[0]).toBe("1 · جانفي");
+    expect(monthLabels("ar-ma")[7]).toBe("8 · غشت");
     expect(monthLabels("numbers")).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]);
   });
 
@@ -85,8 +103,34 @@ describe("the name sets", () => {
     expect(monthNameSetSample("numbers")).toBe("1 / 2 / 3…");
   });
 
+  test("the switch's choices on one field never read the same: May to July in Arabic", () => {
+    // The Moroccan names start like the Egyptian and Gulf ones (يناير / فبراير / مارس).
+    expect(monthNames("ar-ma")!.slice(0, 3)).toEqual(monthNames("ar")!.slice(0, 3));
+    expect(monthSampleMonths(monthNameSetChoices("ar"))).toEqual([4, 5, 6]);
+    expect(monthSampleMonths(monthNameSetChoices("fa"))).toEqual([0, 1, 2]);
+    expect(monthSampleMonths(monthNameSetChoices("en"))).toEqual([0, 1, 2]);
+    const ar = monthNameSetChoices("ar");
+    expect(ar.map((set) => monthNameSetSample(set, ar))).toEqual([
+      "مايو / يونيو / يوليو…",
+      "أيار / حزيران / تموز…",
+      "ماي / جوان / جويلية…",
+      "ماي / يونيو / يوليوز…",
+      "1 / 2 / 3…",
+    ]);
+    for (const locale of [...DATE_ENTRY_LOCALES, undefined]) {
+      const choices = monthNameSetChoices(locale);
+      const samples = choices.map((set) => monthNameSetSample(set, choices));
+      expect(new Set(samples).size).toBe(choices.length);
+    }
+  });
+
+  test("month choices read right to left in Arabic, Farsi, Pashto and Urdu", () => {
+    expect(["ar", "fa", "ps", "ur"].map(monthNamesDir)).toEqual(["rtl", "rtl", "rtl", "rtl"]);
+    expect(["en", "tr", "es", "fr", undefined, "xx"].map(monthNamesDir)).toEqual(["ltr", "ltr", "ltr", "ltr", "ltr", "ltr"]);
+  });
+
   test("the switch offers the language's own sets, then numbers only", () => {
-    expect(monthNameSetChoices("ar")).toEqual(["ar", "ar-levant", "numbers"]);
+    expect(monthNameSetChoices("ar")).toEqual(["ar", "ar-levant", "ar-dz", "ar-ma", "numbers"]);
     expect(monthNameSetChoices("fa")).toEqual(["fa", "fa-af", "numbers"]);
     expect(monthNameSetChoices("ps")).toEqual(["ps", "numbers"]);
     expect(monthNameSetChoices("en")).toEqual(["en", "numbers"]);
@@ -112,6 +156,9 @@ describe("a form's setting", () => {
     expect(monthNameSetFor("ar", s)).toBe("ar-levant");
     expect(monthNameSetFor("fa", s)).toBe("fa-af");
     expect(monthNameSetFor("ps", s)).toBe("ps");
+    expect(monthNameSetFor("ar", { arabic: "ar-dz" })).toBe("ar-dz");
+    expect(monthNameSetFor("ar", { arabic: "ar-ma" })).toBe("ar-ma");
+    expect(monthNameSetFor("fa", { arabic: "ar-ma" })).toBe("fa");
     expect(monthNameSetFor("en", s)).toBe("en");
   });
 
@@ -126,6 +173,9 @@ describe("a form's setting", () => {
     expect(monthNameSetShown("ar", admin, null)).toBe("ar-levant");
     expect(monthNameSetShown("ar", admin, "ar")).toBe("ar");
     expect(monthNameSetShown("ar", admin, "numbers")).toBe("numbers");
+    expect(monthNameSetShown("ar", admin, "ar-dz")).toBe("ar-dz");
+    expect(monthNameSetShown("ar", admin, "ar-ma")).toBe("ar-ma");
+    expect(monthNameSetShown("fa", undefined, "ar-ma")).toBe("fa");
     expect(monthNameSetShown("ar", { show: "numbers" }, "ar-levant")).toBe("ar-levant");
     // Farsi names on an Arabic field, or Levantine names on an English one: not offered.
     expect(monthNameSetShown("ar", admin, "fa-af")).toBe("ar-levant");
@@ -166,6 +216,10 @@ describe("a form's setting", () => {
       patch: { patient_intake: { arabic: "ar-levant" } },
       errors: {},
     });
+    for (const arabic of ["ar-dz", "ar-ma"]) {
+      expect(validateMonthNames({ patient_intake: { arabic } })).toEqual({ patch: { patient_intake: { arabic } }, errors: {} });
+    }
+    expect(Object.keys(validateMonthNames({ patient_intake: { arabic: "ar-tn" } }).errors)).toEqual(["patient_intake.arabic"]);
     for (const body of [
       null,
       [],

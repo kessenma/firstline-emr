@@ -2,8 +2,8 @@
 //
 // Which month names the shared date field shows (open-prs board, PR-Q20: "an admin setting per
 // form plus a patient switch"). Per form, an admin picks the default: for Arabic, the Egyptian
-// and Gulf names or the Levantine and Iraqi names; for Farsi, the Iranian names or the Afghan
-// Dari names; or numbers only. On the form, the person filling it can switch to the names they
+// and Gulf names, the Levantine and Iraqi names, the Algerian and Tunisian names or the Moroccan
+// names (PR-Q24); for Farsi, the Iranian names or the Afghan Dari names; or numbers only. On the form, the person filling it can switch to the names they
 // know. The month's number always stays next to its name, and what a form stores is unchanged.
 // Design: docs/features/date-entry/month-name-sets.md.
 
@@ -14,6 +14,8 @@ export const MONTH_NAME_SETS = [
   'en',
   'ar',
   'ar-levant',
+  'ar-dz',
+  'ar-ma',
   'fa',
   'fa-af',
   'ps',
@@ -28,13 +30,16 @@ export type NamedMonthNameSet = Exclude<MonthNameSet, 'numbers'>;
 
 /**
  * The CLDR locale each set's names come from. The eight intake languages are PR #81's table
- * (dateEntry.ts); the two others are CLDR's regional names: Levantine and Iraqi from ar-SY
- * (ar-LB, ar-JO, ar-IQ and ar-PS have the same names), Afghan Dari from fa-AF.
+ * (dateEntry.ts); the others are CLDR's regional names: Levantine and Iraqi from ar-SY
+ * (ar-LB, ar-JO, ar-IQ and ar-PS have the same names), Algerian and Tunisian from ar-DZ (ar-TN
+ * has the same names), Moroccan from ar-MA, Afghan Dari from fa-AF.
  */
 export const MONTH_NAME_SET_SOURCE: Readonly<Record<NamedMonthNameSet, string>> = {
   en: 'en',
   ar: 'ar',
   'ar-levant': 'ar-SY',
+  'ar-dz': 'ar-DZ',
+  'ar-ma': 'ar-MA',
   fa: 'fa',
   'fa-af': 'fa-AF',
   ps: 'ps',
@@ -45,14 +50,17 @@ export const MONTH_NAME_SET_SOURCE: Readonly<Record<NamedMonthNameSet, string>> 
 };
 
 /**
- * The two regional sets, as CLDR 48 has them: written out from
+ * The regional sets, as CLDR 48 has them: written out from
  * Intl.DateTimeFormat(`${source}-u-ca-gregory`, { month: "long" }) under Node 26.12.1
  * (ICU 78.3, CLDR 48.0); Bun 1.4.5 gives the same, and monthNames.test.ts compares the table with
  * the runtime's Intl. A table, as in dateEntry.ts, because a phone browser may carry less locale
  * data. No name here was written by hand.
  */
-const REGIONAL_MONTHS: Readonly<Record<'ar-levant' | 'fa-af', readonly string[]>> = {
+type RegionalMonthNameSet = 'ar-levant' | 'ar-dz' | 'ar-ma' | 'fa-af';
+const REGIONAL_MONTHS: Readonly<Record<RegionalMonthNameSet, readonly string[]>> = {
   'ar-levant': ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"],
+  'ar-dz': ["جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان", "جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+  'ar-ma': ["يناير", "فبراير", "مارس", "أبريل", "ماي", "يونيو", "يوليوز", "غشت", "شتنبر", "أكتوبر", "نونبر", "دجنبر"],
   'fa-af': ["جنوری", "فبروری", "مارچ", "اپریل", "می", "جون", "جولای", "اگست", "سپتمبر", "اکتوبر", "نومبر", "دسمبر"],
 };
 
@@ -63,7 +71,7 @@ export function isMonthNameSet(value: unknown): value is MonthNameSet {
 /** January to December in a set; null for numbers only. */
 export function monthNames(set: MonthNameSet): readonly string[] | null {
   if (set === 'numbers') return null;
-  if (set === 'ar-levant' || set === 'fa-af') return REGIONAL_MONTHS[set];
+  if (set in REGIONAL_MONTHS) return REGIONAL_MONTHS[set as RegionalMonthNameSet];
   return dateEntryWords(set).months;
 }
 
@@ -77,12 +85,32 @@ export function monthLabels(set: MonthNameSet): string[] {
 }
 
 /**
- * How a set is written in the switch: its first three months ("يناير / فبراير / مارس",
- * "1 / 2 / 3"), so a choice needs no translated words of its own.
+ * Which three months show a field's choices apart: the first three months in a row in which every
+ * two named sets among `sets` differ in at least two of the three. January to March for most
+ * fields; May to July for Arabic, where the Moroccan names start like the Egyptian and Gulf ones
+ * (يناير / فبراير / مارس) and the Algerian and Tunisian ones differ from them only from May on.
  */
-export function monthNameSetSample(set: MonthNameSet): string {
-  const names = monthNames(set) ?? ['1', '2', '3'];
-  return `${names.slice(0, 3).join(' / ')}…`;
+export function monthSampleMonths(sets: readonly MonthNameSet[]): number[] {
+  const named = sets.map(monthNames).filter((n): n is readonly string[] => n !== null);
+  for (let start = 0; start <= 9; start++) {
+    const months = [start, start + 1, start + 2];
+    const apart = named.every((a, i) =>
+      named.slice(i + 1).every((b) => months.filter((m) => a[m] !== b[m]).length >= 2),
+    );
+    if (apart) return months;
+  }
+  return [0, 1, 2];
+}
+
+/**
+ * How a set is written in the switch: three of its months, the same three for every choice of the
+ * field (monthSampleMonths: "يناير / فبراير / مارس…", or "مايو / يونيو / يوليو…" on an Arabic
+ * field), so a choice needs no translated words of its own. Numbers only is always "1 / 2 / 3…".
+ */
+export function monthNameSetSample(set: MonthNameSet, among: readonly MonthNameSet[] = [set]): string {
+  const names = monthNames(set);
+  if (!names) return '1 / 2 / 3…';
+  return `${monthSampleMonths(among).map((m) => names[m]).join(' / ')}…`;
 }
 
 /** The field's locale as an intake locale; English for anything else. */
@@ -92,10 +120,21 @@ function knownLocale(locale: string | null | undefined): DateEntryLocale {
     : 'en';
 }
 
+/** The intake languages written right to left. */
+const RIGHT_TO_LEFT: readonly DateEntryLocale[] = ['ar', 'fa', 'ps', 'ur'];
+
+/**
+ * The text direction of the field's month choices: right to left in Arabic, Farsi, Pashto and
+ * Urdu, so "1 · يناير" reads number first and a switch sample's "…" falls at its end.
+ */
+export function monthNamesDir(locale: string | null | undefined): 'rtl' | 'ltr' {
+  return RIGHT_TO_LEFT.includes(knownLocale(locale)) ? 'rtl' : 'ltr';
+}
+
 /** The sets a field in `locale` can switch to: the language's own, then numbers only. */
 export function monthNameSetChoices(locale: string | null | undefined): MonthNameSet[] {
   const l = knownLocale(locale);
-  if (l === 'ar') return ['ar', 'ar-levant', 'numbers'];
+  if (l === 'ar') return ['ar', 'ar-levant', 'ar-dz', 'ar-ma', 'numbers'];
   if (l === 'fa') return ['fa', 'fa-af', 'numbers'];
   return [l, 'numbers'];
 }
@@ -135,14 +174,17 @@ export const DATE_FORM_TEXT: Readonly<
 };
 
 export type MonthShow = 'names' | 'numbers';
-export type ArabicMonthNames = 'ar' | 'ar-levant';
+export type ArabicMonthNames = 'ar' | 'ar-levant' | 'ar-dz' | 'ar-ma';
 export type FarsiMonthNames = 'fa' | 'fa-af';
 
 /** One form's setting. */
 export interface FormMonthNames {
   /** "names" (default): number and name. "numbers": the number only. */
   show: MonthShow;
-  /** The names an Arabic field shows: Egyptian and Gulf (default) or Levantine and Iraqi. */
+  /**
+   * The names an Arabic field shows: Egyptian and Gulf (default), Levantine and Iraqi, Algerian
+   * and Tunisian, or Moroccan.
+   */
   arabic: ArabicMonthNames;
   /** The names a Farsi field shows: Iranian (default) or Afghan Dari. */
   farsi: FarsiMonthNames;
@@ -169,11 +211,13 @@ export interface MonthNamesResponse {
   settings: MonthNameSettings;
 }
 
-const CHOICES: { [K in keyof FormMonthNames]: readonly FormMonthNames[K][] } = {
+/** The choices of each part of a form's setting (the admin card's selects; POST accepts only these). */
+export const FORM_MONTH_NAME_CHOICES: { readonly [K in keyof FormMonthNames]: readonly FormMonthNames[K][] } = {
   show: ['names', 'numbers'],
-  arabic: ['ar', 'ar-levant'],
+  arabic: ['ar', 'ar-levant', 'ar-dz', 'ar-ma'],
   farsi: ['fa', 'fa-af'],
 };
+const CHOICES = FORM_MONTH_NAME_CHOICES;
 const CHOICE_KEYS = Object.keys(CHOICES) as (keyof FormMonthNames)[];
 
 function isChoice<K extends keyof FormMonthNames>(key: K, value: unknown): value is FormMonthNames[K] {
@@ -301,6 +345,8 @@ export const MONTH_NAME_SET_TEXT: Readonly<Record<MonthNameSet, string>> = {
   en: 'English names',
   ar: 'Egyptian and Gulf names',
   'ar-levant': 'Levantine and Iraqi names',
+  'ar-dz': 'Algerian and Tunisian names',
+  'ar-ma': 'Moroccan names',
   fa: 'Iranian names',
   'fa-af': 'Afghan Dari names',
   ps: 'Pashto names',
