@@ -331,6 +331,7 @@ the others come with their phase.
 | `GET /cases?patientId=`, `GET /cases/{caseId}`, `PATCH /cases/{caseId}` | As today | | Every case carries `kind` and `shortKind`; `CaseRecordResponse` gains `infusionSteps` and `handoffs` | 5B |
 | `GET /mission-settings?missionId=` | The mission's current members and admins; the organization's own (`org`, or no `missionId`): any approved account | | `MissionAnesthesiaSettingsResponse`: `{ settings, row, canEdit }`. With the Beta feature off: the defaults, `row` null, `canEdit` false | 5B |
 | `PUT /mission-settings` | An admin, or that mission's anesthesia lead | `missionId` (or `org`) plus `MissionAnesthesiaSettingsInput` | `MissionAnesthesiaSettingsResponse` | 5B |
+| `GET /api/anesthesia-settings/team?missionId=` (outside `/api/anesthesia`: the settings page's own route) | The mission's current members and admins; anyone else gets 404. `org` or no `missionId`: an empty team | | `MissionTeamResponse`: `{ team, localStaff }`. A member: `id`, `name`, `image`, `specialties`, `markers` (the stored names) and `level`, which is words only ("Nurse anesthetist, in training", or "Not stated"). The anesthesia lead first, then people holding Anesthesia, then the rest. With the Beta feature off: 403 `feature_off` | 6 |
 | `GET /requests?missionId=` or `?patientId=` | `missionId`: the mission's current members and admins. `patientId`: whoever may open that chart | | `AnesthesiaRequestsResponse`: `{ requests }`, open ones first, at most 200 | 5B |
 | `POST /requests` | Whoever may open that patient's chart | `AnesthesiaRequestInput` (`validateAnesthesiaRequest`) | `AnesthesiaRequestResponse`: `{ request, events, told }`, 201 | 5B |
 | `GET /requests/{id}` | Whoever may see its mission's queue or open its patient's chart | | `AnesthesiaRequestResponse` | 5B |
@@ -422,7 +423,7 @@ never sent.
 | A request is taken, given back or closed, by a person or by a new case | The asker | Each time |
 | A request is given to a named person | That person, and the asker | Each time |
 | A request is withdrawn | The holder and the asker | Each time |
-| An anesthesia lead is marked on a mission | That person, while the Beta feature is on | Once per marking (kept under the marker row's id) |
+| An anesthesia lead is marked on a mission | That person, while the Beta feature is on | Once per marking (kept under the marker row's id). The notice opens the mission's Anesthesia settings page (`/anesthesia-settings/{missionId}`, or `/anesthesia-settings/org`), and its sentence carries that page's full address when the server knows its own, because the phone has no such page yet |
 | A lead changes the drug list or a template | Admins | At most one per person and list in an hour. A save that changes nothing sends none |
 
 - A request on a mission whose anesthesia is given by local staff sends no notice.
@@ -513,6 +514,7 @@ the parameter queries, and that the three server-only tables are in no rule).
 | `requests.ts` | `REQUEST_REASONS` and labels (draft), `REQUEST_URGENCIES`, `REQUEST_CLOSE_REASONS`, `REQUEST_EVENT_KINDS`, `REQUEST_ACTIONS`, `REQUEST_TOLD_AGAIN_MINUTES` (draft), the row and response types, `validateAnesthesiaRequest`, `validateRequestAction`, `isOpenRequest`, `isUntakenRequest`, `caseClosesRequest`, `requestReasonLabel` |
 | `missionSettings.ts` | `MissionAnesthesiaSettings`, `missionAnesthesiaDefaults`, `missionAnesthesiaSettingsOf`, `validateMissionAnesthesiaSettings`, `mergeMissionAnesthesiaSettings`, `destinationsInForce`, `SHEET_KEEPERS`, `RECOVERY_ROUND_MINUTES` (draft) |
 | `listChanges.ts` | `LEAD_EDITABLE_LISTS`, `LIST_CHANGE_KINDS`, `LIST_CHANGE_BY_AS`, `AnesthesiaListChangeRow`, `listChangeKind`, `isLeadEditableList` |
+| `settingsPage.ts` (6) | The settings page's words and form, for the web now and the phone later: `anesthesiaSettingsPath`, `SETTING_WORDS`, `settingsDraftOf`, `readSettingsDraft`, `addDestination`, `MissionTeamResponse`, `orderTeam`, `levelLine`, `TEAM_LEAD_LABELS` (until the labels file of the leads work is on `main`), `adminHeldLines` |
 
 Each has a test file beside it. `bodyRead.ts` holds the small body readers these files share; it
 is not exported from the folder's index. The drugs sheet's shared file

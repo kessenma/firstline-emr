@@ -25,6 +25,8 @@ const ROUTES: Record<string, string> = {
   "app/api/admin/GET/admin-mgmt-search/route.ts": "demoVisitorFilter(session.userId)",
   "app/api/admin/GET/mission-members/route.ts": "demoVisitorFilter(session.userId)",
   "app/api/missions/[missionId]/members/route.ts": "demoVisitorFilter(session.userId)",
+  // The team of a mission's Anesthesia settings page.
+  "lib/anesthesia-settings/team.ts": "await demoVisitorFilter(session.userId)",
   "app/api/admin/GET/mission-requests/route.ts":
     "demoVisitorRowFilter(missionRequests.userId, session.userId)",
   // Counts and logs that name or count people: specialty statistics and the call log.
