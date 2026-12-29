@@ -297,6 +297,14 @@ describe("seedDemo", () => {
     expect(leads[0].userId).toBe(sampleLead!.userId);
     expect(first.inserted.get("team_members")!.some((m) => m.userId === leads[0].userId && m.missionId === amman && !m.leftAt)).toBe(true);
     expect(second.inserted.get("mission_roles")!.find((r) => r.role === "surgical_lead")!.id).toBe(leads[0].id);
+    // And one anesthesia lead, so both labels show: a member of Amman who is on no seeded case
+    // (the marker lets its holder put anesthesia providers on cases; no seeded list relies on it).
+    const anesthesiaLeads = roles.filter((r) => r.role === "anesthesia_lead");
+    expect(anesthesiaLeads.map((r) => r.missionId)).toEqual([amman]);
+    expect(anesthesiaLeads[0].userId).not.toBe(leads[0].userId);
+    expect(first.inserted.get("team_members")!.some((m) => m.userId === anesthesiaLeads[0].userId && m.missionId === amman && !m.leftAt)).toBe(true);
+    expect(first.inserted.get("case_assignments")!.some((a) => a.userId === anesthesiaLeads[0].userId && a.missionId === amman)).toBe(false);
+    expect(second.inserted.get("mission_roles")!.find((r) => r.role === "anesthesia_lead")!.id).toBe(anesthesiaLeads[0].id);
     // Every assignment points at a case and a local staff row the seed wrote.
     const caseIds = new Set(withDay.map((c) => c.id));
     const staffIds = new Set(first.inserted.get("mission_local_staff")!.map((r) => r.id));

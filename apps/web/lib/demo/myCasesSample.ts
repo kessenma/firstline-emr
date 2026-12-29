@@ -4,7 +4,8 @@
 // delete, demo): the two seeded missions get a case list.
 //
 //   Amman Orthopedic Mission: on the ground, Pick your own with a planner marked (the seeded
-//   doctor, so a visitor entering as the doctor plans) and a surgical lead (a label only).
+//   doctor, so a visitor entering as the doctor plans), an anesthesia lead and a surgical lead
+//   (a label only).
 //   Today's list is published; tomorrow is in draft (two new cases, not yet published). One
 //   cleared patient still needs a surgeon.
 //   Irbid Follow-up Clinic: before the team arrives, Planner assigns, a planner marked (the
@@ -112,6 +113,9 @@ export function myCasesSample(input: MyCasesSampleInput): MyCasesSample {
     // Amman's surgical lead: the surgeon who leads the sample patient's care team, a member of
     // the mission. A label after the name wherever the mission's people are listed.
     { id: id("mission_roles", "amman:omar:surgical_lead"), missionId: missions.amman.id, scopeKey: missions.amman.id, userId: staff.omar.id, role: "surgical_lead", addedById: staff.amira.id, createdAt: earlier },
+    // Amman's anesthesia lead, so a visitor sees both labels. The seed has no anesthesia
+    // clinician account yet: the marker is on a member who is on no seeded case.
+    { id: id("mission_roles", "amman:lina:anesthesia_lead"), missionId: missions.amman.id, scopeKey: missions.amman.id, userId: staff.lina.id, role: "anesthesia_lead", addedById: staff.amira.id, createdAt: earlier },
   ];
   // `id` counts repeats of a key (a second call gives another id): each id is asked for once.
   const staffIds: Record<string, string> = {
