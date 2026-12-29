@@ -340,6 +340,65 @@ export function monthNameSetShown(
   return monthNameSetFor(locale, setting);
 }
 
+// ---------------------------------------------------------------------------------------------
+// A patient's own choice (open-prs board, PR-Q25: "Both: browser on intake, record once they're
+// a patient"). On the intake form the switch is kept in the browser, per language, and goes onto
+// the patient's record when the form is sent (patients.month_names); null on the record = the
+// form's admin default. It applies only where a field offers the set (its language), so staff
+// English forms keep English names (PR-Q22).
+
+/**
+ * The set a field starts with: the first of the person's choices that the field offers (the
+ * switch moved on this page, then the one remembered in this browser for the field's language,
+ * then the patient's record), else the form's default (monthNameSetFor).
+ */
+export function monthNameSetStart(
+  locale: string | null | undefined,
+  setting: Partial<FormMonthNames> | null | undefined,
+  choices: {
+    chosen?: MonthNameSet | null;
+    remembered?: MonthNameSet | null;
+    saved?: MonthNameSet | null;
+  },
+): MonthNameSet {
+  const offered = monthNameSetChoices(locale);
+  for (const set of [choices.chosen, choices.remembered, choices.saved]) {
+    if (set && offered.includes(set)) return set;
+  }
+  return monthNameSetFor(locale, setting);
+}
+
+/** A stored patient choice read back: a known set, or null (the form's default) for anything else. */
+export function patientMonthNamesOr(value: unknown): MonthNameSet | null {
+  return isMonthNameSet(value) ? value : null;
+}
+
+/**
+ * A patient update's `monthNames`: undefined leaves the record as it is, null (or "") puts it
+ * back to the form's default, a known set is stored, anything else is refused.
+ */
+export function readPatientMonthNamesUpdate(
+  value: unknown,
+): { ok: true; value: MonthNameSet | null | undefined } | { ok: false; error: string } {
+  if (value === undefined) return { ok: true, value: undefined };
+  if (value === null || value === '') return { ok: true, value: null };
+  if (isMonthNameSet(value)) return { ok: true, value };
+  return { ok: false, error: `monthNames must be one of ${MONTH_NAME_SETS.join(', ')}, or null.` };
+}
+
+/**
+ * The choices staff see for a patient's month names (Patient Info): the sets for the patient's
+ * language plus numbers only, and the stored one when it belongs to another language (the
+ * language changed since), so it can still be seen and put back to the default.
+ */
+export function patientMonthNameChoices(
+  locale: string | null | undefined,
+  saved: MonthNameSet | null | undefined,
+): MonthNameSet[] {
+  const choices = monthNameSetChoices(locale);
+  return saved && !choices.includes(saved) ? [...choices, saved] : choices;
+}
+
 /** What the admin screen calls each set (English: the admin dashboard is English only). */
 export const MONTH_NAME_SET_TEXT: Readonly<Record<MonthNameSet, string>> = {
   en: 'English names',
