@@ -3,7 +3,10 @@
 //
 // GET ?missionId=   a mission's requests, open ones first: for the mission's current members
 //                   and admins (`org`: the organization's own list)
-// GET ?patientId=   a patient's requests: for whoever may open that chart
+// GET ?patientId=   a patient's requests: for whoever may open that chart; also whether the
+//                   caller may ask now
+// Both say, beside each request, what the caller may do with it (`about`): a screen shows its
+// buttons from that and decides nothing itself.
 // POST              ask for a patient: for whoever may open that patient's chart. One open
 //                   request per patient (409 `request_open`, with the open one).
 //
@@ -39,15 +42,15 @@ export async function GET(request: NextRequest) {
     if (patientId !== null) {
       if (!isUuid(patientId)) return badRequest(["patientId must be a uuid."]);
       if (!(await mayOpen(gate.session, patientId, request))) return NOT_FOUND();
-      const requests = await listPatientRequests(patientId, gate.session);
-      return NextResponse.json({ requests } satisfies AnesthesiaRequestsResponse);
+      const found = await listPatientRequests(patientId, gate.session);
+      return NextResponse.json(found satisfies AnesthesiaRequestsResponse);
     }
     if (!params.has("missionId")) return badRequest(["Give a missionId or a patientId."]);
     const missionId = missionIdOf(params.get("missionId"));
     if (missionId !== null && !isUuid(missionId)) return NOT_FOUND();
-    const requests = await listMissionRequests(missionId, gate.session);
-    if (!requests) return NOT_FOUND();
-    return NextResponse.json({ requests } satisfies AnesthesiaRequestsResponse);
+    const found = await listMissionRequests(missionId, gate.session);
+    if (!found) return NOT_FOUND();
+    return NextResponse.json(found satisfies AnesthesiaRequestsResponse);
   } catch (error) {
     return anesthesiaErrorResponse(error, "requests GET");
   }

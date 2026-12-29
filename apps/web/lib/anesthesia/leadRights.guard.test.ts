@@ -190,6 +190,8 @@ const NAMED: Record<string, string> = {
   "packages/shared/src/anesthesia/leadRights.ts":
     "the rules themselves: what the marker gives, asked by name, with current membership and a mission that is not completed",
   "packages/shared/src/anesthesia/listChanges.ts": "names the capacity a list change is recorded under; decides nothing",
+  "packages/shared/src/anesthesia/requestViews.ts":
+    "the words of a request for anesthesia: reads the label's words for its sentences and writes a label after a name; gives no right and decides nothing",
   "packages/shared/src/anesthesia/settingsPage.ts":
     "the settings page's words: puts a lead first in the team and writes the label after the name; gives no right and decides nothing",
   "apps/web/lib/anesthesia/leadStanding.ts":

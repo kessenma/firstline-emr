@@ -34,6 +34,7 @@ export * from './handoffs';
 export * from './serverEntries';
 export * from './leadRights';
 export * from './requests';
+export * from './requestViews';
 export * from './missionSettings';
 export * from './listChanges';
 export * from './templateButtons';

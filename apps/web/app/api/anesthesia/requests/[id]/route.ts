@@ -1,8 +1,9 @@
 // app/api/anesthesia/requests/[id]/route.ts
 // One request for anesthesia (docs/features/anesthesia/round-2/contract.md, Routes).
 //
-// GET    the request with its history: for whoever may see its mission's queue or open its
-//        patient's chart
+// GET    the request with its history and what the caller may do with it: for whoever may see
+//        its mission's queue or open its patient's chart. `?people=1`: also who it can be given
+//        to, for a caller who may give it to someone
 // PATCH  { action, toUserId? }: take, give_back, give_to, withdraw, close. Who may do which is
 //        in @firstline/shared/anesthesia (leadRights.ts). Each writes one line of history.
 //
@@ -24,7 +25,8 @@ export async function GET(request: NextRequest, props: Params) {
     const gate = await featureGate(request);
     if (!gate.ok) return gate.response;
     const { id } = await props.params;
-    const found = isUuid(id) ? await getRequest(id, gate.session, request) : null;
+    const people = request.nextUrl.searchParams.get("people") === "1";
+    const found = isUuid(id) ? await getRequest(id, gate.session, request, { people }) : null;
     if (!found) return NOT_FOUND();
     return NextResponse.json(found satisfies AnesthesiaRequestResponse);
   } catch (error) {
