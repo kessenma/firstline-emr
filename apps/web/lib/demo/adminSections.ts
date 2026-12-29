@@ -5,13 +5,23 @@
 // what it does and a "Not available in the demo" note in place of its
 // controls.
 //
-// One list for the screen, tied to the policy: every section here names the
-// routes behind it that lib/demo/policy.ts blocks, and adminSections.test.ts
-// fails when a named route is not blocked (or the section id doesn't exist).
-// A section left out of this list loads as usual; single actions inside it
-// that the policy blocks show the server's message.
+// Which sections and parts, and the line each shows, come from
+// @firstline/shared/admin (demoSections.ts), so the phone shows the same ones
+// (docs/features/admin-parity, D4). This file adds the routes behind each, tied
+// to the policy: adminSections.test.ts fails when a named route is not blocked
+// (or the section id doesn't exist). A section left out of the list loads as
+// usual; single actions inside it that the policy blocks show the server's
+// message.
 //
-// No imports on purpose: client components read this file.
+// Only the shared package is imported, which has no server code: client
+// components read this file.
+
+import {
+  DEMO_ADMIN_PART_DESCRIPTIONS,
+  DEMO_ADMIN_SECTION_DESCRIPTIONS,
+  type DemoBlockedAdminPartKey,
+  type DemoBlockedAdminSectionId,
+} from "@firstline/shared/admin";
 
 /** Ids as in @firstline/shared/admin (AdminSectionId). */
 export interface DemoBlockedSection {
@@ -26,19 +36,17 @@ export interface DemoBlockedSection {
   withheldBy?: string;
 }
 
-export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSection>> = {
+type Routes = Omit<DemoBlockedSection, "description">;
+
+/** Every shared section id needs its routes here (the type says so). */
+const SECTION_ROUTES: Record<DemoBlockedAdminSectionId, Routes> = {
   "create-user": {
-    description:
-      "Create an account for a clinician or triage nurse and email them a link to finish signing up.",
     blockedRoutes: ["/api/admin/POST/create-user", "/api/admin-signup/send-follow-up"],
   },
   "admin-management": {
-    description: "Give a staff member admin rights, or take them away.",
     blockedRoutes: ["/api/admin/POST/admin-mgmt-add", "/api/admin/POST/admin-mgmt-remove"],
   },
   "password-reset": {
-    description:
-      "Help a staff member who is locked out: make a reset link, email them one, or reset their two-factor sign-in.",
     blockedRoutes: [
       "/api/admin/GET/forgot-password/user-search",
       "/api/admin/POST/forgot-password-link",
@@ -53,8 +61,6 @@ export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSec
     ],
   },
   "staff-bot": {
-    description:
-      "Connect a Telegram bot that sends staff their notifications, choose how much detail it carries, and see what was delivered.",
     blockedRoutes: [
       "/api/admin/staff-bot",
       "/api/admin/staff-bot/actions",
@@ -62,18 +68,13 @@ export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSec
     ],
   },
   "analytics-dashboard": {
-    description: "Open the organization's usage analytics, which run as a separate service.",
     blockedRoutes: [],
     withheldBy: "app/admin/page.tsx",
   },
   "server-setup": {
-    description:
-      "See which server settings are in place and which features they switch on, and make a report for support.",
     blockedRoutes: ["/api/admin/GET/server-setup", "/api/admin/GET/server-report"],
   },
   "powersync-service": {
-    description:
-      "Watch offline sync for the phone app: service health, synced tables and recent changes.",
     blockedRoutes: [
       "/api/powersync/sync-stats",
       "/api/powersync/processed-queue",
@@ -81,13 +82,9 @@ export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSec
     ],
   },
   "translation-service": {
-    description:
-      "Check the translation service that translates patient messages, and clear its cache.",
     blockedRoutes: ["/api/translation/cache/stats", "/api/translation/cache/clear"],
   },
   "database-backups": {
-    description:
-      "Make a backup of the database, download it encrypted, and restore the server from one.",
     blockedRoutes: [
       "/api/admin/GET/backups",
       "/api/admin/GET/backups/storage-files",
@@ -98,19 +95,13 @@ export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSec
     ],
   },
   "verify-auth-migration": {
-    description: "Check that staff accounts moved correctly to the separate sign-in service.",
     blockedRoutes: ["/api/admin/GET/auth-migration/status"],
   },
 };
 
-/**
- * Parts of a section the demo otherwise runs, shown the same way. The key is
- * "<section id>/<part>"; the section's own screen asks for its parts by key.
- */
-export const DEMO_BLOCKED_ADMIN_PARTS: Readonly<Record<string, DemoBlockedSection>> = {
+/** Every shared part key needs its routes here (the type says so). */
+const PART_ROUTES: Record<DemoBlockedAdminPartKey, Routes> = {
   "notifications/push-monitoring": {
-    description:
-      "Watch the service that delivers push notifications to phones: whether it is up, and how many it has sent.",
     blockedRoutes: [
       "/api/notifications/health",
       "/api/notifications/gorush-health",
@@ -118,45 +109,49 @@ export const DEMO_BLOCKED_ADMIN_PARTS: Readonly<Record<string, DemoBlockedSectio
     ],
   },
   "notifications/push-devices": {
-    description:
-      "See the phones registered for push notifications, send one a test, and remove old ones.",
     blockedRoutes: [
       "/api/admin/push-devices",
       "/api/admin/push-devices/[id]",
       "/api/admin/push-devices/[id]/test",
     ],
   },
-  // Beta features → Anesthesia record. The section itself shows on a demo, with the anesthesia
-  // switch on and locked; these four parts of it are shown without their controls.
   "beta-features/clearance-setting": {
-    description:
-      "Choose which clearances a patient needs before the status can be set to cleared for surgery: triage, the anesthesia assessment, or both.",
     blockedRoutes: ["/api/anesthesia/clearance-setting"],
   },
   "beta-features/drug-list": {
-    description:
-      "Add, edit or switch off the drugs offered when a dose is charted. The built-in list above is the one in use here.",
     blockedRoutes: ["/api/anesthesia/drug-list"],
   },
   "beta-features/templates": {
-    description:
-      "Add, edit or switch off the templates a case starts from. The built-in templates above are the ones in use here.",
     blockedRoutes: ["/api/anesthesia/templates"],
   },
-  // The switch that lets a mission's lead change the two lists above is a field of the
-  // organization's profile, which a demo never saves: the card shows its words and its state.
   "beta-features/leads-edit-lists": {
-    description: "Switch this on or off for the whole organization.",
     blockedRoutes: ["/api/admin/POST/org-profile"],
   },
-  // Data exchange → Command-line keys. The list itself is blocked (no key is made on a demo), so
-  // the panel shows this instead of loading it and failing with a 403.
   "data-exchange/cli-keys": {
-    description:
-      "Make keys that let the firstline command run exports, imports and OpenEMR work from a terminal or a scheduled job, and revoke them.",
     blockedRoutes: ["/api/admin/data-exchange/cli-keys", "/api/admin/data-exchange/cli-keys/[id]"],
   },
 };
+
+function withDescriptions<K extends string>(
+  routes: Record<K, Routes>,
+  descriptions: Record<K, string>,
+): Readonly<Record<string, DemoBlockedSection>> {
+  const out: Record<string, DemoBlockedSection> = {};
+  for (const key of Object.keys(routes) as K[]) {
+    out[key] = { description: descriptions[key], ...routes[key] };
+  }
+  return out;
+}
+
+export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSection>> =
+  withDescriptions(SECTION_ROUTES, DEMO_ADMIN_SECTION_DESCRIPTIONS);
+
+/**
+ * Parts of a section the demo otherwise runs, shown the same way. The key is
+ * "<section id>/<part>"; the section's own screen asks for its parts by key.
+ */
+export const DEMO_BLOCKED_ADMIN_PARTS: Readonly<Record<string, DemoBlockedSection>> =
+  withDescriptions(PART_ROUTES, DEMO_ADMIN_PART_DESCRIPTIONS);
 
 /** The note shown in place of a blocked section's controls. */
 export const DEMO_SECTION_NOTE = "Not available in the demo";
