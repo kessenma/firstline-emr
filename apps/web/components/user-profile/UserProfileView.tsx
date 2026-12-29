@@ -240,6 +240,14 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
         vm.methods.setValue("doctorSpecialty", updated)
     }
 
+    // A dropdown change goes into the form too: the list shows the form's value and Save sends it.
+    const handleSpecialtyPick = (index: number, value: DoctorSpecialtyList) => {
+        const updated = [...specialties]
+        updated[index] = value
+        vm.methods.setValue("doctorSpecialty", updated)
+        vm.handleSpecialtyChange(index, value)
+    }
+
     return (
         <>
         <FormProvider {...vm.methods}>
@@ -308,7 +316,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                 onRemoveOwn={canEditGated ? undefined : (specialty) => setConfirmAction({ kind: "remove", specialty })}
                                 removeBusy={ownActionBusy}
                                 accountType={vm.profile.accountType}
-                                handleSpecialtyChange={vm.handleSpecialtyChange}
+                                handleSpecialtyChange={handleSpecialtyPick}
                                 handleRemoveSpecialty={handleRemoveSpecialty}
                                 handleAddSpecialty={handleAddSpecialty}
                             />
