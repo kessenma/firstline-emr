@@ -10,12 +10,13 @@ Branch `feat/drugs-needed` off `origin/main`. Web/server lane. Read D5 and F4.
 - On the sheet, **Add names** offers three lists to tick from: the organization's drug list; the
   drug buttons of the templates the lead picks ("we expect these kinds of case here"); drugs the
   organization's earlier missions used (names and the number of missions, no amounts).
-- **Print or save the list**: the needed rows with their notes, as a page and as a CSV file, for
-  whoever packs.
+- **Print or save the list**: the needed rows with their numbers or notes, each with who typed
+  it and when, and the "short by" line where a row has one. As a page and as a CSV file (a
+  number and its unit in columns of their own), for whoever packs. The page adds nothing up.
 
 ## What it does not do
 
-It ticks nothing by itself and proposes no quantity. Planned cases are not read: a planned case
+It ticks nothing by itself, proposes no quantity and fills in no number. Planned cases are not read: a planned case
 names no template until it starts. If My cases later lets a planned case carry one, this phase's
 second list can read it; that is a note for then, not built now.
 
@@ -47,5 +48,6 @@ print the list (beta).`
 
 ## Done when
 
-A lead builds a needed list from the three sources in the browser and prints it, and no number
-on it came from the app.
+A lead builds a needed list from the three sources in the browser and prints it. Every number on
+it was typed by a person; the one figure the app works out is "short by", and the page says how
+old its two numbers are.
