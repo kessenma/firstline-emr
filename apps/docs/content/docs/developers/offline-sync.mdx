@@ -63,12 +63,11 @@ Sync follows the chart rule (`evaluateChartAccess` in
 The anesthesia record's second round added three tables that hang on a mission
 (<Source path="apps/web/db/schema/anesthesiaRound2.ts" />):
 
-- A mission's requests for anesthesia and its drugs sheet go to the mission's current members,
-  planners and anesthesia leads in `anesthesia_mission`, and to admins in
-  `anesthesia_mission_admin`. Each asks who gets it with the parameter queries of the My cases
-  bucket beside it, word for word.
-- A marker on a mission (`mission_roles`) counts only when the query names it: `planner` and
-  `anesthesia_lead` today. A marker that is only a label brings nothing to a phone.
+- A mission's requests for anesthesia and its drugs sheet go to the mission's current members
+  in `anesthesia_mission`, and to admins in `anesthesia_mission_admin`. Membership only: the
+  bucket reads no marker, so someone who left gets nothing, as the routes answer them.
+- In My cases' buckets a marker on a mission (`mission_roles`) counts only when the query names
+  it: `planner` and `anesthesia_lead` today. A marker that is only a label brings nothing.
 - Every mission's Anesthesia settings, and the requests and sheet rows of no mission, ride in
   `org_reference`.
 - Drips and the handoff after a case are entries of the record: they go where doses go

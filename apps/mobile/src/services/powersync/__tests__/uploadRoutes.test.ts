@@ -259,7 +259,7 @@ describe('sync rules: columns (DB-3, DB-9)', () => {
         // Round 2: a mission's list to its members, planners and leads; every mission to admins.
         'case_list_mission', 'case_list_admin',
         // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md, Sync): a mission's
-        // requests for anesthesia and its drugs sheet, to the same people as the two above.
+        // requests for anesthesia and its drugs sheet, to its current members and to admins.
         'anesthesia_mission', 'anesthesia_mission_admin',
         // Demo servers only: a visitor's own space (docs/features/demo-per-visitor.md).
         'demo_case_list', 'demo_space', 'demo_space_admin', 'demo_admin', 'demo_org']),
