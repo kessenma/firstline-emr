@@ -21,7 +21,6 @@ import OverviewTab from "./OverviewTab";
 import ClientIssuesViewer from "./ClientIssuesViewer";
 import ReplicationTab from "./ReplicationTab";
 import DetailsTab from "./DetailsTab";
-import QueueViewer from "./QueueViewer";
 import ProcessedQueueViewer from "./ProcessedQueueViewer";
 import SyncStatsViewer from "./SyncStatsViewer";
 
@@ -40,7 +39,6 @@ const PowerSyncView: React.FC<Props> = ({ className }) => {
     serviceUrl,
     checkHealth,
     toggleAutoRefresh,
-    formatUptime,
     getStatusColor,
     getStatusBadgeColor,
   } = usePowerSyncViewModel();
@@ -97,7 +95,6 @@ const PowerSyncView: React.FC<Props> = ({ className }) => {
               <TabsTrigger value="client-issues" className="flex-shrink-0">Client Issues</TabsTrigger>
               <TabsTrigger value="sync-stats" className="flex-shrink-0">Sync Stats</TabsTrigger>
               <TabsTrigger value="replication" className="flex-shrink-0">Replication</TabsTrigger>
-              <TabsTrigger value="queue" className="flex-shrink-0">Pending Queue</TabsTrigger>
               <TabsTrigger value="processed" className="flex-shrink-0">Processed Queue</TabsTrigger>
               <TabsTrigger value="details" className="flex-shrink-0">Details</TabsTrigger>
             </TabsList>
@@ -108,7 +105,6 @@ const PowerSyncView: React.FC<Props> = ({ className }) => {
                 isLoading={isLoading}
                 error={error}
                 lastChecked={lastChecked}
-                formatUptime={formatUptime}
                 getStatusBadgeColor={getStatusBadgeColor}
               />
             </TabsContent>
@@ -123,10 +119,6 @@ const PowerSyncView: React.FC<Props> = ({ className }) => {
 
             <TabsContent value="replication" className="space-y-4 mt-4">
               <ReplicationTab healthData={healthData} isLoading={isLoading} />
-            </TabsContent>
-
-            <TabsContent value="queue" className="space-y-4 mt-4">
-              <QueueViewer />
             </TabsContent>
 
             <TabsContent value="processed" className="space-y-4 mt-4">
