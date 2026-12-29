@@ -3,7 +3,7 @@
 // member of the mission can be marked and the server refuses anyone else, planners and
 // anesthesia leads keep their rule, and a marked account is answered like the same account
 // without the marker: as a member, after leaving the mission, and by the sync rules' parameter
-// queries once they ask which marker a row is.
+// queries, which ask which marker a row is.
 // Runs only when SURGICAL_LEAD_TEST_DATABASE_URL points at a scratch database built with
 // `bun scripts/check-migrations.ts --apply` and `bun scripts/seed-demo.ts` (without --my-cases
 // it adds the case lists by one demo reset first, as the CI job's template needs). Every row it
@@ -395,9 +395,10 @@ describe.skipIf(!url)("the surgical lead marker on a scratch database", () => {
     expect(planner).toEqual(await bucketsOf(SYNC_RULES, sara.userId));
   });
 
-  // The same on the sync rules as they are in this tree. It runs once their parameter queries
-  // over marker rows ask which marker (they are changed with the sync service, not here).
-  test.skipIf(!asksWhichMarker(SYNC_RULES))("a marked member's phone is sent what it was sent before (no drafts of the mission)", async () => {
+  // The same on the sync rules as they are in this tree: their parameter queries over marker
+  // rows ask which marker. A query that stops asking fails here.
+  test("a marked member's phone is sent what it was sent before (no drafts of the mission)", async () => {
+    expect(asksWhichMarker(SYNC_RULES)).toBe(true);
     const phone = await phoneInFourStates(SYNC_RULES);
     expect(phone.markedMember).toEqual(phone.member);
     expect(phone.leftWithTheRow).toEqual(phone.left);

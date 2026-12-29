@@ -20,8 +20,8 @@
 //   3. The one listed file that sits beside a gate (who may be marked) names it a known
 //      number of times.
 //
-// What a phone is sent is decided by the sync rules' parameter queries, which do not name a
-// marker either. The database test above holds a test of them that runs once they ask which.
+// What a phone is sent is decided by the sync rules' parameter queries. They ask for the two
+// markers that plan; the database test above runs them for a marked account.
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
