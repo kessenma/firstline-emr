@@ -49,12 +49,13 @@ export const SETTING_WORDS: Record<'dripFigure' | 'listLastRound' | 'recoveryRou
   dripFigure: {
     label: 'Drip totals: show a worked-out figure',
     help:
-      'When a drip is stopped, a person types the total that was given. With this on, a figure worked out from the charted rates and times shows beside that field, and one tap takes it. Nothing is filled in for them.',
+      'When a drip is stopped, a person types the total that was given. With this on, a figure worked out from the charted rates and times shows beside that field, and one tap takes it. Nothing is filled in for them. No screen charts a drip yet, so this changes nothing today.',
     defaultWords: 'off',
   },
   listLastRound: {
     label: 'Theatre list: show the last round',
-    help: 'On a case that is running or in recovery, the Theatre list shows the last charted round and how long ago it was charted, as plain text.',
+    help:
+      'On a case that is running or in recovery, the Theatre list shows the last charted round and how long ago it was charted, as plain text. The list does not show a round yet, so this changes nothing today.',
     defaultWords: 'on',
   },
   recoveryRoundMinutes: {

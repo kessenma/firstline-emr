@@ -43,6 +43,13 @@ describe('the words of the page', () => {
     expect(page.SETTING_WORDS.recoveryRoundMinutes.defaultWords).toBe('15 minutes');
   });
 
+  test('a setting no screen reads yet says so', () => {
+    // Nothing reads these two switches yet. Each sentence loses its last part with the phase
+    // that builds the screen (the drips on the phone; the round on the Theatre list).
+    expect(page.SETTING_WORDS.dripFigure.help).toContain('No screen charts a drip yet, so this changes nothing today.');
+    expect(page.SETTING_WORDS.listLastRound.help).toContain('The list does not show a round yet, so this changes nothing today.');
+  });
+
   test('no sentence proposes a dose, a rate or a limit, or names a unit of one', () => {
     for (const line of sentences()) {
       expect({ line, bad: /\b(mg|mcg|ml\/h|mg\/kg|recommended|suggested dose|maximum dose|should give)\b/i.test(line) }).toEqual({ line, bad: false });
