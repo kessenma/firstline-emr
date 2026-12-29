@@ -14,7 +14,6 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/u
 import type { TableColumn } from "@/components/ui/Table/types"
 import { useState, useEffect, useCallback } from "react"
 import type { SupportedLanguage } from "@/data/languages.enum"
-import { Languages } from "@/data/languages.enum"
 
 export function PatientIntakeView() {
     const {
@@ -27,20 +26,29 @@ export function PatientIntakeView() {
         patientIntakes,
         setMode,
         mode,
+        selectedLanguage,
+        setSelectedLanguage,
+        useCustomConfirmation,
+        setUseCustomConfirmation,
     } = usePatientIntake()
 
-    const [useCustomConfirmation, setUseCustomConfirmation] = useState(false)
     const [patientUrl, setPatientUrl] = useState("")
-    const [useDefaultIntake, setUseDefaultIntake] = useState(mode === "default")
+    const useDefaultIntake = mode === "default"
+    const setUseDefaultIntake = (checked: boolean) => setMode(checked ? "default" : "custom")
     const [isInfoDrawerOpen, setIsInfoDrawerOpen] = useState(false)
-    const [selectedLanguage, setSelectedLanguage] = useState<SupportedLanguage>(Languages.ENGLISH)
 
     const availableLanguages = Object.keys(defaultTelegramPrompts.intakeMessage)
 
-    // Create a callback function that accepts a string parameter and updates the selectedLanguage state
+    // Picking a language while "Default" is ticked puts that language's stock messages in the
+    // editor. Only the admin's own actions change the messages: what was loaded stays as saved.
     const handleLanguageChange = useCallback((value: string) => {
-        setSelectedLanguage(value as SupportedLanguage)
-    }, [])
+        const language = value as SupportedLanguage
+        setSelectedLanguage(language)
+        if (mode === "default") {
+            setIntakeMessage(defaultTelegramPrompts.intakeMessage[language])
+            setConfirmationMessage(defaultTelegramPrompts.confirmationMessage[language])
+        }
+    }, [mode, setSelectedLanguage, setIntakeMessage, setConfirmationMessage])
 
     useEffect(() => {
         // Use the NEXTAUTH_URL environment variable if available, otherwise fall back to current origin
@@ -48,34 +56,15 @@ export function PatientIntakeView() {
         setPatientUrl(`${baseUrl}/new-patient/telegram/67edf48fa6229bc4bec7a152-8051934548`)
     }, [])
 
-    useEffect(() => {
-        // Initialize the custom confirmation checkbox based on whether there's a confirmation message
-        setUseCustomConfirmation(!!confirmationMessage && mode === "custom")
-        setUseDefaultIntake(mode === "default")
-    }, [confirmationMessage, mode])
-
-    // Update intake message when default is selected and language changes
-    useEffect(() => {
-        if (useDefaultIntake && selectedLanguage) {
-            setIntakeMessage(defaultTelegramPrompts.intakeMessage[selectedLanguage])
-        }
-    }, [useDefaultIntake, selectedLanguage, setIntakeMessage])
-
-    // Update confirmation message when default is selected and language changes
-    useEffect(() => {
-        if (useDefaultIntake && selectedLanguage) {
-            setConfirmationMessage(defaultTelegramPrompts.confirmationMessage[selectedLanguage])
-        }
-    }, [useDefaultIntake, selectedLanguage, setConfirmationMessage])
-
     // Handle toggle of default/custom intake
     const handleDefaultIntakeToggle = (checked: boolean) => {
         setUseDefaultIntake(checked)
-        setMode(checked ? "default" : "custom")
 
         if (checked) {
-            // If switching to default, set the message to the selected language
+            // Switching to default puts the stock messages of the picked language in the editor
             setIntakeMessage(defaultTelegramPrompts.intakeMessage[selectedLanguage])
+            setConfirmationMessage(defaultTelegramPrompts.confirmationMessage[selectedLanguage])
+            setUseCustomConfirmation(false)
         }
     }
 
@@ -103,7 +92,7 @@ export function PatientIntakeView() {
             header: "Mode",
             render: (value) => (
                 <span className={value === "default" ? "text-foreground font-medium" : "text-primary font-medium"}>
-          {value === "default" ? "Default (Multi-language)" : "Custom"}
+          {value === "default" ? "Default" : "Custom"}
         </span>
             ),
         },
@@ -302,15 +291,15 @@ export function PatientIntakeView() {
                         <DrawerTitle>Message Settings Information</DrawerTitle>
                     </DrawerHeader>
                     <div className="p-6">
-                        <h3 className="text-lg font-semibold mb-4">Default Multi-language Messages</h3>
+                        <h3 className="text-lg font-semibold mb-4">Default Messages</h3>
                         <p className="mb-4">
-                            When <strong>Default Multi-language Messages</strong> is selected, the system will automatically send
-                            messages in the patients selected language. This means:
+                            When <strong>Use Default intake message</strong> is ticked, the stock message in the language you
+                            pick is sent to every new patient. This means:
                         </p>
                         <ul className="list-disc pl-6 mb-6 space-y-2">
-                            <li>Patients will receive messages in their preferred language</li>
+                            <li>Every patient receives the message in the language you picked</li>
                             <li>
-                                The system supports 8 languages: English, Arabic, Farsi, Pashto, Turkish, Urdu, Spanish, and French
+                                Stock messages exist in 8 languages: English, Arabic, Farsi, Pashto, Turkish, Urdu, Spanish, and French
                             </li>
                             <li>You can preview each languages message by selecting it from the dropdown</li>
                             <li>All language versions are maintained by the system</li>

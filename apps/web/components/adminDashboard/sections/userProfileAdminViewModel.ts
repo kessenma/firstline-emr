@@ -128,10 +128,11 @@ export function useUserProfileAdminViewModel(userId?: string): UserProfileViewMo
                 }
 
                 // Only what the admin changed (ST-21): the whole form carried every value it
-                // loaded, so a change made elsewhere meanwhile was written back.
+                // loaded, so a change made elsewhere meanwhile was written back. Specialties come
+                // from the form, which is the list the admin added to and removed from.
                 const body = profilePatchBody(profile ?? {}, {
                     ...data,
-                    doctorSpecialty: specialties,
+                    doctorSpecialty: data.doctorSpecialty || [],
                     languages: data.languages || [], // Get languages from form data instead of state
                 })
                 if (Object.keys(body).length === 0) {
@@ -162,10 +163,11 @@ export function useUserProfileAdminViewModel(userId?: string): UserProfileViewMo
                     })
                     setIsEditing(false)
                 } else {
-                    const errorData = await response.json()
+                    // PATCH /api/user/{id} explains a refusal in `error`.
+                    const errorData = await response.json().catch(() => ({}))
                     setToast({
                         title: "Error",
-                        description: errorData.message || "Failed to update user.",
+                        description: errorData.error || errorData.message || "Failed to update user.",
                         variant: "destructive",
                     })
                 }
@@ -178,7 +180,7 @@ export function useUserProfileAdminViewModel(userId?: string): UserProfileViewMo
             }
             setIsLoading(false)
         },
-        [session?.user, setToast, methods, specialties, profile],
+        [session?.user, setToast, methods, profile],
     )
 
     const copyToClipboard = useCallback(() => {

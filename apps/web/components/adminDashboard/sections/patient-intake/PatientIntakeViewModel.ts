@@ -5,16 +5,18 @@ import { useSession } from "next-auth/react"
 import { useState, useEffect } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useToast } from "@/components/hooks/useToast"
+import type { SupportedLanguage } from "@/data/languages.enum"
+import { intakeEditorState } from "./intakeEditorState"
 
 interface User {
-    _id: string
+    id: string
     firstName: string
     lastName: string
     email: string
 }
 
 interface PatientIntake {
-    _id: string
+    id: string
     intakeMessage: string
     confirmationMessage: string
     updatedBy: User | string | null
@@ -31,6 +33,8 @@ export function usePatientIntake() {
     const [intakeMessage, setIntakeMessage] = useState("")
     const [confirmationMessage, setConfirmationMessage] = useState("")
     const [mode, setMode] = useState<"default" | "custom">("default")
+    const [selectedLanguage, setSelectedLanguage] = useState<SupportedLanguage>("English" as SupportedLanguage)
+    const [useCustomConfirmation, setUseCustomConfirmation] = useState(false)
 
     // Fetch previous patient intake settings
     const { data: patientIntakesData, refetch } = useQuery({
@@ -47,13 +51,16 @@ export function usePatientIntake() {
         enabled: !!token,
     })
 
-    // Set initial values from the latest settings
+    // Open the editor on what is stored (newest row first), exactly as saved: that is what the
+    // Telegram bot sends (intakeEditorState.ts).
     useEffect(() => {
         if (patientIntakesData?.patientIntakes?.length > 0) {
-            const latestIntake = patientIntakesData.patientIntakes[0]
-            setIntakeMessage(latestIntake.intakeMessage || "")
-            setConfirmationMessage(latestIntake.confirmationMessage || "")
-            setMode(latestIntake.mode || "default")
+            const state = intakeEditorState(patientIntakesData.patientIntakes[0])
+            setIntakeMessage(state.intakeMessage)
+            setConfirmationMessage(state.confirmationMessage)
+            setMode(state.mode)
+            setSelectedLanguage(state.language)
+            setUseCustomConfirmation(state.useCustomConfirmation)
         }
     }, [patientIntakesData])
 
@@ -112,6 +119,10 @@ export function usePatientIntake() {
         setConfirmationMessage,
         mode,
         setMode,
+        selectedLanguage,
+        setSelectedLanguage,
+        useCustomConfirmation,
+        setUseCustomConfirmation,
         updatePatientIntake: () => updatePatientIntake.mutate(),
         loading: updatePatientIntake.status === "pending",
         patientIntakes: patientIntakesData?.patientIntakes as PatientIntake[] | undefined,

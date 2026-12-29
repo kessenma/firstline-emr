@@ -162,9 +162,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         licenses,
-        userId: session.userId,
-        userName: `${session.firstName} ${session.lastName}`,
-        accountType: session.accountType,
+        // The licence holder (the modal's title and download names), not the caller.
+        userId: user.id,
+        userName: [user.firstName, user.lastName].filter(Boolean).join(" "),
+        accountType: user.accountType,
       },
       { status: 200 },
     );
