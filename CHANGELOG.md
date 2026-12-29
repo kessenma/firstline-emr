@@ -34,6 +34,7 @@ How to add a line:
 - [staff] [web] An open anesthesia case shows the assessment's key facts (beta).
 - [staff] [web] The chart's Medications lists what was given in theatre (beta).
 - [staff] [web] A procedure note can be filled from the case.
+- [staff] [web] The Theatre list shows anesthesia facts on running cases (beta).
 
 ### Changed
 

@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/my-cases/
 // app/api/anesthesia/list-facts/route.ts
 // GET ?missionId=&from=&to=[&mine=1]  the theatre list's facts about the running and recovering
 //     cases of a case list: time since the charted anesthesia start, who is charting, how many
