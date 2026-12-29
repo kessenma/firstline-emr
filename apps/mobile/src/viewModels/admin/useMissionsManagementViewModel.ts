@@ -5,6 +5,8 @@
 import { useState, useCallback, useMemo } from 'react';
 import { useMissions, type MissionOption, type MissionUrl, type MissionHospital, type MissionHospitalImage } from '../../hooks/useMissions';
 import { usePowerSyncQuery } from '../../hooks/powersync';
+import { useMissionMembers } from '../../hooks/useMissionMembers';
+import { memberCounts } from '../../utils/missionMembership';
 import { TABLES } from '../../db/powerSyncSchema';
 import { TokenStorage } from '../../services/TokenStorage';
 import { getApiUrl, getBaseUrl } from '../../config';
@@ -58,7 +60,6 @@ interface UserRow {
   last_name: string | null;
   email: string;
   account_type: string | null;
-  missions: string | null;
 }
 
 interface MissionRow {
@@ -83,9 +84,12 @@ export function useMissionsManagementViewModel() {
 
   // Query all users (admins have global bucket) for member counting + search
   const usersQuery = usePowerSyncQuery<UserRow>(
-    `SELECT id, first_name, last_name, email, account_type, missions FROM ${TABLES.USERS}`,
+    `SELECT id, first_name, last_name, email, account_type FROM ${TABLES.USERS}`,
     [],
   );
+  // Membership from the synced team_members rows (PRG9: not the old users.missions copy).
+  const { byUser: membership } = useMissionMembers();
+  const counts = useMemo(() => memberCounts(membership), [membership]);
   const usersQueryData = usersQuery.data;
   const allUsers = useMemo(() => usersQueryData || [], [usersQueryData]);
 
@@ -98,14 +102,7 @@ export function useMissionsManagementViewModel() {
 
   // Compute missions with member counts (offline)
   const missionsData: MissionWithCount[] = missions.map((m) => {
-    let memberCount = 0;
-    for (const user of allUsers) {
-      if (!user.missions) continue;
-      try {
-        const userMissions: string[] = JSON.parse(user.missions);
-        if (userMissions.includes(m.id)) memberCount++;
-      } catch { /* ignore parse errors */ }
-    }
+    const memberCount = counts.get(m.id) ?? 0;
     const extra = missionExtras.find((e) => e.id === m.id);
     return {
       ...m,
@@ -196,23 +193,18 @@ export function useMissionsManagementViewModel() {
     if (!selectedMissionId) return [];
     const members: MissionMember[] = [];
     for (const user of allUsers) {
-      if (!user.missions) continue;
       if (hiddenMemberIds.includes(user.id)) continue;
-      try {
-        const userMissions: string[] = JSON.parse(user.missions);
-        if (userMissions.includes(selectedMissionId)) {
-          members.push({
-            id: user.id,
-            firstName: user.first_name,
-            lastName: user.last_name,
-            email: user.email,
-            accountType: user.account_type,
-          });
-        }
-      } catch { /* ignore */ }
+      if (!(membership.get(user.id) ?? []).includes(selectedMissionId)) continue;
+      members.push({
+        id: user.id,
+        firstName: user.first_name,
+        lastName: user.last_name,
+        email: user.email,
+        accountType: user.account_type,
+      });
     }
     return members;
-  }, [allUsers, selectedMissionId, hiddenMemberIds]);
+  }, [allUsers, selectedMissionId, hiddenMemberIds, membership]);
 
   const fetchMissionMembers = useCallback(
     (missionId: string) => {
