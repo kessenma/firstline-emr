@@ -67,6 +67,7 @@ export type AdminSectionId =
   | 'statistics'
   | 'analytics-dashboard'
   | 'powersync-service'
+  | 'phone-builds'
   | 'translation-service'
   | 'image-storage'
   | 'clear-test-data'
@@ -124,6 +125,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   // System Tools
   { id: 'server-setup', title: 'Server Setup', subtitle: 'Every setting: what is set, what is missing', category: 'systemTools' },
   { id: 'powersync-service', title: 'PowerSync Service', subtitle: 'Offline sync functionality', category: 'systemTools' },
+  { id: 'phone-builds', title: 'Phone Builds', subtitle: 'Which app build each phone runs', category: 'systemTools' },
   { id: 'translation-service', title: 'Translation Service', subtitle: 'Translation health and testing', category: 'systemTools' },
   // Section id stays 'image-storage' — it is a routing key (deep links,
   // persisted prefs); only the display strings say "media".

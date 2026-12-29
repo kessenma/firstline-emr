@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0105_org_month_names
+-- covers-journal-through: 0106_phone_builds
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -694,7 +694,10 @@ CREATE TABLE "staff_sessions" (
 	"device_label" varchar(80),
 	"last_ip" varchar(45),
 	"app_version" varchar(50),
-	"data_shape" integer
+	"app_platform" varchar(8),
+	"app_build" integer,
+	"data_shape" integer,
+	CONSTRAINT "staff_sessions_app_platform_check" CHECK ("staff_sessions"."app_platform" in ('ios', 'android'))
 );
 
 CREATE TABLE "oidc_access_tokens" (

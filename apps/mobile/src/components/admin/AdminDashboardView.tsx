@@ -31,6 +31,7 @@ import {
   BarChart2,
   ChartNoAxesColumn,
   Database,
+  Smartphone,
   Languages,
   FlaskConical,
   MessageSquare,
@@ -62,6 +63,7 @@ import { ProfileUpdateRequestsView } from './sections/profileUpdateRequests';
 import { TranslationServiceView } from './sections/translationService';
 import { BetaFeaturesView } from './sections/betaFeatures';
 import { PowerSyncServiceView } from './sections/powerSyncService';
+import { PhoneBuildsView } from './sections/phoneBuilds';
 import { UserFeedbackView } from './sections/userFeedback';
 import { MissionsView } from './sections/missions';
 import { BackupView } from './sections/backup';
@@ -214,6 +216,12 @@ const ADMIN_SECTIONS: SectionConfig[] = [
     title: 'PowerSync Service',
     subtitle: 'Offline sync functionality',
     icon: Database,
+  },
+  {
+    id: 'phoneBuilds',
+    title: 'Phone Builds',
+    subtitle: 'Which app build each phone runs',
+    icon: Smartphone,
   },
   {
     id: 'databaseBackup',
@@ -430,6 +438,9 @@ export default function AdminDashboardView({
 
         case 'powerSyncService':
           return <PowerSyncServiceView />;
+
+        case 'phoneBuilds':
+          return <PhoneBuildsView />;
 
         case 'databaseBackup':
           return <BackupView />;
