@@ -6,6 +6,7 @@
 //   and unit as typed; nothing can be tapped and no colour says anything about a dose;
 // - a chart this phone does not hold says the phone has nothing to show, never "nothing charted";
 // - it reads this phone's own tables only (no request to a server), so it is there offline.
+// - from the first accessibility text size on, the time stands above the dose, not beside it;
 // How it looks was seen on a simulator. Made-up people and numbers only.
 import React from 'react';
 import { Pressable, StyleSheet, Text, TouchableOpacity } from 'react-native';
@@ -38,6 +39,12 @@ jest.mock('../../../../contexts/ThemeContext', () => ({
   useIsDarkMode: () => false,
 }));
 
+let mockFontScale = 1;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 375, height: 667, scale: 2, fontScale: mockFontScale }),
+}));
+
 import { GivenInTheatre } from '../GivenInTheatre';
 
 const mockFetch = jest.fn(() => {
@@ -51,6 +58,7 @@ const texts = (view: ReturnType<typeof render>) =>
 beforeEach(() => {
   mockBeta = ['anesthesia_record'];
   mockOnPhone = 'here';
+  mockFontScale = 1;
   mockCases = caseRows;
   mockDoses = doseRows;
   mockQuery.mockClear();
@@ -118,6 +126,26 @@ describe('Given in theatre on the phone', () => {
     expect(colours('d1')).toEqual([lightColors.text, lightColors.text, lightColors.textSecondary]);
     for (const id of ['d2', 'd4', 'd5']) expect(colours(id)).toEqual(colours('d1'));
     for (const id of ['d1', 'd2', 'd4', 'd5']) expect(flat(view.getByTestId(`given-in-theatre-dose-${id}`).props.style).backgroundColor).toBeUndefined();
+  });
+
+  it('the time stands beside the dose at the standard text sizes, and above it from the first accessibility size on', () => {
+    const direction = () =>
+      flat(render(<GivenInTheatre patientId={PATIENT_ID} />).getByTestId('given-in-theatre-dose-d1').props.style).flexDirection;
+    for (const scale of [1, 1.35]) {
+      mockFontScale = scale;
+      expect(direction()).toBe('row');
+    }
+    for (const scale of [1.79, 3.1]) {
+      mockFontScale = scale;
+      expect(direction()).toBe('column');
+    }
+    // The same three texts, in the same order, either way.
+    mockFontScale = 3.1;
+    const said = render(<GivenInTheatre patientId={PATIENT_ID} />)
+      .getByTestId('given-in-theatre-dose-d1')
+      .findAllByType(Text)
+      .map((t) => String(t.props.children));
+    expect(said).toEqual([formatClock(iso('14:05')), 'Bupivacaine heavy 12.5 mg', 'Spinal']);
   });
 
   it('a chart on the phone with no dose charted: "Nothing charted in theatre."', () => {

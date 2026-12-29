@@ -16,7 +16,7 @@
 // "Nothing charted in theatre". It draws only while the anesthesia record (a beta feature) is
 // switched on; with it off no query runs.
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { TheatreCaseDoses } from '@firstline/shared/anesthesia';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
@@ -31,6 +31,7 @@ import {
   GIVEN_NO_ROUTE,
   GIVEN_TITLE,
 } from '../../../utils/anesthesia/readOnly';
+import { stacksAtFontScale } from '../../../utils/textScale';
 import { BetaBadge } from '../anesthesia/parts';
 
 export type GivenState =
@@ -42,6 +43,9 @@ export type GivenState =
 /** The list itself, drawn from what the phone read. No state of its own. */
 export const GivenInTheatreList: React.FC<{ state: GivenState }> = ({ state }) => {
   const colors = useThemeColors();
+  // Beside the time, a drug's name has too little width on a narrow phone once the text is
+  // very large; from the first accessibility size on the time stands above the dose.
+  const stacked = stacksAtFontScale(useWindowDimensions().fontScale);
   const groups = state.status === 'loaded' ? state.groups : [];
   return (
     <View
@@ -83,13 +87,18 @@ export const GivenInTheatreList: React.FC<{ state: GivenState }> = ({ state }) =
           {group.lines.map((line, index) => (
             <View
               key={line.id}
-              style={[styles.line, index > 0 && styles.lineRule, index > 0 && { borderTopColor: colors.border }]}
+              style={[
+                styles.line,
+                stacked && styles.lineStacked,
+                index > 0 && styles.lineRule,
+                index > 0 && { borderTopColor: colors.border },
+              ]}
               accessible
               accessibilityLabel={`${line.time}, ${line.drug} ${line.amount}, ${line.route ?? GIVEN_NO_ROUTE}`}
               testID={`given-in-theatre-dose-${line.id}`}
             >
               <Text style={[styles.time, { color: colors.text }]}>{line.time}</Text>
-              <View style={styles.what}>
+              <View style={stacked ? styles.whatStacked : styles.what}>
                 <Text style={[styles.drug, { color: colors.text }]}>{`${line.drug} ${line.amount}`}</Text>
                 <Text style={[styles.route, { color: colors.textSecondary }]}>{line.route ?? GIVEN_NO_ROUTE}</Text>
               </View>
@@ -158,6 +167,11 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 6,
   },
+  lineStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 2,
+  },
   lineRule: {
     borderTopWidth: 1,
   },
@@ -168,6 +182,9 @@ const styles = StyleSheet.create({
   what: {
     flex: 1,
     minWidth: 0,
+  },
+  whatStacked: {
+    alignSelf: 'stretch',
   },
   drug: {
     ...typeStyles.body,
