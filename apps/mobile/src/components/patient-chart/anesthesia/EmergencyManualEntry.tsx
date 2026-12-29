@@ -37,8 +37,10 @@ function viewer() {
 
 export const EmergencyManualEntry: React.FC<{
   style?: StyleProp<ViewStyle>;
+  /** The same button without margins of its own, for a list that sets the gaps between its rows. */
+  row?: boolean;
   testID?: string;
-}> = ({ style, testID = 'anesthesia-emergency-manual' }) => {
+}> = ({ style, row = false, testID = 'anesthesia-emergency-manual' }) => {
   const { enabled } = useAnesthesiaFeature();
   const [open, setOpen] = useState(false);
   const lastPage = useRef<number | null>(null);
@@ -63,7 +65,7 @@ export const EmergencyManualEntry: React.FC<{
         variant="outline"
         leftIcon={BookOpen}
         onPress={openManual}
-        style={[styles.button, style]}
+        style={[row ? styles.row : styles.button, style]}
         accessibilityLabel={EMERGENCY_MANUAL_LABEL}
         maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
         testID={testID}
@@ -90,5 +92,8 @@ const styles = StyleSheet.create({
     minHeight: 48,
     marginVertical: 3,
     marginRight: spacing.sm,
+  },
+  row: {
+    minHeight: 48,
   },
 });
