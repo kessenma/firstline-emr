@@ -220,6 +220,12 @@ Indexes: (`patient_id`, `happened_at`); `case_id`; unique `replaces` where set. 
 weight are read from the chart, never copied here. The item keys inside `airway` and `history`
 are the assessment screens' to define; the server stores the object as sent.
 
+One key inside `airway` is a person's own verdict and not a finding: `expected_difficult`
+(`AIRWAY_EXPECTED_DIFFICULT_KEY`), answered `yes` or `no` to "Airway expected to be difficult".
+It is the only source of an airway mark anywhere. Nothing works it out from another finding, and
+an assessment without the key says nothing about it: read it with `expectedDifficultAirway()`,
+which answers null then, never `no`.
+
 ### `case_templates`, `drug_list`, `la_limit_tables`
 
 The organization's own lists. All three are empty on a new server.
@@ -270,6 +276,7 @@ be sent as JSON text. So a phone can send a local row as it is (`camelKeys` in `
 | `PATCH /cases/{caseId}` | `SurgicalCasePatch` | `CaseWriteResponse`: `{ case }` |
 | `GET /{entries}?caseId=` | | `EntriesResponse`: `{ entries }`, oldest first by `happenedAt`, struck ones included |
 | `GET /assessments?patientId=` | | `EntriesResponse`: every assessment of the patient |
+| `GET /given?patientId=` | | `GivenInTheatreResponse`: `{ cases: [{ case: { id, operation, createdAt }, doses }] }`. Per case, the doses that are not struck, each with `id`, `happenedAt`, `enteredAt`, `status`, `drug`, `dose`, `unit`, `route`. A case with no such dose is left out. See "Given in theatre" below |
 | `POST /{entries}` | The table's input type | `EntryWriteResponse`: `{ entry, created }`. 201 or 200 as for cases |
 | `PATCH /{entries}/{id}` | `EntryPatch` | `EntryWriteResponse`: `{ entry }` |
 | `GET /templates` | | `TemplatesResponse`: `{ templates: CaseTemplateRow[] }` |
@@ -293,6 +300,19 @@ be sent as JSON text. So a phone can send a local row as it is (`camelKeys` in `
 | `assessments` | `anesthesia_assessments` | `AssessmentInput` | `AnesthesiaAssessmentRow` |
 
 There is no `PUT` and no `DELETE` on any of them.
+
+### Given in theatre
+
+`GET /given` is the read behind the "Given in theatre" list in the chart's Medications. It copies
+nothing into prescriptions or medication orders, adds nothing up and converts no unit; the screen
+words the rows with `givenInTheatre()` on the reader's own clock.
+
+It is answered to a signed-in, approved account that may open the patient's chart today, while
+the feature is on. The chart rule decides (`denyUnlessChartAccess`); the route has no rule of its
+own, and being named on a case opens nothing here. With the feature off it answers 403
+`feature_off` to everyone, unlike the other reads. A patient the account may not open answers 404
+with the same body as a patient that does not exist. An answer is written to the record of chart
+access as an open.
 
 ### Errors
 
@@ -469,6 +489,8 @@ It is pure TypeScript: no React, no database, no device storage.
 | `setup.ts` | Starting a case | `validateStart`, `emptyStartDraft`, `filterStaff` |
 | `checklist.ts` | The three pauses | `CHECKLIST_PAUSES`, `CHECKLIST_CREDIT`, `CHECKLIST_INFO`, `pauseSummary` |
 | `timers.ts`, `reminders.ts`, `clock.ts` | Timers, reminders, times | `caseTimers`, `reminders`, `toMs`, `formatClock`, `entryTimeLabel` |
+| `caseShape.ts` | What a reader reads of a case's staffing mode and monitors while both are still null (a case the list planned) | `caseShape`, `monitorsOrNone`, `staffingLabelOfCase`, `staffingLineOfCase` |
+| `facts.ts` | Facts other screens read from the record. It compares no value with a limit or a range | `keyFacts`, `assessmentOfCase`, `givenInTheatre`, `givenInTheatreRows`, `listFacts`, `procedureNoteFill`, `caseDay` |
 | `localAnestheticLimits.ts` | The limit tables and the check (plan D22) | `LOAD_CALC_TABLE`, `STATPEARLS_TABLE`, `PUBLISHED_TABLES`, `activeTable`, `checkLimits`, `checkCase`, `previewCheck`, `overLimitQuestion`, `volumeDose`, `readOwnRows`, `LimitSettings`, `OwnRowDraft` |
 
 `@firstline/shared/anesthesia/testing` exports the test fixtures (`record`, `dose`, `reading`,
@@ -717,6 +739,7 @@ What the demo policy (`lib/demo/policy.ts`) does with each route:
 | `/api/admin/GET/beta-features` | allowed: the Beta features section shows | |
 | `/api/admin/POST/beta-features` | | blocked: one visitor would switch a feature for everyone |
 | `/api/anesthesia/cases`, `/cases/{id}`, `/{table}`, `/{table}/{id}`, `/clearance` | allowed | allowed: real, the reset undoes it |
+| `/api/anesthesia/given` | allowed: a visitor reads it from their own copy of a chart | no write exists |
 | `/api/anesthesia/limit-table` | allowed | allowed: real, back to "none picked" after the reset |
 | `/api/anesthesia/clearance-setting`, `/drug-list`, `/templates` | allowed | blocked |
 
