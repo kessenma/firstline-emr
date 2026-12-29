@@ -10,7 +10,7 @@ import { validateTemplateInput, type TemplatesResponse } from "@firstline/shared
 import { db } from "@/db";
 import { anesthesiaErrorResponse, badRequest, listWriteGate, readGate, readJson } from "@/lib/anesthesia/http";
 import { tellAdminsOfListChange } from "@/lib/anesthesia/round2Notices";
-import { listTemplates, saveTemplate } from "@/lib/anesthesia/service";
+import { listTemplates, saveTemplateChange } from "@/lib/anesthesia/service";
 
 export async function GET(request: NextRequest) {
   try {
@@ -28,8 +28,9 @@ export async function POST(request: NextRequest) {
     if (!gate.ok) return gate.response;
     const parsed = validateTemplateInput(await readJson(request));
     if (!parsed.ok) return badRequest(parsed.errors);
-    const template = await saveTemplate(db, parsed.value, gate.actor, gate);
-    if (gate.as === "anesthesia_lead") {
+    const { template, changed } = await saveTemplateChange(db, parsed.value, gate.actor, gate);
+    // Admins hear of a lead's change; a save that changed nothing is not one.
+    if (changed && gate.as === "anesthesia_lead") {
       await tellAdminsOfListChange("case_templates", { id: gate.session.userId, name: template.updatedByName ?? "Someone" });
     }
     return NextResponse.json({ template });

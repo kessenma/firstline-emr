@@ -13,7 +13,7 @@ import { validateDrugInput, type DrugListResponse } from "@firstline/shared/anes
 import { db } from "@/db";
 import { anesthesiaErrorResponse, badRequest, listWriteGate, readGate, readJson } from "@/lib/anesthesia/http";
 import { tellAdminsOfListChange } from "@/lib/anesthesia/round2Notices";
-import { listDrugs, saveDrug } from "@/lib/anesthesia/service";
+import { listDrugs, saveDrugChange } from "@/lib/anesthesia/service";
 
 export async function GET(request: NextRequest) {
   try {
@@ -31,8 +31,9 @@ export async function POST(request: NextRequest) {
     if (!gate.ok) return gate.response;
     const parsed = validateDrugInput(await readJson(request));
     if (!parsed.ok) return badRequest(parsed.errors);
-    const drug = await saveDrug(db, parsed.value, gate.actor, gate);
-    if (gate.as === "anesthesia_lead") {
+    const { drug, changed } = await saveDrugChange(db, parsed.value, gate.actor, gate);
+    // Admins hear of a lead's change; a save that changed nothing is not one.
+    if (changed && gate.as === "anesthesia_lead") {
       await tellAdminsOfListChange("drug_list", { id: gate.session.userId, name: drug.updatedByName ?? "Someone" });
     }
     return NextResponse.json({ drug });

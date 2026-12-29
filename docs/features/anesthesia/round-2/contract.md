@@ -26,7 +26,9 @@ Four things hold everywhere, as in the first contract:
   needs no database change. Each is marked `DRAFT_LABEL` ("Draft, not yet checked by a
   clinician") in its file.
 - **Off with the Beta feature.** With `anesthesia_record` off every write route answers 403
-  `feature_off`, as in the first contract.
+  `feature_off`, as in the first contract, and so do the requests routes on read and write. The
+  record's reads stay as the first contract has them, drips and handoffs included: what was
+  charted can still be read. The settings read answers the defaults.
 
 ## Tables
 
@@ -415,7 +417,7 @@ never sent.
 | A request is given to a named person | That person, and the asker | Each time |
 | A request is withdrawn | The holder and the asker | Each time |
 | An anesthesia lead is marked on a mission | That person, while the Beta feature is on | Once per marking (kept under the marker row's id) |
-| A lead changes the drug list or a template | Admins | At most one per person and list in an hour |
+| A lead changes the drug list or a template | Admins | At most one per person and list in an hour. A save that changes nothing sends none |
 
 - A request on a mission whose anesthesia is given by local staff sends no notice.
 - The person who made a change is never told about it.

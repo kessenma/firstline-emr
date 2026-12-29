@@ -1015,7 +1015,7 @@ function refuseIfChangedMeanwhile(
 /**
  * One line of the lists' history (plan D23), in the transaction of the save it records: what
  * the row was, what it is, who changed it and in which capacity. A save that changes nothing
- * writes no line.
+ * writes no line. Answers whether a line was written.
  */
 async function recordListChange(
   tx: AnesthesiaTx,
@@ -1025,10 +1025,10 @@ async function recordListChange(
   actor: AnesthesiaActor,
   name: string,
   by: ListChangeBy,
-): Promise<void> {
+): Promise<boolean> {
   const was = before ? listContent(before) : null;
   const is = listContent(after);
-  if (was && JSON.stringify(was) === JSON.stringify(is)) return;
+  if (was && JSON.stringify(was) === JSON.stringify(is)) return false;
   await tx.insert(anesthesiaListChanges).values({
     list,
     rowKey: after.key,
@@ -1040,6 +1040,7 @@ async function recordListChange(
     byAs: by.as,
     missionId: by.as === "anesthesia_lead" ? by.missionId : null,
   });
+  return true;
 }
 
 /** Adds a template, or changes the one with this key. Templates are retired, never deleted. */
@@ -1049,6 +1050,16 @@ export async function saveTemplate(
   actor: AnesthesiaActor,
   by: ListChangeBy = AS_ADMIN,
 ): Promise<CaseTemplateRow> {
+  return (await saveTemplateChange(handle, input, actor, by)).template;
+}
+
+/** `saveTemplate`, saying also whether the save changed anything (a line of history was written). */
+export async function saveTemplateChange(
+  handle: AnesthesiaDbOrTx,
+  input: CaseTemplateInput,
+  actor: AnesthesiaActor,
+  by: ListChangeBy = AS_ADMIN,
+): Promise<{ template: CaseTemplateRow; changed: boolean }> {
   return inTx(handle, async (tx) => {
     const name = await actorName(tx, actor);
     const [before] = await tx.select().from(caseTemplates).where(eq(caseTemplates.key, input.key)).for("update").limit(1);
@@ -1070,8 +1081,8 @@ export async function saveTemplate(
       .values({ ...(input.id ? { id: input.id } : {}), ...values })
       .onConflictDoUpdate({ target: caseTemplates.key, set: { ...values, updatedAt: laterThan(before?.updatedAt) } })
       .returning();
-    await recordListChange(tx, "case_templates", before ? toTemplateRow(before) : null, toTemplateRow(row), actor, name, by);
-    return toTemplateRow(row);
+    const changed = await recordListChange(tx, "case_templates", before ? toTemplateRow(before) : null, toTemplateRow(row), actor, name, by);
+    return { template: toTemplateRow(row), changed };
   });
 }
 
@@ -1087,6 +1098,16 @@ export async function saveDrug(
   actor: AnesthesiaActor,
   by: ListChangeBy = AS_ADMIN,
 ): Promise<DrugListRow> {
+  return (await saveDrugChange(handle, input, actor, by)).drug;
+}
+
+/** `saveDrug`, saying also whether the save changed anything (a line of history was written). */
+export async function saveDrugChange(
+  handle: AnesthesiaDbOrTx,
+  input: DrugListInput,
+  actor: AnesthesiaActor,
+  by: ListChangeBy = AS_ADMIN,
+): Promise<{ drug: DrugListRow; changed: boolean }> {
   return inTx(handle, async (tx) => {
     const name = await actorName(tx, actor);
     const [before] = await tx.select().from(drugList).where(eq(drugList.key, input.key)).for("update").limit(1);
@@ -1110,8 +1131,8 @@ export async function saveDrug(
       .values({ ...(input.id ? { id: input.id } : {}), ...values })
       .onConflictDoUpdate({ target: drugList.key, set: { ...values, updatedAt: laterThan(before?.updatedAt) } })
       .returning();
-    await recordListChange(tx, "drug_list", before ? toDrugRow(before) : null, toDrugRow(row), actor, name, by);
-    return toDrugRow(row);
+    const changed = await recordListChange(tx, "drug_list", before ? toDrugRow(before) : null, toDrugRow(row), actor, name, by);
+    return { drug: toDrugRow(row), changed };
   });
 }
 
