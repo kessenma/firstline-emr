@@ -421,10 +421,12 @@ async function adoptRows(tx: Tx, space: string, swap: AccountSwap): Promise<void
     }
   }
   // Membership rows of the seeded account were left out of the copy (they stay in no space),
-  // so the second account gets its own copies of them (team_members, round 2).
+  // so each account made from it gets its own copies of them (team_members, round 2). Their ids
+  // are worked out from the account, not the space: a visitor's Triage and Admin accounts are
+  // both made from the same seeded account, in the same space.
   await tx.execute(sql`
     insert into team_members (id, kind, mission_id, user_id, joined_at, how)
-    select demo_copy_id(${space}::uuid, t.id), t.kind, t.mission_id, ${to}::uuid, t.joined_at, t.how
+    select demo_copy_id(${to}::uuid, t.id), t.kind, t.mission_id, ${to}::uuid, t.joined_at, t.how
       from team_members t
      where t.user_id = ${from}::uuid and t.demo_space is null and t.left_at is null
     on conflict do nothing`);

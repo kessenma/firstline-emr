@@ -28,10 +28,19 @@ RUN npx --yes turbo@2.5.6 prune web @firstline/cli --docker
 # 2. Install from the pruned lockfile. Only package.json files, the lockfile and patches/ are
 #    copied first, so this layer is cached until one of them changes. The pnpm store is a
 #    build cache mount (as bun's cache was), so a new lockfile downloads only what changed.
+#
+#    devDependencies too, whatever NODE_ENV says: the build needs them (TypeScript, Tailwind,
+#    PostCSS). Coolify adds an `ARG` for every environment variable after each FROM, so the
+#    server's NODE_ENV=production reaches this stage, and pnpm then skips devDependencies
+#    ("Module not found: Can't resolve 'drizzle-orm/pg-core'" in the build). The check after
+#    the install stops the image here if that ever happens again.
 FROM pnpm AS deps
 COPY --from=pruner /repo/out/json/ .
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile
+    NODE_ENV=development pnpm install --frozen-lockfile \
+ && test -d apps/web/node_modules/typescript \
+ && test -d apps/web/node_modules/drizzle-orm \
+ || { echo "FATAL: pnpm install failed or left out dependencies (devDependencies skipped?)"; exit 1; }
 
 # 3. Build the app with Bun, in the same /repo layout (apps/web, packages/shared, node_modules).
 FROM base AS builder
