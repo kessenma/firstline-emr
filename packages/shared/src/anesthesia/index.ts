@@ -24,3 +24,10 @@ export * from './steps';
 export * from './summary';
 export * from './timers';
 export * from './totals';
+// Round 2 (docs/features/anesthesia/round-2/contract.md): the stored shapes of Phase 5.
+export * from './shortCase';
+export * from './infusions';
+export * from './handoffs';
+export * from './requests';
+export * from './missionSettings';
+export * from './listChanges';
