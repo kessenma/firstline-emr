@@ -1,7 +1,7 @@
 # Versions, phone and server compatibility, and What's new: plan
 
-Status: Phase 0 is on `main` (pull request 93); Phase 2 built on `feat/versions-p2`
-(not merged); Phases 0B, 1, 3 and 4 not started. Kyle
+Status: Phase 0 is on `main` (pull request 93); Phase 2 is on `main` (pull request 97);
+Phase 3 is planned in [whats-new-in-the-apps.md](whats-new-in-the-apps.md); Phases 0B, 1, 3 and 4 not started. Kyle
 answered its questions on 24 Dec 2026 and Q23 on 27 Dec 2026 (Decisions, below); his answer on Q19
 changed the changelog to `CHANGELOG.md` (D7, D8), and Q23 decided what installs follow (D11).
 Code facts were read on `main` at `55398347` (23 Dec 2026); App Store Connect was read with `asc`
@@ -404,6 +404,9 @@ Built on `feat/versions-p2` (28 Dec 2026), not merged.
 
 ### Phase 3: What's new in the apps
 
+Planned in detail in [whats-new-in-the-apps.md](whats-new-in-the-apps.md) (phases 3A to 3E,
+ported from Die Kartei's What's New); that file's Tracking is the status.
+
 - [ ] Phone sheet and Profile entry (app release); web user menu entry with the unread dot; Server
       Setup "what newer releases bring".
 - **Done when:** after installing a newer build on a simulator the sheet shows once; a web user
@@ -469,8 +472,8 @@ drafts). Q20's answer was cut off; the default was used until Q23 (27 Dec 2026) 
 | Turning on releases (first tag, `stable`) | `v1.0.0` (Q32), when Kyle releases the new phone app |
 | 0B Installs follow `stable` | Not started; after the first tag |
 | 1 Compatibility window | Not started |
-| 2 Changelog file and script | Built on `feat/versions-p2`, not merged |
-| 3 What's new in the apps | Not started |
+| 2 Changelog file and script | On `main` (pull request 97) |
+| 3 What's new in the apps | Planned in [whats-new-in-the-apps.md](whats-new-in-the-apps.md); not started |
 | 4 Release automation | Not started |
 
 Next task: merge Phase 2 (`feat/versions-p2`; no behaviour change for running servers or
