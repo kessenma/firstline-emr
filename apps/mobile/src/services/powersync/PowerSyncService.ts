@@ -31,6 +31,8 @@ import {
   type UploadRefusal,
 } from './uploadRefusals';
 import { sessionEvents } from '../sessionEvents';
+import { phoneAppHeaders } from '../phoneApp';
+import { updateRequired } from '../updateRequired';
 import { claimEvents } from '../offlineClaimEvents';
 import { lostClaimText, readClaimAnswer } from '../../utils/offlineClaims';
 import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
@@ -582,7 +584,7 @@ export class PowerSyncService {
     }
 
     try {
-      const { getApiUrl } = await import('../../config');
+      const getApiUrl = await this.loadGetApiUrl();
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
       const response = await fetch(getApiUrl('/auth/refresh-powersync'), {
@@ -590,12 +592,18 @@ export class PowerSyncService {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${authToken}`,
+          ...phoneAppHeaders(),
         },
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
 
       if (!response.ok) {
+        // Below the server's minimum build: the update notice holds and no token is used.
+        if (await updateRequired.noteAnswer(response)) {
+          TokenStorage.clearPowerSyncToken();
+          return null;
+        }
         console.error('❌ PowerSync token refresh failed:', response.status);
         // The session token was refused: let AuthContext ask the server why.
         if (response.status === 401) sessionEvents.emitUnauthorized();
@@ -628,18 +636,22 @@ export class PowerSyncService {
     if (!this.config) {
       throw new Error('PowerSyncService not configured');
     }
+    // Below the server's minimum build: no token until the app is updated.
+    updateRequired.stopSyncIfHeld();
 
     // Get PowerSync-specific token from secure storage
     let token: string | undefined =
       TokenStorage.getPowerSyncToken() || undefined;
 
-    // If no token or token needs refresh, try to refresh it
-    if (!token || TokenStorage.needsPowerSyncRefresh()) {
+    // If no token or token needs refresh, try to refresh it (and once per launch anyway, so
+    // the server sees this build and can say it is below its minimum)
+    if (!token || TokenStorage.needsPowerSyncRefresh() || updateRequired.askServerOnce()) {
       console.log('🔄 PowerSync token missing or needs refresh, refreshing...');
       const refreshedToken = await this.refreshPowerSyncToken();
       if (refreshedToken) {
         token = refreshedToken;
       }
+      updateRequired.stopSyncIfHeld();
     }
 
     // Fallback 1: Try config token (for backward compatibility)
