@@ -8,12 +8,12 @@ import { useToast } from '@/components/hooks/useToast';
 import { type StoredAccountType } from '@firstline/shared/user';
 
 export interface User {
-    _id: string;
+    id: string;
     firstName: string;
     lastName: string;
     email: string;
     accountType: StoredAccountType;
-    doctorSpecialty?: string;
+    doctorSpecialty?: string[] | null;
     countries?: string[];
     denialDate?: string;
 }

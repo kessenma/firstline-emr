@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { approveAccounts } from "@/lib/account/approveAccounts";
 import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
+import { isValidUuid } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
   try {
@@ -18,10 +19,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Retrieve the userIds from the request body
+    // Retrieve the userIds from the request body: every entry must be an account id. A list
+    // with an empty or made-up entry is a client mistake, so nobody is approved.
     const { userIds } = await request.json();
 
-    if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
+    if (
+      !Array.isArray(userIds) ||
+      userIds.length === 0 ||
+      !userIds.every((id) => typeof id === "string" && isValidUuid(id))
+    ) {
       return NextResponse.json(
         { message: "User IDs are required" },
         { status: 400 },

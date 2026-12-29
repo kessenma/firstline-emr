@@ -42,8 +42,8 @@ export default function DeniedDoctorsTriageEvacView() {
             header: '',
             render: (_: any, user: User) => (
                 <Checkbox
-                    checked={selectedUsers.includes(user._id?.toString() || '')}
-                    onCheckedChange={() => toggleSelectUser(user._id?.toString() || '')}
+                    checked={selectedUsers.includes(user.id)}
+                    onCheckedChange={() => toggleSelectUser(user.id)}
                 />
             ),
         },
@@ -64,7 +64,7 @@ export default function DeniedDoctorsTriageEvacView() {
                 <Button
                     variant="outline"
                     size="icon"
-                    onClick={() => handleReApproveUsers([user._id?.toString() || ''])}
+                    onClick={() => handleReApproveUsers([user.id])}
                 >
                     <UserRoundPlus className="w-5 h-5" />
                 </Button>
@@ -74,7 +74,7 @@ export default function DeniedDoctorsTriageEvacView() {
             key: 'doctorSpecialty',
             header: 'Clinician Specialty',
             hidden: !isDoctorSpecialtyVisible,
-            render: (value: string | undefined) => value || 'N/A'
+            render: (value: string[] | null | undefined) => (Array.isArray(value) && value.length > 0 ? value.join(', ') : 'N/A')
         },
         {
             key: 'countries',
