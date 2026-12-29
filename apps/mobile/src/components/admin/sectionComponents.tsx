@@ -1,0 +1,95 @@
+// apps/mobile/src/components/admin/sectionComponents.tsx
+//
+// The icon and view of each phone admin section. Titles, subtitles and the order come from
+// utils/adminSections.ts (built from the shared list in @firstline/shared/admin); the type
+// below makes every section there have an entry here.
+
+import React from 'react';
+import {
+  Users,
+  UserCheck,
+  UserX,
+  BriefcaseMedical,
+  ShieldCheck,
+  ShieldAlert,
+  RotateCcw,
+  Bell,
+  Trash2,
+  BotMessageSquare,
+  UserPlus,
+  Image as ImageIcon,
+  Images,
+  BarChart2,
+  ChartNoAxesColumn,
+  Database,
+  Smartphone,
+  Languages,
+  FlaskConical,
+  MessageSquare,
+  MapPin,
+  HardDriveDownload,
+  Send,
+  type LucideIcon,
+} from 'lucide-react-native';
+import type { PhoneAdminSectionId } from '../../utils/adminSections';
+import { NewSignupsView } from './sections/newSignups';
+import { ExistingUsersView } from './sections/existingUsers';
+import { AdminManagementView } from './sections/adminManagement';
+import { DeniedUsersView } from './sections/deniedUsers';
+import { StatisticsView } from './sections/statistics';
+import { ImageStorageView } from './sections/imageStorage';
+import { PatientMediaView } from './sections/patientMedia';
+import { CreateUserView } from './sections/createUser';
+import { PasswordResetView } from './sections/passwordReset';
+import { NotificationsView } from './sections/notifications';
+import { StaffBotAdminView } from './sections/staffBot';
+import { MedOrdersView } from './sections/medicalOrders';
+import { AnalyticsView } from './sections/analytics';
+import { PatientIntakeView } from './sections/patientIntake';
+import { ClearTestDataView } from './sections/clearTestData';
+import { ProfileUpdateRequestsView } from './sections/profileUpdateRequests';
+import { TranslationServiceView } from './sections/translationService';
+import { BetaFeaturesView } from './sections/betaFeatures';
+import { PowerSyncServiceView } from './sections/powerSyncService';
+import { PhoneBuildsView } from './sections/phoneBuilds';
+import { UserFeedbackView } from './sections/userFeedback';
+import { MissionsView } from './sections/missions';
+import { BackupView } from './sections/backup';
+import { VerifyAuthMigrationView } from './sections/verifyAuthMigration';
+
+export interface SectionRenderContext {
+  isDemo: boolean;
+}
+
+export interface PhoneSectionView {
+  icon: LucideIcon;
+  render: (ctx: SectionRenderContext) => React.ReactElement;
+}
+
+export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
+  createUser: { icon: UserPlus, render: () => <CreateUserView /> },
+  newSignups: { icon: Users, render: () => <NewSignupsView /> },
+  existing: { icon: UserCheck, render: () => <ExistingUsersView /> },
+  denied: { icon: UserX, render: () => <DeniedUsersView /> },
+  profileUpdateRequests: { icon: ShieldAlert, render: () => <ProfileUpdateRequestsView /> },
+  addAdmin: { icon: ShieldCheck, render: () => <AdminManagementView /> },
+  pwReset: { icon: RotateCcw, render: () => <PasswordResetView /> },
+  notifications: { icon: Bell, render: () => <NotificationsView /> },
+  staffBot: { icon: Send, render: () => <StaffBotAdminView /> },
+  missions: { icon: MapPin, render: () => <MissionsView /> },
+  medOrder: { icon: BriefcaseMedical, render: () => <MedOrdersView /> },
+  statistics: { icon: ChartNoAxesColumn, render: () => <StatisticsView /> },
+  clearTestData: { icon: Trash2, render: () => <ClearTestDataView /> },
+  patientIntake: { icon: BotMessageSquare, render: () => <PatientIntakeView /> },
+  imageStorage: { icon: ImageIcon, render: () => <ImageStorageView /> },
+  patientMedia: { icon: Images, render: () => <PatientMediaView /> },
+  analytics: { icon: BarChart2, render: () => <AnalyticsView /> },
+  translationService: { icon: Languages, render: () => <TranslationServiceView /> },
+  // On a demo the section shows what is on, with every switch locked.
+  betaFeatures: { icon: FlaskConical, render: ({ isDemo }) => <BetaFeaturesView demo={isDemo} /> },
+  userFeedback: { icon: MessageSquare, render: () => <UserFeedbackView /> },
+  powerSyncService: { icon: Database, render: () => <PowerSyncServiceView /> },
+  phoneBuilds: { icon: Smartphone, render: () => <PhoneBuildsView /> },
+  databaseBackup: { icon: HardDriveDownload, render: () => <BackupView /> },
+  verifyAuthMigration: { icon: ShieldCheck, render: () => <VerifyAuthMigrationView /> },
+};
