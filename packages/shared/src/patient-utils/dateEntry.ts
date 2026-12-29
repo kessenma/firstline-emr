@@ -105,14 +105,20 @@ export function dateEntryMonthLabels(locale: string | null | undefined): string[
 /** The earliest year the field takes (PR-Q13): 1899 and before are refused. */
 export const DATE_ENTRY_FIRST_YEAR = 1900;
 
-export type DateEntryMessageKey = 'no-such-date' | 'in-the-future' | 'before-1900' | 'short-year';
+export type DateEntryMessageKey =
+  | 'no-such-date'
+  | 'in-the-future'
+  | 'before-1900'
+  | 'short-year'
+  | 'before-min-date';
 
 /**
  * What the field says under the boxes, in each intake language. The English is the text; every
  * other language is a machine translation that no reader of the language has confirmed yet
  * (DATE_ENTRY_MESSAGE_KEYS_TO_CONFIRM, and docs/features/date-entry/translations-to-confirm.md,
  * which a reader marks "confirmed by <name>"; dateEntry.test.ts holds the two together).
- * Years are written in ASCII digits, as the year box shows them.
+ * Years are written in ASCII digits, as the year box shows them. `{date}` is the field's first
+ * allowed day (minDate), written as day, month name and year (dateEntryDateText).
  */
 export const DATE_ENTRY_MESSAGES: Readonly<Record<DateEntryLocale, Readonly<Record<DateEntryMessageKey, string>>>> = {
   en: {
@@ -120,48 +126,56 @@ export const DATE_ENTRY_MESSAGES: Readonly<Record<DateEntryLocale, Readonly<Reco
     'in-the-future': 'This date is in the future.',
     'before-1900': 'The year must be 1900 or later.',
     'short-year': 'Type the full year, like 1992.',
+    'before-min-date': 'Choose {date} or a later day.',
   },
   ar: {
     'no-such-date': 'هذا التاريخ غير موجود. تحقق من اليوم والشهر.',
     'in-the-future': 'هذا التاريخ في المستقبل.',
     'before-1900': 'يجب أن تكون السنة 1900 أو بعدها.',
     'short-year': 'اكتب السنة كاملة، مثل 1992.',
+    'before-min-date': 'اختر {date} أو يومًا بعده.',
   },
   fa: {
     'no-such-date': 'این تاریخ وجود ندارد. روز و ماه را بررسی کنید.',
     'in-the-future': 'این تاریخ در آینده است.',
     'before-1900': 'سال باید 1900 یا بعد از آن باشد.',
     'short-year': 'سال را کامل بنویسید، مثل 1992.',
+    'before-min-date': '{date} یا روزی بعد از آن را انتخاب کنید.',
   },
   ps: {
     'no-such-date': 'دا نېټه شتون نه لري. ورځ او میاشت وګورئ.',
     'in-the-future': 'دا نېټه په راتلونکي کې ده.',
     'before-1900': 'کال باید 1900 یا له هغه وروسته وي.',
     'short-year': 'بشپړ کال ولیکئ، لکه 1992.',
+    'before-min-date': '{date} یا له هغه وروسته یوه ورځ وټاکئ.',
   },
   tr: {
     'no-such-date': 'Bu tarih mevcut değil. Günü ve ayı kontrol edin.',
     'in-the-future': 'Bu tarih gelecekte.',
     'before-1900': 'Yıl 1900 veya sonrası olmalıdır.',
     'short-year': 'Yılı tam yazın, örneğin 1992.',
+    'before-min-date': '{date} veya daha sonraki bir günü seçin.',
   },
   ur: {
     'no-such-date': 'یہ تاریخ موجود نہیں ہے۔ دن اور مہینہ چیک کریں۔',
     'in-the-future': 'یہ تاریخ مستقبل میں ہے۔',
     'before-1900': 'سال 1900 یا اس کے بعد کا ہونا چاہیے۔',
     'short-year': 'پورا سال لکھیں، جیسے 1992۔',
+    'before-min-date': '{date} یا اس کے بعد کا کوئی دن منتخب کریں۔',
   },
   es: {
     'no-such-date': 'Esta fecha no existe. Revise el día y el mes.',
     'in-the-future': 'Esta fecha está en el futuro.',
     'before-1900': 'El año debe ser 1900 o posterior.',
     'short-year': 'Escriba el año completo, por ejemplo 1992.',
+    'before-min-date': 'Elija el {date} o un día posterior.',
   },
   fr: {
     'no-such-date': "Cette date n'existe pas. Vérifiez le jour et le mois.",
     'in-the-future': 'Cette date est dans le futur.',
     'before-1900': "L'année doit être 1900 ou postérieure.",
     'short-year': "Écrivez l'année complète, par exemple 1992.",
+    'before-min-date': 'Choisissez le {date} ou un jour suivant.',
   },
 };
 
@@ -175,12 +189,29 @@ export const DATE_ENTRY_MESSAGE_KEYS_TO_CONFIRM: readonly DateEntryMessageKey[] 
   'in-the-future',
   'before-1900',
   'short-year',
+  'before-min-date',
 ];
 
-/** A message in the field's language; English for anything else. */
-export function dateEntryMessage(problem: DateEntryMessageKey, locale: string | null | undefined): string {
+/**
+ * A date as the field's words write it: day, month name and year ("28 December 2026",
+ * "28 ديسمبر 2026"), so it reads one way only, like the field itself.
+ */
+export function dateEntryDateText(date: Date, locale: string | null | undefined): string {
+  return `${date.getDate()} ${dateEntryWords(locale).months[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+/**
+ * A message in the field's language; English for anything else. `values.date` fills `{date}`
+ * (the first allowed day, for 'before-min-date').
+ */
+export function dateEntryMessage(
+  problem: DateEntryMessageKey,
+  locale: string | null | undefined,
+  values: { date?: Date } = {},
+): string {
   const messages = (locale && (DATE_ENTRY_MESSAGES as Record<string, Record<DateEntryMessageKey, string>>)[locale]) || DATE_ENTRY_MESSAGES.en;
-  return messages[problem];
+  const text = messages[problem];
+  return values.date ? text.replace('{date}', dateEntryDateText(values.date, locale)) : text;
 }
 
 export type DateEntryProblem = 'incomplete' | DateEntryMessageKey;
@@ -214,11 +245,13 @@ export interface DateParts {
  * The date the three parts name, at local midnight, or why there is none. A year of one to
  * three digits ("92") is "short-year", whatever the other parts hold, so the field can ask for
  * the full year; a year before 1900 is refused (PR-Q13). A field for past dates (birth dates)
- * refuses a day after `today`; today itself is allowed.
+ * refuses a day after `today`; today itself is allowed. With `minDate` (a prescription's
+ * valid-till date starts at today, PR-Q3) a day before it is refused; minDate's own day, at any
+ * hour, is taken.
  */
 export function readDateParts(
   parts: DateParts,
-  options: { type?: 'past' | 'future'; today: Date },
+  options: { type?: 'past' | 'future'; today: Date; minDate?: Date },
 ): { date: Date } | { problem: DateEntryProblem } {
   const day = Number(parts.day);
   const year = Number(parts.year);
@@ -237,6 +270,10 @@ export function readDateParts(
     if (date.getTime() > new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime()) {
       return { problem: 'in-the-future' };
     }
+  }
+  const m = options.minDate;
+  if (m && date.getTime() < new Date(m.getFullYear(), m.getMonth(), m.getDate()).getTime()) {
+    return { problem: 'before-min-date' };
   }
   return { date };
 }

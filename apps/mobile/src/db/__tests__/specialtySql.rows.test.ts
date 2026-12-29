@@ -492,7 +492,9 @@ const OLD_FIXED: Array<{
   {
     file: 'components/patient-chart/RecipientPicker.tsx',
     what: 'who a patient can be sent to',
-    was: `SELECT id, email, first_name, last_name, account_type, doctor_specialty, missions, image
+    // `missions` left the column list in PRG9 (the memberships come from team_members now);
+    // the rest is the query as it stood before the move.
+    was: `SELECT id, email, first_name, last_name, account_type, doctor_specialty, image
        FROM users
       WHERE authorized = 1 AND id != ?
       ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE`,

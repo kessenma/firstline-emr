@@ -84,3 +84,21 @@ A year of one to three digits ("92"), shown once the year box is left: a hint, i
 | Urdu | پورا سال لکھیں، جیسے 1992۔ | not confirmed |  |
 | Spanish | Escriba el año completo, por ejemplo 1992. | not confirmed |  |
 | French | Écrivez l'année complète, par exemple 1992. | not confirmed |  |
+
+### `before-min-date`
+
+A day before the first day the field allows (a prescription's valid-till date starts at today, PR-Q3).
+`{date}` is that first day, written as day, month name and year in the field's language
+(`28 December 2026`, `28 ديسمبر 2026`).
+
+- English: Choose {date} or a later day.
+
+| Language | Text in the app | Status | Note |
+| --- | --- | --- | --- |
+| Arabic | اختر {date} أو يومًا بعده. | not confirmed |  |
+| Farsi | {date} یا روزی بعد از آن را انتخاب کنید. | not confirmed |  |
+| Pashto | {date} یا له هغه وروسته یوه ورځ وټاکئ. | not confirmed |  |
+| Turkish | {date} veya daha sonraki bir günü seçin. | not confirmed |  |
+| Urdu | {date} یا اس کے بعد کا کوئی دن منتخب کریں۔ | not confirmed |  |
+| Spanish | Elija el {date} o un día posterior. | not confirmed |  |
+| French | Choisissez le {date} ou un jour suivant. | not confirmed |  |

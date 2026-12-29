@@ -15,3 +15,13 @@ dependencies = [
     "transformers>=4.20.0",
     "uvicorn>=0.15.0",
 ]
+
+# CPU-only torch on every platform: the server has no GPU, and torch from PyPI
+# pulls ~3 GB of CUDA wheels on Linux (x86_64 and aarch64).
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

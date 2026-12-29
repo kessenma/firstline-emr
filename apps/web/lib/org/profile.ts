@@ -25,6 +25,13 @@ import {
   type PushDetailLevel,
 } from "@firstline/shared/org";
 import {
+  cycleStartMonthOr,
+  missionWordOr,
+  orgTimeZoneOr,
+  workStyleOr,
+  type OrgWorkSettings,
+} from "@firstline/shared/org";
+import {
   twoFactorResetPolicyOrDefault,
   type TwoFactorResetPolicy,
 } from "@firstline/shared/2fa";
@@ -67,6 +74,8 @@ export interface OrgProfile {
   leadsDeletePatients: boolean;
   /** Who may reset someone's two-factor sign-in (lib/twoFactorResetPolicy.ts). */
   twoFactorResetPolicy: TwoFactorResetPolicy;
+  /** Programs groundwork (dark): how the organisation works, its word, quarters, zone. */
+  work: OrgWorkSettings;
   updatedBy: string | null;
   updatedAt: Date | null;
 }
@@ -101,6 +110,12 @@ export function profileFromRow(row: OrganizationProfileRow | null | undefined): 
     blockScreenshots: row?.blockScreenshots ?? DEFAULT_BLOCK_SCREENSHOTS,
     leadsDeletePatients: row?.leadsDeletePatients ?? DEFAULT_LEADS_DELETE_PATIENTS,
     twoFactorResetPolicy: twoFactorResetPolicyOrDefault(row?.twoFactorResetPolicy),
+    work: {
+      workStyle: workStyleOr(row?.workStyle),
+      missionWord: missionWordOr(row?.missionWord),
+      cycleStartMonth: cycleStartMonthOr(row?.cycleStartMonth),
+      timeZone: orgTimeZoneOr(row?.timeZone),
+    },
     updatedBy: row?.updatedBy ?? null,
     updatedAt: row?.updatedAt ?? null,
   };
@@ -171,6 +186,14 @@ export function toPublicProfile(
     phoneCodeList: profile.phoneCodeList,
     blockScreenshots: profile.blockScreenshots,
   };
+}
+
+/**
+ * The organisation's work settings (programs groundwork, PRG6): how it works, its word for
+ * "mission", the month quarters start and its time zone. Nothing reads them yet (Phase 1, 2).
+ */
+export async function getOrgWorkSettings(): Promise<OrgWorkSettings> {
+  return (await getOrgProfile()).work;
 }
 
 /** The admin Privacy Settings part of the profile. */

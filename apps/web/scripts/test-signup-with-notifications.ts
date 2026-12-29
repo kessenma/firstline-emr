@@ -8,7 +8,7 @@ import { type StoredAccountType, CLINICIAN, TRIAGE } from "@firstline/shared/use
 interface TestUser {
   email: string;
   password: string;
-  accountType: StoredAccountType | "Evac";
+  accountType: StoredAccountType;
   firstName: string;
   lastName: string;
   doctorSpecialty?: string[];
@@ -37,16 +37,6 @@ const testUsers: TestUser[] = [
     lastName: "Triage",
     languages: ["English"],
     countries: ["United States"],
-    gender: "Male",
-  },
-  {
-    email: "test.evac@example.com",
-    password: "TestPassword123!",
-    accountType: "Evac",
-    firstName: "Bob",
-    lastName: "Evacuator",
-    languages: ["English", "French"],
-    countries: ["Canada"],
     gender: "Male",
   },
 ];

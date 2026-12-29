@@ -10,6 +10,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import {
   asciiDigits,
+  dateEntryDateText,
   dateEntryMessage,
   dateEntryMonthLabels,
   dateEntryWords,
@@ -171,7 +172,39 @@ describe("a date from day, month and year", () => {
       "in-the-future": "This date is in the future.",
       "before-1900": "The year must be 1900 or later.",
       "short-year": "Type the full year, like 1992.",
+      "before-min-date": "Choose {date} or a later day.",
     });
+  });
+
+  // A prescription's valid-till date starts at today (PR-Q3): a day typed before the first day
+  // allowed is not stored, and the field says which day is the first one.
+  test("with a first day allowed, earlier days are refused and that day itself is taken at any hour", () => {
+    const minDate = new Date(2026, 11, 28, 23, 59);
+    const future = { type: "future" as const, today: TODAY, minDate };
+    expect(readDateParts({ day: "27", month: 11, year: "2026" }, future)).toEqual({ problem: "before-min-date" });
+    expect(readDateParts({ day: "1", month: 0, year: "2001" }, future)).toEqual({ problem: "before-min-date" });
+    const first = readDateParts({ day: "28", month: 11, year: "2026" }, future);
+    expect("date" in first && localDateToDateOnly(first.date)).toBe("2026-12-28");
+    const later = readDateParts({ day: "10", month: 0, year: "2027" }, future);
+    expect("date" in later && localDateToDateOnly(later.date)).toBe("2027-01-10");
+  });
+
+  test("the other problems still come first: a missing part, a short year, a day the month lacks", () => {
+    const future = { type: "future" as const, today: TODAY, minDate: new Date(2026, 11, 28) };
+    expect(readDateParts({ day: "", month: 0, year: "2001" }, future)).toEqual({ problem: "incomplete" });
+    expect(readDateParts({ day: "1", month: 0, year: "20" }, future)).toEqual({ problem: "short-year" });
+    expect(readDateParts({ day: "31", month: 1, year: "2001" }, future)).toEqual({ problem: "no-such-date" });
+    expect(readDateParts({ day: "1", month: 0, year: "1899" }, future)).toEqual({ problem: "before-1900" });
+  });
+
+  test("the message names the first day by day, month name and year, in the field's language", () => {
+    const minDate = new Date(2026, 11, 28, 15, 30);
+    expect(dateEntryDateText(minDate, "en")).toBe("28 December 2026");
+    expect(dateEntryMessage("before-min-date", "en", { date: minDate })).toBe("Choose 28 December 2026 or a later day.");
+    expect(dateEntryMessage("before-min-date", "ar", { date: minDate })).toBe("اختر 28 ديسمبر 2026 أو يومًا بعده.");
+    expect(dateEntryMessage("before-min-date", "xx", { date: minDate })).toBe("Choose 28 December 2026 or a later day.");
+    // A message without {date} is unchanged by a date.
+    expect(dateEntryMessage("short-year", "en", { date: minDate })).toBe("Type the full year, like 1992.");
   });
 });
 

@@ -147,7 +147,7 @@ describe("mobileSessionBody", () => {
   test("an unknown account type is told as unknown, never as triage", () => {
     expect(mobileAccountType(CLINICIAN)).toBe(CLINICIAN);
     expect(mobileAccountType("Triage")).toBe("Triage");
-    expect(mobileAccountType("Evac")).toBe("Evac");
+    expect(mobileAccountType("Evac")).toBe("Unknown");
     expect(mobileAccountType("Nurse")).toBe("Unknown");
     expect(mobileAccountType(null)).toBe("Unknown");
     const body = mobileSessionBody(account({ accountType: "Nurse" }));

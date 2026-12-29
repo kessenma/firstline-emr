@@ -70,7 +70,6 @@ describe('the word people read', () => {
       Admin: 'Admin',
       Nurse: 'Nurse',
       Coordinator: 'Coordinator',
-      Evac: 'Evac',
     });
     expect(accountTypeWord('Doctor')).toBe('Clinician');
     expect(accountTypeWord('doctor')).toBe('Clinician');

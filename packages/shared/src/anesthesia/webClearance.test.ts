@@ -118,7 +118,8 @@ describe('the marks', () => {
   test('who gives the triage mark', () => {
     expect(canGiveTriageMark('Triage', false)).toBe(true);
     expect(canGiveTriageMark('Coordinator', false)).toBe(true);
-    expect(canGiveTriageMark('Evac', false)).toBe(true);
+    // Evac was never a stored type: an old session that says it gives no mark.
+    expect(canGiveTriageMark('Evac', false)).toBe(false);
     expect(canGiveTriageMark(CLINICIAN, false)).toBe(false);
     expect(canGiveTriageMark(CLINICIAN, true)).toBe(true);
     expect(canGiveTriageMark(null, null)).toBe(false);

@@ -1,8 +1,10 @@
 # MedGemma: feature requests for an optional model
 
-Status: plan, round 2, nothing built except the greyed buttons. Round 1 was written 28 Dec 2026 on
-`docs/my-cases-followups`; this version folds in Kyle's answers to MG1–MG5 and is written on
-`docs/medgemma-round2` from `main` at 17308fb2. Facts were read on the pages linked, 28 Dec 2026.
+Status: plan, round 3, nothing built except the greyed buttons. Round 1 was written 28 Dec 2026 on
+`docs/my-cases-followups`; round 2 folded in Kyle's answers to MG1–MG5 (`docs/medgemma-round2`).
+This round adds his answers to MG6–MG9 and a measured test of the model in a memory-capped
+container ([Measured](#measured-the-model-in-a-memory-capped-container)), written on
+`docs/medgemma-round3` from `main` at b54ead66. Facts were read on the pages linked, 28 Dec 2026.
 
 ## Goal
 
@@ -40,10 +42,15 @@ request.
 | # | Question | Kyle's answer | What it changes here |
 | --- | --- | --- | --- |
 | MG1 | Which request first? | Triage specialty suggestion | [triage-specialty.md](triage-specialty.md) is Phase 1 |
-| MG2 | How does Firstline reach the model? | **Both**: an outside service such as OpenRouter if an organisation wants it, and a model on the same server, woken up on a schedule; leaning to a 12–16 GB VM | [Running it](#running-it) (recommendation, open as MG6–MG8) |
+| MG2 | How does Firstline reach the model? | **Both**: an outside service such as OpenRouter if an organisation wants it, and a model on the same server, woken up on a schedule; leaning to a 12–16 GB VM | [Running it](#running-it) (R1–R7, settled by MG6–MG8) |
 | MG3 | Which build do the docs recommend? | **Only the smallest**: E4B, or E2B if it exists | No MedGemma E2B exists ([facts](#facts)). Docs show the E4B 4-bit build only |
 | MG4 | Greyed buttons for everyone? | Greyed with a link; an admin switch hides them all | D4 as written; the switch is in Phase 0 |
 | MG5 | Keep a record of suggestions? | Yes, without the prompt text | D8; the record also holds batch suggestions until someone acts on them |
+| MG6 | Where should the model run? | One connection: own VM recommended, the Firstline container on bigger servers, outside service optional. And: "if... we can get crafty with limiting how much memory the docker container running the e4b model uses that sounds ideal honestly. ie,,, being able to cap it at 4gb.." | Tried: the 4-bit E4B runs in a container capped at 4 GB ([Measured](#measured-the-model-in-a-memory-capped-container)). R3 now caps the Firstline container at 4 GB, so it fits servers with 12 GB or more, and 8 GB servers on the Standard install when 4 GB is free (R5) |
+| MG7 | When do triage suggestions run? | Every hour by default (1, 3, 6, 12 or 24), Run now, Suggest now only on fast connections | R4 as written |
+| MG8 | Outside services such as OpenRouter? | Allowed, off by default, a warning and a tick, only the listed fields, zero data retention on every request | R6 as written |
+| MG9 | No MedGemma E2B. Offer a lighter general model? | MedGemma E4B 4-bit only, for now | R7 as written. The 3-bit files of E4B are not offered either: they were slower in the test |
+| MG10 | Offer the Firstline model container on 8 GB servers? | Yes on the Standard install after the x86 check; 12 GB+ for Full. Kyle: "it would be ideal to shove it in a 8gb server if we can… could pause the model container when a build is processing so those two don't collide as they seem to both be the biggest memory hogs" | Phase 2 as written, plus [Builds and the model](#builds-and-the-model-mg10): no batch runs while the web image builds |
 
 ## Requests
 
@@ -68,6 +75,11 @@ A new request is a new file with the same headings (see [Writing a request](#wri
 - Background jobs run from `apps/web/instrumentation.ts` (the chart sync sweep and the My cases
   reminders, `apps/web/lib/my-cases/sweep.ts`, once a minute). The batch runner follows them.
 - The only model service in the repo is translation (`docker-compose.translation.yml`, about 2 GB).
+- Kyle's earlier project [go-convex-telegram-turborepo](https://github.com/kessenma/go-convex-telegram-turborepo)
+  runs a small Llama 3.2 1B in a container through a Python wrapper, with the compose memory limit
+  and reservation per service (`deploy.resources.limits.memory`) and a long health-check start
+  period. The compose pattern carries over to R3; the model baked into the image doesn't (Firstline
+  doesn't ship the weights), and it has no sleep on idle (llama.cpp server does).
 
 ## Facts
 
@@ -105,17 +117,24 @@ Two things these sources found that matter for us:
 - The model often "thinks" for 240–340 tokens before answering, even with thinking switched off;
   a short answer limit then returns nothing ([a](https://www.bigiron.cc/guides/medgemma-2-e4b-on-a-cpu-tool-calls-lost-in-thinking)).
   llama.cpp can force the answer into a JSON shape (`json_schema` / `response_format`,
-  [llama-server docs](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)); not yet
-  tried with this model.
-- So one triage suggestion (a prompt of about 500 tokens, a short JSON answer, maybe the thinking)
-  takes roughly **20–80 seconds on 4 vCPU** and **5–35 seconds on 8 cores** (our estimate from
-  the speeds above). Fine for a batch; too slow for a button on a 4 vCPU machine.
+  [llama-server docs](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)).
+  **Tried in our container test** ([Measured](#measured-the-model-in-a-memory-capped-container)):
+  with thinking off (`--reasoning-budget 0`) but free text, the model spent all 200 tokens on a
+  bullet-point analysis and never gave the two-line answer we asked for; with a JSON schema whose
+  specialty is one of a fixed list, it answered in 55 tokens ("General surgery" and one sentence).
+- So one triage suggestion (a prompt of about 400–500 tokens and a 55-token JSON answer) takes
+  roughly **20 seconds on 4 vCPU** and **under 10 seconds on 8 cores** (our estimate from the
+  published speeds above; about 8 seconds on our test machine). Fine for a batch; slow for a
+  button on a 4 vCPU machine.
 
 **Firstline's own server** (`apps/docs/content/docs/self-hosting/requirements.mdx`): 4 vCPU / 8 GB
 is the tested minimum for every feature. Idle use is ~2 GB (Standard) to ~4.5 GB (Full), plus about
-2.5 GB while a new web version builds. Model memory (6–7 GB) on top: ~9 GB (Standard), ~11.5 GB
-(Full). **The model does not fit on the 8 GB server**, even only while it runs; it fits on a 16 GB
-one.
+2.5 GB while a new web version builds. With the 6–7 GB the sources above report on top: ~9 GB
+(Standard), ~11.5 GB (Full), so read that way the model doesn't fit on the 8 GB server. Those
+figures are the whole file read into memory. **Capped at 4 GB with the file memory-mapped** (our
+test, [Measured](#measured-the-model-in-a-memory-capped-container)) it is ~6 GB (Standard) and
+~8.5 GB (Full) while a batch runs: it fits an 8 GB server on the Standard install when no update
+is building, and any install from 12 GB.
 
 ### Outside services (OpenRouter)
 
@@ -148,6 +167,9 @@ The runtimes do this themselves, so Firstline doesn't need to start or stop cont
   loads and unloads models on request (`/models/load`, `/models/unload`)
   ([llama-server docs](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md),
   "Sleeping on Idle", "router mode"). Official image `ghcr.io/ggml-org/llama.cpp:server`.
+  Tried in our test with `--sleep-idle-seconds 30`: 45 s after the last request the container held
+  0.76 GiB (0.21 GiB its own, the rest file cache the kernel drops when needed); the next request
+  woke it and answered in 13–16 s.
 - **Ollama**: keeps a model 5 minutes after the last request by default; `keep_alive: 0` on a
   request, or `OLLAMA_KEEP_ALIVE=0` on the server, unloads it right after
   ([Ollama FAQ](https://docs.ollama.com/faq)). `keep_alive` is on Ollama's own API, not on its
@@ -166,53 +188,145 @@ accepts the terms itself.
 
 ## Running it
 
-Kyle's design, tested against the facts above. A recommendation he can accept or change (MG6–MG8).
+Kyle's design, tested against the facts above and against our own measurements (below). Kyle
+accepted R1–R7 with MG6–MG9; R3 and R5 changed after the 4 GB test he asked for.
 
 **R1. One connection, three places it can point.** Settings: address, key (optional), model name,
 and where it runs: **our own machine** (a VM or PC the organisation runs), **this server** (the
 Firstline model container, R3), or **an outside service** (OpenRouter or similar, R6). All three
 speak the same OpenAI-style API (llama.cpp server, Ollama and OpenRouter all do), so Firstline has
-one client. *Agrees with the lead's reading.*
+one client. *Kyle: yes (MG6).*
 
-**R2. Recommended: the organisation's own VM, 16 GB and 8 vCPU.** Memory: 12 GB is enough for the
-4-bit E4B (6–9 GB at peak), as Kyle thought. Cores matter more for speed: 4 vCPU writes about 5
-tokens a second (20–80 s a suggestion), 8 vCPU about 8–11. So: **4 vCPU / 12 GB is enough for
-batches; 8 vCPU / 16 GB for "Suggest now" buttons.** Still sovereign: nothing leaves the
-organisation. *Agrees, with the cores added.*
+**R2. Recommended: the organisation's own VM.** Cores matter more than memory: 4 vCPU writes
+about 5 tokens a second (about 20 s a suggestion with the JSON shape), 8 vCPU about 8–11. With the
+memory-mapped setup of R3 the model itself needs 4 GB, so **4 vCPU / 8 GB is enough for batches;
+8 vCPU / 16 GB for "Suggest now" buttons** (the extra memory is for whatever else the VM runs).
+Still sovereign: nothing leaves the organisation. *Kyle: yes (MG6).*
 
-**R3. Optional: the Firstline model container, on servers with 16 GB or more.** A compose file
-like `docker-compose.translation.yml`, with the llama.cpp server image, the 4-bit E4B file the
-admin downloads after accepting Google's terms, `--sleep-idle-seconds 120`, and a memory limit on
-the container (8 GB) so that if memory runs out, the kernel stops the model and not the database
-or the web app. Batches only (R4). *Disagrees in part with the lead's reading:* on the tested
-8 GB server it never fits (see Facts), so the docs say "16 GB or more" plainly instead of letting
-the free-memory check postpone every batch.
+**R3. Optional: the Firstline model container, capped at 4 GB.** A compose file like
+`docker-compose.translation.yml`, with the llama.cpp server image, the 4-bit E4B file the admin
+downloads after accepting Google's terms (`medgemma-2-E4B-it-Q4_K_M.gguf`, 5.65 GB, no image
+part), and these settings, all measured below:
+
+```sh
+docker run --memory 4g --memory-swap 4g --cpus 4 \
+  -v <models>:/models:ro ghcr.io/ggml-org/llama.cpp:server \
+  -m /models/medgemma-2-E4B-it-Q4_K_M.gguf -c 4096 --parallel 1 \
+  --reasoning-budget 0 --sleep-idle-seconds 120 --no-webui --host 0.0.0.0 --port 8080
+```
+
+Keep the default memory-mapped loading (never `--no-mmap` / `--load-mode none`: that needs 7 GB),
+leave out `--mmproj`, and send every request with a JSON schema (D5). The cap means that if memory
+runs short, the kernel drops the model's file cache or stops the model, never the database or the
+web app. Fits servers with 12 GB or more, and 8 GB servers on the Standard install, where R5
+postpones a batch while an update builds. Batches only (R4). *Changed after MG6:* round 2 said
+16 GB or more with an 8 GB cap.
 
 **R4. Triage suggestions in scheduled batches.** The admin picks every 1, 3, 6, 12 or 24 hours
 (default 1 hour), plus **Run now**. Each batch takes new patients with no specialty and a chief
 complaint or diagnosis, and no suggestion for their current details yet; at most 50 a batch, and it
-stops before the next one is due. The model wakes for the batch (5–35 s) and sleeps after (R5). On
-a connection the admin marks as fast enough (R2, or an outside service), triage also gets a
-**Suggest now** button on a row. *Agrees with Kyle and the lead.*
+stops before the next one is due. The model wakes for the batch (6–15 s measured, more on slow
+disks) and sleeps after (R5). On a connection the admin marks as fast enough (R2, or an outside
+service), triage also gets a **Suggest now** button on a row. *Kyle: yes (MG7).*
 
 **R5. No pausing other services; check free memory instead.** Only translation (~2 GB) would free
 real memory, and it and video calls are things staff are using. Before each batch on **this
-server**, Firstline reads the free memory; under 8 GB free, it postpones the batch to the next
-slot and tells the admins once a day ("MedGemma waited: 2 GB free, it needs 8"). Phase 0 checks
-that the web app's container sees the server's real free memory (`/proc/meminfo`). *Agrees with
-the lead's reading.*
+server**, Firstline reads the free memory; under 4 GB free, it postpones the batch to the next
+slot and tells the admins once a day ("MedGemma waited: 2 GB free, it needs 4"). Phase 0 checks
+that the web app's container sees the server's real free memory (`/proc/meminfo`). *Changed after
+MG6:* the threshold follows the 4 GB cap (round 2 said 8).
 
 **R6. Outside service: off by default, with a plain warning.** Turning it on shows: "Patient text
 (the fields below) will leave your server and go to <address>. MedGemma is not offered there; a
 general model will answer." The admin ticks that they have read it. Firstline then sends only the
 fields each request lists (no names, contact details or record numbers), sets OpenRouter's `zdr`
 on every request, and never turns on its web search or tools. The record (D8) keeps which model
-answered. *Agrees with the lead's reading, plus the two facts that change it: no MedGemma there,
-and the agreement's conditions.*
+answered. *Kyle: yes (MG8).*
 
-**R7. Only the smallest build is documented** (MG3): 4-bit E4B, file and memory as in Facts. The
-16-bit build and 26B are not in the docs. Gemma 4 E2B (general, lighter) is not offered unless
-Kyle says so (MG9).
+**R7. Only the smallest build is documented** (MG3): 4-bit E4B (Q4_K_M), file and memory as in
+Facts and below. The 16-bit build and 26B are not in the docs, and neither is Gemma 4 E2B
+(general, lighter). The 3-bit files of E4B (Q3_K_M, IQ3_XXS) fit in 4 GB too but read prompts
+about three times slower in our test, so they aren't offered. *Kyle: yes (MG9).*
+
+### Measured: the model in a memory-capped container
+
+28 Dec 2026, on the question Kyle asked in MG6: can MedGemma E4B run in a Docker container capped
+at 4 GB? **Yes, with the 4-bit file memory-mapped (llama.cpp's default).** Read into memory
+instead, it needs 7 GB.
+
+**How.** llama.cpp server, official image `ghcr.io/ggml-org/llama.cpp:server` (build 6606b17,
+7 Dec 2026), MedGemma 2 E4B from [ggml-org](https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF)
+(Q4_K_M) and the 3-bit files from
+[mradermacher](https://huggingface.co/mradermacher/medgemma-2-E4B-it-i1-GGUF) (i1-Q3_K_M,
+i1-IQ3_XXS). Text only (no `--mmproj`), `-c 4096 --parallel 1 -t 4 --reasoning-budget 0`;
+`docker run --memory <cap> --memory-swap <cap> --cpus 4`, model file in a Docker volume, file
+cache dropped before each start. A made-up triage note (409 tokens in) asking for one specialty
+from a list and one line why, `max_tokens` 200, temperature 0, prompt cache off, 3 runs per row
+(medians shown). Docker ran in colima on a Mac mini (Apple silicon, CPU only):
+
+- **VM A**: the Mac's shared colima VM (4 vCPU, 7.7 GiB, other containers running, the Mac busy
+  with other work: load average 7–23). Speeds here are lower and jumpy.
+- **VM B**: a separate VM for this test only (4 vCPU, 9 GiB), used to check speeds on a quieter
+  VM and for caps above what VM A had free.
+
+"Own" memory is what the server allocated itself (weights rearranged for the processor, the
+context and buffers); it can't be given back without stopping the model. "File" is the model file
+in the kernel's cache: it counts against the cap, but the kernel drops it and reads it again from
+disk when the cap is reached.
+
+| Build | Cap | Model file | Answer shape | Result | Own + file memory after load (GiB) | Load (s), A · B | Read tok/s, A · B | Write tok/s, A · B |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Q4_K_M (5.65 GB) | `3584m` | mapped (default) | free text | B: runs | 3.32 + 0.14 | – · 6.0 | – · 94 | – · 23 |
+| Q4_K_M (5.65 GB) | `4g` | mapped (default) | free text | A: runs; B: runs | 3.32 + 0.65 | 14.2 · 9.8 | 55 · 85 | 10 · 21 |
+| Q4_K_M (5.65 GB) | `5g` | mapped (default) | free text | A: runs; B: runs | 3.32 + 1.64 | 9.1 · 7.1 | 67 · 97 | 11 · 24 |
+| Q4_K_M (5.65 GB) | `6g` | mapped (default) | free text | A: runs; B: runs | 3.32 + 2.64 | 12.4 · 6.0 | 66 · 90 | 11 · 22 |
+| Q4_K_M (5.65 GB) | `8g` | mapped (default) | free text | A: runs (VM limit, cap not reached); B: runs | 3.32 + 3.57 | 9.2 · 9.4 | 77 · 85 | 10 · 20 |
+| Q4_K_M (5.65 GB) | `4g` | mapped, `--lazy-mode on` | free text | A: runs | 3.32 + 0.65 | 5.9 · – | 72 · – | 14 · – |
+| Q4_K_M (5.65 GB) | `4g` | mapped (default) | JSON schema | A: runs; B: runs | 3.33 + 0.64 | 8.9 · 9.3 | 83 · 82 | 19 · 22 |
+| Q4_K_M (5.65 GB) | `4g` | read in (`--load-mode none`) | free text | A: killed, out of memory, at 17 s | – | – | – | – |
+| Q4_K_M (5.65 GB) | `5g` | read in | free text | A: killed, out of memory, at 8 s | – | – | – | – |
+| Q4_K_M (5.65 GB) | `6g` | read in | free text | A: killed, out of memory, at 7 s | – | – | – | – |
+| Q4_K_M (5.65 GB) | `7g` | read in | free text | B: runs | 6.05 + 0.92 | – · 30.3 | – · 83 | – · 18 |
+| Q4_K_M (5.65 GB) | `8g` | read in | free text | A: killed when VM A ran out (6.1 GB own); B: runs | 6.05 + 1.92 | – · 10.3 | – · 81 | – · 19 |
+| Q3_K_M (4.85 GB) | `4g` | mapped (default) | free text | A: runs | 1.53 + 2.44 | 15.4 · – | 22 · – | 6 · – |
+| Q3_K_M (4.85 GB) | `4g` | read in | free text | A: killed, out of memory, at 10 s | – | – | – | – |
+| IQ3_XXS (4.01 GB) | `4g` | mapped (default) | free text | A: runs | 0.76 + 2.56 | 4.8 · – | 19 · – | 9 · – |
+| IQ3_XXS (4.01 GB) | `4g` | read in | free text | A: killed, out of memory, at 6 s | – | – | – | – |
+
+What it shows:
+
+- **Why 4 GB works.** llama.cpp's own log splits the model in two. 3.0 GiB of weights are
+  rearranged for the processor's fast path and held in the server's own memory (with the context
+  and buffers, the 3.3 GiB "own" above). The other 2.7 GiB stay in the file: that is mostly the
+  table of per-layer embeddings, of which each token needs only a few rows. At a 4 GB cap about
+  0.65 GiB of the file stays cached and little is read again (about 1,400 page reads over loading
+  and three answers); bigger caps just keep more of the file cached. Read in
+  (`--load-mode none`, the old `--no-mmap`), the table is copied into memory too: 6.05 GiB of its
+  own, so it needs a 7 GB cap. The 6.1–7.0 GB the sources in Facts report is that second way.
+- **4 GB costs no speed here.** Read and write speeds at 3.5–8 GB are the same within the noise
+  on VM B (85–97 and 20–24 tokens a second). 3.5 GB still ran but read the file from disk five
+  times as often (7,141 page reads against about 1,400), so **4 GB is the smallest cap we
+  recommend**: about 0.5 GB above the floor, for slower server disks.
+- **The 3-bit files are not worth it.** They fit, but llama.cpp rearranges only 1.3 GiB of the
+  Q3_K_M weights for the fast path (against 3.0 GiB for the 4-bit file), so more of the weights
+  every token needs stay in the file and are read again under the cap: prompts read about three
+  times slower, and writing was no faster (6 and 9 tokens a second against 10).
+- **Ask for JSON.** Free text with thinking off still produced a 200-token analysis and no answer
+  in every run; with a JSON schema it answered in 55 tokens, about 8 s a suggestion.
+- **Sleep frees it.** See [Waking a model up](#waking-a-model-up-and-putting-it-to-sleep): 0.76 GiB
+  left 45 s after the last request, 13–16 s to wake and answer.
+
+**What 4 GB buys:** the 4-bit E4B, text only, one request at a time, a 4K context, at full speed.
+It does not buy the image part (+0.6–1 GB), longer contexts or parallel requests (the context
+grows with both), reading the file into memory, or any larger model.
+
+**Limits of this test.** The speeds are Apple silicon cores; a 4 vCPU x86 cloud server is about
+four times slower (5 tokens a second writing in Facts), so plan on about 20 s a suggestion there
+and up to 20 minutes for a batch of 50, which still fits an hourly schedule. The memory figures
+should carry over (same file, same server), but whether llama.cpp's x86 build keeps the same
+3.3 GiB working copy is not checked: Phase 2 repeats the 4 GB run on an 8 GB x86 test server
+before the docs promise it. The model file sat on a fast SSD; slow disks make loading and any
+re-reading slower. One prompt, one patient: a speed test, not a quality test.
 
 ## Ground every request shares
 
@@ -284,7 +398,8 @@ vars, the schedule, how to check it works, Google's terms, and the outside-servi
 - [ ] Hide-buttons switch; greyed state reads the flag
 - [ ] `medgemma_suggestions` table and its side lists (baseline, backups, deletion, demo spaces)
 - [ ] Free-memory reading checked inside the web container
-- [ ] Docs page; requirements page row ("MedGemma: your own machine, or this server at 16 GB+")
+- [ ] Docs page; requirements page row ("MedGemma: your own machine, or this server with 4 GB
+  free: 12 GB+, or 8 GB on the Standard install")
 
 **Done when:** on a local stack with llama.cpp server on another port, the admin section shows the
 model and the test prompt answers; with the env unset, every MedGemma button is greyed with a
@@ -297,12 +412,39 @@ cell, Suggest now on fast connections, the outside-service rules.
 
 ### Phase 2: the Firstline model container (R3)
 
-- [ ] `docker-compose.medgemma.yml`: llama.cpp server image, model volume, sleep on idle, memory
-  limit, internal port only
-- [ ] The docs recipe for servers with 16 GB or more; the free-memory postpone shown in admin
+- [ ] `docker-compose.medgemma.yml`: llama.cpp server image, model volume, the settings in R3
+  (4 GB cap with swap equal to it, memory-mapped, no image part, 4K context, one request at a
+  time, sleep on idle), internal port only
+- [ ] Repeat the 4 GB run of [Measured](#measured-the-model-in-a-memory-capped-container) on an
+  8 GB x86 test server before the docs promise 8 GB
+- [ ] The docs recipe for servers with 12 GB or more, and 8 GB on the Standard install (MG10); the
+  free-memory postpone shown in admin
 
-**Done when:** on a 16 GB test server, hourly batches run and the model's memory is free again two
-minutes after each.
+- [ ] Builds and the model (MG10, below): the hold, its admin line, and the measured build peak
+  with the model asleep
+
+**Done when:** on an 8 GB x86 test server with the Standard install, hourly batches run in the
+4 GB container, the kernel stops nothing else, the model's memory is free again two minutes
+after each, and a web image build run at the same time as a batch finishes without either being
+stopped by the kernel.
+
+#### Builds and the model (MG10)
+
+The web image build and the model are the two largest memory users on a small server (a fresh
+build of the web image peaked at about 3.9 GB above idle on our build machine; the model holds
+up to 4 GB while it answers). They must not run at the same time on an 8 GB server.
+
+- The model sleeps when idle (R3, `--sleep-idle-seconds`), so between batches it holds under
+  1 GB. The only clash is a batch running during a build.
+- Before it starts a build, the deploy asks the web app to hold suggestions
+  (`POST /api/medgemma/hold` with a deploy token, for at most 30 minutes). A held batch waits;
+  the hold ends when the new version starts or the time runs out. Admin shows "Suggestions paused
+  while the server updates".
+- The app only stops sending work; the model then goes to sleep on its own. Nothing needs the
+  Docker socket or rights to stop containers, and a failed deploy cannot leave the model stopped.
+- Self-hosters who build elsewhere (a registry image) never trigger the hold.
+- Phase 2 measures the build peak on the 8 GB test server with the model asleep, and with a batch
+  held, before the docs promise 8 GB.
 
 ### Phase 3 and 4
 
@@ -313,8 +455,12 @@ minutes after each.
 - Quality is unknown for this use until tried on cases; each request says how to check it.
 - Arabic and other languages: not verified for MedGemma. Check before relying on it for Arabic
   intake text.
-- The thinking habit (Facts) can make answers slow or empty with short limits; Phase 1 tests a
-  forced JSON shape and a generous limit.
+- The thinking habit (Facts) made free-text answers run out of tokens in our test; with a JSON
+  schema the answer came in 55 tokens. Phase 1 always sends the schema and keeps a generous limit.
+- The 4 GB figure was measured on Apple silicon; x86 servers are checked in Phase 2 before the docs
+  promise it.
+- On an 8 GB server a build and a batch together could run out of memory; the hold (Phase 2,
+  MG10) keeps them apart.
 - An outside service answers with a different model than MedGemma; its suggestions are checked
   the same way, and the record shows which model made each.
 - Revisit before outside testers: what Google's terms and each country's rules mean for an
@@ -331,12 +477,7 @@ Each file: **Kyle's words** (if any) · **Who and where** · **Today without a m
 For the board **medgemma** (https://questions.testing.firstline.care/b/medgemma), each with the
 recommended answer first.
 
-| # | Question | Recommended |
-| --- | --- | --- |
-| MG6 | Where should the model run? | One connection: own VM recommended (4 vCPU / 12 GB for batches, 8 vCPU / 16 GB for buttons); Firstline container only on servers with 16 GB+; outside service optional (R1–R3) |
-| MG7 | When do triage suggestions run? | Every hour by default (1/3/6/12/24), Run now, and Suggest now only on fast connections (R4) |
-| MG8 | Outside services such as OpenRouter? | Allowed, off by default, warning and tick, only the listed fields, ZDR on every request (R6) |
-| MG9 | No MedGemma E2B exists. Offer the general Gemma 4 E2B as a lighter option? | No: MedGemma E4B 4-bit only, for now (R7) |
+MG6–MG10 are answered (see [Decisions from Kyle](#decisions-from-kyle)). None open.
 
 ## Tracking
 
@@ -344,8 +485,8 @@ recommended answer first.
 | --- | --- |
 | 0 common ground | Not started (greyed buttons exist) |
 | 1 triage specialty | Not started |
-| 2 model container | Not started |
+| 2 model container | Not started; 4 GB cap measured (R3) |
 | 3 diagnosis to operation | Not started |
 | 4 explain a plan | Not started |
 
-Next task: answers to MG6–MG9, then Phase 0 on its own branch.
+Next task: Phase 0 on its own branch.

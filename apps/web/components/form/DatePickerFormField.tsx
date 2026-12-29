@@ -48,6 +48,13 @@ interface CalendarProps {
   selected?: Date | undefined;
   onSelect?: (date: Date | undefined) => void;
   mode?: "single" | "range" | "multiple";
+  /** First day that can be picked (its whole day); earlier days are disabled. */
+  minDate?: Date;
+}
+
+/** Whether a picked day falls before the first day allowed (days compared, not hours). */
+export function isBeforeMinDay(date: Date, minDate: Date | undefined): boolean {
+  return !!minDate && startOfDay(date) < startOfDay(minDate);
 }
 
 function Calendar({
@@ -58,6 +65,7 @@ function Calendar({
   mode = "single",
   selected,
   onSelect,
+  minDate,
   ...props
 }: CalendarProps) {
   const today = useMemo(() => new Date(), []);
@@ -310,9 +318,11 @@ function Calendar({
                 ...classNames,
               }}
               disabled={
-                type === "future"
-                  ? (date) => date < new Date()
-                  : (date) => date > new Date()
+                minDate
+                  ? (date) => isBeforeMinDay(date, minDate)
+                  : type === "future"
+                    ? (date) => date < new Date()
+                    : (date) => date > new Date()
               }
               {...props}
             />
@@ -466,6 +476,8 @@ interface DatePickerFormFieldProps {
    * shown only in English, as its own words are English.
    */
   locale?: string;
+  /** First day that can be picked or typed; earlier days are not taken. */
+  minDate?: Date;
 }
 
 /** The form value as a Date at local midnight, or undefined. */
@@ -500,6 +512,7 @@ export function DatePickerFormField({
   className,
   dateOnly = false,
   locale,
+  minDate,
 }: DatePickerFormFieldProps) {
   const { control, setValue, getValues } = useFormContext();
   const words = dateEntryWords(locale);
@@ -516,7 +529,8 @@ export function DatePickerFormField({
   const [isOpen, setIsOpen] = useState(false);
   const toFormValue = (date: Date) =>
     dateOnly ? localDateToDateOnly(date) : date.toISOString();
-  const read = (p: DateParts) => readDateParts(p, { type, today: new Date() });
+  // A day before minDate is read like an impossible date: not stored, and the field says why.
+  const read = (p: DateParts) => readDateParts(p, { type, today: new Date(), minDate });
   const current = read(parts);
   const selectedDate = "date" in current ? current.date : undefined;
 
@@ -640,6 +654,7 @@ export function DatePickerFormField({
                     selected={selectedDate}
                     onSelect={handleDateChange}
                     type={type}
+                    minDate={minDate}
                   />
                 </PopoverContent>
               </Popover>
@@ -647,11 +662,11 @@ export function DatePickerFormField({
           </div>
           {shown === "short-year" ? (
             <p role="status" dir="auto" data-date-message={shown} className="text-sm text-muted-foreground">
-              {dateEntryMessage(shown, wordsLocale)}
+              {dateEntryMessage(shown, wordsLocale, { date: minDate })}
             </p>
           ) : shown ? (
             <p role="alert" dir="auto" data-date-message={shown} className="text-sm font-medium text-red-700 dark:text-red-400">
-              {dateEntryMessage(shown, wordsLocale)}
+              {dateEntryMessage(shown, wordsLocale, { date: minDate })}
             </p>
           ) : (
             <FormMessage />

@@ -2,11 +2,16 @@
 // box (Q19), so a date typed day first can no longer be stored month first. Used for dates of
 // birth on the patient intake form, staff new patient, Patient Info, sign-up and the profile,
 // and for a prescription's valid-till date.
+//
+// The prescription form's valid-till picker starts at today (PR-Q3): earlier days are disabled
+// in the calendar and not taken when typed. Days are compared, not hours, so today itself can
+// still be picked at any hour. A typed day before it is read like an impossible date (not stored,
+// the field says why): readDateParts' minDate, tested in packages/shared dateEntry.test.ts.
 import { describe, expect, test } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FormProvider, useForm } from "react-hook-form";
-import { DatePickerFormField } from "./DatePickerFormField";
+import { DatePickerFormField, isBeforeMinDay } from "./DatePickerFormField";
 
 function render(props: Record<string, unknown>, defaultValues: Record<string, unknown> = {}) {
   function Wrapper() {
@@ -72,5 +77,34 @@ describe("the date field", () => {
     // The new button set (IconButton, intent outline), not an old variant name.
     expect(attr(english, "aria-label", "Open calendar")).toContain('data-intent="outline"');
     expect(render({ locale: "fa" })).not.toContain('aria-label="Open calendar"');
+  });
+
+  test("with a first day allowed, a stored earlier day still shows, with no message until typed", () => {
+    const minDate = new Date(2026, 11, 28);
+    const html = render({ type: "future", dateOnly: false, minDate, name: "validTill" }, { validTill: "2026-12-01T00:00:00" });
+    expect(attr(html, "data-part", "day")).toContain('value="1"');
+    expect(html).toMatch(/<option value="11" selected="">12 · December<\/option>/);
+    expect(html).not.toContain("data-date-message");
+    expect(html).toContain('aria-label="Open calendar"');
+  });
+});
+
+describe("the first day a date picker allows", () => {
+  const now = new Date(2026, 11, 28, 23, 59);
+
+  test("today is allowed at any hour, and later days too", () => {
+    expect(isBeforeMinDay(new Date(2026, 11, 28), now)).toBe(false);
+    expect(isBeforeMinDay(new Date(2026, 11, 28, 0, 1), new Date(2026, 11, 28, 23, 59))).toBe(false);
+    expect(isBeforeMinDay(new Date(2026, 11, 29), now)).toBe(false);
+    expect(isBeforeMinDay(new Date(2027, 0, 10), now)).toBe(false);
+  });
+
+  test("yesterday and earlier are not", () => {
+    expect(isBeforeMinDay(new Date(2026, 11, 27, 23, 59), now)).toBe(true);
+    expect(isBeforeMinDay(new Date(2001, 0, 1), now)).toBe(true);
+  });
+
+  test("without a first day nothing is held back", () => {
+    expect(isBeforeMinDay(new Date(2001, 0, 1), undefined)).toBe(false);
   });
 });
