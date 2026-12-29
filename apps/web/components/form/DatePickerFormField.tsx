@@ -28,7 +28,6 @@ import { useEffect, useMemo, useState } from "react";
 import { isSameDay, isValid, parse, startOfDay } from "date-fns";
 import {
   dateEntryMessage,
-  dateEntryMonthLabels,
   dateEntryWords,
   datePartsFromDate,
   dobToLocalDate,
@@ -36,9 +35,17 @@ import {
   readDateParts,
   readDayPart,
   readYearPart,
+  monthLabels,
+  monthNameSetChoices,
+  monthNameSetSample,
+  monthNameSetShown,
+  monthNamesLabel,
   type DateEntryMessageKey,
+  type DateForm,
   type DateParts,
+  type MonthNameSet,
 } from "@firstline/shared/patient-utils";
+import { useOrg } from "@/components/org/OrgProvider";
 
 interface CalendarProps {
   className?: string;
@@ -478,6 +485,12 @@ interface DatePickerFormFieldProps {
   locale?: string;
   /** First day that can be picked or typed; earlier days are not taken. */
   minDate?: Date;
+  /**
+   * Which form the field is on (DATE_FORMS). The month names it starts with are that form's
+   * admin setting (open-prs board PR-Q20, the public profile's `monthNames`); without it, or
+   * with nothing set, CLDR's default names for the language, as before.
+   */
+  form?: DateForm;
 }
 
 /** The form value as a Date at local midnight, or undefined. */
@@ -513,11 +526,18 @@ export function DatePickerFormField({
   dateOnly = false,
   locale,
   minDate,
+  form,
 }: DatePickerFormFieldProps) {
   const { control, setValue, getValues } = useFormContext();
   const words = dateEntryWords(locale);
   const wordsLocale = words === dateEntryWords("en") ? "en" : (locale as string);
   const showCalendar = wordsLocale === "en";
+  // The month names: the form's default (admin), until the person filling it switches (PR-Q20).
+  // The switch is kept here only; the stored date doesn't depend on it.
+  const monthNamesSetting = useOrg().monthNames;
+  const setChoices = monthNameSetChoices(wordsLocale);
+  const [chosenSet, setChosenSet] = useState<MonthNameSet | null>(null);
+  const monthSet = monthNameSetShown(wordsLocale, form ? monthNamesSetting?.[form] : undefined, chosenSet);
   const [parts, setParts] = useState<DateParts>(() => {
     const d = value ?? defaultDate ?? fieldValueToDate(getValues(name), dateOnly);
     return d ? datePartsFromDate(startOfDay(d)) : EMPTY_PARTS;
@@ -617,8 +637,8 @@ export function DatePickerFormField({
                 className="flex h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-2 py-1 text-sm text-foreground shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <option value="">—</option>
-                {dateEntryMonthLabels(wordsLocale).map((monthLabel, index) => (
-                  <option key={monthLabel} value={index}>
+                {monthLabels(monthSet).map((monthLabel, index) => (
+                  <option key={index} value={index}>
                     {monthLabel}
                   </option>
                 ))}
@@ -660,6 +680,22 @@ export function DatePickerFormField({
               </Popover>
             )}
           </div>
+          {/* The names they know: the language's other set, or numbers only (PR-Q20). */}
+          <label className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span>{monthNamesLabel(wordsLocale)}</span>
+            <select
+              data-part="month-names"
+              value={monthSet}
+              onChange={(e) => setChosenSet(e.target.value as MonthNameSet)}
+              className="h-8 rounded-md border border-input bg-transparent px-2 text-xs text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              {setChoices.map((choice) => (
+                <option key={choice} value={choice}>
+                  {monthNameSetSample(choice)}
+                </option>
+              ))}
+            </select>
+          </label>
           {shown === "short-year" ? (
             <p role="status" dir="auto" data-date-message={shown} className="text-sm text-muted-foreground">
               {dateEntryMessage(shown, wordsLocale, { date: minDate })}

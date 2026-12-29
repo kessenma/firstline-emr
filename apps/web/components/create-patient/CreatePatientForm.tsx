@@ -420,7 +420,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
             Date of Birth
           </Label>
           <div className="shadow-xl">
-            <DatePickerFormField name="dob" label="" type="past" required dateOnly />
+            <DatePickerFormField name="dob" label="" type="past" required dateOnly form="new_patient" />
           </div>
         </div>
 
