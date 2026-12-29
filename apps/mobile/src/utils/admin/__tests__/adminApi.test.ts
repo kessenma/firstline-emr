@@ -35,11 +35,11 @@ describe('adminApi', () => {
     expect(headers.Authorization).toBe('Bearer test-token');
   });
 
-  it('builds query params for searchAdmins', async () => {
-    (globalThis as any).fetch = answer(200, { admins: [] });
+  it('builds query params for a list read', async () => {
+    (globalThis as any).fetch = answer(200, { users: [] });
 
-    await adminApi.searchAdmins('john@example.com');
-    expect(lastCall()[0]).toContain('/api/admin/GET/admin-mgmt-search?search=john%40example.com');
+    await adminApi.searchUsersByEmail('john@example.com');
+    expect(lastCall()[0]).toContain('/api/admin/GET/search-users?email=john%40example.com');
   });
 
   it("throws the server's sentence on a refusal", async () => {
@@ -60,6 +60,20 @@ describe('adminApi', () => {
       expect(asked).toBe(1);
     } finally {
       stop();
+    }
+  });
+
+  // Methods no screen called (admin API audit M-api-2) are gone; screens use their own calls.
+  it('keeps no method that no screen calls', () => {
+    for (const name of [
+      'searchAdmins',
+      'getDoctorSpecialtyBreakdown',
+      'forgotPasswordUserSearch',
+      'generateForgotPasswordLink',
+      'sendUserEmail',
+      'sendPasswordResetEmail',
+    ]) {
+      expect(`${name}: ${typeof (adminApi as any)[name]}`).toBe(`${name}: undefined`);
     }
   });
 

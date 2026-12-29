@@ -11,7 +11,6 @@ import {
 } from './adminHelpers';
 import {
   AdminListResponse,
-  AdminSearchResponse,
   AdminMgmtAddRequest,
   AdminMgmtRemoveRequest,
   ExistingUsersResponse,
@@ -20,11 +19,6 @@ import {
   ApproveUsersRequest,
   DenyUsersRequest,
   ReApproveUsersRequest,
-  ForgotPasswordUserSearchResponse,
-  GenerateForgotPasswordLinkRequest,
-  GenerateForgotPasswordLinkResponse,
-  SendUserEmailRequest,
-  SendPasswordResetEmailRequest,
   UserNotificationsResponse,
   PatientIntakeGetResponse,
   PatientIntakeUpdateRequest,
@@ -105,14 +99,6 @@ class AdminApiClient {
   async getExistingAdmins(): Promise<AdminListResponse> {
     const data = await this.request<AdminListResponse>(
       '/admin/GET/existing-admins',
-    );
-    return { admins: data.admins.map(normalizeAdmin) };
-  }
-
-  async searchAdmins(search: string): Promise<AdminSearchResponse> {
-    const qs = buildQueryParams({ search });
-    const data = await this.request<AdminSearchResponse>(
-      `/admin/GET/admin-mgmt-search${qs}`,
     );
     return { admins: data.admins.map(normalizeAdmin) };
   }
@@ -198,10 +184,6 @@ class AdminApiClient {
     return this.request(`/admin/GET/search-users${qs}`);
   }
 
-  async getDoctorSpecialtyBreakdown(): Promise<SpecialtyBreakdownResponse> {
-    return this.request('/admin/GET/doctor-specialty-breakdown');
-  }
-
   async getStatisticsDoctorSpecialtySpread(): Promise<SpecialtyBreakdownResponse> {
     return this.request('/admin/GET/statistics/doctor-specialty-spread');
   }
@@ -242,40 +224,6 @@ class AdminApiClient {
     const { page, limit } = validatePagination(params);
     const qs = buildQueryParams({ page, limit });
     return this.request(`/admin/GET/med-orders${qs}`);
-  }
-
-  async forgotPasswordUserSearch(
-    email: string,
-  ): Promise<ForgotPasswordUserSearchResponse> {
-    const qs = buildQueryParams({ email });
-    return this.request(`/admin/GET/forgot-password/user-search${qs}`);
-  }
-
-  async generateForgotPasswordLink(
-    req: GenerateForgotPasswordLinkRequest,
-  ): Promise<GenerateForgotPasswordLinkResponse> {
-    return this.request('/admin/POST/forgot-password-link', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
-  }
-
-  async sendUserEmail(
-    req: SendUserEmailRequest,
-  ): Promise<{ success?: boolean; message: string }> {
-    return this.request('/admin/POST/send-user-email', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
-  }
-
-  async sendPasswordResetEmail(
-    req: SendPasswordResetEmailRequest,
-  ): Promise<{ message: string }> {
-    return this.request('/admin/POST/send-password-reset-email', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
   }
 
   /**
