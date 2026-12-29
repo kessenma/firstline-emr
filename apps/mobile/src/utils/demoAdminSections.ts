@@ -25,9 +25,11 @@ export const DEMO_BLOCKED_ADMIN_SECTIONS: readonly string[] = [
   'databaseBackup',
   // Passkeys and two-step sign-in are off on a demo.
   'verifyAuthMigration',
-  // Switches features for every visitor at once.
-  'betaFeatures',
 ];
+
+// Beta features is not in the list, as on the web: the section opens on a demo and shows what is
+// on, with each switch locked (a switch would change the demo for every visitor at once). The
+// view locks it (BetaFeaturesView's `demo`), and the server refuses the write whatever the app does.
 
 export function isAdminSectionBlockedInDemo(sectionId: string): boolean {
   return DEMO_BLOCKED_ADMIN_SECTIONS.includes(sectionId);

@@ -431,7 +431,8 @@ export default function AdminDashboardView({
           return <TranslationServiceView />;
 
         case 'betaFeatures':
-          return <BetaFeaturesView />;
+          // On a demo the section shows what is on, with every switch locked.
+          return <BetaFeaturesView demo={isDemo} />;
 
         case 'userFeedback':
           return <UserFeedbackView />;

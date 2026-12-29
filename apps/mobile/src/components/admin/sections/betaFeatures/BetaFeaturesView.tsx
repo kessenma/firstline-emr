@@ -5,6 +5,10 @@
 // anesthetic limits (plan D22): no table chosen means the check is off.
 //
 // Mirrors the web admin section of the same name and uses the same routes.
+//
+// On a demo (`demo`) the section shows what is on and every switch is locked, as on the web: one
+// switch serves the whole demo server, so a visitor moving it would move it for everyone. The
+// line under a feature then says why ("Always on in the demo."), in place of who switched it.
 import React, { useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -12,17 +16,23 @@ import { ANESTHESIA_RECORD_FEATURE } from '@firstline/shared/beta-features';
 import type { LimitSettings } from '@firstline/shared/anesthesia';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../../utils/theme';
-import { lastChangeLine } from '../../../../utils/admin/betaFeaturesApi';
+import { betaFeaturesIntro, demoSwitchLine, lastChangeLine } from '../../../../utils/admin/betaFeaturesApi';
 import { limitChoiceLine, limitSourceLines, pickedLine } from '../../../../utils/anesthesia/limitChoice';
 import { useBetaFeaturesViewModel } from '../../../../viewModels/admin/useBetaFeaturesViewModel';
 import { ToggleSwitch } from '../../../ui/ToggleSwitch';
 import { LimitsView } from '../../../patient-chart/anesthesia/LimitsView';
 import { BetaBadge, BigButton, formBackPressed } from '../../../patient-chart/anesthesia/parts';
 
-export default function BetaFeaturesView() {
+interface Props {
+  /** True on a demo server: the switches are shown and cannot be moved. */
+  demo?: boolean;
+}
+
+export default function BetaFeaturesView({ demo = false }: Props) {
   const colors = useThemeColors();
   const [draft, setDraft] = useState<LimitSettings | null>(null);
   const vm = useBetaFeaturesViewModel();
+  const locked = demo || vm.changingKey !== null;
 
   if (vm.loading) {
     return (
@@ -48,8 +58,8 @@ export default function BetaFeaturesView() {
 
   return (
     <View style={styles.content} testID="admin-beta-features">
-      <Text style={[styles.text, { color: colors.textSecondary }]}>
-        Built, and still being tried. Each one is off until an admin switches it on, for the whole organization. Switching one off hides it; nothing recorded is removed.
+      <Text style={[styles.text, { color: colors.textSecondary }]} testID="admin-beta-features-intro">
+        {betaFeaturesIntro(demo)}
       </Text>
 
       {vm.features.map((feature) => (
@@ -70,23 +80,31 @@ export default function BetaFeaturesView() {
               accessible
               accessibilityRole="switch"
               accessibilityLabel={feature.title}
-              accessibilityState={{ checked: feature.enabled, disabled: vm.changingKey !== null }}
+              accessibilityState={{ checked: feature.enabled, disabled: locked }}
               onAccessibilityTap={() => {
-                if (vm.changingKey === null) void vm.setEnabled(feature.key, !feature.enabled);
+                if (!locked) void vm.setEnabled(feature.key, !feature.enabled);
               }}
               testID={`admin-beta-feature-${feature.key}-switch`}
             >
               <ToggleSwitch
                 value={feature.enabled}
-                disabled={vm.changingKey !== null}
-                onValueChange={(next) => void vm.setEnabled(feature.key, next)}
+                disabled={locked}
+                onValueChange={(next) => {
+                  if (!locked) void vm.setEnabled(feature.key, next);
+                }}
               />
             </View>
           </View>
           <Text style={[styles.text, { color: colors.text }]}>{feature.description}</Text>
-          <Text style={[styles.small, { color: colors.textSecondary }]} testID={`admin-beta-feature-${feature.key}-changed`}>
-            {vm.changingKey === feature.key ? 'Switching…' : lastChangeLine(feature)}
-          </Text>
+          {demo ? (
+            <Text style={[styles.small, styles.demoLine, { color: colors.text }]} testID={`admin-beta-feature-${feature.key}-demo-line`}>
+              {demoSwitchLine(feature)}
+            </Text>
+          ) : (
+            <Text style={[styles.small, { color: colors.textSecondary }]} testID={`admin-beta-feature-${feature.key}-changed`}>
+              {vm.changingKey === feature.key ? 'Switching…' : lastChangeLine(feature)}
+            </Text>
+          )}
 
           {feature.key === ANESTHESIA_RECORD_FEATURE ? (
             <View style={[styles.sub, { borderTopColor: colors.border }]} testID="admin-beta-limit-table">
@@ -205,6 +223,9 @@ const styles = StyleSheet.create({
   small: {
     fontSize: typography.fontSize.base,
     lineHeight: Math.round(typography.fontSize.base * 1.25),
+  },
+  demoLine: {
+    fontWeight: typography.fontWeight.semibold,
   },
   sub: {
     borderTopWidth: 1,
