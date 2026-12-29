@@ -3,7 +3,7 @@
 Status: a plan, 28 Dec 2026. Second pass the same day, after Kyle answered Q65 to Q70 and My
 cases reached `main`; a third, small one that evening, after Q71 to Q73; and dated additions
 late that night ([Added on the night of 28 Dec 2026](#added-on-the-night-of-28-dec-2026)).
-`origin/main` is merged into this branch (`anesthesia-gaps-plan`), last at ee743d4c, and every
+`origin/main` is merged into this branch (`anesthesia-gaps-plan`), last at bd01a0b2, and every
 path and name below was checked against the merged tree. Phases 0 and 1 are on `main`; Phases
 5, 5B, 14 and 2A are built and wait their turn ([Tracking](#tracking)).
 
@@ -194,7 +194,7 @@ Where a line here and a line above differ, the line here is the newer one.
 | D31 | **Phase 5 reaches `main` and the sync service before Phase 14 reaches `main`.** Order: 5 alone, the sync service redeployed, then 14 alone, then 5B alone | Phase 5 carries the rules' filter. A label marker must not exist on a server whose sync rules still count any marker | Phase 14 first, as the first wave had it |
 | D32 | **Every right Phase 5B adds asks for three things at once: the marker by name, current membership of that mission, and a mission that is not completed.** A marker row left over after someone has gone from the mission gives nothing new, and neither does a marker that is only a label. One function answers it (`leadsMission`), and a guard test holds that no rule of this round counts marker rows | D1 and D22 said "the anesthesia lead of a mission". The build had to say what that means for someone who has left | The marker alone |
 | D33 | **The slim case lists carry `kind` and `short_kind`.** The four slim selects of My cases' lists send both columns, with Phase 5 | A phone that holds only a case's list row can then mark a short case on the Theatre list. Adding the two columns in the phase that shows the mark would have cost every phone one more download (D16) | Adding them with Phase 9 or 10 |
-| D34 | **Known, and left to the My cases thread:** in My cases a planner's or an anesthesia lead's marker is its own grant. A person who holds one gets the mission's list for as long as the marker row is there, also after they have left the mission; an admin takes the marker away. That is My cases' rule and that thread's to change. This round's new rights do not copy it (D32), and Phase 5's own bucket for requests and the drugs sheet is being narrowed to current members | Not ours to change from here | Changing My cases' rule in this round's branches |
+| D34 | **Known, and left to the My cases thread:** in My cases a planner's or an anesthesia lead's marker is its own grant. A person who holds one gets the mission's list for as long as the marker row is there, also after they have left the mission; an admin takes the marker away. That is My cases' rule and that thread's to change. This round's new rights do not copy it (D32), and Phase 5's own bucket for requests and the drugs sheet was narrowed to current members that night | Not ours to change from here | Changing My cases' rule in this round's branches |
 | D35 | **For the night of 28 Dec 2026, checked phases may go to `main` without a review stop each; one review in the morning takes their place.** Kyle asked, about 22:45, whether the work could go on "while I'm asleep and I can check in the morning". The lead read that as this clearance and told him so. The lead still reads every phase that changes rights line by line before it goes. Not covered: the page for local staff (the drugs plan's DR5), the cutover, anything on Kyle's own phone, testers outside the team | Kyle's message; the lead's reading of it | D24's stop after each web phase, for that one night. D24 stands for every later night |
 
 Three small changes went into My cases' files for D30 and D33, each a commit that can be taken
@@ -826,7 +826,7 @@ layout questions wait for the review stops, with screenshots.
 
 | Phase | Status |
 | --- | --- |
-| Plan | Third pass written 28 Dec 2026 on `anesthesia-gaps-plan`; additions late that night (D30 to D35), with `main` at ee743d4c merged in. Q56 to Q73 answered; no question is open. The rows below are as of about midnight, 28 to 29 Dec 2026 |
+| Plan | Third pass written 28 Dec 2026 on `anesthesia-gaps-plan`; additions late that night (D30 to D35), with `main` at bd01a0b2 merged in. Q56 to Q73 answered; no question is open. The rows below are as of about midnight, 28 to 29 Dec 2026 |
 | 0 Groundwork | **On `main`** since 28 Dec 2026, with Phase 1 |
 | 14 Leads visible, web | **Built** on `feat/mission-leads-visible` and read by the lead. Waits for Phase 5 to be live on the sync service, then goes alone (D31). A change to the demo's seed (an anesthesia clinician as the seeded anesthesia lead) is being made on top |
 | 14B Honing: the words | Not started. After Kyle's answer at the review stop |
@@ -838,7 +838,7 @@ layout questions wait for the review stops, with screenshots.
 | 3 List facts, web | **Being built**: given out on 28 Dec 2026 to the worker of Phase 14, after its seed change |
 | 3B Honing of 3 | Not started. After Kyle's notes |
 | 4 List facts, phone | Not started. After 3B |
-| 5 Migration, sync, contract | **Built** on `feat/anes2-server`, with the drugs sheet's columns (Q72), the markers named in the rules (D30) and the two columns in the slim lists (D33). `main` gained a migration of another plan that evening, so this one is being generated again, last, on top of `main`. Then the lead's check, then `main` alone, then the sync service (D31) |
+| 5 Migration, sync, contract | **Built** on `feat/anes2-server`, with the drugs sheet's columns (Q72), the markers named in the rules (D30) and the two columns in the slim lists (D33). `main` gained two migrations of other plans that evening, so this one was generated again each time, last, on top of `main` (809fbe2f). Then the lead's check, then `main` alone, then the sync service (D31) |
 | 5B Routes and rights | **Built** on `feat/anes2-routes` and read by the lead line by line (D32). One change came out of that read and is made: taking a request needs a clinician account. Goes alone, after 5 and 14 |
 | 6 Settings page, web | Given out late on 28 Dec 2026, after two small fixes to 5B. After 5B and 14 |
 | 6C Switch and editors | Not started. After 6 |

@@ -1,7 +1,7 @@
 # Sync rules: the rewrite the sync service's next major version needs
 
 Status: a write-up for a future piece of work, 28 Dec 2026. Nothing here is built and nothing
-starts now. Written on `anesthesia-gaps-plan` with `main` at ee743d4c merged in. Paths are from
+starts now. Written on `anesthesia-gaps-plan` with `main` at bd01a0b2 merged in. Paths are from
 the repository root. The vendor's pages were read on 28 Dec 2026; text in quotation marks with a
 number after it is theirs, word for word, and the numbers point at [Sources](#sources).
 
@@ -54,15 +54,15 @@ are past the vendor's minimums.
 
 ## What we have today
 
-Counted by a script from the rules file at two commits: `main` (ee743d4c), and the anesthesia
-round 2 database change, Phase 5, as pushed on `feat/anes2-server` (916aac22). That branch is
-being reworked as this is written; its counts may move by one or two before it reaches `main`.
+Counted by a script from the rules file at two commits: `main` (bd01a0b2), and the anesthesia
+round 2 database change, Phase 5, as pushed on `feat/anes2-server` (809fbe2f). That branch is
+not on `main` as this is written; its counts moved by one during the evening and may move again.
 
 | | `main` | with Phase 5 |
 | --- | --- | --- |
-| Lines in the file | 1276 | 1426 |
+| Lines in the file | 1276 | 1422 |
 | Bucket definitions | 23 | 25 |
-| Parameter queries | 24 | 27 |
+| Parameter queries | 24 | 26 |
 | Data queries | 135 | 149 |
 | Tables sent to phones | 51 | 56 |
 | Definitions at priority 1 / priority 2 / none set | 2 / 6 / 15 | 2 / 6 / 17 |
@@ -71,11 +71,11 @@ The shapes the queries use. Line numbers are in the file on `main` unless said.
 
 | # | Shape | `main` | with Phase 5 | A real example |
 | --- | --- | --- | --- | --- |
-| 1 | A parameter query over a table, filtered by the signed-in account (`request.user_id()`). Every parameter query has this shape. None reads the token alone, none reads another claim of the token, none takes a parameter from the phone | 24 | 27 | Line 62: `SELECT id as user_id FROM users WHERE id = request.user_id()` |
+| 1 | A parameter query over a table, filtered by the signed-in account (`request.user_id()`). Every parameter query has this shape. None reads the token alone, none reads another claim of the token, none takes a parameter from the phone | 24 | 26 | Line 62: `SELECT id as user_id FROM users WHERE id = request.user_id()` |
 | 2 | A constant as the parameter: "is this account in the group?". The data queries then compare the constant | 13 | 14 | Lines 142 and 152: `SELECT 'global' as global_id FROM admins WHERE user_id = request.user_id() AND demo_space IS NULL`, then `WHERE bucket.global_id = 'global' AND demo_space IS NULL` |
-| 3 | A key read from a table, often a linking table because the style has no join: one bucket per key | 11 | 13 | Line 730: `SELECT patient_id FROM patient_access WHERE user_id = request.user_id()` (one bucket per chart a clinician may open) |
-| 4 | Two parameter queries for one definition (either one gives the bucket) | 1 definition | 2 | Lines 933 and 936: a mission's list for its members (`team_members`) and for its marked people (`mission_roles`) |
-| 5 | An OR in brackets on `role`, in a parameter query | 0 | 3 | Phase 5 branch, line 1000: `AND (role = 'planner' OR role = 'anesthesia_lead')` |
+| 3 | A key read from a table, often a linking table because the style has no join: one bucket per key | 11 | 12 | Line 730: `SELECT patient_id FROM patient_access WHERE user_id = request.user_id()` (one bucket per chart a clinician may open) |
+| 4 | Two parameter queries for one definition (either one gives the bucket) | 1 definition | 1 | Lines 933 and 936: a mission's list for its members (`team_members`) and for its marked people (`mission_roles`) |
+| 5 | An OR in brackets on `role`, in a parameter query | 0 | 2 | Phase 5 branch, line 1000: `AND (role = 'planner' OR role = 'anesthesia_lead')` |
 | 6 | A filter per demo space. Shared definitions send only rows of no space; the demo definitions send one space | 56 and 19 data queries | 65 and 22 | Line 152: `demo_space IS NULL`. Line 1036: `WHERE demo_space = bucket.space` |
 | 7 | A column list instead of every column, so a phone holds less than the table | 99 of 135 | 113 of 149 | Line 67: fourteen named columns of `users`, not the whole row |
 | 8 | A table sent under another name for the phone | 6 | 6 | Line 694: `FROM patients AS patient_list`. Line 887: `FROM surgical_cases AS case_list` |
@@ -110,11 +110,11 @@ read, and the answer comes from trying the tool on our file.
 | The top of the file | 1 | `streams:` with `config: edition: 3`; the tool removes `bucket_definitions:`[2] | Stated |
 | The definitions themselves | 23 (25) | Merged by priority: "If your bucket definitions use different priorities, the tool creates one stream per priority, named `migrated_to_streams_prio_<priority>`."[2] Ours would become three streams. "Every generated stream has `auto_subscribe: true`, so clients keep syncing all their data when they connect, exactly as they do with Sync Rules."[2] | Stated |
 | Bucket names | 23 (25) | Gone from the file. A stream makes its buckets itself: "A stream creates **one bucket for each unique value of its filter**."[8] | Stated |
-| `request.user_id()` | 24 (27) | Becomes `auth.user_id()`[2] | Stated |
-| A parameter query over a table (shapes 1 and 3) | 24 (27) | "Parameter queries that read from a table become CTEs in a `with:` block, named `<bucket_definition>_param`, and the data queries join them under the alias `bucket`."[2] | Stated |
+| `request.user_id()` | 24 (26) | Becomes `auth.user_id()`[2] | Stated |
+| A parameter query over a table (shapes 1 and 3) | 24 (26) | "Parameter queries that read from a table become CTEs in a `with:` block, named `<bucket_definition>_param`, and the data queries join them under the alias `bucket`."[2] | Stated |
 | The constant parameter (shape 2) | 13 (14) | No example with a constant. It is a parameter query that reads a table, so the line above should cover it | Not stated |
-| Two parameter queries for one definition (shape 4) | 1 (2) | No example | Not stated |
-| The OR in brackets (shape 5) | 0 (3) | In streams OR is "Supported, including `OR` nested inside `AND`. PowerSync rewrites combinations like `A AND (B OR C)` into separate branches before evaluating."[6] What the tool does with ours is not shown | Stated in general, ours not shown |
+| Two parameter queries for one definition (shape 4) | 1 (1) | No example | Not stated |
+| The OR in brackets (shape 5) | 0 (2) | In streams OR is "Supported, including `OR` nested inside `AND`. PowerSync rewrites combinations like `A AND (B OR C)` into separate branches before evaluating."[6] What the tool does with ours is not shown | Stated in general, ours not shown |
 | Fifteen definitions with different filters in one stream | 15 (17) at no priority | The tool merges them. Another page says: "For multiple queries in one stream to be valid, they must use compatible parameter inputs."[14] We did not find how the two fit together | Not stated |
 | A table under another name (shape 8) | 6 | Kept: "The alias maps the table to the new client-side name."[9] | Stated |
 | `iif`, `IS NULL`, a comparison with a constant (shapes 6 and 9) | most data queries | Listed as supported: `iif` "Returns y if x is true, otherwise returns z."[6]; "Compare a row column to a static value, a parameter, or another column"[6] | Stated |
