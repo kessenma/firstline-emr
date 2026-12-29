@@ -130,7 +130,7 @@ export const DEMO_BLOCKED_ADMIN_PARTS: Readonly<Record<string, DemoBlockedSectio
     ],
   },
   // Beta features → Anesthesia record. The section itself shows on a demo, with the anesthesia
-  // switch on and locked; these three parts of it are shown without their controls.
+  // switch on and locked; these four parts of it are shown without their controls.
   "beta-features/clearance-setting": {
     description:
       "Choose which clearances a patient needs before the status can be set to cleared for surgery: triage, the anesthesia assessment, or both.",
@@ -145,6 +145,12 @@ export const DEMO_BLOCKED_ADMIN_PARTS: Readonly<Record<string, DemoBlockedSectio
     description:
       "Add, edit or switch off the templates a case starts from. The built-in templates above are the ones in use here.",
     blockedRoutes: ["/api/anesthesia/templates"],
+  },
+  // The switch that lets a mission's lead change the two lists above is a field of the
+  // organization's profile, which a demo never saves: the card shows its words and its state.
+  "beta-features/leads-edit-lists": {
+    description: "Switch this on or off for the whole organization.",
+    blockedRoutes: ["/api/admin/POST/org-profile"],
   },
   // Data exchange → Command-line keys. The list itself is blocked (no key is made on a demo), so
   // the panel shows this instead of loading it and failing with a 403.

@@ -1,14 +1,23 @@
 // apps/web/components/adminDashboard/sections/beta-features/anesthesia/AnesthesiaSettingsView.tsx
 // Beta features → Anesthesia record: what an admin sets for it. Shown only while the feature
-// is switched on. Four parts: the clearances needed before surgery (plan D16), the local
-// anesthetic limit table (D22), the drug list (D9) and the templates (D5).
+// is switched on. Five parts: the clearances needed before surgery (plan D16), the local
+// anesthetic limit table (D22), the switch that lets a mission's anesthesia lead change the two
+// lists (round 2, D22), the drug list (D9) and the templates (D5).
 "use client"
 
 import { Loader2 } from "lucide-react"
-import { SURGERY_CLEARANCE_OPTIONS, CLEARED_STATUS } from "@firstline/shared/anesthesia"
+import {
+  CLEARED_STATUS,
+  LEADS_SWITCH_LINES,
+  LEADS_SWITCH_OFF_UNTIL,
+  LEADS_SWITCH_TITLE,
+  LEADS_SWITCH_UNKNOWN,
+  SURGERY_CLEARANCE_OPTIONS,
+} from "@firstline/shared/anesthesia"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { DemoBlockedSection } from "@/components/adminDashboard/shared/DemoBlockedSection"
 import { BetaBadge } from "@/components/patient-chart/anesthesia/BetaBadge"
+import { Switch } from "@/components/ui/switch"
 import { demoBlockedPart } from "@/lib/demo/adminSections"
 import { useAnesthesiaSettingsViewModel, type AnesthesiaSettingsViewModel } from "./AnesthesiaSettingsViewModel"
 import { DrugListCard } from "./DrugListCard"
@@ -75,6 +84,45 @@ export function ClearanceSettingCard({ vm }: { vm: AnesthesiaSettingsViewModel }
   )
 }
 
+/**
+ * The switch that lets a mission's anesthesia lead change the drug list and the case templates.
+ * Off until an admin turns it on. The card says what a lead can then change, what stays with
+ * admins, and that every change is kept. Its state is the server's; on a demo it is view only.
+ */
+export function LeadsEditListsCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
+  const off = vm.demo ? demoBlockedPart("beta-features/leads-edit-lists") : null
+  const on = vm.leadsMayChange === true
+  const unknown = vm.leadsMayChange === null
+  return (
+    <Card data-anesthesia-setting="leads-edit-lists" data-leads-switch={unknown ? "unknown" : on ? "on" : "off"}>
+      <CardHeader>
+        <CardTitle>{LEADS_SWITCH_TITLE}</CardTitle>
+        <CardDescription>{LEADS_SWITCH_OFF_UNTIL}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex items-center gap-3 text-sm text-foreground">
+          <Switch
+            checked={on}
+            disabled={!!off || unknown || vm.savingLeadsSwitch}
+            aria-label={LEADS_SWITCH_TITLE}
+            onCheckedChange={(next) => vm.setLeadsSwitch(next)}
+          />
+          <span data-leads-switch-state>{unknown ? LEADS_SWITCH_UNKNOWN : on ? "On" : "Off"}</span>
+          {vm.savingLeadsSwitch && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Saving" />}
+        </div>
+        <ul className="flex list-disc flex-col gap-2 pl-5 text-sm text-foreground">
+          {LEADS_SWITCH_LINES.map((line) => (
+            <li key={line.key} data-leads-switch-line={line.key}>
+              {line.text}
+            </li>
+          ))}
+        </ul>
+        {off && <DemoBlockedSection section={off} />}
+      </CardContent>
+    </Card>
+  )
+}
+
 export function AnesthesiaSettingsView() {
   const vm = useAnesthesiaSettingsViewModel()
   if (vm.loading) {
@@ -88,7 +136,7 @@ export function AnesthesiaSettingsView() {
   return <AnesthesiaSettingsBody vm={vm} />
 }
 
-/** The four parts under their heading, which carries the record's Beta badge. */
+/** The five parts under their heading, which carries the record's Beta badge. */
 export function AnesthesiaSettingsBody({ vm }: { vm: AnesthesiaSettingsViewModel }) {
   return (
     <div className="flex flex-col gap-6" data-anesthesia-settings>
@@ -98,6 +146,7 @@ export function AnesthesiaSettingsBody({ vm }: { vm: AnesthesiaSettingsViewModel
       </div>
       <ClearanceSettingCard vm={vm} />
       <LimitTableCard vm={vm} />
+      <LeadsEditListsCard vm={vm} />
       <DrugListCard vm={vm} />
       <TemplatesCard vm={vm} />
     </div>
