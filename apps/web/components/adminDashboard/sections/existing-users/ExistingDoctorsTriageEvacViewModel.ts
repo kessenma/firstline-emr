@@ -23,12 +23,12 @@ const END_SESSIONS_DONE: Record<SessionKindChoice, { title: string; description:
 };
 
 export interface User {
-    _id: string;
+    id: string;
     firstName: string;
     lastName: string;
     email: string;
     accountType: StoredAccountType;
-    doctorSpecialty?: string;
+    doctorSpecialty?: string[] | null;
     countries?: string[];
     approvalDate?: string;
     gender: 'Male' | 'Female';
