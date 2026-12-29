@@ -1,0 +1,1 @@
+ALTER TABLE "patients" ADD COLUMN "month_names" varchar(32);
