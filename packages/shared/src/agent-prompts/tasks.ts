@@ -27,6 +27,9 @@ export const AGENT_PROMPT_CLI_VERSION = "1.11.0";
 /** Where the general prompts live (apps/site, /install/agent/). */
 export const AGENT_PROMPTS_PAGE = "https://firstline.care/install/agent/";
 
+/** The docs page on setting up the CLI and a token, and the risks (apps/docs). */
+export const AGENT_DOCS_PAGE = "https://docs.firstline.care/self-hosting/ai-agent/";
+
 export const AGENT_TASKS: readonly AgentTask[] = [
   {
     id: "check",

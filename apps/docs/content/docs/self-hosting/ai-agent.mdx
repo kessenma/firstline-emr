@@ -1,0 +1,114 @@
+---
+title: Using an AI agent
+description: Hand a short prompt from Firstline to the AI agent you already use, and it does a Coolify task for you through the Coolify CLI.
+code:
+  - packages/shared/src/agent-prompts/
+  - apps/web/components/adminDashboard/coolify/AgentPromptsCard.tsx
+  - apps/web/app/api/admin/GET/agent-prompts/route.ts
+  - apps/site/app/install/agent/
+  - apps/site/components/install/AgentPageView.tsx
+  - scripts/install/install.sh
+  - docs/features/agent-setup/
+---
+
+If you use an AI agent that runs commands on your own computer, such as Claude Code or Codex, it
+can do some of the Coolify work for your Firstline server through the
+[Coolify CLI](https://github.com/coollabsio/coolify-cli). Firstline gives it a short prompt for each
+task. The agent asks you before each change.
+
+This is optional. Every task here can also be done by hand in Coolify, as the other self-hosting
+pages describe.
+
+## The tasks
+
+| Task | What it does |
+| --- | --- |
+| **Check the server** | Looks at the resource, its recent deploys, health checks and DNS. Changes nothing: a good first try. |
+| **Turn on offline sync** | Gives the sync service an address, sets `PUBLIC_POWERSYNC_URL` and redeploys. See [Offline sync](/services/offline-sync/). |
+| **Update Firstline** | Redeploys to bring in the newest version, after you confirm a backup, then checks the server. |
+
+Two places have the prompts:
+
+- **Admin → Server Setup → AI agent** in Firstline. **Copy prompt** copies a task's prompt with your
+  server's Coolify resource and addresses filled in. A task that doesn't apply says why instead
+  (for example, "Offline sync is on").
+- **[firstline.care/install/agent/](https://firstline.care/install/agent/)**. The same prompts in a
+  general version, which asks you for those values. Each is a plain file, so you can tell your
+  agent `Read https://firstline.care/install/agent/check.md and follow it.`
+
+Read a prompt before you hand it over.
+
+## Set up the CLI and a token
+
+Do this once, on your own computer.
+
+1. Install the Coolify CLI (other ways in its README):
+
+   ```bash
+   brew install coollabsio/coolify-cli/coolify-cli
+   ```
+
+2. Turn on Coolify's API: Coolify → **Settings → Advanced → API**. After the quick install it is
+   off, unless you said yes to the installer's last question or ran it with `--agent` (below).
+3. Make a token: Coolify → **Keys & Tokens → API tokens**, with the permissions `read`, `write`
+   and `deploy`. Never `root` or `read:sensitive`. For **Check the server** alone, `read` is enough.
+4. Add the token to the CLI yourself, not through the agent:
+
+   ```bash
+   coolify context add firstline https://coolify.example.org <token>
+   ```
+
+<Shot id="agent-01-coolify-token" where="web" alt="Coolify's form for a new API token, with read, write and deploy ticked and root and read:sensitive left off">
+  Capture note: this is the Coolify dashboard, not the Firstline demo. Keys & Tokens → API tokens,
+  the new-token form with a description filled in and only read, write and deploy ticked. Take it
+  before pressing Create, so no token is on screen. Blur the server IP and domain.
+</Shot>
+
+## The risks
+
+<Callout type="warn" title="What the token can reach">
+  - **Every resource in your Coolify team**, not only Firstline: Coolify can't limit a token to
+    one project. Each prompt names the one resource the agent may touch, but that is an
+    instruction to the agent, not a lock.
+  - **No secrets**, as long as `read:sensitive` is off: the CLI then shows every password, key and
+    bot token as `********`, even if the agent asks for them.
+  - **Agents make mistakes.** Read each command before you allow it, take a backup before an
+    update, and delete the token in Coolify when you no longer need it.
+</Callout>
+
+Each prompt also tells the agent to use only `coolify`, `dig`, `curl` and `jq`, to run one
+command at a time, never to delete, stop or roll back anything, and to stop and show you the
+output when something doesn't match. The full list is on
+[firstline.care](https://firstline.care/install/agent/#rules).
+
+## What an agent can't do here
+
+- Anything that needs a secret: Telegram bot tokens, the email key, passwords. Add those in
+  Coolify yourself.
+- The first Coolify login, and Firstline's first admin account (`/setup`).
+- Coolify's own domain, and the server's firewall.
+
+## The installer and Coolify's API
+
+The installer turns Coolify's API on with a token of its own while it works, deletes the token at
+the end and switches the API back off if it was off. Its last question is "Use the Coolify CLI or
+an AI agent with this server?". Yes, or `--agent` on the command line, leaves the API on and prints
+the token steps above. The installer never leaves a token for the CLI: you make your own.
+
+It always writes what a prompt needs into `/root/firstline-install.txt`, under
+**For the Coolify CLI**: the resource UUID, the project name and the domains.
+
+The Coolify CLI can't read a resource's domains yet, so each prompt carries the full list and the
+agent changes domains only from it. The prompts get shorter once the CLI can: see the
+[Roadmap](/about/roadmap/).
+
+## Related
+
+- [Running your server](/self-hosting/running-your-server/)
+- [Quick install](/self-hosting/quick-install/)
+- [Security checklist](/self-hosting/security-checklist/)
+
+## Upstream docs
+
+- [Coolify CLI](https://github.com/coollabsio/coolify-cli)
+- [Coolify: API authorization](https://coolify.io/docs/api-reference/authorization)

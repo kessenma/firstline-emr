@@ -113,6 +113,16 @@ It checks DNS, builds and starts Firstline, waits for the HTTPS certificate and 
 
 The same details are saved in `/root/firstline-install.txt`, readable only by root.
 
+Last, it asks **Use the Coolify CLI or an AI agent with this server?** The answer defaults to no,
+and Coolify's API goes back to how it was (off, on a new Coolify). Yes leaves the API on and prints how to make a token for
+the CLI. Either way, the file gets a **For the Coolify CLI** part with the resource UUID, the project
+and the domains.
+
+<Callout title="With an AI agent">
+  An AI agent can check the server, turn on offline sync and update Firstline for you through the
+  Coolify CLI, asking before each change. See [Using an AI agent](/self-hosting/ai-agent/).
+</Callout>
+
 ## First sign-in
 
 Open the address, enter the **setup code**, choose **Start Fresh** and create your account. The first
@@ -154,7 +164,8 @@ curl -fsSL https://firstline.care/install.sh | sudo bash -s -- \
 ```
 
 Without a terminal the installer can't wait for your Coolify login: it prints the login details
-and goes on, so log in as soon as it finishes. Run `install.sh --help` for the full list. Running it again is safe: it reuses the project and keeps
+and goes on, so log in as soon as it finishes. Add `--agent` to leave Coolify's API on for the
+Coolify CLI (the last question's yes). Run `install.sh --help` for the full list. Running it again is safe: it reuses the project and keeps
 every generated password.
 
 ## Doing it by hand

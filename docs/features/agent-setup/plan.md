@@ -218,15 +218,21 @@ checking the server. Built now with what the CLI can do today. When the CLI fixe
 
 ### Phase 5: docs
 
-- [ ] New page `apps/docs/content/docs/self-hosting/ai-agent.mdx` ("Using an AI agent"): what it
+- [x] New page `apps/docs/content/docs/self-hosting/ai-agent.mdx` ("Using an AI agent"): what it
   is, CLI and token setup (D6) with a screenshot of the token form, the risks, the three tasks,
   what an agent can't do. Add to `self-hosting/meta.json` after `running-your-server`.
-- [ ] "With an AI agent" callouts: `services/offline-sync.mdx` (Turning it on),
+- [x] "With an AI agent" callouts: `services/offline-sync.mdx` (Turning it on),
   `self-hosting/running-your-server.mdx` (Updating), `self-hosting/quick-install.mdx` (after
   install), `self-hosting/updating.mdx` (quick install note).
-- [ ] Roadmap row: "Being built" on this branch; then the Phase 6 note.
-- [ ] Docs checks: `node scripts/code-refs.mjs` and the docs build in `apps/docs`.
+- [x] Roadmap row: "Being built" on this branch; then the Phase 6 note.
+- [x] Docs checks: `node scripts/code-refs.mjs` and the docs build in `apps/docs`.
 - Done when: the docs build passes and the pages read well.
+- Notes: the token-form screenshot is a `<Shot>` placeholder (`agent-01-coolify-token`) with a
+  capture note: it needs a Coolify login, which an agent here doesn't have. The card's "How to set
+  it up" link and the firstline.care page now point at the docs page (`AGENT_DOCS_PAGE` in
+  `tasks.ts`); a shared test checks it and the prompts' docs links are pages in `apps/docs`. No
+  `keyFiles` on the new page (each would need a `// Docs:` comment); candidates:
+  `AgentPromptsCard.tsx`, `packages/shared/src/agent-prompts/index.ts`.
 
 ### Phase 6: after the CLI fixes are released (gated)
 
@@ -272,8 +278,8 @@ checking the server. Built now with what the CLI can do today. When the CLI fixe
 | 2 firstline.care | Done: `/install/agent/` page, `<task>.md` files, install page block |
 | 3 Server Setup card | Done; checked on the test install |
 | 4 Installer | Done: `--agent` and the question; checked on the test install |
-| 5 Docs | Not started |
+| 5 Docs | Done: `self-hosting/ai-agent`, callouts, roadmap row (token screenshot owed) |
 | 6 After CLI fixes | Waiting on coolify-cli#127/#128 |
 | 7 Coolify 4.7.13 | Waiting on Q1 |
 
-Next task: Phase 5 (docs).
+Next task: Phase 6 (gated on coolify-cli#127/#128) or Phase 7 (waiting on Q1).

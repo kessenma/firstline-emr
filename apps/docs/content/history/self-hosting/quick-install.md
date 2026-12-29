@@ -1,3 +1,4 @@
+- 2026-12-29: The installer asks whether to leave Coolify's API on for the Coolify CLI or an AI agent (`--agent`). (a6be0d9b)
 - 2026-12-13: The installer can turn on offline sync for the iPhone app with its own address. (79294ad8)
 - 2026-12-12: Admin → Server Setup lists every setting with live checks. (d8852b35)
 - 2026-12-12: The public site serves the installer, with an install page that replays a run and lists every setting. (50ca4815)

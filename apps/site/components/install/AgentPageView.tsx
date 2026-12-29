@@ -3,7 +3,7 @@
 // Copy rule for this page: short, plain sentences that say what happens. No promises.
 
 import { Bot, FileText, KeyRound, ShieldCheck, Ban } from 'lucide-react';
-import { AGENT_PROMPT_CLI_VERSION, AGENT_TASKS } from '@firstline/shared/agent-prompts';
+import { AGENT_DOCS_PAGE, AGENT_PROMPT_CLI_VERSION, AGENT_TASKS } from '@firstline/shared/agent-prompts';
 import { DOCS_URL, SITE_URL } from '@/lib/links';
 import { CommandBox } from './CommandBox';
 
@@ -102,7 +102,8 @@ export function AgentPageView() {
           </li>
           <li>
             <span className="font-semibold text-foreground">2. Turn on Coolify&apos;s API.</span> It is off after the
-            quick install. In Coolify: <Mono>Settings → Advanced → API</Mono>.
+            quick install, unless you said yes to its last question or ran it with <Mono>--agent</Mono>. In Coolify:{' '}
+            <Mono>Settings → Advanced → API</Mono>.
           </li>
           <li>
             <span className="font-semibold text-foreground">3. Make a token.</span> In Coolify:{' '}
@@ -122,6 +123,13 @@ export function AgentPageView() {
           The token reaches every resource in your Coolify team, not only Firstline: Coolify can&apos;t limit it to
           one project. That&apos;s why each prompt names the one resource it may touch. Delete the token in Coolify
           when you no longer need it.
+        </p>
+        <p className="text-base text-muted-foreground">
+          Step by step, with the risks:{' '}
+          <a href={AGENT_DOCS_PAGE} className="text-foreground underline underline-offset-4">
+            Using an AI agent
+          </a>{' '}
+          in the docs.
         </p>
       </section>
 

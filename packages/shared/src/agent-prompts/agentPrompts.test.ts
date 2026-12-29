@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import {
+  AGENT_DOCS_PAGE,
   AGENT_PROMPT_CLI_VERSION,
   AGENT_PROMPT_ENV_KEYS,
   AGENT_TASKS,
@@ -10,6 +13,7 @@ import {
   type AgentPromptValues,
 } from "./index";
 import { coolifyResourcePath } from "../server-config/coolify";
+import { DOCS_LINKS } from "./sections";
 
 const PATH = "/project/p1abc/environment/production/application/res0uuid123";
 
@@ -219,5 +223,21 @@ describe("secret guard", () => {
         expect(out.includes(secret) ? `leaked ${secret.slice(0, 2)}…` : "clean").toBe("clean");
       }
     }
+  });
+});
+
+describe("docs links", () => {
+  const DOCS = join(import.meta.dir, "..", "..", "..", "..", "apps", "docs", "content", "docs");
+  const hasPage = (url: string) => {
+    const path = url.replace("https://docs.firstline.care/", "").replace(/#.*$/, "").replace(/\/$/, "");
+    return existsSync(join(DOCS, `${path}.mdx`)) || existsSync(join(DOCS, path, "index.mdx"));
+  };
+
+  test("the card's docs page and every docs link in a prompt are pages in apps/docs", () => {
+    for (const url of [AGENT_DOCS_PAGE, ...Object.values(DOCS_LINKS)]) {
+      expect(`${url}: ${hasPage(url)}`).toBe(`${url}: true`);
+    }
+    // The check itself can fail.
+    expect(hasPage("https://docs.firstline.care/self-hosting/no-such-page/")).toBe(false);
   });
 });

@@ -1,0 +1,3 @@
+- 2026-12-29: The installer can leave Coolify's API on for the Coolify CLI (`--agent`) and saves what a prompt needs. (a6be0d9b)
+- 2026-12-29: Admin → Server Setup copies prompts for an AI agent with the server's values filled in. (90b7d3a0)
+- 2026-12-29: firstline.care publishes prompts that let an AI agent do Coolify tasks through the Coolify CLI. (93d524b8)

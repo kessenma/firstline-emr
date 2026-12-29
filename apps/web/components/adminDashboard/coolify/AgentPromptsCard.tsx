@@ -9,7 +9,7 @@ import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { Check, ClipboardCopy, ExternalLink, Eye, EyeOff } from "lucide-react";
-import type { AgentPromptEntry, AgentTaskBlock } from "@firstline/shared/agent-prompts";
+import { AGENT_DOCS_PAGE, type AgentPromptEntry, type AgentTaskBlock } from "@firstline/shared/agent-prompts";
 import { Button } from "@/components/ui/button";
 
 interface AgentPromptsResponse {
@@ -130,7 +130,7 @@ export default function AgentPromptsCard() {
           <code className="rounded bg-muted px-1 text-xs">deploy</code>, added on your computer by you. It reaches every
           resource in your Coolify team.{" "}
           <a
-            href={`${data?.page ?? "https://firstline.care/install/agent/"}#setup`}
+            href={AGENT_DOCS_PAGE}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 underline underline-offset-4"
