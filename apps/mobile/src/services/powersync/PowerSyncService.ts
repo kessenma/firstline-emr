@@ -37,7 +37,12 @@ import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
 import { ENCOUNTERS_TABLE, OBSERVATIONS_TABLE, uploadVisitChange, type VisitTable } from './visitUpload';
 import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpload';
 import { buildDraftRequest, sendDraftRequest, DRAFTS_TABLE, DRAFT_SEEN_TABLE, type DraftLocalRow } from './draftUpload';
-import { holdStatements } from '../../utils/anesthesia/unsent';
+import {
+  holdStatements,
+  UNSENT_ALL_SQL,
+  unsentFromRows,
+  type UnsentChange,
+} from '../../utils/anesthesia/unsent';
 import { UNSENT_TABLE } from '../../utils/anesthesia/rows';
 import { readingUndoStore, visitUndoStore } from '../../utils/visitUndo';
 import { ListenerRegistry } from '../../utils/listenerRegistry';
@@ -59,6 +64,31 @@ async function readUnsent(db: Pick<PowerSyncDatabase, 'getAll'>): Promise<Unsent
   // Refused anesthesia changes the phone holds until they are sent again (utils/anesthesia/unsent.ts).
   const held = await db.getAll<{ count: number }>(`SELECT COUNT(*) as count FROM ${UNSENT_TABLE}`);
   return { changes: crud[0]?.count || 0, queued, heldAnesthesia: held[0]?.count || 0 };
+}
+
+/** The held anesthesia changes and what names them, behind readHeldAnesthesiaOnDisk. */
+export interface HeldAnesthesiaOnDisk {
+  held: UnsentChange[];
+  patients: Record<string, unknown>[];
+  cases: Record<string, unknown>[];
+}
+
+const NO_HELD_ANESTHESIA: HeldAnesthesiaOnDisk = { held: [], patients: [], cases: [] };
+
+/** Only the columns the copy names a patient and a case by: no contact details, no notes. */
+async function readHeldAnesthesia(db: Pick<PowerSyncDatabase, 'getAll'>): Promise<HeldAnesthesiaOnDisk> {
+  const held = unsentFromRows(await db.getAll<Record<string, unknown>>(UNSENT_ALL_SQL));
+  if (held.length === 0) return NO_HELD_ANESTHESIA;
+  const cases = await db.getAll<Record<string, unknown>>(
+    `SELECT id, patient_id, operation, planned_on, started_at, created_at FROM surgical_cases
+     WHERE id IN (SELECT case_id FROM ${UNSENT_TABLE})`,
+  );
+  const patients = await db.getAll<Record<string, unknown>>(
+    `SELECT id, first_name, last_name, mrn FROM patients
+     WHERE id IN (SELECT patient_id FROM ${UNSENT_TABLE})
+        OR id IN (SELECT patient_id FROM surgical_cases WHERE id IN (SELECT case_id FROM ${UNSENT_TABLE}))`,
+  );
+  return { held, patients, cases };
 }
 
 /**
@@ -1764,10 +1794,29 @@ export class PowerSyncService {
    * plan, D3). An unreadable database counts as nothing unsent: it can't be sent anyway.
    */
   async readUnsentOnDisk(schema: any): Promise<UnsentOnPhone> {
+    return this.readOnDisk(schema, readUnsent, NOTHING_UNSENT, 'count what is unsent');
+  }
+
+  /**
+   * The held anesthesia changes themselves, with the patients and cases they belong to, for
+   * the copy the person can share before discarding them (utils/anesthesia/heldCopy.ts).
+   * Signed in or not, like readUnsentOnDisk; nothing when the database can't be read.
+   */
+  async readHeldAnesthesiaOnDisk(schema: any): Promise<HeldAnesthesiaOnDisk> {
+    return this.readOnDisk(schema, readHeldAnesthesia, NO_HELD_ANESTHESIA, 'read the held anesthesia changes');
+  }
+
+  /** Read the open database, or open the file just long enough to read it, without connecting. */
+  private async readOnDisk<T>(
+    schema: any,
+    read: (db: Pick<PowerSyncDatabase, 'getAll'>) => Promise<T>,
+    fallback: T,
+    what: string,
+  ): Promise<T> {
     let probe: PowerSyncDatabase | null = null;
     try {
-      if (this.db) return await readUnsent(this.db);
-      if (!(await this.localDatabaseExists())) return NOTHING_UNSENT;
+      if (this.db) return await read(this.db);
+      if (!(await this.localDatabaseExists())) return fallback;
 
       const encryptionKey = await getOrCreateEncryptionKey();
       probe = new PowerSyncDatabase({
@@ -1776,10 +1825,10 @@ export class PowerSyncService {
         logger: this.createSdkLogger(),
       });
       await withTimeout(probe.waitForReady(), 15_000, 'Opening the local database');
-      return await readUnsent(probe);
+      return await read(probe);
     } catch (error) {
-      console.warn('[PowerSync] Could not count what is unsent on disk:', errorForLog(error));
-      return NOTHING_UNSENT;
+      console.warn(`[PowerSync] Could not ${what} on disk:`, errorForLog(error));
+      return fallback;
     } finally {
       try {
         await probe?.close();
