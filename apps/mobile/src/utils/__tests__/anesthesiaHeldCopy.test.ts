@@ -1,6 +1,6 @@
 // The copy of held (refused) anesthesia changes a person can share before discarding them
 // (utils/anesthesia/heldCopy.ts, open-prs board PR-Q9): readable for a clinician, enough to find
-// the record (name, record number, case), and no internal ids.
+// the record (initials and record number as the chart shows them, case), and no internal ids.
 import { ANESTHESIA_TABLES } from '@firstline/shared/anesthesia';
 import { heldCopyText, heldDay, heldFields, heldPatient, heldTime, HELD_COPY_TITLE } from '../anesthesia/heldCopy';
 import { CASE_SIGNED, FEATURE_OFF, type UnsentChange } from '../anesthesia/unsent';
@@ -64,7 +64,7 @@ describe('heldCopyText', () => {
         HELD_COPY_TITLE,
         'Copied from this phone on 28 Dec 2026, 15:05. The server did not take these changes, so they are not in the record.',
         '',
-        '1. Layla Barakat, record number 000042',
+        '1. L.B., record number 000042',
         'Case: Hernia repair, 28 Dec 2026',
         'What: An entry (Events and notes)',
         'Changed:',
@@ -79,17 +79,17 @@ describe('heldCopyText', () => {
     );
   });
 
-  it('carries no internal ids: no row, case, patient, author or device id', () => {
+  it('carries no internal ids and no full patient name, as the chart shows initials', () => {
     const copy = heldCopyText([note, dose], context);
-    for (const id of [PATIENT_ID, CASE_ID, ENTRY_ID, AUTHOR_ID, 'device-abc', note.id]) {
+    for (const id of [PATIENT_ID, CASE_ID, ENTRY_ID, AUTHOR_ID, 'device-abc', note.id, 'Layla', 'Barakat']) {
       expect(copy).not.toContain(id);
     }
   });
 
   it('numbers every change, oldest refusal first for the same case, and says why without a server sentence', () => {
     const copy = heldCopyText([note, dose], context);
-    expect(copy.indexOf('1. Layla Barakat')).toBeLessThan(copy.indexOf('Ketamine'));
-    expect(copy).toContain('2. Layla Barakat, record number 000042');
+    expect(copy.indexOf('1. L.B.')).toBeLessThan(copy.indexOf('Ketamine'));
+    expect(copy).toContain('2. L.B., record number 000042');
     expect(copy).toContain('What: An entry (Drugs)');
     expect(copy).toContain('- Read back: yes');
     expect(copy).toContain('Refused 28 Dec 2026, 14:00: The server did not accept it.');
@@ -126,9 +126,9 @@ describe('heldCopyText', () => {
 });
 
 describe('the parts', () => {
-  it('heldPatient: name and record number as the chart shows them, either alone when the other is missing', () => {
-    expect(heldPatient({ first_name: 'Layla', last_name: 'Barakat', mrn: 42 })).toBe('Layla Barakat, record number 000042');
-    expect(heldPatient({ first_name: 'Layla', last_name: 'Barakat', mrn: null })).toBe('Layla Barakat');
+  it('heldPatient: initials and record number as the chart shows them, either alone when the other is missing', () => {
+    expect(heldPatient({ first_name: 'Layla', last_name: 'Barakat', mrn: 42 })).toBe('L.B., record number 000042');
+    expect(heldPatient({ first_name: 'Layla', last_name: 'Barakat', mrn: null })).toBe('L.B.');
     expect(heldPatient({ mrn: '123' })).toBe('Record number 000123');
   });
 

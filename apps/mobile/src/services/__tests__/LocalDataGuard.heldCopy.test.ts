@@ -99,7 +99,7 @@ describe('another person signs in: Share a copy', () => {
     expect(share).toHaveBeenCalledTimes(1);
     const [content] = share.mock.calls[0];
     expect(content.title).toBe('Refused anesthesia record changes');
-    expect(content.message).toContain('1. Layla Barakat, record number 000042');
+    expect(content.message).toContain('1. L.B., record number 000042');
     expect(content.message).toContain('Case: Hernia repair, 28 Dec 2026');
     expect(content.message).toContain('- Detail: Gave 500 ml more fluid');
     expect(content.message).toContain('This record is signed. A new entry must be marked as an addendum.');

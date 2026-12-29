@@ -4,10 +4,10 @@
 // database is cleared (services/LocalDataGuard.ts): "Share a copy" hands it to the system share
 // sheet, so what was charted can be kept before it is discarded.
 //
-// Written for a clinician reading it in a message or a note: per change the patient (name and
+// Written for a clinician reading it in a message or a note: per change the patient (initials and
 // record number, as the chart shows them), the case and section, what changed (field: value),
-// when, and why the server refused it. No internal ids: the record number, the operation and
-// the day are what finds the record. Pure, so it is tested.
+// when, and why the server refused it. No internal ids and no full names: the record number,
+// the operation and the day are what finds the record. Pure, so it is tested.
 import {
   ANESTHESIA_TABLES,
   CHECKLIST_PAUSES,
@@ -17,12 +17,13 @@ import {
   toMs,
 } from '@firstline/shared/anesthesia';
 import { formatMrn } from '@firstline/shared/clinical';
+import { patientInitials } from './chartFacts';
 import { flag, json, num, text, type Row } from './rows';
 import { unsentWhat, unsentWhy, type UnsentChange } from './unsent';
 
 /** The patients and cases the held changes belong to, as far as the phone has them. */
 export interface HeldCopyContext {
-  /** `patients` rows: id, first_name, last_name, mrn. */
+  /** `patients` rows: id, first_name, last_name (for the initials), mrn. */
   patients: readonly Row[];
   /** `surgical_cases` rows: id, patient_id, operation, planned_on, started_at, created_at. */
   cases: readonly Row[];
@@ -164,14 +165,10 @@ export function heldFields(u: Pick<UnsentChange, 'table' | 'data'>): string[] {
   return lines;
 }
 
-function name(row: Row | undefined): string {
-  if (!row) return '';
-  return [text(row.first_name), text(row.last_name)].filter(Boolean).join(' ');
-}
-
-/** "Layla Barakat, record number 000042", as the chart names the patient. */
+/** "L.B., record number 000042": initials and record number, as the chart names the patient. */
 export function heldPatient(patient: Row | undefined): string {
-  const who = name(patient);
+  const initials = patient ? patientInitials(patient.first_name, patient.last_name) : 'N/A';
+  const who = initials === 'N/A' ? '' : initials;
   const mrn = formatMrn(num(patient?.mrn));
   if (who && mrn) return `${who}, record number ${mrn}`;
   if (who) return who;
