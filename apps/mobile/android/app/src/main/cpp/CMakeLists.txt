@@ -1,8 +1,14 @@
-# The app's native code: the JNI layer for TinyASR dictation (TinyAsrModule.kt), linked against
-# the prebuilt tinyasr static library (scripts/build-tinyasr.sh writes tinyasr/<abi>/libtinyasr.a).
+# The app's own native code. Setting externalNativeBuild in app/build.gradle replaces React
+# Native's default app CMakeLists, so this file first includes React Native's app setup: it builds
+# libappmodules.so (autolinked C++ TurboModules and app codegen). Without it the app starts and
+# dies with "repack react-native module was not found".
 cmake_minimum_required(VERSION 3.22.1)
-project(fajremr_native C)
+project(appmodules)
 
+include(${REACT_ANDROID_DIR}/cmake-utils/ReactNative-application.cmake)
+
+# TinyASR dictation: the JNI layer (TinyAsrModule.kt), linked against the prebuilt tinyasr
+# static library (scripts/build-tinyasr.sh writes tinyasr/<abi>/libtinyasr.a).
 set(TINYASR_DIR ${CMAKE_CURRENT_SOURCE_DIR}/tinyasr)
 
 add_library(tinyasr STATIC IMPORTED)
