@@ -94,10 +94,10 @@ Each phase ends with something that works and can be checked on its own.
 
 | Phase | What | Needs | Size (estimate) |
 |---|---|---|---|
-| **0. Import fixes** | The two gaps from [04-sample-mapping.md](research/04-sample-mapping.md): keep record numbers when `MR` is not the first coding; take OpenMRS `exam` vitals and their CIEL codes. Synthetic test records for both. One branch off main (Q7) | Nothing | Small |
+| **0. Import fixes** | The gaps from [04-sample-mapping.md](research/04-sample-mapping.md): keep record numbers when `MR` is not the first coding; read blood pressure parts by their LOINC code; take OpenMRS `exam` vitals and their CIEL codes. Synthetic test records for both. One branch off main (Q7). **Built** on `fix/fhir-import-other-servers` | Nothing | Small |
 | **1. Patient summary out (IPS)** | Chart export adds an International Patient Summary next to the PDF and FHIR files; the import reads an IPS document too (Epic's `$summary` gives one). No C-CDA (Q6) | Nothing | Small–medium |
 | **2. Connection layer** | A1, A2, A4, A7: server profiles, manual registration (client id, or a user and password for OpenMRS), allowed sign-in hosts, several connections. OpenEMR keeps working unchanged and its tests stay green. Medplum in a local container as the test server for the "generic" profile (Q5) | Nothing | Medium–large |
-| **3. OpenMRS** | Pull by paging searches; send Patient, problems, allergies, visits, vitals over FHIR, and medicines, surgeries, notes through its REST API (as with OpenEMR's own API); concept mapping for codes (ICD-10 → CIEL where a mapping exists, else free text). Tried on the public dev server and the Docker image | Phase 2 | Medium–large |
+| **3. OpenMRS** | Pair OpenMRS's separate systolic and diastolic readings into one blood pressure (same visit and time; left from phase 0). Pull by paging searches; send Patient, problems, allergies, visits, vitals over FHIR, and medicines, surgeries, notes through its REST API (as with OpenEMR's own API); concept mapping for codes (ICD-10 → CIEL where a mapping exists, else free text). Tried on the public dev server and the Docker image | Phase 2 | Medium–large |
 | **4. Bahmni** | The OpenMRS profile checked against Bahmni's demo (older FHIR module, Bahmni forms); differences fixed | Phase 3 | Small |
 | **5. Epic and Oracle pull (sandboxes, Beta)** | A3, A5: JWKS URL, per-patient search, `$match`, Group / patient-list export, `$summary` import, scopes as each vendor grants them. Same preview, report and undo | Kyle registers free apps at fhir.epic.com and Oracle's code Console when this starts (Q3) | Medium |
 | **6. Patient-facing pull through a central relay** | One shared Firstline app registered with Epic and Oracle; a small relay at firstline.care passes each sign-in back to the install that started it and stores nothing. Built like the push gateway: an install registers self-service and gets a key, with an address check (Q4) | Phase 5; the push gateway's registration, if it has landed by then | Medium |
@@ -151,4 +151,4 @@ Answered on the survey board 2026-12-29.
 | Research: Epic, Oracle Health, open-source EMRs | Done 2026-12-29 |
 | Test records through the import | Done 2026-12-29 (Oracle, OpenMRS; Epic waits for a sandbox app) |
 | Plan | Answers in 2026-12-29; phases reordered |
-| Phase 0 | Being built (branch `fix/fhir-import-other-servers`) |
+| Phase 0 | Built on `fix/fhir-import-other-servers`; waiting for Kyle's go to merge |

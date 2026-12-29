@@ -48,7 +48,8 @@ on each line of `<Type>.ndjson` and counts what comes out.
 
 ## Two import gaps this found
 
-Both are small, both fix code that already exists, and neither needs a hospital.
+Both are small, both fix code that already exists, and neither needs a hospital. Both are fixed
+in phase 0 (below).
 
 1. **Oracle's record numbers are dropped.** Firstline keeps a patient identifier for matching
    only when its type is `MR`, `PT` or `PI`, and it reads only the first coding of the type
@@ -62,6 +63,30 @@ Both are small, both fix code that already exists, and neither needs a hospital.
    (`apps/web/lib/fhir/import/mappers/observation.ts`). Fix: treat `exam` readings with a known
    vital code as vitals, and add the eight CIEL codes for temperature, height, weight, systolic,
    diastolic, pulse, respiratory rate and oxygen saturation.
+
+## A third gap, found while fixing the first two
+
+3. **Oracle blood pressure shows no numbers.** Oracle's blood pressure readings come in as one
+   reading (85354-9) with two parts, but each part lists Oracle's own code first and the LOINC
+   code (8480-6, 8462-4) after it. The import kept the first code, so the chart, which looks for
+   8480-6 and 8462-4, found neither part: **33 of 33** readings would show empty.
+
+## After the fix (branch `fix/fhir-import-other-servers`, phase 0)
+
+Same samples, same script, fixed mapper:
+
+| Check | Before | After |
+|---|---|---|
+| Oracle patients that keep a record number | 0 of 45 | 45 of 45 |
+| Oracle blood pressure readings with readable parts | 0 of 33 | 33 of 33 |
+| OpenMRS readings taken (vitals and labs) | 58 of 200 | 150 of 200 |
+| OpenEMR 8.6.0 fixtures | 10 taken, 22 skipped | unchanged |
+
+Still left for phase 3 (OpenMRS): OpenMRS sends systolic and diastolic as **two separate
+readings** (32 in the sample), never one blood pressure reading. Firstline skips a lone part, as
+it does for OpenEMR, so OpenMRS blood pressure doesn't come through yet. Pairing the two needs
+the import to look across records (same visit, same time), which the import's one-record-at-a-time
+mapping can't do; it belongs with the OpenMRS adapter.
 
 ## What already works
 
