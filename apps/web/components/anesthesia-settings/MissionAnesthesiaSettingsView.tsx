@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/mission-anesthesia-settings/
 // apps/web/components/anesthesia-settings/MissionAnesthesiaSettingsView.tsx
 //
 // A mission's Anesthesia settings page as it is drawn (round 2, plan D3 and D4). This file

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/mission-anesthesia-settings/
 // packages/shared/src/anesthesia/settingsPage.ts
 // A mission's Anesthesia settings page (round 2, plan D3 and D4): its words, the draft a form
 // holds, and the order of the team's rows. No React here: the web page uses it now and the
