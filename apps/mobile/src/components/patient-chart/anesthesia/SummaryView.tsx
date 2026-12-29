@@ -43,6 +43,7 @@ import {
   unsentLine,
   type UnsentChange,
 } from '../../../utils/anesthesia/unsent';
+import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { CaseLimitCheck } from './LimitCheck';
 import { TotalsBlock } from './NowView';
 import { BigButton, BulletLine, SectionLabel } from './parts';
@@ -162,6 +163,7 @@ export const SummaryView: React.FC<{
 
   return (
     <ScrollView contentContainerStyle={styles.content} testID="anesthesia-summary-view">
+      <EmergencyManualEntry row testID="anesthesia-summary-emergency-manual" />
       <View style={box}>
         <Text style={[styles.title, { color: colors.text }]}>{`${facts.initials} · ${anesCase.operation}`}</Text>
         {/* "Surgeon-led" alone when nobody separate watched; the sentence saying so is below. */}

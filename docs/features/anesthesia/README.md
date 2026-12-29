@@ -336,10 +336,14 @@ then **Missing** and **Sign record**.
 
 **Emergency manual** (phone). One button on the patient chart, as the first row of what scrolls
 in the Info tab (above Demographics; in the chart's Dashboard layout, the first row of the
-Patient Info sheet), and one in **Start here** in Settings. It is fixed nowhere: not on the
-record's own screens (Kyle, Q38: not fixed at the top) and not on the chart's Anesthesia record
+Patient Info sheet), and one in **Start here** in Settings. It is fixed nowhere: not at the top
+of the record's own screens (Kyle, Q38) and not on the chart's Anesthesia record
 bar, which sits between the chart's header and its tabs and stays in place while the chart
-scrolls (Kyle, Q42: "Move it into the chart's Info tab, so it scrolls away with the page"). It
+scrolls (Kyle, Q42: "Move it into the chart's Info tab, so it scrolls away with the page"). On
+an open case the same button is the first row of what scrolls in the Now, Watcher, After and
+Summary tabs, under the case's header and tabs, which stay, and it leaves the screen with the
+tab's page; the Page tab has none (round 2, D15; Kyle, Q64: "if it is at the top of a case that
+is fine, but I don't want it to be sticky"; seen on a large and a small iPhone, 28 Dec 2026). It
 shows while the anesthesia record is on, to everyone who sees the bar. It opens Stanford's PDF
 over the screen. Above the pages: whose manual it is, the edition, the
 licence, and that it is not part of the record or its Beta review (D19).

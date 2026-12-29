@@ -78,3 +78,8 @@ New `apps/docs/content/docs/clinicians/anesthesia/short-cases.mdx`;
 
 The simulator pass above is shown in screenshots, and a full case started after this phase behaves
 exactly as before it.
+
+## Added on the night of 28 Dec 2026
+
+The phone's list rows already hold `kind` and `short_kind` (the work order's D33, with Phase 5):
+a phone that has only a case's list row can mark it as a short case.

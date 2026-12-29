@@ -109,3 +109,18 @@ anesthesia lead wherever the mission's people are listed.`
 
 The guard tests pass, the three places show the labels in a browser, and marking someone who is
 not on the mission is refused.
+
+## Added on the night of 28 Dec 2026
+
+Built on `feat/mission-leads-visible`. The work order's D30 and D31, as built:
+
+- **The web rule names the markers that plan.** `canReadMission` in
+  `apps/web/lib/my-cases/scope.ts` counts a marker only when it is on one shared list,
+  `PLANNING_MISSION_ROLES` in `packages/shared/src/my-cases/api.ts` (planner and anesthesia
+  lead). `surgical_lead` is in `MISSION_ROLES` and not on that list.
+- A guard test, `apps/web/lib/my-cases/markerRows.guard.test.ts`, lists every file of the web app
+  and the shared package that reads marker rows, with what it does with them.
+- **This phase goes to `main` only after Phase 5 is live on the sync service**, and alone. The
+  sync rules' own filter is Phase 5's; until it is live, a label marker would still count there.
+- The demo's seed gets an anesthesia clinician as the seeded anesthesia lead, so the label does
+  not sit beside the word "Surgeon".
