@@ -105,7 +105,7 @@ function render(over: Partial<RequestCardViewProps>): string {
 }
 const ready = (requests: AnesthesiaRequestRow[], abouts: Record<string, RequestAbout>, over: Partial<AnesthesiaRequestsResponse> = {}) =>
   ({ phase: "ready", data: answer(requests, abouts, over) }) as const;
-const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ");
 const buttons = (html: string) => [...html.matchAll(/data-request-move="([a-z_]+)"/g)].map((m) => m[1]);
 const hasAsk = (html: string) => /data-request-ask="true"/.test(html);
 

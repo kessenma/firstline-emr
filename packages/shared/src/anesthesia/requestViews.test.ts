@@ -146,8 +146,11 @@ describe('who was told', () => {
     const said = requestToldWords(row({ recipientCount: 2, toldAgainAt: minutesAgo(1) }), about());
     expect(said.startsWith('2 people were told. ')).toBe(true);
     expect(said).toContain(`Still not taken after ${REQUEST_TOLD_AGAIN_MINUTES} minutes`);
-    expect(said).toContain('once more');
+    expect(said).toContain('passed up once');
+    // It does not say anyone was reached: a mission may have nobody to pass it to.
+    expect(said).toContain('where the mission has them');
     expect(said).toContain('Nothing more is sent.');
+    expect(requestToldWords(row({ recipientCount: 0, toldAgainAt: minutesAgo(1) }), about()).startsWith(NOBODY_COULD_BE_TOLD)).toBe(true);
   });
 });
 

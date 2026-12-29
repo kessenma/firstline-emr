@@ -302,7 +302,7 @@ const CONTENT: Record<StartHereKind, StartHereContent> = {
       // record's second round, Phase 9, which seeds one open request on the demo).
       {
         key: "asked-for-anesthesia",
-        text: 'Open the Theatre list and find "Asked for, no case yet" under Needs anesthesia.',
+        text: 'Open the Theatre list and find "Asked for, no case yet".',
         where: "On the web: My cases, then Theatre list.",
       },
       {

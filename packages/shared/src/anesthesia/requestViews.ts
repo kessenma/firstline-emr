@@ -72,10 +72,10 @@ export const LOCAL_STAFF_NO_NOTICE =
 
 /** What "now" and "later" do, said before a request is sent. */
 export const ASK_NOW_DOES = `Now: the people who can take it are told once. If nobody takes it in ${REQUEST_TOLD_AGAIN_MINUTES} minutes, the mission's ${LEAD} and planners are told once more. Nothing is sent after that.`;
-export const ASK_LATER_DOES = 'Later: nobody gets a notice. The request waits in Needs anesthesia on the Theatre list.';
+export const ASK_LATER_DOES = `Later: nobody gets a notice. The request waits under "${REQUESTS_QUEUE_TITLE}" on the Theatre list.`;
 
 export const NOBODY_COULD_BE_TOLD = `Nobody could be told by a notice. Ask the mission's ${LEAD} or an admin in person.`;
-export const LATER_TELLS_NOBODY = 'No notice was sent: a request for later waits in Needs anesthesia on the Theatre list.';
+export const LATER_TELLS_NOBODY = `No notice was sent: a request for later waits under "${REQUESTS_QUEUE_TITLE}" on the Theatre list.`;
 export const NOBODY_TOOK_IT_YET = 'Nobody has taken it yet.';
 export const NOBODY_ELSE_COULD_TAKE = 'Nobody else could take this request today.';
 
@@ -132,7 +132,7 @@ export function requestToldWords(
   if (about?.localStaff) return LOCAL_STAFF_NO_NOTICE;
   const first = row.recipientCount > 0 ? people(row.recipientCount) : NOBODY_COULD_BE_TOLD;
   if (!row.toldAgainAt) return first;
-  return `${first} Still not taken after ${REQUEST_TOLD_AGAIN_MINUTES} minutes: the mission's ${LEAD} and planners were told once more, where the mission has them. Nothing more is sent.`;
+  return `${first} Still not taken after ${REQUEST_TOLD_AGAIN_MINUTES} minutes: it was passed up once, to the mission's ${LEAD} and planners where the mission has them. Nothing more is sent.`;
 }
 
 /** How a closed request ended. */
