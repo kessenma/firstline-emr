@@ -56,6 +56,8 @@ const WHY = {
   accounts: "Creates accounts, sends email or handles password links",
   lockOut: "Could lock other visitors out until the reset",
   orgView: "Shown to everyone before sign-in: view only",
+  monthNames:
+    "Month names in date fields: shown; a change would apply to every visitor's forms, so none can be made",
   privacySettings:
     "Privacy settings: shown; a change would apply to every visitor's phone and pushes, so none can be made",
   betaFeatures:
@@ -157,6 +159,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/mission-members", "allow", WHY.missions),
   read("/api/admin/GET/mission-requests", "allow", WHY.missions),
   read("/api/admin/GET/missions", "allow", WHY.missions),
+  read("/api/admin/GET/month-names", "allow", WHY.monthNames),
   read("/api/admin/GET/new-users", "allow", WHY.people),
   read("/api/admin/GET/org-profile", "allow", WHY.orgView),
   read("/api/admin/GET/privacy-settings", "allow", WHY.privacySettings),
@@ -219,6 +222,7 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/POST/beta-features", "block", WHY.betaFeatures),
   write("/api/admin/POST/org-profile", "block", WHY.orgView),
   write("/api/admin/POST/privacy-settings", "block", WHY.privacySettings),
+  write("/api/admin/POST/month-names", "block", WHY.monthNames),
   write("/api/admin/POST/org-logo", "block", WHY.orgView),
   write("/api/admin/POST/legal-documents", "block", WHY.orgView),
   write("/api/admin/POST/backups/create-server", "block", WHY.backups),

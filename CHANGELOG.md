@@ -24,6 +24,7 @@ How to add a line:
 - [staff] [phone] Before refused anesthesia record changes are discarded, the phone offers to share a copy of them.
 - [admins] [web] Admins can sign a person out of their phones, their browsers or both.
 - [admins] [web] Privacy Settings: block screenshots on phones and choose how much push notices say.
+- [admins] [web] Pick each form's month names in date fields (Levantine and Iraqi, Algerian and Tunisian, or Moroccan Arabic, Afghan Dari, or numbers only); whoever fills in the form can switch.
 - [admins] [web] A Chart Access Record lists who opened which chart.
 - [admins] [web] An Appearance section for your logo and colors, used on staff pages and the phone.
 - [admins] [web] Server Setup shows the server's version number.

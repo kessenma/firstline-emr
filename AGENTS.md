@@ -20,7 +20,7 @@ chart, admin dashboard, notifications, PowerSync, media, Telegram).
 
 ## Conventions
 
-- **Package manager**: pnpm 8 workspaces, Node 22. Never mix in npm or yarn.
+- **Package manager**: pnpm 10 workspaces, Node 22. Never mix in npm or yarn.
 - **Commits**: Conventional Commits, enforced by commitlint.
 - **Database**: Drizzle ORM. Schema lives in `apps/web/db/schema/`; migrations are
   generated, not hand-written, and every migration must appear in

@@ -23,6 +23,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { LegalDocument } from "@firstline/shared/legal-content";
 import type { ConsentCheckbox } from "@firstline/shared/org";
+import type { StoredMonthNames } from "@firstline/shared/patient-utils";
 import { users } from "./users";
 import { patients } from "./patients";
 import { telegramIntakeTokens } from "./patientIntake";
@@ -97,6 +98,10 @@ export const organizationProfile = pgTable(
     cycleStartMonth: smallint("cycle_start_month").default(1).notNull(),
     // Its time zone, an IANA name (null: UTC, as today; D3).
     timeZone: varchar("time_zone", { length: 64 }),
+    // Which month names each form's date field shows by default (open-prs board PR-Q20;
+    // @firstline/shared/patient-utils monthNames.ts). Only what differs from the defaults, per
+    // form: {"patient_intake": {"arabic": "ar-levant"}}. {} (default): today's names.
+    monthNames: jsonb("month_names").$type<StoredMonthNames>().default({}).notNull(),
     // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md, plan D22): while on, an
     // anesthesia lead of a mission that is not completed may change the drug list and the case
     // templates. Never the limit table, the clearances or the Beta switch. Default off.

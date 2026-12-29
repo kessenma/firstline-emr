@@ -35,8 +35,7 @@ jobs:
 
       - name: 📦 Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 8.15.4
+        # No version: the action reads "packageManager" in package.json.
 
       - name: ⬢ Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -50,9 +49,11 @@ jobs:
         with:
           bun-version: 1.5.0
 
-      # web... includes @firstline/shared; the mobile tree is left out.
+      # web... includes @firstline/shared. mobile too: some web tests read the phone's code
+      # (lib/notes/noteAuthor.test.ts imports apps/mobile/src/utils/apiPayload.ts), and since
+      # pnpm 9 a filtered install no longer links the workspace packages of projects left out.
       - name: 📦 Install dependencies
-        run: pnpm install --frozen-lockfile --filter 'web...' --filter '@firstline/cli...'
+        run: pnpm install --frozen-lockfile --filter 'web...' --filter '@firstline/cli...' --filter mobile
 
       - name: 🧪 apps/web
         working-directory: apps/web
@@ -105,8 +106,7 @@ jobs:
 
       - name: 📦 Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 8.15.4
+        # No version: the action reads "packageManager" in package.json.
 
       - name: ⬢ Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -178,8 +178,7 @@ jobs:
 
       - name: 📦 Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 8.15.4
+        # No version: the action reads "packageManager" in package.json.
 
       - name: ⬢ Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
