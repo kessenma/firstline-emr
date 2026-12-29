@@ -37,4 +37,9 @@ describe('admin sections blocked in the demo', () => {
   it('is asked by the dashboard before a section renders', () => {
     expect(dashboard).toContain('isDemo && isAdminSectionBlockedInDemo(section.id)');
   });
+
+  it('opens Beta features on a demo, as the web does, and tells the section it is a demo so it locks its switches', () => {
+    expect(isAdminSectionBlockedInDemo('betaFeatures')).toBe(false);
+    expect(dashboard).toContain('<BetaFeaturesView demo={isDemo} />');
+  });
 });

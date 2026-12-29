@@ -9,7 +9,14 @@
 //   POST /api/anesthesia/limit-table    {id, tableId, ownRows} → LimitTableResponse
 //
 // The server decides who may do this (admins) and answers in a sentence when it refuses.
-import type { BetaFeatureState, BetaFeaturesResponse, SetBetaFeatureRequest } from '@firstline/shared/beta-features';
+import {
+  ALWAYS_ON_IN_DEMO_NOTE,
+  isAlwaysOnInDemo,
+  type BetaFeatureState,
+  type BetaFeaturesResponse,
+  type SetBetaFeatureRequest,
+} from '@firstline/shared/beta-features';
+import { DEMO_BLOCKED_MESSAGE } from '@firstline/shared/demo';
 import {
   LIMIT_TABLE_IDS,
   formatClock,
@@ -78,6 +85,26 @@ export function limitChoiceInput(settings: LimitSettings, id: string): LimitTabl
 
 export async function saveLimitChoice(deps: AdminCallDeps, settings: LimitSettings, id: string): Promise<LimitTableResponse> {
   return call<LimitTableResponse>(deps, '/anesthesia/limit-table', limitChoiceInput(settings, id));
+}
+
+const INTRO_WHAT = 'Built, and still being tried.';
+const INTRO_SWITCHING =
+  'Each one is off until an admin switches it on, for the whole organization. Switching one off hides it; nothing recorded is removed.';
+
+/**
+ * The lines above the list. On a demo the switches are locked, so the sentences about switching
+ * are left out (the web's section does the same).
+ */
+export function betaFeaturesIntro(demo: boolean): string {
+  return demo ? INTRO_WHAT : `${INTRO_WHAT} ${INTRO_SWITCHING}`;
+}
+
+/**
+ * The line under a feature on a demo, in place of who switched it last: why its switch cannot
+ * be moved. The same two sentences as the web's section.
+ */
+export function demoSwitchLine(feature: Pick<BetaFeatureState, 'key' | 'enabled'>): string {
+  return feature.enabled && isAlwaysOnInDemo(feature.key) ? ALWAYS_ON_IN_DEMO_NOTE : DEMO_BLOCKED_MESSAGE;
 }
 
 /** "Switched on by Amira Haddad on 19 Dec 2026, 14:05", or "Never switched on." */
