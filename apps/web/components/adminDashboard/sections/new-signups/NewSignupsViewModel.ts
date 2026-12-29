@@ -42,7 +42,6 @@ export function useNewSignupsViewModel() {
   const [isCountryVisible, setIsCountryVisible] = useState(false);
   const [isDoctorSpecialtyVisible, setIsDoctorSpecialtyVisible] =
     useState(false);
-  const [isSessionExpired, setIsSessionExpired] = useState(false);
   const queryClient = useQueryClient();
   const { setToast } = useToast();
 
@@ -51,7 +50,6 @@ export function useNewSignupsViewModel() {
     isLoading: loadingNewSignups,
     fetchNextPage: nextNewSignups,
     hasNextPage: hasMoreNewSignups,
-    refetch,
   } = useInfiniteQuery({
     queryKey: ["newSignups"],
     queryFn: async ({ pageParam = 1 }) => {
@@ -63,10 +61,7 @@ export function useNewSignupsViewModel() {
           },
         },
       );
-      if (res.status === 401) {
-        setIsSessionExpired(true);
-        throw new Error("Session expired");
-      }
+      // A 401 (session ended) opens the dashboard's one dialog (AdminSessionEnded).
       if (!res.ok) throw new Error("Failed to fetch new signups");
       const result = await res.json();
       return {
@@ -117,10 +112,7 @@ export function useNewSignupsViewModel() {
         },
         body: JSON.stringify({ userIds, missionId: missionId || undefined }),
       });
-      if (res.status === 401) {
-        setIsSessionExpired(true);
-        throw new Error("Session expired");
-      }
+      if (res.status === 401) throw new Error("Session expired");
       if (!res.ok) throw new Error(`Failed to ${actionType}`);
       return res.json();
     },
@@ -133,17 +125,7 @@ export function useNewSignupsViewModel() {
       setSelectedUsers([]);
       queryClient.invalidateQueries({ queryKey: ["newSignups"] });
     },
-    onError: (error) => {
-      if (error.message === "Session expired") {
-        setIsSessionExpired(true);
-      }
-    },
   });
-
-  const handleSessionRestored = () => {
-    setIsSessionExpired(false);
-    refetch();
-  };
 
   const handleBulkAction = (actionType: "approve-users" | "deny-users") => {
     if (selectedUsers.length === 0) {
@@ -192,9 +174,6 @@ export function useNewSignupsViewModel() {
     setSelectedMissionId,
     isCountryVisible,
     isDoctorSpecialtyVisible,
-    isSessionExpired,
-    setIsSessionExpired,
-    handleSessionRestored,
     handleBulkAction,
     handleCheckboxChange,
     handleSelectAll,
