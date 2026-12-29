@@ -80,10 +80,13 @@ everyday speech, and TinyASR has two ways of losing words that need handling fir
 
 ## Open questions (defaults in brackets)
 
-1. Build at all, and in which order? [Android dictation first, then ar/fa/tr/ur, then patient
-   voice messages.]
-2. Send the beam patch (F9) upstream to dkaraush/tinyasr as an issue with the repro? [Yes, as an
-   issue first.]
-3. Arabic dialect: a per-user setting, or plain `ar`? [Plain `ar` until someone asks.]
-4. On iPhone, should an organization be able to say "never use Apple's servers" and get TinyASR
-   for English too? [Yes, as an admin switch, off by default.]
+On the questions site, board `voice-tinyasr` (same ids).
+
+| # | Question | Default | Needed by |
+|---|---|---|---|
+| Q1 | Build at all, and in which order? | Android dictation first, then ar/fa/tr/ur, then patient voice messages | Before building |
+| Q2 | What do Pashto speakers get (F3)? | No voice button for Pashto, with one sentence why | Before building |
+| Q3 | Test with real voices first? | Kyle tries the web demo and reports back | Before building |
+| Q4 | Send the beam patch (F9) upstream to dkaraush/tinyasr? | Yes, as an issue with the repro first | Can wait |
+| Q5 | Arabic dialect: a setting, or plain `ar` (F4)? | Plain `ar` until someone asks | Can wait |
+| Q6 | On iPhone, an admin switch for "never use Apple's servers", with TinyASR for English too? | Yes, off by default | Can wait |
