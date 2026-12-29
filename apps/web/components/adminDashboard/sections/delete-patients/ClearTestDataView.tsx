@@ -13,13 +13,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Table } from "@/components/ui/Table/Table";
 import type { TableColumn } from "@/components/ui/Table/types";
 import {
@@ -56,13 +49,6 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
       setHasLoadedRecent(true);
     }
   }, [vm.searchType]);
-
-  // Reload when patient type filter changes
-  React.useEffect(() => {
-    if (vm.searchType === "recent" && hasLoadedRecent) {
-      vm.loadRecentPatients();
-    }
-  }, [vm.patientTypeFilter]);
 
   // Format date for display
   const formatDate = (date: string | Date): string => {
@@ -197,26 +183,6 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
           cannot be undone.
         </AlertDescription>
       </Alert>
-
-      {/* Patient Type Filter */}
-      <div className="flex items-center gap-4">
-        <Label className="text-sm font-medium">Filter by Type:</Label>
-        <Select
-          value={vm.patientTypeFilter}
-          onValueChange={(value: any) =>
-            vm.setPatientTypeFilter(value as "all" | "regular" | "medevac")
-          }
-        >
-          <SelectTrigger className="w-[180px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Patients</SelectItem>
-            <SelectItem value="regular">Regular Patients</SelectItem>
-            <SelectItem value="medevac">MedEvac Patients</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
 
       {/* Search Tabs */}
       <Tabs
