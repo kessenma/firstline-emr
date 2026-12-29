@@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
-import { buildCancellationMessage } from "@firstline/shared/medications";
+import { buildCancellationMessage, patientRxTranslations } from "@firstline/shared/medications";
 import { buildInviteMessage } from "@firstline/shared/video-call";
 import { PATIENT_TEMPLATES } from "@firstline/shared/legal-content/templates";
 import { getLinkCodeMessages } from "@/utils/telegram/linkCodeMessages";
@@ -61,7 +61,12 @@ const SENTENCES: Record<string, (language: Language) => string> = {
   "intakeForm.genderPreference.label": (language) => intakeFormTranslations.genderPreference.label[language],
   "consent.contact_consent": (language) =>
     PATIENT_TEMPLATES[language].checkboxes.find((box) => box.key === "contact_consent")!.text,
+  "patientRx.expiredTitle": (language) =>
+    patientRxTranslations[language as keyof typeof patientRxTranslations].expiredTitle,
 };
+
+/** Texts new in English (the proposals file's last part): not about the word clinician. */
+const NEW_TEXTS = new Set(["patientRx.expiredTitle"]);
 
 /**
  * Corrections in another language where the English was already right (the intake form's
@@ -99,7 +104,7 @@ describe("the English a patient reads says clinician", () => {
   test("the changed sentences, word for word", () => {
     const english = Object.fromEntries(
       Object.entries(SENTENCES)
-        .filter(([key]) => !WAITS_IN_ENGLISH.has(key))
+        .filter(([key]) => !WAITS_IN_ENGLISH.has(key) && !NEW_TEXTS.has(key))
         .map(([key, read]) => [key, read(ENGLISH)]),
     );
     expect(english).toEqual({

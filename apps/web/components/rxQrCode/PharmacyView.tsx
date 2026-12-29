@@ -24,7 +24,8 @@ import type { RxOrder } from '@/db/schema/patients';
 import { TextFormField } from "@/components/ui/TextFormField";
 import { PharmacyIdentityGate, type PharmacyGateError } from './PharmacyIdentityGate';
 import CancelPrescriptionDialog from '@/components/patient-chart/Medications/rx/CancelPrescriptionDialog';
-import { describePrescriptionCancellation } from '@firstline/shared/medications';
+import { describePrescriptionCancellation, isPrescriptionExpired } from '@firstline/shared/medications';
+import { PharmacyExpiredNotice } from './ExpiredNotices';
 
 const PharmacyView = ({ uuid }: { uuid: string }) => {
     const [rxOrder, setRxOrder] = useState<RxOrder | null>(null);
@@ -44,7 +45,11 @@ const PharmacyView = ({ uuid }: { uuid: string }) => {
     const [cancelling, setCancelling] = useState(false);
 
     const cancellation = describePrescriptionCancellation(rxOrder ?? {});
-    const isEditable = initialStatus !== 'completed' && !cancellation;
+    // Past its valid-till date it may not be dispensed: the server refuses the save too
+    // (lib/rx/pharmacyWrite.ts). Cancelling it stays possible.
+    const expired =
+        !cancellation && initialStatus !== 'completed' && isPrescriptionExpired(rxOrder, new Date());
+    const isEditable = initialStatus !== 'completed' && !cancellation && !expired;
     const isSaveDisabled = !isEditable && rxOrder?.rxStatus !== 'completed';
 
     // Resumes within the 30-minute cookie window so a reload mid-dispense does
@@ -293,6 +298,11 @@ const PharmacyView = ({ uuid }: { uuid: string }) => {
                 </Accordion>
 
                 <div className="space-y-4">
+                    {expired && (
+                        <PharmacyExpiredNotice
+                            validTillText={new Date(rxOrder.validTill).toLocaleDateString()}
+                        />
+                    )}
                     <div>
                         <Label>RX Status</Label>
                         <Select
@@ -335,7 +345,7 @@ const PharmacyView = ({ uuid }: { uuid: string }) => {
                                 setRxOrder({ ...rxOrder, rxDispenserName: e.target.value })
                             }
                             error={
-                                !rxOrder?.rxDispenserName && !rxOrder?.submitted
+                                !expired && !rxOrder?.rxDispenserName && !rxOrder?.submitted
                                     ? 'RX Dispenser Name is required.'
                                     : undefined
                             }
@@ -349,7 +359,7 @@ const PharmacyView = ({ uuid }: { uuid: string }) => {
                                 setRxOrder({ ...rxOrder, rxDispenserContact: e.target.value })
                             }
                             error={
-                                !rxOrder?.rxDispenserContact && !rxOrder?.submitted
+                                !expired && !rxOrder?.rxDispenserContact && !rxOrder?.submitted
                                     ? 'RX Dispenser Contact Info is required.'
                                     : undefined
                             }
@@ -378,7 +388,7 @@ const PharmacyView = ({ uuid }: { uuid: string }) => {
                             onClick={() => setCancelOpen(true)}
                             className="w-full"
                             variant="outline"
-                            disabled={!isEditable || cancelling}
+                            disabled={(!isEditable && !expired) || cancelling}
                         >
                             <Ban className="mr-2 h-4 w-4" />
                             Cannot fill — cancel this prescription
@@ -391,11 +401,14 @@ const PharmacyView = ({ uuid }: { uuid: string }) => {
                         disabled={
                             isSaveDisabled ||
                             !!cancellation ||
+                            expired ||
                             !rxOrder?.rxDispenserName ||
                             !rxOrder?.rxDispenserContact
                         }
                         title={
-                            isSaveDisabled
+                            expired
+                                ? 'This prescription has expired.'
+                                : isSaveDisabled
                                 ? 'RX order has been completed and cannot be edited.'
                                 : 'Complete all required fields to save.'
                         }

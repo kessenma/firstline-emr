@@ -86,10 +86,29 @@ export const organizationProfile = pgTable(
     // Who may reset someone's two-factor sign-in (@firstline/shared/2fa resetPolicy.ts):
     // "any_admin" (default), "two_admins" or "off".
     twoFactorResetPolicy: varchar("two_factor_reset_policy", { length: 16 }).default("any_admin").notNull(),
+    // Programs groundwork (docs/features/programs/README.md, Phase 0; @firstline/shared/org
+    // workStyle.ts). Dark: every default is today's behaviour and nothing reads them yet.
+    // How the organisation works: "missions" (default), "programs" or "both" (D5).
+    workStyle: varchar("work_style", { length: 16 }).default("missions").notNull(),
+    // Its word for "mission", a key from a fixed list (D2): "mission" (default), "program",
+    // "project", "deployment" or "service".
+    missionWord: varchar("mission_word", { length: 16 }).default("mission").notNull(),
+    // The month its quarters start, 1-12 (default 1, January; D3).
+    cycleStartMonth: smallint("cycle_start_month").default(1).notNull(),
+    // Its time zone, an IANA name (null: UTC, as today; D3).
+    timeZone: varchar("time_zone", { length: 64 }),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [check("organization_profile_single_row", sql`${table.id} = 1`)],
+  (table) => [
+    check("organization_profile_single_row", sql`${table.id} = 1`),
+    check("organization_profile_work_style_check", sql`${table.workStyle} in ('missions', 'programs', 'both')`),
+    check(
+      "organization_profile_mission_word_check",
+      sql`${table.missionWord} in ('mission', 'program', 'project', 'deployment', 'service')`,
+    ),
+    check("organization_profile_cycle_start_month_check", sql`${table.cycleStartMonth} between 1 and 12`),
+  ],
 );
 
 export const legalDocumentKindEnum = pgEnum("legal_document_kind", [
