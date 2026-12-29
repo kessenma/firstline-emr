@@ -43,6 +43,26 @@ export interface CaseItem extends PhoneCase {
   newInDraft: boolean;
 }
 
+/**
+ * The mission My cases is about: the one of the person's case today (by that mission's own
+ * day), else their first case's, else the active mission, else the first one. Its time zone
+ * decides what "Today" is, as on the Theatre list and for Start case: a phone in another zone
+ * (a volunteer's own, or a simulator) no longer calls the mission's today "Tomorrow".
+ */
+export function viewMission(
+  mine: ReadonlyArray<{ missionId: string | null; plannedOn: string | null }>,
+  missions: ReadonlyArray<{ id: string; status: string | null }>,
+  todayOf: (missionId: string | null) => string,
+): string | null {
+  return (
+    mine.find((i) => i.plannedOn === todayOf(i.missionId))?.missionId ??
+    mine[0]?.missionId ??
+    missions.find((m) => m.status === 'active')?.id ??
+    missions[0]?.id ??
+    null
+  );
+}
+
 export const isLive = (a: Pick<AssignmentRow, 'state' | 'publishedAt' | 'removedAt'>): boolean =>
   a.state === 'on' && !!a.publishedAt && !a.removedAt;
 

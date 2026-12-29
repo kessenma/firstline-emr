@@ -12,7 +12,6 @@ import {
   caseFromRow,
   draftFromRow,
   localStaffFromRow,
-  memberFromRow,
   missionRoleFromRow,
   teamSlotFromRow,
   settingsFromRow,
@@ -23,6 +22,7 @@ import {
   type PhoneTeamSlot,
 } from '../utils/myCases/rows';
 import { useFacePhotos } from './useFacePhotos';
+import { MISSION_MEMBERS_SQL, membershipByUser } from '../utils/missionMembership';
 import { buildItems, type CaseItem, type PatientNames } from '../utils/myCases/list';
 import { PATIENT_SPECIALTIES_KEY, USER_SPECIALTIES_KEY, patientSpecialtiesColumn, userSpecialtiesColumn } from '../db/specialtySql';
 
@@ -39,7 +39,7 @@ export interface PersonInfo {
   name: string;
   accountType: string | null;
   specialties: string[];
-  /** Current missions: `team_members` rows (round 2), else the `users.missions` copy. */
+  /** Current missions, from the synced `team_members` rows (PRG9: not the old `users.missions` copy). */
   missions: string[];
   /** A photo address the phone can load, or null (initials then). */
   image: string | null;
@@ -92,7 +92,7 @@ export function useMyCases(enabled = true): MyCasesData {
   const staffQ = usePowerSyncQuery<Record<string, unknown>>('SELECT * FROM mission_local_staff', [], opts);
   const draftsQ = usePowerSyncQuery<Record<string, unknown>>('SELECT * FROM case_list_drafts', [], opts);
   const teamsQ = usePowerSyncQuery<Record<string, unknown>>('SELECT * FROM case_room_teams', [], opts);
-  const membersQ = usePowerSyncQuery<Record<string, unknown>>('SELECT mission_id, user_id, left_at FROM team_members WHERE left_at IS NULL', [], opts);
+  const membersQ = usePowerSyncQuery<Record<string, unknown>>(MISSION_MEMBERS_SQL, [], opts);
   const missionsQ = usePowerSyncQuery<Record<string, unknown>>(
     'SELECT id, name, status, start_date, end_date FROM missions ORDER BY start_date DESC',
     [],
@@ -111,7 +111,7 @@ export function useMyCases(enabled = true): MyCasesData {
   // The people a planner can put on a case. Rights are decided by the server: the account word
   // isn't read here (db/accountTypeSql.ts holds the one place that compares it).
   const usersQ = usePowerSyncQuery<Record<string, unknown>>(
-    `SELECT id, first_name, last_name, ${userSpecialtiesColumn()}, missions, authorized FROM users`,
+    `SELECT id, first_name, last_name, ${userSpecialtiesColumn()}, authorized FROM users`,
     [],
     opts,
   );
@@ -161,12 +161,7 @@ export function useMyCases(enabled = true): MyCasesData {
       startDate: typeof r.start_date === 'string' ? r.start_date.slice(0, 10) : null,
       endDate: typeof r.end_date === 'string' ? r.end_date.slice(0, 10) : null,
     }));
-    const memberOf = new Map<string, string[]>();
-    for (const r of membersQ.data ?? []) {
-      const m = memberFromRow(r);
-      if (m) memberOf.set(m.userId, [...(memberOf.get(m.userId) ?? []), m.missionId]);
-    }
-    const hasMembers = memberOf.size > 0;
+    const memberOf = membershipByUser(membersQ.data);
     const people: PersonInfo[] = (usersQ.data ?? [])
       .filter((r) => r.authorized === 1 || r.authorized === true || r.authorized === '1')
       .map((r) => ({
@@ -174,7 +169,7 @@ export function useMyCases(enabled = true): MyCasesData {
         name: [r.first_name, r.last_name].filter((x) => typeof x === 'string' && x).join(' ') || 'Unnamed',
         accountType: null,
         specialties: jsonList(r[USER_SPECIALTIES_KEY]),
-        missions: hasMembers ? memberOf.get(String(r.id)) ?? [] : jsonList(r.missions),
+        missions: memberOf.get(String(r.id)) ?? [],
         // Photos come as URLs from the server (useFacePhotos), never from the synced key.
         image: photoOf(String(r.id)),
       }))

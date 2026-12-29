@@ -2,8 +2,9 @@
 // membership rows and their copy in users.missions, room teams and the fill, durations, date of
 // birth and weight for planners only, a late call answer, and "In Surgery" making today's case.
 // Runs only when MY_CASES_TEST_DATABASE_URL points at a scratch database built with
-// `bun scripts/check-migrations.ts --apply` and `bun scripts/seed-demo.ts --my-cases`. Every row
-// it writes is removed again.
+// `bun scripts/check-migrations.ts --apply` and `bun scripts/seed-demo.ts` (without --my-cases
+// it adds the case lists by one demo reset first, as the CI job's template needs). Every row it
+// writes is removed again.
 //
 //   MY_CASES_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5499/<scratch> bun test lib/my-cases
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
@@ -58,6 +59,25 @@ describe.skipIf(!url)("my cases round 2 on a scratch database", () => {
     mock.module("next-auth", () => ({ getServerSession: async () => null }));
     mock.module("@/lib/auth", () => ({ authOptions: {} }));
     pool = new Pool({ connectionString: url, max: 3 });
+    // The case lists come with `seed-demo.ts --my-cases`. A database seeded without them (as
+    // the CI job's template is) gets them the way a demo server does: one demo reset.
+    const lists = await one<{ n: number }>("select count(*)::int as n from case_assignments");
+    if (lists.n === 0) {
+      const demoBefore = process.env.DEMO_MODE;
+      const reviewerBefore = process.env.DEMO_REVIEWER_PASSWORD;
+      process.env.DEMO_MODE = "true";
+      process.env.DEMO_REVIEWER_PASSWORD = `round2-test-${Date.now()}`;
+      try {
+        await pool.query("update demo_state set last_write_at = coalesce(last_reset_at, now()) + interval '1 millisecond' where id = 1");
+        const reset = await import("@/lib/demo/reset");
+        expect((await reset.resetDemo()).outcome).toBe("reset");
+      } finally {
+        if (demoBefore === undefined) delete process.env.DEMO_MODE;
+        else process.env.DEMO_MODE = demoBefore;
+        if (reviewerBefore === undefined) delete process.env.DEMO_REVIEWER_PASSWORD;
+        else process.env.DEMO_REVIEWER_PASSWORD = reviewerBefore;
+      }
+    }
     membership = await import("@/lib/missions/membership");
     teams = await import("./roomTeams");
     durations = await import("./durations");
@@ -81,22 +101,24 @@ describe.skipIf(!url)("my cases round 2 on a scratch database", () => {
     await pool.query("delete from case_room_teams where scope_key = 'org' or (scope_key = $1 and day > $2)", [amman, day(1)]);
     await pool.query("delete from case_list_drafts where scope_key = $1 and day > $2", [amman, day(1)]);
     for (const [id, status] of patientStatus) await pool.query("update patients set status = $2 where id = $1", [id, status]);
-    await pool.query("delete from team_members where how = 'admin' and user_id = $1", [admin.userId]);
+    await pool.query("delete from team_members where how = 'admin' and user_id in (select id from users where email = 'karim@demo.firstline.local')");
     await pool.end();
   });
 
   test("membership: rows through the module, users.missions follows, leaving keeps the row", async () => {
-    const before = await one<{ missions: string[] | null }>("select missions from users where id = $1", [admin.userId]);
-    expect(await membership.isMissionMember(appDb, admin.userId, amman)).toBe(false);
-    const added = await membership.addMember(appDb, { userId: admin.userId, missionId: amman, how: "admin", byId: admin.userId });
+    // Karim: triage, a member of no mission in the seed (Amira, the admin, is a member of both).
+    const who = await sessionOf("karim@demo.firstline.local");
+    const before = await one<{ missions: string[] | null }>("select missions from users where id = $1", [who.userId]);
+    expect(await membership.isMissionMember(appDb, who.userId, amman)).toBe(false);
+    const added = await membership.addMember(appDb, { userId: who.userId, missionId: amman, how: "admin", byId: admin.userId });
     expect(added.changed).toBe(true);
-    expect((await one<{ missions: string[] }>("select missions from users where id = $1", [admin.userId])).missions).toContain(amman);
-    expect((await membership.addMember(appDb, { userId: admin.userId, missionId: amman, how: "admin" })).changed).toBe(false);
-    expect(await membership.memberIdsOf(appDb, amman)).toContain(admin.userId);
-    const removed = await membership.removeMember(appDb, { userId: admin.userId, missionId: amman, byId: admin.userId });
+    expect((await one<{ missions: string[] }>("select missions from users where id = $1", [who.userId])).missions).toContain(amman);
+    expect((await membership.addMember(appDb, { userId: who.userId, missionId: amman, how: "admin" })).changed).toBe(false);
+    expect(await membership.memberIdsOf(appDb, amman)).toContain(who.userId);
+    const removed = await membership.removeMember(appDb, { userId: who.userId, missionId: amman, byId: admin.userId });
     expect(removed.changed).toBe(true);
-    expect((await one<{ missions: string[] | null }>("select missions from users where id = $1", [admin.userId])).missions ?? []).toEqual(before.missions ?? []);
-    const kept = await one<{ n: number }>("select count(*)::int as n from team_members where user_id = $1 and left_at is not null", [admin.userId]);
+    expect((await one<{ missions: string[] | null }>("select missions from users where id = $1", [who.userId])).missions ?? []).toEqual(before.missions ?? []);
+    const kept = await one<{ n: number }>("select count(*)::int as n from team_members where user_id = $1 and left_at is not null", [who.userId]);
     expect(kept.n).toBeGreaterThan(0);
     // The backfill only fills accounts without rows: run again, it makes nothing.
     expect((await one<{ n: number }>("select team_members_backfill() as n")).n).toBe(0);
@@ -142,7 +164,9 @@ describe.skipIf(!url)("my cases round 2 on a scratch database", () => {
     await expect(teams.putRoomTeam({ missionId: amman, day: day(3), room: "OR 1", surgeon: { userId: james.userId } }, sara)).rejects.toMatchObject({ code: "use_draft" });
     const copy = await teams.copyPreviousTeams({ missionId: amman, day: day(3) }, sara);
     expect(copy.via).toBe("draft");
-    expect(copy.copiedFrom).toBe(day(1));
+    // The nearest earlier day with a published team (the seed's days are in the mission's zone).
+    const nearest = await one<{ d: string }>("select max(day)::text as d from case_room_teams where scope_key = $1 and day < $2 and demo_space is null", [amman, day(3)]);
+    expect(copy.copiedFrom).toBe(nearest.d);
     expect(Object.keys(copy.draft!.data.roomTeams ?? {}).sort()).toEqual(["OR 1", "OR 2"]);
   });
 

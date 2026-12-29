@@ -53,8 +53,8 @@ describe("mission button", () => {
 describe("Radix Select refs under React 19", () => {
   // Every Select trigger is an asChild Slot. Below 1.2.5 Slot made a new ref callback on each
   // render; React 19 detaches and re-attaches a changed ref, and these refs set state, so any
-  // re-render storm became a crash. The root package.json overrides Slot to 1.2.5 and patches
-  // react-select's item refs (radix-ui/primitives #3899, #3967).
+  // re-render storm became a crash. Fixed upstream (radix-ui/primitives PRs 3899 and 3967); the
+  // web app's Radix packages are on releases with both, which these tests keep that way.
   const selectDir = dirname(createRequire(import.meta.url).resolve("@radix-ui/react-select/package.json"));
   const fromSelect = createRequire(join(selectDir, "package.json"));
 

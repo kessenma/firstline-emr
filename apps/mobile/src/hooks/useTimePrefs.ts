@@ -58,7 +58,7 @@ export function useTimePrefs(userId: string | null) {
       viewChoice.set(userId, next);
       changed();
       if (samePrefs(next, saved)) return;
-      Alert.alert('Save as your default?', `On this screen times now show with a ${prefsWords(next).toLowerCase()}. Save that as your default, or keep it only here? You can change it any time in ${TIME_SETTINGS_PLACE}.`, [
+      Alert.alert('Save as your default?', `On this screen times now show with the ${prefsWords(next)}. Save that as your default, or keep it only here? You can change it any time in ${TIME_SETTINGS_PLACE}.`, [
         { text: 'Only here', style: 'cancel' },
         {
           text: 'Save as default',

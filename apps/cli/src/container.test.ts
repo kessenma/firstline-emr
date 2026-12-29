@@ -18,7 +18,9 @@ describe("firstline in the web image", () => {
     const wrapper = read(WRAPPER);
     const dockerfile = read("apps/web/Dockerfile");
     expect(wrapper).toContain(`exec bun /app/public${CLI_DOWNLOAD_PATH} "$@"`);
-    expect(dockerfile).toContain(`/out/firstline.mjs ./public${CLI_DOWNLOAD_PATH}`);
+    // /app is the app folder of the standalone output (/srv/firstline/apps/web, a link).
+    expect(dockerfile).toContain(`/out/firstline.mjs /srv/firstline/apps/web/public${CLI_DOWNLOAD_PATH}`);
+    expect(dockerfile).toContain("ln -s /srv/firstline/apps/web /app");
     expect(dockerfile).toContain(`COPY --chmod=755 ${WRAPPER} /usr/local/bin/firstline`);
   });
 

@@ -24,7 +24,12 @@ import {
   UploadRefusedError,
   type ServerErrorClock,
 } from './uploadOutcome';
-import { refusedEntryLabel, uploadRefusalStore, type UploadRefusal } from './uploadRefusals';
+import {
+  OFFLINE_LINK_CODE_NOT_SENT,
+  refusedEntryLabel,
+  uploadRefusalStore,
+  type UploadRefusal,
+} from './uploadRefusals';
 import { sessionEvents } from '../sessionEvents';
 import { claimEvents } from '../offlineClaimEvents';
 import { lostClaimText, readClaimAnswer } from '../../utils/offlineClaims';
@@ -33,6 +38,7 @@ import { ENCOUNTERS_TABLE, OBSERVATIONS_TABLE, uploadVisitChange, type VisitTabl
 import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpload';
 import { buildDraftRequest, sendDraftRequest, DRAFTS_TABLE, DRAFT_SEEN_TABLE, type DraftLocalRow } from './draftUpload';
 import { holdStatements } from '../../utils/anesthesia/unsent';
+import { UNSENT_TABLE } from '../../utils/anesthesia/rows';
 import { readingUndoStore, visitUndoStore } from '../../utils/visitUndo';
 import { ListenerRegistry } from '../../utils/listenerRegistry';
 import {
@@ -43,14 +49,16 @@ import {
 } from '../../utils/unsentOnPhone';
 import { errorForLog } from '../../utils/logSafe';
 
-/** The two counts behind PowerSyncService.readUnsentOnDisk, from an open database. */
+/** The counts behind PowerSyncService.readUnsentOnDisk, from an open database. */
 async function readUnsent(db: Pick<PowerSyncDatabase, 'getAll'>): Promise<UnsentOnPhone> {
   const crud = await db.getAll<{ count: number }>('SELECT COUNT(*) as count FROM ps_crud');
   const queued = await db.getAll<QueuedSendCount>(
     `SELECT operation, table_name AS tableName, COUNT(*) AS count
      FROM ${OFFLINE_QUEUE_TABLE} GROUP BY operation, table_name`,
   );
-  return { changes: crud[0]?.count || 0, queued };
+  // Refused anesthesia changes the phone holds until they are sent again (utils/anesthesia/unsent.ts).
+  const held = await db.getAll<{ count: number }>(`SELECT COUNT(*) as count FROM ${UNSENT_TABLE}`);
+  return { changes: crud[0]?.count || 0, queued, heldAnesthesia: held[0]?.count || 0 };
 }
 
 /**
@@ -784,17 +792,21 @@ export class PowerSyncService {
   ): Promise<Pick<UploadRefusal, 'entry' | 'patientName'>> {
     if (table !== LIST_ITEMS_TABLE && table !== ENCOUNTERS_TABLE && table !== OBSERVATIONS_TABLE) return {};
     const row = await this.localRowOrNull(table, change.id);
-    const patientId = change.opData?.patient_id ?? row?.patient_id;
-    // The chart, or its row in the patient list when the chart is no longer on this phone.
-    const patient =
-      typeof patientId === 'string'
-        ? (await this.localRowOrNull('patients', patientId)) ?? (await this.localRowOrNull('patient_list', patientId))
-        : null;
-    const patientName = [patient?.first_name, patient?.last_name].filter(Boolean).join(' ');
+    const patientName = await this.localPatientName(change.opData?.patient_id ?? row?.patient_id);
     return {
       entry: refusedEntryLabel(table, change.op, change.opData, row),
       ...(patientName ? { patientName } : {}),
     };
+  }
+
+  // The name of a patient as this phone holds it: the chart, or its row in the patient list
+  // when the chart is no longer on this phone. Empty when neither is there.
+  private async localPatientName(patientId: unknown): Promise<string> {
+    const patient =
+      typeof patientId === 'string'
+        ? (await this.localRowOrNull('patients', patientId)) ?? (await this.localRowOrNull('patient_list', patientId))
+        : null;
+    return [patient?.first_name, patient?.last_name].filter(Boolean).join(' ');
   }
 
   private async localRowOrNull(table: string, id: string): Promise<Record<string, unknown> | null> {
@@ -843,8 +855,9 @@ export class PowerSyncService {
         case 'patient_care_team':
           await this.processCareTeamChange(change, headers, getApiUrl);
           return;
+        // Link codes: only the server makes them; a row an earlier build queued is not sent
         case 'telegram_link_codes':
-          await this.processTelegramLinkCodeChange(change, headers, getApiUrl);
+          await this.processTelegramLinkCodeChange(change);
           return;
         // Clinical list items: /patient/{patientId}/list-items (listItemUpload.ts)
         case 'patient_list_items':
@@ -980,27 +993,23 @@ export class PowerSyncService {
     }
   }
 
-  // Telegram link codes: POST to /patient/{patientId}/generate-telegram-link-code
-  private async processTelegramLinkCodeChange(
-    change: CrudEntry,
-    headers: Record<string, string>,
-    getApiUrl: (path: string) => string,
-  ): Promise<void> {
-    const { op, opData } = change;
-    if (op === 'PUT') {
-      const patientId = opData?.patient_id;
-      if (!patientId) {
-        console.warn('⚠️ telegram_link_codes record missing patient_id, skipping');
-        return;
-      }
-      const { send, fail } = this.uploadIo(change, 'telegram_link_codes');
-      const url = getApiUrl(`/patient/${patientId}/generate-telegram-link-code`);
-      console.log(`📤 Syncing link code for patient ${patientId}`);
-      const response = await send(url, { method: 'POST', headers });
-      if (!response.ok) await fail(response);
-      console.log(`✅ Link code synced for patient ${patientId}`);
-    }
-    // PATCH/DELETE not needed for link codes — server manages state
+  // Telegram link codes: only the server makes them (rig finding F2). A row here was queued by
+  // an earlier build, which made a code offline and showed it. Sending the row only asked the
+  // server for a new, different code, so the code read out never worked. It is not sent; the
+  // sync sheet says that code will not work. The server manages the rows' state otherwise.
+  private async processTelegramLinkCodeChange(change: CrudEntry): Promise<void> {
+    if (change.op !== 'PUT') return;
+    console.warn(`⚠️ telegram_link_codes/${change.id}: a code made offline by an earlier build; not sent`);
+    const patientName = await this.localPatientName(change.opData?.patient_id);
+    uploadRefusalStore.record({
+      table: 'telegram_link_codes',
+      op: change.op,
+      recordId: change.id,
+      status: 0,
+      message: OFFLINE_LINK_CODE_NOT_SENT,
+      at: new Date().toISOString(),
+      ...(patientName ? { patientName } : {}),
+    });
   }
 
   // Clinical list items: the request, retry and refusal rules live in listItemUpload.ts.
@@ -1745,8 +1754,9 @@ export class PowerSyncService {
 
   /**
    * What this phone still has to send, even when nobody is signed in: unsent changes
-   * (ps_crud rows) and the rows other features keep in the shared `offline_queue` until
-   * they can send them (queued messages, photos, …; utils/unsentOnPhone.ts names them).
+   * (ps_crud rows), the rows other features keep in the shared `offline_queue` until
+   * they can send them (queued messages, photos, …; utils/unsentOnPhone.ts names them) and
+   * the anesthesia changes the server refused, held in `anesthesia_unsent`.
    *
    * Signed in, the open database is read. Signed out there is no handle, so the file is
    * opened just long enough to count, without connecting, and closed again. Used before
