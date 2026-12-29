@@ -1,0 +1,222 @@
+# Voice notes with TinyASR: plan
+
+Status: Phase 0 and 1 in progress on branch `feat/tinyasr-voice`. Nothing is on `main`.
+Spike and findings (F1-F12): [`voice-tinyasr-spike.md`](voice-tinyasr-spike.md). Questions on the
+questions site, board `voice-tinyasr`.
+
+## Goal
+
+Dictation on the phone works offline in the languages Firstline is adding (Arabic, Farsi,
+Turkish, Urdu, German, Spanish, French, English), on Android as well as iPhone, using TinyASR
+where Apple has nothing on the device. Kyle tests it from a TestFlight build before it reaches
+`main`'s users.
+
+## Why this is needed
+
+- Note dictation is iPhone only and English only: `useSpeechToTextEngine.ts` calls
+  `SpeechRecognition.startListening({ locale: 'en-US' })`, and `NativeSpeechRecognition.ts`
+  reports the module unavailable off iOS. Android has no engine (spike T1, T2).
+- Apple's on-device recognizer has no Arabic, Farsi, Turkish or Pashto, and its Urdu is unusable
+  (spike F1). When on-device isn't available, `SFSpeechRecognizer` sends audio to Apple
+  (`dictationPrivacy.ts`).
+- TinyASR covers the patient languages except Pashto at 4-15 % WER, runs 50x real time on a
+  Pixel 9a, adds ~1-2 MB of code plus a 30-38 MB download per language group (spike F2, F11).
+
+## Decisions from Kyle (board `voice-tinyasr`, 2026-12-29)
+
+| # | Decision |
+|---|---|
+| Q1 | Build it. Android dictation first, then Arabic, Farsi, Turkish, Urdu dictation, then patient voice messages. |
+| Q2 | No voice button for Pashto, with one sentence saying why. |
+| Q3 | Real-voice test by Kyle (test sheet in `spikes/tinyasr-voice/real-voice-test.md`). |
+| Q4 | Beam fix sent upstream: dkaraush/tinyasr#91, PR #92. |
+| Q5 | Dialect setting per user, for the clinician's own dictation. Clinical side first, patient-facing later. |
+| Q6 | Admin switch "never use Apple's speech servers", off by default. |
+| (chat) | Credit TinyASR in the app and the docs (spike doc, "Credits"). Build on its own branch; Kyle tests on TestFlight before it merges to `main`. |
+
+## Outcome we want / non-goals
+
+Outcome: a clinician picks a dictation language once; the dictation sheet, hands-free mode and
+field dictation work in it, offline, on both phones; the transcript still needs their tap to be
+saved; the app says which engine heard them and credits it.
+
+Non-goals (this plan):
+- Patient voice messages (Q1's third step; Q5: after the clinical side). Sketched under "Later".
+- Pashto recognition (no engine; Q2).
+- Replacing Apple for English/German/Spanish/French on iPhone by default (spike F6). Only by the
+  per-user beta switch (D6) or the admin switch (Q6, Phase 3).
+- Any server-side speech recognition. Audio never leaves the phone on the TinyASR path.
+- Changing the LLM extraction or proofreading (`useProcedureExtraction.ts`,
+  `useProofreadingSuggestions.ts`); they read the transcript, whatever engine made it.
+
+## Findings that shape the plan
+
+| # | Finding | Where | Consequence |
+|---|---|---|---|
+| P1 | Prebuilt native libraries are already vendored as a local pod with a committed xcframework and a build script. | `apps/mobile/ios/CTranslate2/` (podspec, ~6.9 MB `.a` per slice), `scripts/build-ct2-ios.sh`, `Podfile` line `pod 'CTranslate2', :path => './CTranslate2'` | TinyASR follows it: `ios/TinyAsr/` local pod + `scripts/build-tinyasr.sh`. |
+| P2 | Native modules are old-architecture bridge modules: Swift/Obj-C (`NativeSpeechRecognitionModule.swift`, `CTranslate2Bridge.mm`), Kotlin packages added by hand in `MainApplication.kt`. No codegen config, no C++ in the Android app yet. | `ios/FajrEMR/`, `android/app/src/main/java/com/fajremr/` | Same style: `NativeTinyAsr.mm` (iOS) and `TinyAsrModule.kt` + a small JNI C file built with CMake (Android). New: `externalNativeBuild` in `android/app/build.gradle`. |
+| P3 | The dictation hook already speaks one event contract: `onPartialResult {text,isFinal}`, `onAudioLevel {level}`, `onError {code,message}`, `onSessionEnded {reason}`, plus `isAvailable`, `requestPermission`, `startListening`, `stopListening → text`, `cancelListening`. Silence auto-stop is native (3 s). | `native/NativeSpeechRecognition.ts`, `NativeSpeechRecognitionModule.swift` | The TinyASR module implements the same contract, capturing the mic natively (no audio over the bridge). `useSpeechToTextEngine` only picks the module. |
+| P4 | Downloads of on-device models exist (translation: RNFS `downloadFile`, a folder under `DocumentDirectoryPath`, a settings section with progress). | `services/TranslationModelService.ts`, `screens/user-profile/components/TranslationModelSection.tsx`, `ModelDownloadsSheet.tsx`, `contexts/DownloadProgressContext.tsx` | A `SpeechModelService` on the same pattern. TinyASR packs are `.tzf.gz`: the native module gunzips (zlib) after a SHA-256 check. |
+| P5 | Android builds four ABIs. | `android/gradle.properties` `reactNativeArchitectures=armeabi-v7a,arm64-v8a,x86,x86_64` | Build tinyasr for all four Rust Android targets, or the module reports unavailable where the library is missing. Never crash on load. |
+| P6 | Profile → Voice dictation says "uses your device's built-in engine (no download needed)". | `VoiceDictationSection.tsx` | Text changes with the engine; the credit line lives here too. |
+| P7 | Per-user settings sync through `user_settings`. | `apps/web/db/schema/userSettings.ts` | Phase 2's dictation language and dialect are user settings (synced, so a second phone gets them). Phase 1's beta switch stays on the phone (MMKV) to avoid a migration in the first phase. |
+| P8 | The repo is public. | GitHub | No unfixed weakness details in this plan. |
+
+## Architecture decisions
+
+- **D1 One contract, two engines.** `native/speechEngines.ts` exports `SpeechEngine` (the P3
+  contract) with `apple` and `tinyasr` implementations and a pure `pickEngine({ platform,
+  language, appleOnDevice, userPrefersTinyAsr, orgForbidsAppleServers })`. Hooks call
+  `pickEngine`; nothing else knows which engine runs. Rejected: a C++ TurboModule (no codegen or
+  C++ module set up in the app; the bridge style matches P2).
+- **D2 Live (session) mode with the beam guard** (spike F9, F10): never file mode for dictation.
+  Beam 4. tinyasr built from `kessenma/tinyasr` branch `beam-greedy-guard` (upstream `c2e03f2`
+  + PR #92) until upstream merges a fix; the build script pins the commit.
+- **D3 Native mic capture** in the module (AVAudioEngine at the input rate, converted to 16 kHz
+  mono float; Android `AudioRecord` 16 kHz mono float/PCM16), inference on a background queue /
+  thread at user-initiated priority, events throttled to ~10/s.
+- **D4 Models are downloaded, never bundled**: one pack per language group, pinned by Hugging
+  Face revision and SHA-256 in `packages/shared/src/media/speechModels.ts` (lang → pack file,
+  size, sha256, url). Downloaded only on Wi-Fi unless the user confirms. Silero VAD (2 MB) comes
+  with the first pack.
+- **D5 Hotwords**: a short list per note type (the 20-term idea from spike F7), passed with
+  `startListening({ contextualStrings })` as today. Never the 173-term ortho list for TinyASR.
+- **D6 Testing on iPhone before Phase 3**: a per-user switch in Profile → Voice dictation,
+  "Use TinyASR for dictation (beta)", off by default, stored on the phone. On Android TinyASR is
+  the only engine, so no switch.
+- **D7 Credits** as in the spike doc's "Credits" section: `utils/speech/tinyAsrCredits.ts` holds
+  the line, the table and the licence texts; the line shows under the dictation tip and per pack;
+  a sheet shows the rest. Docs: Sources and credits + the dictation page. `NOTICE` paragraph.
+- **D8 Pashto (and any language without a pack)**: no mic button; one sentence: "Voice notes
+  aren't available in Pashto yet: no offline speech engine knows it."
+
+## Flows
+
+```
+mic button ─► pickEngine(lang, platform, settings)
+   ├─ apple   ─► NativeSpeechRecognition (unchanged)
+   ├─ tinyasr ─► pack downloaded? ── no ─► Model download prompt (size, Wi-Fi) ─► retry
+   │               └─ yes ─► NativeTinyAsr.startListening({language, contextualStrings})
+   │                         mic ─► 16 kHz ─► tinyasr_session_push (bg thread)
+   │                         ─► onPartialResult (committed + open words), onAudioLevel
+   │                         silence 3 s / stop ─► tinyasr_session_finish ─► final text
+   └─ none    ─► button hidden + one sentence (D8), or "not on this phone"
+review screen (existing) ─► user taps Save / Use as notes
+```
+
+## Admin and user experience
+
+- Profile → Voice dictation: engine line ("Recognized on this phone by Apple" / "by TinyASR"),
+  the D6 switch on iPhone, the downloaded packs with size and Delete, the credit line.
+- Dictation sheet: unchanged flow. Under the privacy tip, the credit line when TinyASR runs.
+- `DICTATION_PRIVACY_TIP` gets a TinyASR variant: "Speech is recognized on this phone. Nothing
+  is sent anywhere."
+- Phase 2: Profile → Voice dictation → Language (the user's languages), Arabic dialect.
+- Phase 3: Admin → a switch "Never send dictation to Apple's servers" (org setting).
+
+## Edge cases
+
+| Case | Handling | Phase |
+|---|---|---|
+| Pack not downloaded, no connection | Button shows "Download needed (32 MB)"; never starts a session without a model | 1 |
+| Download interrupted / checksum mismatch | Delete the partial file, say so, retry; never load an unchecked file | 1 |
+| Low storage | Check free space before download (need ~3x the gz size during gunzip) | 1 |
+| ABI without the library (P5) | `isAvailable()` false, no crash | 1 |
+| Long continuous speech (spike F9) | Beam guard build (D2); test sheet line 4 | 1 |
+| Single word said alone (spike F10) | Live mode keeps it; test sheet line 1 | 1 |
+| Phone call / other app takes the mic | Session ends with reason `error`, transcript so far kept for review | 1 |
+| App backgrounded mid-dictation | Same as today's Apple path (stop, keep text) | 1 |
+| Memory (spike: up to 120 MB on Pixel) | Free models after 2 min idle; one model loaded at a time | 1 |
+| Hotwords inserting wrong words (spike F8) | Short lists only; review before save stays | 2 |
+| Language with no pack (Pashto) | D8 | 2 |
+| Org switch on, user on iPhone in English | TinyASR for English too; download prompt if missing | 3 |
+
+## Phases
+
+### Phase 0: groundwork (no behaviour change)
+
+- [ ] `scripts/build-tinyasr.sh`: clones `kessenma/tinyasr` at the pinned commit, builds
+      `--features c-api` for `aarch64-apple-ios`, `aarch64-apple-ios-sim`, the four Android
+      targets; strips debug info; writes `ios/TinyAsr/` (xcframework, headers, podspec) and
+      `android/app/src/main/cpp/tinyasr/<abi>/libtinyasr.a` + headers. Prints sizes.
+- [ ] `native/speechEngines.ts` with the contract, the `apple` engine wrapping
+      `NativeSpeechRecognition`, and `pickEngine` (pure) + tests in `src/utils/__tests__/`.
+      `useSpeechToTextEngine` goes through it; behaviour identical (iOS Apple, Android none).
+- [ ] `packages/shared/src/media/speechModels.ts`: pack table (lang → file, bytes, sha256, HF
+      revision URL) for en, es, ar, fa, tr, ur, de, fr; test that every patient language is
+      either in it or listed as unsupported (Pashto).
+- [ ] `utils/speech/tinyAsrCredits.ts` (strings only).
+- Done when: type check and jest at baseline; `pickEngine` table test; the build script runs
+  and the artifacts exist with their sizes in the report.
+
+### Phase 1: TinyASR engine on both phones (English first), dark on iPhone
+
+- [ ] iOS: `ios/TinyAsr` pod in the Podfile; `ios/FajrEMR/NativeTinyAsr.mm` (+ `.h` if needed):
+      `isAvailable`, `requestPermission`, `prepareModel(gzPath, sha256) → tzfPath`,
+      `startListening({language, modelPath, vadPath, contextualStrings})`, `stopListening`,
+      `cancelListening`, the P3 events, silence auto-stop 3 s, background queue.
+- [ ] Android: `android/app/src/main/cpp/CMakeLists.txt` + `tinyasr_jni.c`;
+      `TinyAsrModule.kt` + `TinyAsrPackage.kt` (AudioRecord, worker thread, same contract);
+      `externalNativeBuild` in `app/build.gradle`; package added in `MainApplication.kt`.
+- [ ] `native/NativeTinyAsr.ts` wrapper; `tinyasr` engine in `speechEngines.ts`.
+- [ ] `services/SpeechModelService.ts`: download, verify, gunzip via native, delete, list.
+- [ ] Profile → Voice dictation: engine line, D6 switch (iPhone), pack download/delete, credit
+      line + credits sheet; dictation sheet credit line; privacy tip variant.
+- [ ] Android: dictation entry points that are hidden today because the module is iOS-only
+      become available with the TinyASR engine (English).
+- [ ] Docs: dictation page (`clinicians/mobile-app/notifications-calls-dictation.mdx`),
+      Sources and credits section, history lines; `NOTICE`.
+- Done when: on the iOS simulator and the Android emulator (and Kyle's Pixel only if he says
+  so), a dictated English test clip played into the mic, or the test sheet read aloud, comes out
+  as text with the D6 switch on; with it off the iPhone behaves as before; jest, type check,
+  docs checks green; a TestFlight-able build compiles (`build:ios` path).
+
+### Phase 2: dictation languages
+
+- [ ] `user_settings`: dictation language + Arabic dialect (migration, sync rules, web types).
+- [ ] Profile → Voice dictation → Language and dialect; packs per chosen language.
+- [ ] `pickEngine` per language: Apple where it has the language on the device, else TinyASR.
+- [ ] Hotword lists per note type (D5). Pashto sentence (D8). RTL transcript review screen check.
+- Done when: Arabic and Farsi test lines (sheet 16-19) come out right-to-left in the review
+  screen on both phones.
+
+### Phase 3: admin switch (Q6)
+
+- [ ] Org setting "Never send dictation to Apple's speech servers" (web admin + phone admin,
+      synced); `pickEngine` honours it; docs privacy table row.
+
+### Later (not planned in detail)
+
+Patient voice messages: transcribe a patient's Telegram voice message on the clinician's phone
+in the patient's language (tinylid to detect, Pashto excluded), then the existing translation.
+
+## Open questions
+
+On the board `voice-tinyasr`.
+
+| # | Question | Default |
+|---|---|---|
+| Q7 | Where do phones download the speech packs from? | Hugging Face, pinned revision and checksum. An org-server mirror later if a mission can't reach it. |
+| Q8 | Android testing: build onto your Pixel 9a while I work? | No: emulator only until you say so. |
+| Q9 | When the first pack downloads | When the user first taps the mic (with size and a Wi-Fi note), and from Profile → Voice dictation. |
+
+## Rules for agents working on this
+
+- Repo rules in `AGENTS.md` / `CLAUDE.md` (pnpm, Conventional Commits with commitlint, docs and
+  code linked, Hermes runtime: no `TypedArray.prototype.buffer`, no `AbortSignal.timeout`).
+- Phone checks: `firstline-mobile-verify` skill (type check, jest baseline and failing-suite
+  names before and after, web guard tests that scan `apps/mobile/src`).
+- One phase per branch off `feat/tinyasr-voice`; merge into it, never into `main`.
+- Never install on Kyle's Pixel unless Q8 says so. iOS: `sim-pick`, never `simctl create`.
+- New edge cases go into the table above in the same commit.
+
+## Tracking
+
+| Phase | Status | Branch |
+|---|---|---|
+| 0 Groundwork | in progress | `feat/tinyasr-voice` |
+| 1 Engine on both phones | in progress | `feat/tinyasr-voice` |
+| 2 Languages | not started | |
+| 3 Admin switch | not started | |
+
+Next task: Phase 0 build script and `speechEngines.ts`.
