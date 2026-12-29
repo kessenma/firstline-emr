@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react';
 import { useState, useCallback } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useToast } from '@/components/hooks/useToast';
+import { sendFailureText } from './adminNotificationSend';
 import type { AdminNotificationLink, AdminNotificationImage } from '@/db/schema/adminNotifications';
 
 export function useAdminNotifications() {
@@ -62,7 +63,7 @@ export function useAdminNotifications() {
                 }),
             });
 
-            if (!response.ok) throw new Error('Failed to send notification');
+            if (!response.ok) throw new Error(await sendFailureText(response));
             return response.json();
         },
         onSuccess: () => {
