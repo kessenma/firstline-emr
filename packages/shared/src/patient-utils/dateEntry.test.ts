@@ -231,11 +231,14 @@ describe("the messages in every language, and which wait for a reader", () => {
   const rows: { key: string; language: string; text: string; status: string }[] = [];
   const english: Record<string, string> = {};
   let key: string | null = null;
+  // Only the messages: the switch's label, further down, is monthNames.test.ts's.
+  let inMessages = false;
   for (const line of file.split("\n")) {
+    if (line.startsWith("## ")) inMessages = line === "## The messages";
     const heading = /^### `([^`]+)`$/.exec(line);
     if (heading) key = heading[1];
     else if (line.startsWith("## ")) key = null;
-    if (!key) continue;
+    if (!key || !inMessages) continue;
     const said = /^- English: (.+)$/.exec(line);
     if (said) english[key] = said[1];
     if (!line.startsWith("| ")) continue;
