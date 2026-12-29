@@ -39,6 +39,7 @@ import {
   useCurrentAuthor,
   useStaffDirectory,
 } from '../../hooks/useAnesthesiaCase';
+import { useKeyFactsLine } from '../../hooks/useAnesthesiaReadOnly';
 import { useLimitSettings } from '../../hooks/useAnesthesiaLimits';
 import {
   addControlledDrug,
@@ -102,6 +103,8 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   const data = useAnesthesiaCase(caseId);
   const { anesCase, staff, record, afterNotes, controlledDrugs, chartingEvents, unsent, unsentRows, loading } = data;
   const facts = useChartFacts(anesCase?.patientId);
+  // The assessment's key facts, read from this phone's own copy (read only; the web's words).
+  const keyFacts = useKeyFactsLine(anesCase?.id, anesCase?.patientId);
   const lists = useAnesthesiaLists();
   const directory = useStaffDirectory();
   const me = useCurrentAuthor();
@@ -446,6 +449,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             template={template}
             record={record}
             facts={facts}
+            keyFacts={keyFacts}
             nowMs={nowMs}
             readOnly={readOnly}
             limitTable={limitTable}
@@ -460,6 +464,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             template={template}
             record={record}
             facts={facts}
+            keyFacts={keyFacts}
             nowMs={nowMs}
             readOnly={readOnly}
             limitTable={limitTable}

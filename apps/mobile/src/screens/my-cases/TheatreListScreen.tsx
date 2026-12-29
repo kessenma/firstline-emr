@@ -79,6 +79,7 @@ import { FaceRow } from '../../components/my-cases/Faces';
 import { StepsInfoSheet } from '../../components/my-cases/StepsInfoSheet';
 import { TimeControl } from '../../components/my-cases/TimeControl';
 import { AssistantSheet, PeopleSheet, RoomTeamSheet, type TeamChoice } from '../../components/my-cases/PlannerSheets';
+import { useLeadLabels } from '../../hooks/useLeadLabels';
 import { refusalTitle } from '../../utils/myCases/notOnMission';
 
 function useHideTabBar(): void {
@@ -585,6 +586,8 @@ export default function TheatreListScreen() {
       ),
     [dayShown, data, missionId],
   );
+  // A lead's label after the name in the People sheet. A label only: no right is read from it.
+  const leadOf = useLeadLabels(missionId);
   const teamOfRoom = teamRoom ? Object.fromEntries(dayTeams.filter((s) => s.room === teamRoom).map((s) => [s.role, s])) : {};
 
   return (
@@ -758,6 +761,7 @@ export default function TheatreListScreen() {
       <PeopleSheet
         visible={peopleOpen}
         people={peopleForSheet}
+        leadOf={leadOf}
         dayWord={dayWord(day, today)}
         onClose={() => setPeopleOpen(false)}
         onPick={(p) => {

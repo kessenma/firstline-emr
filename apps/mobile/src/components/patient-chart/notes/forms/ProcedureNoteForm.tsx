@@ -6,10 +6,13 @@ import { TextAreaField } from '../../../form/TextAreaField';
 import { Tooltip } from '../../../ui/Tooltip';
 import type { ProcedureNoteContent } from '../../../../types/notes';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
+import { FillFromCase } from './FillFromCase';
 
 interface ProcedureNoteFormProps {
   note: ProcedureNoteContent;
   onChange: (name: keyof ProcedureNoteContent, value: string) => void;
+  /** The chart's patient. With it, "Fill from the case" is offered (anesthesia record, beta). */
+  patientId?: string;
   focusField?: string;
   /** Reports field Y offset (relative to form container) for auto-scroll */
   onFieldLayout?: (fieldName: string, y: number) => void;
@@ -20,6 +23,7 @@ interface ProcedureNoteFormProps {
 export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
   note,
   onChange,
+  patientId,
   focusField,
   onFieldLayout,
   onPublish,
@@ -84,6 +88,14 @@ export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
           rightIcon={<Lock size={14} color={colors.textTertiary} />}
         />
       </Tooltip>
+      {/* Draws nothing unless the anesthesia record is on and the patient has a started case. */}
+      {patientId ? (
+        <FillFromCase
+          patientId={patientId}
+          note={{ procedureName: note.procedureName ?? '', notes: note.notes ?? '' }}
+          onChange={onChange}
+        />
+      ) : null}
       <View onLayout={(e) => onFieldLayout?.('procedureName', e.nativeEvent.layout.y)}>
         <TextAreaField
           ref={procedureNameRef}

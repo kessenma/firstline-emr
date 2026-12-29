@@ -9,6 +9,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   Alert,
+  useWindowDimensions,
 } from 'react-native';
 import {
   MapPin,
@@ -48,6 +49,9 @@ import { accountTypeWord } from '@firstline/shared/patient';
 import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
 import { openServerLink } from '../../../utils/serverLinks';
 import { typeStyles } from '../../../theme/typography';
+import { LEAD_NAME_ROW, LeadLabel } from '../../../components/ui/LeadLabel';
+import { useLeadLabels } from '../../../hooks/useLeadLabels';
+import { stacksAtFontScale } from '../../../utils/textScale';
 
 interface MissionMember {
   id: string;
@@ -81,6 +85,11 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
     mission?.id || null,
   );
   const { viewAttachment, loadingFile } = useMissionMedia();
+  // A lead's label after the name in Team Members, from the marker rows this phone holds.
+  const leadOf = useLeadLabels(mission?.id ?? null, visible && !!mission?.id);
+  // Beside the Message button a name has a few points of width left on a small phone once the
+  // text is very large: from the first accessibility size on the button goes under the name.
+  const stackMembers = stacksAtFontScale(useWindowDimensions().fontScale);
   const [members, setMembers] = useState<MissionMember[]>([]);
   const [membersLoading, setMembersLoading] = useState(false);
   const [creatingDmFor, setCreatingDmFor] = useState<string | null>(null);
@@ -514,7 +523,8 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
             members.map((member) => (
               <View
                 key={member.id}
-                style={[styles.memberRow, { borderBottomColor: colors.border }]}
+                style={[styles.memberRow, stackMembers && styles.memberRowStacked, { borderBottomColor: colors.border }]}
+                testID={`mission-member-${member.id}`}
               >
                 <View style={[styles.memberAvatar, { backgroundColor: colors.primary }]}>
                   <Text style={[styles.memberAvatarText, { color: colors.primaryForeground }]}>
@@ -522,11 +532,14 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
                     {member.lastName?.[0] || ''}
                   </Text>
                 </View>
-                <View style={styles.memberInfo}>
-                  <Text style={[styles.memberName, { color: colors.text }]}>
-                    {member.firstName} {member.lastName}
-                    {member.id === user?.id ? ' (you)' : ''}
-                  </Text>
+                <View style={[styles.memberInfo, stackMembers && styles.memberInfoStacked]}>
+                  <View style={LEAD_NAME_ROW}>
+                    <Text style={[styles.memberName, styles.memberNameInRow, { color: colors.text }]}>
+                      {member.firstName} {member.lastName}
+                      {member.id === user?.id ? ' (you)' : ''}
+                    </Text>
+                    <LeadLabel label={leadOf(member.id)} testID={`mission-member-lead-${member.id}`} />
+                  </View>
                   <Text style={[styles.memberRole, { color: colors.textSecondary }]}>
                     {accountTypeWord(member.accountType)}
                     {member.doctorSpecialty?.length > 0
@@ -538,6 +551,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
                   <TouchableOpacity
                     style={[
                       styles.dmButton,
+                      stackMembers && styles.dmButtonStacked,
                       { backgroundColor: isConnected ? colors.primary + '15' : colors.border },
                     ]}
                     onPress={() => handleStartDm(member.id)}
@@ -672,8 +686,25 @@ const styles = StyleSheet.create({
   memberInfo: {
     flex: 1,
   },
+  // Very large text: the row wraps, the name's column takes the first line (its basis leaves
+  // no room for the button there) and the button stands under it, as tall as its label.
+  memberRowStacked: {
+    flexWrap: 'wrap',
+  },
+  memberInfoStacked: {
+    flexBasis: '70%',
+  },
+  dmButtonStacked: {
+    height: undefined,
+    minHeight: 34,
+    paddingVertical: spacing.xs,
+    marginLeft: 36 + spacing.md,
+  },
   memberName: {
     ...typeStyles.bodyStrong,
+  },
+  memberNameInRow: {
+    flexShrink: 1,
   },
   memberRole: {
     ...typeStyles.caption,

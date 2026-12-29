@@ -21,7 +21,7 @@ import {
   formatDay,
   missingList,
   skippedAndNotDone,
-  staffingLabel,
+  staffingLabelOfCase,
   stepLabel,
   type CaseRecord,
   type CaseStaffRole,
@@ -34,7 +34,7 @@ import { afterMissing } from '../../../utils/anesthesia/after';
 import { controlledLineText, controlledMissing, type ControlledLine } from '../../../utils/anesthesia/controlledDrugs';
 import { CONTROLLED_MARKS_NOTE } from '../../../utils/anesthesia/lists';
 import { replaceFormFor, type PhoneLine, type ReplaceForm } from '../../../utils/anesthesia/recordView';
-import { toAnesCase, type PhoneCase, type PhoneEvent, type PhoneStaff } from '../../../utils/anesthesia/rows';
+import { staffingAsStored, toAnesCase, type PhoneCase, type PhoneEvent, type PhoneStaff } from '../../../utils/anesthesia/rows';
 import {
   FEATURE_OFF,
   FEATURE_OFF_NOTICE,
@@ -168,7 +168,7 @@ export const SummaryView: React.FC<{
         <Text style={[styles.title, { color: colors.text }]}>{`${facts.initials} · ${anesCase.operation}`}</Text>
         {/* "Surgeon-led" alone when nobody separate watched; the sentence saying so is below. */}
         <Text style={text} testID="anesthesia-summary-staffing">
-          {`${formatDay(anesCase.createdAt)} · ${staffingLabel(anesCase.staffingMode, anesCase)}`}
+          {`${formatDay(anesCase.createdAt)} · ${staffingLabelOfCase(staffingAsStored(anesCase))}`}
         </Text>
         <Text style={text}>{`Technique: ${anesCase.technique}`}</Text>
         <Text style={text}>{`Template: ${template.name}${templateIsDraft ? ` (${DRAFT_LABEL})` : ''}`}</Text>

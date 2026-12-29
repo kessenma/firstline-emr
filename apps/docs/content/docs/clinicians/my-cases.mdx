@@ -14,6 +14,10 @@ code:
   - apps/web/components/user-profile/settings/view/StartScreenSetting.tsx
   - apps/web/components/user-profile/settings/view/TimeDisplaySetting.tsx
   - packages/shared/src/my-cases/
+  - apps/web/components/anesthesia-list/
+  - apps/web/lib/anesthesia/listFacts.ts
+  - apps/web/app/api/anesthesia/list-facts/route.ts
+  - packages/shared/src/anesthesia/listLine.ts
   - apps/web/lib/missions/membership.ts
   - apps/mobile/src/utils/offlineClaims.ts
   - docs/features/my-cases/
@@ -49,6 +53,36 @@ status menu starts today's case, or makes one and starts it.
 
 The **(i)** button on both pages explains the four steps every case goes through: **Plan**,
 **Publish**, **Confirm** (the surgeon has seen the patient), **Start**.
+
+## A running case's line (beta)
+
+<BetaNote />
+
+While a case is **Running** or in **Recovery**, its row carries one more line, read from the
+[anesthesia record](/clinicians/anesthesia/during/).
+
+<Shot id="mycases-09-facts-line" where="web" alt="My cases with one running case: under the people on the case, a grey line with the time since anesthesia start, who is charting, the number of missing lines, and the last round with its time and how long ago it was taken"
+  marks={[
+    { title: 'Beta', text: "The record's Beta sentence shows while a row has the line.", x: 212, y: 184 },
+    { title: 'The line', text: 'Time since anesthesia start, who is charting, missing lines, the last round and its age.', x: 212, y: 475 },
+  ]}>
+  Local demo seeded like a demo server (case lists and the anesthesia record on), signed in as
+  sara@demo.firstline.local. My cases, Day view, today: her running case in OR 1. The readings are
+  made up.
+</Shot>
+
+- **Time since anesthesia start** counts from the charted step. Until it is charted the line says
+  "started … ago", from the moment the case began to run.
+- **Who is charting**, with a lead's label after the name when they hold one on that mission,
+  and how many lines the record's **Missing** list has.
+- **ASA** shows when the assessment recorded class IV or higher. **Airway expected to be
+  difficult** shows when the assessment has that tick answered yes.
+- **The last round** comes with its time and how long ago it was taken. Read the age first: the
+  list is read again once a minute, not live.
+
+You see the line only for a case whose record you can open; otherwise the row is as it always
+was. Nothing is coloured, sorted or flagged by a value. On the Theatre list the Week and Whole
+mission views show it under the case, and the Day view lists it under the title.
 
 ## Faces
 

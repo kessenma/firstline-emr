@@ -55,7 +55,7 @@ export const SETTING_WORDS: Record<'dripFigure' | 'listLastRound' | 'recoveryRou
   listLastRound: {
     label: 'Theatre list: show the last round',
     help:
-      'On a case that is running or in recovery, the Theatre list shows the last charted round and how long ago it was charted, as plain text. The list does not show a round yet, so this changes nothing today.',
+      'On a case that is running or in recovery, the Theatre list shows the last charted round and how long ago it was charted, as plain text.',
     defaultWords: 'on',
   },
   recoveryRoundMinutes: {

@@ -1,1 +1,2 @@
+- 2026-12-30: The Theatre list now reads "show the last round": the page says what the setting does.
 - 2026-12-29: Each mission has an Anesthesia settings page: four settings its anesthesia lead or an admin answers, with the team beside them.

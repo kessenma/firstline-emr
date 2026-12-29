@@ -15,7 +15,8 @@ import {
   CHARTING_EVENT_KINDS,
   SURGICAL_CASE_STATUSES,
   byHappened,
-  emptyMonitors,
+  caseShape,
+  monitorsOrNone,
   MONITORS,
 } from '@firstline/shared/anesthesia';
 import type {
@@ -115,9 +116,19 @@ export function json<T>(v: unknown, fallback: T): T {
 
 const MODES: readonly StaffingMode[] = ['provider', 'surgeon_led', 'local_only'];
 
-function monitorsFromJson(v: unknown): Monitors {
-  const raw = json<Record<string, { inUse?: unknown; reason?: unknown }>>(v, {});
-  const out = emptyMonitors();
+/** The mode as stored; null when none is stored, or one this app does not know. */
+function storedMode(v: unknown): StaffingMode | null {
+  return MODES.find((m) => m === v) ?? null;
+}
+
+/**
+ * The monitors as stored, every monitor answered; null when none are stored or the text
+ * cannot be read. What a case without them reads is caseShape's answer, not this file's.
+ */
+function storedMonitors(v: unknown): Monitors | null {
+  const raw = json<Record<string, { inUse?: unknown; reason?: unknown }> | null>(v, null);
+  if (raw === null || Array.isArray(raw)) return null;
+  const out = monitorsOrNone(null);
   for (const m of MONITORS) {
     const state = raw[m.key];
     if (state && typeof state === 'object') {
@@ -133,6 +144,14 @@ function monitorsFromJson(v: unknown): Monitors {
  */
 export interface PhoneCase extends Omit<AnesCase, 'status'> {
   status: SurgicalCaseStatus;
+  /**
+   * False while no staffing mode is stored (a case the case list planned): `staffingMode` is
+   * then what the record's rules count with, and the words say "Staffing not chosen yet".
+   * The row reader always sets it; a case built by hand may leave it out (read as chosen).
+   */
+  staffingChosen?: boolean;
+  /** False while the monitors question is not stored: `monitors` then has none in use. */
+  monitorsAnswered?: boolean;
   encounterId: string | null;
   missionId: string | null;
   hospital: string | null;
@@ -150,17 +169,20 @@ export function caseFromRow(row: Row | null | undefined): PhoneCase | null {
   const id = text(row?.id);
   const patientId = text(row?.patient_id);
   if (!row || !id || !patientId) return null;
-  const mode = MODES.find((m) => m === row.staffing_mode) ?? 'provider';
+  // One place answers for a case whose staffing or monitors are not stored (caseShape.ts).
+  const shape = caseShape({ staffingMode: storedMode(row.staffing_mode), monitors: storedMonitors(row.monitors) });
   const skipped = json<unknown[]>(row.skipped_steps, []);
   const status = SURGICAL_CASE_STATUSES.find((s) => s === row.status) ?? 'running';
   return {
     id,
     patientId,
     operation: text(row.operation) ?? '',
-    staffingMode: mode,
+    staffingMode: shape.staffingMode,
+    staffingChosen: shape.staffingChosen,
     technique: text(row.technique) ?? '',
     templateKey: text(row.template_key) ?? '',
-    monitors: monitorsFromJson(row.monitors),
+    monitors: shape.monitors,
+    monitorsAnswered: shape.monitorsAnswered,
     skippedSteps: (Array.isArray(skipped) ? skipped : []).filter((s): s is StepKind => typeof s === 'string'),
     noSeparateWatcher: flag(row.no_separate_watcher),
     status,
@@ -183,6 +205,16 @@ export function caseFromRow(row: Row | null | undefined): PhoneCase | null {
 
 export function casesFromRows(rows: readonly Row[] | undefined): PhoneCase[] {
   return (rows ?? []).map(caseFromRow).filter((c): c is PhoneCase => c !== null);
+}
+
+/**
+ * The case as the staffing words read it (staffingLabelOfCase, staffingLineOfCase): no mode
+ * while none is chosen, so a planned case is never worded as staffed.
+ */
+export function staffingAsStored(
+  c: Pick<PhoneCase, 'staffingMode' | 'noSeparateWatcher'> & { staffingChosen?: boolean },
+): { staffingMode: StaffingMode | null; noSeparateWatcher: boolean } {
+  return { staffingMode: c.staffingChosen === false ? null : c.staffingMode, noSeparateWatcher: c.noSeparateWatcher };
 }
 
 /**

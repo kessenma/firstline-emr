@@ -63,9 +63,11 @@ export interface CaseRowProps {
   reasons?: readonly string[] | null;
   /** Drop a face from the people rail onto the case (planners). */
   dropProps?: React.HTMLAttributes<HTMLDivElement>;
+  /** A line under the case from the anesthesia record, when it has one (components/anesthesia-list). */
+  facts?: React.ReactNode;
 }
 
-export function CaseRow({ c, viewerId, time, place, showRoom, showDay, note, drafted, markToConfirm, actions, dragProps, compact, reasons, dropProps }: CaseRowProps) {
+export function CaseRow({ c, viewerId, time, place, showRoom, showDay, note, drafted, markToConfirm, actions, dragProps, compact, reasons, dropProps, facts }: CaseRowProps) {
   const status = rowStatus(c, viewerId);
   const mine = myRoles(c, viewerId);
   const people = liveAssignments(c);
@@ -171,6 +173,7 @@ export function CaseRow({ c, viewerId, time, place, showRoom, showDay, note, dra
             {`${answered.map((p) => (viewerId && p.userId === viewerId ? "You" : p.name)).join(", ")} answered the call`}
           </span>
         )}
+        {facts}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         {!compact && !c.cancelledAt && <FaceStack c={c} />}
