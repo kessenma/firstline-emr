@@ -16,3 +16,15 @@ export type {
   ChannelDescriptor,
   ChannelAddressable,
 } from './channels';
+
+export {
+  isMessageTranslationItem,
+  readMessageTranslationItem,
+  updateTranslationsBody,
+} from './messageTranslations';
+export type {
+  MessageTranslationItem,
+  ReadMessageTranslationItem,
+  UpdateTranslationsAnswer,
+  UpdateTranslationsBody,
+} from './messageTranslations';
