@@ -87,7 +87,7 @@ export default function MyCasesView() {
   // Mission: the picked mission's dates (today on, 62 days, when it has none).
   const range = view === "mission" && !m.mission ? { from: today, to: addDays(today, 61) } : rangeFor(view, day, today, m.mission);
   const listQ = useMyCaseList(range.from, range.to);
-  const anesthesiaFacts = useCaseFacts({ missionId: null, from: range.from, to: range.to, mine: true });
+  const anesthesiaFacts = useCaseFacts({ missionId: null, from: range.from, to: range.to, mine: true, missionZone: s?.settings.timeZone });
   const cases = listQ.data?.cases ?? [];
   // "Today with": everyone else on the viewer's cases today.
   const todayQ = useMyCaseList(today, today);
@@ -212,7 +212,7 @@ export default function MyCasesView() {
           </>
         }
       />
-      <CaseFactsNote facts={anesthesiaFacts} shown={shown} />
+      <CaseFactsNote facts={anesthesiaFacts} shown={view === "month" ? [] : shown} />
       <section aria-label="Today with" className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3">
         <h2 className="text-sm font-semibold">Today with</h2>
         {todayQ.isLoading ? (
