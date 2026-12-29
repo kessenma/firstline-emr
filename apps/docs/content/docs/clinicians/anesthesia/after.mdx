@@ -5,6 +5,7 @@ keyFiles:
   - apps/mobile/src/components/patient-chart/anesthesia/AfterView.tsx
   - apps/web/components/patient-chart/anesthesia/CaseRecordView.tsx
   - apps/web/components/patient-chart/anesthesia/AnesthesiaPrintSheet.tsx
+  - apps/web/components/patient-chart/anesthesia/KeyFacts.tsx
 code:
   - apps/mobile/src/components/patient-chart/anesthesia/SummaryView.tsx
   - apps/mobile/src/components/patient-chart/anesthesia/ControlledDrugPanel.tsx
@@ -23,6 +24,7 @@ code:
   - packages/shared/src/anesthesia/missing.ts
   - packages/shared/src/anesthesia/totals.ts
   - packages/shared/src/anesthesia/webRecord.ts
+  - packages/shared/src/anesthesia/facts.ts
   - apps/mobile/src/utils/__tests__/anesthesiaAfter.test.ts
   - docs/features/anesthesia/contract.md
 ---
@@ -85,10 +87,20 @@ On the web chart, **Anesthesia** → **Cases** opens a case read-only: the heade
 before, the page in the paper form's layout, every entry with struck ones beside what replaced
 them, totals, checklist pauses, controlled drugs, **Missing** and the signature.
 
-<Shot id="anesafter-05-web-case" where="web" alt="A signed case on the web chart: the operation with its Beta badge and Beta line, the header facts, who was on it and the monitors, with the buttons All cases and Print">
-  Local stack, anesthesia record on, signed in as a clinician. A made-up patient's chart →
-  Anesthesia → a signed case: the top of the case with All cases, Print, the Beta badge and
-  line, and the header.
+Under the case's name, **Key facts from the assessment** is one line read from the newest
+assessment that isn't struck:
+
+- the ASA class, each airway finding that isn't normal, and the history items answered yes;
+- **Airway expected to be difficult**, only when that question was answered yes;
+- **No assessment** when there is none.
+
+It lists what was recorded, in the form's own words, and judges nothing. The printed sheet
+carries the same line.
+
+<Shot id="anesafter-05-web-case" where="web" alt="A signed case on the web chart: the operation with its Beta badge and Beta line, the line Key facts from the assessment, the header facts, who was on it and the monitors, with the buttons All cases and Print">
+  Local demo, entered as a clinician. Mahmoud Qasem's chart → Anesthesia → the signed case: the
+  top of the case with All cases, Print, the Beta badge and line, the key facts line and the
+  header.
 </Shot>
 
 <Shot id="anesafter-07-web-page" where="web" alt="The page of a case on the web: time across in 5-minute columns, drugs and fluids with totals, the pressure and pulse graph, SpO2 and the events">
@@ -100,9 +112,10 @@ them, totals, checklist pauses, controlled drugs, **Missing** and the signature.
 line reads "Recorded with Firstline's anesthesia record (beta)." The chart's **Export PDF**
 doesn't include the anesthesia record.
 
-<Shot id="anesafter-06-print" where="web" alt="The printed sheet of a case: header facts, the page with drugs, fluids and the pressure and pulse graph, events, totals, Missing and the signature, ending with the beta line">
+<Shot id="anesafter-06-print" where="web" alt="The printed sheet of a case: the key facts line under the title, header facts, the page with drugs, fluids and the pressure and pulse graph, events, totals, Missing and the signature, ending with the beta line">
   Same case: the sheet that Print hands to the printer (A4 on its side), whole, with made-up
-  names only and the last line Recorded with Firstline's anesthesia record (beta).
+  names only, the key facts line under the title and the last line Recorded with Firstline's
+  anesthesia record (beta).
 </Shot>
 
 ## Related

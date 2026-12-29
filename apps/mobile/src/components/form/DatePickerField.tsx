@@ -23,6 +23,7 @@ import DateTimePicker, {
 import { Calendar, X, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
+import { digitsOnly } from '../../utils/numberTyping';
 import { format, parse, isValid, startOfDay } from 'date-fns';
 
 interface DatePickerFieldProps {
@@ -157,8 +158,8 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
   };
 
   const handleTextChange = (text: string) => {
-    // Only allow numbers and slashes
-    const cleaned = text.replace(/[^0-9]/g, '');
+    // Only digits (Arabic-Indic shown as 0-9); slashes are added below
+    const cleaned = digitsOnly(text);
     let formatted = cleaned;
 
     if (cleaned.length > 2) {

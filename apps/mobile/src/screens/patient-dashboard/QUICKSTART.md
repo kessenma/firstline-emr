@@ -63,7 +63,7 @@ const currentUser = {
   id: 'user123',
   _id: 'user123',
   email: 'doctor@example.com',
-  accountType: 'Doctor', // or 'Triage' or 'Evac'
+  accountType: 'Doctor', // or 'Triage'
   firstName: 'John',
   lastName: 'Doe',
   // ... other fields

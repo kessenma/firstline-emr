@@ -50,7 +50,7 @@ export function TelegramExample({
                             <div className="flex items-center">
                                 <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center overflow-hidden">
                                     <Image
-                                        src="/placeholder.svg"
+                                        src="/assets/images/firstline-telegram-bot.svg"
                                         alt="Bot Avatar"
                                         width={40}
                                         height={40}

@@ -100,14 +100,14 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
-    "@babel/core": "^7.25.2",
+    "@babel/core": "^7.29.6",
     "@babel/plugin-syntax-typescript": "^7.27.1",
     "@babel/plugin-transform-async-generator-functions": "^7.29.0",
     "@babel/preset-env": "^7.25.3",
     "@babel/runtime": "^7.25.0",
     "@callstack/repack": "5.2.3",
     "@callstack/repack-plugin-reanimated": "^5.2.1",
-    "@react-native-community/cli": "latest",
+    "@react-native-community/cli": "^20.1.1",
     "@react-native/babel-preset": "0.84.0",
     "@react-native/codegen": "0.84.0",
     "@react-native/eslint-config": "0.84.0",

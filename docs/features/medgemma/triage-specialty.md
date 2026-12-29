@@ -41,8 +41,10 @@ Not sent: name, contact details, record number, messages, images.
 
 ## What it gives back
 
-Up to three specialties **from the list**, best first, each with one short reason ("hand injury,
-tendon"), or "not sure", as JSON in a fixed shape (forced by the runtime where it can). Anything
+Up to three specialties **from the list**, best first, with one short reason for the first (at most
+12 words, "hand injury, tendon"), or "not sure", as JSON in a fixed shape (forced by the runtime
+where it can). The answer is kept short because writing is most of the time on a small server
+(MG12, default taken; README, Making it cheaper). Anything
 not in the list is dropped (D5). No priority, no diagnosis, no advice. Answer limit generous
 (1,024 tokens), because the model may think first (README, Facts).
 

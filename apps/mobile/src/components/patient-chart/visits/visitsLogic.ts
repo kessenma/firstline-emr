@@ -29,9 +29,12 @@ import {
   emptyMeasureEntry,
   heightInMetres,
   isOutsideRange,
+  isUnclearNumber,
   measureEntryOf,
   measureKindOf,
+  plainNumberHelp,
   readMeasureEntry,
+  readTypedNumber,
   validateCreateObservations,
   validateUpdateObservation,
   vitalSignByCode,
@@ -50,6 +53,7 @@ import {
   type VitalSignKey,
 } from '@firstline/shared/visits';
 import { newListItemId, syncTimestamp } from '@firstline/shared/clinical';
+import { numberTyping } from '../../../utils/numberTyping';
 
 export const ENCOUNTERS_TABLE = 'patient_encounters';
 export const OBSERVATIONS_TABLE = 'patient_observations';
@@ -514,20 +518,23 @@ export function emptyVitalsDraft(system: UnitSystem = 'metric'): VitalsDraft {
   };
 }
 
-/** A typed number: null when empty, 'invalid' when not a number. A comma works as the point. */
+/**
+ * A typed number: null when empty, 'invalid' when the strict reader refuses it. Reads 36,8,
+ * ٣٦٫٨ and 36.8 alike; refuses 2,500 (2.5 or 2500?) and 2.5.1 (`readTypedNumber`).
+ */
 export function parseDecimal(input: string): number | null | 'invalid' {
-  const t = input.trim().replace(',', '.');
-  if (t === '') return null;
-  if (!/^\d+(\.\d*)?$|^\.\d+$/.test(t)) return 'invalid';
-  const n = Number(t);
-  return Number.isFinite(n) ? n : 'invalid';
+  const read = readTypedNumber(input);
+  return read.ok ? read.value : 'invalid';
 }
 
-/** Only digits and one point as the user types (decimal pads offer "," in some regions). */
+/** What a vitals field keeps as it is typed: digits as 0-9, every point and comma (read on save). */
 export function cleanDecimalTyping(input: string): string {
-  const t = input.replace(',', '.').replace(/[^\d.]/g, '');
-  const i = t.indexOf('.');
-  return i < 0 ? t : `${t.slice(0, i + 1)}${t.slice(i + 1).replace(/\./g, '')}`.slice(0, 8);
+  return numberTyping(input);
+}
+
+/** The sentence for a typed number the strict reader can't read for sure, or null. */
+function unclearNumber(label: string, ...typed: string[]): string | null {
+  return typed.some((t) => isUnclearNumber(readTypedNumber(t))) ? plainNumberHelp(label) : null;
 }
 
 type FieldRead = { ok: true; value: number | null; unit: string } | { ok: false; error: string };
@@ -540,10 +547,15 @@ export function readVitalField(key: ScalarVitalKey, field: VitalFieldDraft): Fie
   const def = VITAL_SIGNS[key];
   if (field.unit === FEET_INCHES) {
     const read = readMeasureEntry(field, def.label);
-    if (!read.ok) return { ok: false, error: `${read.error.replace('above zero', 'above 0')}.` };
+    if (!read.ok) {
+      const error = read.error.replace('above zero', 'above 0');
+      return { ok: false, error: error.endsWith('.') ? error : `${error}.` };
+    }
     return read;
   }
   const unit = def.units.some((u) => u.ucum === field.unit) ? field.unit : def.units[0].ucum;
+  const unclear = unclearNumber(def.label, field.value);
+  if (unclear) return { ok: false, error: unclear };
   const v = parseDecimal(field.value);
   if (v === null) return { ok: true, value: null, unit };
   if (v === 'invalid') return { ok: false, error: `${def.label}: enter a number.` };
@@ -625,6 +637,8 @@ export function itemsFromDraft(draft: VitalsDraft, effectiveAt: string, newId: (
       const sys = parseDecimal(draft.systolic);
       const dia = parseDecimal(draft.diastolic);
       if (sys === null && dia === null) continue;
+      const unclearBp = unclearNumber(def.label, draft.systolic, draft.diastolic);
+      if (unclearBp) return { ok: false, error: unclearBp };
       if (sys === 'invalid' || dia === 'invalid') return { ok: false, error: 'Blood pressure: enter numbers only.' };
       if (sys === null || dia === null) {
         return { ok: false, error: 'Blood pressure: enter both numbers (systolic and diastolic).' };
@@ -783,6 +797,8 @@ export function planEditVital(o: ObservationRow, draft: VitalsDraft, nowIso: str
   if (key === 'blood_pressure') {
     const sys = parseDecimal(draft.systolic);
     const dia = parseDecimal(draft.diastolic);
+    const unclearBp = unclearNumber(def.label, draft.systolic, draft.diastolic);
+    if (unclearBp) return { ok: false, error: unclearBp };
     if (sys === 'invalid' || dia === 'invalid') return { ok: false, error: 'Blood pressure: enter numbers only.' };
     if (sys === null || dia === null) {
       return { ok: false, error: 'Blood pressure: enter both numbers, or remove the reading instead.' };

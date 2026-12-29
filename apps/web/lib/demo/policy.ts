@@ -56,6 +56,8 @@ const WHY = {
   accounts: "Creates accounts, sends email or handles password links",
   lockOut: "Could lock other visitors out until the reset",
   orgView: "Shown to everyone before sign-in: view only",
+  monthNames:
+    "Month names in date fields: shown; a change would apply to every visitor's forms, so none can be made",
   privacySettings:
     "Privacy settings: shown; a change would apply to every visitor's phone and pushes, so none can be made",
   betaFeatures:
@@ -64,6 +66,8 @@ const WHY = {
     "The anesthesia record (on for every visitor): cases, entries, assessments and signing are real, the reset undoes them",
   anesthesiaLimitTable:
     "Picking the local anesthetic limit table: real, on the shared demo; the reset puts it back to none picked",
+  givenInTheatre:
+    "What was given in theatre, read from the visitor's own copy of a chart: a read, nothing is stored",
   anesthesiaSetup:
     "The clearance setting, the drug list and the templates change the record for every visitor: view only",
   myCases:
@@ -155,6 +159,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/mission-members", "allow", WHY.missions),
   read("/api/admin/GET/mission-requests", "allow", WHY.missions),
   read("/api/admin/GET/missions", "allow", WHY.missions),
+  read("/api/admin/GET/month-names", "allow", WHY.monthNames),
   read("/api/admin/GET/new-users", "allow", WHY.people),
   read("/api/admin/GET/org-profile", "allow", WHY.orgView),
   read("/api/admin/GET/privacy-settings", "allow", WHY.privacySettings),
@@ -217,6 +222,7 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/POST/beta-features", "block", WHY.betaFeatures),
   write("/api/admin/POST/org-profile", "block", WHY.orgView),
   write("/api/admin/POST/privacy-settings", "block", WHY.privacySettings),
+  write("/api/admin/POST/month-names", "block", WHY.monthNames),
   write("/api/admin/POST/org-logo", "block", WHY.orgView),
   write("/api/admin/POST/legal-documents", "block", WHY.orgView),
   write("/api/admin/POST/backups/create-server", "block", WHY.backups),
@@ -361,6 +367,7 @@ const OTHER_RULES: DemoRule[] = [
   both("/api/anesthesia/[table]", "allow", "allow", WHY.anesthesiaRecord),
   write("/api/anesthesia/[table]/[id]", "allow", WHY.anesthesiaRecord),
   both("/api/anesthesia/clearance", "allow", "allow", WHY.anesthesiaRecord),
+  read("/api/anesthesia/given", "allow", WHY.givenInTheatre),
   both("/api/anesthesia/limit-table", "allow", "allow", WHY.anesthesiaLimitTable),
   // Reading these three stays open (the phone and the chart need the lists); a rule that
   // names only the write is what adminSections.test.ts asks of a part shown without controls.

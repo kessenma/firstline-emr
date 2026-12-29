@@ -6,6 +6,7 @@
 
 import type { LegalDocument } from "../legal-content/types";
 import type { DemoInfo } from "../demo/types";
+import type { MonthNameSettings } from "../patient-utils/monthNames";
 
 /** The 8 languages the patient intake form offers. English is the base. */
 export const PATIENT_LANGUAGES = [
@@ -141,6 +142,11 @@ export interface PublicOrgProfile {
    * recordings (admin Privacy Settings; default on). Absent on older servers: phones block.
    */
   blockScreenshots?: boolean;
+  /**
+   * Which month names each form's date field shows by default (admin, Organization Profile;
+   * open-prs board PR-Q20), defaults filled in. Absent on older servers: CLDR's default names.
+   */
+  monthNames?: MonthNameSettings;
   /**
    * Keys of the beta features an admin has switched on (`@firstline/shared/beta-features`).
    * Absent on older servers: every beta feature is then off.

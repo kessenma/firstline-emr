@@ -1,5 +1,5 @@
 import { evaluateChartAccess } from '@firstline/shared/care-team';
-import { CLINICIAN, CLINICIAN_WORDS, EVAC, TRIAGE, UNKNOWN_ACCOUNT_TYPE } from '@firstline/shared/user';
+import { CLINICIAN, CLINICIAN_WORDS, TRIAGE, UNKNOWN_ACCOUNT_TYPE } from '@firstline/shared/user';
 import {
   RIGHTS_REFRESH_INTERVAL_MS,
   accountTypeForRules,
@@ -203,15 +203,15 @@ describe('decideRightsRefresh', () => {
 });
 
 describe('keptAccountType', () => {
-  it('keeps the words for a clinician and for triage, and Evac, as sent', () => {
+  it('keeps the words for a clinician and for triage as sent', () => {
     expect(keptAccountType(CLINICIAN)).toBe(CLINICIAN);
     expect(keptAccountType(RENAMED)).toBe(RENAMED);
     expect(keptAccountType(TRIAGE)).toBe(TRIAGE);
-    expect(keptAccountType(EVAC)).toBe(EVAC);
   });
 
   it('keeps anything else as Unknown', () => {
-    for (const word of ['Pilot', 'triage', 'Nurse', 'Admin', '', ' ', UNKNOWN_ACCOUNT_TYPE]) {
+    // Evac: an old stored session or server answer that still says it keeps no rights.
+    for (const word of ['Evac', 'Pilot', 'triage', 'Nurse', 'Admin', '', ' ', UNKNOWN_ACCOUNT_TYPE]) {
       expect(keptAccountType(word)).toBe(UNKNOWN_ACCOUNT_TYPE);
     }
   });
@@ -219,7 +219,7 @@ describe('keptAccountType', () => {
 
 describe('accountTypeForRules', () => {
   it("is the session's own account type", () => {
-    for (const word of [CLINICIAN, RENAMED, TRIAGE, EVAC, UNKNOWN_ACCOUNT_TYPE, 'Pilot']) {
+    for (const word of [CLINICIAN, RENAMED, TRIAGE, UNKNOWN_ACCOUNT_TYPE, 'Pilot']) {
       expect(accountTypeForRules({ accountType: word })).toBe(word);
     }
   });
