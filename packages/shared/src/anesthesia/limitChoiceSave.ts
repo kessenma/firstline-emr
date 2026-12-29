@@ -20,6 +20,11 @@ import {
 
 export const LIMIT_CHOICE_UNCHANGED = 'This is the choice in use. Nothing to save.';
 export const OWN_TABLE_NEEDS_A_ROW = 'Your own table needs at least one complete row.';
+/**
+ * A choice that does not say its table is no choice. "No table" is said on purpose, with
+ * `tableId: null`: read as that, a body without the field would switch the check off.
+ */
+export const LIMIT_CHOICE_NEEDS_A_TABLE = 'Say which table to use: tableId is the id of a table, or null for no table.';
 /** Where the numbers of the organization's own table come from, said wherever it is shown. */
 export const OWN_TABLE_SOURCE_LINE = "Source: your organization's own table, typed by an admin.";
 

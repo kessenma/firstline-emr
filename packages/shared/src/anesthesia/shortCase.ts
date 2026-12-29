@@ -7,9 +7,10 @@
 // are what the server checks, so a change to them needs no database change. Pure.
 //
 // DRAFT, NOT YET CHECKED BY A CLINICIAN: SHORT_CASE_KINDS and their labels.
-import { camelKeys, type ValidationResult } from './api';
+import { MONITOR_KEYS, camelKeys, validateCaseInput, type SurgicalCaseInput, type ValidationResult } from './api';
 import { blank, listed, oneOf } from './bodyRead';
 import { DRAFT_LABEL } from './catalog';
+import type { Monitors, StaffingMode } from './types';
 
 export const CASE_KINDS = ['operation', 'short'] as const;
 export type CaseKind = (typeof CASE_KINDS)[number];
@@ -96,4 +97,54 @@ export function validateCaseKind(body: unknown): ValidationResult<CaseKindFields
     errors.push('A short case needs shortKind.');
   }
   return errors.length > 0 ? { ok: false, errors } : { ok: true, value: { kind, shortKind } };
+}
+
+/**
+ * What POST /api/anesthesia/cases stores: the case's fields and its kind. A short case has no
+ * staffing question and no monitors question, so both may be null there, as on a planned case.
+ */
+export interface CaseCreateInput extends Omit<SurgicalCaseInput, 'staffingMode' | 'monitors'>, CaseKindFields {
+  staffingMode: StaffingMode | null;
+  monitors: Monitors | null;
+}
+
+export const SHORT_CASE_STARTS_NOW = 'A short case is always started now: its status is running.';
+
+/**
+ * Reads a body that makes a case. An operation is read as before (`validateCaseInput`). A short
+ * case (plan D9) needs its short kind and nothing of an operation's setup: no template, no
+ * staffing mode, no monitors; left out, its operation line is the short kind's label. It is
+ * always made running.
+ */
+export function validateCaseCreate(body: unknown): ValidationResult<CaseCreateInput> {
+  const kind = validateCaseKind(body);
+  if (!kind.ok) return kind;
+  if (kind.value.kind !== 'short') {
+    const read = validateCaseInput(body);
+    return read.ok ? { ok: true, value: { ...read.value, ...kind.value } } : read;
+  }
+  const b = camelKeys(body) ?? {};
+  const errors: string[] = [];
+  if (!blank(b, 'status') && b.status !== 'running') errors.push(SHORT_CASE_STARTS_NOW);
+  const sentMode = !blank(b, 'staffingMode');
+  const sentMonitors = !blank(b, 'monitors');
+  const read = validateCaseInput({
+    ...b,
+    status: 'running',
+    operation: blank(b, 'operation') ? shortCaseKindLabel(kind.value.shortKind) : b.operation,
+    // Stand-ins so the operation's reader passes; neither is stored unless it was sent.
+    staffingMode: sentMode ? b.staffingMode : 'provider',
+    monitors: sentMonitors ? b.monitors : Object.fromEntries(MONITOR_KEYS.map((k) => [k, { inUse: false }])),
+  });
+  if (!read.ok) errors.push(...read.errors);
+  if (errors.length > 0 || !read.ok) return { ok: false, errors };
+  return {
+    ok: true,
+    value: {
+      ...read.value,
+      staffingMode: sentMode ? read.value.staffingMode : null,
+      monitors: sentMonitors ? read.value.monitors : null,
+      ...kind.value,
+    },
+  };
 }
