@@ -41,6 +41,9 @@ import {
   useProfileUpdateRequestsViewModel,
   ProfileUpdateRequest,
 } from './ProfileUpdateRequestsViewModel';
+import { useConfirmAction } from '../useConfirmAction';
+import { ConfirmActionDialog } from '../ConfirmActionDialog';
+import { deleteProfileRequestRequest } from '../confirmRequests';
 import {
   Select,
   SelectContent,
@@ -74,6 +77,8 @@ export default function ProfileUpdateRequestsView() {
   const [reviewAction, setReviewAction] = useState<'approve' | 'deny' | null>(null);
   // The person's profile log (every account type / specialty change and decision), per row.
   const [historyFor, setHistoryFor] = useState<ProfileUpdateRequest | null>(null);
+  // Deleting a decided request can't be undone: ask first (same words as the phone).
+  const confirm = useConfirmAction();
 
   const openReviewDialog = (request: ProfileUpdateRequest, action: 'approve' | 'deny') => {
     setSelectedRequest(request);
@@ -205,10 +210,14 @@ export default function ProfileUpdateRequestsView() {
           )}
           {request.status !== 'pending' && (
             <Button
-              onClick={() => handleDelete(request.id)}
+              onClick={() =>
+                confirm.ask(deleteProfileRequestRequest(() => handleDelete(request.id)))
+              }
               variant="outline"
               size="sm"
               disabled={isProcessing}
+              title="Delete request"
+              aria-label={`Delete the request of ${request.userName}`}
             >
               <Trash2 className="w-4 h-4" />
             </Button>
@@ -220,6 +229,7 @@ export default function ProfileUpdateRequestsView() {
 
   return (
     <div className="container flex flex-col px-4 py-8 mx-auto">
+      <ConfirmActionDialog confirm={confirm} />
       {/* Header with Stats */}
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-4">

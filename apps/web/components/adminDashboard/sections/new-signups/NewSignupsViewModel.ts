@@ -12,6 +12,7 @@ import {
 import { useSession } from "next-auth/react";
 import { useToast } from "@/components/hooks/useToast";
 import { type StoredAccountType } from "@firstline/shared/user";
+import { allSelected, toggleAll } from "./selectAll";
 
 export interface User {
   id: string;
@@ -151,12 +152,12 @@ export function useNewSignupsViewModel() {
     );
   };
 
+  // Ids as strings, the way the checkboxes store them.
+  const loadedIds = newSignups.map((user: User) => user.id?.toString() || "");
+  const isAllSelected = allSelected(selectedUsers, loadedIds);
+
   const handleSelectAll = () => {
-    setSelectedUsers((prev) =>
-      prev.length === newSignups.length
-        ? []
-        : newSignups.map((user: User) => user.id),
-    );
+    setSelectedUsers((prev) => toggleAll(prev, loadedIds));
   };
 
   const toggleCountryVisibility = () => setIsCountryVisible((prev) => !prev);
@@ -177,6 +178,7 @@ export function useNewSignupsViewModel() {
     handleBulkAction,
     handleCheckboxChange,
     handleSelectAll,
+    isAllSelected,
     toggleCountryVisibility,
     toggleDoctorSpecialtyVisibility,
   };

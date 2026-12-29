@@ -6,6 +6,7 @@ import React, { useState, useEffect } from "react";
 import {
   UserRoundCheck,
   UserRoundMinus,
+  ListChecks,
   Loader2,
   Mail,
   User as UserIcon,
@@ -29,6 +30,10 @@ import { useNewSignupsViewModel, User } from "./NewSignupsViewModel";
 import { MedicalLicenseModal } from "@/components/adminDashboard/MedicalLicenseModal";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { denyConfirmMessage } from "@/components/adminDashboard/denyConfirm";
+import { useConfirmAction } from "../useConfirmAction";
+import { ConfirmActionDialog } from "../ConfirmActionDialog";
+import { approveSignupsRequest } from "../confirmRequests";
+import { selectAllLabel } from "./selectAll";
 import { motion } from "framer-motion";
 import { isClinician } from "@firstline/shared/user";
 
@@ -48,6 +53,8 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
     setSelectedMissionId,
     handleBulkAction,
     handleCheckboxChange,
+    handleSelectAll,
+    isAllSelected,
     isCountryVisible,
     isDoctorSpecialtyVisible,
     toggleCountryVisibility,
@@ -57,6 +64,8 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
   const [isMobile, setIsMobile] = useState(false);
   // Denying takes people off care teams and conversations: ask first, saying so.
   const [confirmDeny, setConfirmDeny] = useState(false);
+  // Approving asks first too (same words as the phone).
+  const confirm = useConfirmAction();
 
   useEffect(() => {
     const checkMobile = () => {
@@ -260,6 +269,7 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
           handleBulkAction("deny-users");
         }}
       />
+      <ConfirmActionDialog confirm={confirm} />
 
       <div className="flex flex-col sm:flex-row sm:flex-wrap justify-between items-stretch sm:items-center mb-4 gap-2">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -278,7 +288,13 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
           </Select>
 
           <Button
-            onClick={() => handleBulkAction("approve-users")}
+            onClick={() =>
+              confirm.ask(
+                approveSignupsRequest(selectedUsers.length, () =>
+                  handleBulkAction("approve-users"),
+                ),
+              )
+            }
             variant="outline"
             disabled={selectedUsers.length === 0}
             className="w-full sm:w-auto"
@@ -288,15 +304,29 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
           </Button>
         </div>
 
-        <Button
-          onClick={() => setConfirmDeny(true)}
-          variant="outline"
-          disabled={selectedUsers.length === 0}
-          className="w-full sm:w-auto"
-        >
-          <UserRoundMinus className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-          <span className="text-sm sm:text-base">Deny Selected</span>
-        </Button>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <Button
+            type="button"
+            intent="outline"
+            size="md"
+            onClick={handleSelectAll}
+            disabled={newSignups.length === 0}
+            className="w-full sm:w-auto"
+          >
+            <ListChecks aria-hidden="true" />
+            {selectAllLabel(isAllSelected, newSignups.length)}
+          </Button>
+
+          <Button
+            onClick={() => setConfirmDeny(true)}
+            variant="outline"
+            disabled={selectedUsers.length === 0}
+            className="w-full sm:w-auto"
+          >
+            <UserRoundMinus className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+            <span className="text-sm sm:text-base">Deny Selected</span>
+          </Button>
+        </div>
       </div>
 
       {isMobile ? (
