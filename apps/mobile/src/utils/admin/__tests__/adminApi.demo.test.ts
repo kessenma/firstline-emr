@@ -41,7 +41,7 @@ describe('adminApi on a demo server', () => {
   it('never signs out or clears the sign-in on it', async () => {
     answer(403, JSON.stringify(demoBlockedBody()));
 
-    await expect(adminApi.sendPasswordResetEmail({ userId: 'user-1' } as any)).rejects.toThrow(
+    await expect(adminApi.removeAdmin({ adminId: 'admin-1' } as any)).rejects.toThrow(
       'Not available in the demo',
     );
 

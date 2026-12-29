@@ -37,6 +37,7 @@ import { demoBlockedSection } from "@/lib/demo/adminSections";
 import { useDemo } from "@/components/demo/useDemo";
 import { ToastContext, useToastState } from "@/components/hooks/useToast";
 import { ToastComponent } from "@/components/hooks/useToast";
+import { AdminSessionEnded } from "./AdminSessionEnded";
 import {
   sections,
   getSectionsByCategory,
@@ -412,6 +413,7 @@ const AdminDashboardView = ({
       <QueryClientProvider client={queryClient}>
         <AdminConfigProvider analyticsPassphrase={analyticsPassphrase}>
           <AdminDashboardContent serverSections={serverSections} />
+          <AdminSessionEnded />
           <ToastComponent />
         </AdminConfigProvider>
       </QueryClientProvider>

@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/select";
 import { useNewSignupsViewModel, User } from "./NewSignupsViewModel";
 import { MedicalLicenseModal } from "@/components/adminDashboard/MedicalLicenseModal";
-import { SessionExpiredModal } from "@/components/adminDashboard/SessionExpiredModal";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { denyConfirmMessage } from "@/components/adminDashboard/denyConfirm";
 import { motion } from "framer-motion";
@@ -53,9 +52,6 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
     isDoctorSpecialtyVisible,
     toggleCountryVisibility,
     toggleDoctorSpecialtyVisibility,
-    isSessionExpired,
-    setIsSessionExpired,
-    handleSessionRestored,
   } = useNewSignupsViewModel();
 
   const [isMobile, setIsMobile] = useState(false);
@@ -263,11 +259,6 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
           setConfirmDeny(false);
           handleBulkAction("deny-users");
         }}
-      />
-      <SessionExpiredModal
-        isOpen={isSessionExpired}
-        onClose={() => setIsSessionExpired(false)}
-        onSuccessfulLogin={handleSessionRestored}
       />
 
       <div className="flex flex-col sm:flex-row sm:flex-wrap justify-between items-stretch sm:items-center mb-4 gap-2">

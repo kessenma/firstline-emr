@@ -285,12 +285,16 @@ describe.skipIf(!url)("kinds of care provider, on a scratch database", () => {
     test("POST /api/admin/POST/create-user: anyone else is refused as before, and nobody is made", async () => {
       const clinician = await tokenFor(await person());
       const before = await everything();
-      for (const token of [clinician, null]) {
+      // The admin rule (lib/org/http.ts): signed in but not an admin 403, signed out 401.
+      for (const [token, status, text] of [
+        [clinician, 403, "Only an admin can do this."],
+        [null, 401, "Your session has ended. Sign in again."],
+      ] as const) {
         await refused(
           createUser(token, newAccount({ providerKind: "doctor", trainingStage: "qualified" })),
           before,
-          403,
-          { message: "Unauthorized access" },
+          status,
+          { error: text, message: text },
         );
       }
     });
@@ -390,11 +394,17 @@ describe.skipIf(!url)("kinds of care provider, on a scratch database", () => {
       expect((await requestsOf(someone)).length).toBe(1);
       expect(await held(someone)).toBe("- -");
 
-      // Nobody but an admin decides it: the person themself and no session get what they got before.
+      // Nobody but an admin decides it: the person themself is refused (403), no session is
+      // asked to sign in (401), with nothing changed (admin API fixes D6).
       const before = await everything();
-      for (const who of [token, null]) {
-        await refused(decide(who, open.id, { action: "approve" }), before, 401, { error: "Unauthorized" });
-      }
+      await refused(decide(token, open.id, { action: "approve" }), before, 403, {
+        error: "Only an admin can do this.",
+        message: "Only an admin can do this.",
+      });
+      await refused(decide(null, open.id, { action: "approve" }), before, 401, {
+        error: "Your session has ended. Sign in again.",
+        message: "Your session has ended. Sign in again.",
+      });
 
       const approved = await decide(adminToken, open.id, { action: "approve", reviewNotes: "Welcome" });
       expect(answer(approved)).toBe(`200 ${JSON.stringify({ message: "Request approved", status: "approved" })}`);

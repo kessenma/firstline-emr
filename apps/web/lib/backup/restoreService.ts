@@ -19,6 +19,7 @@ import { rebuildSpecialtyHoldings } from "@/lib/specialties/copy";
 import type { ConflictStrategy, RestoreTableResult } from "@firstline/shared/admin";
 import {
   checkBackupFile,
+  MissingBackupTablesError,
   readTableRecords,
   type BackupSource,
   type CheckedBackup,
@@ -1052,6 +1053,15 @@ export async function restoreTables(
   options: Omit<RestoreOptions, "backupData">,
 ): Promise<RestoreTableResult[]> {
   const { conflictStrategy, destructive } = options;
+
+  // A destructive restore empties every selected table before reading the file's rows: a table
+  // the file has no data for would be emptied and nothing put back. Refuse before anything is
+  // touched. (Without emptying, such a table is only reported as "not found" below.)
+  if (destructive) {
+    const missing = options.selectedTables.filter((t) => tables(t) === null);
+    if (missing.length > 0) throw new MissingBackupTablesError(missing);
+  }
+
   const selectedTables = withCompanionTables(options.selectedTables, tables);
 
   // Q117: automatic sending to OpenEMR pauses before anything is written, until an admin resumes

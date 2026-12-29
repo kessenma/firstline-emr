@@ -44,7 +44,18 @@ export function useForgotPasswordViewModel() {
                     Authorization: `Bearer ${token}`,
                 },
             });
-            if (!res.ok) throw new Error('Failed to fetch user');
+            if (!res.ok) {
+                // The route's own sentence ("No account has this email address": it matches the
+                // whole address only).
+                const body = await res.json().catch(() => ({}));
+                setSelectedUser(null);
+                setToast({
+                    title: res.status === 404 ? 'Not found' : 'Error',
+                    description: typeof body?.error === 'string' ? body.error : 'Failed to search user.',
+                    variant: 'destructive',
+                });
+                return;
+            }
             const data = await res.json();
             setSelectedUser(data.user || null);
         } catch (error) {
@@ -103,10 +114,15 @@ export function useForgotPasswordViewModel() {
                 },
             });
             if (!response.ok) {
-                if (response.status === 403) {
-                    throw new Error('JWT_EXPIRED');
-                }
-                throw new Error('Failed to clear expired links');
+                // 401: the dashboard's session-ended dialog opens (AdminSessionEnded); 403 is
+                // a signed-in person who isn't an admin: say the route's words.
+                const body = await response.json().catch(() => ({}));
+                if (response.status === 401) throw new Error('SESSION_ENDED');
+                throw new Error(
+                    typeof body?.message === 'string' ? body.message
+                        : typeof body?.error === 'string' ? body.error
+                        : 'Failed to clear expired links',
+                );
             }
             return response.json();
         },
@@ -124,19 +140,13 @@ export function useForgotPasswordViewModel() {
             queryClient.invalidateQueries({ queryKey: ['newSignups'] });
         },
         onError: (error: any) => {
-            if (error.message === 'JWT_EXPIRED') {
-                setToast({
-                    title: 'Session Expired',
-                    description: 'Please log out and log back in to refresh your session.',
-                    variant: 'destructive',
-                });
-            } else {
-                setToast({
-                    title: 'Error',
-                    description: error.message || 'Failed to clear expired links.',
-                    variant: 'destructive',
-                });
-            }
+            // An ended session is said once, by the dashboard's dialog.
+            if (error.message === 'SESSION_ENDED') return;
+            setToast({
+                title: 'Error',
+                description: error.message || 'Failed to clear expired links.',
+                variant: 'destructive',
+            });
         },
     });
 

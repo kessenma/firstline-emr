@@ -1,6 +1,6 @@
 // apps/web/app/api/admin/patients/search/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
 import { eq, ilike, desc, sql, and } from "drizzle-orm";
@@ -14,19 +14,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    // Only admins can use this endpoint (read from the database on each call)
-    if (!session.isAdmin) {
-      return NextResponse.json(
-        { error: "Forbidden - Admin access required" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const searchParams = request.nextUrl.searchParams;
     const searchType = searchParams.get("type"); // 'recent', 'phone', 'name', 'id'

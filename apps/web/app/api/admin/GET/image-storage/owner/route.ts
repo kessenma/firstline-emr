@@ -9,10 +9,10 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { patients, users, missions } from "@/db/schema";
 import { and, eq, or, sql } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 
 /** Who asks: on a demo, a visitor sees the owners among their own patient copies only. */
@@ -312,13 +312,8 @@ async function resolveOwner(
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category") as StorageCategoryId | null;

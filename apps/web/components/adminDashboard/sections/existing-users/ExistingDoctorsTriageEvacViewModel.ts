@@ -103,6 +103,22 @@ export function useExistingDoctorsAndTriageViewModel() {
                         },
                     }
                 );
+                if (!response.ok) {
+                    // A refusal is said, not shown as "no one matched". A 401 also opens the
+                    // dashboard's session-ended dialog (AdminSessionEnded).
+                    const body = await response.json().catch(() => ({}));
+                    setSearchedUsers([]);
+                    if (response.status !== 401) {
+                        setToast({
+                            title: 'Error',
+                            description: typeof body?.message === 'string' ? body.message
+                                : typeof body?.error === 'string' ? body.error
+                                : `Search failed (${response.status})`,
+                            variant: 'destructive',
+                        });
+                    }
+                    return;
+                }
                 const data = await response.json();
                 setSearchedUsers(data.users || []);
             } catch (error) {
@@ -112,7 +128,7 @@ export function useExistingDoctorsAndTriageViewModel() {
         };
 
         fetchUsers();
-    }, [searchTerm, token]);
+    }, [searchTerm, token, setToast]);
 
     // Mutation for moving users to denied status
     const moveToDeniedMutation = useMutation({

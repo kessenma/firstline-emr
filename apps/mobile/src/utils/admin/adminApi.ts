@@ -11,7 +11,6 @@ import {
 } from './adminHelpers';
 import {
   AdminListResponse,
-  AdminSearchResponse,
   AdminMgmtAddRequest,
   AdminMgmtRemoveRequest,
   ExistingUsersResponse,
@@ -20,11 +19,6 @@ import {
   ApproveUsersRequest,
   DenyUsersRequest,
   ReApproveUsersRequest,
-  ForgotPasswordUserSearchResponse,
-  GenerateForgotPasswordLinkRequest,
-  GenerateForgotPasswordLinkResponse,
-  SendUserEmailRequest,
-  SendPasswordResetEmailRequest,
   UserNotificationsResponse,
   PatientIntakeGetResponse,
   PatientIntakeUpdateRequest,
@@ -51,6 +45,7 @@ import type {
   TwoFactorResetRequestView,
 } from '@firstline/shared/2fa';
 import { serverAnswerError } from '../logSafe';
+import { sessionEvents } from '../../services/sessionEvents';
 
 class AdminApiClient {
   private getAuthHeaders(): Record<string, string> {
@@ -72,6 +67,11 @@ class AdminApiClient {
       },
     });
     if (!response.ok) {
+      // 401: the session is missing or has ended (every admin route answers so; a signed-in
+      // non-admin gets 403). AuthContext asks the server about the session and signs out
+      // through its one path only when it really is over, so an admin whose session is fine
+      // stays signed in.
+      if (response.status === 401) sessionEvents.emitUnauthorized();
       const text = await response.text().catch(() => '');
       // A demo server's "not allowed": its plain text, not the raw JSON body.
       const demoMessage = demoBlockedMessage(response.status, text);
@@ -99,14 +99,6 @@ class AdminApiClient {
   async getExistingAdmins(): Promise<AdminListResponse> {
     const data = await this.request<AdminListResponse>(
       '/admin/GET/existing-admins',
-    );
-    return { admins: data.admins.map(normalizeAdmin) };
-  }
-
-  async searchAdmins(search: string): Promise<AdminSearchResponse> {
-    const qs = buildQueryParams({ search });
-    const data = await this.request<AdminSearchResponse>(
-      `/admin/GET/admin-mgmt-search${qs}`,
     );
     return { admins: data.admins.map(normalizeAdmin) };
   }
@@ -192,10 +184,6 @@ class AdminApiClient {
     return this.request(`/admin/GET/search-users${qs}`);
   }
 
-  async getDoctorSpecialtyBreakdown(): Promise<SpecialtyBreakdownResponse> {
-    return this.request('/admin/GET/doctor-specialty-breakdown');
-  }
-
   async getStatisticsDoctorSpecialtySpread(): Promise<SpecialtyBreakdownResponse> {
     return this.request('/admin/GET/statistics/doctor-specialty-spread');
   }
@@ -236,40 +224,6 @@ class AdminApiClient {
     const { page, limit } = validatePagination(params);
     const qs = buildQueryParams({ page, limit });
     return this.request(`/admin/GET/med-orders${qs}`);
-  }
-
-  async forgotPasswordUserSearch(
-    email: string,
-  ): Promise<ForgotPasswordUserSearchResponse> {
-    const qs = buildQueryParams({ email });
-    return this.request(`/admin/GET/forgot-password/user-search${qs}`);
-  }
-
-  async generateForgotPasswordLink(
-    req: GenerateForgotPasswordLinkRequest,
-  ): Promise<GenerateForgotPasswordLinkResponse> {
-    return this.request('/admin/POST/forgot-password-link', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
-  }
-
-  async sendUserEmail(
-    req: SendUserEmailRequest,
-  ): Promise<{ success?: boolean; message: string }> {
-    return this.request('/admin/POST/send-user-email', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
-  }
-
-  async sendPasswordResetEmail(
-    req: SendPasswordResetEmailRequest,
-  ): Promise<{ message: string }> {
-    return this.request('/admin/POST/send-password-reset-email', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
   }
 
   /**

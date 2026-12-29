@@ -3,22 +3,17 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { users, staffBotLinks } from "@/db/schema";
-import { isNull, desc, count, or, eq } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { isNull, desc, count, eq } from "drizzle-orm";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Parse query parameters
     const { searchParams } = new URL(request.url);
@@ -26,8 +21,9 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get("limit") || "20", 10);
     const offset = (page - 1) * limit;
 
-    // Query for new users: authorized is null or false (not yet approved)
-    const filter = or(isNull(users.authorized), eq(users.authorized, false));
+    // New signups: still waiting (authorized is null). A denied account (authorized = false)
+    // is on the Denied users list, not here; the statistics count the same way.
+    const filter = isNull(users.authorized);
 
     // Get total count of new users for pagination
     const [{ value: totalUsers }] = await db

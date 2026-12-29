@@ -27,6 +27,7 @@ import {
   type UploadAnswer,
 } from '../../utils/backupUpload';
 import { errorForLog, serverAnswerError } from '../../utils/logSafe';
+import { readListAnswer, unreachableList } from '../../utils/admin/listAnswer';
 
 // Simple SHA-256 is not available in Hermes — use a checksum placeholder
 // or skip checksum on mobile (server will accept without one)
@@ -81,6 +82,7 @@ export function useBackupViewModel() {
     total: 0,
   });
   const [backups, setBackups] = useState<BackupSummary[]>([]);
+  const [backupsError, setBackupsError] = useState<string | null>(null);
   const [isLoadingBackups, setIsLoadingBackups] = useState(false);
   const [createPassphrase, setCreatePassphrase] = useState('');
 
@@ -285,7 +287,8 @@ export function useBackupViewModel() {
     }
   }, [selectedTables, backupMode, createPassphrase]);
 
-  // Fetch existing backups from API
+  // Fetch existing backups from API. A refusal or failure is said (backupsError), never shown
+  // as "No backups yet".
   const fetchBackups = useCallback(async () => {
     setIsLoadingBackups(true);
     try {
@@ -301,12 +304,12 @@ export function useBackupViewModel() {
         },
       );
 
-      if (!response.ok) return;
-
-      const data = await response.json();
-      setBackups(data.backups || []);
+      const answer = await readListAnswer<BackupSummary>(response, 'backups', "Couldn't load the backups");
+      setBackupsError(answer.error);
+      if (!answer.error) setBackups(answer.items);
     } catch (error) {
       console.error('Failed to fetch backups:', errorForLog(error));
+      setBackupsError(unreachableList().error);
     } finally {
       setIsLoadingBackups(false);
     }
@@ -322,6 +325,7 @@ export function useBackupViewModel() {
   }
 
   const [storageFiles, setStorageFiles] = useState<StorageFile[]>([]);
+  const [storageFilesError, setStorageFilesError] = useState<string | null>(null);
   const [isLoadingStorageFiles, setIsLoadingStorageFiles] = useState(false);
   const [showStorageFiles, setShowStorageFiles] = useState(false);
 
@@ -335,12 +339,12 @@ export function useBackupViewModel() {
         `${apiUrl}/admin/GET/backups/storage-files`,
         { headers: { Authorization: `Bearer ${token}` } },
       );
-      if (!response.ok) return;
-
-      const data = await response.json();
-      setStorageFiles(data.files || []);
+      const answer = await readListAnswer<StorageFile>(response, 'files', "Couldn't load the files in storage");
+      setStorageFilesError(answer.error);
+      if (!answer.error) setStorageFiles(answer.items);
     } catch (error) {
       console.error('Failed to fetch storage files:', errorForLog(error));
+      setStorageFilesError(unreachableList().error);
     } finally {
       setIsLoadingStorageFiles(false);
     }
@@ -456,6 +460,7 @@ export function useBackupViewModel() {
     isCreating,
     progress,
     backups,
+    backupsError,
     isLoadingBackups,
     isExporting,
     showPassphraseModal,
@@ -472,6 +477,7 @@ export function useBackupViewModel() {
     cancelExport,
     exportToFile,
     storageFiles,
+    storageFilesError,
     isLoadingStorageFiles,
     showStorageFiles,
     toggleStorageFiles,

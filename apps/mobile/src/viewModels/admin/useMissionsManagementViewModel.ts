@@ -12,6 +12,7 @@ import { TokenStorage } from '../../services/TokenStorage';
 import { getApiUrl, getBaseUrl } from '../../config';
 import { assertUploadAllowed } from '../../services/demoUploads';
 import { serverAnswerError } from '../../utils/logSafe';
+import { readFailure } from '../../utils/apiFailure';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -179,8 +180,8 @@ export function useMissionsManagementViewModel() {
         body: body ? JSON.stringify(body) : undefined,
       });
       if (!res.ok) {
-        const text = await res.text();
-        throw serverAnswerError(text || `Request failed: ${res.status}`, res.status);
+        // The route's own sentence ("Name and country are required"), never the raw body.
+        throw serverAnswerError(await readFailure(res, 'Request failed'), res.status);
       }
       return res.json();
     },
@@ -366,8 +367,7 @@ export function useMissionsManagementViewModel() {
         });
 
         if (!res.ok) {
-          const text = await res.text();
-          throw serverAnswerError(text || 'Upload failed', res.status);
+          throw serverAnswerError(await readFailure(res, 'Upload failed'), res.status);
         }
 
         // Reactive attachments query picks up the new row when it syncs
@@ -401,8 +401,7 @@ export function useMissionsManagementViewModel() {
         });
 
         if (!res.ok) {
-          const text = await res.text();
-          throw serverAnswerError(text || 'Delete failed', res.status);
+          throw serverAnswerError(await readFailure(res, 'Delete failed'), res.status);
         }
 
         // Optimistic update — hide until PowerSync syncs the delete
@@ -441,8 +440,7 @@ export function useMissionsManagementViewModel() {
         });
 
         if (!res.ok) {
-          const text = await res.text();
-          throw serverAnswerError(text || 'Upload failed', res.status);
+          throw serverAnswerError(await readFailure(res, 'Upload failed'), res.status);
         }
 
         const data = await res.json();
@@ -473,8 +471,7 @@ export function useMissionsManagementViewModel() {
         });
 
         if (!res.ok) {
-          const text = await res.text();
-          throw serverAnswerError(text || 'Delete failed', res.status);
+          throw serverAnswerError(await readFailure(res, 'Delete failed'), res.status);
         }
 
         return true;

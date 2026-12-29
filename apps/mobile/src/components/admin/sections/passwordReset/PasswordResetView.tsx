@@ -35,6 +35,7 @@ import {
   requestStatusLine,
 } from '@firstline/shared/2fa';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
+import { thrownText } from '../../../../utils/apiFailure';
 import {
   spacing,
   typography,
@@ -148,8 +149,8 @@ export const PasswordResetView: React.FC = () => {
     try {
       await generateResetLink();
       Alert.alert('Success', 'Password reset link generated successfully');
-    } catch {
-      Alert.alert('Error', 'Failed to generate reset link');
+    } catch (err) {
+      Alert.alert('Error', thrownText(err, 'Failed to generate reset link'));
     }
   };
 
@@ -162,8 +163,8 @@ export const PasswordResetView: React.FC = () => {
           try {
             await sendResetEmail();
             Alert.alert('Success', 'Password reset email sent successfully');
-          } catch {
-            Alert.alert('Error', 'Failed to send reset email');
+          } catch (err) {
+            Alert.alert('Error', thrownText(err, 'Failed to send reset email'));
           }
         },
       },
@@ -183,8 +184,8 @@ export const PasswordResetView: React.FC = () => {
             try {
               const count = await clearExpiredLinks();
               Alert.alert('Success', `Cleared ${count} expired link(s)`);
-            } catch {
-              Alert.alert('Error', 'Failed to clear expired links');
+            } catch (err) {
+              Alert.alert('Error', thrownText(err, 'Failed to clear expired links'));
             }
           },
         },

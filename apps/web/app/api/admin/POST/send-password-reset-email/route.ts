@@ -3,11 +3,11 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { randomDigits } from "@/lib/randomCodes";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { sendVerificationEmail } from "@/utils/emails/forgot-password";
 import { describeLinkedTelegram } from "@/lib/staff-bot/linking";
 import { sendAccountNotice } from "@/lib/staff-bot/accountNotices";
@@ -17,13 +17,8 @@ export async function POST(request: NextRequest) {
     console.log("Received request to send password reset email.");
 
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Parse request body
     const { userId } = await request.json();

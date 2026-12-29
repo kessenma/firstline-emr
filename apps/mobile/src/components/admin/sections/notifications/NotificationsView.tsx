@@ -13,6 +13,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
+import { thrownText } from '../../../../utils/apiFailure';
 import { useNotificationsViewModel } from '../../../../viewModels/admin/useNotificationsViewModel';
 import { EmptyState, ErrorState, LoadingState, ConfirmDialog } from '../../shared';
 import { Bell, Send, CheckCircle2, AlertCircle, Info } from 'lucide-react-native';
@@ -52,8 +53,8 @@ export function NotificationsView() {
     try {
       await sendNotification();
       Alert.alert('Success', 'Notification sent successfully!');
-    } catch {
-      Alert.alert('Error', 'Failed to send notification. Please try again.');
+    } catch (err) {
+      Alert.alert('Error', thrownText(err, 'Failed to send notification. Please try again.'));
     }
   };
 

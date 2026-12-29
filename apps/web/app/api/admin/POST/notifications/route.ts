@@ -4,9 +4,9 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { notifications, notificationRecipients } from "@/db/schema";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { enumValueProblem } from "@/lib/enumField";
 
 interface CreateNotificationRequest {
@@ -21,13 +21,8 @@ interface CreateNotificationRequest {
 export async function POST(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Parse request body
     const {

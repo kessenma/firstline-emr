@@ -8,15 +8,13 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { getTwoFactorResetPolicy, openRequests } from "@/lib/twoFactorResetPolicy";
 import type { TwoFactorResetRequestList } from "@firstline/shared/2fa";
 
 export async function GET(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session || !session.isAdmin) {
-    return NextResponse.json({ message: "Unauthorized access" }, { status: 403 });
-  }
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
 
   try {
     const policy = await getTwoFactorResetPolicy();

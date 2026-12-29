@@ -7,7 +7,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { storageService } from "@/lib/storage";
 import { thumbKeyFor, thumbnailSourceKind } from "@/lib/storage/thumbnails";
 import {
@@ -44,13 +44,8 @@ function compare(a: IndexedObject, b: IndexedObject, sortBy: SortBy): number {
 
 export async function GET(request: Request) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { searchParams } = new URL(request.url);
 

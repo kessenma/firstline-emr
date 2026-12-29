@@ -8,6 +8,7 @@ import { TokenStorage } from '../../services/TokenStorage';
 import { getBaseUrl } from '../../config';
 import { assertUploadAllowed } from '../../services/demoUploads';
 import { errorForLog, serverAnswerError } from '../../utils/logSafe';
+import { readFailure } from '../../utils/apiFailure';
 
 interface AdminNotificationLink {
   url: string;
@@ -245,7 +246,9 @@ export function useNotificationsViewModel(): UseNotificationsViewModelReturn {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to send notification: ${response.status}`);
+        // The route's own sentence (for example "No users found for the selected roles."),
+        // not only the status.
+        throw serverAnswerError(await readFailure(response, 'Failed to send notification'), response.status);
       }
 
       console.log('[Notifications] Notification sent successfully');
@@ -299,8 +302,8 @@ export function useNotificationsViewModel(): UseNotificationsViewModelReturn {
       });
 
       if (!response.ok) {
-        const data = await response.json();
-        throw serverAnswerError(data.error || 'Failed to upload image', response.status);
+        // A proxy's HTML page (413, 502) is not JSON: never let the parse error replace it.
+        throw serverAnswerError(await readFailure(response, 'Failed to upload image'), response.status);
       }
 
       const result = await response.json();

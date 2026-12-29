@@ -52,10 +52,11 @@ interface UseNewSignupsViewModelResult {
   denySelected: () => Promise<void>;
 }
 
-// Match web API logic: new signups have authorized = NULL or authorized = 0 (false)
+// New signups are the accounts still waiting: authorized IS NULL (web GET/new-users and the
+// statistics count the same). A denied account (authorized = 0) is on Denied users instead.
 const PENDING_COUNT_SQL =
-  'SELECT COUNT(*) as count FROM users WHERE authorized IS NULL OR authorized = 0';
-const PENDING_USERS_SQL = `SELECT ${userRowsSelect()} FROM users WHERE (authorized IS NULL OR authorized = 0) ORDER BY created_at DESC LIMIT ?`;
+  'SELECT COUNT(*) as count FROM users WHERE authorized IS NULL';
+const PENDING_USERS_SQL = `SELECT ${userRowsSelect()} FROM users WHERE authorized IS NULL ORDER BY created_at DESC LIMIT ?`;
 
 interface PendingUserRow {
   id: string;

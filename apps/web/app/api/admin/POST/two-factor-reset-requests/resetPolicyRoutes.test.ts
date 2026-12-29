@@ -155,14 +155,14 @@ describe("two-factor reset setting at the routes", () => {
     expect(await res.json()).toEqual({ policy: "off", requests: [] });
   });
 
-  test("signed out: 403 everywhere", async () => {
+  test("signed out: 401 everywhere", async () => {
     const res = await routes.ask(
       new Request("http://localhost/api/admin/POST/two-factor-reset-requests", {
         method: "POST",
         body: JSON.stringify({ userId: PERSON, identityConfirmed: true }),
       }),
     );
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
   });
 });
 

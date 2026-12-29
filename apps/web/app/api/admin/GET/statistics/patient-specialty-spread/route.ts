@@ -3,9 +3,9 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { patientSpecialtyNames } from "@/lib/specialties/read";
@@ -13,13 +13,8 @@ import { patientSpecialtyNames } from "@/lib/specialties/read";
 export async function GET(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Get all patients with their specialties arrays
     const allPatients = await db

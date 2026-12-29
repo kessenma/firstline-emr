@@ -13,6 +13,8 @@ import type {
 } from '@firstline/shared/2fa';
 import { adminApi } from '../../utils/admin/adminApi';
 import { adminErrorText, isTwoFactorSummary } from '../../utils/admin/twoFactorReset';
+import { readFailure } from '../../utils/apiFailure';
+import { serverAnswerError } from '../../utils/logSafe';
 
 interface UsePasswordResetViewModelReturn {
   // Search state
@@ -155,10 +157,8 @@ export function usePasswordResetViewModel(): UsePasswordResetViewModelReturn {
       );
 
       if (!response.ok) {
-        if (response.status === 404) {
-          throw new Error('User not found');
-        }
-        throw new Error(`Failed to search user: ${response.status}`);
+        // The route's own sentence: a 404 says no account has exactly this address.
+        throw serverAnswerError(await readFailure(response, 'Failed to search user'), response.status);
       }
 
       // The server answers `user.id` (the web once read `_id`; the phone always used id).
@@ -300,7 +300,7 @@ export function usePasswordResetViewModel(): UsePasswordResetViewModelReturn {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to generate reset link: ${response.status}`);
+        throw serverAnswerError(await readFailure(response, 'Failed to generate reset link'), response.status);
       }
 
       const data = await response.json();
@@ -342,7 +342,7 @@ export function usePasswordResetViewModel(): UsePasswordResetViewModelReturn {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to send reset email: ${response.status}`);
+        throw serverAnswerError(await readFailure(response, 'Failed to send reset email'), response.status);
       }
 
       // Increment password reset count
@@ -375,7 +375,7 @@ export function usePasswordResetViewModel(): UsePasswordResetViewModelReturn {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to clear expired links: ${response.status}`);
+        throw serverAnswerError(await readFailure(response, 'Failed to clear expired links'), response.status);
       }
 
       const data = await response.json();

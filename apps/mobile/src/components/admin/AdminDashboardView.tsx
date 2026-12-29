@@ -333,6 +333,8 @@ export default function AdminDashboardView({
     const checkApi = async () => {
       const health = await checkAdminApiHealth();
 
+      // An ended session is said once, by the sign-out itself (AuthContext).
+      if (health.sessionEnded) return;
       if (!health.isAccessible || !health.hasAuth) {
         Alert.alert(
           'API Connection Issue',

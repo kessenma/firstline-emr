@@ -72,7 +72,9 @@ export async function dashboardRemoveRoute(request: Request, deps: Partial<Dashb
   const d = { ...defaults, ...deps };
   if (!d.on()) return d.noRoute(request);
   const session = await d.session(request);
-  if (!session?.isAdmin) return refuse("Unauthorized", 403);
+  // The admin rule of every admin route (lib/org/http.ts): no session 401, not an admin 403.
+  if (!session) return refuse("Sign in again.", 401);
+  if (!session.isAdmin) return refuse("Unauthorized", 403);
   const from = originOf(request.headers.get("origin"));
   if (!from || from !== d.origin()) return refuse("Send this from the admin dashboard of this server.", 403);
 
