@@ -27,9 +27,8 @@ export function useClearTestDataViewModel() {
 
   // Search state
   const [searchType, setSearchType] = useState<SearchType>("recent");
-  const [patientTypeFilter, setPatientTypeFilter] = useState<
-    "all" | PatientType
-  >("all");
+  // No patient type filter: every patient is a regular one since MedEvac records lost their
+  // own table (the search route still answers patientType=medevac with nobody).
 
   // Search inputs
   const [patientId, setPatientId] = useState("");
@@ -52,7 +51,7 @@ export function useClearTestDataViewModel() {
     setLoading(true);
     try {
       const response = await fetch(
-        `/api/admin/patients/search?type=recent&patientType=${patientTypeFilter}`,
+        `/api/admin/patients/search?type=recent`,
         { method: "GET" },
       );
 
@@ -111,7 +110,7 @@ export function useClearTestDataViewModel() {
     setSearchResults([]);
 
     try {
-      let url = `/api/admin/patients/search?type=${searchType}&patientType=${patientTypeFilter}`;
+      let url = `/api/admin/patients/search?type=${searchType}`;
 
       if (searchType === "id") {
         url += `&query=${encodeURIComponent(patientId.trim())}`;
@@ -247,8 +246,6 @@ export function useClearTestDataViewModel() {
     // Search state
     searchType,
     setSearchType,
-    patientTypeFilter,
-    setPatientTypeFilter,
 
     // Search inputs
     patientId,

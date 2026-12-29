@@ -231,18 +231,35 @@ export interface MissionMember {
   doctorSpecialty?: string[] | null;
 }
 
+/** One row of GET /api/admin/GET/mission-requests, key for key. */
 export interface MissionRequestRow {
   id: string;
   userId: string;
-  userName: string;
-  userEmail: string;
-  userAccountType: string;
   missionId: string;
-  missionName: string;
-  missionCountry: string;
   status: string;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
   reviewNotes: string | null;
   createdAt: string;
+  userFirstName: string | null;
+  userLastName: string | null;
+  userEmail: string;
+  userAccountType: string | null;
+  missionName: string;
+  missionCountry: string | null;
+}
+
+/**
+ * One row of GET /api/admin/GET/existing-admins, key for key. `id` is the admins row
+ * (what admin-mgmt-remove takes), `userId` the account; `adminStartDate` is ISO text.
+ */
+export interface ExistingAdminRow {
+  id: string;
+  userId: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string;
+  adminStartDate: string | null;
 }
 
 // ── Statistics ──

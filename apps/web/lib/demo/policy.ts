@@ -354,12 +354,9 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/telegram-thread/new-thread", "block", WHY.patientBot),
 
   // ── Admin tools that live outside /api/admin ──────────────────────────────
-  both("/api/powersync/pending-queue", "block", "block", WHY.server),
   read("/api/powersync/processed-queue", "block", WHY.server),
   read("/api/powersync/sync-stats", "block", WHY.server),
   read("/api/powersync/account-switches", "block", WHY.server),
-  write("/api/powersync/clear-completed-queue", "block", WHY.server),
-  write("/api/powersync/retry-all-failed", "block", WHY.server),
   read("/api/notifications/stats", "block", WHY.server),
   read("/api/notifications/health", "block", WHY.server),
   read("/api/notifications/gorush-health", "block", WHY.server),

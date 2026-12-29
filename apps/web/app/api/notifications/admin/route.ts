@@ -56,9 +56,10 @@ export async function POST(req: NextRequest) {
       .where(inArray(users.accountType, accountTypeConditions));
 
     if (targetUsers.length === 0) {
+      // Nothing would be saved or sent: say so with a 400, so neither client reports a send.
       return NextResponse.json(
-        { message: "No users found for the selected roles." },
-        { status: 200 },
+        { error: "No users found for the selected roles.", reason: "no_recipients" },
+        { status: 400 },
       );
     }
 

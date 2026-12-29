@@ -10,7 +10,6 @@ import { Heading } from "@/components/ui/text";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import {
-  Clock,
   AlertCircle,
   CheckCircle2,
   Loader2,
@@ -24,7 +23,6 @@ interface OverviewTabProps {
   isLoading: boolean;
   error: string | null;
   lastChecked: Date | null;
-  formatUptime: (seconds: number) => string;
   getStatusBadgeColor: (status: string) => string;
 }
 
@@ -33,7 +31,6 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
   isLoading,
   error,
   lastChecked,
-  formatUptime,
   getStatusBadgeColor,
 }) => {
   return (
@@ -46,7 +43,7 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Service Status */}
         <Card>
           <CardHeader className="pb-2">
@@ -76,38 +73,6 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
                 <AlertCircle className="h-5 w-5 text-gray-400" />
                 <Badge variant="outline">Unknown</Badge>
               </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Uptime */}
-        <Card>
-          <CardHeader className="pb-2">
-            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
-              <Clock className="h-4 w-4" />
-              Uptime
-            </Heading>
-          </CardHeader>
-          <CardContent>
-            {healthData && healthData.touched_at ? (
-              <div>
-                <p className="text-2xl font-bold">
-                  {formatUptime(
-                    Math.floor(
-                      (Date.now() -
-                        new Date(healthData.touched_at).getTime()) /
-                        1000,
-                    ),
-                  )}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Since last activity
-                </p>
-              </div>
-            ) : (
-              <p className="text-2xl font-bold text-muted-foreground">
-                --
-              </p>
             )}
           </CardContent>
         </Card>

@@ -73,14 +73,11 @@ export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSec
   },
   "powersync-service": {
     description:
-      "Watch offline sync for the phone app: connected devices, queued changes and failed uploads.",
+      "Watch offline sync for the phone app: service health, synced tables and recent changes.",
     blockedRoutes: [
       "/api/powersync/sync-stats",
-      "/api/powersync/pending-queue",
       "/api/powersync/processed-queue",
       "/api/powersync/account-switches",
-      "/api/powersync/clear-completed-queue",
-      "/api/powersync/retry-all-failed",
     ],
   },
   "translation-service": {

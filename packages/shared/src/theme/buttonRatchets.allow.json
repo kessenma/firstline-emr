@@ -1,7 +1,7 @@
 {
-  "variant-default": 22,
+  "variant-default": 20,
   "variant-destructive": 12,
-  "variant-outline": 132,
+  "variant-outline": 126,
   "variant-secondary": 2,
   "variant-ghost": 65,
   "variant-link": 1,
@@ -19,7 +19,7 @@
   "variant-implicit-default": 50,
   "variant-expression": 0,
   "size-default": 0,
-  "size-sm": 148,
+  "size-sm": 142,
   "size-lg": 0,
   "size-icon": 23,
   "size-implicit-default": 111,
