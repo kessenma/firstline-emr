@@ -1,8 +1,14 @@
 ---
 title: Sources and credits
-description: Other people's work that Firstline ships or leans on, whose it is and the licence it comes under. The Stanford Emergency Manual, the local anesthetic limit tables, the WHO Surgical Safety Checklist and the code lists. Also the research we read and ship nothing of.
+description: Other people's work that Firstline ships or leans on, whose it is and the licence it comes under. The Stanford Emergency Manual, TinyASR speech recognition, the local anesthetic limit tables, the WHO Surgical Safety Checklist and the code lists. Also the research we read and ship nothing of.
+keyFiles:
+  - apps/mobile/src/components/speech/SpeechCreditsSheet.tsx
+  - apps/mobile/src/components/speech/TinyAsrCreditLine.tsx
 code:
   - apps/mobile/src/assets/stanford-emergency-manual/
+  - apps/mobile/src/utils/speech/tinyAsrCredits.ts
+  - packages/shared/src/media/speechModels.ts
+  - apps/mobile/scripts/build-tinyasr.sh
   - packages/shared/src/anesthesia/localAnestheticLimits.ts
   - packages/shared/src/anesthesia/checklist.ts
   - packages/shared/src/legal-content/templates/staff.ts
@@ -62,6 +68,56 @@ The copy the app carries:
   **non-commercial use only**, and no changed copy may be passed on. If you build the app
   yourself for commercial use, leave the file out.
 </Callout>
+
+## Speech recognition (TinyASR) [#tinyasr]
+
+Dictation on Android phones, and on iPhones with **Use TinyASR for dictation (beta)** switched
+on, is recognized on the phone by TinyASR. Nothing is sent anywhere.
+[Dictating notes](/clinicians/mobile-app/notifications-calls-dictation/#dictating-notes) says
+which engine hears what.
+
+|  |  |
+| --- | --- |
+| What | The tinyasr speech recognition library and its speech models |
+| Whose | Dmytro Karaush, published by Telegram (`TelegramMessenger/TinyASR`) |
+| Licence | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| Their site | [github.com/dkaraush/tinyasr](https://github.com/dkaraush/tinyasr), [huggingface.co/TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) |
+| In Firstline | The phone app links the library in, and downloads one speech model per language group from Hugging Face when you ask for it, in **Profile** → **AI model downloads** → **Voice Dictation** or in first setup |
+
+|  |  |
+| --- | --- |
+| What | Silero VAD, which finds the speech in the audio. It comes with every speech model |
+| Whose | Silero Team |
+| Licence | [MIT](https://github.com/snakers4/silero-vad/blob/master/LICENSE) |
+| Their site | [github.com/snakers4/silero-vad](https://github.com/snakers4/silero-vad) |
+
+The models were trained mostly on YODAS v3 (ESPnet), Creative Commons YouTube audio under
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+([huggingface.co/datasets/espnet/yodas3](https://huggingface.co/datasets/espnet/yodas3)). The
+models are not that audio; the credit is given as the dataset asks.
+
+The app shows the credit under the dictation tips and on the speech pack. Tapping it opens the
+table above with the full Apache 2.0 and MIT texts, which both licences ask to go with every copy.
+
+The library in the repository is built from `github.com/kessenma/tinyasr` at commit
+`8cdeb47043355b4f6531887317f77de45cca6c10` (upstream plus a guard for long speech) by
+<Source path="apps/mobile/scripts/build-tinyasr.sh" />. The files phones download, all from
+`huggingface.co/TelegramMessenger/TinyASR` at revision
+`0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239`, folder `models/`. A phone deletes a download whose
+SHA-256 differs and never loads it:
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `silero_vad.onnx.gz` | 1,936,861 | `4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13` |
+| `en-es-it-pt.tzf.gz` (English, Spanish) | 32,201,841 | `7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20` |
+| `ar.tzf.gz` (Arabic) | 31,288,180 | `ab77dcb6a17fd2b4b0d0ecf1534f6b1147ab28dbabcd6e5a4c4340bdd5eeb4e3` |
+| `fa.tzf.gz` (Farsi) | 35,815,690 | `88dce8f9af55e337f325834222808017fe5764a35e5a8ac52375b4779808e71f` |
+| `tr-az.tzf.gz` (Turkish) | 31,313,496 | `8c24de3262e4615cb0734a32be7ebf9e48eaddf60d9a9bfd4f95d16bb0691a78` |
+| `hi-mr-ur.tzf.gz` (Urdu) | 31,845,582 | `e3e961db0dfb0fc7508b70015280a1e7aae97d5a458840ca08b7d475e59a94ed` |
+| `fr-de.tzf.gz` (French, German) | 32,274,593 | `bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226` |
+
+The list and the checksums the app uses are in <Source path="packages/shared/src/media/speechModels.ts" />.
+For now the app offers the English and Spanish pack only.
 
 ## Local anesthetic limit tables
 

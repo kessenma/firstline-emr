@@ -18,6 +18,7 @@ class MainApplication : Application(), ReactApplication {
           // add(MyReactNativePackage())
           add(SecureScreenPackage())
           add(SensitiveClipboardPackage())
+          add(TinyAsrPackage())
         },
     )
   }

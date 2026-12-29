@@ -4,6 +4,10 @@
 // interface only, so the dictation views never know which engine heard them.
 
 import { SpeechRecognition, type SpeechRecognitionEvents } from './NativeSpeechRecognition';
+import { TinyAsr } from './NativeTinyAsr';
+import { speechPackFor } from '@firstline/shared/media';
+import { SpeechModelService } from '../services/SpeechModelService';
+import { DICTATION_LANGUAGE, missingPackNote } from '../utils/speech/speechPackFiles';
 import type { SpeechEngineId } from '../utils/speech/pickEngine';
 
 export type { SpeechEngineId } from '../utils/speech/pickEngine';
@@ -58,6 +62,42 @@ export const appleSpeechEngine: SpeechEngine = {
   addListener: (event, callback) => SpeechRecognition.addListener(event, callback),
 };
 
+/** Error thrown by the tinyasr engine when the language's pack is not on the phone yet. */
+export class SpeechPackMissingError extends Error {
+  code = 'NO_MODEL';
+}
+
+export const tinyAsrSpeechEngine: SpeechEngine = {
+  id: 'tinyasr',
+  isModuleAvailable: () => TinyAsr.isModuleAvailable(),
+  isAvailable: async () => {
+    const pack = speechPackFor(DICTATION_LANGUAGE);
+    if (!pack || !(await TinyAsr.isAvailable())) return false;
+    return SpeechModelService.isReady(pack);
+  },
+  requestPermission: () => TinyAsr.requestPermission(),
+  startListening: async (options) => {
+    const pack = speechPackFor(options.language);
+    if (!pack || !(await SpeechModelService.isReady(pack))) {
+      const state = pack ? SpeechModelService.getState(pack.id) : null;
+      throw new SpeechPackMissingError(
+        pack ? missingPackNote(pack, !!state?.vadReady) : 'No speech pack for this language.',
+      );
+    }
+    const { modelPath, vadPath } = SpeechModelService.paths(pack);
+    return TinyAsr.startListening({
+      language: options.language.split('-')[0],
+      modelPath,
+      vadPath,
+      contextualStrings: options.contextualStrings,
+    });
+  },
+  stopListening: () => TinyAsr.stopListening(),
+  cancelListening: () => TinyAsr.cancelListening(),
+  addListener: (event, callback) => TinyAsr.addListener(event, callback),
+};
+
 export const speechEngines: Partial<Record<SpeechEngineId, SpeechEngine>> = {
   apple: appleSpeechEngine,
+  tinyasr: tinyAsrSpeechEngine,
 };

@@ -62,7 +62,7 @@ export const TINYASR_CREDITS_SHEET = {
   title: 'Speech recognition credits',
   intro:
     'Dictation on this phone is recognized offline by TinyASR. Its models are downloaded from Hugging Face (TelegramMessenger/TinyASR) and checked before use. Audio never leaves the phone.',
-  noEndorsement: 'None of the authors below endorse Firstline.',
+  noEndorsement: 'None of these authors endorse Firstline.',
   licenceHeading: 'Licences',
   linksNote: 'Links open in the browser and need a connection.',
   close: 'Close',
@@ -96,3 +96,22 @@ export const CC_BY_NOTE =
   'The training audio is licensed CC BY 3.0 (creativecommons.org/licenses/by/3.0). The models are not the audio; the credit is given as the dataset asks.';
 
 export const CC_BY_URL = 'https://creativecommons.org/licenses/by/3.0/';
+
+/**
+ * A licence text as phone paragraphs: the published files are hard-wrapped at ~78 columns,
+ * which breaks mid-sentence on a phone. Lines of one paragraph are joined; blank lines between
+ * paragraphs stay. The words are unchanged.
+ */
+export function reflowLicence(text: string): string {
+  return text
+    .trim()
+    .split(/\n\s*\n/)
+    .map((paragraph) =>
+      paragraph
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .join(' '),
+    )
+    .join('\n\n');
+}

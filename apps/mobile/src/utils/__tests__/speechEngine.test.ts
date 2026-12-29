@@ -4,6 +4,7 @@ import { pickEngine, appleKnowsLanguage, type PickEngineInput } from '../speech/
 import { APACHE_LICENCE_2_0 } from '../speech/apacheLicence';
 import {
   MIT_LICENCE_SILERO,
+  reflowLicence,
   TINYASR_CREDITS,
   TINYASR_CREDIT_LINE,
   TINYASR_PACK_CREDIT,
@@ -82,5 +83,13 @@ describe('TinyASR credits', () => {
       expect(['apache', 'mit', 'ccby']).toContain(row.licenceText);
     }
     expect(MIT_LICENCE_SILERO).toContain('Silero Team');
+  });
+
+  it('reflows a licence into paragraphs without changing a word', () => {
+    const flowed = reflowLicence(MIT_LICENCE_SILERO);
+    expect(flowed.split('\n\n')).toHaveLength(5);
+    const words = (s: string) => s.split(/\s+/).filter(Boolean);
+    expect(words(flowed)).toEqual(words(MIT_LICENCE_SILERO));
+    expect(words(reflowLicence(APACHE_LICENCE_2_0))).toEqual(words(APACHE_LICENCE_2_0));
   });
 });

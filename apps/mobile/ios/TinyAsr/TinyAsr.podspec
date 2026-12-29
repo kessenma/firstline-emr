@@ -11,6 +11,8 @@ Pod::Spec.new do |s|
   # Built from kessenma/tinyasr at the commit pinned in apps/mobile/scripts/build-tinyasr.sh.
   s.vendored_frameworks = "frameworks/libtinyasr.xcframework"
   s.preserve_paths = "include/**/*", "LICENSE-tinyasr"
+  # zlib: the app's NativeTinyAsr.mm unpacks the downloaded .tzf.gz model files.
+  s.libraries = "z"
 
   s.pod_target_xcconfig = {
     "HEADER_SEARCH_PATHS" => "$(PODS_TARGET_SRCROOT)/include",
@@ -19,6 +21,5 @@ Pod::Spec.new do |s|
 
   s.user_target_xcconfig = {
     "HEADER_SEARCH_PATHS" => "$(PODS_ROOT)/../TinyAsr/include",
-    "EXCLUDED_ARCHS[sdk=iphonesimulator*]" => "i386 x86_64",
   }
 end

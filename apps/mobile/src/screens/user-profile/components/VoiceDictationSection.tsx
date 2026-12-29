@@ -1,5 +1,6 @@
-// Section for managing voice dictation model downloads (LLM + TTS).
-// STT uses native platform speech recognition — no download needed.
+// Section for managing voice dictation model downloads (speech pack, LLM, TTS).
+// Speech: Apple's built-in engine on iPhone (no download), or TinyASR with a downloaded pack
+// (Android; iPhone with the beta switch) in SpeechEngineSection.
 // Rendered inside ModelDownloadsSheet — no longer a standalone BottomSheet.
 
 import React, { useState, useCallback } from 'react';
@@ -39,6 +40,8 @@ import {
 } from '../../../components/patient-chart/notes/voice-dictation/constants';
 import { VoiceDictationSheet } from '../../../components/patient-chart/notes/voice-dictation/VoiceDictationSheet';
 import type { DictationResult } from '../../../components/patient-chart/notes/voice-dictation/useVoiceDictation';
+import { useDictationEngineId } from '../../../components/patient-chart/notes/voice-dictation/useSpeechToTextEngine';
+import { SpeechEngineSection } from './SpeechEngineSection';
 import { typeStyles } from '../../../theme/typography';
 
 function formatBytes(bytes: number): string {
@@ -67,6 +70,7 @@ export const VoiceDictationSection: React.FC = () => {
   } = useVoiceDictationModels();
 
   const { sensitivity, setSensitivity } = useVoiceSensitivity();
+  const engineId = useDictationEngineId();
   const [isTestOpen, setIsTestOpen] = useState(false);
 
   const handleTestResult = useCallback((fields: DictationResult) => {
@@ -232,11 +236,15 @@ export const VoiceDictationSection: React.FC = () => {
         >
           <Mic size={20} color={colors.primary} />
           <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-            Speech recognition uses your device's built-in engine (no download
-            needed). Voice Prompts enables hands-free guided mode. Smart
-            Extraction auto-fills note fields from your narration.
+            {engineId === 'tinyasr'
+              ? 'Speech recognition runs offline on this phone with a downloaded speech pack (below).'
+              : "Speech recognition uses your device's built-in engine (no download needed)."}{' '}
+            Voice Prompts enables hands-free guided mode. Smart Extraction auto-fills note fields
+            from your narration.
           </Text>
         </View>
+
+        <SpeechEngineSection />
 
         {/* WiFi toggle — shared with translation models */}
         <View
@@ -411,6 +419,7 @@ export const VoiceDictationSection: React.FC = () => {
       visible={isTestOpen}
       onClose={() => setIsTestOpen(false)}
       onFieldsReady={handleTestResult}
+      onOpenModelDownloads={() => setIsTestOpen(false)}
     />
     </>
   );

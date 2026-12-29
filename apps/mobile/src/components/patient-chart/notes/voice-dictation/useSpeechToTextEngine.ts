@@ -16,11 +16,18 @@ import {
   type SpeechEngineId,
 } from '../../../../native/speechEngines';
 import { ORTHOPEDIC_VOCABULARY } from './medicalVocabulary';
+import { getUseTinyAsr, useTinyAsrPreference } from '../../../../services/speechSettings';
+import { DICTATION_LANGUAGE } from '../../../../utils/speech/speechPackFiles';
+import { SpeechModelService } from '../../../../services/SpeechModelService';
 
 export type SessionEndReason = 'silence' | 'timeout' | 'cancelled' | 'error' | 'stopped';
 
-/** Dictation language until Phase 2 adds the per-user setting. */
-const DICTATION_LANGUAGE = 'en';
+/**
+ * Hotwords for TinyASR: none until Phase 2 brings short lists per note type (plan D5). The
+ * orthopedic list Apple gets pushed wrong words into general notes on the simulator check
+ * ("cough" -> "cuff", "rotator cuff repair"; spike F8), so TinyASR hears without it.
+ */
+const TINYASR_HOTWORDS: string[] = [];
 
 export interface UseSpeechToTextEngineReturn {
   /** Whether native STT is available on this device */
@@ -49,7 +56,7 @@ interface UseSTTOptions {
 }
 
 /** The engine for this phone and language, from what the phone has. */
-export function chooseSpeechEngine(): SpeechEngine | null {
+export function chooseSpeechEngine(userPrefersTinyAsr: boolean = getUseTinyAsr()): SpeechEngine | null {
   const apple = speechEngines.apple;
   const tinyasr = speechEngines.tinyasr;
   const id = pickEngine({
@@ -59,14 +66,21 @@ export function chooseSpeechEngine(): SpeechEngine | null {
     appleAvailable: Platform.OS === 'ios' && !!apple && apple.isModuleAvailable(),
     appleHasLanguage: appleKnowsLanguage(DICTATION_LANGUAGE),
     appleOnDevice: false,
-    userPrefersTinyAsr: false,
+    userPrefersTinyAsr,
     orgForbidsAppleServers: false,
   });
   return id ? speechEngines[id] ?? null : null;
 }
 
+/** Which engine will hear a dictation now (follows the beta switch). */
+export function useDictationEngineId(): SpeechEngineId | null {
+  const [userPrefersTinyAsr] = useTinyAsrPreference();
+  return useMemo(() => chooseSpeechEngine(userPrefersTinyAsr)?.id ?? null, [userPrefersTinyAsr]);
+}
+
 export function useSpeechToTextEngine(options?: UseSTTOptions): UseSpeechToTextEngineReturn {
-  const engine = useMemo(() => chooseSpeechEngine(), []);
+  const [userPrefersTinyAsr] = useTinyAsrPreference();
+  const engine = useMemo(() => chooseSpeechEngine(userPrefersTinyAsr), [userPrefersTinyAsr]);
   const [isReady, setIsReady] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [partialResult, setPartialResult] = useState('');
@@ -86,10 +100,18 @@ export function useSpeechToTextEngine(options?: UseSTTOptions): UseSpeechToTextE
     }
 
     let mounted = true;
-    engine.isAvailable().then((available) => {
-      if (mounted) setIsReady(available);
-    });
-    return () => { mounted = false; };
+    const check = () => {
+      engine.isAvailable().then((available) => {
+        if (mounted) setIsReady(available);
+      });
+    };
+    check();
+    // A TinyASR pack downloaded (or deleted) while this screen is open changes readiness.
+    const unsubscribe = engine.id === 'tinyasr' ? SpeechModelService.subscribe(check) : undefined;
+    return () => {
+      mounted = false;
+      unsubscribe?.();
+    };
   }, [engine]);
 
   // Subscribe to native events
@@ -148,7 +170,7 @@ export function useSpeechToTextEngine(options?: UseSTTOptions): UseSpeechToTextE
     try {
       await engine.startListening({
         language: DICTATION_LANGUAGE,
-        contextualStrings: ORTHOPEDIC_VOCABULARY,
+        contextualStrings: engine.id === 'tinyasr' ? TINYASR_HOTWORDS : ORTHOPEDIC_VOCABULARY,
       });
       setIsListening(true);
     } catch (err: any) {

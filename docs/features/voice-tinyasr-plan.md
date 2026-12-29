@@ -118,7 +118,8 @@ review screen (existing) ─► user taps Save / Use as notes
 
 | Case | Handling | Phase |
 |---|---|---|
-| Pack not downloaded, no connection | Button shows "Download needed (32 MB)"; never starts a session without a model | 1 |
+| Pack not downloaded when the mic is tapped (with or without a connection) | The dictation sheet shows one note (pack name, size, "Wi-Fi") and **Open Model downloads**; never starts a session without a model. No download from the mic itself | 1 |
+| Pack queued in first setup | Downloads after the first data sync, Wi-Fi only if the user chose that for translation models | 1 |
 | Download interrupted / checksum mismatch | Delete the partial file, say so, retry; never load an unchecked file | 1 |
 | Low storage | Check free space before download (need ~3x the gz size during gunzip) | 1 |
 | ABI without the library (P5) | `isAvailable()` false, no crash | 1 |
@@ -127,7 +128,8 @@ review screen (existing) ─► user taps Save / Use as notes
 | Phone call / other app takes the mic | Session ends with reason `error`, transcript so far kept for review | 1 |
 | App backgrounded mid-dictation | Same as today's Apple path (stop, keep text) | 1 |
 | Memory (spike: up to 120 MB on Pixel) | Free models after 2 min idle; one model loaded at a time | 1 |
-| Hotwords inserting wrong words (spike F8) | Short lists only; review before save stays | 2 |
+| Hotwords inserting wrong words (spike F8) | Phase 1: TinyASR gets no hotwords (the ortho list turned "cough" into "cuff" on the simulator check); Phase 2: short lists only; review before save stays | 1, 2 |
+| Simulator / emulator has no real voice | Debug native builds only: a `tinyasr-debug.wav` in the app's files is fed instead of the mic | 1 |
 | Language with no pack (Pashto) | D8 | 2 |
 | Org switch on, user on iPhone in English | TinyASR for English too; download prompt if missing | 3 |
 

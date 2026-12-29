@@ -26,6 +26,7 @@ import {
 } from '../utils/dataOnboarding';
 import { storage } from '../utils/mmkv';
 import { TRANSLATION_MODEL_WIFI_ONLY_KEY } from '../hooks/useTranslationModelWifiOnly';
+import { runQueuedSpeechPackDownload } from '../services/speechPackQueue';
 import { clearLocalData, ensureLocalDataBelongsTo } from '../services/LocalDataGuard';
 import { sessionEvents } from '../services/sessionEvents';
 import { authService } from '../services/AuthService';
@@ -119,6 +120,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const runQueuedModelDownloads = useCallback(async (options?: StartDataSyncOptions) => {
+    // The dictation speech pack queued in first setup (board Q9) runs on its own track.
+    void runQueuedSpeechPackDownload(options?.translationModelWifiOnly);
     const requested = options?.queuedModelDownloads ?? [];
     const pending = getPendingTranslationModelDownloads();
     const queue = Array.from(new Set([...pending, ...requested]));
