@@ -28,6 +28,7 @@ import {
   type WaitingPatient,
 } from "@firstline/shared/my-cases";
 import { dobToDateOnly } from "@firstline/shared/patient-utils";
+import { isShortCase } from "@firstline/shared/anesthesia";
 import { caseAssignments, caseCalls, caseListDrafts, caseRoomTeams, patients, surgicalCases, users } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
@@ -212,7 +213,7 @@ export async function caseItems(
       },
       assignments: mine.map((a) => ({ ...assignmentRow(a), image: a.userId ? (images.get(a.userId) ?? null) : null })),
       openCalls: calls.filter((k) => k.caseId === c.id).map(callRow),
-      gaps: c.cancelledAt ? [] : gapsOf(liveRoles),
+      gaps: c.cancelledAt ? [] : gapsOf(liveRoles, { shortCase: isShortCase(c) }),
       toConfirm: !c.confirmedAt && !c.cancelledAt && c.status === "planned" && day != null && day <= today,
       startedAt: iso(c.startedAt),
       endedAt: iso(c.endedAt),
