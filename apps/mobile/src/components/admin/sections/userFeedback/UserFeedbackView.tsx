@@ -28,15 +28,13 @@ import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import { TABLES } from '../../../../db';
 import { getApiUrl } from '../../../../config';
 import { TokenStorage } from '../../../../services/TokenStorage';
-import { PowerSyncService } from '../../../../services/powersync/PowerSyncService';
-import { fetchMedia } from '../../../../services/MediaService';
-import type { DbService } from '../../../../services/MediaService';
 import { usePowerSync, usePowerSyncQuery } from '../../../../hooks/powersync';
 import { MediaThumbnail } from '../../../ui/MediaThumbnail';
 import { FullScreenMediaViewer } from '../../../ui/FullScreenMediaViewer';
 import type { MediaThumbnailItem } from '../../../ui/MediaThumbnail';
 import { BottomSheet } from '../../../BottomSheet';
 import { errorForLog } from '../../../../utils/logSafe';
+import { useAttachmentPreviews } from './useAttachmentPreviews';
 
 interface SyncDiagnostics {
   tableCounts: Record<string, number>;
@@ -174,8 +172,6 @@ export default function UserFeedbackView() {
   const [newStatus, setNewStatus] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
   const [isCreatingThread, setIsCreatingThread] = useState(false);
-  const [attachmentPreviews, setAttachmentPreviews] = useState<Record<string, string>>({});
-  const [isLoadingAttachments, setIsLoadingAttachments] = useState(false);
   const [hasTriedFallback, setHasTriedFallback] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const [reopenDetailAfterViewer, setReopenDetailAfterViewer] = useState(false);
@@ -318,60 +314,12 @@ export default function UserFeedbackView() {
     fetchFeedbackFromApi,
   ]);
 
-  useEffect(() => {
-    let isCancelled = false;
-
-    const resolveAttachmentImages = async () => {
-      if (!showDetailModal || !selectedItem?.attachments?.length) {
-        setAttachmentPreviews({});
-        return;
-      }
-
-      const imageAttachments = selectedItem.attachments.filter(
-        att => att.filePath && att.contentType?.startsWith('image/'),
-      );
-
-      if (imageAttachments.length === 0) {
-        setAttachmentPreviews({});
-        return;
-      }
-
-      const db = PowerSyncService.getInstance().getDatabase() as unknown as DbService | null;
-      if (!db) return;
-
-      setAttachmentPreviews({});
-      setIsLoadingAttachments(true);
-
-      try {
-        const resolved = await Promise.all(
-          imageAttachments.map(async att => ({
-            filePath: att.filePath,
-            uri: await fetchMedia(att.filePath, db),
-          })),
-        );
-
-        if (isCancelled) return;
-
-        const next: Record<string, string> = {};
-        resolved.forEach(item => {
-          if (item.uri) next[item.filePath] = item.uri;
-        });
-        setAttachmentPreviews(next);
-      } catch (error) {
-        console.error('[UserFeedbackView] Failed to resolve attachment previews:', errorForLog(error));
-      } finally {
-        if (!isCancelled) {
-          setIsLoadingAttachments(false);
-        }
-      }
-    };
-
-    resolveAttachmentImages();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [selectedItem?.id, showDetailModal]);
+  // Attachment previews through the local media cache.
+  const { previews: attachmentPreviews, isLoading: isLoadingAttachments } = useAttachmentPreviews(
+    selectedItem?.id,
+    selectedItem?.attachments,
+    showDetailModal,
+  );
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -386,7 +334,6 @@ export default function UserFeedbackView() {
     setSelectedItem(item);
     setAdminNotes(item.adminNotes || '');
     setNewStatus(item.status);
-    setAttachmentPreviews({});
     setSelectedImageIndex(null);
     setReopenDetailAfterViewer(false);
     setShowDetailModal(true);
