@@ -69,6 +69,40 @@ everyday speech, and TinyASR has two ways of losing words that need handling fir
 - Hotwords from the patient's medications and the note type, kept short (F7, F8).
 - Pashto: no voice button, with a plain sentence why.
 
+## Credits (Kyle, 2026-12-29)
+
+Kyle: credit the model in the app and in the docs. It ships with the first build that carries
+TinyASR (Android dictation), not later. Same pattern as the Stanford Emergency Manual: a section
+on the docs' Sources and credits page and a credit where the thing is used in the app.
+
+What gets credited, and its licence:
+
+| Part | Whose | Licence | Where it comes from |
+|---|---|---|---|
+| tinyasr library and its int4 speech models | Dmytro Karaush, published by Telegram (`TelegramMessenger/TinyASR`) | Apache 2.0 | [github.com/dkaraush/tinyasr](https://github.com/dkaraush/tinyasr), [huggingface.co/TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) |
+| Training data of those models (mostly) | YODAS v3, ESPnet; Creative Commons YouTube audio | CC BY 3.0 | [huggingface.co/datasets/espnet/yodas3](https://huggingface.co/datasets/espnet/yodas3) |
+| Silero VAD (finds speech in the audio; bundled with tinyasr) | Silero Team | MIT | [github.com/snakers4/silero-vad](https://github.com/snakers4/silero-vad) |
+| tinylid language identifier, if we use it (patient voice messages) | built on OpenAI's Whisper-tiny encoder | MIT (Whisper) | [github.com/openai/whisper](https://github.com/openai/whisper) |
+
+Where it shows:
+
+- **Docs**: a "Speech recognition (TinyASR)" section on
+  `apps/docs/content/docs/about/sources-and-credits.mdx`, in that page's table form (what,
+  whose, licence, their site, in Firstline), plus a pinned-files table like the manual's: each
+  model pack we download, its source URL, version and SHA-256. The dictation page
+  (`clinicians/mobile-app/notifications-calls-dictation.mdx`) says in one line which engine
+  recognizes which language and links there.
+- **Phone app**: a credit line under the dictation sheet's privacy tip when TinyASR is the engine
+  ("Speech recognition by TinyASR (Telegram), Apache 2.0"), and on each language pack in Model
+  downloads. Tapping it opens a credits sheet with the table above and the full Apache 2.0 and MIT
+  texts. Apache 2.0 (section 4a) and MIT both ask that their licence text goes with copies we
+  hand out, and the app binary is one. Kept as strings in one file like
+  `utils/anesthesia/emergencyManual.ts`, so the line and the sheet can't drift.
+- **Repository**: a TinyASR / Silero paragraph in `NOTICE` in the same commit that adds the
+  library.
+- Credits only, no logos, and nothing that reads as Telegram endorsing Firstline (the docs page
+  already says none of its authors endorse Firstline).
+
 ## Not tested
 
 - Real voices, accents and rooms. Synthetic voices read made-up scripts; FLEURS is read speech.
