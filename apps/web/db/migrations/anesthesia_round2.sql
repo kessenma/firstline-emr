@@ -65,17 +65,17 @@ CREATE OR REPLACE TRIGGER space_from_sheet_row
 CREATE OR REPLACE FUNCTION anesthesia_request_close_for_case() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-  UPDATE anesthesia_requests r
+  UPDATE anesthesia_requests
   SET closed_at = now(),
       closed_by_id = NEW.created_by_id,
       closed_by_name = NEW.created_by_name,
       close_reason = 'case_made',
       case_id = NEW.id,
       updated_at = now()
-  WHERE r.patient_id = NEW.patient_id
-    AND r.closed_at IS NULL
-    AND r.asked_at <= NEW.received_at
-    AND (NEW.kind = 'short' OR r.reason = 'operation');
+  WHERE patient_id = NEW.patient_id
+    AND closed_at IS NULL
+    AND asked_at <= NEW.received_at
+    AND (NEW.kind = 'short' OR reason = 'operation');
   RETURN NULL;
 END;
 $$;

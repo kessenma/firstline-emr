@@ -385,26 +385,30 @@ makes every phone download its data again once**, after the sync service is rede
 | `case_infusion_steps`, `case_handoffs` | `anesthesia_record`, `chart` | Exactly where `case_doses` goes: triage and admins every case; a doctor the charts they hold |
 | `surgical_cases.kind`, `.short_kind` | `anesthesia_record`, `chart` | With the full case row |
 | `patient_media.case_id` | `chart_media`, `chart` | With the photo's row |
-| `mission_anesthesia_settings` | `anesthesia_org`, `demo_anesthesia` | Every approved account, as `mission_case_settings` |
-| `anesthesia_requests` | `anesthesia_org` (requests of no mission), `anesthesia_mission`, `anesthesia_mission_admin`, `demo_anesthesia` | As `case_calls`: a mission's requests to its members, planners and leads, and to admins |
-| `mission_drug_sheet_rows` | `anesthesia_org` (a sheet of no mission), `anesthesia_mission`, `anesthesia_mission_admin`, `demo_anesthesia` | The mission's people and admins |
+| `mission_anesthesia_settings` | `org_reference`; `demo_space` | Every approved account, every mission's row, as `mission_case_settings` |
+| `anesthesia_requests` | `org_reference` (requests of no mission), `anesthesia_mission`, `anesthesia_mission_admin`; `demo_space` | As `case_calls`: a mission's requests to its members, planners and leads, and to admins |
+| `mission_drug_sheet_rows` | `org_reference` (a sheet of no mission), `anesthesia_mission`, `anesthesia_mission_admin`; `demo_space` | The mission's people and admins |
 | `anesthesia_request_events`, `anesthesia_list_changes`, `mission_drug_sheet_changes` | None | Server only |
 
-- **Four new buckets, each with the parameter queries of a My cases bucket, word for word:**
-  `anesthesia_org` as `case_list`, `anesthesia_mission` as `case_list_mission`,
-  `anesthesia_mission_admin` as `case_list_admin`, `demo_anesthesia` as `demo_case_list`. So
-  each table reaches exactly the people the matching My cases table reaches, and My cases'
-  buckets are not changed. A test holds the parameter queries equal.
+- **Two new buckets, each with the parameter queries of a My cases bucket, word for word:**
+  `anesthesia_mission` as `case_list_mission`, `anesthesia_mission_admin` as `case_list_admin`.
+  They send requests and the drugs sheet and nothing else. Rows of no mission, and every
+  mission's settings, ride in `org_reference`, which asks who gets it as `case_list` does
+  (every approved account). So each table reaches exactly the people the matching My cases
+  table reaches, and My cases' buckets are not changed. A test holds the parameter queries
+  equal.
+- **No new demo bucket.** A demo visitor's rows are in their own `demo_space` bucket, which
+  goes to that visitor's accounts only. The rules for demo buckets allow no other
+  (`apps/web/lib/demo/spaceSyncRules.test.ts`).
 - **Every column but `demo_space`** of each table, listed by name, and the same list in every
   bucket that sends the table.
-- **The slim list (`case_list`) does not carry `kind` yet.** Its column list is My cases', held
-  by that feature's own test. Until it does, a phone that holds only the list row of a case
-  shows a short case as an ordinary one. Adding the two columns there is a sync change, and
-  belongs in the same deploy as this one.
+- **The slim list (`case_list` and its three siblings) does not carry `kind` yet.** Its column
+  list is My cases', held by that feature's own test. Until it does, a phone that holds only
+  the list row of a case shows a short case as an ordinary one. Adding the two columns there is
+  a sync change, and belongs in the same deploy as this one.
 - A request tells a mission's people that a patient wants anesthesia, with the reason: the same
   people who already get that patient's planned cases and calls. It carries no clinical data
   beyond the reason.
-- Rows of a demo visitor's space go only to that visitor's accounts (`demo_anesthesia`).
 
 Tests: `apps/web/lib/anesthesia/syncRules.test.ts` (the record's buckets) and
 `apps/web/lib/anesthesia/round2SyncRules.test.ts` (which table is in which bucket, the columns,
@@ -499,7 +503,9 @@ screen writes them and no route would take them.
   `apps/web/lib/anesthesia/round2SyncRules.test.ts`, and the phone's guard
   (`apps/mobile/src/services/powersync/__tests__/uploadRoutes.test.ts`).
 - Against a database: `apps/web/lib/anesthesia/round2Schema.db.test.ts` (the tables, the
-  triggers, a visitor's copy made twice, a backup and a restore), run like the other database
+  triggers, a visitor's copy made twice, the demo reset twice, a backup and a restore), run like the other database
   suites.
+- The side lists: `apps/web/lib/anesthesia/round2SideLists.test.ts` (backup and restore, demo
+  spaces and the reset, the removal plan) and `apps/web/lib/anesthesia/round2Export.test.ts`.
 - The migration: `apps/web/lib/anesthesia/round2MigrationSql.test.ts` (it only adds, and it ends
   with the triggers' file).

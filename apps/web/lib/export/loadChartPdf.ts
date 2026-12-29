@@ -9,6 +9,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import type { db as appDb } from "@/db";
 import { medOrders, notes, patients, rxOrders, surgicalCases, telegramThreads } from "@/db/schema";
 import { getCaseRecord, type AnesthesiaDbOrTx } from "@/lib/anesthesia/service";
+import { loadRound2ForExport } from "@/lib/anesthesia/round2Export";
 import { loadPlannedCases } from "@/lib/my-cases/export";
 import type { CaseRecordResponse } from "@firstline/shared/anesthesia";
 import { patientRowColumns } from "@/lib/specialties/read";
@@ -64,9 +65,13 @@ export async function loadChartPdfRows(db: Db, patientId: string) {
   // My cases: the patient's cases on a list, with the people on them.
   const plannedCases = await loadPlannedCases(db as AnesthesiaDbOrTx, patientId);
 
+  // Anesthesia round 2: the drips and handoffs of those cases, and the patient's requests.
+  const anesthesiaRound2 = await loadRound2ForExport(db, patientId);
+
   return {
     patient,
     anesthesia,
+    anesthesiaRound2,
     cases: plannedCases,
     medOrders: patientMedOrders,
     rxOrders: patientRxOrders,

@@ -468,6 +468,8 @@ async function dropUnavailableLinks(tableName: string, records: Record<string, a
       break;
     case "patient_media":
       await dropUnknownLinks(records, "videoCallSessionId", "video_call_sessions");
+      // A paper page of the anesthesia record: kept without its case when the case is not here.
+      await dropUnknownLinks(records, "caseId", "surgical_cases");
       break;
     case "patient_list_items":
       await dropUnknownRecorders(records);
@@ -567,6 +569,37 @@ const ANESTHESIA_LINKS: Record<string, Array<[field: string, table: string]>> = 
     ["addedById", "users"],
     ["leftById", "users"],
   ],
+  // Anesthesia round 2: a name sits beside every account link; a mission not on this server
+  // leaves the row under its scope key; a request keeps its row without the case that closed
+  // it. request_id and row_id are the rows' own parents and are never cleared.
+  case_handoffs: [["receiverUserId", "users"]],
+  mission_anesthesia_settings: [
+    ["missionId", "missions"],
+    ["updatedById", "users"],
+  ],
+  anesthesia_requests: [
+    ["missionId", "missions"],
+    ["askedById", "users"],
+    ["heldById", "users"],
+    ["closedById", "users"],
+    ["caseId", "surgical_cases"],
+  ],
+  anesthesia_request_events: [
+    ["byId", "users"],
+    ["toId", "users"],
+  ],
+  anesthesia_list_changes: [
+    ["byId", "users"],
+    ["missionId", "missions"],
+  ],
+  mission_drug_sheet_rows: [
+    ["missionId", "missions"],
+    ["updatedById", "users"],
+  ],
+  mission_drug_sheet_changes: [
+    ["missionId", "missions"],
+    ["byId", "users"],
+  ],
 };
 const ANESTHESIA_ENTRY_TABLES = [
   "case_events",
@@ -575,6 +608,8 @@ const ANESTHESIA_ENTRY_TABLES = [
   "case_readings",
   "case_checklist",
   "case_controlled_drugs",
+  "case_infusion_steps",
+  "case_handoffs",
 ];
 
 async function dropUnavailableAnesthesiaLinks(
