@@ -20,6 +20,8 @@
 // module for its whole process and ends the app's connection pool: a throwaway copy only.
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { Pool } from "pg";
 import { REQUEST_TOLD_AGAIN_MINUTES, missionAnesthesiaDefaults } from "@firstline/shared/anesthesia";
@@ -32,6 +34,18 @@ const url = process.env.ANESTHESIA_ROUTES_TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
 
 type Handler = (request: NextRequest, props: { params: Promise<Record<string, string>> }) => Promise<Response>;
+
+// Four files of My cases call into this phase, each by a commit of its own that can be left
+// out. A check of such a call runs only when the call is in the tree.
+const WEB = join(import.meta.dir, "../..");
+const inTree = (file: string, call: string) => readFileSync(join(WEB, file), "utf8").includes(call);
+const MOUNTED = {
+  shortCaseGap: inTree("lib/my-cases/list.ts", "shortCase:"),
+  listItemKind: inTree("lib/my-cases/list.ts", "shortKind:"),
+  copySettings: inTree("lib/my-cases/settings.ts", "copyMissionAnesthesiaSettings("),
+  leadNotice: inTree("app/api/my-cases/roles/route.ts", "tellLeadMarked("),
+  sweep: inTree("lib/my-cases/sweep.ts", "runAnesthesiaRequestSweep"),
+};
 interface Answer {
   status: number;
   body: any;
@@ -58,6 +72,10 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
   let uploadRoute: typeof import("@/app/api/patient/[id]/upload-photo/route");
   let rolesRoute: typeof import("@/app/api/my-cases/roles/route");
   let requests: typeof import("./requests");
+  let settingsLib: typeof import("./missionSettings");
+  let myCases: typeof import("@/lib/my-cases/cases");
+  let myCasesSettings: typeof import("@/lib/my-cases/settings");
+  let myCasesSweep: typeof import("@/lib/my-cases/sweep");
   let leadNotice: typeof import("./leadNotice");
   let notices: typeof import("./round2Notices");
   let chart: typeof import("@/lib/patient/chartAccessDb");
@@ -255,6 +273,10 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
     demoConfig = await import("@/lib/demo/config");
     storage = await import("@/lib/storage");
     requests = await import("./requests");
+    settingsLib = await import("./missionSettings");
+    myCases = await import("@/lib/my-cases/cases");
+    myCasesSettings = await import("@/lib/my-cases/settings");
+    myCasesSweep = await import("@/lib/my-cases/sweep");
     leadNotice = await import("./leadNotice");
     notices = await import("./round2Notices");
     settingsRoute = await import("@/app/api/anesthesia/mission-settings/route");
@@ -382,6 +404,25 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
         expect(refused.body.details).toContain(`${extra} is not one of the settings.`);
       }
       expect((await putSettings(people.lead, A.id, { recoveryRoundMinutes: 1 })).status).toBe(400);
+    });
+
+    test("a copy from another mission's settings is a change of the target, under the same rule", async () => {
+      const copy = (who: UserSession, from: string, to: string) =>
+        appDb.transaction((tx) => settingsLib.copyMissionAnesthesiaSettings(tx, from, to, who, "Made-up copier"));
+      const rowOf = (m: { id: string }) => q(`select drip_figure, list_last_round, recovery_round_minutes, updated_by_name, mission_id from mission_anesthesia_settings where scope_key = $1`, [m.id]);
+      // The lead of A may not change B; someone who sees neither copies nothing.
+      expect(await copy(people.lead, A.id, B.id)).toBe(false);
+      expect(await copy(people.outsider, A.id, B.id)).toBe(false);
+      expect(await copy(people.anes, A.id, A.id)).toBe(false);
+      expect(await rowOf(B)).toEqual([]);
+      expect(await copy(people.admin, A.id, B.id)).toBe(true);
+      expect(await rowOf(B)).toEqual([{ drip_figure: true, list_last_round: false, recovery_round_minutes: 20, updated_by_name: "Made-up copier", mission_id: B.id }]);
+      // A source with no row of its own copies nothing: the target keeps what it has.
+      expect(await copy(people.admin, C.id, B.id)).toBe(false);
+      expect(await copy(people.admin, A.id, A.id)).toBe(false);
+      expect((await rowOf(B))[0].recovery_round_minutes).toBe(20);
+      expect((await rowOf(A))[0].updated_by_name).toBe("Made-up lead");
+      await q(`delete from mission_anesthesia_settings where scope_key = $1`, [B.id]);
     });
 
     test("the organization's own list: every approved account reads it; an admin, or a lead marked for it, changes it", async () => {
@@ -1261,6 +1302,51 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
     });
   });
 
+  // ── The mount points in My cases' files ──────────────────────────────────────────────────
+
+  describe("My cases' files that call into this phase (each call is a commit of its own)", () => {
+    test.skipIf(!MOUNTED.shortCaseGap)("the case list gives a short case no surgeon gap", async () => {
+      const patientId = await patient(A);
+      const short = await postCase(people.surgeon, shortBody(patientId));
+      const operation = await postCase(people.surgeon, operationBody(await patient(A), { missionId: A.id }));
+      const list = await myCases.listCases({ missionId: A.id, mine: false, from: short.body.case.createdAt.slice(0, 10) }, people.admin);
+      const item = list.cases.find((c) => c.id === short.body.case.id)!;
+      expect(item.gaps).toEqual(["anesthesia"]);
+      // An operation with nobody on it still wants its surgeon.
+      const other = (await myCases.listCases({ missionId: A.id, mine: true }, people.surgeon)).cases.find((c) => c.id === operation.body.case.id);
+      if (other) expect(other.gaps).toContain("surgeon");
+    });
+
+    test.skipIf(!MOUNTED.listItemKind)("a list item carries the kind of its case", async () => {
+      const patientId = await patient(A);
+      const short = await postCase(people.surgeon, shortBody(patientId, { shortKind: "line" }));
+      const list = await myCases.listCases({ missionId: A.id, mine: false, from: short.body.case.createdAt.slice(0, 10) }, people.admin);
+      const item = list.cases.find((c) => c.id === short.body.case.id)! as unknown as { kind: string; shortKind: string | null };
+      expect({ kind: item.kind, shortKind: item.shortKind }).toEqual({ kind: "short", shortKind: "line" });
+      const kinds = new Set((list.cases as unknown as { kind: string }[]).map((c) => c.kind));
+      expect([...kinds].every((k) => k === "short" || k === "operation")).toBe(true);
+    });
+
+    test.skipIf(!MOUNTED.copySettings)("Copy settings from takes the Anesthesia settings with the rest", async () => {
+      await putSettings(people.lead, A.id, { recoveryRoundMinutes: 35 });
+      const copied = await myCasesSettings.copyApply({ fromMissionId: A.id, toMissionId: B.id, includeLocalStaff: false }, people.admin);
+      expect(copied.copied.settings).toBe(true);
+      expect((await getSettings(people.admin, B.id)).body.settings.recoveryRoundMinutes).toBe(35);
+      await q(`delete from mission_anesthesia_settings where scope_key = $1`, [B.id]);
+      await q(`delete from mission_case_settings where scope_key = $1`, [B.id]);
+      await putSettings(people.lead, A.id, { recoveryRoundMinutes: 20 });
+    });
+
+    test.skipIf(!MOUNTED.sweep)("My cases' sweep passes an untaken request up", async () => {
+      await q(`update anesthesia_requests set told_again_at = now() where told_again_at is null and closed_at is null`);
+      const id = (await ask(people.surgeon, await patient(A))).body.request.id;
+      await myCasesSweep.runMyCasesSweep(new Date(Date.now() + (REQUEST_TOLD_AGAIN_MINUTES + 1) * 60_000));
+      expect((await one(`select told_again_at from anesthesia_requests where id = $1`, [id])).told_again_at).not.toBeNull();
+      expect(await toldOf(people.planner, id)).toHaveLength(1);
+      await move(people.surgeon, id, "withdraw");
+    });
+  });
+
   // ── The lead's notice ────────────────────────────────────────────────────────────────────
 
   describe("marking a lead", () => {
@@ -1272,10 +1358,10 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       expect((await mark(people.anes2, true)).status).toBe(200);
       const marked = { missionId: A.id, userId: people.anes2.userId, role: "anesthesia_lead", on: true };
       const first = await leadNotice.tellLeadMarked(marked, people.admin);
-      // The route may already have told them (its one added call is a commit of its own).
+      // With the route's one added call in the tree (a commit of its own), the route told them.
       const told = await toldOf(people.anes2, await markerId(people.anes2));
       expect(told).toEqual([`Made-up admin marked you as anesthesia lead of ${A.name}. Its Anesthesia settings are yours to set.`]);
-      expect(first).toBeLessThanOrEqual(1);
+      expect(first).toBe(MOUNTED.leadNotice ? 0 : 1);
       expect(await leadNotice.tellLeadMarked(marked, people.admin)).toBe(0);
       expect((await mark(people.anes2, true)).status).toBe(200);
       expect(await toldOf(people.anes2, await markerId(people.anes2))).toHaveLength(1);
