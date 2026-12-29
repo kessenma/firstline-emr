@@ -129,7 +129,8 @@ jobs:
           bun-version: 1.4.5
 
       - name: 📦 Install pnpm
-        run: npm install -g pnpm
+        # The version "packageManager" in package.json names.
+        run: npm install -g pnpm@10.34.10
 
       - name: 📦 Install Node dependencies
         working-directory: apps/mobile

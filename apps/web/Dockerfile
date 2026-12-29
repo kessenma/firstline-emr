@@ -14,9 +14,9 @@
 
 FROM oven/bun:1 AS base
 
-# pnpm 8.15.4, the version "packageManager" in package.json pins; Node 22 for pnpm and turbo.
+# pnpm 10.34.10, the version "packageManager" in package.json pins; Node 22 for pnpm and turbo.
 FROM node:22-slim AS pnpm
-RUN corepack enable && corepack prepare pnpm@8.15.4 --activate
+RUN corepack enable && corepack prepare pnpm@10.34.10 --activate
 WORKDIR /repo
 
 # 1. Prune the monorepo to web + cli and their workspace packages: out/json has the package.json
