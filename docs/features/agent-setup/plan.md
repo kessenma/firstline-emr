@@ -120,21 +120,30 @@ checking the server. Built now with what the CLI can do today. When the CLI fixe
 | Agent's own permission system blocks loops | Prompts use one command at a time | 1 |
 | CLI older than the prompt expects | Each prompt names the CLI version it was tried with; differences → stop and show output | 1 |
 | Prompt published before the code it describes is deployed | Site prompts describe the quick install on `main`; version line says so | 2 |
+| Storage address in env is internal (`http://rustfs-server:9100`), an IP or has a port | `agentPromptValues` keeps only a public scheme + domain; otherwise the filled prompt asks the admin for that address | 1 |
+| A value Firstline reads carries credentials or a query (`https://user:pw@host/?token=`) | Only scheme and domain are kept; the secret guard test covers it | 1 |
+| Admin's CLI is newer and shows `docker_compose_domains` | Prompt compares it with the list and stops on a difference (D4) | 1 |
 
 ## Phases
 
 ### Phase 1: prompt builder (shared)
 
-- [ ] `packages/shared/src/agent-prompts/index.ts`: `agentPrompt(task, values?)`,
+- [x] `packages/shared/src/agent-prompts/index.ts`: `agentPrompt(task, values?)`,
   `AGENT_TASKS` (id, title, one line, `needs`), `agentPromptValues(env)` (reads the env keys in D2,
   turns `FIRSTLINE_COOLIFY_RESOURCE_PATH` into the UUID with the same check as `coolifyLinks`).
-- [ ] Prompts `sync`, `check`, `update`, built from shared sections (rules, asking for or stating
+- [x] Prompts `sync`, `check`, `update`, built from shared sections (rules, asking for or stating
   values, the domain list, checks after). Start from `prompts/sync.md` v0.2 and the spike's two
   fixes (the short `{"uuid"…}` answer, `PUBLIC_POWERSYNC_URL` already exists).
-- [ ] Export from the package the way `server-config` is exported (check `packages/shared/package.json`).
-- [ ] Tests (`bun test` in `packages/shared`): general and filled output for each task
+- [x] Export from the package the way `server-config` is exported (check `packages/shared/package.json`).
+- [x] Tests (`bun test` in `packages/shared`): general and filled output for each task
   (snapshots), the secret guard (D2), the UUID parser, an install with no sync domain.
 - Done when: `bun test` passes and the three general prompts read sensibly as files.
+- Notes: each task's `needs` lists the values its prompt uses; the filled copy states the known
+  ones and asks for the rest. `agentPromptsFor(values)` gives the card each task's prompt or why
+  there is none (`no-resource`, `no-address`, `sync-on`). The UUID check moved into
+  `coolifyResourcePath` in `server-config/coolify.ts`, shared with `coolifyLinks`. All three
+  prompts are version 1.0, commands checked against CLI 1.11.0 (`check` run end to end in
+  Phase 3; `sync` as in the spike; `update` not run against a server).
 
 ### Phase 2: publish on firstline.care
 
@@ -219,7 +228,7 @@ checking the server. Built now with what the CLI can do today. When the CLI fixe
 
 | Phase | Status |
 | --- | --- |
-| 1 Prompt builder | Not started |
+| 1 Prompt builder | Done: `packages/shared/src/agent-prompts/` (`@firstline/shared/agent-prompts`) |
 | 2 firstline.care | Not started |
 | 3 Server Setup card | Not started |
 | 4 Installer | Not started |
@@ -227,4 +236,4 @@ checking the server. Built now with what the CLI can do today. When the CLI fixe
 | 6 After CLI fixes | Waiting on coolify-cli#127/#128 |
 | 7 Coolify 4.7.13 | Waiting on Q1 |
 
-Next task: Phase 1.
+Next task: Phase 2.

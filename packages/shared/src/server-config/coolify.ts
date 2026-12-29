@@ -14,6 +14,18 @@ export interface CoolifyLinks {
   https: boolean;
 }
 
+const RESOURCE_PATH = /^\/project\/[\w-]+\/environment\/[\w-]+\/application\/([\w-]+)$/;
+
+/**
+ * FIRSTLINE_COOLIFY_RESOURCE_PATH checked and split: the path itself and the resource's UUID (its
+ * last part). Null when it is missing or doesn't look like a Coolify application path.
+ */
+export function coolifyResourcePath(raw: string | undefined): { path: string; resourceUuid: string } | null {
+  const path = raw?.trim().replace(/\/+$/, "");
+  const match = path ? RESOURCE_PATH.exec(path) : null;
+  return path && match ? { path, resourceUuid: match[1] } : null;
+}
+
 export function coolifyLinks(env: Record<string, string | undefined>): CoolifyLinks | null {
   const raw = env.FIRSTLINE_COOLIFY_URL?.trim();
   if (!raw) return null;
@@ -25,8 +37,7 @@ export function coolifyLinks(env: Record<string, string | undefined>): CoolifyLi
   }
   if (base.protocol !== "http:" && base.protocol !== "https:") return null;
   const dashboard = base.origin;
-  const path = env.FIRSTLINE_COOLIFY_RESOURCE_PATH?.trim().replace(/\/+$/, "");
-  const validPath = path && /^\/project\/[\w-]+\/environment\/[\w-]+\/application\/[\w-]+$/.test(path) ? path : null;
+  const validPath = coolifyResourcePath(env.FIRSTLINE_COOLIFY_RESOURCE_PATH)?.path ?? null;
   return {
     dashboard,
     resource: validPath ? `${dashboard}${validPath}` : null,
