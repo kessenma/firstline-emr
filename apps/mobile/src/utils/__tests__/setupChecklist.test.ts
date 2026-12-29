@@ -28,10 +28,30 @@ describe('stepDestination', () => {
     ).toEqual({ type: 'section', id: 'databaseBackup' });
   });
 
-  it('opens the web admin dashboard for sections the app lacks', () => {
+  it('opens that section on the web admin for sections the app lacks', () => {
     expect(
       stepDestination(step({ target: { kind: 'section', section: 'server-setup' } }), base),
-    ).toEqual({ type: 'url', url: 'https://emr.example.org/admin', inBrowser: true });
+    ).toEqual({
+      type: 'url',
+      url: 'https://emr.example.org/admin?section=server-setup',
+      inBrowser: true,
+    });
+    expect(
+      stepDestination(step({ target: { kind: 'section', section: 'organization-profile' } }), base),
+    ).toEqual({
+      type: 'url',
+      url: 'https://emr.example.org/admin?section=organization-profile',
+      inBrowser: true,
+    });
+  });
+
+  it('takes the app sections from the shared list', () => {
+    expect(
+      stepDestination(step({ target: { kind: 'section', section: 'staff-bot' } }), base),
+    ).toEqual({ type: 'section', id: 'staffBot' });
+    expect(
+      stepDestination(step({ target: { kind: 'section', section: 'translation-service' } }), base),
+    ).toEqual({ type: 'section', id: 'translationService' });
   });
 
   it('opens server pages and docs in the browser', () => {
