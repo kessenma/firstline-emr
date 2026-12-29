@@ -1,3 +1,5 @@
+- 2026-12-29: The line names a lead by their label and carries the airway tick when it was answered yes.
+- 2026-12-29: A running case's row carries a line from the anesthesia record, for people who can open that record (beta). (f0995cf9)
 - 2026-12-28: The planner half moved to its own page, Building the list.
 - 2026-12-28: A mission's list is open to its members, planners, anesthesia lead and admins; answering a call adds you as a member. (33ed4699)
 - 2026-12-28: Time display in Settings: 12 or 24 hour, and mission, device or home time. (31249de6)

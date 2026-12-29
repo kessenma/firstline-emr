@@ -35,9 +35,9 @@ import { createHash, randomBytes } from "crypto";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
-import { anesthesiaSampleAssessment, anesthesiaSampleCase } from "./anesthesiaSample";
+import { anesthesiaRunningSample, anesthesiaSampleAssessment, anesthesiaSampleCase } from "./anesthesiaSample";
 import { myCasesSample } from "./myCasesSample";
-import { careTeamRoleFor } from "@firstline/shared/my-cases";
+import { careTeamRoleFor, startStaffRole } from "@firstline/shared/my-cases";
 import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 import { builtinProviderKindId } from "@/lib/providerKinds/builtin";
 import { planRxItems } from "@/lib/rx/items";
@@ -94,7 +94,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-28.4";
+export const SEED_VERSION = "2026-12-29.2";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -1400,6 +1400,37 @@ export async function seedDemo(
             joinedAt: new Date(joinedFrom + joinedN++ * 1000),
             how: "seed",
           });
+        }
+      }
+
+      // ── A case that is running now (lib/demo/anesthesiaSample.ts) ─────────────
+      // With the anesthesia record on: the seeded doctor's case of today's Amman list is started
+      // the way Start on the list starts it, and has the "Anesthesia start" step and rounds, so
+      // the Theatre list has a line from the record to show. No dose is seeded on it.
+      if (options.anesthesiaRecord) {
+        const doctor = staff[DEMO_DOCTOR_KEY];
+        const planned = mc.cases.find(
+          (c) =>
+            c.missionId === mission.id &&
+            c.status === "planned" &&
+            mc.assignments.some((a) => a.caseId === c.id && a.userId === doctor.id && a.role === "surgeon"),
+        );
+        if (planned?.id) {
+          const running = anesthesiaRunningSample({
+            id,
+            caseId: planned.id,
+            patientId: planned.patientId,
+            surgeon: { id: doctor.id, name: name(DEMO_DOCTOR_KEY) },
+            others: mc.assignments
+              .filter((a) => a.caseId === planned.id && a.userId !== doctor.id && a.state === "on" && !a.removedAt)
+              .map((a) => ({ userId: a.userId ?? null, name: a.name, role: startStaffRole(a.role) })),
+            now: new Date(),
+          });
+          await db.update(t.surgicalCases).set(running.caseUpdate).where(eq(t.surgicalCases.id, planned.id));
+          await db.update(t.patients).set({ status: running.patientStatus }).where(eq(t.patients.id, planned.patientId));
+          await db.insert(t.caseStaff).values(running.staff);
+          await db.insert(t.caseEvents).values(running.events);
+          await db.insert(t.caseReadings).values(running.readings);
         }
       }
     }

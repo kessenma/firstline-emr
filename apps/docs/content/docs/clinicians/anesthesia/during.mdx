@@ -19,6 +19,7 @@ code:
   - apps/web/lib/anesthesia/rows.ts
   - apps/web/db/schema/anesthesia.ts
   - apps/powersync-server/config/sync-rules.yaml
+  - packages/shared/src/anesthesia/listLine.ts
   - packages/shared/src/anesthesia/steps.ts
   - packages/shared/src/anesthesia/rounds.ts
   - packages/shared/src/anesthesia/timers.ts
@@ -140,6 +141,13 @@ One person charts a case, on one phone, at a time.
     the Who takes over? field with staff directory names.
   </Shot>
 </Shots>
+
+## On the Theatre list
+
+On the web, a running case's row on My cases and the Theatre list carries one line read from this
+record: time since anesthesia start, who is charting, how many lines are missing, and the last
+round with its age. Only people who can open the record see it. See
+[A running case's line](/clinicians/my-cases/#a-running-cases-line-beta).
 
 ## Offline and "Not on the server"
 
