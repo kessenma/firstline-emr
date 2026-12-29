@@ -326,6 +326,7 @@ describe("the anesthesia record on a demo", () => {
       `${A}/drug-list`,
       `${A}/given`,
       `${A}/limit-table`,
+      `${A}/list-facts`,
       `${A}/templates`,
     ]);
     // A route added to the folder without a rule fails here: decide what a visitor may do with it.
@@ -370,6 +371,12 @@ describe("the anesthesia record on a demo", () => {
     expect(demoDecision("GET", `${A}/given?patientId=${id}`)).toBe("allow");
     expect(ruleByRoute.get(`${A}/given`)?.read).toBe("allow");
     expect(anesthesiaRoutes.find((r) => r.route === `${A}/given`)?.methods).toEqual(["GET"]);
+  });
+
+  test("the theatre list's facts are read for real, and the route answers nothing but a read", () => {
+    expect(demoDecision("GET", `${A}/list-facts?missionId=${id}&from=2026-03-03&to=2026-03-03`)).toBe("allow");
+    expect(ruleByRoute.get(`${A}/list-facts`)?.read).toBe("allow");
+    expect(anesthesiaRoutes.find((r) => r.route === `${A}/list-facts`)?.methods).toEqual(["GET"]);
   });
 
   test("the limit table can be picked; the reset puts it back to none", () => {
