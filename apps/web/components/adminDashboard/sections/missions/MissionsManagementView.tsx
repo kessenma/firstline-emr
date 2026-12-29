@@ -426,7 +426,7 @@ export default function MissionsManagementView() {
       header: "Actions",
       width: "w-40",
       render: (_value, mission) => (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => openEdit(mission)}>
             <Pencil className="w-4 h-4" />
           </Button>
