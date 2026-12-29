@@ -21,7 +21,6 @@ The full findings, with file:line on both sides, are in the lead's private folde
 
 - New features, or bringing the two dashboards to parity. That is the next plan.
 - Building a real PowerSync upload queue (see D3).
-- Adding new tables to phone sync (see D4).
 - Restyling screens. Fixes keep today's layout and wording, except where the wording claims something false.
 
 ## Findings that shape the plan
@@ -42,8 +41,8 @@ The full findings, with file:line on both sides, are in the lead's private folde
 - **D1. Fix the route when the route is wrong, the client when the client is wrong.** For a key mismatch, change the side that disagrees with the shared type in `@firstline/shared`. If the shared type itself is wrong, fix it too.
 - **D2. Each fix gets a test that fails before the fix**: a route test for the shape it returns, or a view-model test for the keys it reads.
 - **D3. Remove the fake PowerSync queue controls** (the tab, both buttons and the three placeholder routes) instead of building a queue. Nothing on the server records a queue to show. *(Q1)*
-- **D4. The phone backup lists only the tables an admin's phone actually holds**, and names the ones that are server-only, instead of syncing new tables. *(Q3)*
-- **D5. Phone screens with a fake action lose the action for now** (the Medical Orders CSV/PDF export). A real export comes in the parity plan. *(Q2)*
+- **D4. (Replaced by Kyle's answer to Q3: the missing tables sync to admins' phones in P3B.)**
+- **D5. (Replaced by Kyle's answer to Q2: the Medical Orders export becomes real in P3.)**
 - **D6. 401 means "no or expired session", 403 means "signed in, not allowed".** One helper decides this, and every admin route uses it (P4). *(Q4)*
 
 ## Phases
@@ -78,11 +77,11 @@ One branch per phase, off `origin/main`. P1, P2 and P3 touch different files and
 
 ### P3 — Phone admin  `fix/admin-api-phone`
 
-- [ ] Medical Orders reads `med_orders` with columns the phone really receives. Remove the fake export (D5).
+- [ ] Medical Orders reads `med_orders` with columns the phone really receives. Export makes a real CSV, and a PDF only if the app already has a generator (Q2).
 - [ ] Create user: specialties come from the shared catalogue, with a max of 2. Languages are required for Triage, and countries follow the server's rules.
 - [ ] Statistics: count new signups as `authorized IS NULL` (F5). Compute last week and last month from local rows. Remove the ×10 fallback and fix the `denial_date = ""` quoting.
 - [ ] Notifications history: show recipients and sender from fields that are synced, or hide the line.
-- [ ] Backups: back up only tables the phone holds, and say which tables are server-only (D4). Don't hide a failed table behind "0 records".
+- [ ] Backups: a table that fails shows an error instead of "0 records". The missing tables come in P3B (Q3).
 - [ ] Translation: show the cache hit rate as sent (it's already a percentage).
 - [ ] Patient Intake: the "last saved by" name stays after a save.
 - [ ] User Feedback: attachment previews use the local cache (pass the right database object).
@@ -91,6 +90,14 @@ One branch per phase, off `origin/main`. P1, P2 and P3 touch different files and
 - [ ] A jest guard: every local SQL statement in the admin view models compiles against the client schema (method: `firstline-mobile-verify` → `references/local-sql-audit.md`).
 
 **Done when:** phone types and jest pass, plus the web and shared suites (their guards scan `apps/mobile/src`). Simulator screenshots of Medical Orders, Statistics, Create user and Backups on the local stack.
+
+### P3B — Tables the phone backup misses, synced to admins' phones  `fix/admin-api-phone-sync` (after P3)
+
+- [ ] Add the tables P3 lists as missing (from the audit: `legal_documents`, `legal_document_versions`, `patient_consents`, `mission_requests`, `organization_profile`, `user_agreements`, `notifications`, `notification_recipients`) to the admin-only `global` bucket in `apps/powersync-server/config/sync-rules.yaml`, and to the phone's client schema. Only the columns the phone needs; no secrets.
+- [ ] Check bucket size against the sync bucket limit (`docs/features/chart-access-sync.md`), and keep the per-user notification rows bounded (recent only).
+- [ ] The phone backup includes them. Sync-rule tests and a headless sync check (`firstline-mobile-verify` → `references/headless-sync-rig.md`) prove that an admin receives them and a doctor doesn't.
+
+**Done when:** an admin's phone on the local stack syncs the new tables, a non-admin's doesn't, and a phone backup lists every table with a real count. Pushes alone (a sync-rule change).
 
 ### P4 — One rule for session errors, and the risky edges  `fix/admin-api-p4` (after P1-P3 are on main)
 
@@ -107,18 +114,23 @@ One branch per phase, off `origin/main`. P1, P2 and P3 touch different files and
 
 - P1 goes to `main` alone: it changes access checks.
 - P2 and P3 go together.
+- P3B goes alone (sync-rule change).
 - P4 goes alone, last.
 - Each push uses the lead's ship check (`firstline-web-verify` → `references/shipping-to-main.md`) and a live check after the deploy.
 - P3 reaches phones with the next store build (F6).
 
+## Decisions from Kyle (29 Dec 2026)
+
+| # | Question | Decision |
+|---|----------|----------|
+| Q1 | Fake PowerSync queue controls | Remove them (D3 stands). |
+| Q2 | Phone Medical Orders export | Build a real export now. D5 is replaced: P3 makes the CSV real through the app's existing share path, and makes the PDF real only if a PDF generator is already in the app (no new native module). |
+| Q3 | Phone backups miss tables the phone never receives | Start syncing those tables to admins' phones. D4 is replaced by phase P3B. |
+| Q4 | 401 for an expired session across admin routes | Yes (D6, P4). |
+
 ## Open questions
 
-| # | Question | Default |
-|---|----------|---------|
-| Q1 | Remove the fake PowerSync queue controls, or build a real queue? | Remove (D3). |
-| Q2 | Phone Medical Orders export: remove it now, or build a real one now? | Remove now, build in the parity plan (D5). |
-| Q3 | Phone backups: list only what the phone holds, or sync the missing tables to admins' phones? | List only what it holds (D4). |
-| Q4 | Expired sessions: 401 everywhere, so the web modal opens? | Yes (D6). |
+Q5-Q7 are on the survey board `admin-api` (https://questions.testing.firstline.care/b/admin-api).
 
 ## Rules for agents working on this
 
@@ -135,6 +147,7 @@ One branch per phase, off `origin/main`. P1, P2 and P3 touch different files and
 | P1 Data loss, wrong actions, access | not started |
 | P2 Web screens | not started |
 | P3 Phone admin | not started |
+| P3B Missing tables synced to admins | not started |
 | P4 Session errors and edges | not started |
 
 **Next task:** P1, P2 and P3 in parallel.
