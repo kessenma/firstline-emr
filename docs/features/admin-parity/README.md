@@ -38,9 +38,8 @@ Phone first, then the web.
 
 - New admin features that neither app has.
 - Restyling sections beyond what a ported control needs.
-- Large-screen tools on the phone by default: FHIR import and export, OpenEMR's pop-up sign-in,
-  long markdown editors (legal documents), the colour picker and logo upload (appearance), the
-  anesthesia drug list and template editors, encrypted backup import. These open the web (Q1).
+- Backup restore and encrypted backup import (Q6), Mission Cases settings and the anesthesia
+  drug list and template editors (Q7). These open the web. Everything else is ported (Q1).
 - Offline copies of server-only data. Notifications and the organization profile stay off
   phones (the API fixes run, P3B: PowerSync can't hold a moving 30-day window, and the
   organization profile is kept out of sync rules on purpose). Phone screens for them read the
@@ -139,9 +138,9 @@ removes it), and the Media Storage error text (M5a).
   `blockedRoutes` beside them in `apps/web/lib/demo/adminSections.ts` with its existing test,
   and the phone shows the same description the web shows. Section parts (push monitoring, push
   devices, anesthesia parts) move too, so ported parts lock the same way.
-- **D5. A web-only section shows on the phone as a row that opens the web** at
-  `/admin?section=<id>` in the browser, with one line on why. One shared component; the
-  default set is in Q1.
+- **D5. A web-only part shows on the phone as a row that opens the web** at
+  `/admin?section=<id>` in the browser, with one line on why. One shared component. After Q1 only
+  backup restore, Mission Cases settings and the anesthesia editors use it.
 - **D6. Phone screens for server-only data read the API and say when there is no connection**
   (notifications lists, push devices, chart access, server setup, PowerSync stats). Nothing new
   is synced in this plan.
@@ -157,6 +156,9 @@ removes it), and the Media Storage error text (M5a).
 - **D11. Lists that name patients hold the screen protection**: chart access record and care
   team conflicts join `ADMIN_SECTIONS_WITH_PATIENT_NAMES` (`apps/mobile/src/utils/patientNameScreens.ts`).
 - **D12. One TestFlight build per wave of phone phases**, not per phase (F1).
+- **D13. Big web screens get a phone layout, not a squeezed copy** (Q1): long forms split into
+  steps or sheets, wide tables become cards with a detail sheet, editors get a full-screen sheet
+  with a preview tab. Same routes and the same rules as the web.
 
 ## Phases
 
@@ -301,6 +303,19 @@ the analytics address.
 **Done when:** a server backup made on the phone shows in the web list; a deleted one is gone;
 the two settings round-trip with the web.
 
+### M5c — PDF exports  `feat/admin-parity-m5c`  (M, **native**, server: none)
+
+- [ ] Pick one PDF maker that works offline on iOS and Android with the new architecture (for
+      example `react-native-html-to-pdf` or `expo-print`; check which builds with this app's
+      React Native and Rock setup, and its licence). One shared helper that turns a title, a
+      table and notes into a PDF and opens the share sheet.
+- [ ] Medical Orders: PDF of the listed orders (same columns as the CSV).
+- [ ] Statistics: PDF of the charts' numbers.
+- [ ] Patient names on a PDF follow the screen protection rules (D11).
+
+**Done when:** both PDFs open in Files on the simulator and on Android; one full store build
+carries the module.
+
 ### M6a — Privacy settings, care team conflicts, link rows  `feat/admin-parity-m6a`  (S, JS-only, server: none)
 
 - [ ] Privacy Settings section: push detail level, block screenshots, leads delete patients
@@ -309,8 +324,7 @@ the two settings round-trip with the web.
 - [ ] Care Team Conflicts section: open conflicts from the local table (`hooks/useCareTeamConflicts.ts`
       with no patient), resolve sheet (`POST /api/patient/care-team/resolve-conflict`). Admins
       also get Resolve on the chart banner. Holds the screen protection (D11).
-- [ ] The shared "Open on the web" row (D5) for each section Q1 leaves on the web, Clear Test
-      Data's note included.
+- [ ] The shared "Open on the web" row (D5), for the parts Q6 and Q7 leave on the web.
 
 **Done when:** a conflict resolved on the phone disappears on both apps; a privacy change shows
 on the web.
@@ -336,6 +350,40 @@ on the web.
 - [ ] Setup checklist steps for both now open in the app.
 
 **Done when:** a name changed on the phone shows in the web header; the server report copies.
+
+### M6d — Appearance and legal documents  `feat/admin-parity-m6d`  (L, JS-only unless the logo picker needs one, server: maybe)
+
+- [ ] Appearance: colours from the same presets and fields as the web (a phone colour picker that
+      needs no native module, or preset swatches plus a hex field), live preview of the app's
+      header and buttons, logo upload from Photos or Files. `adminApi` sends JSON only: add a
+      multipart path (the profile licence upload already uploads files; reuse it).
+- [ ] Legal documents: list, draft editor in a full-screen sheet with a preview tab, checkboxes,
+      translation checked, publish with "ask people to agree again", version history. Same
+      routes as the web.
+
+**Done when:** a colour and a logo set on the phone show on the web; a document published on
+the phone asks web users to agree again.
+
+### M6e — Clear test data and the testing section  `feat/admin-parity-m6e`  (M, JS-only, server: none)
+
+- [ ] Clear Test Data: patient search (recent, ID, phone, name), delete with the web's
+      confirmation; locked on a demo as on the web.
+- [ ] Testing: what the web's server-rendered Testing section shows, read from its routes (add a
+      JSON route only if the section has none, and say so).
+
+**Done when:** a test patient deleted on the phone is gone on the web.
+
+### M6f — Data exchange  `feat/admin-parity-m6f`  (L, JS-only if possible, server: maybe)
+
+- [ ] Runs list and progress. A run stalls unless something keeps calling `/step`: the phone
+      drives it while the screen is open and says so; find out whether a server-side runner is
+      needed for the phone (ask before building one).
+- [ ] OpenEMR sign-in: the pop-up OAuth through an in-app browser session (check what the app
+      already uses for sign-in redirects).
+- [ ] FHIR upload from Files (multipart, large files: show progress, refuse over the route's
+      limit), signed downloads to the share sheet.
+
+**Done when:** an import and an export run end to end on the simulator against the local stack.
 
 ### M7 — Dashboard shell  `feat/admin-parity-m7`  (M, JS-only, server: none)
 
@@ -401,7 +449,8 @@ Scope follows Q8.
 |------|--------|------------------------|
 | 1 | M0, W1 | M0: shared list, phone dashboard file, the two demo lists, web registry. W1: web section folders only. |
 | 2 | M1a, M1b, M2, M3, W2 | Different section folders. M1a and M1b both touch `UserCard.tsx` only if M1b changes it: M1b owns it. |
-| 3 | M4, M5a, M5b, M6a, M6b, M6c, W3 | Different folders. M3, M6a-c each add one line to `sectionComponents.tsx` and flip one flag in the shared list; merges keep both sides. |
+| 3 | M4, M5a, M5b, M5c, M6a, M6b, M6c, W3 | Different folders. M5c is the only native change: one store build after it. M3, M6a-c each add one line to `sectionComponents.tsx` and flip one flag in the shared list; merges keep both sides. |
+| 3b | M6d, M6e, M6f | The ports Kyle added (Q1). Different folders. |
 | 4 | M7, W4 | Both touch the shell; they run after the sections settle. |
 | 5 | M8, W5 | Docs, one writer each. |
 
@@ -425,10 +474,21 @@ Scope follows Q8.
 | `admin/danger-zone.mdx`, `admin/data-exchange.mdx` | link only | none |
 | `admin/analytics.mdx` | must change (phone address, W3 extras) | M5a, W3 |
 
-## Open questions
+## Decisions from Kyle (29 Dec 2026)
 
-Questions for Kyle are in the private file `firstline-private/admin-audit/parity-questions.json`
-(ids P1-P9; the lead puts them on the board). Each has a default, so no phase waits.
+| # | Question | Decision |
+|---|----------|----------|
+| Q1 (P1) | Web-only sections on the phone | **Port everything**, Appearance and Clear Test Data included. Kyle: "We can adjust the UX to be mobile friendly for the big screens, but I would like to get as much as possible on mobile." New phases M6d-M6f. Only restore (Q6) and the Cases/anesthesia editors (Q7) stay links. |
+| Q2 (P2) | Phone dashboard layout | Category headings in today's list; no grid. |
+| Q3 (P3) | One section list | Yes: titles, subtitles, categories and demo-blocked ids from one shared list. |
+| Q4 (P4) | Notifications on the phone | Everything the web has: both lists, push monitoring and devices. |
+| Q5 (P5) | A PDF maker on the phone | **Yes**, for Medical Orders and Statistics: new phase M5c (native module, store build). Note: the phone has no PDF maker today (`react-native-pdf` only shows PDFs; chart export is FHIR JSON). |
+| Q6 (P6) | Backup restore on the phone | Restore stays on the web; the phone links to it. Kyle: be careful and secure about how backups are managed. |
+| Q7 (P7) | Cases settings and anesthesia editors | Link to the web. |
+| Q8 (P8) | Phone-only features to the web | All of them. |
+| Q9 (P9) | Section jump on the phone | A "Jump to a section" row at the top of the list, opening a sheet by category (scrolls away). |
+
+## Open questions (answered; kept for the record)
 
 | # | Question | Default |
 |---|----------|---------|
@@ -475,7 +535,11 @@ Questions for Kyle are in the private file `firstline-private/admin-audit/parity
 | M5b Backups and beta settings | M | no | none | not started |
 | M6a Privacy, conflicts, link rows | S | no | none | not started |
 | M6b Chart access record | M | no | none | not started |
+| M5c PDF exports | M | yes | none | not started |
 | M6c Organization profile, server setup | M | no | none | not started |
+| M6d Appearance, legal documents | L | maybe | maybe | not started |
+| M6e Clear test data, testing | M | no | maybe | not started |
+| M6f Data exchange | L | maybe | maybe | not started |
 | M7 Dashboard shell | M | no | none | not started |
 | M8 Phone docs | S | no | none | not started |
 | W1 Confirmations | S | n/a | none | not started |
@@ -484,6 +548,6 @@ Questions for Kyle are in the private file `firstline-private/admin-audit/parity
 | W4 Web shell | S | n/a | none | not started |
 | W5 Web docs | S | n/a | none | not started |
 
-Only Q5 "yes" adds a native module (a PDF maker), to whichever phase owns the export.
+Q5 is yes: M5c adds a native PDF maker (store build).
 
-**Next task:** Kyle's answers to P1-P9, then M0 and W1 (wave 1).
+**Next task:** wave 1, M0 and W1.
