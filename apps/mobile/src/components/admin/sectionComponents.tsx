@@ -31,6 +31,7 @@ import {
   Send,
   ClipboardList,
   History,
+  EyeOff,
   type LucideIcon,
 } from 'lucide-react-native';
 import type { PhoneAdminSectionId } from '../../utils/adminSections';
@@ -60,6 +61,7 @@ import { MissionsView } from './sections/missions';
 import { MissionRequestsView } from './sections/missionRequests';
 import { BackupView } from './sections/backup';
 import { VerifyAuthMigrationView } from './sections/verifyAuthMigration';
+import { PrivacySettingsView } from './sections/privacySettings';
 
 export interface SectionRenderContext {
   isDemo: boolean;
@@ -93,6 +95,8 @@ export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
   patientMedia: { icon: Images, render: () => <PatientMediaView /> },
   analytics: { icon: BarChart2, render: () => <AnalyticsView /> },
   translationService: { icon: Languages, render: () => <TranslationServiceView /> },
+  // On a demo the settings are shown and locked, as on the web.
+  privacySettings: { icon: EyeOff, render: ({ isDemo }) => <PrivacySettingsView demo={isDemo} /> },
   // On a demo the section shows what is on, with every switch locked.
   betaFeatures: { icon: FlaskConical, render: ({ isDemo }) => <BetaFeaturesView demo={isDemo} /> },
   userFeedback: { icon: MessageSquare, render: () => <UserFeedbackView /> },

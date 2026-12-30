@@ -43,6 +43,8 @@ describe('the phone admin section list', () => {
       'patientMedia',
       'analytics',
       'translationService',
+      // M6a: Privacy Settings, before Beta Features (both are organization settings).
+      'privacySettings',
       'betaFeatures',
       'userFeedback',
       'powerSyncService',
