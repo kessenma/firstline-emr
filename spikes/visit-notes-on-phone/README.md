@@ -42,6 +42,8 @@ invented statement (a penicillin drug, the wrong side, made-up vitals).
 | **MedGemma 2 E4B** Q4_K_M, Pixel 9a CPU (llama.cpp) | 166 s | **452 s** | 104 s | not run | 0 |
 | MedGemma 2 E4B Q4_K_M, Mac (Metal) | 14 s | 51 s | 15 s | 19 s | 0 |
 | MedGemma 2 E4B, shorter answer format, Mac | 15 s | 29 s | 8 s | 14 s | 0 |
+| **MedGemma 2 E4B** LiteRT-LM, Pixel 9a **GPU** | not run | **275 s** (+221 s first load, once) | not run | not run | 0 |
+| MedGemma 2 E4B LiteRT-LM, Pixel 9a CPU | not run | 1,191 s | not run | not run | 0 |
 | Gemma 4 E2B (general model), Pixel 9a CPU | not run | 189 s | not run | not run | 0, but left out the allergy |
 | Gemma 4 E2B, Mac | 14 s | 27 s | 13 s | 15 s | 0 |
 | Llama 3.2 1B (today's dictation model), Mac | 13 s | 13 s | 10 s | 12 s | 2, plus a made-up drug |
@@ -86,11 +88,12 @@ read 30 Dec 2026, gated: accept Google's terms on Hugging Face to see it).
    postlaminectomy syndrome, offered for a tibial nail; `L97.419` is heel and midfoot, offered for
    the big toe), and the descriptions it wrote didn't match the codes. Checking against Firstline's
    bundled list removes the made-up ones; a person still has to pick.
-6. **On a mid-range phone it takes minutes, and the writing is most of it.** T2 on the Pixel:
-   about 40 s reading, 6.5 min writing 1,900 tokens, slowing as the phone warmed. A shorter answer
+6. **On a mid-range phone it takes minutes, and the writing is most of it.** T2 on the Pixel
+   with llama.cpp: about 40 s reading, 6.5 min writing 1,900 tokens, slowing as the phone warmed.
+   With LiteRT-LM on the GPU: 9 s reading, 4.4 min writing. A shorter answer
    format (each sentence as one string ending in its line numbers) halved the writing on the Mac
-   (T2: 964 tokens against 1,791) with the same facts; about 3.5 min on the Pixel by that ratio
-   (estimate, not run on the phone).
+   (T2: 964 tokens against 1,791) with the same facts; about 2.5 min on the Pixel GPU by that
+   ratio (estimate, not run on the phone).
 7. **Reused instructions are free the second time.** The server kept the instruction part between
    notes (T1 read 768 tokens on the phone against 1,063 on a cold Mac).
 8. **Memory is the hard limit, not speed.** 4.1 GB held on an 8 GB phone with 3 GB free beforehand.
@@ -102,7 +105,31 @@ read 30 Dec 2026, gated: accept Google's terms on Hugging Face to see it).
 
 ## LiteRT-LM on the Pixel 9a
 
-_Pending: a separate run with a small Android test app (LiteRT-LM from Maven, CPU and GPU)._
+Throwaway Kotlin app, `com.google.ai.edge.litertlm:litertlm-android:0.21.0` (latest on Google
+Maven, 30 Dec 2026), Google's `medgemma-2-e4b-it.litertlm`, thinking off, greedy, context 8192,
+run.py's instructions and JSON schema passed as a response format. Speeds from LiteRT-LM's own
+benchmark stats; memory from `dumpsys meminfo` every ~3 s. Phone on charger, thermal status 0.
+The app was uninstalled afterwards. Answer: `results/litert-gpu-pixel9a--t2-diabetic-foot-long.txt`.
+
+| Run | Reading (tokens/s) | Writing (tokens/s) | T2 total | Memory (PSS) |
+| --- | --- | --- | --- | --- |
+| GPU (OpenCL, all layers on GPU), T2 with schema | 232 | 6.9 | 275 s (1,987 in, 1,830 out) | 4.6 GB, of which 3.6 GB graphics; 2.0 GB CPU side |
+| GPU, T2 without schema | 289 | 7.1 | 157 s (1,043 out) | 4.0 GB |
+| GPU, 1,024 in / 256 out | 264 | 7.1 | | 4.1 GB |
+| CPU, T2 with schema | 11 | 1.7 | 1,191 s | 4.4 GB |
+| CPU, 1,024 in / 256 out | 34 | 2.1 | | 3.4 GB |
+
+- **GPU reading is 6–9× faster than llama.cpp; writing is barely faster** (7 against 6 tokens/s),
+  far from Google's 17 on a Galaxy S26 Ultra. Writing speed is the same with and without the
+  schema, so the schema costs nothing.
+- **The first GPU load takes about 3.7 minutes** and writes a 2.5 GB cache; later loads take 6 s.
+  Changing the context size rebuilds it.
+- **The CPU path is 3× slower than llama.cpp** at writing, with the phone swapping (~2.4 GB);
+  cause not confirmed.
+- **The schema is needed:** without it the answer came in code fences, without line numbers.
+- Same quality as llama.cpp: 12/12, nothing wrong, no bad line numbers; same invalid ICD-10
+  codes (`L97.41`, `M54.5`).
+- Memory is about the same as llama.cpp overall (4–4.6 GB), but most of it sits in graphics memory.
 
 ## Not tested
 
@@ -117,7 +144,7 @@ _Pending: a separate run with a small Android test app (LiteRT-LM from Maven, CP
 ## Verdict: PARTIAL
 
 MedGemma 2 E4B on the phone writes drafts worth checking, offline, with no made-up findings in
-these four visits. It is a few-minutes background job on an 8 GB phone, not a button that answers
+these four visits. It is a background job of 2–5 minutes on an 8 GB phone's GPU, not a button that answers
 at once, and it fits only phones with 8 GB or more. The smaller models that would fit more phones
 are not safe enough.
 
@@ -129,6 +156,8 @@ are not safe enough.
   and the plan shown as a list the clinician ticks. Ask the model separately for "considered but
   not done" items.
 - Check ICD-10 suggestions against the bundled list, show them unticked with the official title.
-- Use the shorter answer format.
+- Use the shorter answer format, with the JSON schema.
+- Run on the GPU with LiteRT-LM; prepare the model (the 3.7-minute first load) right after
+  download, not when the clinician first asks. llama.cpp on the CPU as the fallback, not LiteRT-LM's CPU.
 - Offer it only on phones with 8 GB or more and the model downloaded; everything else keeps
   today's transcript.

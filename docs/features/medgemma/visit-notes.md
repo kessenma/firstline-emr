@@ -64,13 +64,14 @@ From the spike unless a path is given.
 | F12 | The post-call transcription runner already lives at app level, survives leaving the chart, resumes on launch and notifies when done | `apps/mobile/src/contexts/TranscriptionJobsContext.tsx` | The draft job is one more job type there (V3) |
 | F13 | Model downloads already report progress app-wide | `apps/mobile/src/contexts/DownloadProgressContext.tsx` | Reuse for the 4.7 GB download |
 | F14 | The Android app builds but isn't published; the Pixel numbers stand in for mid-range Android staff phones | `apps/docs/content/docs/about/roadmap.mdx` | Android is a later phase |
+| F16 | LiteRT-LM 0.21.0 on the Pixel 9a GPU: long visit 275 s against 452 s (llama.cpp CPU); reading 232 tokens/s, writing 6.9; 4–4.6 GB, mostly graphics memory; first load 3.7 min and a 2.5 GB cache; its CPU path is 3× slower than llama.cpp | spike, LiteRT-LM on the Pixel 9a | GPU via LiteRT-LM; prepare after download (V8); llama.cpp for phones without a usable GPU |
 | F15 | The patient's consent today covers "notes" from the call (**Join and allow notes**) | `apps/docs/content/docs/clinicians/video-calls.mdx` | Does it cover a drafted note? (VN4) |
 
 ## Options looked at: where the model runs
 
 | Option | Offline | Phones it fits | Speed (measured or Google's) | Verdict |
 | --- | --- | --- | --- | --- |
-| **MedGemma 2 E4B on the phone, LiteRT-LM** (Google's 4/8-bit build, 4.69 GB, CPU or GPU) | Yes | 8 GB tight, 12 GB comfortable (Google) | iPhone 17 Pro GPU 1,433 reading / 21.7 writing tokens/s (Google); Pixel 9a: [spike](../../../spikes/visit-notes-on-phone/README.md#litert-lm-on-the-pixel-9a) | **Chosen** if the Pixel run holds up (V2) |
+| **MedGemma 2 E4B on the phone, LiteRT-LM** (Google's 4/8-bit build, 4.69 GB, CPU or GPU) | Yes | 8 GB tight, 12 GB comfortable (Google) | Pixel 9a GPU 232 reading / 6.9 writing tokens/s, long visit 4.6 min (measured); iPhone 17 Pro GPU 1,433 / 21.7 (Google) | **Chosen** (V2) |
 | MedGemma 2 E4B on the phone, llama.cpp (GGUF, 5.65 GB) | Yes | 8 GB, tight | Pixel 9a CPU 40 / 6 tokens/s; long visit 7.5 min | Fallback runtime |
 | Gemma 4 E2B on the phone (general model) | Yes | 6 GB+ | Pixel 9a 117 / 9.5 tokens/s | Rejected: left out an allergy (F4) |
 | Llama 3.2 1B on the phone (today's) | Yes | All | Fast | Rejected (F3) |
@@ -91,7 +92,8 @@ of memory and the app is built to work offline.
 **V2. One model: MedGemma 2 E4B. Runtime: LiteRT-LM** (Google's own build, GPU on both platforms,
 low host memory per Google), through a React Native module (`react-native-litert-lm` or our own
 thin module over LiteRT-LM's Swift and Kotlin APIs). llama.cpp (llama.rn) stays the fallback if
-LiteRT-LM fails on a phone class. *Rejected:* a smaller model for smaller phones (F4).
+LiteRT-LM's GPU path fails on a phone class (its CPU path was 3× slower than llama.cpp, F16).
+*Rejected:* a smaller model for smaller phones (F4).
 
 **V3. A background job, like post-call transcription.** One more job type in
 `TranscriptionJobsContext`: start from the Patient Call note (**Draft SOAP note**) or offer it
@@ -119,7 +121,8 @@ Nothing is added unless picked.
 
 **V8. Device gate.** The button shows when the phone has 8 GB or more, enough free storage, and
 the model downloaded; before loading it checks free memory (`os_proc_available_memory` on iOS).
-Otherwise greyed with the docs link (README D4).
+Otherwise greyed with the docs link (README D4). Right after download the phone **prepares** the
+model once (the 3.7-minute first GPU load, F16), on charger, so the first draft doesn't wait for it.
 
 **V9. The organization provides the file.** An admin downloads the model once (accepting
 Google's terms) and puts it on the organization's Firstline server; phones fetch it on Wi-Fi from
@@ -231,7 +234,7 @@ On the board **visit-notes** (https://questions.testing.firstline.care/b/visit-n
 | # | Question | Recommended default |
 | --- | --- | --- |
 | VN1 | Which phones must it run on? | 8 GB and up; others keep the transcript |
-| VN2 | Runtime | LiteRT-LM, llama.cpp as fallback (pending the Pixel run) |
+| VN2 | Runtime | LiteRT-LM on the GPU, llama.cpp as fallback |
 | VN3 | Where phones get the 4.7 GB file | The organization's own Firstline server, on Wi-Fi |
 | VN4 | Does today's call consent cover a drafted note? | Yes, but the patient's join text adds "and a draft note for the doctor" |
 | VN5 | First slice | Video-call transcripts only; in-person later |
