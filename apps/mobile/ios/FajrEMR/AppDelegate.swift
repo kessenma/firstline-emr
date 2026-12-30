@@ -152,15 +152,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
   }
 
   func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
-    print("📱 [AppDelegate] didReceive notification response: \(response.notification.request.content.userInfo)")
-
-    // Post notification for app-level handling
-    let userInfo = response.notification.request.content.userInfo
-    NotificationCenter.default.post(
-      name: Notification.Name("didReceiveNotificationResponse"),
-      object: nil,
-      userInfo: userInfo
-    )
+    // Only server pushes get here: notifee answers taps on its own local alerts and passes
+    // the rest on. The tap goes to JS, which opens the notice (NotificationTaps.swift); on a
+    // cold start it waits there until JS asks. A dismiss is ignored.
+    let taken = NotificationTapStore.shared.receive(response)
+    print("📱 [AppDelegate] didReceive notification response, handed to JS: \(taken)")
 
     completionHandler()
   }
@@ -193,6 +189,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       .first(where: { $0.activityType == NSUserActivityTypeBrowsingWeb })?.webpageURL {
       // A universal link (https://firstline.care/connect?server=…) that launched the app.
       launchOptions[.url] = url
+    }
+
+    // A notification tap that launched the app. iOS also gives it to the notification
+    // delegate (AppDelegate.didReceive); the store takes each tap once.
+    if let response = connectionOptions.notificationResponse {
+      NotificationTapStore.shared.receive(response)
     }
 
     factory.startReactNative(
