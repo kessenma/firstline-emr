@@ -50,10 +50,13 @@ const ADMIN_SECTIONS: SectionConfig[] = PHONE_ADMIN_SECTIONS.map(section => ({
 
 interface AdminDashboardViewProps {
   initialOpenSection?: string | null;
+  /** A person to open in the section (route param `email`, from a notification's link). */
+  initialEmail?: string | null;
 }
 
 export default function AdminDashboardView({
   initialOpenSection = null,
+  initialEmail = null,
 }: AdminDashboardViewProps) {
   const colors = useThemeColors();
   // The keyboard's overlap with the dashboard: the list ends above it (UI-12).
@@ -70,6 +73,15 @@ export default function AdminDashboardView({
   const [openSection, setOpenSection] = useState<string | null>(
     initialOpenSection,
   );
+  // Navigating here again with another section or person (a second notification while the
+  // dashboard is open) opens that one.
+  const lastLink = useRef(`${initialOpenSection}|${initialEmail}`);
+  React.useEffect(() => {
+    const link = `${initialOpenSection}|${initialEmail}`;
+    if (link === lastLink.current) return;
+    lastLink.current = link;
+    if (initialOpenSection) setOpenSection(initialOpenSection);
+  }, [initialOpenSection, initialEmail]);
   const [showHelpModal, setShowHelpModal] = useState(false);
   // Sections that list patients by name hold the screen protection while open.
   useSecureScreen(adminSectionListsPatients(openSection));
@@ -188,9 +200,9 @@ export default function AdminDashboardView({
       }
 
       const view = SECTION_VIEWS[section.id as keyof typeof SECTION_VIEWS];
-      return view ? view.render({ isDemo }) : null;
+      return view ? view.render({ isDemo, openEmail: initialEmail }) : null;
     },
-    [sectionLoadingStates, colors, isDemo],
+    [sectionLoadingStates, colors, isDemo, initialEmail],
   );
 
   // Render item for FlatList

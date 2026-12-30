@@ -26,6 +26,7 @@ export const PHONE_ADMIN_SECTION_ORDER = [
   'profileUpdateRequests',
   'addAdmin',
   'pwReset',
+  'userLogs',
   'notifications',
   'staffBot',
   'missions',

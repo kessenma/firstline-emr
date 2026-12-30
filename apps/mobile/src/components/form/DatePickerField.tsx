@@ -40,6 +40,11 @@ interface DatePickerFieldProps {
   placeholder?: string;
   disabled?: boolean;
   type?: 'future' | 'past' | 'any';
+  /**
+   * Called by the clear buttons instead of `onChange(today)`, for an optional date that can
+   * be left empty. Without it a clear still sets today (older callers rely on that).
+   */
+  onClear?: () => void;
 }
 
 type PickerView = 'calendar' | 'year' | 'month';
@@ -58,6 +63,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
   placeholder = 'MM/DD/YYYY',
   disabled = false,
   type = 'any',
+  onClear,
 }) => {
   const colors = useThemeColors();
   const [showPicker, setShowPicker] = useState(false);
@@ -151,7 +157,8 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
   };
 
   const handleClear = () => {
-    onChange?.(new Date());
+    if (onClear) onClear();
+    else onChange?.(new Date());
     setInputValue('');
     setShowPicker(false);
     setPickerView('calendar');

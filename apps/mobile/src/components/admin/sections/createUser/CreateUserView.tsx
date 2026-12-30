@@ -23,6 +23,9 @@ import { spacing, typography, borderRadius, shadows } from '../../../../utils/th
 import { RoleIcon } from '../../../ui/RoleIcon';
 import { useUserCreationViewModel } from '../../../../viewModels/admin/useUserCreationViewModel';
 import { LoadingState, ConfirmDialog } from '../../shared';
+import { DatePickerField } from '../../../form/DatePickerField';
+import { dateFromIsoDay, isoDay } from '../../../../utils/admin/userSections';
+import { PendingAccountsCard } from './PendingAccountsCard';
 import { accountTypeWord } from '@firstline/shared/patient';
 import {
   MAX_DOCTOR_SPECIALTIES,
@@ -55,6 +58,8 @@ export const CreateUserView: React.FC = () => {
 
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [currentStep, setCurrentStep] = useState<'account' | 'basic' | 'specific'>('account');
+  // Bumped after an account is made, so the pending list shows it.
+  const [pendingKey, setPendingKey] = useState(0);
 
   const handleCreateUser = () => {
     if (!isFormComplete) {
@@ -72,13 +77,14 @@ export const CreateUserView: React.FC = () => {
       Alert.alert("Couldn't create the account", result.message);
       return;
     }
+    setPendingKey((k) => k + 1);
     const name = `${formData.firstName} ${formData.lastName}`;
     Alert.alert(
       result.emailSent ? 'Account created' : 'Account created, email not sent',
       result.emailSent
         ? `${name} has been created and a setup email was sent to ${formData.email}.`
         : `${name} has been created, but the setup email to ${formData.email} could not be sent. ` +
-            'Send it again from Existing Users on the web admin.',
+            'Send it again from Pending accounts below.',
       [
         {
           text: 'Create Another',
@@ -274,26 +280,14 @@ export const CreateUserView: React.FC = () => {
         </View>
       </View>
 
-      {/* Date of Birth (Optional) */}
-      <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>
-          Date of Birth (Optional)
-        </Text>
-        <TextInput
-          style={[
-            styles.input,
-            {
-              backgroundColor: colors.backgroundSecondary,
-              color: colors.text,
-              borderColor: colors.border,
-            },
-          ]}
-          value={formData.dob}
-          onChangeText={(value) => updateField('dob', value)}
-          placeholder="YYYY-MM-DD"
-          placeholderTextColor={colors.textSecondary}
-        />
-      </View>
+      {/* Date of Birth (Optional): a date picker, sent as YYYY-MM-DD */}
+      <DatePickerField
+        label="Date of Birth (Optional)"
+        value={dateFromIsoDay(formData.dob)}
+        onChange={(date) => updateField('dob', isoDay(date))}
+        onClear={() => updateField('dob', '')}
+        type="past"
+      />
 
       {isBasicInfoComplete && (
         <TouchableOpacity
@@ -591,6 +585,9 @@ export const CreateUserView: React.FC = () => {
         onConfirm={confirmCreateUser}
         onCancel={() => setShowConfirmDialog(false)}
       />
+
+      {/* Admin-created accounts still waiting for their owner, with a follow-up email */}
+      <PendingAccountsCard refreshKey={pendingKey} />
     </ScrollView>
   );
 };

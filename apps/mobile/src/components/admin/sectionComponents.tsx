@@ -29,6 +29,7 @@ import {
   MapPin,
   HardDriveDownload,
   Send,
+  History,
   type LucideIcon,
 } from 'lucide-react-native';
 import type { PhoneAdminSectionId } from '../../utils/adminSections';
@@ -41,6 +42,7 @@ import { ImageStorageView } from './sections/imageStorage';
 import { PatientMediaView } from './sections/patientMedia';
 import { CreateUserView } from './sections/createUser';
 import { PasswordResetView } from './sections/passwordReset';
+import { UserLogsView } from './sections/userLogs';
 import { NotificationsView } from './sections/notifications';
 import { StaffBotAdminView } from './sections/staffBot';
 import { MedOrdersView } from './sections/medicalOrders';
@@ -59,6 +61,8 @@ import { VerifyAuthMigrationView } from './sections/verifyAuthMigration';
 
 export interface SectionRenderContext {
   isDemo: boolean;
+  /** A person to open (route param `email`; Password & 2FA Reset reads it). */
+  openEmail?: string | null;
 }
 
 export interface PhoneSectionView {
@@ -73,7 +77,8 @@ export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
   denied: { icon: UserX, render: () => <DeniedUsersView /> },
   profileUpdateRequests: { icon: ShieldAlert, render: () => <ProfileUpdateRequestsView /> },
   addAdmin: { icon: ShieldCheck, render: () => <AdminManagementView /> },
-  pwReset: { icon: RotateCcw, render: () => <PasswordResetView /> },
+  pwReset: { icon: RotateCcw, render: ({ openEmail }) => <PasswordResetView initialEmail={openEmail} /> },
+  userLogs: { icon: History, render: () => <UserLogsView /> },
   notifications: { icon: Bell, render: () => <NotificationsView /> },
   staffBot: { icon: Send, render: () => <StaffBotAdminView /> },
   missions: { icon: MapPin, render: () => <MissionsView /> },

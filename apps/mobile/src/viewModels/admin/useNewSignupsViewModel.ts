@@ -2,9 +2,10 @@
 // ViewModel for New Signups section - handles state, data fetching, and user actions
 // HYBRID APPROACH: Reads from PowerSync via reactive watch (offline-first), writes via API (reliable)
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { adminApi } from '../../utils/admin/adminApi';
-import type { ExistingUserSummary } from '../../types/admin';
+import { fetchSignupTelegram } from '../../utils/admin/userSectionsApi';
+import type { ExistingUserSummary, SignupTelegram } from '../../types/admin';
 import { usePowerSyncPagedList } from '../../hooks/powersync';
 import { useSelection } from '../../hooks/useSelection';
 import { userRowsSelect } from '../../db/specialtySql';
@@ -45,11 +46,18 @@ interface UseNewSignupsViewModelResult {
   toggleSelectAll: () => void;
   clearSelection: () => void;
 
-  // User actions
-  approveUsers: (userIds: string[]) => Promise<void>;
+  // User actions. `missionId`: also add the approved people to that mission (as the web).
+  approveUsers: (userIds: string[], missionId?: string | null) => Promise<void>;
   denyUsers: (userIds: string[]) => Promise<void>;
-  approveSelected: () => Promise<void>;
+  approveSelected: (missionId?: string | null) => Promise<void>;
   denySelected: () => Promise<void>;
+
+  /**
+   * The staff bot link of each waiting account, by id, read from the server when online
+   * (staff bot links don't sync). Empty while offline or before the first answer.
+   */
+  telegramById: Record<string, SignupTelegram>;
+  refreshTelegram: () => Promise<void>;
 }
 
 // New signups are the accounts still waiting: authorized IS NULL (web GET/new-users and the
@@ -112,23 +120,33 @@ export function useNewSignupsViewModel(): UseNewSignupsViewModelResult {
   const { hideRows, refresh: refreshList } = list;
   const { clear: clearSelection } = selection;
 
+  // Telegram links come from the server only; offline the cards simply leave the line out.
+  const [telegramById, setTelegramById] = useState<Record<string, SignupTelegram>>({});
+  const refreshTelegram = useCallback(async () => {
+    const result = await fetchSignupTelegram();
+    if (result.ok) setTelegramById(result.data);
+  }, []);
+  useEffect(() => {
+    void refreshTelegram();
+  }, [refreshTelegram]);
+
   const refreshUsers = useCallback(async () => {
     setActionError(null);
     clearSelection();
-    await refreshList();
-  }, [clearSelection, refreshList]);
+    await Promise.all([refreshList(), refreshTelegram()]);
+  }, [clearSelection, refreshList, refreshTelegram]);
 
   // Approve/deny via API (hybrid approach). The reactive watch picks up the
   // server-side change when it syncs back; until then the rows are hidden
   // optimistically.
   const approveUsers = useCallback(
-    async (userIds: string[]) => {
+    async (userIds: string[], missionId?: string | null) => {
       if (userIds.length === 0) {
         throw new Error('No users selected for approval');
       }
 
       try {
-        await adminApi.approveUsers({ userIds });
+        await adminApi.approveUsers({ userIds, ...(missionId ? { missionId } : {}) });
         hideRows(userIds);
         clearSelection();
         setActionError(null);
@@ -163,8 +181,8 @@ export function useNewSignupsViewModel(): UseNewSignupsViewModelResult {
     [hideRows, clearSelection],
   );
 
-  const approveSelected = useCallback(async () => {
-    await approveUsers(selection.selectedIds);
+  const approveSelected = useCallback(async (missionId?: string | null) => {
+    await approveUsers(selection.selectedIds, missionId);
   }, [selection.selectedIds, approveUsers]);
 
   const denySelected = useCallback(async () => {
@@ -207,5 +225,8 @@ export function useNewSignupsViewModel(): UseNewSignupsViewModelResult {
     denyUsers,
     approveSelected,
     denySelected,
+
+    telegramById,
+    refreshTelegram,
   };
 }
