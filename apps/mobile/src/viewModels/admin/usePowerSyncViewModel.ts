@@ -98,12 +98,13 @@ export function usePowerSyncViewModel(): UsePowerSyncViewModelReturn {
 
       const data = await response.json();
       setHealthData({ ...data, duration });
-      setLastChecked(new Date());
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred';
       setError(errorMessage);
       setHealthData(null);
     } finally {
+      // When it was last asked, answered or not (a failed check used to leave "Never").
+      setLastChecked(new Date());
       setIsLoading(false);
       setIsRefreshing(false);
     }

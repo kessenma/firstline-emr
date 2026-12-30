@@ -28,12 +28,13 @@ export interface TranslationConfig {
 
 export type Direction = 'ar-en' | 'en-ar';
 
-/** The web's quick test phrases, per direction (text sent, label shown). */
+/** The web's quick test phrases, per direction (text sent, label shown). A label starts with
+ *  the English and has no brackets, so mixed text reads right in either direction. */
 export const SAMPLE_PHRASES: Record<Direction, { text: string; label: string }[]> = {
   'ar-en': [
-    { text: 'مرحبا', label: 'مرحبا (Hello)' },
-    { text: 'شكرا لك', label: 'شكرا لك (Thank you)' },
-    { text: 'كيف حالك؟', label: 'كيف حالك؟ (How are you?)' },
+    { text: 'مرحبا', label: 'Hello · مرحبا' },
+    { text: 'شكرا لك', label: 'Thank you · شكرا لك' },
+    { text: 'كيف حالك؟', label: 'How are you · كيف حالك؟' },
   ],
   'en-ar': [
     { text: 'Hello', label: 'Hello' },

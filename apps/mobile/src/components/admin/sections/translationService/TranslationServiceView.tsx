@@ -136,18 +136,18 @@ export default function TranslationServiceView() {
 
   // When the service doesn't answer, Overview says so in place; Testing and Details still open.
   const unavailable = error && !healthData ? (
-    <View style={[styles.unavailable, { backgroundColor: colors.errorLight }]} accessibilityRole="alert">
+    <View style={[styles.unavailable, { backgroundColor: colors.error + '15' }]} accessibilityRole="alert">
       <View style={styles.unavailableRow}>
         <AlertCircle size={20} color={colors.error} />
         <Text style={[styles.unavailableTitle, { color: colors.error }]}>Service Unavailable</Text>
       </View>
-      <Text style={[styles.errorText, { color: colors.text }]}>{error}</Text>
+      <Text style={[styles.unavailableError, { color: colors.text }]}>{error}</Text>
       <Text style={[styles.unavailableNote, { color: colors.textSecondary }]}>
         The translation service is not answering this server. Configuration, downloads and models
         show here once it does.
       </Text>
       <TouchableOpacity
-        style={[styles.retryButton, { backgroundColor: colors.primary }]}
+        style={[styles.retryButton, styles.unavailableRetry, { backgroundColor: colors.primary }]}
         onPress={refreshHealth}
         accessibilityRole="button"
       >
@@ -528,6 +528,14 @@ const styles = StyleSheet.create({
   unavailableNote: {
     fontSize: typography.fontSize.sm,
   },
+  unavailableError: {
+    fontSize: typography.fontSize.base,
+  },
+  unavailableRetry: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
+  },
   card: {
     marginBottom: spacing.base,
     borderRadius: borderRadius.lg,
@@ -717,23 +725,6 @@ const styles = StyleSheet.create({
   },
   testHistoryDuration: {
     fontSize: typography.fontSize.xs,
-  },
-  errorState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xxxl,
-  },
-  errorTitle: {
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
-    marginTop: spacing.base,
-    marginBottom: spacing.sm,
-  },
-  errorText: {
-    fontSize: typography.fontSize.base,
-    textAlign: 'center',
-    marginBottom: spacing.lg,
   },
   retryButton: {
     paddingVertical: spacing.md,

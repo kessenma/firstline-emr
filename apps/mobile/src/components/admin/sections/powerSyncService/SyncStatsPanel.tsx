@@ -54,7 +54,7 @@ export function SyncStatsPanel({ vm }: { vm: SyncStatsViewModel }) {
                   key={table.name}
                   style={[partStyles.item, { borderColor: colors.border, backgroundColor: colors.background }]}
                   accessible
-                  accessibilityLabel={`${table.name}: ${table.rowCount} rows, ${formatBytes(table.diskSizeBytes)}, ${tableShare(table, stats)} of the total`}
+                  accessibilityLabel={`${table.name}: ${table.rowCount} ${table.rowCount === 1 ? 'row' : 'rows'}, ${formatBytes(table.diskSizeBytes)}, ${tableShare(table, stats)} of the total`}
                 >
                   <View style={partStyles.row}>
                     <Text style={[partStyles.strong, styles.name, { color: colors.text }]} numberOfLines={1}>
@@ -63,7 +63,7 @@ export function SyncStatsPanel({ vm }: { vm: SyncStatsViewModel }) {
                     <Text style={[partStyles.smallStrong, { color: colors.text }]}>{tableShare(table, stats)}</Text>
                   </View>
                   <Text style={[partStyles.small, { color: colors.textSecondary }]}>
-                    {`${table.rowCount.toLocaleString('en-US')} rows · ${formatBytes(table.diskSizeBytes)} · ${table.totalColumns} columns`}
+                    {`${table.rowCount.toLocaleString('en-US')} ${table.rowCount === 1 ? 'row' : 'rows'} · ${formatBytes(table.diskSizeBytes)} · ${table.totalColumns} columns`}
                   </Text>
                   <View style={[styles.bar, { backgroundColor: colors.border }]}>
                     <View

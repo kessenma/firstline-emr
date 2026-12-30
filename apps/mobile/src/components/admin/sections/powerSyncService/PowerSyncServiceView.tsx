@@ -147,7 +147,7 @@ function Overview({ vm }: { vm: ReturnType<typeof usePowerSyncViewModel> }) {
         </CardHeader>
         <CardContent>
           {error && !healthData ? (
-            <View style={[styles.errorBox, { backgroundColor: colors.errorLight }]} accessibilityRole="alert">
+            <View style={[styles.errorBox, { backgroundColor: colors.error + '15' }]} accessibilityRole="alert">
               <AlertCircle size={18} color={colors.error} />
               <Text style={[styles.errorText, { color: colors.error }]}>{`Service unavailable. ${error}`}</Text>
             </View>

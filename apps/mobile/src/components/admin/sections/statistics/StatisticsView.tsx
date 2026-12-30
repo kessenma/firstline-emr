@@ -429,7 +429,6 @@ export function StatisticsView() {
               withDots
               withShadow={false}
               fromZero
-              verticalLabelRotation={spread ? 30 : 0}
             />
             </ScrollView>
             <View style={styles.legendContainer}>

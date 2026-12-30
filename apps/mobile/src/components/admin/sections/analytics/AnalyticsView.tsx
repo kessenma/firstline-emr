@@ -84,7 +84,7 @@ export function AnalyticsView() {
                 <Text style={[styles.infoText, { color: colors.textSecondary }]}>Loading the address…</Text>
               </View>
             ) : loadError && !analyticsUrl ? (
-              <View style={[styles.problemBox, { backgroundColor: colors.errorLight }]} accessibilityRole="alert">
+              <View style={[styles.problemBox, { backgroundColor: colors.error + '15' }]} accessibilityRole="alert">
                 <View style={styles.statusRow}>
                   {offline ? <WifiOff size={16} color={colors.error} /> : <AlertCircle size={16} color={colors.error} />}
                   <Text style={[styles.problemText, { color: colors.error }]}>

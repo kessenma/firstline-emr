@@ -135,8 +135,10 @@ export function ImageStorageView() {
     setPreviewIndex(index);
   };
 
-  // Loading state
-  if (isLoading && !hasImages) {
+  // Loading state, first load only (no stats yet): after that the screen stays, so the search
+  // box keeps its focus while the list reloads.
+  const filtering = search.trim() !== '' || !!category || !!group || showThumbFiles;
+  if (isLoading && !hasImages && !filtering && !stats) {
     return <LoadingState message="Loading image storage..." />;
   }
 
@@ -152,7 +154,7 @@ export function ImageStorageView() {
 
   // Error state (only when nothing is listed). The console link stays visible here — a
   // failing images API is exactly when an admin wants to go poke at the bucket directly.
-  if (error && !hasImages) {
+  if (error && !hasImages && !filtering) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         {consoleCard}
@@ -349,6 +351,8 @@ export function ImageStorageView() {
             ) : null
           }
         />
+      ) : isLoading ? (
+        <LoadingState message="Loading files..." />
       ) : (
         <EmptyState
           icon={ImageIcon}
@@ -830,6 +834,7 @@ const styles = StyleSheet.create({
   },
   searchBar: {
     marginHorizontal: spacing.base,
+    marginTop: spacing.sm,
     marginBottom: spacing.sm,
     padding: spacing.sm,
     borderRadius: borderRadius.md,

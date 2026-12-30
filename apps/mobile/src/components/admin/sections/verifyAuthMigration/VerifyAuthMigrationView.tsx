@@ -33,7 +33,7 @@ export function VerifyAuthMigrationView() {
   }, []);
 
   const Row = ({ label, ok, detail }: { label: string; ok: boolean; detail?: string }) => (
-    <View style={styles.row} accessible accessibilityLabel={`${label}: ${ok ? 'yes' : 'no'}${detail ? `, ${detail}` : ''}`}>
+    <View style={styles.row} accessible accessibilityLabel={`${label}${detail ? `, ${detail}` : ''} (${ok ? 'passed' : 'failed'})`}>
       {ok ? <Check size={16} color={colors.success} /> : <X size={16} color={colors.error} />}
       <Text style={[styles.rowLabel, { color: colors.text }]}>{label}</Text>
       {detail ? <Text style={[styles.rowDetail, { color: colors.textSecondary }]}>{detail}</Text> : null}
@@ -168,7 +168,7 @@ function CheckMessage({ outcome }: { outcome: CheckOutcome }) {
   const ok = outcome.state === 'ok';
   return (
     <View
-      style={[styles.message, { backgroundColor: ok ? colors.success + '15' : colors.errorLight }]}
+      style={[styles.message, { backgroundColor: ok ? colors.success + '15' : colors.error + '15' }]}
       accessibilityLiveRegion="polite"
     >
       {ok ? <Check size={16} color={colors.success} /> : <X size={16} color={colors.error} />}
