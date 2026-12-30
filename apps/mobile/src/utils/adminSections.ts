@@ -41,6 +41,7 @@ export const PHONE_ADMIN_SECTION_ORDER = [
   'analytics',
   'translationService',
   'privacySettings',
+  'appearance',
   'betaFeatures',
   'userFeedback',
   'powerSyncService',
