@@ -20,10 +20,17 @@ export const EXISTING_USERS_CSV_HEADER = [
   'Country',
 ] as const;
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** The phone's own day of a moment, as the list shows it ("Approved Nov 29" is 2026-11-29). */
+function localDay(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 function day(value: string | Date | undefined | null): string {
   if (!value) return '';
   const d = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+  return Number.isNaN(d.getTime()) ? '' : localDay(d);
 }
 
 export function existingUsersCsv(users: readonly ExistingUserSummary[]): string {
@@ -43,5 +50,5 @@ export function existingUsersCsv(users: readonly ExistingUserSummary[]): string 
 
 /** The file name of an export made at `now`: `existing-users-2026-12-29.csv`. */
 export function existingUsersCsvFileName(now: Date): string {
-  return `existing-users-${now.toISOString().slice(0, 10)}.csv`;
+  return `existing-users-${localDay(now)}.csv`;
 }

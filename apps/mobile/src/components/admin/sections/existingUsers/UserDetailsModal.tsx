@@ -258,14 +258,22 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, use
     <Modal visible={visible} transparent animationType="slide" onRequestClose={page.kind === 'summary' ? onClose : back}>
       <View
         ref={overlayRef}
-        style={[styles.overlay, { paddingBottom: keyboardShown ? overlap : insets.bottom }]}
+        style={[styles.overlay, { paddingBottom: keyboardShown ? overlap : 0 }]}
         onLayout={place}
         collapsable={false}
       >
         <TouchableWithoutFeedback onPress={onClose} accessibilityLabel="Close">
           <View style={styles.backdrop} />
         </TouchableWithoutFeedback>
-        <View style={[styles.sheet, { backgroundColor: colors.surface }, shadows.xl]} testID="user-details-sheet">
+        {/* The sheet runs to the bottom edge; its own padding keeps the content above the home bar. */}
+        <View
+          style={[
+            styles.sheet,
+            { backgroundColor: colors.surface, paddingBottom: keyboardShown ? 0 : insets.bottom },
+            shadows.xl,
+          ]}
+          testID="user-details-sheet"
+        >
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             {page.kind !== 'summary' ? (
               <Button

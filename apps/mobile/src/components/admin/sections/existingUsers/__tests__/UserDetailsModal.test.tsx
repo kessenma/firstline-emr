@@ -14,7 +14,7 @@ jest.mock('../../../../../contexts/ThemeContext', () => ({
   useThemeColors: () => require('../../../../../utils/colors').lightColors,
 }));
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  useSafeAreaInsets: () => ({ top: 0, bottom: 34, left: 0, right: 0 }),
 }));
 jest.mock('../../../../form/keyboard', () => ({
   useKeyboardOverlap: () => ({ shown: false, overlap: 0, place: () => {} }),
@@ -223,5 +223,12 @@ describe('UserDetailsModal', () => {
   it('offers the licence only for clinicians', () => {
     mockDetails = details({ profile: { status: 'ready', value: { ...loadedProfile, accountType: TRIAGE } } });
     expect(open().queryByTestId('user-action-license')).toBeNull();
+  });
+
+  it('runs the sheet to the bottom edge and keeps its content above the home bar', () => {
+    mockDetails = details();
+    const sheet = open().getByTestId('user-details-sheet');
+    const style = Object.assign({}, ...[sheet.props.style].flat(3).filter(Boolean));
+    expect(style.paddingBottom).toBe(34);
   });
 });

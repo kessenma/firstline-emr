@@ -32,7 +32,15 @@ describe('existingUsersCsv', () => {
     expect(existingUsersCsv([]).trimEnd()).toBe(EXISTING_USERS_CSV_HEADER.join(','));
   });
 
-  it('names the file by the day', () => {
-    expect(existingUsersCsvFileName(new Date('2026-12-29T15:00:00Z'))).toBe('existing-users-2026-12-29.csv');
+  it("names the file by the phone's day", () => {
+    expect(existingUsersCsvFileName(new Date(2026, 11, 29, 23, 30))).toBe('existing-users-2026-12-29.csv');
+  });
+
+  it("writes the approval day as the phone's day, as the list shows it", () => {
+    const late = new Date(2026, 10, 29, 23, 30);
+    const csv = existingUsersCsv([
+      { id: 'u', firstName: 'A', lastName: 'B', email: 'a@example.org', accountType: TRIAGE, approvalDate: late.toISOString() },
+    ]);
+    expect(csv).toContain(',2026-11-29,');
   });
 });
