@@ -106,6 +106,16 @@ nothing. The plan:
 
 Until then the column below says where each kind is meant to go, not where it goes today.
 
+## Testing
+
+On a test server with [test accounts](/command-line/test-accounts/) switched on,
+`firstline notices send --kind all --to <label>` sends a set's accounts one notice of each kind
+their role gets, through the real send path (row, unread count, push, staff bot), each starting
+with "Test:" ([Test notices](/command-line/notices/)). Which kinds a role gets and what a sample
+needs is in <Source path="packages/shared/src/notifications/samples.ts" />. On the public demo,
+every visitor gets the same samples, pointing at their own copies
+(<Source path="apps/web/lib/demo/sampleNotices.ts" />).
+
 ## Every kind
 
 `sheet:` is a quick sheet on the Notifications tab, `screen:` a full screen, `web` a sheet with an

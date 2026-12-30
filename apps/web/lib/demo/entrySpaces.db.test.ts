@@ -19,6 +19,7 @@ import { resolve } from "node:path";
 import { Pool } from "pg";
 import type { UserSession } from "@/lib/dal";
 import type { DemoChoice } from "./entryChoice";
+import { DEMO_SAMPLE_SOURCE } from "./sampleNotices";
 import { seedId } from "./seed";
 import { SPACE_TABLES } from "./spaces";
 import { hashVisitorKey } from "./visitorRules";
@@ -604,18 +605,34 @@ describe.skipIf(!url)("the entry's choices and visitors' own patients, on a scra
       expect((await q("select 1 from users where id = any($1::uuid[])", [[triageA, clinicianA, adminA]])).length).toBe(0);
       expect((await q("select 1 from patient_access where user_id = any($1::uuid[])", [[triageA, clinicianA, adminA]])).length).toBe(0);
       // What is in use came through: the three accounts, their rights, their space as it was.
+      // Seeded notices (none for the accounts visitors copy) and the copy's own samples
+      // (./sampleNotices.ts), counted apart.
       const notices = async (userId: string) =>
-        (await one<{ n: number }>("select count(*)::int as n from user_notifications where user_id = $1", [userId])).n;
-      const amirasNotices = await notices(seedId("users", "amira"));
-      expect(amirasNotices).toBeGreaterThan(0);
+        (
+          await one<{ n: number }>(
+            `select count(*)::int as n from user_notifications l join notifications n on n.id = l.notification_id
+              where l.user_id = $1 and n.source_id is distinct from $2`,
+            [userId, DEMO_SAMPLE_SOURCE],
+          )
+        ).n;
+      const samples = async (userId: string) =>
+        (
+          await one<{ n: number }>(
+            `select count(*)::int as n from user_notifications l join notifications n on n.id = l.notification_id
+              where l.user_id = $1 and n.source_id = $2`,
+            [userId, DEMO_SAMPLE_SOURCE],
+          )
+        ).n;
       for (const [id, seeded] of [
         [fresh.user.id, sara],
         [second.user.id, seedId("users", "amira")],
         [third.user.id, seedId("users", "amira")],
       ]) {
         expect(await spaceOf(id)).toBe(freshSpace);
-        // Each account has its seeded account's notices again, the two copies of one alike.
+        // Each account has its seeded account's notices again, the two copies of one alike,
+        // and its samples back.
         expect(await notices(id)).toBe(await notices(seeded));
+        expect(await samples(id)).toBeGreaterThan(0);
       }
       expect(await chartsOf(freshSpace)).toEqual(chartsBefore);
       expect(await q("select 1 from admins where user_id = $1", [second.user.id])).toEqual([]);

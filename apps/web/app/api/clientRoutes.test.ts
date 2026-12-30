@@ -50,6 +50,11 @@ const NOT_CALLS: { file: string; path: string; why: string }[] = [
     path: "/api/cli/no-such-route",
     why: "an address that must never have a route: what test accounts answer as while they are off",
   },
+  {
+    file: "lib/testAccounts/paths.ts",
+    path: "/api/cli/no-such",
+    why: "an address that must never have a route: what test notices (/api/cli/notices) answer as while test accounts are off",
+  },
 ];
 
 const isNotCall = (c: { file: string; path: string }) =>

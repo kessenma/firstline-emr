@@ -188,6 +188,7 @@ const SCOPE_WORDS: Record<CliScope, string> = {
   import: "import",
   openemr: "work with OpenEMR",
   "api-clients": "manage API clients",
+  "notices:send": "send test notices",
 };
 
 export function missingScopeMessage(required: CliScopeRequirement | readonly CliScope[]): string {
