@@ -98,8 +98,8 @@ whether its admin has logged in, whether it has a domain), the proxy, each First
 its health, the last deploy, DNS and the HTTPS certificates, and that the web app answers. Each
 problem comes with the command or the Coolify screen that fixes it.
 
-If the web app is up, **Server Setup** runs its own checks (database, file storage, notifications
-server, public address, two-factor key, sync and call addresses) and lists every setting with
+If the web app is up, **Server Setup** runs its own checks (database, file storage, Telegram
+bots, iPhone push, public address, two-factor key, sync and call addresses) and lists every setting with
 what's missing.
 
 | What you see | Usually | What to do |
@@ -156,7 +156,7 @@ holds (see [Security checklist](/self-hosting/security-checklist/#the-file-encry
 **If Server Setup says the key is not set** (uploads answer "Files can't be stored yet"):
 
 1. Make a key: `openssl rand -hex 32`.
-2. Set it as `FIRSTLINE_STORAGE_KEY` on the web app **and** the notifications server, the same
+2. Set it as `FIRSTLINE_STORAGE_KEY` on the web app **and** the Telegram bots container, the same
    value in both. On a quick install, the Coolify resource has a generated
    `SERVICE_PASSWORD_64_STORAGEKEY` that `docker-compose.yaml` passes to both: if it is there, it is
    already set, and a redeploy picks it up.
@@ -195,7 +195,7 @@ Change the key when the old one may have been seen by someone who shouldn't have
 policy says so. Files keep opening throughout.
 
 1. Make a new key: `openssl rand -hex 32`. Print it and keep it offline, beside the old one.
-2. Set the new key as `FIRSTLINE_STORAGE_KEY` on the web app **and** the notifications server, and
+2. Set the new key as `FIRSTLINE_STORAGE_KEY` on the web app **and** the Telegram bots container, and
    the old key as `FIRSTLINE_STORAGE_KEY_PREVIOUS` on the web app. On a quick install, add
    `FIRSTLINE_STORAGE_KEY_PREVIOUS` in Coolify with the old key, then replace
    `SERVICE_PASSWORD_64_STORAGEKEY` with the new one (both services get it).
@@ -216,8 +216,8 @@ or can't be a key.
 
 1. Make both backups on the old server.
 2. Run the quick install on the new server, with the same addresses if you can.
-3. Set the old server's `FIRSTLINE_STORAGE_KEY` on the new server's web app and notifications
-   server (on a quick install, as `SERVICE_PASSWORD_64_STORAGEKEY` in Coolify) and redeploy: the
+3. Set the old server's `FIRSTLINE_STORAGE_KEY` on the new server's web app and Telegram bots
+   container (on a quick install, as `SERVICE_PASSWORD_64_STORAGEKEY` in Coolify) and redeploy: the
    copied files are encrypted with it.
 4. Restore the database backup from the admin dashboard (or the PostgreSQL dump), and copy the file
    storage across.

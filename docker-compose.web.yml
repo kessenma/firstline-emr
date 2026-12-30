@@ -97,7 +97,7 @@ services:
       PUSH_TOPIC: ${PUSH_TOPIC:-}
       TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY}
       FHIR_CONNECTION_KEY: ${FHIR_CONNECTION_KEY:-}
-      # Encrypts every stored file (same value in notifications-server). Or a key file instead.
+      # Encrypts every stored file (same value in telegram-bots). Or a key file instead.
       FIRSTLINE_STORAGE_KEY: ${FIRSTLINE_STORAGE_KEY:-}
       FIRSTLINE_STORAGE_KEY_FILE: ${FIRSTLINE_STORAGE_KEY_FILE:-}
       # Only while rotating that key: the key used before (Server Setup says when it can go).

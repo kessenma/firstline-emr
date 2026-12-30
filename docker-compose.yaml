@@ -138,7 +138,7 @@ services:
       - FHIR_CONNECTION_KEY=${SERVICE_PASSWORD_64_FHIRCONNECTION}
       - FIRSTLINE_SERVICE_KEY=${SERVICE_PASSWORD_64_SERVICEKEY}
       - FIRSTLINE_SETUP_CODE=${SERVICE_PASSWORD_SETUPCODE}
-      # Encrypts every stored file; the notifications server gets the same value. Keep a copy
+      # Encrypts every stored file; the telegram-bots container gets the same value. Keep a copy
       # offline: stored files can't be opened without it (Server Setup shows its fingerprint).
       - FIRSTLINE_STORAGE_KEY=${SERVICE_PASSWORD_64_STORAGEKEY}
       # Only while rotating that key: the key used before (Server Setup says when it can go).

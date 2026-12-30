@@ -61,7 +61,7 @@ How files are reached:
 - The **Telegram bots** use `http://rustfs-server:9100` on the internal network (written into
   <Source path="docker-compose.telegram-bots.yml" />).
 - Files sit under a prefix per environment: `prod/` on a production install.
-- **Files are encrypted at rest.** The web app and the notifications server encrypt every file
+- **Files are encrypted at rest.** The web app and the Telegram bots container encrypt every file
   before it reaches storage, each with its own key that is locked with the server's
   `FIRSTLINE_STORAGE_KEY` (<Source path="apps/web/lib/storage/fileCrypto.ts" />), and open it again
   when it is read. In the RustFS console or a copy of the bucket, a file stored this way starts
