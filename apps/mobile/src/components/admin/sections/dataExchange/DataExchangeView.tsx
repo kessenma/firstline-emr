@@ -256,7 +256,7 @@ function PastRunsPart({ vm }: { vm: DataExchangeViewModel }) {
             onPress={() => vm.openRun(job)}
             disabled={!openable}
             accessibilityRole={openable ? 'button' : undefined}
-            accessibilityLabel={`${kindLabel(job.kind)}, ${status.label}${openable ? ', open' : ''}`}
+            accessibilityLabel={`${kindLabel(job.kind)}, ${status.label}${openable && !isOpen ? ', open' : ''}`}
             testID={`dx-run-${job.id}`}
           >
             <View style={s.row}>

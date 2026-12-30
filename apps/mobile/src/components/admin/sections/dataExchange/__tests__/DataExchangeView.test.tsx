@@ -202,10 +202,13 @@ describe('import', () => {
     // A finished import shows the file form until it is opened from Past runs, as on the web.
     const run = await screen.findByTestId('dx-run-j1');
     expect(screen.queryByTestId('dx-import-outcome')).toBeNull();
+    expect(run.props.accessibilityLabel).toBe('Import, Done, open');
     await act(async () => {
       fireEvent.press(run);
     });
     expect(screen.getByTestId('dx-import-outcome').props.children).toBe('2 patients added.');
+    // The run now shown above no longer offers to open itself.
+    expect(screen.getByTestId('dx-run-j1').props.accessibilityLabel).toBe('Import, Done');
     await act(async () => {
       fireEvent.press(screen.getByTestId('dx-undo'));
     });
