@@ -27,7 +27,10 @@ jest.mock('@dr.pogodin/react-native-fs', () => ({
   exists: jest.fn(() => Promise.resolve(false)),
 }));
 jest.mock('react-native-blob-util', () => ({ __esModule: true, default: {} }));
-jest.mock('../../../../../config', () => ({ getApiUrl: () => 'https://clinic.example.test/api' }));
+jest.mock('../../../../../config', () => ({
+  getApiUrl: () => 'https://clinic.example.test/api',
+  getBaseUrl: () => 'https://clinic.example.test',
+}));
 jest.mock('../../../../../utils/storage', () => ({ storageUtils: { getToken: jest.fn(async () => 't') } }));
 jest.mock('../../../../../services/demoUploads', () => ({ assertUploadAllowed: jest.fn() }));
 

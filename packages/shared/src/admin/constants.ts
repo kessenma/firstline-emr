@@ -178,6 +178,9 @@ export const ADMIN_WEB_ONLY_PARTS = {
   'database-backups/restore': {
     why: 'Restoring a backup replaces the whole database, so it is done on the web admin.',
   },
+  'database-backups/auth-bundle': {
+    why: 'A backup with the sign-in data (passkeys, 2FA and the identity database) is made on the web admin, where it is restored.',
+  },
   'missions-management/cases-settings': {
     why: "A mission's case settings are set on the web admin, next to the anesthesia lists.",
   },

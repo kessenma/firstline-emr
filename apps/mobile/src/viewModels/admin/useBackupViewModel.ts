@@ -28,13 +28,34 @@ import {
 } from '../../utils/backupUpload';
 import { errorForLog, serverAnswerError } from '../../utils/logSafe';
 import { readListAnswer, unreachableList } from '../../utils/admin/listAnswer';
+import {
+  BACKUP_LIST_LIMIT,
+  backupRequestStep,
+  createServerBackup,
+  deleteBackup,
+  serverBackupDoneLine,
+  type BackupCallDeps,
+} from '../../utils/admin/backupsApi';
+
+/**
+ * The plain-backup question waiting for an answer: which backup it is about (one made on the
+ * server, or this phone's copy) and in which mode. Null when nothing is asked.
+ */
+export interface PlainBackupAsk {
+  kind: 'server' | 'phone';
+  mode: BackupMode;
+}
+
+async function callDeps(): Promise<BackupCallDeps> {
+  return { fetch, apiUrl: getApiUrl(), token: await storageUtils.getToken() };
+}
 
 // Simple SHA-256 is not available in Hermes — use a checksum placeholder
 // or skip checksum on mobile (server will accept without one)
 const APP_VERSION = '1.0.0'; // TODO: pull from app config
 
 export interface BackupProgress {
-  phase: 'idle' | 'counting' | 'reading' | 'packaging' | 'uploading' | 'done' | 'error';
+  phase: 'idle' | 'counting' | 'reading' | 'packaging' | 'uploading' | 'server' | 'done' | 'error';
   current: number;
   total: number;
   tableName?: string;
@@ -85,6 +106,8 @@ export function useBackupViewModel() {
   const [backupsError, setBackupsError] = useState<string | null>(null);
   const [isLoadingBackups, setIsLoadingBackups] = useState(false);
   const [createPassphrase, setCreatePassphrase] = useState('');
+  // Which backup the progress line is about: the server's or this phone's copy.
+  const [progressKind, setProgressKind] = useState<'server' | 'phone'>('phone');
 
   // Every table of the mode, for the list on screen (kept-on-server ones shown, not selectable)
   const availableTables = useCallback(() => tablesOf(backupMode), [backupMode]);
@@ -123,7 +146,12 @@ export function useBackupViewModel() {
   // Count records per table from local PowerSync DB (only the tables a phone holds)
   const loadTableCounts = useCallback(async () => {
     const tables = selectableTables();
-    setProgress({ phase: 'counting', current: 0, total: tables.length });
+    // A backup on its way keeps its line; counting shows only otherwise.
+    setProgress((p) =>
+      ['reading', 'packaging', 'uploading', 'server'].includes(p.phase)
+        ? p
+        : { phase: 'counting', current: 0, total: tables.length },
+    );
     const counts: TableCount[] = [];
 
     for (const tableName of tables) {
@@ -136,7 +164,8 @@ export function useBackupViewModel() {
     }
 
     setTableCounts(counts);
-    setProgress({ phase: 'idle', current: 0, total: 0 });
+    // Only the counting line is cleared: a backup's line (made meanwhile) stays.
+    setProgress((p) => (p.phase === 'counting' ? { phase: 'idle', current: 0, total: 0 } : p));
   }, [selectableTables]);
 
   // Create backup
@@ -149,6 +178,7 @@ export function useBackupViewModel() {
     }
 
     setIsCreating(true);
+    setProgressKind('phone');
     const tempPath = `${TemporaryDirectoryPath}/backup-${Date.now()}.json`;
 
     try {
@@ -295,14 +325,11 @@ export function useBackupViewModel() {
       const token = await storageUtils.getToken();
       const apiUrl = getApiUrl();
 
-      const response = await fetch(
-        `${apiUrl}/admin/GET/backups?limit=20`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const response = await fetch(`${apiUrl}/admin/GET/backups?limit=${BACKUP_LIST_LIMIT}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       const answer = await readListAnswer<BackupSummary>(response, 'backups', "Couldn't load the backups");
       setBackupsError(answer.error);
@@ -314,6 +341,99 @@ export function useBackupViewModel() {
       setIsLoadingBackups(false);
     }
   }, []);
+
+  // ── A backup made on the server (the first choice) ──
+  const [isCreatingServer, setIsCreatingServer] = useState(false);
+  const [plainAsk, setPlainAsk] = useState<PlainBackupAsk | null>(null);
+
+  const makeServerBackup = useCallback(async (mode: BackupMode, passphrase: string) => {
+    setIsCreatingServer(true);
+    setProgressKind('server');
+    setProgress({ phase: 'server', current: 0, total: 0 });
+    const encrypted = backupRequestStep(passphrase) === 'go';
+    try {
+      const made = await createServerBackup(await callDeps(), mode, passphrase);
+      // The passphrase is gone from the screen once the server has it.
+      setCreatePassphrase('');
+      setProgress({ phase: 'done', current: 1, total: 1, message: serverBackupDoneLine(made, encrypted) });
+      await fetchBackups();
+    } catch (error: any) {
+      console.error('Server backup failed:', errorForLog(error));
+      const message = error?.message || 'The server backup was not made.';
+      setProgress({ phase: 'error', current: 0, total: 0, message });
+    } finally {
+      setIsCreatingServer(false);
+    }
+  }, [fetchBackups]);
+
+  /** The server backup button: an empty passphrase asks first, as on the web. */
+  const requestServerBackup = useCallback(() => {
+    const step = backupRequestStep(createPassphrase);
+    if (step === 'too-short') return;
+    if (step === 'ask-plain') {
+      setPlainAsk({ kind: 'server', mode: backupMode });
+      return;
+    }
+    void makeServerBackup(backupMode, createPassphrase);
+  }, [createPassphrase, backupMode, makeServerBackup]);
+
+  /** The phone-copy button: the same question first when there is no passphrase. */
+  const requestPhoneBackup = useCallback(() => {
+    const step = backupRequestStep(createPassphrase);
+    if (step === 'too-short') return;
+    if (step === 'ask-plain') {
+      setPlainAsk({ kind: 'phone', mode: backupMode });
+      return;
+    }
+    void createBackup();
+  }, [createPassphrase, backupMode, createBackup]);
+
+  /** "Make it without a passphrase": the one way to a plain backup. */
+  const confirmPlain = useCallback(() => {
+    const ask = plainAsk;
+    setPlainAsk(null);
+    if (!ask) return;
+    // Only while still plain and in the mode the question named: anything changed asks again.
+    if (backupRequestStep(createPassphrase) !== 'ask-plain' || ask.mode !== backupMode) return;
+    if (ask.kind === 'server') void makeServerBackup(ask.mode, '');
+    else void createBackup();
+  }, [plainAsk, createPassphrase, backupMode, makeServerBackup, createBackup]);
+
+  /** "Add a passphrase": nothing is made. */
+  const cancelPlain = useCallback(() => setPlainAsk(null), []);
+
+  // ── Deleting a backup (asks first, D10) ──
+  const [deleteTarget, setDeleteTarget] = useState<BackupSummary | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const askDelete = useCallback((backup: BackupSummary) => {
+    setDeleteError(null);
+    setDeleteTarget(backup);
+  }, []);
+
+  const cancelDelete = useCallback(() => {
+    if (isDeleting) return;
+    setDeleteTarget(null);
+    setDeleteError(null);
+  }, [isDeleting]);
+
+  const confirmDelete = useCallback(async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteBackup(await callDeps(), deleteTarget.id);
+      setBackups((prev) => prev.filter((b) => b.id !== deleteTarget.id));
+      setDeleteTarget(null);
+      await fetchBackups();
+    } catch (error: any) {
+      console.error('Backup delete failed:', errorForLog(error));
+      setDeleteError(error?.message || 'The backup was not deleted.');
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [deleteTarget, fetchBackups]);
 
   // ── Storage file browser state ──
   interface StorageFile {
@@ -462,6 +582,7 @@ export function useBackupViewModel() {
     backups,
     backupsError,
     isLoadingBackups,
+    progressKind,
     isExporting,
     showPassphraseModal,
     createPassphrase,
@@ -471,8 +592,20 @@ export function useBackupViewModel() {
     toggleTable,
     selectAll,
     deselectAll,
-    createBackup,
     fetchBackups,
+    // A backup made on the server, the plain-backup question, deleting
+    isCreatingServer,
+    requestServerBackup,
+    requestPhoneBackup,
+    plainAsk,
+    confirmPlain,
+    cancelPlain,
+    deleteTarget,
+    isDeleting,
+    deleteError,
+    askDelete,
+    cancelDelete,
+    confirmDelete,
     startExport,
     cancelExport,
     exportToFile,
