@@ -1,7 +1,7 @@
 // A two-factor reset notice (system_notification whose link is the web admin's Password &
 // 2FA Reset section) opens that section on the phone, on the person the link names (admin
 // parity M1b). The tap is decided by targetFor (utils/notifications/target.ts).
-import { passwordResetLinkEmail } from '../notificationRouting';
+import { parseNoticeLink } from '../notifications/linkParse';
 import { targetActionText, targetFor } from '../notifications/target';
 import type { Notification } from '../../viewModels/NotificationsViewModel';
 
@@ -16,23 +16,25 @@ const notice = (over: Partial<Notification>): Notification =>
     ...over,
   }) as Notification;
 
-describe('passwordResetLinkEmail', () => {
+// (passwordResetLinkEmail's cases, now read by linkParse.)
+describe('the person in a Password & 2FA Reset link', () => {
+  const email = (link: string | null | undefined) => {
+    const parsed = parseNoticeLink(link);
+    return parsed?.kind === 'admin' && parsed.section === 'password-reset' ? (parsed.email ?? '') : null;
+  };
+
   it('reads the email the web link names', () => {
-    expect(passwordResetLinkEmail('/admin?section=password-reset&email=ana%40example.org')).toBe(
-      'ana@example.org',
-    );
-    expect(passwordResetLinkEmail('/admin?email=a%2Bb%40example.org&section=password-reset')).toBe(
-      'a+b@example.org',
-    );
+    expect(email('/admin?section=password-reset&email=ana%40example.org')).toBe('ana@example.org');
+    expect(email('/admin?email=a%2Bb%40example.org&section=password-reset')).toBe('a+b@example.org');
   });
 
   it("gives '' for the section with no person, null for anything else", () => {
-    expect(passwordResetLinkEmail('/admin?section=password-reset')).toBe('');
-    expect(passwordResetLinkEmail('/admin?section=password-reset&email=%E0%A4%A')).toBe('');
-    expect(passwordResetLinkEmail('/admin?section=password-resets&email=a')).toBeNull();
-    expect(passwordResetLinkEmail('/missions/abc')).toBeNull();
-    expect(passwordResetLinkEmail(null)).toBeNull();
-    expect(passwordResetLinkEmail(undefined)).toBeNull();
+    expect(email('/admin?section=password-reset')).toBe('');
+    expect(email('/admin?section=password-reset&email=%E0%A4%A')).toBe('');
+    expect(email('/admin?section=password-resets&email=a')).toBeNull();
+    expect(email('/missions/abc')).toBeNull();
+    expect(email(null)).toBeNull();
+    expect(email(undefined)).toBeNull();
   });
 });
 

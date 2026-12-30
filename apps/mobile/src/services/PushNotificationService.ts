@@ -11,13 +11,14 @@ import { Platform } from 'react-native';
 import axios from 'axios';
 import DeviceInfo from 'react-native-device-info';
 import { TokenStorage } from './TokenStorage';
-import { getApiUrl } from '../config';
+import { getApiUrl, getBaseUrl } from '../config';
 import { apnsDiagnostics } from './APNsDiagnostics';
 import { serverSupportsApplePush } from './StaffBotService';
 import { orgProfileStore } from './OrgProfileService';
 import { errorForLog } from '../utils/logSafe';
-import { caseNoticeTarget } from '../utils/myCases/noticeTarget';
-import { passwordResetLinkEmail } from '../utils/notificationRouting';
+import { noticeInputFromData, targetFor } from '../utils/notifications/target';
+import { openTarget } from '../utils/notifications/openTarget';
+import { openServerLinkOrSay } from '../utils/serverLinks';
 
 /** Sign-out waits at most this long for the server to drop this device from push. */
 const UNREGISTER_TIMEOUT_MS = 5000;
@@ -391,15 +392,18 @@ class PushNotificationService {
 
   private handleNotificationTap(notification: any) {
     console.log('[PushNotification] Handle tap, type:', notification?.data?.type ?? 'none');
-    this.openNotificationTarget(notification?.data || {});
+    this.openNotificationTarget(notification?.data || {}, notification?.body);
   }
 
   /**
-   * Open the screen for a notice, from its push data (`type`, `patientId`).
-   * Also used for Telegram notice links (GoLinkService), whose `kind` uses the
-   * same values.
+   * Open what a notice is about, from its push data (all strings: `type`, `redirectTo`,
+   * `patientId`, `notificationId`, case-list `kind`/`missionId`/`day`). Also used for Telegram
+   * notice links (GoLinkService). The same router as a tap in the Notifications list
+   * (utils/notifications/target.ts): the link decides, the type is the fallback. A notice whose
+   * answer is a sheet opens the Notifications tab, which shows it. `message`: the alert's text,
+   * shown in that sheet.
    */
-  openNotificationTarget(data: { type?: string; patientId?: string | null; [key: string]: unknown }) {
+  openNotificationTarget(data: Record<string, unknown>, message?: string | null) {
     if (!navigationRef?.current) {
       console.warn('Navigation ref not available for notification tap');
       return;
@@ -407,87 +411,19 @@ class PushNotificationService {
 
     try {
       const nav = navigationRef.current;
-
-      // Type-aware deep linking — push taps use navigation (not sheets)
-      switch (data.type) {
-        case 'message':
-        // Tapping a missed-call push goes to Messages, matching
-        // notificationRouting.getNotificationRoute — the call-summary card for
-        // that call is there, so calling back is one tap away.
-        case 'missed_call':
-          nav.navigate('Messages');
-          return;
-
-        case 'new_user_signup':
-          nav.navigate('Admin', {
-            screen: 'AdminDashboard',
-            params: { initialSection: 'newSignups' },
-          });
-          return;
-
-        case 'profile_update_request':
-          nav.navigate('Admin', {
-            screen: 'AdminDashboard',
-            params: { initialSection: 'profileUpdateRequests' },
-          });
-          return;
-
-        // A two-factor reset waiting for a second administrator, or an answer to one. The
-        // link names the person: the section opens them.
-        case 'two_factor_reset_request':
-        case 'two_factor_reset_decided': {
-          const email = passwordResetLinkEmail(
-            typeof data.redirectTo === 'string' ? data.redirectTo : null,
-          );
-          nav.navigate('Admin', {
-            screen: 'AdminDashboard',
-            params: email ? { initialSection: 'pwReset', email } : { initialSection: 'pwReset' },
-          });
-          return;
-        }
-
-        case 'account_approved':
-          // No navigation needed — WaitingRoomScreen's notifee listener
-          // will detect this and re-check authorization automatically
-          return;
-
-        // My cases (push and the local draft reminder): planners' notices open the mission's
-        // Theatre list on that day, everyone else's My cases (utils/myCases/noticeTarget.ts).
-        case 'case_list': {
-          const target = caseNoticeTarget(data);
-          nav.navigate('Dashboard', { screen: target.screen, params: target.params, initial: false });
-          return;
-        }
-
-        case 'profile_update_approved':
-        case 'profile_update_denied':
-          nav.navigate('Profile');
-          return;
-
-        // A finished (or failed) call transcript. Routes to the chart, where
-        // the draft note now lives or where Retry is offered.
-        case 'transcription_complete':
-        case 'alert':
-        // A patient wrote in (staff bot notices). Their chart has the thread.
-        case 'patient_message':
-        case 'patient_update':
-        case 'specialty_no_doctors':
-          if (data.patientId) {
-            nav.navigate('Dashboard', {
-              screen: 'PatientChart',
-              params: { patientId: data.patientId },
-            });
-            return;
-          }
-          if (data.type === 'patient_message') {
-            nav.navigate('Messages');
-            return;
-          }
-          break;
-      }
-
-      // Default: go to Notifications tab
-      nav.navigate('Notifications');
+      const input = noticeInputFromData(data);
+      // (The waiting room hears the approval push itself; this runs once the main navigator is up.)
+      const serverBase = getBaseUrl();
+      const target = targetFor(input, { isAdmin: !!TokenStorage.getUser()?.isAdmin, serverBase });
+      openTarget(
+        target,
+        {
+          navigate: (name, params) => nav.navigate(name, params),
+          openWeb: (url) => void openServerLinkOrSay(url),
+          serverBase,
+        },
+        { ...input, message: typeof message === 'string' && message ? message : input.message },
+      );
     } catch (error) {
       console.error('Error handling notification tap:', errorForLog(error));
     }
