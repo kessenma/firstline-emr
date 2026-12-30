@@ -128,9 +128,10 @@ A tap on a push (lock screen, banner, Notification Center) goes through the same
    taps wait, only the newest opens; one older than 15 minutes is dropped. While a call screen is
    up the tap waits too and opens when the call ends: the call wins.
 3. **Load, then route.** With a `notificationId`, the phone loads the notice
-   (`GET /api/notifications/item/<id>`), marks it read, closes any open notice sheet and routes the
-   row like a list tap. Without an id (patient Telegram messages, announcements, the app's own
-   alerts) or when loading fails (offline, deleted, 404), it routes from the push data.
+   (`GET /api/notifications/item/<id>`), marks it read and routes the row like a list tap. An
+   open notice sheet closes first when the answer is a screen; a sheet answer takes its place.
+   Without an id (patient Telegram messages, announcements, the app's own alerts) or when
+   loading fails (offline, deleted, 404), it routes from the push data.
 4. **Another server.** A push whose data names another server (`server`) opens the app and
    nothing else. The server doesn't send that field yet.
 
