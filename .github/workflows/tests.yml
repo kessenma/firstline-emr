@@ -158,7 +158,9 @@ jobs:
             n=$((n+1))
             psql "$PG/postgres" -qc "CREATE DATABASE t_$n TEMPLATE fl_template"
             echo "::group::$f ($var)"
-            env "$var=$PG/t_$n" bun test "$f"
+            # Each file builds and tears down databases, and the runner is several times slower
+            # than a laptop: bun's 5 s default cut tests and setup hooks short (29-30 Dec).
+            env "$var=$PG/t_$n" bun test --timeout 60000 "$f"
             rc=$?
             echo "::endgroup::"
             if [ "$rc" = 0 ]; then echo "✔ $f"; else echo "✖ $f"; failed+=("$f"); fi
