@@ -15,6 +15,7 @@ import { deliverExternal, type NotificationCategory } from "./delivery";
 import { type StoredAccountType, CLINICIAN } from "@firstline/shared/user";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 import { recipientsInPatientsSpace } from "@/lib/demo/notificationSpace";
+import { rowPushData } from "@/lib/notifications/pushData";
 
 // Notification types from the schema
 export type NotificationType =
@@ -198,13 +199,10 @@ class NotificationService {
           userIds: recipientIds,
           title: title || this.getDefaultTitle(type),
           body: message,
-          data: {
-            type,
-            notificationId: notification.id,
-            patientId,
-            redirectTo,
-            ...pushData,
-          },
+          data: rowPushData(
+            { id: notification.id, type, patientId, redirectTo },
+            pushData,
+          ),
           category,
           kind: (pushData?.type as string | undefined) ?? category ?? type,
           notificationId: notification.id,

@@ -40,7 +40,12 @@ function literalsIn(expr: ts.Node): number {
   const visit = (node: ts.Node) => {
     // A function value or a call is not a link written here (a builder call, a callback).
     if (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isCallExpression(node)) return;
-    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateExpression(node)) {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      // An empty string is "no link" (push data carries redirectTo "" then), not a link.
+      if (node.text !== "") n++;
+      return;
+    }
+    if (ts.isTemplateExpression(node)) {
       n++;
       return;
     }
@@ -106,8 +111,9 @@ describe("notice links come from the catalog", () => {
       '// redirectTo: "/x"',
       'send({ redirect_to: "redirectTo" })',
       'send({ to: "/x" })',
+      'out.redirectTo = row.redirectTo ?? "";',
     ];
-    expect(fine.map((s) => redirectLiterals("x.ts", s))).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(fine.map((s) => redirectLiterals("x.ts", s))).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 
   test("no redirectTo is written as a string outside the catalog, except the allow-list", () => {
