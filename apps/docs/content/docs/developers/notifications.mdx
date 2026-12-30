@@ -135,10 +135,11 @@ A tap on a push (lock screen, banner, Notification Center) goes through the same
    open notice sheet closes first when the answer is a screen; a sheet answer takes its place.
    Without an id (patient Telegram messages, announcements, the app's own alerts) or when
    loading fails (offline, deleted, 404), it routes from the push data.
-4. **Another server.** A push whose data names another server (`server`) opens the app and
-   nothing else. The phone compares hosts (`isSamePushServer` in `routePushTap.ts`): letter
-   case, a trailing slash and default ports don't count. A push without `server`, or with `""`,
-   routes as usual.
+4. **Another server.** A push whose `server` is another server this phone has signed in to
+   (its recent servers) opens the app and nothing else (`pushIsForThisServer` in
+   `routePushTap.ts`). Hosts are compared: letter case, a trailing slash and default ports don't
+   count. A host the phone doesn't know, an empty `server` or none at all routes as usual, so a
+   server whose public address differs from the one the phone uses still gets its taps.
 
 To try it on a simulator, `scripts/notifications/sim-push.sh write <dir> --seed <emails>` writes
 one push file per kind with real rows on a local stack, and `sim-push.sh push <udid> <dir>` sends

@@ -57,6 +57,28 @@ export function isSamePushServer(pushServer: string, current: string): boolean {
   return !!a && !!b && a === b;
 }
 
+/**
+ * Whether a push should be routed on the signed-in server. A push is held back only when its
+ * `server` is the host of ANOTHER server this phone has used (the recent-servers list) and not
+ * the signed-in one. A host the phone doesn't know (a server whose public address differs from
+ * the address the phone signed in with) still routes: the notice is loaded with the signed-in
+ * account, so a wrong guess costs a 404 and the push-data fallback, not a dead tap.
+ */
+export function pushIsForThisServer(
+  pushServer: string,
+  current: string,
+  knownServers: readonly string[],
+): boolean {
+  if (isSamePushServer(pushServer, current)) return true;
+  const push = pushServerHost(pushServer);
+  if (!push) return true;
+  const here = pushServerHost(current);
+  return !knownServers.some((s) => {
+    const host = pushServerHost(s);
+    return !!host && host === push && host !== here;
+  });
+}
+
 /** A notice as GET /api/notifications/item/<id> answers (the list's item shape). */
 export interface LoadedNotice extends NoticeInput {
   _id?: string;

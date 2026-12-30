@@ -3,6 +3,7 @@
 import { NOTICE_KIND_IDS, SAMPLE_IDS, buildSample, noticeKind, noticeLinks, type NoticeKindId } from '@firstline/shared/notifications';
 import {
   isSamePushServer,
+  pushIsForThisServer,
   mergeRowAndPush,
   pushServerHost,
   routePushTap,
@@ -236,5 +237,27 @@ describe.each([
     const { d } = deps({ openNotice: (input) => (target = targetFor(input, { isAdmin, serverBase: SERVER })) });
     expect(await routePushTap(pushTap(data), d)).toBe('push-data');
     expect(target).not.toBeNull();
+  });
+});
+
+describe('pushIsForThisServer (only another server the phone knows holds a push back)', () => {
+  const current = 'https://app.example.org';
+  const known = ['https://app.example.org', 'https://other.example.net/'];
+
+  test('the signed-in server routes', () => {
+    expect(pushIsForThisServer('app.example.org', current, known)).toBe(true);
+  });
+  test('another server this phone has used is held back', () => {
+    expect(pushIsForThisServer('other.example.net', current, known)).toBe(false);
+  });
+  test('a host the phone does not know still routes (public address differs)', () => {
+    expect(pushIsForThisServer('internal.example.org', current, known)).toBe(true);
+  });
+  test('an empty or unreadable server routes', () => {
+    expect(pushIsForThisServer('', current, known)).toBe(true);
+    expect(pushIsForThisServer('ftp://x', current, known)).toBe(true);
+  });
+  test('the recent list holding the signed-in server does not hold it back', () => {
+    expect(pushIsForThisServer('APP.example.org.', current, known)).toBe(true);
   });
 });
