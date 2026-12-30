@@ -148,7 +148,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   // The phone's section only points to the web admin until it is ported (Q1).
   { id: 'clear-test-data', appId: 'clearTestData', onPhone: 'section', title: 'Clear Test Data', subtitle: 'Find and delete test patients', category: 'systemTools' },
   { id: 'database-backups', appId: 'databaseBackup', onPhone: 'section', title: 'Database Backups', subtitle: 'Create and manage backups', category: 'systemTools' },
-  { id: 'data-exchange', appId: 'dataExchange', onPhone: 'none', title: 'Data Exchange', subtitle: 'Export and import patients as FHIR files', category: 'systemTools' },
+  { id: 'data-exchange', appId: 'dataExchange', onPhone: 'section', title: 'Data Exchange', subtitle: 'Export and import patients as FHIR files', category: 'systemTools' },
   { id: 'verify-auth-migration', appId: 'verifyAuthMigration', onPhone: 'section', title: 'Verify Auth Migration', subtitle: 'Test passkeys, 2FA & Zitadel after a move', category: 'systemTools' },
 
   // Feedback
@@ -193,6 +193,15 @@ export const ADMIN_WEB_ONLY_PARTS = {
   },
   'beta-features/templates': {
     why: 'Anesthesia case templates are edited on the web admin, where there is room for them.',
+  },
+  'data-exchange/openemr-sign-in': {
+    why: "Connecting to OpenEMR and signing in to it are done on the web admin: the sign-in opens OpenEMR's own page and comes back to the web admin. Sign in there first.",
+  },
+  'data-exchange/send': {
+    why: 'Sending patients to OpenEMR, and sending changes automatically, are set on the web admin, next to the readiness list.',
+  },
+  'data-exchange/api-access': {
+    why: 'FHIR API clients and command-line keys are made on the web admin, which shows each new key once.',
   },
 } as const satisfies Record<`${AdminSectionId}/${string}`, { why: string }>;
 

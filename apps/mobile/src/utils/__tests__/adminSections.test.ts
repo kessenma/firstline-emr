@@ -64,6 +64,7 @@ describe('the phone admin section list', () => {
       'powerSyncService',
       'phoneBuilds',
       'databaseBackup',
+      'dataExchange',
       'verifyAuthMigration',
     ]);
   });
