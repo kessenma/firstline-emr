@@ -34,6 +34,7 @@ import PassphraseModal from './PassphraseModal';
 import { StorageFileRow } from './StorageFileRow';
 import { ConfirmDialog } from '../../shared/ConfirmDialog';
 import { WebOnlyPartRow } from '../../shared/WebOnlyPartRow';
+import { Button } from '../../../ui/Button';
 import { isKeptOnServer, type BackupMode } from '@firstline/shared/admin';
 import {
   PLAIN_BACKUP_BACK,
@@ -289,33 +290,22 @@ export default function BackupView() {
           Made on the server from its own database, with every table of the mode above. The
           first choice: it does not depend on what this phone holds.
         </Text>
-        <TouchableOpacity
+        <Button
           testID="backup-make-server"
-          accessibilityRole="button"
-          accessibilityState={{ disabled: makeDisabled }}
-          style={[
-            styles.createButton,
-            styles.spacedButton,
-            { backgroundColor: colors.primary },
-            makeDisabled && styles.disabledButton,
-          ]}
-          onPress={requestServerBackup}
+          variant="primary"
+          style={styles.spacedButton}
+          leftIcon={HardDriveDownload}
+          rightIcon={step === 'go' && !isCreatingServer ? Lock : undefined}
+          loading={isCreatingServer}
           disabled={makeDisabled}
+          onPress={requestServerBackup}
         >
-          {isCreatingServer ? (
-            <ActivityIndicator size="small" color={colors.textInverse} />
-          ) : (
-            <HardDriveDownload size={20} color={colors.textInverse} />
-          )}
-          <Text style={[styles.createButtonText, { color: colors.textInverse }]}>
-            {isCreatingServer
-              ? 'Making the server backup...'
-              : backupMode === 'clinical'
-                ? 'Make a clinical server backup'
-                : 'Make a full migration server backup'}
-          </Text>
-          {step === 'go' && !isCreatingServer ? <Lock size={14} color={colors.textInverse} /> : null}
-        </TouchableOpacity>
+          {isCreatingServer
+            ? 'Making the server backup...'
+            : backupMode === 'clinical'
+              ? 'Make a clinical server backup'
+              : 'Make a full migration server backup'}
+        </Button>
         {progressKind === 'server' ? progressBlock : null}
         {backupMode === 'full_migration' ? (
           <View style={styles.webRow}>
@@ -423,28 +413,16 @@ export default function BackupView() {
 
       {/* Make the phone copy */}
       <View style={styles.sectionTight}>
-        <TouchableOpacity
+        <Button
           testID="backup-make-phone"
-          accessibilityRole="button"
-          accessibilityState={{ disabled: makeDisabled || selectedTables.length === 0 }}
-          style={[
-            styles.createButton,
-            styles.outlineButton,
-            { borderColor: colors.borderStrong, backgroundColor: colors.surface },
-            (makeDisabled || selectedTables.length === 0) && styles.disabledButton,
-          ]}
-          onPress={requestPhoneBackup}
+          variant="outline"
+          leftIcon={Smartphone}
+          loading={isCreating}
           disabled={makeDisabled || selectedTables.length === 0}
+          onPress={requestPhoneBackup}
         >
-          {isCreating ? (
-            <ActivityIndicator size="small" color={colors.text} />
-          ) : (
-            <Smartphone size={20} color={colors.text} />
-          )}
-          <Text style={[styles.createButtonText, { color: colors.text }]}>
-            {isCreating ? 'Making the copy...' : 'Make a copy from this phone'}
-          </Text>
-        </TouchableOpacity>
+          {isCreating ? 'Making the copy...' : 'Make a copy from this phone'}
+        </Button>
 
         {selectedTables.length > 0 && (
           <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
@@ -580,29 +558,29 @@ export default function BackupView() {
             {/* Actions: export (available backups) and delete (asks first) */}
             <View style={[styles.actionsRow, { borderTopColor: colors.border }]}>
               {backup.status === 'available' && (
-                <TouchableOpacity
-                  style={[styles.exportButton, isExporting && styles.disabledButton]}
-                  onPress={() => startExport(backup.id)}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  style={styles.rowAction}
+                  leftIcon={Share2}
                   disabled={isExporting}
-                  accessibilityRole="button"
+                  onPress={() => startExport(backup.id)}
                 >
-                  <Share2 size={14} color={colors.text} />
-                  <Text style={[styles.exportButtonText, { color: colors.text }]}>
-                    Export Encrypted
-                  </Text>
-                </TouchableOpacity>
+                  Export Encrypted
+                </Button>
               )}
-              <TouchableOpacity
+              <Button
                 testID={`backup-delete-${backup.id}`}
-                style={[styles.exportButton, isDeleting && styles.disabledButton]}
-                onPress={() => askDelete(backup)}
+                variant="destructive-quiet"
+                size="sm"
+                style={styles.rowAction}
+                leftIcon={Trash2}
                 disabled={isDeleting}
-                accessibilityRole="button"
+                onPress={() => askDelete(backup)}
                 accessibilityLabel={`Delete ${backup.fileName}`}
               >
-                <Trash2 size={14} color={colors.error} />
-                <Text style={[styles.exportButtonText, { color: colors.error }]}>Delete</Text>
-              </TouchableOpacity>
+                Delete
+              </Button>
             </View>
           </View>
         ))}
@@ -725,8 +703,8 @@ const styles = StyleSheet.create({
   spacedButton: {
     marginTop: spacing.md,
   },
-  outlineButton: {
-    borderWidth: 1,
+  rowAction: {
+    flex: 1,
   },
   warningBox: {
     flexDirection: 'row',
@@ -743,7 +721,7 @@ const styles = StyleSheet.create({
     lineHeight: Math.round(typography.fontSize.sm * 1.4),
   },
   warningStrong: {
-    fontWeight: '700',
+    fontWeight: typography.fontWeight.bold,
   },
   webRow: {
     marginTop: spacing.md,
@@ -827,21 +805,6 @@ const styles = StyleSheet.create({
   },
   tableCount: {
     fontSize: typography.fontSize.xs,
-  },
-  createButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.md,
-    borderRadius: borderRadius.md,
-    gap: spacing.sm,
-  },
-  createButtonText: {
-    fontSize: typography.fontSize.md,
-    fontWeight: '700',
-  },
-  disabledButton: {
-    opacity: 0.5,
   },
   summaryText: {
     textAlign: 'center',
@@ -962,19 +925,6 @@ const styles = StyleSheet.create({
   },
   storageContent: {
     marginTop: spacing.xs,
-  },
-  exportButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.sm,
-    minHeight: 44,
-  },
-  exportButtonText: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: '600',
   },
   bottomSpacer: {
     height: 40,

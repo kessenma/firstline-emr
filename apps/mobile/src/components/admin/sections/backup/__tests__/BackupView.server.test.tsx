@@ -106,7 +106,9 @@ describe('BackupView: server backups, the plain warning, delete and the web rows
     const view = render(<BackupView />);
     await waitFor(() => expect(view.getByText('server-backup-1.json')).toBeTruthy());
     fireEvent.changeText(view.getByTestId('backup-passphrase'), 'short');
-    expect(view.getByTestId('backup-make-server').props.accessibilityState).toEqual({ disabled: true });
+    expect(view.getByTestId('backup-make-server').props.accessibilityState).toEqual(
+      expect.objectContaining({ disabled: true }),
+    );
     fireEvent.press(view.getByTestId('backup-make-server'));
     expect(view.queryByText(PLAIN_BACKUP_TITLE)).toBeNull();
     expect(posts).toEqual([]);
