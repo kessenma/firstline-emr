@@ -48,18 +48,17 @@ export default function CareTeamConflictsView() {
         <Text style={[styles.patient, { color: colors.text }]}>{conflictPatientName(item)}</Text>
       </View>
       <Text style={[styles.caption, { color: colors.textSecondary }]}>Conflicting clinicians</Text>
-      {item.conflictingUsers.map(person => (
-        <Text key={person.id} style={[styles.body, { color: colors.text }]}>
-          {conflictPersonName(person)}
-          {person.email || person.accountType ? (
-            <Text style={{ color: colors.textSecondary }}>
-              {`  ${[person.email, person.accountType ? accountTypeWord(person.accountType) : '']
-                .filter(Boolean)
-                .join(' - ')}`}
-            </Text>
-          ) : null}
-        </Text>
-      ))}
+      {item.conflictingUsers.map(person => {
+        const details = [person.email, person.accountType ? accountTypeWord(person.accountType) : '']
+          .filter(Boolean)
+          .join(' - ');
+        return (
+          <View key={person.id} style={styles.person}>
+            <Text style={[styles.body, { color: colors.text }]}>{conflictPersonName(person)}</Text>
+            {details ? <Text style={[styles.caption, { color: colors.textSecondary }]}>{details}</Text> : null}
+          </View>
+        );
+      })}
       <View style={styles.cardFooter}>
         <Text style={[styles.caption, { color: colors.textSecondary }]}>
           {conflictDetectedDay(item.createdAt) ? `Detected ${conflictDetectedDay(item.createdAt)}` : ''}
@@ -78,10 +77,12 @@ export default function CareTeamConflictsView() {
 
   return (
     <View style={styles.container} testID="admin-care-team-conflicts">
-      <Text style={[styles.caption, { color: colors.textSecondary }]}>
-        {vm.items.length === 1 ? '1 open conflict' : `${vm.items.length} open conflicts`}. Each patient
-        keeps one lead clinician; pick who keeps it.
-      </Text>
+      {vm.items.length > 0 ? (
+        <Text style={[styles.caption, { color: colors.textSecondary }]}>
+          {vm.items.length === 1 ? '1 open conflict' : `${vm.items.length} open conflicts`}. Each patient
+          keeps one lead clinician; pick who keeps it.
+        </Text>
+      ) : null}
       <FlashList
         data={vm.items}
         renderItem={renderItem}
@@ -119,6 +120,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   patient: { ...typeStyles.cardTitle, flex: 1 },
+  person: { paddingVertical: 2 },
   body: { ...typeStyles.body },
   caption: { ...typeStyles.caption },
   empty: { paddingVertical: spacing.lg },

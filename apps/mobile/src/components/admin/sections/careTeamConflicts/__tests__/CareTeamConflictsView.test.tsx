@@ -164,6 +164,7 @@ describe('CareTeamConflictsView', () => {
     mockDb.current!.exec("UPDATE care_team_conflicts SET status = 'resolved'");
     const view = wrap(<CareTeamConflictsView />);
     expect(view.getByText('No unresolved care team conflicts.')).toBeTruthy();
+    expect(view.queryByText(/open conflicts?\./)).toBeNull();
   });
 });
 
