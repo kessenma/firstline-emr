@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/command-line/notices/
 // apps/web/lib/notices/http.ts
 // The handler of POST /api/cli/notices (`firstline notices send`, notification-taps plan D9). In
 // order, each request meets:

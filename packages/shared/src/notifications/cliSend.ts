@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/command-line/notices/
 // packages/shared/src/notifications/cliSend.ts
 // `firstline notices send` (docs/features/notification-taps/plan.md, D9): its route, scope,
 // request and answer, and the kinds it never sends with the reason. Shared by the route

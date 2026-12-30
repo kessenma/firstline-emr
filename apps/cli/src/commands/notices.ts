@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/command-line/notices/
 // apps/cli/src/commands/notices.ts
 // `firstline notices send | kinds` (docs/features/notification-taps/plan.md, D9): test notices
 // for test accounts, so a phone's taps and pushes can be checked one kind at a time or all at
