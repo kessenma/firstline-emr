@@ -325,7 +325,8 @@ None open. Round 2 (Q10, Q11) answered 30 Dec 2026; see Decisions from Kyle.
 | Phase | Status |
 | --- | --- |
 | Audit | done (`docs/audits/notifications/`) |
-| 0 | merge branch being prepared |
-| 1-6 | not started |
+| 0 | done: PR 90 merged to main (`955c2c00`, 30 Dec 2026); migration 0108 ran on production; two empty Coolify settings removed; gateway off |
+| 1 | being built on `feat/notice-catalog` |
+| 2-6 | not started |
 
-Next task: Phase 0 on `merge/push-gateway`.
+Next task: Phase 1 on `feat/notice-catalog`.
