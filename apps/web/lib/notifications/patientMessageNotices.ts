@@ -9,6 +9,7 @@
 //
 // No row in `notifications`: the thread's unread count is the in-app signal,
 // and a bell entry per patient message would flood it.
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { patientMessageNotices, patients } from "@/db/schema";
@@ -107,12 +108,12 @@ export async function notifyPatientMessage(event: PatientMessageEvent): Promise<
       // detail level (pushNoticeContent / renderStaffBotNotice, default minimal).
       title: name ?? "New patient message",
       body: patientMessagePreview(event.type, event.text),
-      data: { type: "patient_message", patientId: event.patientId ?? undefined },
+      data: { type: noticePushType("patient.telegram_message"), patientId: event.patientId ?? undefined },
       category: "patient_message",
       kind: "patient_message",
       dedupeScope: `pmsg:${event.messageId}`,
       collapseKey: `thread:${event.chatId}`,
-      targetPath: event.patientId ? `/patient/${event.patientId}` : "/patient-dashboard",
+      targetPath: noticeLink("patient.telegram_message", { patientId: event.patientId }),
     });
   } catch (error) {
     console.error("[patient-message-notices] notify failed:", error);

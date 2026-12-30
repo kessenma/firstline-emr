@@ -87,6 +87,29 @@ describe('Beta features: the clearance setting and the leads switch', () => {
     expect(calls.map((c) => c.url).filter((u) => u.includes('/anesthesia/'))).toEqual([]);
   });
 
+  it("reads all again when the dashboard's refresh draws the section afresh (M7)", async () => {
+    // The dashboard keys the open section by its refresh count (AdminDashboardView), so a pull
+    // to refresh unmounts this view model and mounts a new one: what changed elsewhere shows.
+    const first = await ready();
+    await waitFor(() => expect(first.result.current.clearance?.rule).toBe('triage'));
+    expect(first.result.current.leadsMayChange).toBe(false);
+    rule = 'both';
+    leads = true;
+    first.unmount();
+    const reads = calls.length;
+    const second = await ready();
+    await waitFor(() => expect(second.result.current.clearance?.rule).toBe('both'));
+    expect(second.result.current.leadsMayChange).toBe(true);
+    const again = calls.slice(reads).map((c) => c.url.replace('https://server.test/api', ''));
+    expect(again).toEqual(
+      expect.arrayContaining([
+        '/admin/GET/beta-features',
+        '/anesthesia/clearance-setting',
+        '/anesthesia/list-changes?list=drug_list',
+      ]),
+    );
+  });
+
   it('saves a clearance choice and shows what the server saved', async () => {
     const { result } = await ready();
     await waitFor(() => expect(result.current.clearance?.rule).toBe('triage'));

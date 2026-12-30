@@ -11,6 +11,7 @@
     "access-control",
     "audit-and-logging",
     "demo-mode",
+    "notifications",
     "testing",
     "writing-docs"
   ]

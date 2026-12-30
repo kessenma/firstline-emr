@@ -166,4 +166,43 @@ describe('useStatisticsViewModel', () => {
       share.mockRestore();
     }
   });
+
+  it('has a busy flag of its own for the PDF, so the spinner shows on PDF, not on Export', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+    const make = generatePDF as unknown as jest.Mock;
+    let finish: (v: { filePath: string; numberOfPages: number }) => void = () => {};
+    make.mockImplementationOnce(() => new Promise(resolve => (finish = resolve)));
+    try {
+      const { result } = renderHook(() => useStatisticsViewModel());
+      await waitFor(() => expect(result.current.activityMetrics?.notificationsCount).toBe(9));
+      let pdf: Promise<void> = Promise.resolve();
+      act(() => {
+        pdf = result.current.exportPdf();
+      });
+      await waitFor(() => expect(result.current.isExportingPdf).toBe(true));
+      expect(result.current.isExporting).toBe(false);
+      await act(async () => {
+        finish({ filePath: '/tmp/app/tmp/statistics.pdf', numberOfPages: 1 });
+        await pdf;
+      });
+      expect(result.current.isExportingPdf).toBe(false);
+
+      // The text export has its own flag, and leaves the PDF's alone.
+      let release: (v: unknown) => void = () => {};
+      share.mockImplementationOnce(() => new Promise(resolve => (release = resolve)) as never);
+      let text: Promise<void> = Promise.resolve();
+      act(() => {
+        text = result.current.exportData();
+      });
+      await waitFor(() => expect(result.current.isExporting).toBe(true));
+      expect(result.current.isExportingPdf).toBe(false);
+      await act(async () => {
+        release({ action: 'sharedAction' });
+        await text;
+      });
+      expect(result.current.isExporting).toBe(false);
+    } finally {
+      share.mockRestore();
+    }
+  });
 });

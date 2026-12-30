@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
@@ -207,9 +208,12 @@ export async function POST(request: NextRequest) {
             message: notificationMessage,
             recipientIds: memberIds,
             title: `${missionDisplayName} Updated`,
-            sourceId: session.userId,
-            redirectTo: `/missions/${missionId}`,
-            pushData: { type: "mission_updated", missionId },
+            // The mission is the source: the phone finds it by sourceId (the link is
+            // Profile, where missions are listed). The admin is named as the sender.
+            sourceId: missionId,
+            senderId: session.userId,
+            redirectTo: noticeLink("mission.updated"),
+            pushData: { type: noticePushType("mission.updated"), missionId },
           });
 
           console.log(`Sent mission update notifications to ${memberIds.length} members`);

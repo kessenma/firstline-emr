@@ -21,6 +21,7 @@ import type { NextRequest } from "next/server";
 import { isPublicStaticFile } from "@/lib/publicFiles";
 import { crossSiteRefusal } from "@/lib/browserProtection/requestOrigin";
 import { withProtectionHeaders } from "@/lib/browserProtection/responseHeaders";
+import { adminReturnPath } from "@/lib/signInReturn";
 
 /** `/api/fhir` and everything under it, and nothing else that merely starts with the letters. */
 function isFhirApiPath(pathname: string): boolean {
@@ -237,6 +238,13 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
   // callback), and the decision itself is made again from the database by
   // each admin page (requireAdmin in lib/dal.ts) and every /api/admin route.
   if (pathname.startsWith("/adminDashboard") || pathname.startsWith("/admin")) {
+    // Signed out on the admin page (a notice's /admin?section=<id> link): sign in first, then
+    // come back to the same section. Only the section's own parts are carried (lib/signInReturn.ts).
+    if (!token && pathname === "/admin") {
+      const login = new URL("/auth/login", req.url);
+      login.searchParams.set("next", adminReturnPath(searchParams));
+      return NextResponse.redirect(login);
+    }
     if (!token || !token.isAdmin) {
       if (isDev) console.log("🔒 [Proxy] ❌ Not admin, redirecting to home");
       return NextResponse.redirect(new URL("/", req.url));
