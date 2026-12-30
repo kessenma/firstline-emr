@@ -13,6 +13,8 @@
 		4AF774FE9C2D7D75CF56E52C /* StaffCallKit.m in Sources */ = {isa = PBXBuildFile; fileRef = 20DA40BE777FB0CF82C7587C /* StaffCallKit.m */; };
 		4D2FA84BD924F04BD794C187 /* SecureScreen.m in Sources */ = {isa = PBXBuildFile; fileRef = BAAB4CD4635FFA22AABDC1A5 /* SecureScreen.m */; };
 		5B242558CCC3172807855D86 /* GeistMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B651E804A46A34C47CBDEED3 /* GeistMono-SemiBold.ttf */; };
+		7A11C0DE5E1F00A1B2C3D401 /* NotificationTaps.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A11C0DE5E1F00A1B2C3D403 /* NotificationTaps.m */; };
+		7A11C0DE5E1F00A1B2C3D402 /* NotificationTaps.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11C0DE5E1F00A1B2C3D404 /* NotificationTaps.swift */; };
 		7A426238DE31F18E610D27D9 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 46DCA85C66DBD13E5391CE21 /* Inter-Bold.ttf */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		8AC821CC2F590EBA0067E22C /* NativeSpeechRecognitionModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 8AC821CA2F590EBA0067E22C /* NativeSpeechRecognitionModule.m */; };
@@ -44,11 +46,13 @@
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = FajrEMR/Info.plist; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = FajrEMR/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		179C87541769055F28452571 /* SecureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SecureScreen.swift; path = FajrEMR/SecureScreen.swift; sourceTree = "<group>"; };
-		20DA40BE777FB0CF82C7587C /* StaffCallKit.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = FajrEMR/StaffCallKit.m; sourceTree = "<group>"; };
 		288A49410EC059654F9041C9 /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Regular.ttf"; sourceTree = "<group>"; };
 		46DCA85C66DBD13E5391CE21 /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Bold.ttf"; sourceTree = "<group>"; };
-		4CCEA61F83C9A33EC8099425 /* CTranslate2Bridge.mm */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.objcpp; name = CTranslate2Bridge.mm; path = FajrEMR/CTranslate2Bridge.mm; sourceTree = "<group>"; };
 		6729FE48AB5F04975A2D6E56 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-SemiBold.ttf"; sourceTree = "<group>"; };
+		7A11C0DE5E1F00A1B2C3D403 /* NotificationTaps.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = NotificationTaps.m; path = FajrEMR/NotificationTaps.m; sourceTree = "<group>"; };
+		7A11C0DE5E1F00A1B2C3D404 /* NotificationTaps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NotificationTaps.swift; path = FajrEMR/NotificationTaps.swift; sourceTree = "<group>"; };
+		20DA40BE777FB0CF82C7587C /* StaffCallKit.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = FajrEMR/StaffCallKit.m; sourceTree = "<group>"; };
+		4CCEA61F83C9A33EC8099425 /* CTranslate2Bridge.mm */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.objcpp; name = CTranslate2Bridge.mm; path = FajrEMR/CTranslate2Bridge.mm; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = FajrEMR/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		8A321AB42F157A6600B06323 /* FajrEMR.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = FajrEMR.entitlements; path = FajrEMR/FajrEMR.entitlements; sourceTree = "<group>"; };
 		8AC821CA2F590EBA0067E22C /* NativeSpeechRecognitionModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = NativeSpeechRecognitionModule.m; path = FajrEMR/NativeSpeechRecognitionModule.m; sourceTree = "<group>"; };
@@ -132,6 +136,8 @@
 				8AC821CB2F590EBA0067E22C /* NativeSpeechRecognitionModule.swift */,
 				BAAB4CD4635FFA22AABDC1A5 /* SecureScreen.m */,
 				179C87541769055F28452571 /* SecureScreen.swift */,
+				7A11C0DE5E1F00A1B2C3D403 /* NotificationTaps.m */,
+				7A11C0DE5E1F00A1B2C3D404 /* NotificationTaps.swift */,
 				13B07FAE1A68108700A75B9A /* FajrEMR */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
@@ -332,6 +338,8 @@
 				8AC821CD2F590EBA0067E22C /* NativeSpeechRecognitionModule.swift in Sources */,
 				4D2FA84BD924F04BD794C187 /* SecureScreen.m in Sources */,
 				CE34B84A90542CD4785E8FD7 /* SecureScreen.swift in Sources */,
+				7A11C0DE5E1F00A1B2C3D401 /* NotificationTaps.m in Sources */,
+				7A11C0DE5E1F00A1B2C3D402 /* NotificationTaps.swift in Sources */,
 				13B07FBC1A68108700A75B9A /* AppDelegate.swift in Sources */,
 				APNS00030000000000000001 /* APNsDiagnostics.swift in Sources */,
 				APNS00040000000000000001 /* APNsDiagnostics.m in Sources */,

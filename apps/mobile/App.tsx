@@ -53,6 +53,7 @@ import SignupScreen from './src/screens/signup/SignupScreen';
 import WaitingRoomScreen from './src/screens/WaitingRoomScreen';
 import { ToastProvider } from './src/hooks/useToast';
 import { initGoLinks } from './src/services/GoLinkService';
+import { installNoticeTaps } from './src/services/noticeTaps';
 import { useIsDarkMode } from './src/contexts/ThemeContext';
 import { useOrgProfileSync } from './src/hooks/useOrgProfile';
 import { useOrgTheme } from './src/hooks/useOrgTheme';
@@ -181,6 +182,12 @@ export default function App() {
   // so a link that opened the app is kept and handled once signed in.
   useEffect(() => {
     initGoLinks();
+  }, []);
+
+  // Taps on notifications (pushes and the app's own alerts): heard once, from start, so a
+  // tap that launched the app is kept and opened once signed in (services/noticeTaps.ts).
+  useEffect(() => {
+    installNoticeTaps();
   }, []);
 
   // The local database was cleared for another organization or person: drop cached

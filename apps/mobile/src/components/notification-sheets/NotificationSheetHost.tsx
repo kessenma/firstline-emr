@@ -5,7 +5,9 @@
 // - a sheet is mounted closed the first time its kind is needed and stays mounted after, so
 //   it never mounts already open (BottomSheet.tsx: such a sheet silently never appears);
 // - the last notice of each kind is kept, so a sheet keeps its content while it slides away;
-// - `current.count` changes on every tap, so tapping the same card again opens it again.
+// - `current.count` changes on every tap, so tapping the same card again opens it again;
+// - a sheet's late "closed" report is ignored once another kind is open (a push tapped while a
+//   sheet was up opens its own sheet in its place).
 // Every sheet's primary button opens `target.full`, which targetFor built.
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -56,7 +58,8 @@ function asNotification(notice: NoticeForSheet): Notification {
     ...(notice as Partial<Notification>),
     _id: notice._id ?? notice.notificationId ?? 'notice',
     message: notice.message ?? '',
-    type: (notice.type as Notification['type']) ?? 'announcement',
+    // An announcement's push says `admin_notification`; the sheet names it as the list does.
+    type: notice.type && notice.type !== 'admin_notification' ? (notice.type as Notification['type']) : 'announcement',
   } as Notification;
 }
 
@@ -152,6 +155,14 @@ export function NotificationSheetHost({ current, onClose, onOpen, context }: Not
     onOpen(target);
   };
 
+  // A sheet that finishes closing reports it (onClose) after the animation. When another kind
+  // has opened meanwhile (a tapped push), that late report must not close the new one.
+  const kindRef = useRef(kind);
+  kindRef.current = kind;
+  const closeIfCurrent = (k: SheetKind) => {
+    if (kindRef.current === k) onClose();
+  };
+
   return (
     <>
       {(Object.keys(last.current) as SheetKind[]).map((k) => {
@@ -163,7 +174,7 @@ export function NotificationSheetHost({ current, onClose, onOpen, context }: Not
             visible={kind === k && ready.has(k)}
             target={entry.target}
             notice={entry.notice}
-            onClose={onClose}
+            onClose={() => closeIfCurrent(k)}
             onOpen={open}
             context={context}
           />

@@ -33,6 +33,7 @@ import { useChartLookRefresh, useChartOpenQueueDrain } from '../hooks/useChartOp
 import { PatientStackNavigator } from './PatientStackNavigator';
 import { setNavigationRef } from '../services/PushNotificationService';
 import { setGoLinkNavigationReady } from '../services/GoLinkService';
+import { setNoticeTapsReady } from '../services/noticeTaps';
 import { isGoLink } from '../utils/staffBotLinks';
 import { isHandledAppLink } from '../utils/appLinks';
 import { useSafeUnreadCount } from '../hooks/useSafeUnreadCount';
@@ -108,8 +109,15 @@ export const MainNavigator: React.FC = () => {
     }
   }, [isReady]);
 
-  // Telegram notice links wait for the navigator (GoLinkService).
-  useEffect(() => () => setGoLinkNavigationReady(false), []);
+  // Telegram notice links and notification taps wait for the navigator (GoLinkService,
+  // services/noticeTaps.ts).
+  useEffect(
+    () => () => {
+      setGoLinkNavigationReady(false);
+      setNoticeTapsReady(false);
+    },
+    [],
+  );
 
   const { isTablet } = useDeviceType();
 
@@ -165,6 +173,9 @@ export const MainNavigator: React.FC = () => {
           ref={navigationRef}
           onReady={() => {
             setGoLinkNavigationReady(true);
+            // The ref first: a waiting tap is opened through it right away.
+            setNavigationRef(navigationRef);
+            setNoticeTapsReady(true);
             setNavReady(true);
           }}
           linking={{

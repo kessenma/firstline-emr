@@ -21,6 +21,12 @@ code:
   - apps/mobile/src/utils/notifications/openTarget.ts
   - apps/mobile/src/components/notification-sheets/
   - apps/mobile/src/services/PushNotificationService.ts
+  - apps/mobile/src/services/noticeTaps.ts
+  - apps/mobile/src/services/NotificationTaps.ts
+  - apps/mobile/src/services/noticeApi.ts
+  - apps/mobile/ios/FajrEMR/NotificationTaps.swift
+  - apps/mobile/ios/FajrEMR/AppDelegate.swift
+  - scripts/notifications/
   - docs/features/push-gateway/contract.md
 ---
 
@@ -38,8 +44,8 @@ the screen a tap opens. Admin settings for notices are on [Notifications](/admin
    person's unread count.
 3. **Outside the app.** `lib/delivery` checks each person's settings and quiet hours, then sends an
    iPhone push through the push gateway, or a staff bot message in Telegram.
-4. **A tap.** The web opens `redirectTo`. The phone is being changed to do the same for every
-   kind (see "On the phone" below).
+4. **A tap.** The web opens `redirectTo`. The phone opens the same place, from the list and from
+   a push (see "On the phone" below).
 
 ## The notice catalog
 
@@ -106,8 +112,33 @@ on its type and patient. Admin sections follow `onPhone` in `packages/shared/src
 a section the phone lacks opens a web sheet, and someone who isn't an admin gets an "admins only"
 sheet. Its test walks every kind below and checks the answer against the "A tap opens" column.
 
-Still to come (Phase 3): a tap on a push from the lock screen reaches `targetFor` too, also when
-the app was closed. Today it only opens the app.
+### A tap on a push
+
+A tap on a push (lock screen, banner, Notification Center) goes through the same `targetFor`:
+
+1. **iOS to JS.** Notifee is the notification delegate and reports taps only on alerts it drew
+   itself (the transcription and My cases reminders). A server push's tap goes on to
+   `AppDelegate`, which hands it to the native `NotificationTaps` module
+   (<Source path="apps/mobile/ios/FajrEMR/NotificationTaps.swift" />). When the tap launched the
+   app, the module keeps it until JS asks for it, so a cold start loses nothing. A dismiss is
+   ignored.
+2. **One queue.** <Source path="apps/mobile/src/services/noticeTaps.ts" /> hears native taps and
+   notifee presses, once, from app start (`App.tsx`; notifee's background handler in `index.js`).
+   A tap waits until the app is signed in and the main navigator is up, then opens once. If several
+   taps wait, only the newest opens; one older than 15 minutes is dropped. While a call screen is
+   up the tap waits too and opens when the call ends: the call wins.
+3. **Load, then route.** With a `notificationId`, the phone loads the notice
+   (`GET /api/notifications/item/<id>`), marks it read and routes the row like a list tap. An
+   open notice sheet closes first when the answer is a screen; a sheet answer takes its place.
+   Without an id (patient Telegram messages, announcements, the app's own alerts) or when
+   loading fails (offline, deleted, 404), it routes from the push data.
+4. **Another server.** A push whose data names another server (`server`) opens the app and
+   nothing else. The server doesn't send that field yet.
+
+To try it on a simulator, `scripts/notifications/sim-push.sh write <dir> --seed <emails>` writes
+one push file per kind with real rows on a local stack, and `sim-push.sh push <udid> <dir>` sends
+them with `xcrun simctl push`. The app must have notification permission: it asks only on a
+server with iPhone push (never on a demo).
 
 ## Testing
 
