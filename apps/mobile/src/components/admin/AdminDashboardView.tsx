@@ -245,11 +245,11 @@ export default function AdminDashboardView({
       // loads its data again (each section's view model loads when it is drawn).
       return (
         <React.Fragment key={`${section.id}:${refreshCount}`}>
-          {view.render({ isDemo, openEmail: initialEmail })}
+          {view.render({ isDemo, openEmail: initialEmail, openSection: openSectionById })}
         </React.Fragment>
       );
     },
-    [sectionLoadingStates, colors, isDemo, initialEmail, refreshCount],
+    [sectionLoadingStates, colors, isDemo, initialEmail, refreshCount, openSectionById],
   );
 
   // Render item for FlatList: a category heading or a section

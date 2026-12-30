@@ -102,10 +102,11 @@ const posts = () =>
     .filter(([, init]) => init.method === 'POST')
     .map(([url, init]) => [url.replace(BASE, ''), JSON.parse(init.body)]);
 
+const openAppearance = jest.fn();
 const show = (demo = false) =>
   render(
     <ThemeProvider>
-      <OrganizationProfileView demo={demo} />
+      <OrganizationProfileView demo={demo} onOpenAppearance={openAppearance} />
     </ThemeProvider>,
   );
 
@@ -218,13 +219,15 @@ describe('OrganizationProfileView', () => {
     expect(posts()).toEqual([]);
   });
 
-  it('opens Appearance on the web admin (it is not on the phone yet)', async () => {
+  it('opens Appearance in the app, not on the web (it is on the phone since M6d)', async () => {
     serve();
     const view = show();
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     openURL.mockClear();
+    openAppearance.mockClear();
     fireEvent.press(await view.findByTestId('org-open-appearance'));
-    expect(openURL).toHaveBeenCalledWith('https://clinic.example.test/admin?section=appearance');
+    expect(openAppearance).toHaveBeenCalledTimes(1);
+    expect(openURL).not.toHaveBeenCalled();
   });
 
   it('says there is no connection instead of showing defaults', async () => {

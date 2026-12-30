@@ -196,6 +196,32 @@ describe('the rows of the list (M7)', () => {
   });
 });
 
+describe('links between sections (M7)', () => {
+  it('hands every section a way to open another section in the app', () => {
+    expect(views).toContain('openSection: (id: PhoneAdminSectionId) => void;');
+    expect(dashboard).toContain('view.render({ isDemo, openEmail: initialEmail, openSection: openSectionById })');
+    expect(views).toContain("onOpenAppearance={() => openSection('appearance')}");
+  });
+
+  it('opens no section on the web that the phone has', () => {
+    // A section's link to the web admin is only for web-only parts (WebOnlyPartRow, D5) and
+    // the checklist's steps (stepDestination picks the app's section when there is one).
+    const dir = path.join(__dirname, '..', '..', 'components', 'admin');
+    const files: string[] = [];
+    const walk = (d: string) => {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const full = path.join(d, e.name);
+        if (e.isDirectory()) {
+          if (e.name !== '__tests__') walk(full);
+        } else if (/\.tsx?$/.test(e.name)) files.push(full);
+      }
+    };
+    walk(dir);
+    const users = files.filter(f => fs.readFileSync(f, 'utf8').includes('webAdminSectionUrl('));
+    expect(users).toEqual([]);
+  });
+});
+
 describe('the dashboard shell (M7)', () => {
   it('shows the jump row first in the list, and nothing new fixed on screen (D9)', () => {
     // The jump row heads the list's header (it scrolls away), before the reminder and the
