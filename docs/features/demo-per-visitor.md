@@ -64,6 +64,10 @@ migration 0090). The spike that preceded B and how B was built are at the end.
 - A notification about a patient goes only to accounts of that patient's space
   (`lib/demo/notificationSpace.ts`), and a copy takes from its template only those about a patient
   its own space holds: an entry never fails over a notification.
+- Sample notices (`lib/demo/sampleNotices.ts`, notification-taps plan D10): one of each kind the
+  copy's role gets, written to that copy alone, about its own patient copies, the seeded mission
+  and a staff chat of its own with the seeded Omar. Given on entry and after every reset, and again
+  when the role changes. The seeded accounts visitors copy hold no seeded notices.
 - Made inside one transaction under an advisory lock, so the limits hold when many enter at once.
 
 ### Limits and what is stored

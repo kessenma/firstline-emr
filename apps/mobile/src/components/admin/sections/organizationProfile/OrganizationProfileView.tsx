@@ -11,8 +11,8 @@
 // demo every control is shown and locked (the server refuses the saves there).
 
 import React, { useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
-import { ExternalLink } from 'lucide-react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ChevronRight } from 'lucide-react-native';
 import { PHONE_CODE_LIST_SIZES } from '@firstline/shared/org';
 import {
   DEFAULT_MISSION_FILE_ACCESS,
@@ -28,8 +28,6 @@ import { DEMO_BLOCKED_MESSAGE } from '@firstline/shared/demo';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { borderRadius, spacing } from '../../../../utils/theme';
 import { typeStyles } from '../../../../theme/typography';
-import { getBaseUrl } from '../../../../config';
-import { webAdminSectionUrl } from '../../../../utils/setupChecklist';
 import { Button } from '../../../ui/Button';
 import { CardNote, RadioRows, SettingsCard } from '../../shared/SettingsParts';
 import { SwitchRow } from '../../shared/SettingsSwitchRow';
@@ -51,6 +49,8 @@ import {
 interface Props {
   /** True on a demo server: the profile is shown, not changed. */
   demo?: boolean;
+  /** Opens the Appearance section of the dashboard (on the phone since M6d; M7). */
+  onOpenAppearance?: () => void;
 }
 
 /** The note a card shows: "Saving…" while its save runs, else the last outcome of that card. */
@@ -59,7 +59,7 @@ function noteFor(vm: OrganizationProfileViewModel, card: OrgBusy) {
   return vm.notice && vm.notice.card === card ? vm.notice : null;
 }
 
-export default function OrganizationProfileView({ demo = false }: Props) {
+export default function OrganizationProfileView({ demo = false, onOpenAppearance }: Props) {
   const colors = useThemeColors();
   const vm = useOrganizationProfileViewModel();
   const [editing, setEditing] = useState(false);
@@ -87,8 +87,6 @@ export default function OrganizationProfileView({ demo = false }: Props) {
 
   const p = vm.profile;
   const banner = republishBannerText(vm.documentsWithOldDetails);
-  // Appearance is still on the web admin (plan M6d).
-  const appearanceUrl = webAdminSectionUrl(getBaseUrl(), 'appearance');
   const detailsNote = noteFor(vm, 'details');
   const stored = detailsFromProfile(p);
 
@@ -155,9 +153,11 @@ export default function OrganizationProfileView({ demo = false }: Props) {
         <Button
           variant="outline"
           size="sm"
-          rightIcon={ExternalLink}
-          onPress={() => void Linking.openURL(appearanceUrl).catch(() => undefined)}
-          accessibilityLabel="Open Appearance on the web"
+          rightIcon={ChevronRight}
+          // Appearance is a section of this dashboard: it opens here, in place of this one.
+          onPress={onOpenAppearance}
+          disabled={!onOpenAppearance}
+          accessibilityLabel="Open Appearance"
           testID="org-open-appearance"
         >
           Open Appearance

@@ -18,6 +18,7 @@ const GROUP_TITLES: Record<string, string> = {
   openemr: "OpenEMR",
   "api-clients": "API clients (FHIR API)",
   "test-accounts": "Test accounts (test servers only)",
+  notices: "Test notices (test servers only)",
   cases: "Case lists (My cases)",
 };
 

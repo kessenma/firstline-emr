@@ -19,6 +19,7 @@ import { ExternalLink, Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { EnterDemoCard, DEMO_LANDING_PATH } from "@/components/demo/EnterDemoCard";
 import { useDemo } from "@/components/demo/useDemo";
+import { postLoginPath } from "@/lib/signInReturn";
 import {
   Dialog,
   DialogContent,
@@ -77,7 +78,9 @@ export default function LoginPage() {
       if (window.location.pathname === "/auth/login") {
         console.log("🔐 Login page - Executing FORCED redirect...");
         // Use window.location.href for a hard redirect that can't be cancelled
-        window.location.href = enteringDemo.current ? DEMO_LANDING_PATH : "/home";
+        window.location.href = enteringDemo.current
+          ? DEMO_LANDING_PATH
+          : postLoginPath(new URLSearchParams(window.location.search).get("next"));
       }
     }
   }, [status, session]);

@@ -80,6 +80,10 @@ new table that belongs to a chart goes into `SPACE_TABLES` with its `demo_space`
 The reset (<Source path="apps/web/lib/demo/reset.ts" />) empties the wiped tables, seeds again with
 the same ids, and keeps spaces still in use.
 
+Each visitor also gets one sample notice of every kind their role gets, pointing at their own
+copies, written straight into their list with no push
+(<Source path="apps/web/lib/demo/sampleNotices.ts" />).
+
 ## Trying it locally
 
 `pnpm --filter web db:seed-demo` fills an empty local database and writes the `demo_state` row.

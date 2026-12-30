@@ -109,6 +109,16 @@ sheet. Its test walks every kind below and checks the answer against the "A tap 
 Still to come (Phase 3): a tap on a push from the lock screen reaches `targetFor` too, also when
 the app was closed. Today it only opens the app.
 
+## Testing
+
+On a test server with [test accounts](/command-line/test-accounts/) switched on,
+`firstline notices send --kind all --to <label>` sends a set's accounts one notice of each kind
+their role gets, through the real send path (row, unread count, push, staff bot), each starting
+with "Test:" ([Test notices](/command-line/notices/)). Which kinds a role gets and what a sample
+needs is in <Source path="packages/shared/src/notifications/samples.ts" />. On the public demo,
+every visitor gets the same samples, pointing at their own copies
+(<Source path="apps/web/lib/demo/sampleNotices.ts" />).
+
 ## Every kind
 
 `sheet:` is a quick sheet on the Notifications tab, `screen:` a full screen, `web` a sheet with an

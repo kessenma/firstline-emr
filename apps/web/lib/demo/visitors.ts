@@ -11,6 +11,8 @@
 //               takes over its template's places in it
 //   links       the template's notifications (those about a patient point at the patient's copy);
 //               made again after every reset, which wipes them with the shared data
+//   samples     one notice of each kind the copy's role gets, pointing at its own records
+//               (./sampleNotices.ts); given with the links, and again when the role changes
 //   cleanup     the reset keeps the accounts and spaces of visitors who used the demo in the last
 //               24 hours and deletes every other copy (lib/demo/reset.ts); the nightly call runs it
 //
@@ -49,6 +51,7 @@ import {
 } from "./visitorRules";
 import { type StoredAccountType } from "@firstline/shared/user";
 import { assignPersonSpecialties, type SpecialtyWriter } from "@/lib/specialties/assign";
+import { DEMO_SAMPLE_SOURCE, giveSampleNotices } from "./sampleNotices";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 
 /** Serialises the making of copies, so the limits hold when many visitors enter at once. */
@@ -222,7 +225,12 @@ async function giveCopyOneSpecialty(
 export async function applyChoiceToCopy(userId: string, choice: CopyChoice, now: Date): Promise<void> {
   await db.transaction(async (tx) => {
     const [copy] = await tx
-      .select({ accountType: users.accountType, doctorSpecialty: personSpecialtyNames(), adminId: admins.id })
+      .select({
+        accountType: users.accountType,
+        doctorSpecialty: personSpecialtyNames(),
+        adminId: admins.id,
+        space: users.demoSpace,
+      })
       .from(users)
       .leftJoin(admins, eq(admins.userId, users.id))
       .where(and(eq(users.id, userId), isNotNull(users.demoVisitorId)))
@@ -244,6 +252,10 @@ export async function applyChoiceToCopy(userId: string, choice: CopyChoice, now:
     }
     if (!!copy.adminId !== choice.adminRights) {
       await setCopyAdminRights(tx, userId, choice.adminRights, now);
+    }
+    // Another role gets other kinds of notice: its samples follow.
+    if (changes.accountType || !!copy.adminId !== choice.adminRights) {
+      await giveSampleNotices(tx, userId, copy.space, now);
     }
   });
 }
@@ -407,67 +419,80 @@ async function spaceOfVisitorKey(tx: Tx, keyHash: string): Promise<string | null
  * apart, or a row written by hand). It was never this visitor's to read, and the row it would
  * point at does not exist. What decides is whether the patient is there, not how the
  * notification came to be: an entry never fails over a notification.
+ *
+ * Then each copy gets its own sample notices (./sampleNotices.ts). The template's own samples,
+ * should it hold any, are never copied: they fit the template's role, not the copy's.
  */
 export async function linkVisitorCopies(
   tx: Tx,
   pairs: ReadonlyArray<{ userId: string; templateId: string; space: string | null }>,
 ): Promise<void> {
-  for (const { userId, templateId, space } of pairs) {
-    const links = await tx
-      .select()
-      .from(userNotifications)
-      .where(eq(userNotifications.userId, templateId));
-    if (links.length === 0) continue;
-    const ids = [...new Set(links.map((l) => l.notificationId))];
-    const originals = await tx.select().from(notifications).where(inArray(notifications.id, ids));
-    // The patient each one is about, as this copy sees them: the patient's copy in its space,
-    // or for a copy without a space the patient itself, among those without one.
-    const patientHere = (patientId: string) => (space ? demoCopyId(space, patientId) : patientId);
-    const wanted = [...new Set(originals.flatMap((n) => (n.patientId ? [patientHere(n.patientId)] : [])))];
-    const held = new Set(
-      wanted.length === 0
-        ? []
-        : (
-            await tx
-              .select({ id: patients.id })
-              .from(patients)
-              .where(and(inArray(patients.id, wanted), space ? eq(patients.demoSpace, space) : isNull(patients.demoSpace)))
-          ).map((p) => p.id),
-    );
-    const target = new Map<string, string>();
-    for (const n of originals) {
-      if (n.patientId && !held.has(patientHere(n.patientId))) continue;
-      if (!space || !n.patientId) {
-        target.set(n.id, n.id);
-        continue;
-      }
-      const copyId = demoCopyId(space, n.id);
-      const patientCopy = demoCopyId(space, n.patientId);
-      await tx
-        .insert(notifications)
-        .values({
-          ...n,
-          id: copyId,
-          patientId: patientCopy,
-          redirectTo: n.redirectTo ? n.redirectTo.split(n.patientId).join(patientCopy) : n.redirectTo,
-        })
-        .onConflictDoNothing();
-      target.set(n.id, copyId);
-    }
-    const mine = links.filter((l) => target.has(l.notificationId));
-    if (mine.length === 0) continue;
-    await tx.insert(userNotifications).values(
-      mine.map((n) => ({
-        userId,
-        notificationId: target.get(n.notificationId) ?? n.notificationId,
-        read: n.read,
-        readAt: n.readAt,
-        dismissed: n.dismissed,
-        dismissedAt: n.dismissedAt,
-        createdAt: n.createdAt,
-      })),
-    );
+  for (const pair of pairs) {
+    await linkTemplateNotifications(tx, pair);
+    await giveSampleNotices(tx, pair.userId, pair.space);
   }
+}
+
+async function linkTemplateNotifications(
+  tx: Tx,
+  { userId, templateId, space }: { userId: string; templateId: string; space: string | null },
+): Promise<void> {
+  const links = await tx
+    .select()
+    .from(userNotifications)
+    .where(eq(userNotifications.userId, templateId));
+  if (links.length === 0) return;
+  const ids = [...new Set(links.map((l) => l.notificationId))];
+  const originals = (await tx.select().from(notifications).where(inArray(notifications.id, ids))).filter(
+    (n) => n.sourceId !== DEMO_SAMPLE_SOURCE,
+  );
+  // The patient each one is about, as this copy sees them: the patient's copy in its space,
+  // or for a copy without a space the patient itself, among those without one.
+  const patientHere = (patientId: string) => (space ? demoCopyId(space, patientId) : patientId);
+  const wanted = [...new Set(originals.flatMap((n) => (n.patientId ? [patientHere(n.patientId)] : [])))];
+  const held = new Set(
+    wanted.length === 0
+      ? []
+      : (
+          await tx
+            .select({ id: patients.id })
+            .from(patients)
+            .where(and(inArray(patients.id, wanted), space ? eq(patients.demoSpace, space) : isNull(patients.demoSpace)))
+        ).map((p) => p.id),
+  );
+  const target = new Map<string, string>();
+  for (const n of originals) {
+    if (n.patientId && !held.has(patientHere(n.patientId))) continue;
+    if (!space || !n.patientId) {
+      target.set(n.id, n.id);
+      continue;
+    }
+    const copyId = demoCopyId(space, n.id);
+    const patientCopy = demoCopyId(space, n.patientId);
+    await tx
+      .insert(notifications)
+      .values({
+        ...n,
+        id: copyId,
+        patientId: patientCopy,
+        redirectTo: n.redirectTo ? n.redirectTo.split(n.patientId).join(patientCopy) : n.redirectTo,
+      })
+      .onConflictDoNothing();
+    target.set(n.id, copyId);
+  }
+  const mine = links.filter((l) => target.has(l.notificationId));
+  if (mine.length === 0) return;
+  await tx.insert(userNotifications).values(
+    mine.map((n) => ({
+      userId,
+      notificationId: target.get(n.notificationId) ?? n.notificationId,
+      read: n.read,
+      readAt: n.readAt,
+      dismissed: n.dismissed,
+      dismissedAt: n.dismissedAt,
+      createdAt: n.createdAt,
+    })),
+  );
 }
 
 /** SQL for "copies still in use at `now`": not left, used within the last day. */
