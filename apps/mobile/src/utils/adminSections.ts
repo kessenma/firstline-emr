@@ -29,6 +29,7 @@ export const PHONE_ADMIN_SECTION_ORDER = [
   'notifications',
   'staffBot',
   'missions',
+  'missionJoinRequests',
   'medOrder',
   'statistics',
   'clearTestData',

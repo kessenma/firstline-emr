@@ -40,6 +40,8 @@ interface DatePickerFieldProps {
   placeholder?: string;
   disabled?: boolean;
   type?: 'future' | 'past' | 'any';
+  /** Called by the clear buttons instead of `onChange(today)`, for a date that may be empty. */
+  onClear?: () => void;
 }
 
 type PickerView = 'calendar' | 'year' | 'month';
@@ -58,6 +60,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
   placeholder = 'MM/DD/YYYY',
   disabled = false,
   type = 'any',
+  onClear,
 }) => {
   const colors = useThemeColors();
   const [showPicker, setShowPicker] = useState(false);
@@ -104,6 +107,9 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
 
     if (type === 'future') {
       return Array.from({ length: yearsToShow }, (_, i) => currentYear + i);
+    } else if (type === 'any') {
+      // Planning dates (a mission's start and end) look ahead as well as back.
+      return Array.from({ length: 61 }, (_, i) => currentYear - 50 + i);
     } else {
       return Array.from({ length: yearsToShow }, (_, i) => currentYear - i).reverse();
     }
@@ -151,7 +157,8 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
   };
 
   const handleClear = () => {
-    onChange?.(new Date());
+    if (onClear) onClear();
+    else onChange?.(new Date());
     setInputValue('');
     setShowPicker(false);
     setPickerView('calendar');
@@ -516,6 +523,8 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
         {inputValue ? (
           <TouchableOpacity
             style={styles.clearIconContainer}
+            accessibilityRole="button"
+            accessibilityLabel={label ? `Clear ${label}` : 'Clear the date'}
             onPress={() => {
               handleClear();
               setInputValue('');

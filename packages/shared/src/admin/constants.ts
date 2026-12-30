@@ -131,7 +131,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
 
   // Missions
   { id: 'missions-management', appId: 'missions', onPhone: 'section', title: 'Missions Management', subtitle: 'Create and manage medical missions', category: 'missions' },
-  { id: 'mission-join-requests', appId: 'missionJoinRequests', onPhone: 'none', title: 'Mission Join Requests', subtitle: 'Review mission join requests', category: 'missions' },
+  { id: 'mission-join-requests', appId: 'missionJoinRequests', onPhone: 'section', title: 'Mission Join Requests', subtitle: 'Review mission join requests', category: 'missions' },
 
   // Analytics & Statistics
   { id: 'statistics', appId: 'statistics', onPhone: 'section', title: 'Statistics', subtitle: 'User and system statistics', category: 'analyticsStatistics' },
@@ -177,6 +177,9 @@ export const ADMIN_WEB_ONLY_PARTS = {
   },
   'missions-management/cases-settings': {
     why: "A mission's case settings are set on the web admin, next to the anesthesia lists.",
+  },
+  'missions-management/anesthesia-settings': {
+    why: "A mission's anesthesia settings are set on the web admin, with the drug list and templates.",
   },
   'beta-features/drug-list': {
     why: 'The anesthesia drug list is edited on the web admin, where there is room for it.',

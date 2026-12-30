@@ -24,6 +24,8 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   loading?: boolean;
+  /** More content under the message (a switch that changes what the action does). */
+  children?: React.ReactNode;
 }
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
@@ -36,6 +38,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   onCancel,
   loading = false,
+  children,
 }) => {
   const colors = useThemeColors();
 
@@ -79,9 +82,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       animationType="fade"
       onRequestClose={onCancel}
     >
-      <TouchableWithoutFeedback onPress={onCancel}>
+      {/* accessible={false}: the wrappers only catch taps; without it the whole dialog is one
+          element to VoiceOver, and its buttons and switches can't be reached one by one. */}
+      <TouchableWithoutFeedback onPress={onCancel} accessible={false}>
         <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
-          <TouchableWithoutFeedback>
+          <TouchableWithoutFeedback accessible={false}>
             <View style={[
               styles.dialog,
               { backgroundColor: colors.surface },
@@ -104,6 +109,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               <Text style={[styles.message, { color: colors.textSecondary }]}>
                 {message}
               </Text>
+
+              {children ? <View style={styles.extra}>{children}</View> : null}
 
               {/* Actions */}
               <View style={styles.actions}>
@@ -167,6 +174,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
     width: '100%',
+  },
+  extra: {
+    width: '100%',
+    marginTop: -spacing.md,
+    marginBottom: spacing.xl,
   },
   button: {
     flex: 1,
