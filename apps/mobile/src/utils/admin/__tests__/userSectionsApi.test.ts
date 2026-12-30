@@ -1,7 +1,9 @@
 // userSectionsApi: each call of the phone admin's user sections (admin parity M1b) goes to the
 // route the web uses, with the method and body that route reads, and answers a result the
 // screen can show (the server's sentence, or the no-connection line) instead of throwing.
-jest.mock('../../storage', () => ({ storageUtils: { getToken: () => 'admin-token' } }));
+jest.mock('../../../services/TokenStorage', () => ({
+  TokenStorage: { getAuthToken: () => 'admin-token' },
+}));
 jest.mock('../../../config', () => ({
   getApiUrl: (endpoint = '') => `https://clinic.example.test/api${endpoint}`,
 }));

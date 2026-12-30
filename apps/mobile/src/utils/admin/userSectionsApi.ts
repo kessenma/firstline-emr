@@ -10,7 +10,7 @@
 // `{ ok: false, status, message }`. Status 0 = no answer. A 401 also tells AuthContext to
 // check the session, as adminApi does.
 
-import { storageUtils } from '../storage';
+import { TokenStorage } from '../../services/TokenStorage';
 import { getApiUrl } from '../../config';
 import { failureMessage, NO_CONNECTION_MESSAGE } from '../apiFailure';
 import { sessionEvents } from '../../services/sessionEvents';
@@ -34,7 +34,7 @@ export async function adminRequest<T>(
   init: { method?: 'GET' | 'POST'; body?: unknown } = {},
   fallback = 'Request failed',
 ): Promise<AdminResult<T>> {
-  const token = storageUtils.getToken();
+  const token = TokenStorage.getAuthToken();
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
   let response: Response;

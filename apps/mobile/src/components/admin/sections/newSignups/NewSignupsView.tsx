@@ -38,6 +38,7 @@ import {
 import { BottomSheet } from '../../../BottomSheet';
 import { FullScreenMediaViewer } from '../../../ui/FullScreenMediaViewer';
 import { thrownText } from '../../../../utils/apiFailure';
+import { Button } from '../../../ui/Button';
 
 export default function NewSignupsView() {
   const colors = useThemeColors();
@@ -219,23 +220,17 @@ export default function NewSignupsView() {
         actions={[
           ...(isClinician(item.accountType)
             ? [
-                <TouchableOpacity
+                <Button
                   key="licence"
+                  variant="outline"
+                  size="sm"
+                  leftIcon={FileText}
+                  loading={opening}
                   onPress={() => openLicence(item)}
-                  disabled={opening}
-                  accessibilityRole="button"
                   accessibilityLabel={`View medical licence of ${item.firstName} ${item.lastName}`}
-                  style={[styles.actionButton, styles.licenceButton, { borderColor: colors.border }]}
                 >
-                  {opening ? (
-                    <ActivityIndicator size="small" color={colors.text} />
-                  ) : (
-                    <View style={styles.licenceLabel}>
-                      <FileText size={14} color={colors.text} />
-                      <Text style={[styles.actionButtonText, { color: colors.text }]}>Licence</Text>
-                    </View>
-                  )}
-                </TouchableOpacity>,
+                  Licence
+                </Button>,
               ]
             : []),
           <TouchableOpacity
@@ -493,14 +488,6 @@ const styles = StyleSheet.create({
   actionButtonText: {
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.semibold,
-  },
-  licenceButton: {
-    borderWidth: 1,
-  },
-  licenceLabel: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
   },
   missionRow: {
     flexDirection: 'row',
