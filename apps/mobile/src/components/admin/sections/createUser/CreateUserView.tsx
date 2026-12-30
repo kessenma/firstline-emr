@@ -401,6 +401,7 @@ export const CreateUserView: React.FC = () => {
   }
 
   return (
+    <View style={styles.container}>
     <ScrollView
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -585,16 +586,25 @@ export const CreateUserView: React.FC = () => {
         onConfirm={confirmCreateUser}
         onCancel={() => setShowConfirmDialog(false)}
       />
-
-      {/* Admin-created accounts still waiting for their owner, with a follow-up email */}
-      <PendingAccountsCard refreshKey={pendingKey} />
     </ScrollView>
+
+    {/* Admin-created accounts still waiting for their owner, with a follow-up email. Kept out
+        of the form's ScrollView: inside it, the fields under First Name stopped taking focus
+        on iOS. */}
+    <View style={styles.pendingWrap}>
+      <PendingAccountsCard refreshKey={pendingKey} />
+    </View>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  pendingWrap: {
+    paddingHorizontal: spacing.base,
+    paddingBottom: spacing.base,
   },
   contentContainer: {
     padding: spacing.base,
