@@ -44,6 +44,8 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 interface MessagesScreenViewProps {
   userId: string;
   openThreadId?: string;
+  /** A new value per request to open `openThreadId` (a notice tapped again opens it again). */
+  openRequest?: number;
 }
 
 /** The open thread's hold on the tab bar (contexts/TabBarVisibilityContext). */
@@ -52,6 +54,7 @@ const MESSAGES_THREAD_TAB_BAR_KEY = 'messages-thread';
 export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
   userId,
   openThreadId,
+  openRequest,
 }) => {
   const colors = useThemeColors();
   // Telegram patient threads and shared patient cards name patients: screen protection while
@@ -133,9 +136,10 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
     }, 100);
   };
 
+  const openThreadKey = openThreadId ? `${openThreadId}|${openRequest ?? ''}` : null;
   React.useEffect(() => {
-    if (!openThreadId) return;
-    if (consumedOpenThreadId === openThreadId) return;
+    if (!openThreadId || !openThreadKey) return;
+    if (consumedOpenThreadId === openThreadKey) return;
     if (selectedThread) return;
 
     const targetThread = groupThreads.find(
@@ -147,12 +151,13 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
 
     setActiveTab('staff');
     handleThreadPressWithAnimation(targetThread);
-    setConsumedOpenThreadId(openThreadId);
+    setConsumedOpenThreadId(openThreadKey);
   }, [
     consumedOpenThreadId,
     groupThreads,
     handleThreadPressWithAnimation,
     openThreadId,
+    openThreadKey,
     selectedThread,
   ]);
 

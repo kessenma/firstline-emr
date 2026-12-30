@@ -35,6 +35,7 @@ export default function AdminDashboardScreen() {
   const route = useRoute<RouteProp<AdminStackParamList, 'AdminDashboard'>>();
   const initialSection = route.params?.initialSection ?? null;
   const initialEmail = route.params?.email ?? null;
+  const openRequest = route.params?.at ?? null;
   // Android draws edge to edge and SafeAreaView is a plain View there: without this the
   // header and search sit under the status bar. 0 on iPhone and under the demo banner.
   const statusBarInset = androidStatusBarInset(Platform.OS, useSafeAreaInsets().top);
@@ -57,7 +58,11 @@ export default function AdminDashboardScreen() {
       )}
 
       <View style={styles.content}>
-        <AdminDashboardView initialOpenSection={initialSection} initialEmail={initialEmail} />
+        <AdminDashboardView
+          initialOpenSection={initialSection}
+          initialEmail={initialEmail}
+          openRequest={openRequest}
+        />
       </View>
     </SafeAreaView>
   );

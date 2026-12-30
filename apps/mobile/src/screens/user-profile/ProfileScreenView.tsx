@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 import {
+  ScrollView,
   View,
   Text,
   StyleSheet,
@@ -190,6 +192,38 @@ export default function ProfileScreenView() {
   const syncIconStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${syncRotation.value}deg` }],
   }));
+
+  // A notice's button asks Profile to open the authenticator setup (two-factor again) or to show
+  // the missions (a mission notice): params `open` and `at` (utils/notifications/openTarget.ts).
+  // Read from the context, not useRoute: tests render this screen outside a navigator.
+  const profileRoute = React.useContext(NavigationRouteContext) as
+    | { params?: { open?: string; at?: number } }
+    | undefined;
+  const profileNavigation = React.useContext(NavigationContext);
+  const openRequest = profileRoute?.params?.open;
+  const openRequestAt = profileRoute?.params?.at;
+  const profileScrollRef = React.useRef<ScrollView>(null);
+  const missionsSectionY = React.useRef<number | null>(null);
+  const missionsScrollTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  React.useEffect(() => () => {
+    if (missionsScrollTimer.current) clearTimeout(missionsScrollTimer.current);
+  }, []);
+  React.useEffect(() => {
+    if (!openRequest) return;
+    // Once: a remount (the light/dark switch remounts the tabs) must not open it again.
+    profileNavigation?.setParams({ open: undefined, at: undefined } as never);
+    if (openRequest === 'twoFactor' && !isDemo) {
+      setIs2faExpanded(true);
+      setIsTotpSheetOpen(true);
+    } else if (openRequest === 'missions') {
+      // After the tab has drawn, so the section has a place.
+      if (missionsScrollTimer.current) clearTimeout(missionsScrollTimer.current);
+      missionsScrollTimer.current = setTimeout(() => {
+        const y = missionsSectionY.current;
+        if (y !== null) profileScrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.md), animated: true });
+      }, 350);
+    }
+  }, [openRequest, openRequestAt, isDemo, profileNavigation]);
 
   const shouldUseMissionFallback = !userMissionIds &&
     (membershipLoading || isSyncDownloading || isSyncConnecting);
@@ -656,6 +690,7 @@ export default function ProfileScreenView() {
         {/* The shared form layout: while editing, Save / Cancel stay in a footer above the tab
             bar (or the keyboard) instead of at the end of this long screen. */}
         <FormLayout
+          scrollRef={profileScrollRef}
           // This screen sits in React Native's own SafeAreaView (it pads the bottom on iPhone).
           bottomInset={bottomChrome}
           contentContainerStyle={{ paddingBottom: theme.spacing.lg }}
@@ -861,7 +896,12 @@ export default function ProfileScreenView() {
 
           {/* My Missions */}
           {shouldShowMissionsSection && (
-            <View style={styles.section}>
+            <View
+              style={styles.section}
+              onLayout={(e) => {
+                missionsSectionY.current = e.nativeEvent.layout.y;
+              }}
+            >
               <View style={styles.sectionTitleRow}>
                 <Text style={styles.sectionTitle}>My Missions</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>

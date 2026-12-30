@@ -53,11 +53,14 @@ interface AdminDashboardViewProps {
   initialOpenSection?: string | null;
   /** A person to open in the section (route param `email`, from a notification's link). */
   initialEmail?: string | null;
+  /** A new value per tap on a notice (route param `at`): the same section opens again. */
+  openRequest?: number | null;
 }
 
 export default function AdminDashboardView({
   initialOpenSection = null,
   initialEmail = null,
+  openRequest = null,
 }: AdminDashboardViewProps) {
   const colors = useThemeColors();
   // The keyboard's overlap with the dashboard: the list ends above it (UI-12).
@@ -74,15 +77,6 @@ export default function AdminDashboardView({
   const [openSection, setOpenSection] = useState<string | null>(
     initialOpenSection,
   );
-  // Navigating here again with another section or person (a second notification while the
-  // dashboard is open) opens that one.
-  const lastLink = useRef(`${initialOpenSection}|${initialEmail}`);
-  React.useEffect(() => {
-    const link = `${initialOpenSection}|${initialEmail}`;
-    if (link === lastLink.current) return;
-    lastLink.current = link;
-    if (initialOpenSection) setOpenSection(initialOpenSection);
-  }, [initialOpenSection, initialEmail]);
   const [showHelpModal, setShowHelpModal] = useState(false);
   // Sections that list patients by name hold the screen protection while open.
   useSecureScreen(adminSectionListsPatients(openSection));
@@ -138,7 +132,7 @@ export default function AdminDashboardView({
     setIsRefreshing(false);
   }, [checklist.refetch]);
 
-  // A checklist step's button: open that section and scroll to it.
+  // A checklist step's button, or a notice's link: open that section and scroll to it.
   const openSectionFromChecklist = useCallback(
     (sectionId: string) => {
       setSearchTerm('');
@@ -153,6 +147,17 @@ export default function AdminDashboardView({
     },
     [shownSections],
   );
+
+  // A notice's link (notification taps D6), on arrival and again for each new tap (a second
+  // notice while the dashboard is open, or the same one tapped again): open its section and
+  // scroll it into view, as a checklist step does.
+  const lastLink = useRef<string | null>(null);
+  React.useEffect(() => {
+    const link = `${initialOpenSection}|${initialEmail}|${openRequest ?? ''}`;
+    if (link === lastLink.current) return;
+    lastLink.current = link;
+    if (initialOpenSection) openSectionFromChecklist(initialOpenSection);
+  }, [initialOpenSection, initialEmail, openRequest, openSectionFromChecklist]);
 
   const handleSearchChange = useCallback((text: string) => {
     setSearchTerm(text);
