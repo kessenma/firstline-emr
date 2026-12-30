@@ -326,7 +326,11 @@ None open. Round 2 (Q10, Q11) answered 30 Dec 2026; see Decisions from Kyle.
 | --- | --- |
 | Audit | done (`docs/audits/notifications/`) |
 | 0 | done: PR 90 merged to main (`955c2c00`, 30 Dec 2026); migration 0108 ran on production; two empty Coolify settings removed; gateway off |
-| 1 | being built on `feat/notice-catalog` |
-| 2-6 | not started |
+| 1 | done: PR 136 (`dc9e9b013`) |
+| 2 | done: PR 138 (`e403b62e8`); simulator pass, 27 kinds, admin and non-admin, light and dark |
+| 3 | being built on `feat/notice-push-taps` |
+| 4 | done: PR 137 (`50517acc0`); migration 0109 on production |
+| 5 | done on `notification-audit`: old files removed, roadmap rows, links |
+| 6 | waits for Kyle (Q2: gateway live) |
 
-Next task: Phase 1 on `feat/notice-catalog`.
+Next task: Phase 3 on `feat/notice-push-taps`, then one TestFlight build from main.

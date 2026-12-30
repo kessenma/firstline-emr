@@ -136,6 +136,9 @@ it as an intermittent race to fix in passing (keep the router mounted, pass `vis
   carries `notificationId`, so a push tap can load the row and route it exactly like a list tap.
 
 ## Docs that cover notifications today
+
+(Phase 5 of the plan removed the 11 `docs/notifications/*.md` files; the developer page `developers/notifications` replaces them.)
+
 - Developer notes `docs/notifications/*.md`: 11 files, ~4,500 lines, last touched September (two in November). They describe the
   gorush/notifications-server path that the gateway replaces, and none describes tap routing.
 - `CLAUDE.md:88-95` lists the notification API routes.
