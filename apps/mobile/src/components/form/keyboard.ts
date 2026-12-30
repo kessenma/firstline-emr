@@ -3,12 +3,13 @@
 // the keyboard (FormLayout, the anesthesia record's KeyboardForm). The arithmetic on the answers
 // is in utils/keyboard.ts.
 import { useCallback, useEffect, useState, type RefObject } from 'react';
-import { keyboardOverlap } from '../../utils/keyboard';
+import { keyboardOverlap, revealOffset } from '../../utils/keyboard';
 import {
   Dimensions,
   Keyboard,
   LayoutAnimation,
   Platform,
+  TextInput,
   type KeyboardEvent,
 } from 'react-native';
 
@@ -158,4 +159,60 @@ export function useKeyboardOverlap(frameRef: RefObject<unknown>): {
     return () => timers.forEach(clearTimeout);
   }, [place, keyboardTop]);
   return { keyboardTop, shown: keyboardTop !== null, overlap, place };
+}
+
+/**
+ * Scrolls a scrolling view so the field that has the keyboard is in sight, when the keyboard
+ * comes up or covers more (`shown`, `overlap` from useKeyboardOverlap) and again once a
+ * moving sheet or list has settled. Also when the keyboard says it is shown again without
+ * moving, as iOS does when the typing moves to another field. `viewRef` is the scrolling
+ * view's visible frame, `offset` where it is scrolled to now (kept by its onScroll), `scrollTo`
+ * scrolls it. Answers `reveal`, for a caller that knows the view changed size (FormLayout's
+ * footer growing). Used by FormLayout and the admin dashboard's list (M7).
+ */
+export function useRevealFocusedInput({
+  shown,
+  overlap,
+  viewRef,
+  offset,
+  scrollTo,
+}: {
+  shown: boolean;
+  overlap: number;
+  viewRef: RefObject<unknown>;
+  offset: RefObject<number>;
+  scrollTo: (y: number) => void;
+}): () => void {
+  const reveal = useCallback(() => {
+    const input = TextInput.State.currentlyFocusedInput?.();
+    if (!input) return;
+    measureInWindow(viewRef.current, view => {
+      measureInWindow(input, field => {
+        const next = revealOffset({ view, field, offset: offset.current ?? 0 });
+        if (next !== null) scrollTo(next);
+      });
+    });
+  }, [viewRef, offset, scrollTo]);
+  useEffect(() => {
+    if (!shown) return undefined;
+    const timer = setTimeout(reveal, 50);
+    const settled = setTimeout(reveal, SETTLE_MS + 50);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(settled);
+    };
+  }, [shown, overlap, reveal]);
+  useEffect(() => {
+    if (!shown) return undefined;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const again = Keyboard.addListener('keyboardDidShow', () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(reveal, 50);
+    });
+    return () => {
+      if (timer) clearTimeout(timer);
+      again?.remove?.();
+    };
+  }, [shown, reveal]);
+  return reveal;
 }

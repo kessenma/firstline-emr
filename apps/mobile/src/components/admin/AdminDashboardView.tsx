@@ -42,7 +42,7 @@ import { demoAdminSectionNote, isAdminSectionBlockedInDemo } from '../../utils/d
 import { useIsDemo } from '../../hooks/useOrgProfile';
 import { OpenCoolifyRow, SetupChecklistCard, SetupChecklistShowAgain } from './setupChecklist';
 import { useSetupChecklistViewModel } from '../../viewModels/admin/useSetupChecklistViewModel';
-import { useKeyboardOverlap } from '../form/keyboard';
+import { useKeyboardOverlap, useRevealFocusedInput } from '../form/keyboard';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { adminSectionListsPatients } from '../../utils/patientNameScreens';
 import { useTestAccountsOn } from '../../viewModels/admin/useTestingViewModel';
@@ -115,6 +115,21 @@ export default function AdminDashboardView({
   >({});
   const checklist = useSetupChecklistViewModel();
   const listRef = useRef<FlatList<Row>>(null);
+  // A field low in an open section (Verify Auth's 2FA code, a create form) scrolls into sight
+  // above the keyboard: the list is measured against the field that has it (M7).
+  const listFrameRef = useRef<View>(null);
+  const listOffset = useRef(0);
+  const scrollListTo = useCallback(
+    (y: number) => listRef.current?.scrollToOffset({ offset: y, animated: true }),
+    [],
+  );
+  useRevealFocusedInput({
+    shown: keyboardShown,
+    overlap: keyboardOverlapHeight,
+    viewRef: listFrameRef,
+    offset: listOffset,
+    scrollTo: scrollListTo,
+  });
   // Testing is listed only where the server has test accounts on (never on a demo); a pull to
   // refresh asks again. The same count reloads the open section (its view is drawn afresh, so
   // its view model loads again) and the reminder card.
@@ -438,39 +453,45 @@ export default function AdminDashboardView({
         isRefreshing={isRefreshing}
       />
 
-      <FlatList
-        ref={listRef}
-        data={rows}
-        ListHeaderComponent={listHeader}
-        ListFooterComponent={
-          isDemo || searching ? null : <SetupChecklistShowAgain vm={checklist} />
-        }
-        onScrollToIndexFailed={info => {
-          // Rows not measured yet: jump near it, then try again.
-          listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true });
-          setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: true }), 250);
-        }}
-        renderItem={renderRow}
-        keyExtractor={keyExtractor}
-        contentContainerStyle={styles.scrollContent}
-        // With the keyboard up the first tap on Create / Reset / Save acts instead of only
-        // closing the keyboard, and a drag closes it (UI-12).
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={handleRefreshAll}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
-          />
-        }
-        ListEmptyComponent={ListEmptyComponent}
-        removeClippedSubviews={true}
-        maxToRenderPerBatch={5}
-        updateCellsBatchingPeriod={50}
-        windowSize={10}
-      />
+      <View ref={listFrameRef} style={styles.listFrame} collapsable={false}>
+        <FlatList
+          ref={listRef}
+          data={rows}
+          onScroll={e => {
+            listOffset.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
+          ListHeaderComponent={listHeader}
+          ListFooterComponent={
+            isDemo || searching ? null : <SetupChecklistShowAgain vm={checklist} />
+          }
+          onScrollToIndexFailed={info => {
+            // Rows not measured yet: jump near it, then try again.
+            listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true });
+            setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: true }), 250);
+          }}
+          renderItem={renderRow}
+          keyExtractor={keyExtractor}
+          contentContainerStyle={styles.scrollContent}
+          // With the keyboard up the first tap on Create / Reset / Save acts instead of only
+          // closing the keyboard, and a drag closes it (UI-12).
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={handleRefreshAll}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
+          ListEmptyComponent={ListEmptyComponent}
+          removeClippedSubviews={true}
+          maxToRenderPerBatch={5}
+          updateCellsBatchingPeriod={50}
+          windowSize={10}
+        />
+      </View>
       {/* The list ends above the keyboard, so a section's lower fields can scroll into sight. */}
       <View style={{ height: keyboardShown ? keyboardOverlapHeight : 0 }} />
 
@@ -493,6 +514,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollView: {
+    flex: 1,
+  },
+  listFrame: {
     flex: 1,
   },
   scrollContent: {
