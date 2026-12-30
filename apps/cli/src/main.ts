@@ -17,6 +17,7 @@ import { AUTO_SEND_HANDLERS } from "./commands/autoSend";
 import { API_CLIENT_HANDLERS } from "./commands/apiClients";
 import { TEST_ACCOUNT_HANDLERS } from "./commands/testAccounts";
 import { CASES_HANDLERS } from "./commands/cases";
+import { NOTICES_HANDLERS } from "./commands/notices";
 import { readAll, terminalPrompt } from "./output";
 
 export interface Io {
@@ -52,6 +53,7 @@ export const HANDLERS: Record<string, Handler> = {
   ...API_CLIENT_HANDLERS,
   ...TEST_ACCOUNT_HANDLERS,
   ...CASES_HANDLERS,
+  ...NOTICES_HANDLERS,
 };
 
 /**
