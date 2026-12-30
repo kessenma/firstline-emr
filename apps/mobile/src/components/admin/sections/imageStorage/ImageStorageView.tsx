@@ -14,6 +14,8 @@ import {
   ActivityIndicator,
   Dimensions,
   ScrollView,
+  TextInput,
+  Switch,
 } from 'react-native';
 import {
   Image as ImageIcon,
@@ -29,10 +31,13 @@ import {
   FileText,
   Music,
   Video,
+  Search,
+  User,
 } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
-import { useImageStorageViewModel } from '../../../../viewModels/admin/useImageStorageViewModel';
+import { useImageStorageViewModel, useOwnerDetails } from '../../../../viewModels/admin/useImageStorageViewModel';
+import { ownerKindWord } from '../../../../utils/admin/storageOwner';
 import ErrorState from '../../shared/ErrorState';
 import { LoadingState } from '../../shared/LoadingState';
 import { EmptyState } from '../../shared/EmptyState';
@@ -88,6 +93,10 @@ export function ImageStorageView() {
     categoryStats,
     setCategory,
     setGroup,
+    search,
+    setSearch,
+    showThumbFiles,
+    setShowThumbFiles,
   } = useImageStorageViewModel();
 
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
@@ -141,10 +150,9 @@ export function ImageStorageView() {
     />
   );
 
-  // Error state (only show if no images and not a "not implemented" error).
-  // The console link stays visible here — a failing images API is exactly when
-  // an admin wants to go poke at the bucket directly.
-  if (error && !hasImages && !error.includes('not yet implemented')) {
+  // Error state (only when nothing is listed). The console link stays visible here — a
+  // failing images API is exactly when an admin wants to go poke at the bucket directly.
+  if (error && !hasImages) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         {consoleCard}
@@ -237,15 +245,44 @@ export function ImageStorageView() {
         colors={colors}
       />
 
-      {/* Warning banner for not implemented */}
-      {error && error.includes('not yet implemented') && (
+      {/* Search by name and the thumbnail files switch, as on the web */}
+      <View style={[styles.searchBar, { backgroundColor: colors.surface }]}>
+        <View style={[styles.searchBox, { borderColor: colors.border, backgroundColor: colors.background }]}>
+          <Search size={16} color={colors.textSecondary} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search by file name"
+            placeholderTextColor={colors.placeholder}
+            style={[styles.searchInput, { color: colors.text }]}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+            accessibilityLabel="Search stored files by name"
+          />
+        </View>
+        <View style={styles.thumbRow}>
+          <Text style={[styles.thumbLabel, { color: colors.text }]}>Show thumbnail files</Text>
+          <Switch
+            value={showThumbFiles}
+            onValueChange={setShowThumbFiles}
+            trackColor={{ false: colors.border, true: colors.primary + '80' }}
+            thumbColor={showThumbFiles ? colors.primary : colors.textSecondary}
+            accessibilityLabel="Show thumbnail files"
+          />
+        </View>
+      </View>
+
+      {/* Errors while some files are already listed (the list stays) */}
+      {error ? (
         <View style={[styles.warningBanner, { backgroundColor: colors.warning + '15' }]}>
           <Info size={20} color={colors.warning} />
           <Text style={[styles.warningText, { color: colors.warningDark }]}>
             {error}
           </Text>
         </View>
-      )}
+      ) : null}
 
       {/* Toolbar */}
       <View style={[styles.toolbar, { backgroundColor: colors.surface }]}>
@@ -315,11 +352,11 @@ export function ImageStorageView() {
       ) : (
         <EmptyState
           icon={ImageIcon}
-          title="No images in storage"
+          title={search.trim() || category || group ? 'No files match' : 'No files in storage'}
           message={
-            error
-              ? 'API not yet implemented. Check documentation for setup.'
-              : 'Upload some images to get started'
+            search.trim() || category || group
+              ? 'Try another search or filter.'
+              : 'Uploaded photos, voice notes and documents show here.'
           }
         />
       )}
@@ -674,6 +711,7 @@ function ImageGridItem({ image, onPress, colors }: ImageGridItemProps) {
         </Text>
         <Text style={[styles.gridItemSize, { color: colors.textSecondary }]}>
           {formatBytes(image.fileSize)}
+          {image.isThumb ? ' · thumbnail' : ''}
         </Text>
       </View>
     </TouchableOpacity>
@@ -735,6 +773,44 @@ function StoragePreviewDetails({ image }: StoragePreviewDetailsProps) {
         {image.key}
       </Text>
 
+      <StorageOwnerDetails image={image} />
+    </View>
+  );
+}
+
+// Who the file belongs to, looked up when the file shows (as the web's owner popover). It
+// sits in the media viewer, which holds the screen protection itself: owners can be patients.
+function StorageOwnerDetails({ image }: { image: StorageImage }) {
+  const owner = useOwnerDetails(image);
+  if (owner.status === 'none') return null;
+  const categoryId = image.metadata?.categoryId;
+  return (
+    <View style={styles.ownerBox} accessibilityLabel="Owner">
+      <View style={styles.detailLeft}>
+        <User size={16} color="rgba(255,255,255,0.6)" />
+        <Text style={styles.previewDetailLabel}>
+          {`Owner · ${ownerKindWord(categoryId, owner.status === 'done' ? owner.details : null)}`}
+        </Text>
+      </View>
+      {owner.status === 'loading' ? (
+        <Text style={styles.ownerNote}>Loading owner…</Text>
+      ) : owner.status === 'failed' ? (
+        <Text style={styles.ownerNote}>
+          {owner.offline ? `No connection. ${owner.error}` : `Couldn't load owner details. ${owner.error}`}
+        </Text>
+      ) : (
+        <>
+          <Text style={styles.ownerTitle}>{owner.details.title}</Text>
+          {owner.details.lines.map(line => (
+            <View key={line.label} style={styles.previewDetailRow}>
+              <Text style={styles.previewDetailLabel}>{line.label}</Text>
+              <Text style={styles.previewDetailValue} numberOfLines={1} selectable>
+                {line.value}
+              </Text>
+            </View>
+          ))}
+        </>
+      )}
     </View>
   );
 }
@@ -751,6 +827,53 @@ function formatBytes(bytes: number): string {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  searchBar: {
+    marginHorizontal: spacing.base,
+    marginBottom: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: borderRadius.md,
+    gap: spacing.sm,
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    minHeight: 44,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: typography.fontSize.base,
+    paddingVertical: spacing.sm,
+  },
+  thumbRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.xs,
+  },
+  thumbLabel: {
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.medium,
+  },
+  ownerBox: {
+    marginTop: spacing.md,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(255,255,255,0.25)',
+    gap: spacing.xs,
+  },
+  ownerTitle: {
+    color: '#FFFFFF',
+    fontSize: typography.fontSize.base,
+    fontWeight: typography.fontWeight.semibold,
+  },
+  ownerNote: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: typography.fontSize.sm,
   },
   header: {
     padding: spacing.base,

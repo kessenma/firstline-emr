@@ -342,6 +342,22 @@ class AdminApiClient {
     return this.request('/admin/GET/statistics/patient-specialty-spread');
   }
 
+  /**
+   * Only the two counts the phone can't make from its own rows: medical orders and
+   * notifications (one row asked per list, the totals read from the answer). Used once the
+   * local database is open, instead of getStatistics' seven calls.
+   */
+  async getActivityCounts(): Promise<Pick<ActivityMetrics, 'medicalOrdersCount' | 'notificationsCount'>> {
+    const [medOrders, notifications] = await Promise.all([
+      this.getMedOrders({ page: 1, limit: 1 }),
+      this.getUserNotifications({ page: 1, limit: 1 }),
+    ]);
+    return {
+      medicalOrdersCount: medOrders.totalOrders || 0,
+      notificationsCount: notifications.totalCount || 0,
+    };
+  }
+
   // Image Storage endpoints
   // Backed by the cached storage index on the web server, so sorting and page
   // numbers apply across the whole category rather than just the current page.
@@ -362,6 +378,8 @@ class AdminApiClient {
     group?: StorageCategoryGroup;
     search?: string;
     refresh?: boolean;
+    /** Also list the derived thumbnail files (hidden by default, as on the web). */
+    includeThumbs?: boolean;
   }): Promise<ImageStorageListResponse> {
     const { page, limit } = validatePagination(params);
     const qs = buildQueryParams({
@@ -373,6 +391,7 @@ class AdminApiClient {
       group: params?.group,
       search: params?.search,
       refresh: params?.refresh ? 'true' : undefined,
+      includeThumbs: params?.includeThumbs ? 'true' : undefined,
     });
     return this.request(`/admin/GET/image-storage/list${qs}`);
   }

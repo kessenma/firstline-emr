@@ -298,14 +298,11 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
         return;
       }
 
-      // Try to get activity metrics from API (non-blocking)
+      // Local rows give the user counts and specialties; ask the server only for the two
+      // counts it alone has (two calls instead of seven).
       try {
-        console.log('[Statistics] Fetching activity metrics from API...');
-        const apiData = await adminApi.getStatistics();
-        if (apiData?.activityMetrics) {
-          setApiActivityMetrics(apiData.activityMetrics);
-          console.log('[Statistics] Activity metrics received from the API');
-        }
+        const counts = await adminApi.getActivityCounts();
+        setApiActivityMetrics(prev => ({ ...prev, ...counts }));
       } catch (apiError) {
         console.warn('[Statistics] Could not fetch activity metrics from API:', errorForLog(apiError));
         // Continue with default/zero values

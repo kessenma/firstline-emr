@@ -34,9 +34,11 @@ jest.mock('../../../hooks/powersync', () => ({
 }));
 
 const mockGetStatistics = jest.fn();
+const mockGetActivityCounts = jest.fn();
 jest.mock('../../../utils/admin/adminApi', () => ({
   adminApi: {
     getStatistics: (...args: unknown[]) => mockGetStatistics(...args),
+    getActivityCounts: (...args: unknown[]) => mockGetActivityCounts(...args),
     getPatientSpecialtyBreakdown: jest.fn(),
   },
 }));
@@ -83,6 +85,7 @@ describe('useStatisticsViewModel', () => {
       activityMetrics: { medicalOrdersCount: 4, notificationsCount: 9, lastWeekSignups: null, lastMonthSignups: null },
       lastUpdated: new Date().toISOString(),
     });
+    mockGetActivityCounts.mockResolvedValue({ medicalOrdersCount: 4, notificationsCount: 9 });
   });
 
   it('counts pending sign-ups (authorized NULL) as new, and denied ones apart', async () => {
@@ -114,5 +117,14 @@ describe('useStatisticsViewModel', () => {
     renderHook(() => useStatisticsViewModel());
     await waitFor(() => expect(mockDb.sql.length).toBeGreaterThan(0));
     for (const sql of mockDb.sql) expect(sql).not.toMatch(/"/);
+  });
+
+  it('with the local rows ready, asks the server only for the two counts it alone has', async () => {
+    const { result } = renderHook(() => useStatisticsViewModel());
+    await waitFor(() => expect(result.current.activityMetrics?.notificationsCount).toBe(9));
+    expect(mockGetActivityCounts).toHaveBeenCalledTimes(1);
+    // getStatistics makes seven calls (every user list, admins, orders, notifications).
+    expect(mockGetStatistics).not.toHaveBeenCalled();
+    await act(async () => {});
   });
 });

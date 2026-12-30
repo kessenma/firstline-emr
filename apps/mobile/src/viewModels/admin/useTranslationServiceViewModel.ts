@@ -7,6 +7,7 @@ import { storageUtils } from '../../utils/storage';
 import { readFailure } from '../../utils/apiFailure';
 import { errorForLog, serverAnswerError } from '../../utils/logSafe';
 import { useThemeColors } from '../../contexts/ThemeContext';
+import type { DownloadProgress, TranslationConfig } from '../../utils/admin/translationAdmin';
 
 // The translation routes answer staff only (cache stats and clear: admins), so every call
 // carries the session.
@@ -36,11 +37,9 @@ interface HealthData {
   uptime_seconds: number;
   cache_size: number;
   timestamp: string;
-  config?: {
-    port: number;
-    cache_max_size: number;
-    cache_eviction_time_seconds: number;
-  };
+  config?: TranslationConfig;
+  /** Model download progress, sent by the service since admin-api-fixes P2. */
+  download_progress?: DownloadProgress;
 }
 
 interface CacheStats {

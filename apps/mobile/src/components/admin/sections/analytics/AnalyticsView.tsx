@@ -8,11 +8,12 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius, SHADOW_COLOR } from '../../../../utils/theme';
 import { useAnalyticsViewModel } from '../../../../viewModels/admin/useAnalyticsViewModel';
-import { BarChart3, ExternalLink, Copy, Info, TrendingUp, Users, Activity } from 'lucide-react-native';
+import { BarChart3, ExternalLink, Copy, Info, TrendingUp, Users, Activity, WifiOff, AlertCircle } from 'lucide-react-native';
 import { Card, CardContent, Button } from '../../../ui';
 import { typeStyles } from '../../../../theme/typography';
 
@@ -20,6 +21,11 @@ export function AnalyticsView() {
   const colors = useThemeColors();
   const {
     analyticsUrl,
+    isHttps,
+    isLoading,
+    loadError,
+    offline,
+    reload,
     isOpening,
     openAnalytics,
     copyUrlToClipboard,
@@ -62,23 +68,59 @@ export function AnalyticsView() {
             <Text style={[styles.infoText, { color: colors.textSecondary }]}>
               Use your Firstline account credentials (same login as the app) to access the analytics dashboard.
             </Text>
+            <Text style={[styles.infoText, styles.passphraseNote, { color: colors.textSecondary }]}>
+              If the console asks for a passphrase, it is shown on the web admin (Analytics). It is
+              not sent to the app.
+            </Text>
           </View>
 
           <View style={styles.urlContainer}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Dashboard URL
+              Dashboard URL (from this server)
             </Text>
-            <View style={[styles.urlBox, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
-              <Text style={[styles.urlText, { color: colors.text }]} numberOfLines={1}>
-                {analyticsUrl}
+            {isLoading && !analyticsUrl ? (
+              <View style={styles.statusRow}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text style={[styles.infoText, { color: colors.textSecondary }]}>Loading the address…</Text>
+              </View>
+            ) : loadError && !analyticsUrl ? (
+              <View style={[styles.problemBox, { backgroundColor: colors.errorLight }]} accessibilityRole="alert">
+                <View style={styles.statusRow}>
+                  {offline ? <WifiOff size={16} color={colors.error} /> : <AlertCircle size={16} color={colors.error} />}
+                  <Text style={[styles.problemText, { color: colors.error }]}>
+                    {offline ? `No connection. ${loadError}` : loadError}
+                  </Text>
+                </View>
+                <Button variant="outline" size="sm" onPress={() => void reload()} style={styles.retry}>
+                  Try again
+                </Button>
+              </View>
+            ) : analyticsUrl ? (
+              <>
+                <View style={[styles.urlBox, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
+                  <Text style={[styles.urlText, { color: colors.text }]} numberOfLines={2} selectable>
+                    {analyticsUrl}
+                  </Text>
+                  <TouchableOpacity
+                    style={[styles.copyButton, { backgroundColor: colors.primary }]}
+                    onPress={copyUrlToClipboard}
+                    accessibilityRole="button"
+                    accessibilityLabel="Copy the analytics address"
+                  >
+                    <Copy size={16} color={colors.primaryForeground} />
+                  </TouchableOpacity>
+                </View>
+                {!isHttps ? (
+                  <Text style={[styles.helpText, styles.leftText, { color: colors.textSecondary }]}>
+                    Not encrypted (http).
+                  </Text>
+                ) : null}
+              </>
+            ) : (
+              <Text style={[styles.infoText, { color: colors.textSecondary }]}>
+                No analytics address is set on this server (NEXT_PUBLIC_ANALYTICS_URL in Server Setup).
               </Text>
-              <TouchableOpacity
-                style={[styles.copyButton, { backgroundColor: colors.primary }]}
-                onPress={copyUrlToClipboard}
-              >
-                <Copy size={16} color={colors.primaryForeground} />
-              </TouchableOpacity>
-            </View>
+            )}
           </View>
         </CardContent>
       </Card>
@@ -154,7 +196,7 @@ export function AnalyticsView() {
       <View style={styles.actionContainer}>
         <Button
           onPress={openAnalytics}
-          disabled={isOpening}
+          disabled={isOpening || !analyticsUrl}
           style={styles.openButton}
         >
           <ExternalLink size={20} color={colors.textInverse} />
@@ -227,6 +269,29 @@ const styles = StyleSheet.create({
   },
   urlContainer: {
     marginTop: spacing.sm,
+  },
+  passphraseNote: {
+    marginTop: spacing.sm,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  problemBox: {
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    gap: spacing.sm,
+  },
+  problemText: {
+    ...typeStyles.body,
+    flex: 1,
+  },
+  retry: {
+    alignSelf: 'flex-start',
+  },
+  leftText: {
+    textAlign: 'left',
   },
   label: {
     ...typeStyles.label,
