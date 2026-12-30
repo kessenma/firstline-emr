@@ -12,7 +12,9 @@ import {
   Alert,
   StyleSheet,
   ActivityIndicator,
+  Switch,
 } from 'react-native';
+import { useNavigation, CommonActions } from '@react-navigation/native';
 import {
   Plus,
   Pencil,
@@ -36,6 +38,7 @@ import {
   ChevronLeft,
   Eye,
   EyeOff,
+  MessageCircle,
 } from 'lucide-react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { pick, isErrorWithCode, errorCodes } from '@react-native-documents/picker';
@@ -55,6 +58,22 @@ import { formatDob } from '@firstline/shared/patient-utils';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormFooter, FormLayout } from '../../../form/FormLayout';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { anesthesiaSettingsPath } from '@firstline/shared/anesthesia';
+import { DatePickerField } from '../../../form/DatePickerField';
+import { Button } from '../../../ui/Button';
+import { WebOnlyPartRow } from '../../shared/WebOnlyPartRow';
+import { useAnesthesiaFeature } from '../../../../hooks/useAnesthesiaFeature';
+import {
+  NOT_IN_GROUP_CHAT,
+  attachmentProblem,
+  calendarDateText,
+  calendarDay,
+  createdMessage,
+  dateFromCalendarText,
+  dateRangeProblem,
+  groupChatAction,
+  type StagedFile,
+} from '../../../../utils/admin/missionForm';
 
 const MISSION_DATE: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'numeric', day: 'numeric' };
 
@@ -64,6 +83,8 @@ export function MissionsView() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const vm = useMissionsManagementViewModel();
+  const navigation = useNavigation();
+  const { enabled: anesthesiaOn } = useAnesthesiaFeature();
 
   // Modal visibility
   const [showCreate, setShowCreate] = useState(false);
@@ -90,6 +111,8 @@ export function MissionsView() {
   const [createHospitals, setCreateHospitals] = useState<MissionHospital[]>([]);
   const [createHospitalInput, setCreateHospitalInput] = useState('');
   const [createUrls, setCreateUrls] = useState<MissionUrl[]>([]);
+  // Files picked before the mission exists: uploaded right after it is made (as the web does).
+  const [createFiles, setCreateFiles] = useState<StagedFile[]>([]);
 
   // Edit form state
   const [editForm, setEditForm] = useState({
@@ -124,23 +147,54 @@ export function MissionsView() {
     setCreateHospitalInput('');
     setCreateHospitalExpanded(null);
     setCreateUrls([]);
+    setCreateFiles([]);
   }, []);
 
   const handleCreate = useCallback(async () => {
     if (!createForm.name || !createForm.country) return;
+    const rangeProblem = dateRangeProblem(createForm.startDate, createForm.endDate);
+    if (rangeProblem) {
+      Alert.alert('Check the dates', rangeProblem);
+      return;
+    }
     try {
-      await vm.handleCreateMission({
-        ...createForm,
-        hospitals: createHospitals.length > 0 ? createHospitals : undefined,
-        urls: createUrls.length > 0 ? createUrls : undefined,
-      });
+      const { uploads } = await vm.handleCreateMission(
+        {
+          ...createForm,
+          hospitals: createHospitals.length > 0 ? createHospitals : undefined,
+          urls: createUrls.length > 0 ? createUrls : undefined,
+        },
+        createFiles,
+      );
       resetCreateForm();
       setShowCreate(false);
-      Alert.alert('Success', 'Mission created successfully');
+      Alert.alert(uploads && uploads.failed.length > 0 ? 'Mission created' : 'Success', createdMessage(uploads));
     } catch (err) {
       Alert.alert('Error', thrownText(err, 'Failed to create mission'));
     }
-  }, [createForm, createHospitals, createUrls, vm, resetCreateForm]);
+  }, [createForm, createHospitals, createUrls, createFiles, vm, resetCreateForm]);
+
+  const handlePickCreateFile = useCallback(async () => {
+    try {
+      const [file] = await pick({ type: ['application/pdf', 'image/*'] });
+      if (!file) return;
+      const staged: StagedFile = {
+        uri: file.uri,
+        name: file.name || 'file',
+        type: file.type || 'application/octet-stream',
+        size: file.size ?? null,
+      };
+      const problem = attachmentProblem(staged);
+      if (problem) {
+        Alert.alert('Not added', problem);
+        return;
+      }
+      setCreateFiles(prev => [...prev, staged]);
+    } catch (err) {
+      if (isErrorWithCode(err) && err.code === errorCodes.OPERATION_CANCELED) return;
+      Alert.alert('Error', thrownText(err, 'Could not pick the file'));
+    }
+  }, []);
 
   const openEdit = useCallback((mission: MissionWithCount) => {
     setEditingMission(mission);
@@ -150,8 +204,8 @@ export function MissionsView() {
       city: mission.city || '',
       description: mission.description || '',
       status: mission.status,
-      startDate: mission.startDate || '',
-      endDate: mission.endDate || '',
+      startDate: calendarDay(mission.startDate),
+      endDate: calendarDay(mission.endDate),
     });
     setEditHospitals(mission.hospitals || []);
     setEditHospitalInput('');
@@ -163,6 +217,11 @@ export function MissionsView() {
 
   const handleEditClick = useCallback(() => {
     if (!editingMission) return;
+    const rangeProblem = dateRangeProblem(editForm.startDate, editForm.endDate);
+    if (rangeProblem) {
+      Alert.alert('Check the dates', rangeProblem);
+      return;
+    }
     const changes = vm.computeChangeSummary(editingMission, {
       ...editForm,
       hospitals: editHospitals,
@@ -231,6 +290,24 @@ export function MissionsView() {
     setSelectedUsersToAdd([]);
     setMemberSearchQuery('');
   }, []);
+
+  const membersMission = useMemo(
+    () => vm.missionsData.find(m => m.id === vm.selectedMissionId) ?? null,
+    [vm.missionsData, vm.selectedMissionId],
+  );
+
+  // The web's "View Group Chat": opens the mission's chat in Messages, when this admin is in it.
+  const openGroupChat = useCallback(() => {
+    const threadId = membersMission?.groupChatThreadId;
+    const action = groupChatAction(threadId, vm.myThreadIds);
+    if (action === 'none' || !threadId) return;
+    if (action === 'not-member') {
+      Alert.alert('Group chat', NOT_IN_GROUP_CHAT);
+      return;
+    }
+    closeMembersModal();
+    navigation.dispatch(CommonActions.navigate({ name: 'Messages', params: { openThreadId: threadId } }));
+  }, [membersMission, vm.myThreadIds, closeMembersModal, navigation]);
 
   const toggleUserSelection = useCallback((user: MissionMember) => {
     setSelectedUsersToAdd(prev => {
@@ -648,28 +725,57 @@ export function MissionsView() {
                 />
               </FormField>
 
-              <View style={styles.row}>
-                <FormField label="Start Date" colors={colors} style={{ flex: 1 }}>
-                  <TextInput
-                    style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
-                    value={createForm.startDate}
-                    onChangeText={v => setCreateForm(f => ({ ...f, startDate: v }))}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor={colors.textSecondary}
-                  />
-                </FormField>
-                <FormField label="End Date" colors={colors} style={{ flex: 1 }}>
-                  <TextInput
-                    style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
-                    value={createForm.endDate}
-                    onChangeText={v => setCreateForm(f => ({ ...f, endDate: v }))}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor={colors.textSecondary}
-                  />
-                </FormField>
-              </View>
+              {/* Stacked on a phone: a picker field needs the whole width (D13). */}
+              <DatePickerField
+                label="Start Date"
+                value={dateFromCalendarText(createForm.startDate)}
+                onChange={d => setCreateForm(f => ({ ...f, startDate: calendarDateText(d) }))}
+                onClear={() => setCreateForm(f => ({ ...f, startDate: '' }))}
+              />
+              <DatePickerField
+                label="End Date"
+                value={dateFromCalendarText(createForm.endDate)}
+                minimumDate={dateFromCalendarText(createForm.startDate) ?? undefined}
+                onChange={d => setCreateForm(f => ({ ...f, endDate: calendarDateText(d) }))}
+                onClear={() => setCreateForm(f => ({ ...f, endDate: '' }))}
+              />
 
               <UrlsEditor urls={createUrls} setUrls={setCreateUrls} colors={colors} />
+
+              {/* Attachments: kept here until the mission exists, then uploaded (as the web does). */}
+              <FormField label="Attachments" colors={colors}>
+                <View style={{ gap: spacing.sm }}>
+                  {createFiles.map((f, i) => (
+                    <View key={`${f.uri}-${i}`} style={[styles.attachmentRow, { borderColor: colors.border }]}>
+                      {f.type.startsWith('image/')
+                        ? <ImageIcon size={16} color={colors.textSecondary} />
+                        : <FileText size={16} color={colors.textSecondary} />}
+                      <View style={{ flex: 1, marginHorizontal: spacing.sm }}>
+                        <Text style={[styles.attachmentName, { color: colors.text }]} numberOfLines={1}>{f.name}</Text>
+                        {f.size != null && (
+                          <Text style={[styles.attachmentSize, { color: colors.textSecondary }]}>
+                            {Math.max(1, Math.round(f.size / 1024))}KB
+                          </Text>
+                        )}
+                      </View>
+                      <TouchableOpacity
+                        onPress={() => setCreateFiles(prev => prev.filter((_, idx) => idx !== i))}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${f.name}`}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <X size={16} color={colors.textSecondary} />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                  <Button variant="outline" leftIcon={Upload} onPress={handlePickCreateFile}>
+                    Add File
+                  </Button>
+                  <Text style={[styles.attachmentSize, { color: colors.textSecondary }]}>
+                    PDF, PNG, JPG (max 10MB). Files will be uploaded after the mission is created.
+                  </Text>
+                </View>
+              </FormField>
 
             </FormLayout>
           </View>
@@ -766,26 +872,19 @@ export function MissionsView() {
                 </View>
               </FormField>
 
-              <View style={styles.row}>
-                <FormField label="Start Date" colors={colors} style={{ flex: 1 }}>
-                  <TextInput
-                    style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
-                    value={editForm.startDate}
-                    onChangeText={v => setEditForm(f => ({ ...f, startDate: v }))}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor={colors.textSecondary}
-                  />
-                </FormField>
-                <FormField label="End Date" colors={colors} style={{ flex: 1 }}>
-                  <TextInput
-                    style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
-                    value={editForm.endDate}
-                    onChangeText={v => setEditForm(f => ({ ...f, endDate: v }))}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor={colors.textSecondary}
-                  />
-                </FormField>
-              </View>
+              <DatePickerField
+                label="Start Date"
+                value={dateFromCalendarText(editForm.startDate)}
+                onChange={d => setEditForm(f => ({ ...f, startDate: calendarDateText(d) }))}
+                onClear={() => setEditForm(f => ({ ...f, startDate: '' }))}
+              />
+              <DatePickerField
+                label="End Date"
+                value={dateFromCalendarText(editForm.endDate)}
+                minimumDate={dateFromCalendarText(editForm.startDate) ?? undefined}
+                onChange={d => setEditForm(f => ({ ...f, endDate: calendarDateText(d) }))}
+                onClear={() => setEditForm(f => ({ ...f, endDate: '' }))}
+              />
 
               <UrlsEditor urls={editUrls} setUrls={setEditUrls} colors={colors} />
 
@@ -821,6 +920,27 @@ export function MissionsView() {
                   </TouchableOpacity>
                 </View>
               </FormField>
+
+              {/* Kept on the web admin (D7, Kyle's Q7): a row that opens it there. */}
+              {editingMission ? (
+                <FormField label="On the web admin" colors={colors}>
+                  <View style={{ gap: spacing.sm }}>
+                    <WebOnlyPartRow
+                      part="missions-management/cases-settings"
+                      title="Cases settings"
+                      testID="mission-cases-settings-link"
+                    />
+                    {anesthesiaOn ? (
+                      <WebOnlyPartRow
+                        part="missions-management/anesthesia-settings"
+                        title="Anesthesia settings"
+                        path={anesthesiaSettingsPath(editingMission.id)}
+                        testID="mission-anesthesia-settings-link"
+                      />
+                    ) : null}
+                  </View>
+                </FormField>
+              ) : null}
 
             </FormLayout>
           </View>
@@ -858,6 +978,17 @@ export function MissionsView() {
                   <UserPlus size={16} color={colors.primary} />
                   <Text style={[styles.outlineButtonText, { color: colors.primary }]}>Add Member</Text>
                 </TouchableOpacity>
+                {membersMission?.groupChatThreadId ? (
+                  <Button
+                    variant="outline"
+                    leftIcon={MessageCircle}
+                    onPress={openGroupChat}
+                    style={{ marginBottom: spacing.md }}
+                    testID="mission-open-group-chat"
+                  >
+                    Open Group Chat
+                  </Button>
+                ) : null}
               </View>
               <ScrollView
                 keyboardShouldPersistTaps="handled"
@@ -977,9 +1108,6 @@ export function MissionsView() {
           `Delete "${deletingMission?.name}"?` +
           (deletingMission?.memberCount
             ? `\n\nThis will remove the mission from ${deletingMission.memberCount} user(s) and untag associated patients.`
-            : '') +
-          (deletingMission?.groupChatThreadId
-            ? `\n\n${archiveChat ? 'The group chat will be archived (read-only).' : 'The group chat will be permanently deleted.'}`
             : '')
         }
         variant="danger"
@@ -987,7 +1115,34 @@ export function MissionsView() {
         onConfirm={handleDelete}
         onCancel={() => { setDeletingMission(null); setArchiveChat(true); }}
         loading={vm.isMutating}
-      />
+      >
+        {/* The web's choice: keep the group chat read-only, or delete it with its messages. */}
+        {deletingMission?.groupChatThreadId ? (
+          <View style={[styles.chatChoice, { borderColor: colors.border }]}>
+            <Text style={[styles.chatChoiceTitle, { color: colors.text }]}>Group Chat</Text>
+            <Text style={[styles.chatChoiceText, { color: colors.textSecondary }]}>
+              This mission has a group chat. A farewell message will be sent on your behalf.
+            </Text>
+            <View style={styles.chatChoiceRow}>
+              <Text style={[styles.chatChoiceLabel, { color: colors.text }]}>
+                Archive chat (keep messages read-only)
+              </Text>
+              <Switch
+                value={archiveChat}
+                onValueChange={setArchiveChat}
+                disabled={vm.isMutating}
+                accessibilityLabel="Archive chat (keep messages read-only)"
+                testID="mission-delete-archive-chat"
+              />
+            </View>
+            <Text style={[styles.chatChoiceText, { color: archiveChat ? colors.textSecondary : colors.error }]}>
+              {archiveChat
+                ? 'The chat will be locked but still viewable by members.'
+                : 'The chat and all messages will be permanently deleted.'}
+            </Text>
+          </View>
+        ) : null}
+      </ConfirmDialog>
 
       {/* ─── Edit Confirmation ────────────────────────────────────────── */}
       <ConfirmDialog
@@ -1332,6 +1487,33 @@ function UrlsEditor({
 const styles = StyleSheet.create({
   container: {
     padding: spacing.sm,
+  },
+  // The keep-or-delete choice for a mission's group chat, inside the delete confirm.
+  chatChoice: {
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  chatChoiceTitle: {
+    fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.3),
+    fontWeight: typography.fontWeight.semibold,
+  },
+  chatChoiceText: {
+    fontSize: typography.fontSize.xs,
+    lineHeight: Math.round(typography.fontSize.xs * 1.4),
+  },
+  chatChoiceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 44,
+  },
+  chatChoiceLabel: {
+    flex: 1,
+    fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.3),
   },
   createButton: {
     flexDirection: 'row',
