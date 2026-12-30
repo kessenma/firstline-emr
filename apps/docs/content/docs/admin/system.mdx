@@ -118,7 +118,7 @@ On each backup:
 
 Code: <Source path="apps/web/lib/backup/" />, <Source path="apps/web/components/adminDashboard/sections/database-backups/" />.
 
-### In the iPhone app
+### On the iPhone app
 
 **Admin** tab → **Database Backups**:
 
@@ -132,16 +132,27 @@ Code: <Source path="apps/web/lib/backup/" />, <Source path="apps/web/components/
 - Restoring, and a backup that includes authentication, are done on the web: their rows open the
   web admin at Database Backups.
 
+<Shot id="system-03-phone-backups" where="ios-sim" alt="Database Backups in the iPhone app: the backup list with Export Encrypted and Delete, and the Restore a backup row that opens the web admin">
+  iOS app in the simulator, local demo, signed in as amira@demo.firstline.local. Admin tab →
+  Database Backups. Make one Clinical Backup first (on the web or the phone), then scroll so a
+  backup in the list and the Restore a backup row show. Blur admin names.
+</Shot>
+
 ## Media Storage
 
 A read-only browser for every file in object storage, including every patient photo and medical
 license: treat it as sensitive. A usage bar appears if IT set `OBJECT_STORAGE_QUOTA_BYTES`, and
 **RustFS Console** opens the storage console if your install runs it behind Admin SSO.
 
+On the iPhone app the same browser has search by file name, the thumbnail switch and each file's
+owner. The storage console opens in the phone's browser.
+
 ## PowerSync Service
 
-Health of the iPhone app's offline sync service and sync problems users reported. The **Pending
-Queue** and **Processed Queue** tabs aren't connected to real sync data yet. On a self-hosted install the service runs once offline sync is turned on: see [Service: offline sync](/services/offline-sync/).
+Health of the iPhone app's offline sync service and sync problems users reported, with **Sync
+Stats**, **Replication**, **Processed Queue** and **Details** tabs. The iPhone app has the same
+parts, read-only, and its overview shows that phone's own sync state. On a self-hosted install the
+service runs once offline sync is turned on: see [Service: offline sync](/services/offline-sync/).
 
 ## Phone Builds
 
@@ -182,14 +193,16 @@ yet. A phone sees a new minimum the next time the app starts and syncs.
 ## Translation Service
 
 Health of the Arabic–English translation service for patient messages. **Testing** checks a phrase;
-**Clear Cache** loses nothing, it only slows the next translations.
+**Clear Cache** loses nothing, it only slows the next translations. The iPhone app has the same
+parts under tabs, with the service's configuration, model downloads and sample phrases.
 
 ## Verify Auth Migration
 
 After moving servers with **Include authentication**, these checks (also at `/verify-auth`) test
 that passkeys, Admin SSO (Zitadel) and 2FA codes work on the new server. They don't sign you in.
-They are for administrators only: `/verify-auth` (also what the iPhone app's admin card opens in the
-browser) asks you to sign in first and then brings you back. A wrong 2FA code counts toward that
+They are for administrators only: `/verify-auth` asks you to sign in first and then brings you back.
+The iPhone app runs the 2FA code and Zitadel checks itself; the passkey check opens `/verify-auth`
+in the phone's browser. A wrong 2FA code counts toward that
 account's [limit on tries](/self-hosting/security-checklist/#limits-on-tries), and a code that
 worked here is used up, as at sign-in.
 

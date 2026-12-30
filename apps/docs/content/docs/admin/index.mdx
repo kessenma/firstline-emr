@@ -18,6 +18,8 @@ code:
   - apps/mobile/src/components/admin/
   - apps/mobile/src/screens/admin/AdminDashboardScreen.tsx
   - apps/mobile/src/navigation/AdminStackNavigator.tsx
+  - apps/mobile/src/utils/adminSections.ts
+  - apps/mobile/src/utils/admin/webOnlyParts.ts
   - apps/mobile/src/utils/admin/adminApi.ts
   - apps/web/components/adminDashboard/CLAUDE.md
   - docs/features/admin-first-class-plan.md
@@ -99,13 +101,52 @@ list buttons change the layout.
 
 ## On the iPhone app
 
-Admins also get an **Admin** tab in the iPhone app with most of the same sections, plus **Patient
-Media**. **Edit** on a user saves name changes (the email can't be changed there), and **Create New
-User** makes accounts as on the web. **Media Storage** is browse-only on the phone. **Telegram
-Intake Messages** edits what the web's **Telegram Bot Settings** edits. Use the web
-dashboard for **Clear Test Data**, **Care Team Conflicts**, **Mission Join Requests** and restoring
-backups (iPhone backups copy the phone's own offline data). On a self-hosted server the iPhone app
-needs offline sync: see [The iPhone app with your server](/self-hosting/mobile-app/).
+Admins also get an **Admin** tab in the iPhone app. It has every section of the web dashboard,
+under the same categories and with the same names. On a self-hosted server the iPhone app needs
+offline sync: see [The iPhone app with your server](/self-hosting/mobile-app/).
+
+<Shots>
+  <Shot id="admin-02-phone-dashboard" where="ios-sim" alt="The Admin tab in the iPhone app: the search box, the Jump to a section row and the first category with its sections"
+    marks={[
+      { title: 'Search', text: 'Looks at section names, their descriptions and their category.' },
+      { title: 'Jump to a section', text: 'Lists every section by category.' },
+      { title: 'Categories', text: 'The same headings as on the web.' },
+    ]}>
+    iOS app in the simulator, local demo, signed in as amira@demo.firstline.local. Admin tab, at the
+    top of the list, nothing typed in search.
+  </Shot>
+  <Shot id="admin-03-phone-jump-sheet" where="ios-sim" alt="The Jump to a section sheet, listing the sections under each category">
+    Same session. Tap Jump to a section.
+  </Shot>
+</Shots>
+
+- **Jump to a section**, the first row of the list, opens a sheet with every section by category.
+  Tap one to open it. The row scrolls away with the list.
+- A section opens in place, under its name. Long tables show as cards, and long forms open on
+  their own screen.
+- Pull down on the list, or tap the refresh button, to load the open section again.
+- Sections that read the server say so when the phone has no connection. Lists the phone has
+  synced, such as the users, care team conflicts and join requests, open without one.
+
+Only in the iPhone app:
+
+- **Patient Media** (System Tools): every patient's photos and documents.
+- **Edit and Call Logs** (User Management): everyone's profile changes and the staff call log. On
+  the web they are under **Existing Clinicians & Triage**.
+- **PDF** in **Medical Orders** and **Statistics** shares the list as a PDF file. When the
+  organization [blocks screenshots](/leadership/data-and-privacy/#on-staff-phones), the Medical
+  Orders PDF shows patients as initials.
+
+These parts stay on the web. Their row in the app says why and opens the web dashboard at that
+section:
+
+- **Database Backups**: restoring a backup, and a backup that includes sign-in data (passkeys, 2FA
+  and Zitadel).
+- **Missions Management**: a mission's **Cases** settings and its anesthesia settings.
+- **Beta Features**: the anesthesia drug list and case templates.
+- **Data Exchange**: connecting and signing in to OpenEMR, sending patients and automatic sending,
+  API clients and command-line keys.
+- **Testing**: removing a set of test accounts.
 
 ## What the dashboard records
 
