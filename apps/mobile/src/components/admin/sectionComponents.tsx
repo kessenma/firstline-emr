@@ -64,6 +64,7 @@ import { BackupView } from './sections/backup';
 import { VerifyAuthMigrationView } from './sections/verifyAuthMigration';
 import { PrivacySettingsView } from './sections/privacySettings';
 import { CareTeamConflictsView } from './sections/careTeamConflicts';
+import { TestingView } from './sections/testing';
 
 export interface SectionRenderContext {
   isDemo: boolean;
@@ -93,6 +94,8 @@ export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
   careTeamConflicts: { icon: TriangleAlert, render: () => <CareTeamConflictsView /> },
   statistics: { icon: ChartNoAxesColumn, render: () => <StatisticsView /> },
   clearTestData: { icon: Trash2, render: () => <ClearTestDataView /> },
+  // Listed only where the server has test accounts on (AdminDashboardView).
+  testing: { icon: FlaskConical, render: () => <TestingView /> },
   patientIntake: { icon: BotMessageSquare, render: () => <PatientIntakeView /> },
   imageStorage: { icon: ImageIcon, render: () => <ImageStorageView /> },
   patientMedia: { icon: Images, render: () => <PatientMediaView /> },

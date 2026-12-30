@@ -19,6 +19,13 @@ export function webOnlyPartWhy(part: AdminWebOnlyPart): string {
   return ADMIN_WEB_ONLY_PARTS[part].why;
 }
 
+/** The server's web admin page (opened in the browser, not an API call); null without an address. */
+export function webAdminPage(serverBase: string | null | undefined): string | null {
+  const base = (serverBase ?? '').trim().replace(/\/+$/, '');
+  if (!base) return null;
+  return `${base}/admin`;
+}
+
 /**
  * The web address the row opens: `path` on the server when the part has a page of its own
  * (a mission's anesthesia settings), else the web admin at the part's section. Null without
@@ -32,7 +39,5 @@ export function webOnlyPartUrl(
   const base = (serverBase ?? '').trim().replace(/\/+$/, '');
   if (!base) return null;
   if (path) return `${base}${path.startsWith('/') ? path : `/${path}`}`;
-  // The server's web admin page, opened in the browser (not an API call).
-  const adminPage = `${base}/admin`;
-  return `${adminPage}?section=${encodeURIComponent(webOnlyPartSection(part))}`;
+  return `${webAdminPage(base)}?section=${encodeURIComponent(webOnlyPartSection(part))}`;
 }
