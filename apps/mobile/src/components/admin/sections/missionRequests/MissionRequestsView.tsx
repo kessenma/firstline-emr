@@ -2,7 +2,6 @@
 // Mission Join Requests on the phone (docs/features/admin-parity, M3): counts, search and a
 // status filter over the synced requests, and a sheet to approve or deny one with a note.
 // The web's table is a list of cards here (D13).
-// Docs: https://docs.firstline.care/admin/missions/
 
 import React, { useCallback, useState } from 'react';
 import {

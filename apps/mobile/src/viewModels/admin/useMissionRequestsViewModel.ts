@@ -1,7 +1,6 @@
 // apps/mobile/src/viewModels/admin/useMissionRequestsViewModel.ts
 // Mission Join Requests (docs/features/admin-parity, M3): reads the synced mission_requests
 // with their users and missions (offline), sends a decision to the server.
-// Docs: https://docs.firstline.care/admin/missions/
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { filterMissionRequests, type MissionRequestRow } from '@firstline/shared/admin';
