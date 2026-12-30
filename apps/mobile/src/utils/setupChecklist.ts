@@ -16,10 +16,18 @@ export type StepDestination =
   | { type: 'section'; id: string }
   | { type: 'url'; url: string; inBrowser: true };
 
+/** The server's web admin at one section (opened in the browser, not an API call). */
+export function webAdminSectionUrl(baseUrl: string, section: string): string {
+  const base = baseUrl.replace(/\/+$/, '');
+  const adminPage = `${base}/admin`;
+  return `${adminPage}?section=${encodeURIComponent(section)}`;
+}
+
 /**
  * Where a step's button goes: an admin section in the app when there is one,
  * otherwise the same place on the web (that section of the server's admin dashboard, its
- * page, or the docs).
+ * page, or the docs). Organization Profile and Server Setup open in the app since admin
+ * parity M6c (the shared list marks them `onPhone: 'section'`).
  */
 export function stepDestination(step: SetupStep, baseUrl: string): StepDestination {
   const base = baseUrl.replace(/\/+$/, '');
@@ -29,12 +37,7 @@ export function stepDestination(step: SetupStep, baseUrl: string): StepDestinati
       ? APP_SECTION_FOR[t.section]
       : undefined;
     if (id) return { type: 'section', id };
-    const adminPage = `${base}/admin`;
-    return {
-      type: 'url',
-      url: `${adminPage}?section=${encodeURIComponent(t.section)}`,
-      inBrowser: true,
-    };
+    return { type: 'url', url: webAdminSectionUrl(base, t.section), inBrowser: true };
   }
   if (t.kind === 'page') return { type: 'url', url: `${base}${t.href}`, inBrowser: true };
   return { type: 'url', url: t.href, inBrowser: true };

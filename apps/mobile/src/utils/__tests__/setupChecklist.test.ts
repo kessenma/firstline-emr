@@ -5,6 +5,7 @@ import {
   showAgainText,
   stepDestination,
   tickedText,
+  webAdminSectionUrl,
 } from '../setupChecklist';
 
 const step = (over: Partial<SetupStep>): SetupStep => ({
@@ -28,19 +29,24 @@ describe('stepDestination', () => {
     ).toEqual({ type: 'section', id: 'databaseBackup' });
   });
 
-  it('opens that section on the web admin for sections the app lacks', () => {
-    expect(
-      stepDestination(step({ target: { kind: 'section', section: 'server-setup' } }), base),
-    ).toEqual({
-      type: 'url',
-      url: 'https://emr.example.org/admin?section=server-setup',
-      inBrowser: true,
-    });
+  it('opens the organization name and server steps in the app (admin parity M6c)', () => {
     expect(
       stepDestination(step({ target: { kind: 'section', section: 'organization-profile' } }), base),
+    ).toEqual({ type: 'section', id: 'organizationProfile' });
+    expect(
+      stepDestination(step({ target: { kind: 'section', section: 'server-setup' } }), base),
+    ).toEqual({ type: 'section', id: 'serverSetup' });
+  });
+
+  it('opens that section on the web admin for sections the app lacks', () => {
+    expect(webAdminSectionUrl('https://emr.example.org/', 'appearance')).toBe(
+      'https://emr.example.org/admin?section=appearance',
+    );
+    expect(
+      stepDestination(step({ target: { kind: 'section', section: 'data-exchange' } }), base),
     ).toEqual({
       type: 'url',
-      url: 'https://emr.example.org/admin?section=organization-profile',
+      url: 'https://emr.example.org/admin?section=data-exchange',
       inBrowser: true,
     });
   });
