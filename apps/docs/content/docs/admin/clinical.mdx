@@ -1,6 +1,6 @@
 ---
 title: Clinical operations
-description: Medication orders, care-team conflicts, and the message the Telegram bot sends new patients.
+description: Medication orders, care-team conflicts, the chart access record, and the message the Telegram bot sends new patients.
 keyFiles:
   - apps/web/components/adminDashboard/sections/med-orders/MedOrderViewModel.ts
   - apps/web/components/adminDashboard/sections/care-team-conflicts/CareTeamConflictsViewModel.ts
@@ -29,11 +29,19 @@ code:
   - apps/mobile/src/components/admin/sections/careTeamConflicts/
   - apps/mobile/src/viewModels/admin/useCareTeamConflictsViewModel.ts
   - apps/mobile/src/components/patient-chart/ChartConflictResolve.tsx
+  - apps/web/components/adminDashboard/sections/chart-access/
+  - apps/web/app/api/admin/GET/chart-access/route.ts
+  - apps/web/app/api/admin/GET/chart-looks/route.ts
+  - apps/web/app/api/admin/POST/end-chart-look/route.ts
+  - apps/web/app/api/admin/POST/chart-access-retention/route.ts
+  - apps/mobile/src/components/admin/sections/chartAccessRecord/
+  - apps/mobile/src/viewModels/admin/useChartAccessRecordViewModel.ts
+  - apps/mobile/src/utils/admin/chartAccess.ts
   - apps/notifications-server/handlers.go
 ---
 
-Three sections touch patient care directly: **Medical Orders** and **Care Team Conflicts** (under
-Clinical Operations) and **Telegram Bot Settings** (under Patient Intake).
+Four sections touch patient care directly: **Medical Orders**, **Care Team Conflicts** and **Chart
+Access Record** (under Clinical Operations) and **Telegram Bot Settings** (under Patient Intake).
 
 ## Medical Orders
 
@@ -89,6 +97,27 @@ both clinicians.
 
 Who should use it: the mission's medical lead. Choosing a lead is a clinical decision, so talk to
 both clinicians first.
+
+## Chart Access Record
+
+Who opened or changed which patient's chart, when, and from the web or a phone; every export; and
+every 24-hour look at a chart outside the person's care team, with the reason they gave. What goes
+into the record: [Audit and logging](/developers/audit-and-logging/).
+
+- **24-hour looks running now** lists each look with the person, the patient, their reason and the
+  time left. **End early** ends one now, with an optional reason. From then on that person can't
+  open the chart unless they join the care team or start a new look. The end and your reason go
+  into the record.
+- **The record** filters by person, patient name, dates and what happened. Click a person or a
+  patient in a row to show only theirs. **Export CSV** downloads the filtered record.
+- **Keep the record for** sets how long entries are kept (1 to 10 years, 6 by default). Older
+  entries are removed for good once a day, and right after you choose a shorter period.
+- On the phone app: **Admin** → **Chart Access Record** has the same parts, as cards. Dates use
+  the phone's date picker, **Load more** shows the next entries, and **Export CSV** opens the
+  share sheet. A shorter period asks first. It reads the server, so it needs a connection.
+- The record and the file name patients. Store and share the file like any other patient record.
+
+Who should use it: the admin who reviews access to patient records.
 
 ## Telegram Bot Settings
 
