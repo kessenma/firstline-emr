@@ -14,6 +14,7 @@ import { users } from "@/db/schema";
 import { and, eq, isNotNull, desc, count } from "drizzle-orm";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 import { countFromGroups, parseAccountTab, storedWordFor } from "@/lib/admin/accountTabs";
+import { notAnotherVisitor } from "@/lib/demo/visitorLists";
 
 export async function GET(request: NextRequest) {
   try {
@@ -31,10 +32,12 @@ export async function GET(request: NextRequest) {
     page = Math.max(1, page);
     const offset = (page - 1) * limit;
 
-    // Build filter: authorized false and denialDate exists (not null)
+    // Build filter: authorized false and denialDate exists (not null). A demo shows each
+    // visitor the seeded clinic and their own accounts, as Existing users does.
     const denied = and(
       eq(users.authorized, false),
       isNotNull(users.denialDate),
+      notAnotherVisitor(session.userId),
     );
     const word = storedWordFor(tab);
     const filter = word ? and(denied, eq(users.accountType, word)) : denied;

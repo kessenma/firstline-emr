@@ -17,6 +17,7 @@ const ROUTES: Record<string, string> = {
   "app/api/users/directory/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/users/search/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/admin/GET/existing-users/route.ts": "notAnotherVisitor(session.userId)",
+  "app/api/admin/GET/denied-users/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/admin/GET/search-users/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/admin/profile-update-requests/route.ts":
     "notAnotherVisitorsRow(userProfileUpdateRequests.userId, session.userId)",
