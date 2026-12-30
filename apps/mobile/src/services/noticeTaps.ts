@@ -23,8 +23,7 @@ import { pushNotificationService } from './PushNotificationService';
 import { fetchNotice, markNoticeRead } from './noticeApi';
 import { getBaseUrl } from '../config';
 import { errorForLog } from '../utils/logSafe';
-import { isSameServer } from '../utils/staffBotLinks';
-import { routePushTap } from '../utils/notifications/routePushTap';
+import { isSamePushServer, routePushTap } from '../utils/notifications/routePushTap';
 import { noticeEvents } from '../utils/notifications/noticeEvents';
 import { isCallScreenOpen, onCallScreenChange } from '../utils/notifications/callScreen';
 
@@ -77,7 +76,7 @@ async function routeTap(tap: PushTap): Promise<void> {
       },
       openNotice: (input) => pushNotificationService.openNotice(input),
       currentServer: () => getBaseUrl(),
-      isSameServer,
+      isSameServer: isSamePushServer,
     });
     console.log('[NoticeTaps] opened from:', outcome);
   } catch (error) {

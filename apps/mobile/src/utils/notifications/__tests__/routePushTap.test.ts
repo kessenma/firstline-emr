@@ -1,7 +1,14 @@
 // A tapped push loads its notice, marks it read and routes it like a list tap; when it can't
 // (no id, offline, deleted, 404) it routes from the push data (notification taps D4, Phase 3).
 import { NOTICE_KIND_IDS, SAMPLE_IDS, buildSample, noticeKind, noticeLinks, type NoticeKindId } from '@firstline/shared/notifications';
-import { mergeRowAndPush, routePushTap, type LoadedNotice, type RoutePushTapDeps } from '../routePushTap';
+import {
+  isSamePushServer,
+  mergeRowAndPush,
+  pushServerHost,
+  routePushTap,
+  type LoadedNotice,
+  type RoutePushTapDeps,
+} from '../routePushTap';
 import { targetFor, type Target } from '../target';
 import type { PushTap } from '../pushTapQueue';
 
@@ -24,7 +31,7 @@ function deps(overrides: Partial<RoutePushTapDeps> = {}) {
       opened.push(input);
     }),
     currentServer: () => SERVER,
-    isSameServer: (a, b) => new URL(a).origin === new URL(b).origin,
+    isSameServer: isSamePushServer,
     ...overrides,
   };
   return { d, calls, opened };
@@ -123,6 +130,55 @@ describe('routePushTap', () => {
     const outcome = await routePushTap(pushTap({ type: 'alert', notificationId: ID, server: `${SERVER}/` }), d);
     expect(outcome).toBe('push-data');
     expect(d.openNotice).toHaveBeenCalledTimes(1);
+  });
+
+  it("the server's own form (its host only) routes as usual; another host routes nothing", async () => {
+    const same = deps();
+    expect(await routePushTap(pushTap({ type: 'alert', notificationId: ID, server: 'Clinic.Example.org' }), same.d)).toBe('push-data');
+    const other = deps();
+    expect(await routePushTap(pushTap({ type: 'alert', notificationId: ID, server: 'other.example.org' }), other.d)).toBe('other-server');
+    expect(other.calls).toEqual([]);
+  });
+
+  it("an empty server (the server doesn't know its address) routes as usual", async () => {
+    const { d } = deps();
+    expect(await routePushTap(pushTap({ type: 'alert', notificationId: ID, server: '' }), d)).toBe('push-data');
+  });
+});
+
+describe('isSamePushServer (push data names its server by host)', () => {
+  it.each([
+    ['clinic.example.org', 'https://clinic.example.org'],
+    ['CLINIC.example.org', 'https://clinic.example.org/'],
+    ['clinic.example.org/', 'https://Clinic.Example.Org/api'],
+    ['clinic.example.org:443', 'https://clinic.example.org'],
+    ['clinic.example.org', 'https://clinic.example.org:443'],
+    ['clinic.example.org.', 'https://clinic.example.org'],
+    ['https://clinic.example.org/', 'https://clinic.example.org'],
+    ['localhost:3000', 'http://localhost:3000'],
+    ['192.168.1.20:3300', 'http://192.168.1.20:3300/'],
+    ['[::1]:3000', 'http://[::1]:3000'],
+  ])('%s is %s', (push, current) => {
+    expect(isSamePushServer(push, current)).toBe(true);
+  });
+
+  it.each([
+    ['other.example.org', 'https://clinic.example.org'],
+    ['clinic.example.org:8443', 'https://clinic.example.org'],
+    ['localhost:3001', 'http://localhost:3000'],
+    ['clinic.example.org', 'not an address'],
+    ['ftp://clinic.example.org', 'https://clinic.example.org'],
+    ['', 'https://clinic.example.org'],
+  ])('%s is not %s', (push, current) => {
+    expect(isSamePushServer(push, current)).toBe(false);
+  });
+
+  it('pushServerHost reads hosts and addresses alike', () => {
+    expect(pushServerHost('https://Clinic.Example.org:443/path?x=1')).toBe('clinic.example.org');
+    expect(pushServerHost('http://localhost:80')).toBe('localhost');
+    expect(pushServerHost('localhost:03000')).toBe('localhost:3000');
+    expect(pushServerHost('  ')).toBeNull();
+    expect(pushServerHost(null)).toBeNull();
   });
 });
 

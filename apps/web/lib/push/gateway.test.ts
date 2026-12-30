@@ -8,7 +8,15 @@ import { setGatewaySenderForTests } from "./runtime";
 import { GatewaySender, type SenderDeps } from "./sender";
 import type { GatewayRequest } from "./wire";
 
-const ENV_KEYS = ["DEMO_MODE", "PUSH_GATEWAY_ENABLED", "PUSH_GATEWAY_KEY", "PUSH_GATEWAY_URL", "PUSH_TOPIC"] as const;
+const ENV_KEYS = [
+  "DEMO_MODE",
+  "PUSH_GATEWAY_ENABLED",
+  "PUSH_GATEWAY_KEY",
+  "PUSH_GATEWAY_URL",
+  "PUSH_TOPIC",
+  "PUBLIC_URL",
+  "NEXTAUTH_URL",
+] as const;
 
 let saved: Record<string, string | undefined> = {};
 let realFetch: typeof fetch;
@@ -145,6 +153,7 @@ describe("which path", () => {
     process.env.PUSH_GATEWAY_ENABLED = "true";
     process.env.PUSH_GATEWAY_KEY = "k-test";
     process.env.PUSH_GATEWAY_URL = "http://gw.test";
+    process.env.PUBLIC_URL = "https://EMR.example.org/";
     const res = await sendTestAlert({ id: "d1", userId: "u1", platform: "ios", environment: "dev", token: "abcd" });
     expect(res).toEqual({ ok: true, result: { status: "sent" } });
     expect(fetchCalls.length).toBe(1);
@@ -152,7 +161,7 @@ describe("which path", () => {
     expect(fetchCalls[0].auth).toBe("Bearer k-test");
     expect(fetchCalls[0].body).toMatchObject({
       topic: "care.firstline",
-      items: [{ token: "abcd", environment: "dev", kind: "alert", platform: "ios", data: { type: "test", device_id: "d1" } }],
+      items: [{ token: "abcd", environment: "dev", kind: "alert", platform: "ios", data: { type: "test", device_id: "d1", server: "emr.example.org" } }],
     });
   });
 
