@@ -32,5 +32,7 @@ export function webOnlyPartUrl(
   const base = (serverBase ?? '').trim().replace(/\/+$/, '');
   if (!base) return null;
   if (path) return `${base}${path.startsWith('/') ? path : `/${path}`}`;
-  return `${base}/admin?section=${encodeURIComponent(webOnlyPartSection(part))}`;
+  // The server's web admin page, opened in the browser (not an API call).
+  const adminPage = `${base}/admin`;
+  return `${adminPage}?section=${encodeURIComponent(webOnlyPartSection(part))}`;
 }
