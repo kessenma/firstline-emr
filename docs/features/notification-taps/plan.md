@@ -2,7 +2,7 @@
 
 Status: plan, 30 Dec 2026. Built on the audit in [`docs/audits/notifications/`](../../audits/notifications/README.md)
 (findings F1-F11 there). Questions answered on the survey board `notification-taps` (round 1, all
-defaults). Round 2 questions are on the same board.
+defaults) and round 2 (Q10, Q11).
 
 ## Goal
 
@@ -56,6 +56,8 @@ It is built so a new kind of notice is one catalog entry, with tests, not a new 
 | Q7 | Demo samples | Each visitor gets one of each kind that fits their role |
 | Q8 | Server-side bugs | A phase in this plan |
 | Q9 | Docs | One Developers page replaces the 11 old files |
+| Q10 | Anesthesia settings for a lead who isn't an admin | Web sheet for now; a roadmap item for a lead's screen on the phone (Phase 5 adds the row). Admins open the phone's Beta features section |
+| Q11 | Pushing the Phase 0 merge to main | Ask Kyle in chat when the branch is green, with the list of changes |
 
 ## Coordinating with
 
@@ -77,7 +79,7 @@ Audit findings F1-F11 apply. These are the extra facts this plan rests on.
 | G2 | The gateway sends `data` as strings, with alert keys at the top level of the payload | `docs/features/push-gateway/contract.md` on the branch | The router's input from a push is all strings (`patientId: ""` possible). Parse, don't trust |
 | G3 | The phone already has a pattern for web-only parts: `WebOnlyPartRow`, `webOnlyPartUrl` and the shared list `ADMIN_WEB_ONLY_PARTS` | `apps/mobile/src/utils/admin/webOnlyParts.ts` | The web-only sheet reuses it, so the phone says the same line as the admin screens |
 | G4 | Admin sections carry `onPhone: 'section' \| 'none'` in one shared list | `packages/shared/src/admin/constants.ts:100-140` | `/admin?section=<web id>` maps to the phone section when `onPhone` is `section`, else to the web-only sheet |
-| G5 | Anesthesia settings exist on the phone only inside Admin → Beta features (`AnesthesiaSettings.tsx`). The lead notice goes to a lead who may not be an admin | `lib/anesthesia/leadNotice.ts:55-69` | Admin: open the phone section. Not an admin: web-only sheet. Round 2 Q10 asks whether a phone screen for leads belongs in this plan |
+| G5 | Anesthesia settings exist on the phone only inside Admin → Beta features (`AnesthesiaSettings.tsx`). The lead notice goes to a lead who may not be an admin | `lib/anesthesia/leadNotice.ts:55-69` | Admin: open the phone section. Not an admin: web-only sheet. Q10: web sheet now, a lead's phone screen goes on the roadmap |
 | G6 | `redirectTo` strings are written inline at about 40 call sites | `producers.md` in the audit | A link catalog with builders, plus a guard test, keeps the phone and the server in step as kinds grow |
 | G7 | The single-notification read doesn't exist: `GET /api/notifications/[id]` lists a user's notices (the param is a user id) | `apps/web/app/api/notifications/[id]/route.ts:11` | D4 needs a new read of one notice, own rows only |
 | G8 | Notifee wraps AppDelegate as the notification delegate after launch and forwards remote taps to it | `NotifeeCore+UNUserNotificationCenter.m:43-61, 184-190` (9.1.8) | The fix is in AppDelegate plus a small native emitter, not in notifee. Read in code; Phase 3 proves it on a simulator first |
@@ -289,7 +291,8 @@ One branch per phase, off main after Phase 0 has merged. Each phase merges main 
 - [ ] `admin/notifications.mdx`, `clinicians/telegram-notices.mdx`, `publishing/push.mdx`, `services/push-gateway.mdx`: link to the
       developer page, remove what it now says.
 - [ ] Roadmap, Notifications: a row for "tapping a notice opens what it is about" (being built → done), keep ID-only push, Android.
-      Mobile and offline: a row "Bring the remaining web-only parts to the phone" naming the ones notices open on the web today (Q5 note).
+      Mobile and offline: a row "Bring the remaining web-only parts to the phone" naming the ones notices open on the web today (Q5 note),
+      and a row for anesthesia settings on the phone for leads who aren't admins (Q10).
 - [ ] History lines for the pages changed. Code refs, docs build, link check.
 - **Done when:** the docs build and link check pass; `docs/notifications/` is gone; the roadmap rows are live on docs.firstline.care.
 
@@ -303,12 +306,7 @@ One branch per phase, off main after Phase 0 has merged. Each phase merges main 
 
 ## Open questions
 
-Round 2, on the survey board `notification-taps`.
-
-| Q | Question | Default |
-| --- | --- | --- |
-| Q10 | Anesthesia lead settings for a lead who isn't an admin: a phone screen in this plan, or the web sheet now and the roadmap item later? | Web sheet now, roadmap item; admins open the phone's Beta features section |
-| Q11 | The Phase 0 push to main deploys production and runs one migration. Go when the merge branch is green, or ask first? | Ask in chat when green, with the list of what the deploy changes |
+None open. Round 2 (Q10, Q11) answered 30 Dec 2026; see Decisions from Kyle.
 
 ## Rules for agents working on this
 
