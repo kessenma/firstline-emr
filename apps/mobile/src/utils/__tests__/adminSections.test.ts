@@ -47,8 +47,9 @@ describe('the phone admin section list', () => {
       'translationService',
       // M6a: Privacy Settings, before Beta Features (both are organization settings).
       'privacySettings',
-      // M6d: Appearance, with the other organization settings.
+      // M6d: Appearance and Legal Documents, with the other organization settings.
       'appearance',
+      'legalDocuments',
       'betaFeatures',
       'userFeedback',
       'powerSyncService',
