@@ -14,6 +14,9 @@ const mockSheet = (kind: string) => (props: { visible: boolean; onOpenFull?: () 
   return (
     <View testID={`mock-${kind}`}>
       <Text>{`${kind}:${props.visible ? 'open' : 'closed'}:${props.message ?? ''}`}</Text>
+      <TouchableOpacity testID={`mock-${kind}-close`} onPress={props.onClose}>
+        <Text>close</Text>
+      </TouchableOpacity>
       {props.onOpenFull ? (
         <TouchableOpacity testID={`mock-${kind}-full`} onPress={props.onOpenFull}>
           <Text>full</Text>
@@ -64,6 +67,19 @@ beforeEach(() => {
 });
 
 describe('NotificationSheetHost', () => {
+  it("a closing sheet's late report does not close the kind that opened in its place (a push tap)", async () => {
+    const { rerender, view, onClose } = setup();
+    await act(async () => rerender(signups(1)));
+    await act(async () => rerender(signups(1)));
+    await act(async () => rerender(account(2)));
+    // The sign-ups sheet finishes sliding away and says so: ignored, the account sheet stays.
+    await act(async () => fireEvent.press(view.getByTestId('mock-newSignups-close')));
+    expect(onClose).not.toHaveBeenCalled();
+    // The account sheet's own close still closes.
+    await act(async () => fireEvent.press(view.getByTestId('mock-account-close')));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('mounts nothing until a notice opens', () => {
     const { view } = setup();
     expect(view.toJSON()).toBeNull();

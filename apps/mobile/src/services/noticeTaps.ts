@@ -76,7 +76,6 @@ async function routeTap(tap: PushTap): Promise<void> {
         if (await markNoticeRead(id)) noticeEvents.emitRead();
       },
       openNotice: (input) => pushNotificationService.openNotice(input),
-      closeNoticeSheet: () => noticeEvents.emitCloseSheet(),
       currentServer: () => getBaseUrl(),
       isSameServer,
     });

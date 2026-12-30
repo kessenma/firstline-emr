@@ -5,12 +5,13 @@
 // 1. A push for another server than the one signed in opens the app and nothing else. Push
 //    data names its server only when it carries `server` (the server sends none today; the
 //    rule is ready for when it does).
-// 2. An open notice sheet closes first.
-// 3. With a `notificationId`: the notice is loaded (GET /api/notifications/item/<id>, own rows
+// 2. With a `notificationId`: the notice is loaded (GET /api/notifications/item/<id>, own rows
 //    only), marked read, and routed like a tap in the Notifications list (targetFor, then
 //    openTarget). The push's case-list fields (kind, missionId, day) fill what the row lacks.
-// 4. No id (push-only kinds: patient_message, admin_notification; the app's own alerts), or
+// 3. No id (push-only kinds: patient_message, admin_notification; the app's own alerts), or
 //    the load failed (offline, deleted, 404): routed from the push data strings.
+// Opening it (openNotice) closes an open notice sheet first when the answer isn't a sheet; a
+// sheet answer takes the open sheet's place (PushNotificationService.openNotice).
 //
 // Pure: everything outside comes in as deps, so tests can record the calls.
 
@@ -33,7 +34,6 @@ export interface RoutePushTapDeps {
   markRead: (notificationId: string) => Promise<unknown>;
   /** targetFor + openTarget with the signed-in person's context. */
   openNotice: (input: LoadedNotice) => void;
-  closeNoticeSheet: () => void;
   /** The signed-in server's address. */
   currentServer: () => string | null;
   isSameServer: (pushServer: string, current: string) => boolean;
@@ -66,8 +66,6 @@ export async function routePushTap(tap: PushTap, deps: RoutePushTapDeps): Promis
   const pushServer = presentString(tap.data.server);
   const current = deps.currentServer();
   if (pushServer && current && !deps.isSameServer(pushServer, current)) return 'other-server';
-
-  deps.closeNoticeSheet();
 
   const fromPush: LoadedNotice = noticeInputFromData(tap.data);
   // The alert's text, for a sheet that shows the message (the push's own `message` wins).

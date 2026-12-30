@@ -148,6 +148,9 @@ async function main() {
     }
     const message = `${id} · ${entry.sample.message}`;
     const data: Record<string, string> = { type: entry.pushDataType };
+    // Kinds that open a chart with no link in their sample (the lead request answers, a resolved
+    // lead conflict) still store the patient, as their senders do.
+    if (!built.patientId && entry.opens === "screen:PatientChart" && refs.patientId) built.patientId = refs.patientId;
     if (built.patientId) data.patientId = built.patientId;
     const ck = caseKind(id);
     if (ck) {

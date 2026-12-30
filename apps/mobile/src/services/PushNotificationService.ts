@@ -15,7 +15,8 @@ import { apnsDiagnostics } from './APNsDiagnostics';
 import { serverSupportsApplePush } from './StaffBotService';
 import { orgProfileStore } from './OrgProfileService';
 import { errorForLog } from '../utils/logSafe';
-import { noticeInputFromData, targetFor } from '../utils/notifications/target';
+import { isSheetTarget, noticeInputFromData, targetFor } from '../utils/notifications/target';
+import { noticeEvents } from '../utils/notifications/noticeEvents';
 import { openTarget, type NoticeForSheet } from '../utils/notifications/openTarget';
 import { openServerLinkOrSay } from '../utils/serverLinks';
 
@@ -390,6 +391,9 @@ class PushNotificationService {
       // (The waiting room hears the approval push itself; this runs once the main navigator is up.)
       const serverBase = getBaseUrl();
       const target = targetFor(input, { isAdmin: !!TokenStorage.getUser()?.isAdmin, serverBase });
+      // A screen or a web page: an open notice sheet closes first, so it isn't left over the
+      // list. A sheet answer takes the open sheet's place in the Notifications tab's host.
+      if (!isSheetTarget(target)) noticeEvents.emitCloseSheet();
       openTarget(
         target,
         {

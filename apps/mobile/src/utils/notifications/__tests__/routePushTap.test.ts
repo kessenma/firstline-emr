@@ -23,9 +23,6 @@ function deps(overrides: Partial<RoutePushTapDeps> = {}) {
       calls.push('open');
       opened.push(input);
     }),
-    closeNoticeSheet: jest.fn(() => {
-      calls.push('closeSheet');
-    }),
     currentServer: () => SERVER,
     isSameServer: (a, b) => new URL(a).origin === new URL(b).origin,
     ...overrides,
@@ -44,7 +41,7 @@ const pushTap = (data: Record<string, string>, body = 'Alert text'): PushTap => 
 });
 
 describe('routePushTap', () => {
-  it('loads the notice, marks it read, then opens the row (sheet closed first)', async () => {
+  it('loads the notice, marks it read, then opens the row', async () => {
     const row: LoadedNotice = { _id: ID, notificationId: ID, type: 'alert', redirectTo: noticeLinks.myProfile(), message: 'Row text', read: false };
     const { d, calls, opened } = deps({
       loadNotice: jest.fn(async () => {
@@ -57,7 +54,7 @@ describe('routePushTap', () => {
     expect(outcome).toBe('row');
     expect(d.loadNotice).toHaveBeenCalledWith(ID);
     expect(d.markRead).toHaveBeenCalledWith(ID);
-    expect(calls[0]).toBe('closeSheet');
+    expect(calls[0]).toBe('load');
     expect(calls.indexOf('load')).toBeLessThan(calls.indexOf('open'));
     // The row decides: its type and text, not the push's.
     expect(opened[0]).toMatchObject({ type: 'alert', message: 'Row text', redirectTo: noticeLinks.myProfile(), _id: ID });

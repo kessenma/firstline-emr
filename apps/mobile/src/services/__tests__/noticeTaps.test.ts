@@ -192,6 +192,16 @@ describe('fetch, then route; fallback from the push data', () => {
     expect(navigate).toHaveBeenCalledWith('Messages', expect.objectContaining({ fromNotification: true }));
   });
 
+  it('a sheet answer takes the open sheet\'s place: no close first', async () => {
+    const closed = jest.fn();
+    const off = noticeEvents.onCloseSheet(closed);
+    nativeTap({ type: 'mission_member_added', redirectTo: noticeLinks.myProfile() });
+    await flush();
+    off();
+    expect(closed).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('Notifications', expect.objectContaining({ noticeSheet: expect.anything() }));
+  });
+
   it("the app's own alert (notifee press) goes the same way", async () => {
     expect(tapFromNotifee({ type: 0 as never, detail: {} }, 1)).toBeNull();
     const fg = (notifee.onForegroundEvent as jest.Mock).mock.calls[0][0];
