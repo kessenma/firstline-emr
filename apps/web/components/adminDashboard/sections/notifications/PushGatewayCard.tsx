@@ -52,9 +52,9 @@ export function PushGatewayCard() {
           className={`flex items-center justify-between rounded-md border px-3 py-2 text-sm ${vm.notice.ok ? "" : "border-amber-500 text-amber-700 dark:text-amber-400"}`}
         >
           <span>{vm.notice.text}</span>
-          <button className="text-muted-foreground" onClick={vm.clearNotice}>
+          <Button type="button" intent="ghost" size="sm" onClick={vm.clearNotice}>
             Dismiss
-          </button>
+          </Button>
         </div>
       )}
 
