@@ -83,8 +83,9 @@ Trigger (API route or backend helper)
 - **Entry point**: `apps/web/lib/NotificationService.ts` — `notificationService.send()` and friends write the in-app rows and hand off to `lib/delivery`. New code uses this; don't call `lib/push` from a route.
 - **Out-of-app delivery**: `apps/web/lib/delivery/` — `deliverExternal()` applies each recipient's settings and quiet hours (`filterByPreferences`, unit-tested with `pnpm --filter web test`), then sends. Only senders with no in-app row (admin announcements) call it directly.
 
-- **Helper**: `apps/web/utils/notifications.ts` — `createNotificationForUser()`, `createNotificationForMultipleUsers()`, `createNotificationForAccountType()`
-- **DB helpers**: `apps/web/lib/notification-helpers.ts` — `createNotificationWithRecipients()`, `markNotificationAsRead()`, `getUnreadNotificationCount()`
+- **Links and kinds**: `packages/shared/src/notifications/` — one catalog entry per kind; senders take `redirectTo` from `noticeLink(kind)` (`redirectTo.guard.test.ts` fails on a written-out link). Developer page: `developers/notifications`.
+- **Helper**: `apps/web/utils/notifications.ts` — `createNotificationForUser()`, `createNotificationForMultipleUsers()`
+- **DB helpers**: `apps/web/lib/notification-helpers.ts` — `markNotificationAsRead()`, `getUnreadNotificationCount()`
 - **Push client**: `apps/web/lib/push/` — `gateway.ts` (`sendAlerts`, `sendRing`) is the only door to the push gateway; `config.ts` (switch, key, `PUSH_TOPIC`), `registration.ts`, `status.ts`. Used by `lib/delivery` and the call routes. `guard.test.ts` fails if gateway addresses appear outside `lib/push`.
 
 ### API Routes (`apps/web/app/api/notifications/`)

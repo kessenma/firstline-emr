@@ -10,7 +10,6 @@ import {
   type NewUserNotification,
 } from "@/db/schema";
 import { eq, and, desc, inArray } from "drizzle-orm";
-import { type StoredAccountType } from "@firstline/shared/user";
 
 /**
  * Creates a notification and sends it to multiple recipients
@@ -121,68 +120,6 @@ export async function createNotificationForUser({
     return { notification, userNotification: userNotifications[0] };
   } catch (error) {
     console.error("Error creating notification for user:", error);
-    return null;
-  }
-}
-
-/**
- * Creates a notification for all users of a specific account type
- */
-export async function createNotificationForAccountType({
-  message,
-  accountType,
-  type = "alert",
-  sourceId = null,
-  patientId = null,
-  redirectTo = null,
-  methods = ["in-app"],
-}: {
-  message: string;
-  accountType: StoredAccountType;
-  type?: "message" | "alert";
-  sourceId?: string | null;
-  patientId?: string | null;
-  redirectTo?: string | null;
-  methods?: string[];
-}): Promise<{
-  notification: Notification;
-  userNotifications: UserNotification[];
-} | null> {
-  try {
-    // Find all users with the specified account type
-    const { users: usersTable } = await import("@/db/schema");
-    const usersWithAccountType = await db
-      .select({ id: usersTable.id })
-      .from(usersTable)
-      .where(eq(usersTable.accountType, accountType));
-
-    if (!usersWithAccountType || usersWithAccountType.length === 0) {
-      console.log(`No users found with account type: ${accountType}`);
-      return null;
-    }
-
-    console.log(
-      `Creating notifications for ${usersWithAccountType.length} ${accountType} users`,
-    );
-
-    // Extract user IDs
-    const userIds = usersWithAccountType.map((user: { id: string }) => user.id);
-
-    // Create notifications for all users
-    return await createNotificationForMultipleUsers({
-      message,
-      type,
-      recipientIds: userIds,
-      sourceId,
-      patientId,
-      redirectTo,
-      methods,
-    });
-  } catch (error) {
-    console.error(
-      `Error creating notifications for account type ${accountType}:`,
-      error,
-    );
     return null;
   }
 }

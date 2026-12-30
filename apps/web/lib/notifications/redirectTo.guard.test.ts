@@ -17,9 +17,7 @@ const CATALOG_DIR = "packages/shared/src/notifications/";
 const SKIP_DIRS = new Set(["node_modules", ".next", ".turbo", "out", "public", "dist", "build", "__tests__", "__mocks__"]);
 
 /** Files that may still write one, with how many and why. */
-const ALLOWED: { file: string; count: number; why: string }[] = [
-  { file: "apps/web/utils/notifications/createNotificationForUsers.ts", count: 2, why: "dead helper, removed in a later commit" },
-];
+const ALLOWED: { file: string; count: number; why: string }[] = [];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

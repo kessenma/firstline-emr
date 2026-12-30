@@ -5,7 +5,6 @@ import { db } from "@/db";
 import {
   notifications,
   userNotifications,
-  notificationRecipients,
   userMessages,
   users,
   admins,
@@ -15,88 +14,6 @@ import {
 } from "@/db/schema";
 import { eq, and, desc, inArray, sql } from "drizzle-orm";
 import { notificationService } from "./NotificationService";
-
-/**
- * Create a notification with recipients
- */
-export async function createNotificationWithRecipients(
-  notificationData: {
-    sourceId?: string;
-    message: string;
-    type?:
-      | "message"
-      | "alert"
-      | "profile_update_approved"
-      | "profile_update_denied"
-      | "profile_update_request"
-      | "patient_update"
-      | "system_notification"
-      | "new_user_signup"
-      // Kept in step with notificationType in db/schema/notifications.ts —
-      // this union had drifted and silently excluded two valid values.
-      | "specialty_no_doctors"
-      | "missed_call";
-    subject?: string;
-    patientId?: string;
-    redirectTo?: string;
-  },
-  recipientIds: string[],
-  emailRecipientIds: string[] = [],
-): Promise<{
-  notification: Notification;
-  totalCount: number;
-  emailCount: number;
-}> {
-  // Create the central notification
-  const [notification] = await db
-    .insert(notifications)
-    .values({
-      sourceId: notificationData.sourceId,
-      message: notificationData.message,
-      type: notificationData.type || "alert",
-      subject: notificationData.subject,
-      patientId: notificationData.patientId,
-      redirectTo: notificationData.redirectTo,
-    })
-    .returning();
-
-  if (!notification) {
-    throw new Error("Failed to create notification");
-  }
-
-  // Create notification recipients records
-  if (recipientIds.length > 0) {
-    const recipientRecords = recipientIds.map((userId) => ({
-      notificationId: notification.id,
-      userId,
-    }));
-
-    await db.insert(notificationRecipients).values(recipientRecords);
-  }
-
-  // Create user notification records
-  const emailRecipientSet = new Set(emailRecipientIds);
-  const userNotificationRecords = recipientIds.map((userId) => ({
-    userId,
-    notificationId: notification.id,
-    read: false,
-  }));
-
-  if (userNotificationRecords.length > 0) {
-    await db.insert(userNotifications).values(userNotificationRecords);
-  }
-
-  // Increment unread counts for all recipients
-  for (const userId of recipientIds) {
-    await incrementUserNotificationCount(userId);
-  }
-
-  return {
-    notification,
-    totalCount: recipientIds.length,
-    emailCount: emailRecipientIds.length,
-  };
-}
 
 /**
  * Get notifications for a user
