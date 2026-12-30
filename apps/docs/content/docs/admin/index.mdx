@@ -5,6 +5,9 @@ code:
   - apps/web/app/admin/
   - apps/web/components/adminDashboard/AdminDashboardView.tsx
   - apps/web/components/adminDashboard/sectionRegistry.ts
+  - apps/web/components/adminDashboard/sectionSearch.ts
+  - apps/web/components/adminDashboard/refreshSection.ts
+  - apps/web/lib/signInReturn.ts
   - apps/web/components/adminDashboard/shared/
   - apps/web/components/adminDashboard/context/
   - apps/web/components/adminDashboard/setup-checklist/
@@ -54,18 +57,27 @@ usually an IT manager and one or two executives.
 ## Open the dashboard
 
 Sign in to the web app (built for a desktop browser) with an admin account and click **Admin
-Dashboard** in the bottom menu (`/admin`). **Search sections...** filters the sections; the grid and
-list buttons change the layout.
+Dashboard** in the bottom menu (`/admin`). **Search sections...** matches a section's name, the
+short line under it or its category; the grid and list buttons change the layout. The round
+arrows reload the open section's data (on the grid, the cards at the top).
+
+A link to one section (`/admin?section=…`) opens that section, also when you have to sign in
+first.
 
 <Shot id="admin-01-dashboard-grid" where="web" alt="The admin dashboard in grid view, with section tiles grouped by category"
   marks={[
-    { title: 'Search', text: 'Filters the tiles by section name.' },
+    { title: 'Search', text: "Matches a section's name, the line under it or its category." },
     { title: 'Grid or list', text: 'Tiles that open a section, or a list that expands in place.' },
     { title: 'Categories', text: 'User Management, Notifications, Clinical Operations and so on.' },
   ]}>
   Local demo, signed in as amira@demo.firstline.local. Click Admin Dashboard in the bottom menu.
-  Grid view, nothing typed in search, scrolled so User Management through System Tools are visible.
-  No staff names or emails should be on screen; blur any that are.
+  Grid view, nothing typed in search, setup checklist hidden, from the title through Analytics &
+  Statistics. No staff names or emails should be on screen; blur any that are.
+</Shot>
+
+<Shot id="admin-02-search" where="web" alt="The dashboard search with 'patients' typed, showing four sections whose short lines mention patients">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard, grid view, type
+  "patients" in Search sections.
 </Shot>
 
 ## Map of the dashboard
@@ -92,7 +104,7 @@ list buttons change the layout.
 | | **Beta Features** | Switch on features that are still being tried | [Beta features](/admin/beta-features/) |
 | Missions | **Missions Management** | Missions, members, hospitals, and each mission's **Cases** settings | [Missions](/admin/missions/) |
 | | **Mission Join Requests** | Approve staff joining a mission | [Missions](/admin/missions/#mission-join-requests) |
-| Analytics & Statistics | **Statistics** | Clinicians and patients per specialty | [Analytics](/admin/analytics/) |
+| Analytics & Statistics | **Statistics** | Account counts, sign-ups, specialties, CSV export | [Analytics](/admin/analytics/) |
 | | **Analytics Dashboard** | Database browser (IT only) | [Analytics](/admin/analytics/#analytics-dashboard) |
 | System Tools | **Server Setup** | Server settings, checks, updates, diagnostic report | [Running your server](/self-hosting/running-your-server/) |
 | | **PowerSync Service**, **Translation Service**, **Media Storage**, **Database Backups**, **Verify Auth Migration**, **Data Exchange** | Service health, stored files, backups, FHIR files | [System tools](/admin/system/), [Data exchange](/admin/data-exchange/) |

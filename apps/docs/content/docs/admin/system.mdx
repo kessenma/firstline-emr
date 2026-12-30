@@ -23,6 +23,7 @@ code:
   - apps/web/app/api/admin/POST/backups/
   - apps/web/app/api/admin/GET/image-storage/
   - apps/web/app/api/admin/GET/auth-migration/status/route.ts
+  - apps/web/lib/admin/authMigrationRows.ts
   - apps/web/app/api/powersync/
   - apps/web/app/api/translation/
   - apps/web/app/verify-auth/page.tsx
@@ -193,8 +194,9 @@ yet. A phone sees a new minimum the next time the app starts and syncs.
 ## Translation Service
 
 Health of the Arabic–English translation service for patient messages. **Testing** checks a phrase;
-**Clear Cache** loses nothing, it only slows the next translations. The iPhone app has the same
-parts under tabs, with the service's configuration, model downloads and sample phrases.
+**Clear Cache** asks first, loses nothing, and only slows the next translations. The iPhone app
+has the same parts under tabs, with the service's configuration, model downloads and sample
+phrases.
 
 ## Verify Auth Migration
 
@@ -205,6 +207,18 @@ The iPhone app runs the 2FA code and Zitadel checks itself; the passkey check op
 in the phone's browser. A wrong 2FA code counts toward that
 account's [limit on tries](/self-hosting/security-checklist/#limits-on-tries), and a code that
 worked here is used up, as at sign-in.
+
+**Status on this server**, above the checks, reads the server's side without testing anything:
+how many passkeys and 2FA secrets the database holds, whether the Zitadel masterkey and the TOTP
+encryption key are set, and whether Zitadel answers. Each line says **OK** or **Check**. A new
+server with no passkeys or 2FA yet shows **Check** on those lines too, so read them against what
+you moved. **Refresh** reads them again.
+
+<Shot id="system-03-auth-status" where="web" alt="Status on this server: five checks marked OK or Check, and the WebAuthn RP-ID">
+  Local scratch stack (no Zitadel, no passkeys), signed in as amira@demo.firstline.local. Admin
+  Dashboard → Verify Auth Migration; capture the title and the status card. Blur the Zitadel
+  address.
+</Shot>
 
 ## Related
 
