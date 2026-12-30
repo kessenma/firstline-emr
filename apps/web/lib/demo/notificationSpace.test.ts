@@ -103,10 +103,9 @@ describe("who hands a notification to a person", () => {
     "lib/demo/visitors.ts": "a new visitor's copy of the seeded notifications: only those about a patient its own space holds",
     "lib/demo/seed.ts": "the seed: seeded staff and seeded patients",
     "lib/notifications/profileUpdateNotifications.ts": "about a request to change a profile: never about a patient",
-    "lib/notification-helpers.ts": "createNotificationWithRecipients: nothing calls it",
-    "utils/notifications.ts": "one named person: the staff member whose link code a patient redeemed (link-patient); its helper for an account type has no caller",
-    "utils/notifications/createNotification.ts": "nothing imports it",
-    "utils/notifications/specialtyNotification.ts": "createSpecialtyNotification: nothing calls it",
+    "utils/notifications.ts": "one named person: the staff member whose link code a patient redeemed (link-patient)",
+    "app/api/admin/POST/notifications/route.ts":
+      "an admin tool writes a notice to the people the request names: never about a patient's space; another visitor's account is refused (namesAnotherVisitor)",
     "app/api/user-notifications/route.ts": "an admin links a notification that exists to one account, by ids from the request: left for the per-visitor thread",
   };
 
@@ -137,16 +136,14 @@ describe("who hands a notification to a person", () => {
         .map((path) => relative(WEB, path));
     // (Names in two parts: the repo keeps long quoted strings out of its files.)
     const create = "createNotification";
-    expect(callers(`${create}WithRecipients`, "lib/notification-helpers.ts")).toEqual([]);
-    expect(callers("createSpecialtyNotification", "utils/notifications/specialtyNotification.ts")).toEqual([]);
     expect(callers(`${create}ForMultipleUsers`, "utils/notifications.ts")).toEqual([]);
     // Two files export helpers of the same names: who imports which.
     const importers = (module: string) =>
       all.filter((path) => readFileSync(path, "utf8").includes(`"${module}"`)).map((path) => relative(WEB, path)).sort();
-    expect(importers("@/utils/notifications/createNotification")).toEqual([]);
     const ofTheFile = importers("@/utils/notifications");
     expect(ofTheFile).toEqual([
       "app/api/notifications/[id]/route.ts",
+      "app/api/notifications/item/[notificationId]/route.ts",
       "app/api/notifications/mark-all-read/[id]/route.ts",
       "app/api/telegram-thread/link-patient/route.ts",
       "app/api/user-notifications/[userId]/route.ts",
@@ -167,7 +164,6 @@ describe("who hands a notification to a person", () => {
       "app/api/notifications/specialty-no-doctors/route.ts",
       "app/api/patient/care-team/route.ts",
       "utils/notifications/triageNotification.ts",
-      "utils/notifications/createNotificationForUsers.ts",
     ];
     for (const file of THROUGH_THE_SERVICE) {
       const text = readFileSync(join(WEB, file), "utf8");

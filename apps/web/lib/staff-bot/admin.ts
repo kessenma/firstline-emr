@@ -1,5 +1,6 @@
 // apps/web/lib/staff-bot/admin.ts
 // Data for the admin dashboard's Staff Telegram Bot section.
+import { noticeLink } from "@firstline/shared/notifications";
 import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -308,7 +309,7 @@ export async function runStaffBotAdminAction(
         "You can get notices in Telegram when the app is closed. Connect it in Profile → Notification settings.",
       subject: "Connect Telegram",
       recipientIds: notLinked,
-      redirectTo: "/my-profile",
+      redirectTo: noticeLink("account.telegram_remind"),
       // It's about Telegram; don't send it there.
       external: false,
     });

@@ -2,6 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { constantTimeEqual } from "@/lib/constantTimeEqual";
@@ -124,7 +125,7 @@ export async function POST(request: NextRequest) {
             message: `Patient ${result.patientName} has linked their Telegram account`,
             type: "message",
             patientId: result.patientId,
-            redirectTo: `/patient/${result.patientId}`,
+            redirectTo: noticeLink("patient.telegram_linked", { patientId: result.patientId }),
           });
         } catch (notifError) {
           // Don't fail the link if notification fails

@@ -311,6 +311,7 @@ export async function decideFromTelegram(input: {
     await recordInApp(
       row.userId,
       `A sign-in on ${device} was denied in Telegram (Not me). If it wasn't you, change your password.`,
+      "account.sign_in_denied",
     );
     return { answer: staffBotText.answerDenied(), editText: staffBotText.signInDeniedNotMe() };
   }

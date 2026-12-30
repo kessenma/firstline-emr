@@ -1,3 +1,4 @@
+import { noticeLink } from "@firstline/shared/notifications";
 import { groupChatTitleWord } from "@firstline/shared/messaging";
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
@@ -228,7 +229,7 @@ export async function POST(
           message: `${sender}: ${preview}`,
           recipientIds: otherParticipants,
           title: groupChatTitleWord(thread.title) || "New Message",
-          redirectTo: `/messages/${thread.id}`,
+          redirectTo: noticeLink("messages.staff_message", { threadId: thread.id }),
           sourceId: thread.id,
           senderId: session.userId,
           coalesceKey: `imsg:${thread.id}`,

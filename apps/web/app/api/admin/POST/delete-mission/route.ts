@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
@@ -137,8 +138,8 @@ export async function POST(request: NextRequest) {
           title: "Mission Deleted",
           subject: "Mission Deleted",
           sourceId: session.userId,
-          redirectTo: "/my-profile",
-          pushData: { type: "mission_deleted", missionId },
+          redirectTo: noticeLink("mission.deleted"),
+          pushData: { type: noticePushType("mission.deleted"), missionId },
         });
       } catch (notifError) {
         console.error("Failed to send mission deletion notifications:", notifError);

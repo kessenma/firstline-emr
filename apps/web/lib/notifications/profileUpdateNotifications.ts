@@ -1,4 +1,5 @@
 // lib/notifications/profileUpdateNotifications.ts
+import { noticeLink } from "@firstline/shared/notifications";
 import { db } from "@/db";
 import {
   notifications,
@@ -12,6 +13,7 @@ import {
   getFieldDisplayName,
   formatFieldValue,
 } from "@/lib/profileUpdateHelpers";
+import { incrementUnreadCounts } from "@/lib/NotificationService";
 
 interface CreateProfileUpdateRequestNotificationParams {
   userId: string;
@@ -38,7 +40,7 @@ interface CreateProfileUpdateResponseNotificationParams {
 export async function notifyAdminsOfProfileUpdateRequest(
   params: CreateProfileUpdateRequestNotificationParams,
 ): Promise<void> {
-  const { userId, userEmail, userName, fieldName, requestedValue, requestId } =
+  const { userId, userEmail, userName, fieldName, requestedValue } =
     params;
 
   try {
@@ -66,7 +68,7 @@ export async function notifyAdminsOfProfileUpdateRequest(
         type: "profile_update_request",
         subject: `Profile Update Request - ${fieldDisplayName}`,
         sourceId: userId,
-        redirectTo: `/admin-dashboard?section=profileUpdateRequests&requestId=${requestId}`,
+        redirectTo: noticeLink("admin.profile_update_request"),
       })
       .returning();
 
@@ -96,6 +98,9 @@ export async function notifyAdminsOfProfileUpdateRequest(
     );
 
     await Promise.all(recipientPromises);
+
+    // Counted as unread like every other notice.
+    await incrementUnreadCounts(adminUserIds);
 
     console.log(
       `Created profile update request notification for ${adminUserIds.length} admins`,
@@ -170,7 +175,9 @@ export async function notifyUserOfProfileUpdateResponse(
         type: notificationType,
         subject,
         sourceId: userId,
-        redirectTo: `/my-profile`,
+        redirectTo: noticeLink(
+          status === "approved" ? "account.profile_update_approved" : "account.profile_update_denied",
+        ),
       })
       .returning();
 
@@ -186,6 +193,9 @@ export async function notifyUserOfProfileUpdateResponse(
       notificationId: notification.id,
       userId: userId,
     });
+
+    // Counted as unread like every other notice.
+    await incrementUnreadCounts([userId]);
 
     console.log(
       `Created profile update ${status} notification for user ${userId}`,

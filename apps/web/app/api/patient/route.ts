@@ -2,6 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
@@ -330,7 +331,7 @@ export async function POST(request: NextRequest) {
         accountType: TRIAGE,
         title: "New Patient",
         patientId: newPatient[0].id,
-        redirectTo: `/patient/${newPatient[0].id}`,
+        redirectTo: noticeLink("patient.created", { patientId: newPatient[0].id }),
         authorizedOnly: false,
       })
       .catch((err) =>

@@ -13,6 +13,7 @@
 //   6. stuck bookkeeping and the one notice per episode after 24 hours (Q118); release the lease
 // The answer carries counts only, never patient ids or names.
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { db as appDb } from "@/db";
 import {
@@ -152,7 +153,7 @@ async function defaultNotify(notice: { title: string; message: string; sourceId:
     title: notice.title,
     subject: notice.title,
     message: notice.message,
-    redirectTo: "/admin",
+    redirectTo: noticeLink("admin.autosend_stuck"),
     sourceId: notice.sourceId,
   });
 }
