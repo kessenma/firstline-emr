@@ -24,6 +24,8 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   loading?: boolean;
+  /** More content under the message (a switch that changes what the action does). */
+  children?: React.ReactNode;
 }
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
@@ -36,6 +38,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   onCancel,
   loading = false,
+  children,
 }) => {
   const colors = useThemeColors();
 
@@ -105,6 +108,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 {message}
               </Text>
 
+              {children ? <View style={styles.extra}>{children}</View> : null}
+
               {/* Actions */}
               <View style={styles.actions}>
                 <Button variant="outline" onPress={onCancel} disabled={loading} style={styles.button}>
@@ -167,6 +172,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
     width: '100%',
+  },
+  extra: {
+    width: '100%',
+    marginTop: -spacing.md,
+    marginBottom: spacing.xl,
   },
   button: {
     flex: 1,
