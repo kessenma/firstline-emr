@@ -2,6 +2,7 @@
 // The real things GatewaySender works with: push_devices, the staff bot, admin notices,
 // timers. One sender per web process, so the retry queue, the "known down" flag and the
 // admin-notice hour are shared by every request (plan D7c: in memory is enough).
+import { noticeLink } from "@firstline/shared/notifications";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { pushDevices } from "@/db/schema";
@@ -79,7 +80,7 @@ async function notifyAdmins(problem: PushProblem): Promise<void> {
     title: "iPhone push problem",
     subject: "iPhone push problem",
     message: PROBLEM_MESSAGES[problem],
-    redirectTo: "/admin",
+    redirectTo: noticeLink("admin.push_problem"),
     external: false,
   });
 }

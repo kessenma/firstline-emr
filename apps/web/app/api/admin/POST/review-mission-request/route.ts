@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
@@ -150,9 +151,9 @@ export async function POST(request: NextRequest) {
         title: subject,
         subject,
         sourceId: missionRequest.userId,
-        redirectTo: "/my-profile",
+        redirectTo: noticeLink("mission.join_request_reviewed"),
         pushData: {
-          type: "mission_request_review",
+          type: noticePushType("mission.join_request_reviewed"),
           action,
           missionId: missionRequest.missionId,
           requestId: missionRequest.id,

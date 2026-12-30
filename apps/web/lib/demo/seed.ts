@@ -32,6 +32,7 @@
  * (lib/demo/myCasesSample.ts): today's list published and tomorrow in draft at Amman (the
  * seeded doctor is its planner), five planned days at Irbid.
  */
+import { noticeLinks } from "@firstline/shared/notifications";
 import bcrypt from "bcryptjs";
 import { and, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -1877,7 +1878,7 @@ export async function seedDemo(
           message,
           type,
           patientId: patient?.id,
-          redirectTo: patient ? `/patient/${patient.id}` : undefined,
+          redirectTo: patient ? noticeLinks.patient(patient.id) : undefined,
           createdAt: daysAgo(0, hoursAgo),
         })
         .returning();

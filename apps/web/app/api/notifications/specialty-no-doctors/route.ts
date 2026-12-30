@@ -1,4 +1,5 @@
 // apps/web/app/api/notifications/specialty-no-doctors/route.ts
+import { noticeLink } from "@firstline/shared/notifications";
 import { NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
@@ -48,7 +49,7 @@ export async function POST(req: Request) {
       subject: `Specialty Without Clinicians: ${specialty}`,
       sourceId: session.userId,
       patientId,
-      redirectTo: `/patient/${patientId}`,
+      redirectTo: noticeLink("patient.specialty_no_doctors", { patientId }),
       authorizedOnly: true,
     });
 

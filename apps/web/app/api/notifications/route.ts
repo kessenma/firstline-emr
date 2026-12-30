@@ -1,4 +1,5 @@
 // apps/web/app/api/notifications/route.ts
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { notificationService } from "@/lib/NotificationService";
@@ -132,11 +133,11 @@ export async function POST(req: Request) {
         title: subject || "New Notification",
         subject: subject || `New Case for ${specialty}`,
         patientId,
-        redirectTo: patientId ? `/patient/${patientId}` : undefined,
+        redirectTo: noticeLink("patient.specialty_case", { patientId }),
         sourceId: session.userId,
         category: "patient_action",
         // Unchanged tap behaviour: opens the Notifications tab.
-        pushData: { type: "notification" },
+        pushData: { type: noticePushType("patient.specialty_case") },
       });
 
       console.log(

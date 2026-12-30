@@ -10,6 +10,7 @@
 //
 // Step 3 is the point: a forwarded or leaked link can't attach someone else's
 // Telegram, because only the signed-in owner can confirm.
+import { noticeLink } from "@firstline/shared/notifications";
 import { createHash } from "node:crypto";
 import { randomDigits, randomToken } from "@/lib/randomCodes";
 import { and, desc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
@@ -341,6 +342,7 @@ export async function resolveLinkToken(
   await recordInApp(
     userId,
     `Telegram connected${token.telegramUsername ? ` (@${token.telegramUsername})` : ""}. Notices can now reach you there.`,
+    "account.telegram_connected",
   );
 }
 
@@ -399,6 +401,7 @@ export async function unlinkTelegramUser(telegramUserId: number): Promise<string
   await recordInApp(
     removed[0].userId,
     "Telegram was disconnected (/stop was sent in Telegram). You can reconnect in your notification settings.",
+    "account.telegram_disconnected",
   );
   return staffBotText.disconnected();
 }
@@ -447,14 +450,17 @@ export async function sendTestMessage(userId: string): Promise<void> {
 }
 
 /** A record in the user's notification list, without sending it anywhere. */
-export async function recordInApp(userId: string, message: string): Promise<void> {
+/** The account notices recorded this way (catalog kinds, @firstline/shared/notifications). */
+export type InAppRecordKind = "account.telegram_connected" | "account.telegram_disconnected" | "account.sign_in_denied";
+
+export async function recordInApp(userId: string, message: string, kind: InAppRecordKind): Promise<void> {
   try {
     await notificationService.send({
       type: "system_notification",
       message,
       recipientIds: [userId],
       subject: "Telegram",
-      redirectTo: "/my-profile",
+      redirectTo: noticeLink(kind),
       external: false,
     });
   } catch (error) {

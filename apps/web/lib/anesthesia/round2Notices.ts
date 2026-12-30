@@ -16,6 +16,7 @@
 // Demo servers: a notice about a patient reaches only the accounts of that patient's space
 // (lib/demo/notificationSpace.ts, asked by the service itself). A notice about no patient is
 // kept to the caller's space here (`inSpace`).
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { REQUEST_REASON_LABELS, REQUEST_TOLD_AGAIN_MINUTES, type RequestReason, type RequestUrgency } from "@firstline/shared/anesthesia";
 import { CASE_LIST_CATEGORY } from "@firstline/shared/my-cases";
@@ -102,7 +103,6 @@ export interface Round2Notice {
   patientId?: string | null;
   /** What the notice is about, kept as its source (a request's id, a marker's id). */
   sourceId?: string | null;
-  redirectTo?: string;
 }
 
 /** Sends one notice; answers how many people it went to (0 when nobody is left or it failed). */
@@ -118,10 +118,10 @@ export async function sendRound2Notice(n: Round2Notice): Promise<number> {
       message: n.message,
       recipientIds: to,
       ...(n.patientId ? { patientId: n.patientId } : {}),
-      redirectTo: n.redirectTo ?? "/my-cases",
+      redirectTo: noticeLink(`anesthesia.${n.kind}`, { missionId: n.missionId }),
       ...(n.sourceId ?? n.actorId ? { sourceId: (n.sourceId ?? n.actorId)! } : {}),
       ...(n.actorId ? { senderId: n.actorId } : {}),
-      pushData: { type: "case_list", kind: n.kind, missionId: n.missionId ?? "org" },
+      pushData: { type: noticePushType(`anesthesia.${n.kind}`), kind: n.kind, missionId: n.missionId ?? "org" },
     });
     return result.totalCount;
   } catch (error) {
@@ -165,7 +165,7 @@ export async function tellAdminsOfListChange(
       message,
       sourceId: by.id,
       // Where the History of the two lists is: the admin's anesthesia settings.
-      redirectTo: "/admin?section=beta-features",
+      redirectTo: noticeLink("anesthesia.list_changed"),
       excludeUserIds: [by.id],
     });
     return result.totalCount;
@@ -181,6 +181,8 @@ export async function tellAdminsNobodyWasTold(n: {
   askerName: string;
   initials: string;
   missionName: string;
+  /** The mission, for the push data its siblings carry (null: the organization). */
+  missionId?: string | null;
   patientId: string;
   requestId: string;
 }): Promise<number> {
@@ -193,8 +195,14 @@ export async function tellAdminsNobodyWasTold(n: {
       // About a patient: on a demo the service keeps it to the accounts of the patient's space.
       patientId: n.patientId,
       sourceId: n.requestId,
-      redirectTo: "/my-cases",
+      redirectTo: noticeLink("anesthesia.request_nobody_told"),
       excludeUserIds: [n.askerId],
+      // A case-list push like every other request notice, so a tap opens My cases.
+      pushData: {
+        type: noticePushType("anesthesia.request_nobody_told"),
+        kind: "request_nobody_told",
+        missionId: n.missionId ?? "org",
+      },
     });
     return result.totalCount;
   } catch (error) {
