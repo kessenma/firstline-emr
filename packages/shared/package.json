@@ -43,6 +43,7 @@
     "./patient-portal": "./src/patient-portal/index.ts",
     "./medgemma": "./src/medgemma/index.ts",
     "./my-cases": "./src/my-cases/index.ts",
+    "./notifications": "./src/notifications/index.ts",
     "./version": "./src/version/index.ts"
   },
   "devDependencies": {
