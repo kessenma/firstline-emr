@@ -402,8 +402,8 @@ the top). Not merged to `main`; not deployed.
 | 0 | built: `lib/push` is the one push door; guard test |
 | 1 | built: `apps/push-gateway` (apns2 and the kept Gorush sender), Dockerfile, compose files, CI job |
 | 2 | built: web sends to the gateway; retry, staff-bot fallback, admin notices |
-| 3 | built: `push_gateway_settings` (migration 0100), registration, admin iPhone Push card, installer step |
-| 4 | built on the branch: `apps/telegram-bots` (no push), env and compose renames. Merge after `patient-portal` and `feat/storage-p2` (Q11) |
+| 3 | built: `push_gateway_settings` (migration 0108; 0100 before main took that number), registration, admin iPhone Push card, installer step |
+| 4 | built on the branch: `apps/telegram-bots` (no push), env and compose renames. Main merged in on `merge/push-gateway` (30 Dec 2026), before `patient-portal`: Kyle's call (notification-taps survey Q1) |
 | 5 | docs written (marked not live). Live part waits: DNS, Coolify app, Apple key (Q10: ask Kyle right before) |
 | 6 | later, needs the App Store listing |
 
