@@ -205,6 +205,11 @@ export default function ProfileScreenView() {
   const profileScrollRef = React.useRef<ScrollView>(null);
   const missionsSectionY = React.useRef<number | null>(null);
   const missionsScrollTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const missionsScrollUntil = React.useRef(0);
+  const scrollToMissions = React.useCallback(() => {
+    const y = missionsSectionY.current;
+    if (y !== null) profileScrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.md), animated: true });
+  }, []);
   React.useEffect(() => () => {
     if (missionsScrollTimer.current) clearTimeout(missionsScrollTimer.current);
   }, []);
@@ -216,12 +221,11 @@ export default function ProfileScreenView() {
       setIs2faExpanded(true);
       setIsTotpSheetOpen(true);
     } else if (openRequest === 'missions') {
-      // After the tab has drawn, so the section has a place.
+      // After the tab has drawn, so the section has a place. On a first visit the sections
+      // above still load and move it: its onLayout scrolls again for a few seconds.
+      missionsScrollUntil.current = Date.now() + 4000;
       if (missionsScrollTimer.current) clearTimeout(missionsScrollTimer.current);
-      missionsScrollTimer.current = setTimeout(() => {
-        const y = missionsSectionY.current;
-        if (y !== null) profileScrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.md), animated: true });
-      }, 350);
+      missionsScrollTimer.current = setTimeout(scrollToMissions, 350);
     }
   }, [openRequest, openRequestAt, isDemo, profileNavigation]);
 
@@ -900,6 +904,7 @@ export default function ProfileScreenView() {
               style={styles.section}
               onLayout={(e) => {
                 missionsSectionY.current = e.nativeEvent.layout.y;
+                if (Date.now() < missionsScrollUntil.current) scrollToMissions();
               }}
             >
               <View style={styles.sectionTitleRow}>
