@@ -58,7 +58,8 @@ function asNotification(notice: NoticeForSheet): Notification {
     ...(notice as Partial<Notification>),
     _id: notice._id ?? notice.notificationId ?? 'notice',
     message: notice.message ?? '',
-    type: (notice.type as Notification['type']) ?? 'announcement',
+    // An announcement's push says `admin_notification`; the sheet names it as the list does.
+    type: notice.type && notice.type !== 'admin_notification' ? (notice.type as Notification['type']) : 'announcement',
   } as Notification;
 }
 

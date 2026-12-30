@@ -8,7 +8,7 @@
 // 2. With a `notificationId`: the notice is loaded (GET /api/notifications/item/<id>, own rows
 //    only), marked read, and routed like a tap in the Notifications list (targetFor, then
 //    openTarget). The push's case-list fields (kind, missionId, day) fill what the row lacks.
-// 3. No id (push-only kinds: patient_message, admin_notification; the app's own alerts), or
+// 3. No id (push-only kinds: patient_message; the app's own alerts), an announcement, or
 //    the load failed (offline, deleted, 404): routed from the push data strings.
 // Opening it (openNotice) closes an open notice sheet first when the answer isn't a sheet; a
 // sheet answer takes the open sheet's place (PushNotificationService.openNotice).
@@ -71,7 +71,9 @@ export async function routePushTap(tap: PushTap, deps: RoutePushTapDeps): Promis
   // The alert's text, for a sheet that shows the message (the push's own `message` wins).
   if (!fromPush.message && presentString(tap.body)) fromPush.message = presentString(tap.body);
 
-  const id = presentString(tap.data.notificationId);
+  // An announcement's notificationId is its admin_notifications row, which the item route
+  // doesn't read (it answers notifications rows only): its push routes from the data.
+  const id = fromPush.type === 'admin_notification' ? undefined : presentString(tap.data.notificationId);
   if (id) {
     let loaded: LoadNoticeResult;
     try {

@@ -95,9 +95,11 @@ describe('routePushTap', () => {
     expect(targetFor(opened[0], { isAdmin: false })).toEqual({ screen: 'PatientChart', params: { patientId: SAMPLE_IDS.patient } });
   });
 
-  it("an announcement push shows its sheet with the alert's text", async () => {
+  it("an announcement push shows its sheet with the alert's text, without a load", async () => {
     const { d, opened } = deps();
     await routePushTap(pushTap({ type: 'admin_notification', notificationId: ID }, 'Lists are final'), d);
+    // Its id is an admin_notifications row, which the item route doesn't answer.
+    expect(d.loadNotice).not.toHaveBeenCalled();
     expect(opened[0].message).toBe('Lists are final');
     expect(targetFor(opened[0], { isAdmin: false })).toEqual({ sheet: 'announcement' });
   });

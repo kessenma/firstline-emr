@@ -156,6 +156,10 @@ async function main() {
     if (ck) {
       data.kind = ck;
       data.missionId = refs.missionId ?? "org";
+    } else if (id.startsWith("mission.") && refs.missionId) {
+      // Mission notices carry the mission, as update-mission, delete-mission and the member
+      // routes send it.
+      data.missionId = refs.missionId;
     }
 
     if (entry.store === "notifications" || entry.store === "admin_notifications") {
