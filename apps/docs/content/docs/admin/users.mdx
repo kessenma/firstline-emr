@@ -27,6 +27,11 @@ code:
   - apps/web/lib/account/
   - apps/web/lib/profile/adminGatedChanges.ts
   - apps/web/lib/admin/existingUsersCsv.ts
+  - apps/mobile/src/components/admin/sections/existingUsers/
+  - apps/mobile/src/viewModels/admin/useExistingUserDetailsViewModel.ts
+  - apps/mobile/src/utils/admin/existingUserActions.ts
+  - apps/mobile/src/utils/admin/existingUsersCsv.ts
+  - apps/mobile/src/utils/adminUserEdit.ts
   - apps/web/db/schema/users.ts
   - apps/web/db/schema/userProfileUpdateRequests.ts
   - apps/web/db/migrations/0087_profile_request_statuses.sql
@@ -105,6 +110,21 @@ Every approved account, with **Search by email**.
 
 Further down: **Admin-Created Users**, **All User Edit History** (every profile change, old and new
 value) and **Staff Call Logs**.
+
+### On the iPhone app
+
+Admin → **Existing Users** lists the same accounts, and works offline. Tap a person to open their
+sheet:
+
+- **Edit profile**: name, account type, specialties (up to 2), languages, countries, gender and
+  date of birth. It saves as the web does and goes in their profile log; if the server refuses a
+  change, its reason shows under the form.
+- **Add to a mission**, **End sessions** (phones, browsers or everywhere: you choose first) and,
+  for clinicians, **Medical license**, which opens the file full screen.
+- **Profile history** and **Call history** for that person.
+
+The sheet needs a connection. **Export CSV** above the list shares the people listed (after search
+and filter) as a file, also offline.
 
 <Shot id="users-02-admin-edit" where="web" alt="The Admin Edit dialog for a clinician, with the edit history below the profile">
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Existing Clinicians &
