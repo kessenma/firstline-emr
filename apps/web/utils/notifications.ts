@@ -154,6 +154,47 @@ export async function markNotificationAsRead(
   }
 }
 
+/** The columns of one notice in a person's list (user_notifications joined with notifications). */
+const LIST_COLUMNS = {
+  id: userNotifications.id,
+  read: userNotifications.read,
+  readAt: userNotifications.readAt,
+  dismissed: userNotifications.dismissed,
+  dismissedAt: userNotifications.dismissedAt,
+  createdAt: userNotifications.createdAt,
+  notificationId: notifications.id,
+  message: notifications.message,
+  type: notifications.type,
+  patientId: notifications.patientId,
+  redirectTo: notifications.redirectTo,
+  sourceId: notifications.sourceId,
+  category: notifications.category,
+  notificationCreatedAt: notifications.createdAt,
+};
+
+/**
+ * One notice as both clients read it (the list and the single-notice route answer the same
+ * shape). `category` says which notification setting applies (internal_message, case_list, ...).
+ */
+function listItem(result: any) {
+  return {
+    _id: result.notificationId, // Use notificationId for marking as read
+    id: result.id,
+    notificationId: result.notificationId, // Include actual notification ID
+    message: result.message,
+    type: result.type,
+    read: result.read,
+    readAt: result.readAt,
+    dismissed: result.dismissed,
+    dismissedAt: result.dismissedAt,
+    createdAt: result.notificationCreatedAt,
+    patientId: result.patientId,
+    redirectTo: result.redirectTo,
+    sourceId: result.sourceId,
+    category: result.category ?? null,
+  };
+}
+
 /**
  * Gets notifications for a specific user with pagination
  */
@@ -165,21 +206,7 @@ export async function getUserNotifications(
   try {
     // Find all user notifications for this user, joined with the notification content
     const results = await db
-      .select({
-        id: userNotifications.id,
-        read: userNotifications.read,
-        readAt: userNotifications.readAt,
-        dismissed: userNotifications.dismissed,
-        dismissedAt: userNotifications.dismissedAt,
-        createdAt: userNotifications.createdAt,
-        notificationId: notifications.id,
-        message: notifications.message,
-        type: notifications.type,
-        patientId: notifications.patientId,
-        redirectTo: notifications.redirectTo,
-        sourceId: notifications.sourceId,
-        notificationCreatedAt: notifications.createdAt,
-      })
+      .select(LIST_COLUMNS)
       .from(userNotifications)
       .innerJoin(
         notifications,
@@ -191,25 +218,37 @@ export async function getUserNotifications(
       .offset(skip);
 
     // Transform to the expected format for backward compatibility
-    return results.map((result: any) => ({
-      _id: result.notificationId, // Use notificationId for marking as read
-      id: result.id,
-      notificationId: result.notificationId, // Include actual notification ID
-      message: result.message,
-      type: result.type,
-      read: result.read,
-      readAt: result.readAt,
-      dismissed: result.dismissed,
-      dismissedAt: result.dismissedAt,
-      createdAt: result.notificationCreatedAt,
-      patientId: result.patientId,
-      redirectTo: result.redirectTo,
-      sourceId: result.sourceId,
-    }));
+    return results.map(listItem);
   } catch (error) {
     console.error("Error getting user notifications:", error);
     return [];
   }
+}
+
+/**
+ * One notice of this person's list, in the list's shape, or null when they have no row for
+ * it (someone else's notice reads exactly like one that doesn't exist). Throws on a database
+ * error, so the route can answer 500 rather than 404.
+ */
+export async function getUserNotification(
+  userId: string,
+  notificationId: string,
+): Promise<ReturnType<typeof listItem> | null> {
+  const [result] = await db
+    .select(LIST_COLUMNS)
+    .from(userNotifications)
+    .innerJoin(
+      notifications,
+      eq(userNotifications.notificationId, notifications.id),
+    )
+    .where(
+      and(
+        eq(userNotifications.userId, userId),
+        eq(userNotifications.notificationId, notificationId),
+      ),
+    )
+    .limit(1);
+  return result ? listItem(result) : null;
 }
 
 /**

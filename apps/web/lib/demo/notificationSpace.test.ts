@@ -143,6 +143,7 @@ describe("who hands a notification to a person", () => {
     const ofTheFile = importers("@/utils/notifications");
     expect(ofTheFile).toEqual([
       "app/api/notifications/[id]/route.ts",
+      "app/api/notifications/item/[notificationId]/route.ts",
       "app/api/notifications/mark-all-read/[id]/route.ts",
       "app/api/telegram-thread/link-patient/route.ts",
       "app/api/user-notifications/[userId]/route.ts",
