@@ -49,6 +49,7 @@ import {
   signedUrlFromAnswer,
 } from '../../../../utils/admin/userFeedback';
 import { useAttachmentPreviews } from './useAttachmentPreviews';
+import { useCloseSheetThen } from './useCloseSheetThen';
 
 interface SyncDiagnostics {
   tableCounts: Record<string, number>;
@@ -335,11 +336,17 @@ export default function UserFeedbackView() {
     fetchFeedbackFromApi,
   ]);
 
-  // Attachment previews through the local media cache.
+  // Close the review sheet, then open a viewer or go to Messages (useCloseSheetThen.ts).
+  const closeDetailSheet = useCallback(() => setShowDetailModal(false), []);
+  const { closeSheetThen, handledSheetClosed, isClosingOnPurpose } =
+    useCloseSheetThen(closeDetailSheet);
+
+  // Attachment previews through the local media cache. Kept while a picture is open in the
+  // viewer too: the review sheet is closed then, and clearing the previews emptied the viewer.
   const { previews: attachmentPreviews, isLoading: isLoadingAttachments } = useAttachmentPreviews(
     selectedItem?.id,
     selectedItem?.attachments,
-    showDetailModal,
+    showDetailModal || selectedImageIndex !== null || isClosingOnPurpose(),
   );
 
   const handleRefresh = async () => {
@@ -460,8 +467,9 @@ export default function UserFeedbackView() {
     }
     setSelectedImageIndex(null);
     setReopenDetailAfterViewer(false);
-    setShowDetailModal(false);
-    navigation.dispatch(CommonActions.navigate({ name: 'Messages', params: { openThreadId: threadId } }));
+    closeSheetThen(() =>
+      navigation.dispatch(CommonActions.navigate({ name: 'Messages', params: { openThreadId: threadId } })),
+    );
   };
 
   // A PDF or other file: sign it for an hour (the route the web's viewer uses) and open it in
@@ -486,9 +494,8 @@ export default function UserFeedbackView() {
         return;
       }
       setReopenDetailAfterViewer(true);
-      setShowDetailModal(false);
       const item = feedbackViewerItem(att, url);
-      setTimeout(() => setFileViewerItem(item), 220);
+      closeSheetThen(() => setFileViewerItem(item));
     } catch (err) {
       console.error('[UserFeedbackView] Open attachment error:', errorForLog(err));
       Alert.alert("Couldn't open the file", 'Check the connection and try again.');
@@ -640,6 +647,11 @@ export default function UserFeedbackView() {
       .filter(item => !!item.uri);
 
     const handleCloseDetail = () => {
+      if (handledSheetClosed()) {
+        // Closed on purpose to open a viewer or go to Messages: leave the viewer alone.
+        setShowDetailModal(false);
+        return;
+      }
       setSelectedImageIndex(null);
       setReopenDetailAfterViewer(false);
       setShowDetailModal(false);
@@ -910,10 +922,7 @@ export default function UserFeedbackView() {
                                   );
                                   if (imageIndex >= 0 && previewUri) {
                                     setReopenDetailAfterViewer(true);
-                                    setShowDetailModal(false);
-                                    setTimeout(() => {
-                                      setSelectedImageIndex(imageIndex);
-                                    }, 220);
+                                    closeSheetThen(() => setSelectedImageIndex(imageIndex));
                                   }
                                 }}
                                 disabled={!previewUri}
