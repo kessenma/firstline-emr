@@ -1,6 +1,6 @@
 // apps/mobile/src/viewModels/admin/useMedOrdersViewModel.ts
 // Admin → Medical Orders: requests for unavailable medications from the local database, and
-// their CSV export. What an order holds and why: utils/admin/medOrders.ts.
+// their CSV and PDF exports. What an order holds and why: utils/admin/medOrders.ts.
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Alert, Platform, Share } from 'react-native';
 import { TemporaryDirectoryPath, writeFile, unlink } from '@dr.pogodin/react-native-fs';
@@ -12,6 +12,7 @@ import {
   medOrderFromRow,
   medOrdersCsv,
   medOrdersCsvFileName,
+  medOrdersPdfReport,
   saveCsvFile,
   type AdminMedOrder,
   type MedOrderRow,
@@ -38,6 +39,11 @@ export interface UseMedOrdersViewModel {
   /** The orders the screen lists (search applied) as a CSV file. */
   exportOrders: () => Promise<void>;
   exportOrder: (orderId: string) => Promise<void>;
+  /**
+   * The listed orders as a PDF with the CSV's columns. `namesAsInitials`: the organisation
+   * keeps patient names out of screenshots (pdfShowsInitials in utils/patientNameScreens.ts).
+   */
+  exportPdf: (namesAsInitials: boolean) => Promise<void>;
 }
 
 const SAVED_TO_DOWNLOADS = 'The CSV file is in Downloads.';
@@ -119,6 +125,30 @@ export const useMedOrdersViewModel = (): UseMedOrdersViewModel => {
 
   const exportOrders = useCallback(() => runExport(filteredOrders), [runExport, filteredOrders]);
 
+  const exportPdf = useCallback(
+    async (namesAsInitials: boolean) => {
+      if (filteredOrders.length === 0) {
+        Alert.alert('Nothing to export', 'No orders are listed.');
+        return;
+      }
+      setIsExporting(true);
+      try {
+        // Loaded on use: it brings the PDF maker and file-system modules (utils/admin/sharePdfFile.ts).
+        const { sharePdfReport } =
+          require('../../utils/admin/sharePdfFile') as typeof import('../../utils/admin/sharePdfFile');
+        await sharePdfReport(
+          medOrdersPdfReport(filteredOrders, { madeAt: new Date(), namesAsInitials, searchQuery }),
+        );
+      } catch (err) {
+        console.error('PDF export error:', errorForLog(err));
+        Alert.alert('Export failed', 'The PDF file could not be made.');
+      } finally {
+        setIsExporting(false);
+      }
+    },
+    [filteredOrders, searchQuery],
+  );
+
   const exportOrder = useCallback(
     async (orderId: string) => {
       const order = orders.find((o) => o.id === orderId);
@@ -151,5 +181,6 @@ export const useMedOrdersViewModel = (): UseMedOrdersViewModel => {
     selectOrder,
     exportOrders,
     exportOrder,
+    exportPdf,
   };
 };

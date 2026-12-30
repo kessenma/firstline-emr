@@ -22,6 +22,7 @@ code:
   - packages/shared/src/server-config/coolify.ts
   - apps/mobile/src/components/admin/setupChecklist/SetupChecklistCard.tsx
   - apps/mobile/src/viewModels/admin/useSetupChecklistViewModel.ts
+  - apps/mobile/src/components/admin/sections/serverSetup/
   - scripts/install/install.sh
   - docs/features/admin-first-class-plan.md
 ---
@@ -132,6 +133,14 @@ Two reports, both without setting values, secrets or patient data:
   text, and the filter that removes secrets can miss things, so read the file before you share it.
 
 Then open an issue on [GitHub](https://github.com/kessenma/firstline-emr/issues) with the report.
+
+### In the iPhone app
+
+**Admin** tab → **Server Setup** shows the same page, read from the server (it needs a
+connection): Coolify's links, the version, every setting by feature with the three filters, the
+checks with **Check again**, and stored file encryption with **Pause**, **Carry on** and **Check
+every file again**. **Build a diagnostic report** shows the whole text, and **Copy** puts it on
+the phone's clipboard. Secrets show only their first and last two characters, as on the web.
 
 ## Changing generated secrets
 

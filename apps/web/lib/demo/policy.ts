@@ -251,6 +251,7 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/push-gateway/actions", "block", WHY.tokens),
   both("/api/admin/staff-bot", "block", "block", WHY.tokens),
   both("/api/admin/test-accounts/remove", "allow", "block", WHY.testAccounts),
+  both("/api/admin/test-accounts/overview", "allow", "block", WHY.testAccounts),
   write("/api/admin/staff-bot/actions", "block", WHY.tokens),
 
   // ── OpenEMR compatibility: code lists and data exchange ──────────────────

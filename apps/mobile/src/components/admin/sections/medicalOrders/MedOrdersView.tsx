@@ -18,6 +18,9 @@ import { EmptyState, ErrorState, LoadingState } from '../../shared';
 import { OrderDetailsModal } from './OrderDetailsModal';
 import { Button } from '../../../ui/Button';
 import { UNKNOWN_PATIENT, formatOrderDate } from '../../../../utils/admin/medOrders';
+import { useOrgProfile } from '../../../../hooks/useOrgProfile';
+import { blocksScreenshots } from '../../../../utils/orgProfile';
+import { pdfShowsInitials } from '../../../../utils/patientNameScreens';
 
 export const MedOrdersView: React.FC = () => {
   const colors = useThemeColors();
@@ -36,7 +39,12 @@ export const MedOrdersView: React.FC = () => {
     setSearchQuery,
     selectOrder,
     exportOrders,
+    exportPdf,
   } = viewModel;
+  // Patient names on the PDF follow the screen protection (D11): initials while the
+  // organisation keeps patient names out of screenshots.
+  const { profile } = useOrgProfile();
+  const namesAsInitials = pdfShowsInitials(blocksScreenshots(profile));
 
   const renderSearchBar = () => (
     <View style={[styles.searchContainer, { backgroundColor: colors.surface }]}>
@@ -66,14 +74,26 @@ export const MedOrdersView: React.FC = () => {
           ? `${filteredOrders.length} of ${totalCount} orders`
           : `${totalCount} orders`}
       </Text>
-      <Button
-        size="sm"
-        leftIcon={Download}
-        onPress={exportOrders}
-        disabled={isExporting || filteredOrders.length === 0}
-      >
-        Export CSV
-      </Button>
+      <View style={styles.exportButtons}>
+        <Button
+          size="sm"
+          leftIcon={Download}
+          onPress={exportOrders}
+          disabled={isExporting || filteredOrders.length === 0}
+        >
+          Export CSV
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          leftIcon={FileText}
+          onPress={() => exportPdf(namesAsInitials)}
+          disabled={isExporting || filteredOrders.length === 0}
+          accessibilityLabel="Export PDF"
+        >
+          PDF
+        </Button>
+      </View>
     </View>
   );
 
@@ -208,6 +228,11 @@ const styles = StyleSheet.create({
   },
   countText: {
     fontSize: 14,
+    flexShrink: 1,
+  },
+  exportButtons: {
+    flexDirection: 'row',
+    gap: 8,
   },
   scrollView: {
     flex: 1,

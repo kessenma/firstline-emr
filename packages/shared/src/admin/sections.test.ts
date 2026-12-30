@@ -60,7 +60,8 @@ describe('the shared admin section list', () => {
 
   test('phone-only sections stay out of AdminSectionId (D3)', () => {
     // userLogs: the web's edit and call logs (inside Existing users) as a phone row (M1b).
-    expect(PHONE_ONLY_ADMIN_SECTIONS.map((s) => s.appId)).toEqual(['patientMedia', 'userLogs']);
+    // testing: the web renders it on the server only where test accounts are on (M6e).
+    expect(PHONE_ONLY_ADMIN_SECTIONS.map((s) => s.appId)).toEqual(['patientMedia', 'userLogs', 'testing']);
     for (const s of PHONE_ONLY_ADMIN_SECTIONS) {
       expect(ids as string[]).not.toContain(s.appId);
     }

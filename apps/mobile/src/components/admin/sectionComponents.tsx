@@ -23,6 +23,8 @@ import {
   ChartNoAxesColumn,
   Database,
   Smartphone,
+  Building2,
+  Server,
   Languages,
   FlaskConical,
   MessageSquare,
@@ -33,6 +35,8 @@ import {
   History,
   EyeOff,
   TriangleAlert,
+  Palette,
+  ScrollText,
   type LucideIcon,
 } from 'lucide-react-native';
 import type { PhoneAdminSectionId } from '../../utils/adminSections';
@@ -55,6 +59,8 @@ import { ClearTestDataView } from './sections/clearTestData';
 import { ProfileUpdateRequestsView } from './sections/profileUpdateRequests';
 import { TranslationServiceView } from './sections/translationService';
 import { BetaFeaturesView } from './sections/betaFeatures';
+import { OrganizationProfileView } from './sections/organizationProfile';
+import { ServerSetupView } from './sections/serverSetup';
 import { PowerSyncServiceView } from './sections/powerSyncService';
 import { PhoneBuildsView } from './sections/phoneBuilds';
 import { UserFeedbackView } from './sections/userFeedback';
@@ -64,6 +70,10 @@ import { BackupView } from './sections/backup';
 import { VerifyAuthMigrationView } from './sections/verifyAuthMigration';
 import { PrivacySettingsView } from './sections/privacySettings';
 import { CareTeamConflictsView } from './sections/careTeamConflicts';
+import { ChartAccessRecordIcon, ChartAccessRecordView } from './sections/chartAccessRecord';
+import { AppearanceView } from './sections/appearance';
+import { LegalDocumentsView } from './sections/legalDocuments';
+import { TestingView } from './sections/testing';
 
 export interface SectionRenderContext {
   isDemo: boolean;
@@ -91,18 +101,26 @@ export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
   missionJoinRequests: { icon: ClipboardList, render: () => <MissionRequestsView /> },
   medOrder: { icon: BriefcaseMedical, render: () => <MedOrdersView /> },
   careTeamConflicts: { icon: TriangleAlert, render: () => <CareTeamConflictsView /> },
+  chartAccessRecord: { icon: ChartAccessRecordIcon, render: ({ isDemo }) => <ChartAccessRecordView demo={isDemo} /> },
   statistics: { icon: ChartNoAxesColumn, render: () => <StatisticsView /> },
   clearTestData: { icon: Trash2, render: () => <ClearTestDataView /> },
+  // Listed only where the server has test accounts on (AdminDashboardView).
+  testing: { icon: FlaskConical, render: () => <TestingView /> },
   patientIntake: { icon: BotMessageSquare, render: () => <PatientIntakeView /> },
   imageStorage: { icon: ImageIcon, render: () => <ImageStorageView /> },
   patientMedia: { icon: Images, render: () => <PatientMediaView /> },
   analytics: { icon: BarChart2, render: () => <AnalyticsView /> },
   translationService: { icon: Languages, render: () => <TranslationServiceView /> },
+  // The organization profile is read from the server (not synced); locked on a demo.
+  organizationProfile: { icon: Building2, render: ({ isDemo }) => <OrganizationProfileView demo={isDemo} /> },
   // On a demo the settings are shown and locked, as on the web.
   privacySettings: { icon: EyeOff, render: ({ isDemo }) => <PrivacySettingsView demo={isDemo} /> },
+  appearance: { icon: Palette, render: ({ isDemo }) => <AppearanceView demo={isDemo} /> },
+  legalDocuments: { icon: ScrollText, render: ({ isDemo }) => <LegalDocumentsView demo={isDemo} /> },
   // On a demo the section shows what is on, with every switch locked.
   betaFeatures: { icon: FlaskConical, render: ({ isDemo }) => <BetaFeaturesView demo={isDemo} /> },
   userFeedback: { icon: MessageSquare, render: () => <UserFeedbackView /> },
+  serverSetup: { icon: Server, render: () => <ServerSetupView /> },
   powerSyncService: { icon: Database, render: () => <PowerSyncServiceView /> },
   phoneBuilds: { icon: Smartphone, render: () => <PhoneBuildsView /> },
   databaseBackup: { icon: HardDriveDownload, render: () => <BackupView /> },

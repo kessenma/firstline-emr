@@ -117,16 +117,16 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   // Clinical Operations
   { id: 'medical-orders', appId: 'medOrder', onPhone: 'section', title: 'Medical Orders', subtitle: 'View and manage orders', category: 'clinicalOperations' },
   { id: 'care-team-conflicts', appId: 'careTeamConflicts', onPhone: 'section', title: 'Care Team Conflicts', subtitle: 'Resolve duplicate lead assignments', category: 'clinicalOperations' },
-  { id: 'chart-access-record', appId: 'chartAccessRecord', onPhone: 'none', title: 'Chart Access Record', subtitle: 'Who opened which chart, and 24-hour looks', category: 'clinicalOperations' },
+  { id: 'chart-access-record', appId: 'chartAccessRecord', onPhone: 'section', title: 'Chart Access Record', subtitle: 'Who opened which chart, and 24-hour looks', category: 'clinicalOperations' },
 
   // Patient Intake
   { id: 'telegram-bot-settings', appId: 'patientIntake', onPhone: 'section', title: 'Telegram Bot Settings', subtitle: 'What the patient bot sends new patients', category: 'patientIntake' },
 
   // Organization
-  { id: 'organization-profile', appId: 'organizationProfile', onPhone: 'none', title: 'Organization Profile', subtitle: 'Name, contact details and settings', category: 'organization' },
-  { id: 'appearance', appId: 'appearance', onPhone: 'none', title: 'Appearance', subtitle: 'Logo and colors, with a preview', category: 'organization' },
+  { id: 'organization-profile', appId: 'organizationProfile', onPhone: 'section', title: 'Organization Profile', subtitle: 'Name, contact details and settings', category: 'organization' },
+  { id: 'appearance', appId: 'appearance', onPhone: 'section', title: 'Appearance', subtitle: 'Logo and colors, with a preview', category: 'organization' },
   { id: 'privacy-settings', appId: 'privacySettings', onPhone: 'section', title: 'Privacy Settings', subtitle: 'Push detail, screenshots, deleting patients', category: 'organization' },
-  { id: 'legal-documents', appId: 'legalDocuments', onPhone: 'none', title: 'Legal Documents', subtitle: 'Terms, privacy and patient agreement', category: 'organization' },
+  { id: 'legal-documents', appId: 'legalDocuments', onPhone: 'section', title: 'Legal Documents', subtitle: 'Terms, privacy and patient agreement', category: 'organization' },
   { id: 'beta-features', appId: 'betaFeatures', onPhone: 'section', title: 'Beta Features', subtitle: 'Switch on features that are still being tried', category: 'organization' },
 
   // Missions
@@ -138,7 +138,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   { id: 'analytics-dashboard', appId: 'analytics', onPhone: 'section', title: 'Analytics Dashboard', subtitle: 'System analytics and metrics', category: 'analyticsStatistics' },
 
   // System Tools
-  { id: 'server-setup', appId: 'serverSetup', onPhone: 'none', title: 'Server Setup', subtitle: 'Every setting: what is set, what is missing', category: 'systemTools' },
+  { id: 'server-setup', appId: 'serverSetup', onPhone: 'section', title: 'Server Setup', subtitle: 'Every setting: what is set, what is missing', category: 'systemTools' },
   { id: 'powersync-service', appId: 'powerSyncService', onPhone: 'section', title: 'PowerSync Service', subtitle: 'Offline sync functionality', category: 'systemTools' },
   { id: 'phone-builds', appId: 'phoneBuilds', onPhone: 'section', title: 'Phone Builds', subtitle: 'Which app build each phone runs', category: 'systemTools' },
   { id: 'translation-service', appId: 'translationService', onPhone: 'section', title: 'Translation Service', subtitle: 'Translation health and testing', category: 'systemTools' },
@@ -168,6 +168,7 @@ export const PHONE_ONLY_ADMIN_SECTIONS: PhoneOnlyAdminSectionMeta[] = [
   // The web shows these two lists inside Existing Clinicians & Triage; the phone gives them a
   // row of their own (admin parity M1b), so they are not a web section id.
   { appId: 'userLogs', title: 'Edit and Call Logs', subtitle: "Everyone's profile changes and staff calls", category: 'userManagement' },
+  { appId: 'testing', title: 'Testing', subtitle: 'Test accounts on this server', category: 'systemTools' },
 ];
 
 /**

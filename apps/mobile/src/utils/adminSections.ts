@@ -33,16 +33,24 @@ export const PHONE_ADMIN_SECTION_ORDER = [
   'missionJoinRequests',
   'medOrder',
   'careTeamConflicts',
+  'chartAccessRecord',
   'statistics',
   'clearTestData',
+  // The web renders Testing on the server, only where test accounts are switched on, so it is
+  // not one of the web's own sections; the dashboard lists it only where the server answers it.
+  'testing',
   'patientIntake',
   'imageStorage',
   'patientMedia',
   'analytics',
   'translationService',
+  'organizationProfile',
   'privacySettings',
+  'appearance',
+  'legalDocuments',
   'betaFeatures',
   'userFeedback',
+  'serverSetup',
   'powerSyncService',
   'phoneBuilds',
   'databaseBackup',
@@ -93,6 +101,14 @@ export const PHONE_ADMIN_SECTIONS: readonly PhoneAdminSection[] = PHONE_ADMIN_SE
 /** The phone section with this id, or null. */
 export function phoneAdminSection(id: string): PhoneAdminSection | null {
   return PHONE_ADMIN_SECTIONS.find(s => s.id === id) ?? null;
+}
+
+/**
+ * Whether the dashboard lists a section on this server. Testing is listed only where the
+ * server has test accounts switched on (it answers their overview), as the web shows it.
+ */
+export function phoneSectionShown(id: string, server: { testAccountsOn: boolean }): boolean {
+  return id !== 'testing' || server.testAccountsOn;
 }
 
 /** The help modal's list of sections: one line per phone section, title and subtitle. */
