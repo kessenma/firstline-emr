@@ -249,6 +249,8 @@ export interface PatientIntakeGetResponse {
 export interface PatientIntakeUpdateRequest {
   intakeMessage: string;
   confirmationMessage?: string;
+  /** The editor's choice: a stock message ('default') or the admin's own ('custom'). */
+  mode?: 'default' | 'custom';
 }
 
 export interface PatientIntakeUpdateResponse {
