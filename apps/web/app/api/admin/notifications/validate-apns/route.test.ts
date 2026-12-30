@@ -69,8 +69,8 @@ const pushOn = () => {
 };
 
 describe("GET /api/admin/notifications/validate-apns", () => {
-  test("refuses no session and staff who aren't admins, and asks nothing", async () => {
-    expect((await get()).status).toBe(403);
+  test("refuses no session (401) and staff who aren't admins (403), and asks nothing", async () => {
+    expect((await get()).status).toBe(401);
     session = staff;
     expect((await get()).status).toBe(403);
     expect(calls).toEqual([]);
