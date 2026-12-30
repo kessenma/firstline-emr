@@ -44,6 +44,11 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 interface MessagesScreenViewProps {
   userId: string;
   openThreadId?: string;
+  /** A new value per request to open `openThreadId` (a notice tapped again opens it again). */
+  openRequest?: number;
+  /** `openThreadId` came from a notice: Back from that thread calls onLeaveToNotifications. */
+  fromNotification?: boolean;
+  onLeaveToNotifications?: () => void;
 }
 
 /** The open thread's hold on the tab bar (contexts/TabBarVisibilityContext). */
@@ -52,6 +57,9 @@ const MESSAGES_THREAD_TAB_BAR_KEY = 'messages-thread';
 export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
   userId,
   openThreadId,
+  openRequest,
+  fromNotification,
+  onLeaveToNotifications,
 }) => {
   const colors = useThemeColors();
   // Telegram patient threads and shared patient cards name patients: screen protection while
@@ -66,6 +74,8 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
   const [consumedOpenThreadId, setConsumedOpenThreadId] = useState<string | null>(
     null,
   );
+  // The open thread came from a notice (notification taps D7).
+  const threadFromNotice = React.useRef(false);
 
   // Animation values for screen transitions
   const listTranslateX = useSharedValue(0);
@@ -130,12 +140,17 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
     // Delay the state update to allow animation to complete
     setTimeout(() => {
       handleBackFromThread();
+      if (threadFromNotice.current) {
+        threadFromNotice.current = false;
+        onLeaveToNotifications?.();
+      }
     }, 100);
   };
 
+  const openThreadKey = openThreadId ? `${openThreadId}|${openRequest ?? ''}` : null;
   React.useEffect(() => {
-    if (!openThreadId) return;
-    if (consumedOpenThreadId === openThreadId) return;
+    if (!openThreadId || !openThreadKey) return;
+    if (consumedOpenThreadId === openThreadKey) return;
     if (selectedThread) return;
 
     const targetThread = groupThreads.find(
@@ -147,12 +162,15 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
 
     setActiveTab('staff');
     handleThreadPressWithAnimation(targetThread);
-    setConsumedOpenThreadId(openThreadId);
+    threadFromNotice.current = !!fromNotification;
+    setConsumedOpenThreadId(openThreadKey);
   }, [
     consumedOpenThreadId,
+    fromNotification,
     groupThreads,
     handleThreadPressWithAnimation,
     openThreadId,
+    openThreadKey,
     selectedThread,
   ]);
 

@@ -17,16 +17,20 @@ import { typeStyles } from '../theme/typography';
 
 export type PatientStackParamList = {
   PatientDashboard: undefined;
-  PatientChart: { patientId: string };
+  /**
+   * `initialTab`: the chart tab to open (a notice's `?section=`); `fromNotification`: Back
+   * returns to the Notifications tab (notification taps D7); `returnTo`: a tab to go to on Back.
+   */
+  PatientChart: { patientId: string; initialTab?: string; fromNotification?: boolean; returnTo?: string };
   AnesthesiaStart: { patientId: string };
   AnesthesiaCase: { caseId: string };
   /** One patient's cases, or every case on this phone without a patient. */
   AnesthesiaCases: { patientId?: string } | undefined;
   AnesthesiaLimits: undefined;
   /** My cases (docs/features/my-cases): today by default; `day` opens that day's view. */
-  MyCases: { day?: string } | undefined;
+  MyCases: { day?: string; fromNotification?: boolean } | undefined;
   /** A mission's Theatre list on a day (default: today, or tomorrow from the evening reminder). */
-  TheatreList: { missionId: string | null; day?: string };
+  TheatreList: { missionId: string | null; day?: string; fromNotification?: boolean };
 };
 
 const Stack = createStackNavigator<PatientStackParamList>();
