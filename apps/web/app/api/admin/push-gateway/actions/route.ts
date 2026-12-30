@@ -1,15 +1,15 @@
 // apps/web/app/api/admin/push-gateway/actions/route.ts
 // Admin: the Push card's buttons. POST {action: "register" | "check" | "rotate"}.
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { runPushAdminAction } from "@/lib/push/admin";
 import { PUSH_ADMIN_ACTIONS, type PushAdminAction } from "@/lib/push/adminTypes";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session?.isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
 
   const body = (await request.json().catch(() => null)) as { action?: unknown } | null;
   const action = body?.action;

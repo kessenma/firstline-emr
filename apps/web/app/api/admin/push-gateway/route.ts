@@ -3,20 +3,20 @@
 // PATCH {enabled} switches push on or off (on with no key registers this server). The key is
 // never readable or settable here: the card gets a hint only.
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { getPushAdminOverview, setPushEnabled } from "@/lib/push/admin";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session?.isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
   return NextResponse.json(await getPushAdminOverview());
 }
 
 export async function PATCH(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session?.isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body !== "object" || typeof body.enabled !== "boolean") {
