@@ -8,6 +8,7 @@ import { useSession } from 'next-auth/react';
 import { useToast } from '@/components/hooks/useToast';
 import { existingUsersCsv, usersFromExistingUsersAnswer } from '@/lib/admin/existingUsersCsv';
 import { type StoredAccountType } from '@firstline/shared/user';
+import { countAccountTabs, rowsOnAccountTab, type AccountTab } from '@/lib/admin/accountTabs';
 
 
 /** Which of a person's sessions an admin ends: phones, browsers, or both. */
@@ -70,6 +71,15 @@ export function useExistingDoctorsAndTriageViewModel() {
     });
 
     const existingUsers = useMemo(() => data?.users || [], [data]);
+
+    // All / Clinicians / Triage, as the phone. The counts cover the whole list (not the search),
+    // and the tab narrows whatever the table shows, search results included.
+    const [accountTab, setAccountTab] = useState<AccountTab>('all');
+    const tabCounts = useMemo(() => countAccountTabs(existingUsers), [existingUsers]);
+    const shownUsers: User[] = useMemo(
+        () => rowsOnAccountTab<User>(searchTerm ? searchedUsers : existingUsers, accountTab),
+        [searchTerm, searchedUsers, existingUsers, accountTab],
+    );
 
     // Fetch pending users (admin-created accounts not yet confirmed)
     const { data: pendingData, isLoading: loadingPendingUsers } = useQuery({
@@ -347,6 +357,10 @@ export function useExistingDoctorsAndTriageViewModel() {
     return {
         existingUsers,
         searchedUsers,
+        shownUsers,
+        accountTab,
+        setAccountTab,
+        tabCounts,
         loadingExistingUsers,
         pendingUsers,
         loadingPendingUsers,

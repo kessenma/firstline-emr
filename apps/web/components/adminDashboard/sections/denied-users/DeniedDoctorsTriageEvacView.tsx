@@ -14,10 +14,15 @@ import {TableColumn} from "@/components/ui/Table/types";
 import { useConfirmAction } from '../useConfirmAction';
 import { ConfirmActionDialog } from '../ConfirmActionDialog';
 import { personName, reinstateRequest } from '../confirmRequests';
+import { AccountTabs } from '../../shared/AccountTabs';
+import { emptyAccountTabText } from '@/lib/admin/accountTabs';
 
 export default function DeniedDoctorsTriageEvacView() {
     const {
         deniedUsers,
+        accountTab,
+        setAccountTab,
+        tabCounts,
         loadingDeniedUsers,
         hasMoreDeniedUsers,
         nextDeniedUsers,
@@ -94,19 +99,28 @@ export default function DeniedDoctorsTriageEvacView() {
     return (
         <div className="space-y-4">
             <ConfirmActionDialog confirm={confirm} />
-            <div className="flex justify-end mb-4 space-x-2">
-                <Button
-                    onClick={toggleCountryVisibility}
-                    variant="outline"
-                >
-                    {isCountryVisible ? 'Hide Country' : 'Show Country'}
-                </Button>
-                <Button
-                    onClick={toggleDoctorSpecialtyVisibility}
-                    variant="outline"
-                >
-                    {isDoctorSpecialtyVisible ? 'Hide Clinician Specialty' : 'Show Clinician Specialty'}
-                </Button>
+            <div className="flex flex-col gap-2 mb-4 sm:flex-row sm:items-center sm:justify-between">
+                {/* All / Clinicians / Triage, with counts (as the phone's Existing Users) */}
+                <AccountTabs
+                    value={accountTab}
+                    onChange={setAccountTab}
+                    counts={tabCounts}
+                    label="Show denied users"
+                />
+                <div className="flex justify-end space-x-2">
+                    <Button
+                        onClick={toggleCountryVisibility}
+                        variant="outline"
+                    >
+                        {isCountryVisible ? 'Hide Country' : 'Show Country'}
+                    </Button>
+                    <Button
+                        onClick={toggleDoctorSpecialtyVisibility}
+                        variant="outline"
+                    >
+                        {isDoctorSpecialtyVisible ? 'Hide Clinician Specialty' : 'Show Clinician Specialty'}
+                    </Button>
+                </div>
             </div>
             <InfiniteScroll
                 dataLength={deniedUsers.length}
@@ -139,7 +153,7 @@ export default function DeniedDoctorsTriageEvacView() {
             )}
 
             {deniedUsers.length === 0 && !loadingDeniedUsers && (
-                <p className="text-center py-4">No Denied Users found.</p>
+                <p className="text-center py-4">{emptyAccountTabText(accountTab, 'No Denied Users found.')}</p>
             )}
 
             {selectedUsers.length > 0 && (
