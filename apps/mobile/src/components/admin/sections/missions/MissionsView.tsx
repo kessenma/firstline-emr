@@ -41,7 +41,7 @@ import {
   MessageCircle,
 } from 'lucide-react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
-import { pick, isErrorWithCode, errorCodes } from '@react-native-documents/picker';
+import { pick, types, isErrorWithCode, errorCodes } from '@react-native-documents/picker';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { thrownText } from '../../../../utils/apiFailure';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
@@ -176,7 +176,7 @@ export function MissionsView() {
 
   const handlePickCreateFile = useCallback(async () => {
     try {
-      const [file] = await pick({ type: ['application/pdf', 'image/*'] });
+      const [file] = await pick({ type: [types.pdf, types.images] });
       if (!file) return;
       const staged: StagedFile = {
         uri: file.uri,
@@ -357,8 +357,10 @@ export function MissionsView() {
   const handlePickAttachment = useCallback(async () => {
     if (!editingMission) return;
     try {
+      // The picker's own type names: on iOS they are UTTypes (com.adobe.pdf), and a MIME type
+      // there leaves every file greyed out.
       const [file] = await pick({
-        type: ['application/pdf', 'image/*'],
+        type: [types.pdf, types.images],
       });
       if (!file) return;
 
@@ -944,6 +946,26 @@ export function MissionsView() {
 
             </FormLayout>
           </View>
+
+          {/* ─── Edit Confirmation ──────────────────────────────────────── */}
+          {/* Inside the edit sheet: iOS shows no second modal over a sheet already open, so a
+              sibling confirm never appeared and Save did nothing. */}
+          <ConfirmDialog
+            visible={!!editConfirmChanges}
+            title="Confirm Mission Update"
+            message={
+              'The following changes will be saved:\n\n' +
+              (editConfirmChanges || []).map(c => `  \u2022 ${c}`).join('\n') +
+              (editingMission && (editingMission.memberCount ?? 0) > 0
+                ? `\n\nA notification will be sent to ${editingMission.memberCount} mission member(s).`
+                : '')
+            }
+            variant="warning"
+            confirmLabel="Save & Notify"
+            onConfirm={handleEditConfirmed}
+            onCancel={() => setEditConfirmChanges(null)}
+            loading={vm.isMutating}
+          />
       </Modal>
 
       {/* ─── Members Modal (list + add modes — single modal for iOS) ────── */}
@@ -1143,24 +1165,6 @@ export function MissionsView() {
           </View>
         ) : null}
       </ConfirmDialog>
-
-      {/* ─── Edit Confirmation ────────────────────────────────────────── */}
-      <ConfirmDialog
-        visible={!!editConfirmChanges}
-        title="Confirm Mission Update"
-        message={
-          'The following changes will be saved:\n\n' +
-          (editConfirmChanges || []).map(c => `  \u2022 ${c}`).join('\n') +
-          (editingMission && (editingMission.memberCount ?? 0) > 0
-            ? `\n\nA notification will be sent to ${editingMission.memberCount} mission member(s).`
-            : '')
-        }
-        variant="warning"
-        confirmLabel="Save & Notify"
-        onConfirm={handleEditConfirmed}
-        onCancel={() => setEditConfirmChanges(null)}
-        loading={vm.isMutating}
-      />
     </View>
   );
 }
