@@ -57,6 +57,7 @@ export function StatisticsView() {
     isLoading,
     isRefreshing,
     isExporting,
+    isExportingPdf,
     error,
     refreshStatistics,
     exportData,
@@ -260,14 +261,18 @@ export function StatisticsView() {
           </Text>
         </View>
         <View style={styles.headerButtons}>
+          {/* Each export shows its own spinner; neither starts while the other runs. */}
           <TouchableOpacity
             style={[
               styles.exportButton,
               { backgroundColor: colors.primary },
-              isExporting && styles.exportButtonDisabled,
+              (isExporting || isExportingPdf) && styles.exportButtonDisabled,
             ]}
             onPress={exportData}
-            disabled={isExporting}
+            disabled={isExporting || isExportingPdf}
+            accessibilityRole="button"
+            accessibilityLabel="Export"
+            testID="statistics-export"
           >
             {isExporting ? (
               <ActivityIndicator size="small" color={colors.textInverse} />
@@ -282,8 +287,10 @@ export function StatisticsView() {
             size="sm"
             leftIcon={FileText}
             onPress={exportPdf}
-            disabled={isExporting}
+            disabled={isExporting || isExportingPdf}
+            loading={isExportingPdf}
             accessibilityLabel="Export PDF"
+            testID="statistics-export-pdf"
           >
             PDF
           </Button>

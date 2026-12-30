@@ -39,7 +39,10 @@ interface UseStatisticsViewModelResult {
   // Loading states
   isLoading: boolean;
   isRefreshing: boolean;
+  /** The text export (Export) is being made. */
   isExporting: boolean;
+  /** The PDF is being made: its own flag, so the spinner shows on PDF, not on Export (M7). */
+  isExportingPdf: boolean;
 
   // Error state
   error: string | null;
@@ -106,6 +109,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
   const [isFetching, setIsFetching] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Date range state (default to last 30 days)
@@ -360,7 +364,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
       return;
     }
     try {
-      setIsExporting(true);
+      setIsExportingPdf(true);
       // Loaded on use: it brings the PDF maker and file-system modules (utils/admin/sharePdfFile.ts).
       const { sharePdfReport } =
         require('../../utils/admin/sharePdfFile') as typeof import('../../utils/admin/sharePdfFile');
@@ -369,7 +373,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
       console.error('Error making the statistics PDF:', errorForLog(err));
       Alert.alert('Export Failed', 'The PDF file could not be made.');
     } finally {
-      setIsExporting(false);
+      setIsExportingPdf(false);
     }
   }, [statistics, patientSpecialties]);
 
@@ -434,6 +438,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
     isLoading,
     isRefreshing,
     isExporting,
+    isExportingPdf,
 
     // Error state
     error,

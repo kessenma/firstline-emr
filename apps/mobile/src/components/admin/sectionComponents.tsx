@@ -37,6 +37,7 @@ import {
   TriangleAlert,
   Palette,
   ScrollText,
+  ArrowLeftRight,
   type LucideIcon,
 } from 'lucide-react-native';
 import type { PhoneAdminSectionId } from '../../utils/adminSections';
@@ -74,11 +75,17 @@ import { ChartAccessRecordIcon, ChartAccessRecordView } from './sections/chartAc
 import { AppearanceView } from './sections/appearance';
 import { LegalDocumentsView } from './sections/legalDocuments';
 import { TestingView } from './sections/testing';
+import { DataExchangeView } from './sections/dataExchange';
 
 export interface SectionRenderContext {
   isDemo: boolean;
   /** A person to open (route param `email`; Password & 2FA Reset reads it). */
   openEmail?: string | null;
+  /**
+   * Opens another section of this dashboard in place of the open one and scrolls to it, so a
+   * link from one section to another stays in the app when the phone has that section (M7).
+   */
+  openSection: (id: PhoneAdminSectionId) => void;
 }
 
 export interface PhoneSectionView {
@@ -112,7 +119,8 @@ export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
   analytics: { icon: BarChart2, render: () => <AnalyticsView /> },
   translationService: { icon: Languages, render: () => <TranslationServiceView /> },
   // The organization profile is read from the server (not synced); locked on a demo.
-  organizationProfile: { icon: Building2, render: ({ isDemo }) => <OrganizationProfileView demo={isDemo} /> },
+  // Its "Open Appearance" opens that section here, in the app (M7).
+  organizationProfile: { icon: Building2, render: ({ isDemo, openSection }) => <OrganizationProfileView demo={isDemo} onOpenAppearance={() => openSection('appearance')} /> },
   // On a demo the settings are shown and locked, as on the web.
   privacySettings: { icon: EyeOff, render: ({ isDemo }) => <PrivacySettingsView demo={isDemo} /> },
   appearance: { icon: Palette, render: ({ isDemo }) => <AppearanceView demo={isDemo} /> },
@@ -124,5 +132,6 @@ export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
   powerSyncService: { icon: Database, render: () => <PowerSyncServiceView /> },
   phoneBuilds: { icon: Smartphone, render: () => <PhoneBuildsView /> },
   databaseBackup: { icon: HardDriveDownload, render: () => <BackupView /> },
+  dataExchange: { icon: ArrowLeftRight, render: ({ isDemo }) => <DataExchangeView demo={isDemo} /> },
   verifyAuthMigration: { icon: ShieldCheck, render: () => <VerifyAuthMigrationView /> },
 };

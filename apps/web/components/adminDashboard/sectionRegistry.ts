@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import type { AdminSectionCategory, AdminSectionId } from "@firstline/shared/admin";
 import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER, adminSectionMeta } from "@firstline/shared/admin";
+import type { SectionReload } from "./refreshSection";
 
 import NewSignupsView from "./sections/new-signups/NewSignupsView";
 import DeniedDoctorsAndTriage from "./sections/denied-users/DeniedDoctorsTriageEvacView";
@@ -75,14 +76,22 @@ export interface SectionDefinition {
   id: AdminSectionId;
   /** From the shared list (ADMIN_SECTIONS), as the phone shows it. */
   title: string;
+  /** From the shared list: one line under the title on a grid tile, and matched by search. */
+  subtitle?: string;
   icon: LucideIcon;
   /** From the shared list (ADMIN_SECTIONS). */
   category: AdminSectionCategory;
   component: React.ComponentType<{ isDialog?: boolean }>;
+  /**
+   * `queries` when all of the section's data is in React Query: refresh then fetches it again
+   * and keeps the section as it is. Left out, refresh mounts the section again
+   * (refreshSection.ts; refreshSection.test.ts checks the `queries` ones load nothing else).
+   */
+  reload?: SectionReload;
 }
 
-/** What only the web has: the icon and the view. Titles and categories are shared. */
-type RegistryEntry = Pick<SectionDefinition, "id" | "icon" | "component">;
+/** What only the web has: the icon, the view and how it reloads. Titles, subtitles and categories are shared. */
+type RegistryEntry = Pick<SectionDefinition, "id" | "icon" | "component" | "reload">;
 
 export const CATEGORY_LABELS = ADMIN_CATEGORY_LABELS;
 export const CATEGORY_ORDER = ADMIN_CATEGORY_ORDER;
@@ -108,11 +117,13 @@ const registry: RegistryEntry[] = [
     id: "denied-users",
     icon: UserX,
     component: DeniedDoctorsAndTriage,
+    reload: "queries",
   },
   {
     id: "profile-update-requests",
     icon: ShieldAlert,
     component: ProfileUpdateRequestsView,
+    reload: "queries",
   },
   {
     id: "admin-management",
@@ -135,6 +146,7 @@ const registry: RegistryEntry[] = [
     id: "staff-bot",
     icon: Send,
     component: StaffBotAdminView,
+    reload: "queries",
   },
 
   // Clinical Operations
@@ -142,6 +154,7 @@ const registry: RegistryEntry[] = [
     id: "medical-orders",
     icon: BriefcaseMedical,
     component: MedOrdersView,
+    reload: "queries",
   },
   {
     id: "care-team-conflicts",
@@ -152,6 +165,7 @@ const registry: RegistryEntry[] = [
     id: "chart-access-record",
     icon: ScrollText,
     component: ChartAccessRecordView,
+    reload: "queries",
   },
 
   // Patient Intake
@@ -166,26 +180,31 @@ const registry: RegistryEntry[] = [
     id: "organization-profile",
     icon: Building2,
     component: OrganizationProfileView,
+    reload: "queries",
   },
   {
     id: "appearance",
     icon: Palette,
     component: AppearanceView,
+    reload: "queries",
   },
   {
     id: "privacy-settings",
     icon: LockKeyhole,
     component: PrivacySettingsView,
+    reload: "queries",
   },
   {
     id: "legal-documents",
     icon: Scale,
     component: LegalDocumentsView,
+    reload: "queries",
   },
   {
     id: "beta-features",
     icon: FlaskConical,
     component: BetaFeaturesView,
+    reload: "queries",
   },
 
   // Missions
@@ -205,6 +224,7 @@ const registry: RegistryEntry[] = [
     id: "statistics",
     icon: ChartNoAxesColumn,
     component: StatisticsView,
+    reload: "queries",
   },
   {
     id: "analytics-dashboard",
@@ -217,6 +237,7 @@ const registry: RegistryEntry[] = [
     id: "server-setup",
     icon: SlidersHorizontal,
     component: ServerSetupView,
+    reload: "queries",
   },
   {
     id: "powersync-service",
@@ -227,6 +248,7 @@ const registry: RegistryEntry[] = [
     id: "phone-builds",
     icon: Smartphone,
     component: PhoneBuildsView,
+    reload: "queries",
   },
   {
     id: "translation-service",
@@ -257,6 +279,7 @@ const registry: RegistryEntry[] = [
     id: "verify-auth-migration",
     icon: ShieldCheck,
     component: VerifyAuthMigrationView,
+    reload: "queries",
   },
 
   // Feedback
@@ -275,7 +298,7 @@ const registry: RegistryEntry[] = [
 function withSharedMeta(entry: RegistryEntry): SectionDefinition {
   const meta = adminSectionMeta(entry.id);
   if (!meta) throw new Error(`Admin section ${entry.id} is missing from @firstline/shared/admin`);
-  return { ...entry, title: meta.title, category: meta.category };
+  return { ...entry, title: meta.title, subtitle: meta.subtitle, category: meta.category };
 }
 
 export const sections: SectionDefinition[] = registry.map(withSharedMeta);
