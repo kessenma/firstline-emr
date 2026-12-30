@@ -43,6 +43,8 @@ export const PHONE_ADMIN_SECTION_ORDER = [
   'translationService',
   'organizationProfile',
   'privacySettings',
+  'appearance',
+  'legalDocuments',
   'betaFeatures',
   'userFeedback',
   'serverSetup',

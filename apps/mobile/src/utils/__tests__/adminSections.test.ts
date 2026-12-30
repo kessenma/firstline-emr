@@ -51,6 +51,9 @@ describe('the phone admin section list', () => {
       'organizationProfile',
       // M6a: Privacy Settings, before Beta Features (both are organization settings).
       'privacySettings',
+      // M6d: Appearance and Legal Documents, with the other organization settings.
+      'appearance',
+      'legalDocuments',
       'betaFeatures',
       'userFeedback',
       // M6c: Server Setup, first of the server sections.

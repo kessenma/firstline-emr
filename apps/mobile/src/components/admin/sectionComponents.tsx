@@ -35,6 +35,8 @@ import {
   History,
   EyeOff,
   TriangleAlert,
+  Palette,
+  ScrollText,
   type LucideIcon,
 } from 'lucide-react-native';
 import type { PhoneAdminSectionId } from '../../utils/adminSections';
@@ -69,6 +71,8 @@ import { VerifyAuthMigrationView } from './sections/verifyAuthMigration';
 import { PrivacySettingsView } from './sections/privacySettings';
 import { CareTeamConflictsView } from './sections/careTeamConflicts';
 import { ChartAccessRecordIcon, ChartAccessRecordView } from './sections/chartAccessRecord';
+import { AppearanceView } from './sections/appearance';
+import { LegalDocumentsView } from './sections/legalDocuments';
 
 export interface SectionRenderContext {
   isDemo: boolean;
@@ -108,6 +112,8 @@ export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
   organizationProfile: { icon: Building2, render: ({ isDemo }) => <OrganizationProfileView demo={isDemo} /> },
   // On a demo the settings are shown and locked, as on the web.
   privacySettings: { icon: EyeOff, render: ({ isDemo }) => <PrivacySettingsView demo={isDemo} /> },
+  appearance: { icon: Palette, render: ({ isDemo }) => <AppearanceView demo={isDemo} /> },
+  legalDocuments: { icon: ScrollText, render: ({ isDemo }) => <LegalDocumentsView demo={isDemo} /> },
   // On a demo the section shows what is on, with every switch locked.
   betaFeatures: { icon: FlaskConical, render: ({ isDemo }) => <BetaFeaturesView demo={isDemo} /> },
   userFeedback: { icon: MessageSquare, render: () => <UserFeedbackView /> },
