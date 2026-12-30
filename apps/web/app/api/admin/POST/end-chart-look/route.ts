@@ -7,7 +7,7 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { endChartLook } from "@/lib/patient/chartLooks";
 import { requestSource } from "@/lib/patient/chartAccessRecord";
 import { chartAccessGrants } from "@/db/schema";
@@ -16,9 +16,8 @@ import { isAnotherVisitorsRow } from "@/lib/demo/visitorTargets";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!session.isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
 
   const body = (await request.json().catch(() => null)) as { lookId?: unknown; reason?: unknown } | null;
   const lookId = typeof body?.lookId === "string" && UUID.test(body.lookId) ? body.lookId : null;

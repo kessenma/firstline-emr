@@ -1,5 +1,6 @@
 // app/api/admin/profile-update-requests/[requestId]/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import {
   userProfileUpdateRequests,
@@ -8,7 +9,6 @@ import {
 } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { notifyUserOfProfileUpdateResponse } from "@/lib/notifications/profileUpdateNotifications";
-import { verifySessionFromRequest } from "@/lib/dal";
 import {
   approvedLogChange,
   checkStoredValue,
@@ -46,11 +46,8 @@ export async function PATCH(
   const params = await props.params;
   try {
     // Verify admin access using DAL (works with both cookies and Bearer tokens)
-    const session = await verifySessionFromRequest(request);
-
-    if (!session || !session.isAdmin) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const body = await request.json();
     const { action, reviewNotes } = body;
@@ -282,11 +279,8 @@ export async function DELETE(
   const params = await props.params;
   try {
     // Verify admin access using DAL (works with both cookies and Bearer tokens)
-    const session = await verifySessionFromRequest(request);
-
-    if (!session || !session.isAdmin) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // A demo answers a request of another visitor's own account like a missing one.
     if (

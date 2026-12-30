@@ -5,6 +5,7 @@ import {
   NOTHING_UNSENT,
   OFFLINE_QUEUE_TABLE,
   canSendSomeNow,
+  hasHeldAnesthesia,
   hasQueuedChatSends,
   queuedKind,
   unsentCount,
@@ -13,6 +14,7 @@ import {
 } from '../unsentOnPhone';
 import { PATIENT_PHOTO_OPERATION } from '../patientPhotoQueue';
 import { CHART_OPEN_OPERATION } from '../chartOpenRecord';
+import { CALL_ANSWER_OPERATION } from '../offlineClaims';
 
 const SRC = path.resolve(__dirname, '../..');
 const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), 'utf8');
@@ -85,6 +87,25 @@ describe('unsentCount, hasQueuedChatSends and canSendSomeNow', () => {
   });
 });
 
+// Anesthesia changes the server refused are kept in a table of their own (anesthesia_unsent,
+// utils/anesthesia/unsent.ts) until they are sent again from their case. Clearing the phone
+// for another person removed them without a question.
+describe('refused anesthesia record changes held on the phone', () => {
+  it('are named and counted with the rest', () => {
+    expect(unsentLabel({ changes: 0, queued: [], heldAnesthesia: 1 })).toBe('1 refused anesthesia record change');
+    expect(unsentLabel({ changes: 2, queued: [staffMessage()], heldAnesthesia: 3 })).toBe(
+      '2 changes, 1 message and 3 refused anesthesia record changes',
+    );
+    expect(unsentCount({ changes: 2, queued: [staffMessage()], heldAnesthesia: 3 })).toBe(6);
+  });
+
+  it('waiting online does not send them: they go again from their case', () => {
+    expect(canSendSomeNow({ changes: 0, queued: [], heldAnesthesia: 2 })).toBe(false);
+    expect(hasHeldAnesthesia({ changes: 0, queued: [], heldAnesthesia: 2 })).toBe(true);
+    expect(hasHeldAnesthesia({ changes: 4, queued: [staffMessage()] })).toBe(false);
+  });
+});
+
 // The names are only right while each feature writes the operation named for it.
 describe('the operations are the ones the features write', () => {
   it.each([
@@ -107,6 +128,7 @@ describe('the operations are the ones the features write', () => {
   it('patient photos and chart opens: their own constants', () => {
     expect(queuedKind({ operation: PATIENT_PHOTO_OPERATION, tableName: 'patient_media' })).toBe('photo');
     expect(queuedKind({ operation: CHART_OPEN_OPERATION, tableName: 'chart_access_log' })).toBe('chartOpen');
+    expect(queuedKind({ operation: CALL_ANSWER_OPERATION, tableName: 'case_calls' })).toBe('callAnswer');
   });
 
   it('the account type switch: its tables', () => {
@@ -139,6 +161,8 @@ describe('the operations are the ones the features write', () => {
       'services/patientPhotoQueue.ts',
       'services/powersync/OfflineAccountSwitcherService.ts',
       'utils/chartOpenRecord.ts',
+      // The shared claim queue (My cases Q28): "I can take it" on a case call.
+      'utils/offlineClaims.ts',
     ]);
   });
 

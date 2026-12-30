@@ -5,6 +5,8 @@ keyFiles:
   - apps/web/components/patient-chart/PatientNotes/CombinedNotesViewModel.ts
   - apps/web/app/api/patient/[id]/notes/doctor-notes/route.ts
   - apps/web/app/api/patient/notes/[id]/route.ts
+  - apps/web/components/patient-chart/PatientNotes/forms/FillFromCase.tsx
+  - apps/mobile/src/components/patient-chart/notes/forms/FillFromCase.tsx
 code:
   - apps/web/components/patient-chart/PatientNotes/
   - apps/web/app/api/patient/[id]/notes/[noteId]/edits/route.ts
@@ -21,6 +23,7 @@ code:
   - apps/mobile/src/components/patient-chart/notes/
   - apps/mobile/src/hooks/useNotes.ts
   - packages/shared/src/patient/note-types.ts
+  - packages/shared/src/anesthesia/facts.ts
 ---
 
 Clinicians write clinical notes in the chart's **Notes** section, from a template, with optional drafts
@@ -64,6 +67,31 @@ and a record of who created, changed and published each note.
 **Patient Call** notes are machine transcripts of a video consult, made by the iPhone app when call
 notes are on and the patient agrees. They carry "Machine transcript — not reviewed." See
 [Video calls](/clinicians/video-calls/).
+
+### Fill from the case <Beta /> [#fill-from-the-case]
+
+In a **Procedure** note, on the web and in the iPhone app, **Fill from the case** writes what
+the patient's [anesthesia record](/clinicians/anesthesia/) says about one case into the note.
+
+<Shot id="notes-06-fill-from-case" where="web" alt="A Procedure note after Fill from the case: the button with its Beta badge and the line saying what was filled, the Procedure Name, and the Notes with the day, the charted times, technique, ASA class, the people and fluid in">
+  Local demo, entered as a clinician. Mahmoud Qasem's chart, Notes, the Procedure template, Fill
+  from the case tapped once: the button and its line, Procedure Name and the Notes block.
+  Nothing saved.
+</Shot>
+
+- **Procedure Name** gets the operation, only when it's empty.
+- **Notes** gets a block of lines under what's already there: the day and the charted times,
+  the technique, the ASA class, the surgeon and whoever gave or watched the anesthetic by name,
+  blood loss and fluids in. Only what was charted gets a line. No doses.
+- It's plain text: read it over and edit it. The note keeps no link to the case, so a later
+  entry on the record doesn't change the note.
+- A second tap adds nothing and says so. **Add them again** is there if you mean it.
+- With several cases you pick one by its day. Times are written on the clock of the computer
+  or phone you're at.
+- In the iPhone app it reads the case from the phone, so it works without a connection. A
+  case that isn't on the phone fills nothing and says so.
+- The button shows only when the patient has a case that has started and the anesthesia record
+  is switched on. The note itself isn't a beta feature.
 
 ## ICD-10 and CPT codes
 

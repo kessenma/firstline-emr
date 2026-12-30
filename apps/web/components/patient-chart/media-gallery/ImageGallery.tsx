@@ -8,7 +8,7 @@ import { motion } from "framer-motion"
 import TelegramMessagesGalleryView from "./TelegramMessagesGalleryView"
 import PatientImageGalleryView from "./PatientImageGalleryView"
 import { usePatientDashboard } from "../PatientViewModelContext"
-import { RadioCard } from "@/components/ui/radio-card"
+import { ToggleGroup } from "@/components/ui/toggle-group"
 
 const ImageGallery: React.FC = () => {
     const { id } = useParams()
@@ -20,10 +20,10 @@ const ImageGallery: React.FC = () => {
     // Hide Telegram Gallery if there's no Telegram Chat ID
     const filteredTabs = patientInfo?.telegramChatId
         ? [
-            { id: "telegram", label: "Telegram Media" },
-            { id: "patient", label: "Patient Media" },
+            { id: "telegram" as const, label: "Telegram Media" },
+            { id: "patient" as const, label: "Patient Media" },
         ]
-        : [{ id: "patient", label: "Patient Media" }]
+        : [{ id: "patient" as const, label: "Patient Media" }]
 
     if (!id || typeof id !== "string") {
         return <div className="text-destructive text-center font-bold">Invalid patient ID</div>
@@ -31,24 +31,15 @@ const ImageGallery: React.FC = () => {
 
     return (
         <div className="bg-card rounded-xl shadow-md p-6 mt-4">
-            {/* Radio Card Selection */}
-            <RadioCard.Root
-                className="flex justify-center w-full mb-6 gap-4"
-                value={selectedView}
-                onValueChange={(value) => setSelectedView(value as "telegram" | "patient")}
-            >
-                {filteredTabs.map((tab) => (
-                    <RadioCard.Item
-                        key={tab.id}
-                        value={tab.id}
-                        className={`text-sm font-medium transition-all duration-200 ${
-                            selectedView === tab.id ? "bg-primary text-primary-foreground shadow-md" : "bg-muted text-muted-foreground"
-                        }`}
-                    >
-                        {tab.label}
-                    </RadioCard.Item>
-                ))}
-            </RadioCard.Root>
+            {/* Which media (a ToggleGroup: a radio card's corner check covered the labels) */}
+            <div className="mb-6 flex justify-center">
+                <ToggleGroup
+                    label="Media from"
+                    value={selectedView}
+                    onValueChange={setSelectedView}
+                    options={filteredTabs.map((tab) => ({ value: tab.id, label: tab.label }))}
+                />
+            </div>
 
             {/* Animated Content Switch */}
             <motion.div

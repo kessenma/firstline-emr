@@ -91,11 +91,15 @@ const MAY_NAME_A_KIND: Record<string, string> = {
   "apps/web/app/api/admin/profile-update-requests/[requestId]/route.ts": "An admin approves or declines it.",
   "apps/web/lib/accountWords.allow.ts": "Names the file of built-in kinds: one kind's name is also a stored account word.",
   "apps/web/lib/clinicianWord.allow.ts": "The same, for the guard on the words staff read.",
+  // A reader that only shows the label.
+  "apps/web/lib/anesthesia-settings/team.ts":
+    "The team of a mission's Anesthesia settings page: answers each member's level as words on a line. Decides nothing.",
   // Copies of the data.
   "apps/web/lib/backup/tables.ts": "The catalogue is in a server backup.",
   "apps/web/lib/backup/columnMaps.ts": "The columns a backup holds, and the order tables land in.",
   "apps/web/lib/backup/restoreService.ts": "The kinds come with the people, and a restore never empties them.",
   "apps/web/lib/demo/resetPlan.ts": "A demo reset keeps the built-in rows.",
+  "apps/web/lib/testAccounts/removalPlan.ts": "Removing test accounts leaves the built-in rows alone.",
   "apps/web/lib/demo/seed.ts": "Seeded staff state a kind.",
   "apps/web/lib/demo/visitors.ts": "A visitor's own account states none.",
 };

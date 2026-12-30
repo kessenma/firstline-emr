@@ -1,0 +1,103 @@
+---
+title: Asking for anesthesia (beta)
+description: Ask for anesthesia from a patient's chart, now or later, and take, give back or hand on a request from the Theatre list.
+keyFiles:
+  - apps/web/components/patient-chart/anesthesia/RequestCard.tsx
+  - apps/web/components/anesthesia-list/RequestsQueue.tsx
+  - packages/shared/src/anesthesia/requestViews.ts
+code:
+  - apps/web/components/anesthesia-list/
+  - apps/web/components/patient-chart/anesthesia/AnesthesiaSectionView.tsx
+  - apps/web/components/patient-chart/anesthesia/anesthesiaApi.ts
+  - apps/web/app/api/anesthesia/requests/
+  - apps/web/lib/anesthesia/requests.ts
+  - apps/web/lib/anesthesia/round2Notices.ts
+  - apps/web/lib/demo/anesthesiaRequestSample.ts
+  - packages/shared/src/anesthesia/requests.ts
+  - packages/shared/src/anesthesia/leadRights.ts
+  - docs/features/anesthesia/round-2/contract.md
+---
+
+<BetaNote />
+
+A request asks for someone from anesthesia for one patient: a block on the ward, help with an
+airway, an assessment. It is not an order. It names no drug, no dose and no plan.
+
+- A patient has one open request at a time.
+- It is on the web today. The phone app follows.
+
+<Shot id="askanes-01-queue" where="web" alt="The Theatre list's gaps card with the group Asked for, no case yet: one line with initials, record number, the reason, later with its day, who asked and how long ago, and the buttons I'll take it, Give it to, Close as done and Withdraw">
+  Local demo, entered as a clinician with admin rights, the anesthesia record switched on. My
+  cases → Theatre list, Amman Orthopedic Mission. The one request is the demo's own.
+</Shot>
+
+## Ask
+
+1. Open the patient's chart on the web and open **Anesthesia**.
+2. Select **Ask for anesthesia**.
+3. Pick what it is for. The list of reasons is a draft, not yet checked by a clinician. **Other**
+   takes a few words, at most 80 characters; everyone who sees the Theatre list reads them.
+4. Pick **Now** or **Later**. Later can name a day.
+5. Select **Send the request**.
+
+<Shot id="askanes-02-form" where="web" alt="The card Asking for anesthesia on a chart with its form open: a reason picked, Now picked, and the sentence saying who is told">
+  Same demo and visitor. A made-up patient's chart → Anesthesia → Ask for anesthesia, with a
+  reason and Now picked, before sending.
+</Shot>
+
+| | Now | Later |
+| --- | --- | --- |
+| Who is told | The people who can take it, once | Nobody |
+| If nobody takes it | After 10 minutes (a draft) the mission's anesthesia lead and its planners are told once more, and so are you. Nothing is sent a third time | It waits on the Theatre list |
+
+- The card then says how many people were told. When nobody could be told it says so: ask the
+  mission's anesthesia lead or an admin in person.
+- On a mission whose anesthesia is given by local staff, no notice is sent. Tell them in person.
+- You are told when someone takes your request, gives it back or closes it.
+
+<Shot id="askanes-03-asked" where="web" alt="The card after sending: the reason, Now, who asked, that nobody has taken it yet, the line about who was told, and the buttons this person may use">
+  Same demo and visitor, after Send the request. A demo visitor is alone in their copy of the
+  clinic, so the card says nobody could be told.
+</Shot>
+
+## The queue on the Theatre list
+
+Open requests show on the mission's [Theatre list](/clinicians/my-cases/), in the gaps card,
+under **Asked for, no case yet**. Each line says:
+
+- the patient's initials and record number,
+- the reason, and now or later with its day,
+- who asked and how long ago,
+- who took it, once someone has.
+
+**Now** comes before **Later**. A request nobody took after 10 minutes says **Not taken** with
+its age. Nothing is coloured and nothing sounds.
+
+Until someone takes a request, that line is all it shows of the patient to anyone who could not
+already open the chart. A request opens no chart.
+
+## Take it, give it back, hand it on
+
+You see only the buttons the server allows you.
+
+| Button | Who has it | What it does |
+| --- | --- | --- |
+| **I'll take it** | A clinician who may take it (below) | Puts you on the patient's care team, so the chart opens for you. The person who asked is told |
+| **Give it back** | Whoever holds the request | It is open again. You leave the care team if taking it is what put you there |
+| **Give it to** | The mission's anesthesia lead, and admins | You pick from the people who could take it. That person is told and can give it back |
+| **Close as done** | Whoever holds it, the lead, admins | Closes the request. The person who asked is told |
+| **Withdraw** | The person who asked, the lead, admins | Closes the request. Whoever took it is told and stays on the care team until they leave it |
+
+- **Who may take one:** a clinician who is the mission's anesthesia lead, or an admin. A
+  clinician on the mission who holds the Anesthesia specialty may too, but no account can be
+  given that specialty yet.
+- If two people take it at once, the first is kept and the second is told who took it.
+- Planning the patient's operation closes a request that asked for **An operation**. Any other
+  request stays open and says the day the operation is planned for.
+- **Show what happened** on the card lists every move with its time.
+
+## Related
+
+- [Before surgery](/clinicians/anesthesia/before/): the assessment.
+- [Missions](/admin/missions/#cases): where an admin marks a mission's anesthesia lead.
+- [My cases](/clinicians/my-cases/): the Theatre list.

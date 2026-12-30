@@ -1,9 +1,9 @@
 // components/admin/sections/verifyAuthMigration/VerifyAuthMigrationView.tsx
-// Mobile admin card for post-migration auth verification. Shows a read-only
-// health snapshot (fetched with the admin JWT) and opens the full interactive
-// verifier in the SYSTEM browser — WebAuthn/passkeys don't work in an embedded
-// WebView, so we hand off to the browser (same pattern as the analytics card).
-import React, { useCallback, useEffect, useState } from 'react';
+// Admin › Verify Auth Migration on the phone (admin-parity M5a): the read-only health
+// snapshot, and the 2FA code and Zitadel checks run here in the app, as on the web tool.
+// The passkey check opens in the SYSTEM browser: passkeys don't work inside the app for this
+// test, so it is handed to the browser (the same page the web shows).
+import React, { useCallback } from 'react';
 import {
   View,
   Text,
@@ -13,65 +13,30 @@ import {
   RefreshControl,
   Linking,
   StyleSheet,
+  TextInput,
 } from 'react-native';
-import { ShieldCheck, ExternalLink, Check, X } from 'lucide-react-native';
+import { ShieldCheck, ExternalLink, Check, X, KeyRound, Server, WifiOff, AlertCircle } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { getApiUrl, getBaseUrl } from '../../../../config';
-import { storageUtils } from '../../../../utils/storage';
-
-interface AuthMigrationStatus {
-  passkeyCount: number;
-  totpCount: number;
-  masterkeySet: boolean;
-  totpKeySet: boolean;
-  webauthnRpId: string;
-  zitadelDomain: string;
-  zitadelReachable: boolean;
-}
+import { getBaseUrl } from '../../../../config';
+import { typeStyles } from '../../../../theme/typography';
+import { checkStateWord } from '../../../../utils/admin/verifyAuth';
+import { useVerifyAuthViewModel, type CheckOutcome } from '../../../../viewModels/admin/useVerifyAuthViewModel';
+import { Button } from '../../../ui/Button';
 
 export function VerifyAuthMigrationView() {
   const colors = useThemeColors();
-  const [status, setStatus] = useState<AuthMigrationStatus | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchStatus = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const token = await storageUtils.getToken();
-      const res = await fetch(
-        getApiUrl('/admin/GET/auth-migration/status'),
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      if (!res.ok) throw new Error(`Status ${res.status}`);
-      setStatus((await res.json()) as AuthMigrationStatus);
-    } catch (e: any) {
-      setError(e?.message || 'Failed to load status');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchStatus();
-  }, [fetchStatus]);
+  const vm = useVerifyAuthViewModel();
+  const { status, loading, error, offline } = vm;
 
   const openVerifier = useCallback(() => {
     Linking.openURL(`${getBaseUrl()}/verify-auth`).catch(() => {});
   }, []);
 
   const Row = ({ label, ok, detail }: { label: string; ok: boolean; detail?: string }) => (
-    <View style={styles.row}>
-      {ok ? (
-        <Check size={16} color={colors.success} />
-      ) : (
-        <X size={16} color={colors.error} />
-      )}
+    <View style={styles.row} accessible accessibilityLabel={`${label}${detail ? `, ${detail}` : ''} (${ok ? 'passed' : 'failed'})`}>
+      {ok ? <Check size={16} color={colors.success} /> : <X size={16} color={colors.error} />}
       <Text style={[styles.rowLabel, { color: colors.text }]}>{label}</Text>
-      {detail ? (
-        <Text style={[styles.rowDetail, { color: colors.textSecondary }]}>{detail}</Text>
-      ) : null}
+      {detail ? <Text style={[styles.rowDetail, { color: colors.textSecondary }]}>{detail}</Text> : null}
     </View>
   );
 
@@ -81,9 +46,7 @@ export function VerifyAuthMigrationView() {
       keyboardDismissMode="on-drag"
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={styles.container}
-      refreshControl={
-        <RefreshControl refreshing={loading} onRefresh={fetchStatus} tintColor={colors.primary} />
-      }
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={vm.fetchStatus} tintColor={colors.primary} />}
     >
       <View style={styles.header}>
         <ShieldCheck size={22} color={colors.primary} />
@@ -96,35 +59,80 @@ export function VerifyAuthMigrationView() {
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         {loading && !status ? (
           <ActivityIndicator color={colors.primary} />
-        ) : error ? (
-          <Text style={{ color: colors.error }}>{error}</Text>
+        ) : error && !status ? (
+          <View style={styles.row} accessibilityRole="alert">
+            {offline ? <WifiOff size={16} color={colors.error} /> : <AlertCircle size={16} color={colors.error} />}
+            <Text style={[styles.rowLabel, { color: colors.error }]}>{offline ? `No connection. ${error}` : error}</Text>
+          </View>
         ) : status ? (
           <>
             <Row label={`Passkeys in database: ${status.passkeyCount}`} ok={status.passkeyCount > 0} />
             <Row label={`2FA (TOTP) secrets: ${status.totpCount}`} ok={status.totpCount > 0} />
             <Row label="Zitadel masterkey set on server" ok={status.masterkeySet} />
             <Row label="TOTP encryption key set on server" ok={status.totpKeySet} />
-            <Row
-              label="Zitadel reachable"
-              ok={status.zitadelReachable}
-              detail={status.zitadelDomain}
-            />
-            <Text style={[styles.note, { color: colors.textSecondary }]}>
-              WebAuthn RP-ID: {status.webauthnRpId}
-            </Text>
+            <Row label="Zitadel reachable" ok={status.zitadelReachable} detail={status.zitadelDomain} />
+            <Text style={[styles.note, { color: colors.textSecondary }]}>WebAuthn RP-ID: {status.webauthnRpId}</Text>
           </>
         ) : null}
       </View>
 
+      {/* 2FA code check, in the app */}
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <CheckHeader icon={KeyRound} title="2FA (TOTP)" outcome={vm.totp} />
+        <Text style={[styles.note, { color: colors.textSecondary }]}>
+          Enter an account that has 2FA and a current code from its authenticator app. Proves the
+          server can still decrypt the stored secret.
+        </Text>
+        <TextInput
+          value={vm.email}
+          onChangeText={vm.setEmail}
+          placeholder="you@example.com"
+          placeholderTextColor={colors.placeholder}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          textContentType="username"
+          accessibilityLabel="Account email"
+          style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+        />
+        <TextInput
+          value={vm.code}
+          onChangeText={vm.setCode}
+          placeholder="123456"
+          placeholderTextColor={colors.placeholder}
+          keyboardType="number-pad"
+          textContentType="oneTimeCode"
+          maxLength={6}
+          accessibilityLabel="Six-digit code"
+          style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+        />
+        <Button onPress={() => void vm.runTotp()} disabled={!vm.canRunTotp} loading={vm.totp.state === 'running'}>
+          Check code
+        </Button>
+        <CheckMessage outcome={vm.totp} />
+      </View>
+
+      {/* Zitadel check, in the app */}
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <CheckHeader icon={Server} title="Zitadel" outcome={vm.zitadel} />
+        <Text style={[styles.note, { color: colors.textSecondary }]}>
+          Checks Zitadel answers and issues tokens for this server's domain.
+        </Text>
+        <Button variant="outline" onPress={() => void vm.runZitadel()} loading={vm.zitadel.state === 'running'}>
+          Check Zitadel
+        </Button>
+        <CheckMessage outcome={vm.zitadel} />
+      </View>
+
+      {/* Passkey check, in the system browser */}
       <TouchableOpacity
         style={[styles.button, { backgroundColor: colors.primary }]}
         onPress={openVerifier}
         activeOpacity={0.8}
+        accessibilityRole="link"
       >
-        <ExternalLink size={18} color={colors.textInverse} />
-        <Text style={[styles.buttonText, { color: colors.textInverse }]}>
-          Open verification tool in browser
-        </Text>
+        <ExternalLink size={18} color={colors.primaryForeground} />
+        <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>Test a passkey in the browser</Text>
       </TouchableOpacity>
       <Text style={[styles.note, { color: colors.textSecondary }]}>
         The passkey test opens in your system browser, where passkeys work.
@@ -133,16 +141,56 @@ export function VerifyAuthMigrationView() {
   );
 }
 
+function CheckHeader({
+  icon: Icon,
+  title,
+  outcome,
+}: {
+  icon: React.ComponentType<{ size?: number; color?: string }>;
+  title: string;
+  outcome: CheckOutcome;
+}) {
+  const colors = useThemeColors();
+  const color =
+    outcome.state === 'ok' ? colors.success : outcome.state === 'fail' ? colors.error : colors.textSecondary;
+  return (
+    <View style={styles.row}>
+      <Icon size={18} color={colors.primary} />
+      <Text style={[styles.checkTitle, { color: colors.text }]}>{title}</Text>
+      <Text style={[styles.stateWord, { color }]}>{checkStateWord(outcome.state)}</Text>
+    </View>
+  );
+}
+
+function CheckMessage({ outcome }: { outcome: CheckOutcome }) {
+  const colors = useThemeColors();
+  if (!outcome.message) return null;
+  const ok = outcome.state === 'ok';
+  return (
+    <View
+      style={[styles.message, { backgroundColor: ok ? colors.success + '15' : colors.error + '15' }]}
+      accessibilityLiveRegion="polite"
+    >
+      {ok ? <Check size={16} color={colors.success} /> : <X size={16} color={colors.error} />}
+      <Text style={[styles.rowLabel, { color: colors.text }]}>{outcome.message}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { fontSize: 18, fontWeight: '700' },
-  subtitle: { fontSize: 13 },
+  title: typeStyles.sectionTitle,
+  subtitle: typeStyles.caption,
   card: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rowLabel: { fontSize: 14, flexShrink: 1 },
-  rowDetail: { fontSize: 12, marginLeft: 'auto' },
-  note: { fontSize: 12 },
+  rowLabel: { ...typeStyles.body, flexShrink: 1 },
+  rowDetail: { ...typeStyles.caption, marginLeft: 'auto' },
+  checkTitle: { ...typeStyles.bodyStrong, flex: 1 },
+  stateWord: typeStyles.label,
+  note: typeStyles.caption,
+  input: { ...typeStyles.body, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44 },
+  message: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 10, borderRadius: 10 },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -151,5 +199,5 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
   },
-  buttonText: { fontSize: 15, fontWeight: '600' },
+  buttonText: typeStyles.buttonMd,
 });

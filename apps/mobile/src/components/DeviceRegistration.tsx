@@ -34,6 +34,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from './ui/Dialog';
+import { fontForWeight } from '../theme/typography';
 
 // care.firstline = Firstline listing; com.fajr.emr = the old Fajr listing.
 const PRODUCTION_BUNDLE_IDS = ['care.firstline', 'com.fajr.emr'];
@@ -627,7 +628,7 @@ export const DeviceRegistration: React.FC = () => {
                       { backgroundColor: colors.primary },
                     ]}
                   >
-                    <Copy size={14} color={colors.textInverse} />
+                    <Copy size={14} color={colors.primaryForeground} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -810,8 +811,8 @@ export const DeviceRegistration: React.FC = () => {
                 { backgroundColor: colors.primary },
               ]}
             >
-              <Copy size={16} color={colors.textInverse} />
-              <Text style={[styles.footerButtonText, { color: colors.textInverse }]}>
+              <Copy size={16} color={colors.primaryForeground} />
+              <Text style={[styles.footerButtonText, { color: colors.primaryForeground }]}>
                 {copied ? '✓ Copied!' : 'Copy Debug Info'}
               </Text>
             </TouchableOpacity>
@@ -916,7 +917,7 @@ const styles = StyleSheet.create({
   tokenText: {
     flex: 1,
     fontSize: typography.fontSize.xs,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    ...fontForWeight('mono', 400),
   },
   copyButton: {
     padding: spacing.sm,
@@ -964,7 +965,7 @@ const styles = StyleSheet.create({
   },
   codeText: {
     fontSize: typography.fontSize.xs,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    ...fontForWeight('mono', 400),
     lineHeight: typography.lineHeight.relaxed * typography.fontSize.xs,
   },
   helpText: {

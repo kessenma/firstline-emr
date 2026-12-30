@@ -22,8 +22,15 @@ jest.mock('../../../utils/admin/adminApi', () => ({
   },
 }));
 
+jest.mock('../../../utils/admin/userSectionsApi', () => ({
+  clearSignInLimit: jest.fn(),
+}));
+
 import { usePasswordResetViewModel } from '../usePasswordResetViewModel';
 import { adminApi } from '../../../utils/admin/adminApi';
+import { clearSignInLimit } from '../../../utils/admin/userSectionsApi';
+
+const clearLimitMock = clearSignInLimit as jest.Mock;
 
 const api = adminApi as unknown as {
   getTwoFactorSummary: jest.Mock;
@@ -245,5 +252,50 @@ describe('usePasswordResetViewModel with two administrators', () => {
     });
     expect(ok).toBe(false);
     expect(result.current.twoFactorError).toBe('This request is no longer waiting.');
+  });
+});
+
+describe('usePasswordResetViewModel sign-in lock (admin parity M1b)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    answerSearch();
+    api.getTwoFactorResetRequests.mockResolvedValue({ policy: 'any_admin', requests: [] });
+  });
+
+  it('clears the lock for the person found, then reads the summary again', async () => {
+    api.getTwoFactorSummary.mockResolvedValue({
+      ...summary,
+      signInLimit: { failures: 6, waitUntil: null, locked: true },
+    });
+    const { result } = await findAna();
+    await waitFor(() => expect(result.current.twoFactor?.signInLimit?.locked).toBe(true));
+
+    clearLimitMock.mockResolvedValue({ ok: true, data: { success: true } });
+    api.getTwoFactorSummary.mockResolvedValue({
+      ...summary,
+      signInLimit: { failures: 0, waitUntil: null, locked: false },
+    });
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.clearSignInLock();
+    });
+
+    expect(ok).toBe(true);
+    expect(clearLimitMock).toHaveBeenCalledWith(USER_ID);
+    await waitFor(() => expect(result.current.twoFactor?.signInLimit?.locked).toBe(false));
+  });
+
+  it("shows the server's sentence when clearing is refused", async () => {
+    api.getTwoFactorSummary.mockResolvedValue(summary);
+    const { result } = await findAna();
+    await waitFor(() => expect(result.current.twoFactor).not.toBeNull());
+    clearLimitMock.mockResolvedValue({ ok: false, status: 403, message: 'Not available in the demo' });
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.clearSignInLock();
+    });
+    expect(ok).toBe(false);
+    expect(result.current.twoFactorError).toBe('Not available in the demo');
   });
 });

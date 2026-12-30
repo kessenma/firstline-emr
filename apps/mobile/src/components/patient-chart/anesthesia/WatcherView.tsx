@@ -22,6 +22,7 @@ import { caseTimers } from '@firstline/shared/anesthesia';
 import type { AnesCase, CaseRecord } from '@firstline/shared/anesthesia';
 import type { LimitTable } from '@firstline/shared/anesthesia';
 import { CaseHeader } from './CaseHeader';
+import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { CaseLimitCheck } from './LimitCheck';
 import { BigButton, QuietChip, SectionLabel } from './parts';
 
@@ -30,6 +31,8 @@ export const WatcherView: React.FC<{
   template: CaseTemplate;
   record: CaseRecord;
   facts: ChartFacts;
+  /** The assessment's key facts as one line, for the header. */
+  keyFacts?: string | null;
   nowMs: number;
   readOnly: boolean;
   limitTable?: LimitTable | null;
@@ -39,7 +42,7 @@ export const WatcherView: React.FC<{
   /** Opens the dose form with this drug picked (or none, for "Another drug"). */
   onDose: (drugKey: string | null) => void;
   onCallForHelp: () => void;
-}> = ({ anesCase, template, record, facts, nowMs, readOnly, limitTable = null, lists = BUILT_IN_LISTS, onRound, onDose, onCallForHelp }) => {
+}> = ({ anesCase, template, record, facts, keyFacts, nowMs, readOnly, limitTable = null, lists = BUILT_IN_LISTS, onRound, onDose, onCallForHelp }) => {
   const colors = useThemeColors();
   const timers = caseTimers(record, nowMs);
   const chips = reminders({ mode: anesCase.staffingMode, template, record, drugs: lists.drugMarks, nowMs });
@@ -51,7 +54,8 @@ export const WatcherView: React.FC<{
 
   return (
     <ScrollView contentContainerStyle={styles.content} testID="anesthesia-watcher-view">
-      <CaseHeader anesCase={anesCase} facts={facts} timers={timers} nowMs={nowMs} />
+      <EmergencyManualEntry row testID="anesthesia-watcher-emergency-manual" />
+      <CaseHeader anesCase={anesCase} facts={facts} timers={timers} nowMs={nowMs} keyFacts={keyFacts} />
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text style={[styles.line, { color: colors.text }]}>
@@ -136,8 +140,11 @@ const styles = StyleSheet.create({
   round: {
     minHeight: 120,
   },
+  // The label is larger than the Button's own (17 pt in a 22 pt line): it needs a line of its
+  // own height too, or the top of the word is cut off on an iPhone.
   roundLabel: {
     fontSize: typography.fontSize.xxxl,
+    lineHeight: Math.round(typography.fontSize.xxxl * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   drugs: {

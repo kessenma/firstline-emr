@@ -3,10 +3,12 @@ title: Data and privacy
 description: Where Firstline keeps patient data, what leaves your server and to whom, and what Firstline is not.
 code:
   - apps/web/components/adminDashboard/sections/privacy-settings/
+  - apps/mobile/src/components/admin/sections/privacySettings/
   - packages/shared/src/org/privacySettings.ts
   - apps/web/db/migrations/0083_org_privacy_settings.sql
   - apps/powersync-server/config/sync-rules.yaml
   - apps/mobile/src/services/EncryptionKeyManager.ts
+  - apps/web/lib/storage/fileCrypto.ts
   - apps/mobile/src/services/secureScreen.ts
   - apps/web/app/api/video-call/photo-consent/route.ts
   - apps/web/app/api/video-call/transcription-consent/route.ts
@@ -34,7 +36,11 @@ outside services listed below, such as Telegram and Apple.
 - **Your server's database (PostgreSQL)**: patient records, notes, prescriptions, messages, staff
   accounts.
 - **Object storage**: photos, videos, voice notes, documents, staff licenses and backups, on your
-  server or an S3-compatible provider you choose.
+  server or an S3-compatible provider you choose. Files are encrypted at rest with a key your
+  server holds, so whoever can open the file storage alone (a provider, a copied disk of storage
+  only) sees file names, sizes and dates but not what is in them. Files stored before this
+  encryption arrived are encrypted by a background job after the update; Server Setup shows when it
+  is done.
 - **Staff iPhones**: a copy of the records, so the app works offline (see below).
 
 ## What leaves your server
@@ -95,7 +101,7 @@ See [Notifications](/admin/notifications/) and [Service: push gateway](/services
   patient list and its search, notifications), can't be screenshotted while they are on screen;
   other screens, such as the profile, can. iPhones can't block screenshots: after one of
   those screens, the app shows a short reminder to delete it. Admins can turn this off in
-  **Privacy Settings**.
+  **Privacy Settings**, on the web admin or in the phone app's **Admin** tab.
 - Signing out can also remove the phone's patient data (see [Signing
   out](/clinicians/mobile-app/#signing-out)). Denying an account signs it out of every phone.
 - Ask staff to use a passcode and to tell an admin straight away if a phone is lost.

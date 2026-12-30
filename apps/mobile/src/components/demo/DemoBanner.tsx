@@ -15,12 +15,14 @@ import { X } from 'lucide-react-native';
 import { DEMO_BANNER_CLOSE_LABEL } from '@firstline/shared/demo';
 import { useAuth } from '../../contexts/AuthContext';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { spacing, typography } from '../../utils/theme';
+import { spacing } from '../../utils/theme';
 import { askToLeaveDemo, LEAVE_DEMO_TEXT } from './leaveDemoPrompt';
+import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
+import { typeStyles } from '../../theme/typography';
 
-// The banner is fixed chrome above scrolling content: large text wraps, but is capped so
-// the banner can't take over a small screen.
-const MAX_FONT_SCALE = 1.6;
+// The banner is fixed chrome above scrolling content: large text wraps, but is capped like
+// all chrome so the banner can't take over a small screen.
+const MAX_FONT_SCALE = CHROME_MAX_FONT_SCALE;
 
 interface DemoBannerProps {
   /** The server's wording (`demo.notice`), shown as is. */
@@ -96,17 +98,15 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   notice: {
+    ...typeStyles.caption,
     flex: 1,
-    fontSize: typography.fontSize.sm,
-    lineHeight: 16,
   },
   close: {
     marginLeft: -spacing.xs,
     padding: 2,
   },
   leave: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
     textDecorationLine: 'underline',
   },
 });

@@ -2,7 +2,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useToast } from "@/components/hooks/useToast";
-import type { MissionRequestRow } from "@firstline/shared/admin";
+import { filterMissionRequests, type MissionRequestRow } from "@firstline/shared/admin";
 
 export type { MissionRequestRow };
 
@@ -26,7 +26,7 @@ export function useMissionRequestsViewModel() {
           Authorization: `Bearer ${token}`,
         },
       });
-      setAllRequests((data as any)?.requests || []);
+      setAllRequests((data as { requests?: MissionRequestRow[] } | null)?.requests || []);
     } catch (error) {
       console.error("Error fetching mission requests:", error);
       setToast?.({
@@ -79,19 +79,8 @@ export function useMissionRequestsViewModel() {
     }
   };
 
-  // Filter and search
-  const filteredRequests = allRequests.filter((req) => {
-    if (filterStatus !== "all" && req.status !== filterStatus) return false;
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      return (
-        req.userName.toLowerCase().includes(term) ||
-        req.userEmail.toLowerCase().includes(term) ||
-        req.missionName.toLowerCase().includes(term)
-      );
-    }
-    return true;
-  });
+  // Filter and search (rules shared with the type: @firstline/shared/admin missionRequests.ts)
+  const filteredRequests = filterMissionRequests(allRequests, filterStatus, searchTerm);
 
   const requestsByStatus = {
     pending: allRequests.filter((r) => r.status === "pending"),

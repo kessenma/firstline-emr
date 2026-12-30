@@ -6,7 +6,7 @@ import { useState } from "react"
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query"
 
 export interface CentralNotification {
-    _id: string
+    id: string
     message: string
     type: "message" | "alert" | "announcement" | "reminder"
     createdAt: string

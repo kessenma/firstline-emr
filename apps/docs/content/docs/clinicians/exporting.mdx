@@ -9,6 +9,7 @@ code:
   - apps/web/components/patient-chart/export/
   - apps/web/app/api/patient/[id]/export/route.ts
   - apps/web/lib/export/loadChartPdf.ts
+  - apps/web/lib/anesthesia/round2Export.ts
   - apps/web/lib/fhir/export/
   - apps/web/lib/fhir/bundle.ts
   - apps/web/lib/fhir/mappers/
@@ -98,6 +99,11 @@ date, then:
 - **Additional Details**: gender preference, previous registration, baseline ambulation,
   occupation, smoking, drinking, other drugs, coordinator, who triaged the patient, and the lead
   surgeon
+
+The PDF doesn't print the anesthesia record (beta): [print a case](/clinicians/anesthesia/after/#on-the-web-and-on-paper)
+from the chart's **Anesthesia** section. The data the export is built from carries each case
+with its drips, where the patient went and its kind; a paper page is listed with when it was
+added, never the picture, and the anonymous data leaves out who took over.
 
 ## What the anonymous PDF leaves out
 

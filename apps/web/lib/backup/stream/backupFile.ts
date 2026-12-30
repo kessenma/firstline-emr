@@ -35,6 +35,13 @@ const DECRYPT_FAILED = "Decryption failed: incorrect passphrase or corrupted fil
 /** A backup that can't be read: the message is meant for the admin. */
 export class BackupFileError extends Error {}
 
+/** A destructive restore names tables the backup file has no data for: nothing was changed. */
+export class MissingBackupTablesError extends BackupFileError {
+  constructor(readonly missingTables: string[]) {
+    super(`The backup file has no data for: ${missingTables.join(", ")}. Nothing was changed.`);
+  }
+}
+
 /** A backup's text (decrypted when it is encrypted). */
 export interface BackupSource {
   /** The whole text. An encrypted file throws at the end when its tag is wrong. */

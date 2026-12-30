@@ -24,6 +24,16 @@ code:
   - packages/shared/src/care-team/chart-look.ts
   - docs/features/chart-access-sync.md
   - apps/mobile/src/services/powersync/CLAUDE.md
+  - apps/mobile/src/screens/my-cases/
+  - apps/mobile/src/components/my-cases/
+  - apps/mobile/src/utils/myCases/
+  - apps/mobile/src/services/myCasesReminder.ts
+  - apps/mobile/src/services/powersync/draftUpload.ts
+  - apps/mobile/src/utils/offlineClaims.ts
+  - apps/mobile/src/components/anesthesia-list/CaseFactsLine.tsx
+  - apps/mobile/src/hooks/useAnesthesiaListFacts.ts
+  - apps/mobile/src/utils/anesthesia/listFacts.ts
+  - apps/mobile/src/services/anesthesiaListFacts.ts
 ---
 
 The iPhone app (it also runs on iPad) keeps a copy of the patient records on your phone, so you can
@@ -81,6 +91,12 @@ After the first sync:
 - vitals: add, edit and remove (lab results are read-only on the phone)
 - status, priority, specialty and care teams
 - adding patients (with drafts), notes and Telegram link codes
+- My cases, the Theatre list, and a planner's draft of the day
+- with the anesthesia record on <Beta />, on a chart your phone holds: the assessment's key
+  facts on an open case (in the box at the top of **Now** and **Watcher**),
+  [Given in theatre](/clinicians/prescriptions/#given-in-theatre) at the end of **Meds**, and
+  [Fill from the case](/clinicians/notes/#fill-from-the-case) in a Procedure note. All three
+  only read the record
 - translation and dictation, once their models are downloaded
 
 Changes are kept on the phone and upload when you're back online, photos included (the chart's
@@ -91,6 +107,7 @@ Changes are kept on the phone and upload when you're back online, photos include
 - editing a patient's details and social history on the **Info** tab
 - **Bulk Upload** (CSV)
 - prescriptions and medication requests
+- publishing a list, starting or confirming a case, putting yourself on one
 - video consults and staff calls
 - the web app
 </Tab>
@@ -121,6 +138,66 @@ icon in **Profile**: **Data Sync** shows pending changes, and **Reconnect** whil
     Data encrypted on device, the local data counts and Reconnect.
   </Shot>
 </Shots>
+
+## My cases on the phone
+
+**My cases** and the **Theatre list** work on the phone as on the web (see
+[My cases and the Theatre list](/clinicians/my-cases/)). Open them from **Home** → **My cases**, or
+choose **My cases** as your **Start screen** in **Settings**. Both read the case list stored on the
+phone, so they open without signal.
+
+<Shots>
+  <Shot id="mobile-16-my-cases" where="ios-sim" alt="My cases on the iPhone: Month, Week and Day with Mission, today's cases in their room on an hour scale with about times, the patient's initials, the operation and the faces of the people on it">
+    iOS app in the simulator, local stack with the My cases demo seed, signed in as the seeded
+    doctor. Home, My cases, Today.
+  </Shot>
+  <Shot id="mobile-17-theatre-draft" where="ios-sim" alt="The Theatre list for a planner on the iPhone: the Draft banner with the number of unpublished changes, tomorrow's cases by room, and the Publish bar at the bottom">
+    Same session, Theatre list, Amman Orthopedic Mission, Tomorrow (in draft). Move one case so
+    the Draft banner and the Publish bar count it.
+  </Shot>
+</Shots>
+
+- **Planners** change the day in a draft: order (**Up**, **Down**), room, minutes, standby,
+  people (staff, the mission's local staff, or a typed name), **Cancel** with a reason, and
+  **Plan** for a cleared patient with no case. The draft is kept on the phone, also offline, and
+  goes to the server when the phone is back online.
+- **Publish** needs a connection. It sends the draft and publishes it in one step. If someone
+  changed a case since you started, the phone lists it first and keeps your draft.
+- Leave the app with changes unpublished and the phone reminds you once, five minutes later. It
+  asks to send notifications the first time you edit a draft; if you say no, the **Draft**
+  banner on the Theatre list is the only reminder.
+- **Start case**, **Confirm** and **Put me on** need a connection. **I can take it** works
+  offline: the answer waits on the phone, goes out with the time you tapped once you're back
+  online, and you're told if someone else took the place first.
+- On the dashboard, choosing **Peri-Op / In Surgery** starts the patient's case of today, or makes
+  one and starts it. Without a connection nothing changes and the phone says why.
+- The rest is on the phone too: faces, **Month · Week · Day** with "about" times, the
+  **(i)** steps, **Time display** in **Settings**, and for planners Suggest a plan, room teams and
+  the scheduling assistant ([Planner tools](/clinicians/planner-tools/)).
+- A mission's leads carry their label after the name, as on the web: in a planner's
+  **People** list on the Theatre list (offline too) and in the mission's **Team Members**.
+- While a case is **Running** or in **Recovery**, its card carries the anesthesia record's line
+  (beta), in the web's words: see
+  [A running case's line](/clinicians/my-cases/#a-running-cases-line-beta). When the patient's
+  chart is on your phone the line is read from the phone and shows without signal. For any
+  other case it needs a connection and shows only if you can open that record; otherwise the
+  card is as it always was. The phone reads it again once a minute.
+
+<Shots>
+  <Shot id="mobile-19-month" where="ios-sim" alt="The Theatre list in Month view on the iPhone: a calendar grid with case counts and faces">
+    iOS app in the simulator, local stack with the My cases demo seed, signed in as the seeded
+    admin. Theatre list, Amman Orthopedic Mission, Month.
+  </Shot>
+  <Shot id="mobile-20-take-queued" where="ios-sim" alt="The Answer queued message on the iPhone after I can take it without a connection">
+    Same session as a doctor of the mission, airplane mode on. Open a case call and tap I can take
+    it. Capture the Answer queued message.
+  </Shot>
+</Shots>
+
+<Shot id="mobile-18-reminder" where="ios-sim" alt="The List not published reminder on the iPhone lock screen">
+  Same session. Edit tomorrow's draft, go to the Home screen and wait five minutes (allow
+  notifications when asked). Capture the reminder.
+</Shot>
 
 ## Your profile
 

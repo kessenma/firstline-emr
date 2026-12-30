@@ -3,17 +3,15 @@
 // screen shows the answer (status, errors, warnings). Push goes through Firstline's push
 // gateway, so this asks the gateway (lib/push/status.ts).
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { pushGatewayConfig } from "@/lib/push/config";
 import { checkGateway, type GatewayCheck } from "@/lib/push/status";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session || !session.isAdmin) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-  }
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
 
   const config = await pushGatewayConfig();
   const errors: string[] = [];

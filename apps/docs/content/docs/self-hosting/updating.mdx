@@ -7,6 +7,7 @@ keyFiles:
 code:
   - docker-compose.web.yml
   - docker-compose.yaml
+  - apps/web/lib/storage/storageKey.ts
   - apps/web/db/migrations/
   - apps/web/scripts/load-codes.ts
   - apps/web/data/codes/README.md
@@ -105,7 +106,9 @@ Use a different bot from the patient-facing one.
 - **PowerSync image.** The sync service is pinned to one PowerSync release, tag and digest, in the
   `FROM` line of <Source path="apps/powersync-server/Dockerfile" />. To update it, replace both with
   the new release's tag and its digest (`docker buildx imagetools inspect
-  journeyapps/powersync-service:TAG` prints it), then redeploy.
+  journeyapps/powersync-service:TAG` prints it), then redeploy. Don't move to a new major version of
+  it yet: PowerSync has said that version won't start with sync rules written the way ours are, and
+  rewriting them is on the [roadmap](/about/roadmap/).
 - **Build-time settings.** Changing a `NEXT_PUBLIC_*` variable only takes effect after the web app is
   rebuilt.
 - **The Deploy workflow.** Your fork includes `.github/workflows/deploy.yml`, which deploys Firstline's
@@ -127,6 +130,16 @@ Use a different bot from the patient-facing one.
   `powersync` when it prepares the database. If you prepared PostgreSQL yourself, check it exists
   (see [Service: offline sync](/services/offline-sync/#separate-resources)).
 
+### Notes for the anesthesia tables update
+
+- **One database change, and it only adds.** New tables and columns for drips, the handoff after
+  a case, requests for anesthesia, each mission's Anesthesia settings and the drugs sheet. The
+  deploy check applies it on its own and changes no stored row. Nothing new shows in the app yet.
+- **Sync rules changed.** Redeploy the sync service after the web app: every phone downloads its
+  data again once. Until then phones keep syncing as before. Plan it for when staff are on Wi-Fi.
+- **Going back.** Redeploy the previous sync service, then the previous web app; phones download
+  once more. The new tables and columns can stay: the older app does not read them.
+
 ### Notes for the chart access update (December 2026)
 
 - **Clinicians' phones keep only their charts.** Migration 0088 adds two tables the sync service reads
@@ -136,6 +149,28 @@ Use a different bot from the patient-facing one.
 - **New optional setting** `POWERSYNC_MAX_BUCKETS` on the sync service (default 5000: charts one
   clinician's phone may hold). See [Service: offline sync](/services/offline-sync/#which-charts-each-phone-holds).
 - **Shared patient cards** in staff chat no longer carry the diagnosis; older cards show without it.
+
+### Notes for the stored-file encryption update (December 2026)
+
+- **New files are encrypted at rest** with a new key, `FIRSTLINE_STORAGE_KEY`, in the web app and
+  the notifications server. Files stored before keep opening, and a background job in the web app
+  encrypts them once the key is set ([Files stored before
+  encryption](/self-hosting/running-your-server/#files-stored-before-encryption)); **Server Setup →
+  Stored file encryption** shows its progress.
+- **New optional settings** on the web app: `FIRSTLINE_STORAGE_KEY_PREVIOUS` (only while
+  [rotating the key](/self-hosting/running-your-server/#rotating-the-file-encryption-key)) and
+  `FIRSTLINE_STORAGE_JOB_MB_PER_SECOND` (how fast the job reads; 8 when empty).
+- **Quick installs (Coolify, `docker-compose.yaml`)**: Coolify makes the key on the redeploy that
+  brings this update (`SERVICE_PASSWORD_64_STORAGEKEY`), and both services get it. Uploads keep
+  working. Your one step: open **Server Setup → File encryption key**, note the fingerprint, then
+  copy the key from Coolify's environment variables and keep a printed copy offline.
+- **Installs that set their own variables** (the separate compose files, your own `.env`): until
+  you set `FIRSTLINE_STORAGE_KEY` (`openssl rand -hex 32`, same value in the web app and the
+  notifications server) the server stores no new file. Uploads answer "Files can't be stored yet",
+  the phone app keeps queued photos and sends them once the key is set, and photos, videos and voice
+  messages patients send on Telegram are not saved (the chat shows a line saying so). Steps:
+  [Running your server → File encryption key](/self-hosting/running-your-server/#file-encryption-key).
+- Nothing else changes for staff or for phones already in use.
 
 ## Related
 

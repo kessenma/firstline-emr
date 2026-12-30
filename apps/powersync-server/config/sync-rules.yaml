@@ -82,7 +82,7 @@ bucket_definitions:
           voice_sensitivity, call_transcription_mode,
           patient_chart_view, unit_system,
           push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
-          notify_calls,
+          notify_calls, notify_case_list, start_screen, time_format, time_zone_mode, home_time_zone,
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
           created_at, updated_at
         FROM user_settings
@@ -131,7 +131,7 @@ bucket_definitions:
   # Uses request.user_id() to validate the requesting user is an admin
   # Only outputs global_id so all data queries use the same shared bucket
   #
-  # Deliberately left at the default priority (3) — 24 data queries covering the
+  # Deliberately left at the default priority (3) — 29 data queries covering the
   # entire database. Admins are users first; their own caseload (user_data) and
   # messaging should land before the admin firehose.
   global:
@@ -171,7 +171,7 @@ bucket_definitions:
           voice_sensitivity, call_transcription_mode,
           patient_chart_view, unit_system,
           push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
-          notify_calls,
+          notify_calls, notify_case_list, start_screen, time_format, time_zone_mode, home_time_zone,
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
           created_at, updated_at
         FROM user_settings
@@ -327,6 +327,38 @@ bucket_definitions:
       # Telegram link codes (admin view)
       - SELECT *
         FROM telegram_link_codes
+        WHERE bucket.global_id = 'global'
+
+      # Tables an admin's phone backup reads (FULL_MIGRATION_TABLES in @firstline/shared/admin),
+      # with the columns a server backup holds (apps/web/lib/backup/columnMaps.ts), so a backup
+      # made on the phone is the same as one made on the server. The phone only reads them.
+      # Legal documents, their published versions and who agreed to which version.
+      - SELECT id, kind, language, draft_markdown, draft_checkboxes, template_id,
+               translation_checked_by, translation_checked_at, current_version_id, updated_by,
+               updated_at
+        FROM legal_documents
+        WHERE bucket.global_id = 'global'
+
+      - SELECT id, document_id, version, markdown, source_markdown, source_checkboxes, content,
+               checkboxes, requires_reacceptance, translation_checked, base_version_id,
+               effective_at, published_by, published_at
+        FROM legal_document_versions
+        WHERE bucket.global_id = 'global'
+
+      - SELECT id, user_id, version_id, kind, template_id, platform, accepted_at
+        FROM user_agreements
+        WHERE bucket.global_id = 'global'
+
+      # Patient consents: every patient's, as admins hold every chart. Not intake_token_id (the
+      # intake link's token row, which no backup carries either).
+      - SELECT id, patient_id, version_id, template_id, language, checked, accepted_at
+        FROM patient_consents
+        WHERE bucket.global_id = 'global'
+
+      # Mission join requests
+      - SELECT id, user_id, mission_id, status, reviewed_by, reviewed_at, review_notes,
+               created_at, updated_at
+        FROM mission_requests
         WHERE bucket.global_id = 'global'
 
   # Every chart, for triage and admins (sync_scope.scope = 'all'): every patient with every
@@ -514,6 +546,15 @@ bucket_definitions:
         FROM users
         WHERE bucket.dir_id = 'staff' AND authorized = true AND demo_space IS NULL
 
+      # Mission membership (team_members; docs/features/programs/README.md PRG9): who belongs
+      # to which mission, as users.missions (above, the old copy) tells installed builds. Phones
+      # read these rows instead; the case_list bucket sends the same rows to accounts outside
+      # a demo space, and this one also to demo visitors (the seeded clinic's staff).
+      - SELECT id, kind, mission_id, user_id, joined_at, left_at, added_by_id, added_by_name,
+               left_by_id, how, created_at, updated_at
+        FROM team_members
+        WHERE bucket.dir_id = 'staff' AND demo_space IS NULL
+
   # Patient photos and documents (patient_media: the storage path, not the file), for the
   # chart's Images tab: every row for triage and admins; doctors get their charts' rows in
   # `chart`. The file itself is fetched through the API, which checks access to the chart.
@@ -523,7 +564,8 @@ bucket_definitions:
       - SELECT 'media' as media_id FROM sync_scope
         WHERE user_id = request.user_id() AND scope = 'all'
     data:
-      - SELECT id, patient_id, url, content_type, source, video_call_session_id, uploaded_at
+      - SELECT id, patient_id, url, content_type, source, video_call_session_id, uploaded_at,
+               case_id
         FROM patient_media
         WHERE bucket.media_id = 'media' AND demo_space IS NULL
 
@@ -581,7 +623,10 @@ bucket_definitions:
                technique, template_key, monitors, skipped_steps, no_separate_watcher, status,
                charting_user_id, charting_user_name, charting_device_id, charting_since,
                created_at, created_by_id, created_by_name, device_id, signed_at, signed_by_id,
-               signed_by_name, received_at, updated_at
+               signed_by_name, received_at, updated_at, planned_on, room, list_position,
+               planned_minutes, standby, confirmed_at, confirmed_by_id, confirmed_by_name,
+               cancelled_at, cancelled_by_id, cancelled_by_name, cancel_reason, plan_changed_at,
+               plan_changed_by_name, started_at, ended_at, kind, short_kind
         FROM surgical_cases
         WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
 
@@ -645,6 +690,22 @@ bucket_definitions:
         FROM anesthesia_assessments
         WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
 
+      # Round 2 (docs/features/anesthesia/round-2/contract.md): drips, one entry per start,
+      # change of rate and stop; and where the patient went after the case.
+      - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
+               author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
+               struck_by_name, replaces, addendum, updated_at, infusion_id, step, drug,
+               drug_key, strength, route, rate, rate_unit, total, total_unit, total_source
+        FROM case_infusion_steps
+        WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
+
+      - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
+               author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
+               struck_by_name, replaces, addendum, updated_at, went_to, went_to_label,
+               went_to_note, receiver_user_id, receiver_name, receiver_role
+        FROM case_handoffs
+        WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
+
   # What every approved account shares, whatever charts they may open: missions and their
   # files, the anesthesia record's organization lists, and the patient list.
   #
@@ -699,6 +760,30 @@ bucket_definitions:
       - SELECT id, table_id, own_rows, picked_by_id, picked_by_name, picked_at
         FROM la_limit_tables
         WHERE bucket.org_id = 'org'
+
+      # Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md, Sync). Every
+      # mission's Anesthesia settings (small, no patient in them), to the same people as
+      # mission_case_settings; and the requests for anesthesia and the drugs sheet of the
+      # organization's own list (no mission), to the same people as its case calls.
+      - SELECT id, mission_id, scope_key, drip_figure, list_last_round, recovery_round_minutes,
+               destinations, sheet_keepers, updated_by_id, updated_by_name, updated_at,
+               created_at
+        FROM mission_anesthesia_settings
+        WHERE bucket.org_id = 'org' AND demo_space IS NULL
+
+      - SELECT id, patient_id, mission_id, scope_key, reason, reason_other, urgency, wanted_on,
+               asked_by_id, asked_by_name, asked_at, held_by_id, held_by_name, held_since,
+               told_again_at, closed_at, closed_by_id, closed_by_name, close_reason, case_id,
+               recipient_count, created_at, updated_at
+        FROM anesthesia_requests
+        WHERE bucket.org_id = 'org' AND scope_key = 'org' AND demo_space IS NULL
+
+      - SELECT id, mission_id, scope_key, drug_key, name, strength, amount_unit, on_site, amount,
+               amount_note, on_site_by_name, on_site_at, needed, needed_amount, needed_note,
+               needed_by_name, needed_at, note, source, reported_by_name, updated_by_id,
+               updated_by_name, updated_at, created_at
+        FROM mission_drug_sheet_rows
+        WHERE bucket.org_id = 'org' AND scope_key = 'org' AND demo_space IS NULL
 
   # One bucket per chart a doctor may open (patient_access: care team, specialty, a running
   # 24-hour look, an anesthesia case they are named on), with that chart's rows: the patient
@@ -766,7 +851,8 @@ bucket_definitions:
         FROM rx_order_items
         WHERE patient_id = bucket.patient_id
 
-      - SELECT id, patient_id, url, content_type, source, video_call_session_id, uploaded_at
+      - SELECT id, patient_id, url, content_type, source, video_call_session_id, uploaded_at,
+               case_id
         FROM patient_media
         WHERE patient_id = bucket.patient_id
 
@@ -792,7 +878,10 @@ bucket_definitions:
                technique, template_key, monitors, skipped_steps, no_separate_watcher, status,
                charting_user_id, charting_user_name, charting_device_id, charting_since,
                created_at, created_by_id, created_by_name, device_id, signed_at, signed_by_id,
-               signed_by_name, received_at, updated_at
+               signed_by_name, received_at, updated_at, planned_on, room, list_position,
+               planned_minutes, standby, confirmed_at, confirmed_by_id, confirmed_by_name,
+               cancelled_at, cancelled_by_id, cancelled_by_name, cancel_reason, plan_changed_at,
+               plan_changed_by_name, started_at, ended_at, kind, short_kind
         FROM surgical_cases
         WHERE patient_id = bucket.patient_id
 
@@ -848,6 +937,238 @@ bucket_definitions:
         FROM anesthesia_assessments
         WHERE patient_id = bucket.patient_id
 
+      # Anesthesia round 2: drips and the handoff, as in anesthesia_record.
+      - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
+               author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
+               struck_by_name, replaces, addendum, updated_at, infusion_id, step, drug,
+               drug_key, strength, route, rate, rate_unit, total, total_unit, total_source
+        FROM case_infusion_steps
+        WHERE patient_id = bucket.patient_id
+
+      - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
+               author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
+               struck_by_name, replaces, addendum, updated_at, went_to, went_to_label,
+               went_to_note, receiver_user_id, receiver_name, receiver_role
+        FROM case_handoffs
+        WHERE patient_id = bucket.patient_id
+
+  # ── My cases (docs/features/my-cases/contract.md, Sync and Round 2, Sync) ─────────────────────
+  #
+  # The slim columns of each case go in the client table `case_list`, so they never compete with
+  # the full `surgical_cases` rows of anesthesia_record and chart.
+  #
+  # case_list, to every approved account: the organization's own list (cases of no mission, with
+  # their assignments and calls), and every mission's case settings, planner and anesthesia-lead
+  # markers, local staff and membership rows (small, and no patient in them). A mission's cases
+  # go only to its members, planners and anesthesia leads (case_list_mission) and to admins
+  # (case_list_admin). The routes decide who may change anything. Rows of a demo visitor's space
+  # go in demo_case_list.
+  case_list:
+    priority: 2
+    parameters:
+      - SELECT 'cases' as cases_id FROM users
+        WHERE id = request.user_id() AND authorized = true AND demo_space IS NULL
+    data:
+      - SELECT id, patient_id, mission_id, operation, hospital, status, planned_on, room,
+               list_position, planned_minutes, standby, confirmed_at, confirmed_by_name,
+               cancelled_at, cancelled_by_name, cancel_reason, created_by_id, created_at,
+               updated_at, started_at, ended_at, kind, short_kind
+        FROM surgical_cases AS case_list
+        WHERE bucket.cases_id = 'cases' AND mission_id IS NULL AND demo_space IS NULL
+
+      - SELECT id, case_id, patient_id, mission_id, scope_key, user_id, name, local_staff_id,
+               role, state, via, added_by_id, added_by_name, published_at, removed_at,
+               removed_by_id, removed_by_name, created_at, updated_at
+        FROM case_assignments
+        WHERE bucket.cases_id = 'cases' AND scope_key = 'org' AND demo_space IS NULL
+
+      - SELECT id, case_id, patient_id, mission_id, scope_key, gap, sent_by_id, sent_by_name,
+               sent_at, recipient_count, closed_at, closed_by_id, closed_by_name, close_reason
+        FROM case_calls
+        WHERE bucket.cases_id = 'cases' AND scope_key = 'org' AND demo_space IS NULL
+
+      - SELECT id, mission_id, scope_key, style, itinerary, day_arranged_by, anesthesia_source,
+               time_zone, rooms, reminder_time, reminder_push, no_list_reminded_on,
+               pre_arrival_reminded_at, updated_by_id, updated_at, created_at, day_start, day_end,
+               assistant_rules, people_mode, packing, fill_target_percent, use_clearing_plan,
+               specialty_minutes
+        FROM mission_case_settings
+        WHERE bucket.cases_id = 'cases' AND demo_space IS NULL
+
+      - SELECT id, mission_id, scope_key, user_id, role, added_by_id, created_at
+        FROM mission_roles
+        WHERE bucket.cases_id = 'cases' AND demo_space IS NULL
+
+      - SELECT id, mission_id, scope_key, name, role, active, created_by_id, created_at,
+               updated_at
+        FROM mission_local_staff
+        WHERE bucket.cases_id = 'cases' AND demo_space IS NULL
+
+      - SELECT id, mission_id, scope_key, day, room, role, user_id, local_staff_id, name,
+               published_at, published_by_id, published_by_name, created_at, updated_at
+        FROM case_room_teams
+        WHERE bucket.cases_id = 'cases' AND scope_key = 'org' AND demo_space IS NULL
+
+      - SELECT id, kind, mission_id, user_id, joined_at, left_at, added_by_id, added_by_name,
+               left_by_id, how, created_at, updated_at
+        FROM team_members
+        WHERE bucket.cases_id = 'cases' AND demo_space IS NULL
+
+  # A mission's case list (Q24): to its current members (team_members), its planners and
+  # anesthesia leads (mission_roles). Someone who leaves loses the rows at the next sync.
+  #
+  # A marker counts only when it is one of the two that give rights, named in the query: a
+  # marker that is only a label brings nothing, and neither does one added later until it is
+  # named. Keep the parentheses: without them the service refuses the rules. The marker rows
+  # themselves still go to every approved account in case_list above, whatever they say.
+  case_list_mission:
+    priority: 2
+    parameters:
+      - SELECT mission_id FROM team_members
+        WHERE user_id = request.user_id() AND kind = 'mission' AND left_at IS NULL
+          AND mission_id IS NOT NULL AND demo_space IS NULL
+      - SELECT mission_id FROM mission_roles
+        WHERE user_id = request.user_id() AND mission_id IS NOT NULL AND demo_space IS NULL
+          AND (role = 'planner' OR role = 'anesthesia_lead')
+    data:
+      - SELECT id, patient_id, mission_id, operation, hospital, status, planned_on, room,
+               list_position, planned_minutes, standby, confirmed_at, confirmed_by_name,
+               cancelled_at, cancelled_by_name, cancel_reason, created_by_id, created_at,
+               updated_at, started_at, ended_at, kind, short_kind
+        FROM surgical_cases AS case_list
+        WHERE mission_id = bucket.mission_id AND demo_space IS NULL
+
+      - SELECT id, case_id, patient_id, mission_id, scope_key, user_id, name, local_staff_id,
+               role, state, via, added_by_id, added_by_name, published_at, removed_at,
+               removed_by_id, removed_by_name, created_at, updated_at
+        FROM case_assignments
+        WHERE mission_id = bucket.mission_id AND demo_space IS NULL
+
+      - SELECT id, case_id, patient_id, mission_id, scope_key, gap, sent_by_id, sent_by_name,
+               sent_at, recipient_count, closed_at, closed_by_id, closed_by_name, close_reason
+        FROM case_calls
+        WHERE mission_id = bucket.mission_id AND demo_space IS NULL
+
+      - SELECT id, mission_id, scope_key, day, room, role, user_id, local_staff_id, name,
+               published_at, published_by_id, published_by_name, created_at, updated_at
+        FROM case_room_teams
+        WHERE mission_id = bucket.mission_id AND demo_space IS NULL
+
+  # Admins can always plan (D5): every mission's case list.
+  case_list_admin:
+    priority: 2
+    parameters:
+      - SELECT 'cases' as cases_id FROM admins
+        WHERE user_id = request.user_id() AND demo_space IS NULL
+    data:
+      - SELECT id, patient_id, mission_id, operation, hospital, status, planned_on, room,
+               list_position, planned_minutes, standby, confirmed_at, confirmed_by_name,
+               cancelled_at, cancelled_by_name, cancel_reason, created_by_id, created_at,
+               updated_at, started_at, ended_at, kind, short_kind
+        FROM surgical_cases AS case_list
+        WHERE bucket.cases_id = 'cases' AND mission_id IS NOT NULL AND demo_space IS NULL
+
+      - SELECT id, case_id, patient_id, mission_id, scope_key, user_id, name, local_staff_id,
+               role, state, via, added_by_id, added_by_name, published_at, removed_at,
+               removed_by_id, removed_by_name, created_at, updated_at
+        FROM case_assignments
+        WHERE bucket.cases_id = 'cases' AND mission_id IS NOT NULL AND demo_space IS NULL
+
+      - SELECT id, case_id, patient_id, mission_id, scope_key, gap, sent_by_id, sent_by_name,
+               sent_at, recipient_count, closed_at, closed_by_id, closed_by_name, close_reason
+        FROM case_calls
+        WHERE bucket.cases_id = 'cases' AND mission_id IS NOT NULL AND demo_space IS NULL
+
+      - SELECT id, mission_id, scope_key, day, room, role, user_id, local_staff_id, name,
+               published_at, published_by_id, published_by_name, created_at, updated_at
+        FROM case_room_teams
+        WHERE bucket.cases_id = 'cases' AND mission_id IS NOT NULL AND demo_space IS NULL
+
+  # A planner's drafts (D4): one bucket per mission key, for the mission's planners and its
+  # anesthesia lead (mission_roles). The phone edits them offline and uploads with PUT
+  # /api/my-cases/drafts.
+  case_drafts:
+    parameters:
+      - SELECT scope_key FROM mission_roles
+        WHERE user_id = request.user_id() AND demo_space IS NULL
+          AND (role = 'planner' OR role = 'anesthesia_lead')
+    data:
+      - SELECT id, mission_id, scope_key, day, data, edited_by_id, edited_by_name, edited_at,
+               edited_on, reminded_at, created_at
+        FROM case_list_drafts
+        WHERE scope_key = bucket.scope_key AND demo_space IS NULL
+
+  # Admins can always plan (D5): every draft.
+  case_drafts_admin:
+    parameters:
+      - SELECT 'drafts' as drafts_id FROM admins
+        WHERE user_id = request.user_id() AND demo_space IS NULL
+    data:
+      - SELECT id, mission_id, scope_key, day, data, edited_by_id, edited_by_name, edited_at,
+               edited_on, reminded_at, created_at
+        FROM case_list_drafts
+        WHERE bucket.drafts_id = 'drafts' AND demo_space IS NULL
+
+  # ── Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md, Sync) ──────────────────
+  #
+  # A mission's requests for anesthesia and its drugs sheet. Neither is part of a chart: a
+  # request says that a patient wants anesthesia and why, to the people who already get that
+  # patient's planned cases and calls.
+  #
+  # anesthesia_mission goes to a mission's current members and to nobody else;
+  # anesthesia_mission_admin to admins, with the parameter query of case_list_admin. A test
+  # holds both (apps/web/lib/anesthesia/round2SyncRules.test.ts). Rows of no mission and every
+  # mission's settings are in org_reference; a demo visitor's rows are in demo_space. The histories
+  # (anesthesia_request_events, anesthesia_list_changes, mission_drug_sheet_changes) are in no
+  # rule: they stay on the server.
+  #
+  # To a mission's current members (team_members, left_at IS NULL), as the web routes give the
+  # request queue: nobody else but admins reads it there. Someone who leaves loses the rows
+  # at the next sync, whatever marker they still hold.
+  #
+  # No parameter query over mission_roles here, on purpose: a marker row outlives a
+  # membership, and this bucket carries patients' requests. A planner or an anesthesia lead
+  # gets it by being a member. This is narrower than case_list_mission.
+  anesthesia_mission:
+    parameters:
+      - SELECT mission_id FROM team_members
+        WHERE user_id = request.user_id() AND kind = 'mission' AND left_at IS NULL
+          AND mission_id IS NOT NULL AND demo_space IS NULL
+    data:
+      - SELECT id, patient_id, mission_id, scope_key, reason, reason_other, urgency, wanted_on,
+               asked_by_id, asked_by_name, asked_at, held_by_id, held_by_name, held_since,
+               told_again_at, closed_at, closed_by_id, closed_by_name, close_reason, case_id,
+               recipient_count, created_at, updated_at
+        FROM anesthesia_requests
+        WHERE mission_id = bucket.mission_id AND demo_space IS NULL
+
+      - SELECT id, mission_id, scope_key, drug_key, name, strength, amount_unit, on_site, amount,
+               amount_note, on_site_by_name, on_site_at, needed, needed_amount, needed_note,
+               needed_by_name, needed_at, note, source, reported_by_name, updated_by_id,
+               updated_by_name, updated_at, created_at
+        FROM mission_drug_sheet_rows
+        WHERE mission_id = bucket.mission_id AND demo_space IS NULL
+
+  # Admins: every mission's requests and sheets.
+  anesthesia_mission_admin:
+    parameters:
+      - SELECT 'cases' as cases_id FROM admins
+        WHERE user_id = request.user_id() AND demo_space IS NULL
+    data:
+      - SELECT id, patient_id, mission_id, scope_key, reason, reason_other, urgency, wanted_on,
+               asked_by_id, asked_by_name, asked_at, held_by_id, held_by_name, held_since,
+               told_again_at, closed_at, closed_by_id, closed_by_name, close_reason, case_id,
+               recipient_count, created_at, updated_at
+        FROM anesthesia_requests
+        WHERE bucket.cases_id = 'cases' AND mission_id IS NOT NULL AND demo_space IS NULL
+
+      - SELECT id, mission_id, scope_key, drug_key, name, strength, amount_unit, on_site, amount,
+               amount_note, on_site_by_name, on_site_at, needed, needed_amount, needed_note,
+               needed_by_name, needed_at, note, source, reported_by_name, updated_by_id,
+               updated_by_name, updated_at, created_at
+        FROM mission_drug_sheet_rows
+        WHERE bucket.cases_id = 'cases' AND mission_id IS NOT NULL AND demo_space IS NULL
+
   # ── Demo servers only (docs/features/demo-per-visitor.md) ─────────────────────────────────────
   #
   # A visitor's own accounts (users.demo_space set) don't get global, org_reference or the shared
@@ -855,6 +1176,63 @@ bucket_definitions:
   # They get their charts through `chart` (patient_access keeps to their space) and the rest here.
   # Every parameter query below asks for `demo_space IS NOT NULL`, which no row on an
   # organization's server has: there these buckets never exist and nothing here is sent.
+
+  # My cases in a visitor's space: the same tables as case_list, and the space's drafts, to the
+  # visitor's own accounts (their admin and doctor copies: both are the visitor).
+  demo_case_list:
+    parameters:
+      - SELECT demo_space AS space FROM users
+        WHERE id = request.user_id() AND authorized = true AND demo_space IS NOT NULL
+    data:
+      - SELECT id, patient_id, mission_id, operation, hospital, status, planned_on, room,
+               list_position, planned_minutes, standby, confirmed_at, confirmed_by_name,
+               cancelled_at, cancelled_by_name, cancel_reason, created_by_id, created_at,
+               updated_at, started_at, ended_at, kind, short_kind
+        FROM surgical_cases AS case_list
+        WHERE demo_space = bucket.space
+
+      - SELECT id, case_id, patient_id, mission_id, scope_key, user_id, name, local_staff_id,
+               role, state, via, added_by_id, added_by_name, published_at, removed_at,
+               removed_by_id, removed_by_name, created_at, updated_at
+        FROM case_assignments
+        WHERE demo_space = bucket.space
+
+      - SELECT id, case_id, patient_id, mission_id, scope_key, gap, sent_by_id, sent_by_name,
+               sent_at, recipient_count, closed_at, closed_by_id, closed_by_name, close_reason
+        FROM case_calls
+        WHERE demo_space = bucket.space
+
+      - SELECT id, mission_id, scope_key, style, itinerary, day_arranged_by, anesthesia_source,
+               time_zone, rooms, reminder_time, reminder_push, no_list_reminded_on,
+               pre_arrival_reminded_at, updated_by_id, updated_at, created_at, day_start, day_end,
+               assistant_rules, people_mode, packing, fill_target_percent, use_clearing_plan,
+               specialty_minutes
+        FROM mission_case_settings
+        WHERE demo_space = bucket.space
+
+      - SELECT id, mission_id, scope_key, user_id, role, added_by_id, created_at
+        FROM mission_roles
+        WHERE demo_space = bucket.space
+
+      - SELECT id, mission_id, scope_key, name, role, active, created_by_id, created_at,
+               updated_at
+        FROM mission_local_staff
+        WHERE demo_space = bucket.space
+
+      - SELECT id, mission_id, scope_key, day, data, edited_by_id, edited_by_name, edited_at,
+               edited_on, reminded_at, created_at
+        FROM case_list_drafts
+        WHERE demo_space = bucket.space
+
+      - SELECT id, mission_id, scope_key, day, room, role, user_id, local_staff_id, name,
+               published_at, published_by_id, published_by_name, created_at, updated_at
+        FROM case_room_teams
+        WHERE demo_space = bucket.space
+
+      - SELECT id, kind, mission_id, user_id, joined_at, left_at, added_by_id, added_by_name,
+               left_by_id, how, created_at, updated_at
+        FROM team_members
+        WHERE demo_space = bucket.space
 
   # The visitor's space: their patient list and their own accounts (the admin and the doctor).
   demo_space:
@@ -875,6 +1253,28 @@ bucket_definitions:
       - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
                image, missions, authorized, approval_date, denial_date, created_at, updated_at
         FROM users
+        WHERE demo_space = bucket.space
+
+      # Anesthesia round 2 in the visitor's space: the settings, the requests and the drugs
+      # sheet (the same columns as org_reference and anesthesia_mission).
+      - SELECT id, mission_id, scope_key, drip_figure, list_last_round, recovery_round_minutes,
+               destinations, sheet_keepers, updated_by_id, updated_by_name, updated_at,
+               created_at
+        FROM mission_anesthesia_settings
+        WHERE demo_space = bucket.space
+
+      - SELECT id, patient_id, mission_id, scope_key, reason, reason_other, urgency, wanted_on,
+               asked_by_id, asked_by_name, asked_at, held_by_id, held_by_name, held_since,
+               told_again_at, closed_at, closed_by_id, closed_by_name, close_reason, case_id,
+               recipient_count, created_at, updated_at
+        FROM anesthesia_requests
+        WHERE demo_space = bucket.space
+
+      - SELECT id, mission_id, scope_key, drug_key, name, strength, amount_unit, on_site, amount,
+               amount_note, on_site_by_name, on_site_at, needed, needed_amount, needed_note,
+               needed_by_name, needed_at, note, source, reported_by_name, updated_by_id,
+               updated_by_name, updated_at, created_at
+        FROM mission_drug_sheet_rows
         WHERE demo_space = bucket.space
 
   # What a visitor's admin account sees of their space beyond the charts: care teams and their
@@ -901,7 +1301,7 @@ bucket_definitions:
           voice_sensitivity, call_transcription_mode,
           patient_chart_view, unit_system,
           push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
-          notify_calls,
+          notify_calls, notify_case_list, start_screen, time_format, time_zone_mode, home_time_zone,
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
           created_at, updated_at
         FROM user_settings
@@ -935,7 +1335,8 @@ bucket_definitions:
 
   # What every visitor's admin account sees of the seeded clinic (as global, without the
   # clinic's patients and charts, staff messages and Telegram link codes): its people, admins and
-  # settings, announcements, profile logs and requests, missions and feedback.
+  # settings, announcements, profile logs and requests, missions and feedback, the legal
+  # documents and agreements, and mission join requests.
   demo_admin:
     parameters:
       - SELECT 'admin' AS admin_id FROM admins
@@ -961,7 +1362,7 @@ bucket_definitions:
           voice_sensitivity, call_transcription_mode,
           patient_chart_view, unit_system,
           push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
-          notify_calls,
+          notify_calls, notify_case_list, start_screen, time_format, time_zone_mode, home_time_zone,
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
           created_at, updated_at
         FROM user_settings
@@ -1022,6 +1423,29 @@ bucket_definitions:
 
       - SELECT *
         FROM user_feedback
+        WHERE bucket.admin_id = 'admin'
+
+      # The organization's legal documents, agreements and mission join requests, as in global.
+      # Not patient_consents: they belong to the seeded clinic's patients.
+      - SELECT id, kind, language, draft_markdown, draft_checkboxes, template_id,
+               translation_checked_by, translation_checked_at, current_version_id, updated_by,
+               updated_at
+        FROM legal_documents
+        WHERE bucket.admin_id = 'admin'
+
+      - SELECT id, document_id, version, markdown, source_markdown, source_checkboxes, content,
+               checkboxes, requires_reacceptance, translation_checked, base_version_id,
+               effective_at, published_by, published_at
+        FROM legal_document_versions
+        WHERE bucket.admin_id = 'admin'
+
+      - SELECT id, user_id, version_id, kind, template_id, platform, accepted_at
+        FROM user_agreements
+        WHERE bucket.admin_id = 'admin'
+
+      - SELECT id, user_id, mission_id, status, reviewed_by, reviewed_at, review_notes,
+               created_at, updated_at
+        FROM mission_requests
         WHERE bucket.admin_id = 'admin'
 
   # The organization's lists every visitor shares (as org_reference, without the seeded clinic's

@@ -7,6 +7,7 @@
     import { X } from "lucide-react"
 
     import { cn } from "@/utils/classNames";
+    import { cn as mergeCn } from "@/lib/utils";
     import { ScrollArea } from "./scroll-area";
 
     type DrawerDirection = 'left' | 'right' | 'top' | 'bottom';
@@ -196,7 +197,8 @@
     >(({ className, ...props }, ref) => (
         <DrawerPrimitive.Title
             ref={ref}
-            className={cn("text-lg font-semibold text-foreground", className)}
+            // sectionTitle role (20/26, 600). Was text-lg (18/28).
+            className={mergeCn("text-section-title font-semibold text-foreground", className)}
             {...props}
         />
     ))

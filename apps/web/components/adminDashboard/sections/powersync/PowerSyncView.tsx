@@ -21,7 +21,6 @@ import OverviewTab from "./OverviewTab";
 import ClientIssuesViewer from "./ClientIssuesViewer";
 import ReplicationTab from "./ReplicationTab";
 import DetailsTab from "./DetailsTab";
-import QueueViewer from "./QueueViewer";
 import ProcessedQueueViewer from "./ProcessedQueueViewer";
 import SyncStatsViewer from "./SyncStatsViewer";
 
@@ -40,7 +39,6 @@ const PowerSyncView: React.FC<Props> = ({ className }) => {
     serviceUrl,
     checkHealth,
     toggleAutoRefresh,
-    formatUptime,
     getStatusColor,
     getStatusBadgeColor,
   } = usePowerSyncViewModel();
@@ -51,7 +49,7 @@ const PowerSyncView: React.FC<Props> = ({ className }) => {
     <div className={className}>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Database className="h-5 w-5" />
@@ -61,14 +59,12 @@ const PowerSyncView: React.FC<Props> = ({ className }) => {
                 Real-time sync service monitoring and status
               </CardDescription>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
-                variant="outline"
+                intent={autoRefresh ? "secondary" : "outline"}
                 size="sm"
                 onClick={toggleAutoRefresh}
-                className={
-                  autoRefresh ? "bg-blue-50 dark:bg-blue-950" : undefined
-                }
+                aria-pressed={autoRefresh}
               >
                 <RefreshCw
                   className={`h-4 w-4 mr-2 ${autoRefresh ? "animate-spin" : ""}`}
@@ -79,7 +75,7 @@ const PowerSyncView: React.FC<Props> = ({ className }) => {
                 onClick={checkHealth}
                 disabled={isLoading}
                 size="sm"
-                variant="default"
+                intent="primary"
               >
                 {isLoading ? (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -99,7 +95,6 @@ const PowerSyncView: React.FC<Props> = ({ className }) => {
               <TabsTrigger value="client-issues" className="flex-shrink-0">Client Issues</TabsTrigger>
               <TabsTrigger value="sync-stats" className="flex-shrink-0">Sync Stats</TabsTrigger>
               <TabsTrigger value="replication" className="flex-shrink-0">Replication</TabsTrigger>
-              <TabsTrigger value="queue" className="flex-shrink-0">Pending Queue</TabsTrigger>
               <TabsTrigger value="processed" className="flex-shrink-0">Processed Queue</TabsTrigger>
               <TabsTrigger value="details" className="flex-shrink-0">Details</TabsTrigger>
             </TabsList>
@@ -110,7 +105,6 @@ const PowerSyncView: React.FC<Props> = ({ className }) => {
                 isLoading={isLoading}
                 error={error}
                 lastChecked={lastChecked}
-                formatUptime={formatUptime}
                 getStatusBadgeColor={getStatusBadgeColor}
               />
             </TabsContent>
@@ -125,10 +119,6 @@ const PowerSyncView: React.FC<Props> = ({ className }) => {
 
             <TabsContent value="replication" className="space-y-4 mt-4">
               <ReplicationTab healthData={healthData} isLoading={isLoading} />
-            </TabsContent>
-
-            <TabsContent value="queue" className="space-y-4 mt-4">
-              <QueueViewer />
             </TabsContent>
 
             <TabsContent value="processed" className="space-y-4 mt-4">

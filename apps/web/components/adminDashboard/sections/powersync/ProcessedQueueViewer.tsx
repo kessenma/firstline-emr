@@ -2,7 +2,12 @@
 "use client";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  processedQueueItems,
+  processedQueueQuery,
+  type ProcessedPage,
+} from "./processedQueuePaging";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table } from "@/components/ui/Table/Table";
 import type { TableColumn } from "@/components/ui/Table/types";
@@ -70,22 +75,9 @@ interface ProcessedStats {
  * ```
  */
 export default function ProcessedQueueViewer() {
-  const queryClient = useQueryClient();
-  const [items, setItems] = useState<ProcessedItem[]>([]);
-  const [stats, setStats] = useState<ProcessedStats>({
-    total: 0,
-    last24Hours: 0,
-    byTable: {},
-    byOperation: {},
-  });
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [filterTable, setFilterTable] = useState<string>("all");
   const [filterOperation, setFilterOperation] = useState<string>("all");
-  const [hasMore, setHasMore] = useState(true);
-  const [page, setPage] = useState(0);
-  const ITEMS_PER_PAGE = 20;
   const [showDebug, setShowDebug] = useState(false);
-  const [rawApiData, setRawApiData] = useState<any>(null);
   const [viewMode, setViewMode] = useState<"desktop" | "mobile">(
     typeof window !== "undefined" && window.innerWidth < 768
       ? "mobile"
@@ -95,89 +87,50 @@ export default function ProcessedQueueViewer() {
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
 
   /**
-   * Fetch function for React Query
-   */
-  const fetchProcessedData = useCallback(
-    async (pageNum: number = 0) => {
-      const offset = pageNum * ITEMS_PER_PAGE;
-      const params = new URLSearchParams({
-        limit: ITEMS_PER_PAGE.toString(),
-        offset: offset.toString(),
-        ...(filterTable !== "all" && { table: filterTable }),
-        ...(filterOperation !== "all" && { operation: filterOperation }),
-      });
-
-      const response = await fetch(`/api/powersync/processed-queue?${params}`);
-      if (!response.ok) throw new Error("Failed to fetch processed items");
-
-      const data = await response.json();
-
-      // Validate items
-      const validItems = (data.items || []).map((item: any) => ({
-        ...item,
-        operation: item.operation || "update",
-        source: item.source || "web",
-        recordId: item.recordId || item.id,
-        tableName: item.tableName || "user_profile_logs",
-      }));
-
-      return {
-        items: validItems,
-        hasMore: data.hasMore || false,
-        total: data.total || validItems.length,
-      };
-    },
-    [filterTable, filterOperation],
-  );
-
-  /**
-   * React Query for initial data with caching
+   * One infinite query per filter pair (processedQueuePaging.ts): each page asks for the next
+   * offset, and loading a page adds its rows instead of starting the list again.
    */
   const {
-    data: queryData,
+    data,
     isLoading,
     error: queryError,
     refetch,
-  } = useQuery({
-    queryKey: ["processedQueue", filterTable, filterOperation, page],
-    queryFn: () => fetchProcessedData(0),
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    ...processedQueueQuery(filterTable, filterOperation),
     staleTime: 30000, // Data stays fresh for 30 seconds
     gcTime: 5 * 60 * 1000, // Cache for 5 minutes
     refetchInterval: 30000, // Auto-refetch every 30 seconds
     refetchOnWindowFocus: false, // Don't refetch on window focus
   });
 
-  // Update state when query data changes
-  useEffect(() => {
-    if (queryData) {
-      setItems(queryData.items);
-      setHasMore(queryData.hasMore);
-      setRawApiData(queryData);
+  const items = useMemo(
+    () => processedQueueItems(data?.pages as ProcessedPage<ProcessedItem>[] | undefined),
+    [data],
+  );
+  const hasMore = Boolean(hasNextPage);
+  const isLoadingMore = isFetchingNextPage;
+  const rawApiData = data?.pages[data.pages.length - 1] as
+    | (ProcessedPage & { count?: number })
+    | undefined;
 
-      // Calculate stats
-      const now = Date.now();
-      const oneDayAgo = now - 24 * 60 * 60 * 1000;
-
-      const last24 = queryData.items.filter(
-        (item: ProcessedItem) => new Date(item.syncedAt).getTime() > oneDayAgo,
-      ).length;
-
-      const byTable: Record<string, number> = {};
-      const byOperation: Record<string, number> = {};
-
-      queryData.items.forEach((item: ProcessedItem) => {
-        byTable[item.tableName] = (byTable[item.tableName] || 0) + 1;
-        byOperation[item.operation] = (byOperation[item.operation] || 0) + 1;
-      });
-
-      setStats({
-        total: queryData.total,
-        last24Hours: last24,
-        byTable,
-        byOperation,
-      });
+  const stats = useMemo<ProcessedStats>(() => {
+    const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
+    const byTable: Record<string, number> = {};
+    const byOperation: Record<string, number> = {};
+    for (const item of items) {
+      byTable[item.tableName] = (byTable[item.tableName] || 0) + 1;
+      byOperation[item.operation] = (byOperation[item.operation] || 0) + 1;
     }
-  }, [queryData]);
+    return {
+      total: data?.pages[0]?.total ?? 0,
+      last24Hours: items.filter((item) => new Date(item.syncedAt).getTime() > oneDayAgo).length,
+      byTable,
+      byOperation,
+    };
+  }, [items, data]);
 
   const error = queryError ? String(queryError) : null;
 
@@ -185,55 +138,20 @@ export default function ProcessedQueueViewer() {
    * Load more items (infinite scroll)
    */
   const loadMoreItems = useCallback(async () => {
-    if (isLoadingMore || !hasMore) return;
-
-    setIsLoadingMore(true);
+    if (isFetchingNextPage || !hasNextPage) return;
     try {
-      const nextPage = page + 1;
-      const moreData = await fetchProcessedData(nextPage);
-
-      setItems((prev) => {
-        // Filter out duplicates by id
-        const existingIds = new Set(prev.map((item) => item.id));
-        const newItems = moreData.items.filter(
-          (item: any) => !existingIds.has(item.id),
-        );
-        return [...prev, ...newItems];
-      });
-
-      setHasMore(moreData.hasMore);
-      setPage(nextPage);
+      await fetchNextPage();
     } catch (err) {
       console.error("[ProcessedQueueViewer] Error loading more:", err);
-    } finally {
-      setIsLoadingMore(false);
     }
-  }, [page, hasMore, isLoadingMore, fetchProcessedData]);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   /**
    * Refresh data
    */
   const refreshData = useCallback(async () => {
-    setPage(0);
-    setItems([]); // Clear existing items to prevent duplicates
     await refetch();
   }, [refetch]);
-
-  // Debug: Log items when they change
-  useEffect(() => {
-    if (items.length > 0) {
-      console.log("[ProcessedQueueViewer] Items state changed:", {
-        itemsCount: items.length,
-        firstItem: items[0],
-      });
-    }
-  }, [items]);
-
-  // Reset pagination when filters change
-  useEffect(() => {
-    setPage(0);
-    setItems([]);
-  }, [filterTable, filterOperation]);
 
   /**
    * Format timestamp to relative time
@@ -328,7 +246,7 @@ export default function ProcessedQueueViewer() {
             <p className="font-semibold text-xs">Changes:</p>
             {item.data.map((change: any, i: number) => (
               <div key={i} className="text-xs border-b border-border/50 pb-1">
-                <div className="font-medium text-primary">{change.field}</div>
+                <div className="font-medium text-foreground">{change.field}</div>
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-muted-foreground">
                     {change.oldValue || "(empty)"}
@@ -381,7 +299,7 @@ export default function ProcessedQueueViewer() {
           <p className="font-semibold text-xs">Changed Fields:</p>
           {keys.map((key) => (
             <div key={key} className="text-xs border-b border-border/50 pb-1">
-              <div className="font-medium text-primary">{key}</div>
+              <div className="font-medium text-foreground">{key}</div>
               <div className="text-foreground mt-1">
                 {JSON.stringify(item.data[key])}
               </div>
@@ -574,7 +492,7 @@ export default function ProcessedQueueViewer() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
             Processed Queue
@@ -583,18 +501,18 @@ export default function ProcessedQueueViewer() {
             Successfully synced PowerSync updates
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            variant="outline"
+            intent={showDebug ? "secondary" : "outline"}
             size="sm"
             onClick={() => setShowDebug(!showDebug)}
-            className={showDebug ? "bg-yellow-50 dark:bg-yellow-900/20" : ""}
+            aria-pressed={showDebug}
           >
             {showDebug ? "Hide Debug" : "Show Debug"}
           </Button>
 
           <Button
-            variant="outline"
+            intent="outline"
             size="sm"
             onClick={refreshData}
             disabled={isLoading}
@@ -663,7 +581,7 @@ export default function ProcessedQueueViewer() {
       {showDebug && rawApiData && (
         <Card className="border-yellow-500/20 bg-yellow-500/10">
           <CardHeader>
-            <CardTitle className="text-sm font-medium text-foreground">
+            <CardTitle className="text-foreground">
               🐛 DEBUG: Raw API Response
             </CardTitle>
           </CardHeader>
@@ -754,13 +672,12 @@ export default function ProcessedQueueViewer() {
 
             {(filterTable !== "all" || filterOperation !== "all") && (
               <Button
-                variant="outline"
+                intent="outline"
                 size="sm"
                 onClick={() => {
                   setFilterTable("all");
                   setFilterOperation("all");
                 }}
-                className="border-border"
               >
                 Clear Filters
               </Button>
@@ -790,7 +707,7 @@ export default function ProcessedQueueViewer() {
       {showDebug && (
         <Card className="border-yellow-500/20 bg-yellow-500/10">
           <CardHeader>
-            <CardTitle className="text-sm font-medium text-foreground">
+            <CardTitle className="text-foreground">
               🐛 DEBUG: Items State ({items.length} items)
             </CardTitle>
           </CardHeader>
@@ -832,14 +749,14 @@ export default function ProcessedQueueViewer() {
       {/* Table with Infinite Scroll */}
       <Card className="border-border bg-card">
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle className="flex items-center gap-2 text-foreground">
               <CheckCircle className="h-5 w-5 text-primary" />
               Synced Updates ({items.length} of {stats.total})
             </CardTitle>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
-                variant="outline"
+                intent="outline"
                 size="sm"
                 onClick={() => setExpandedChanges(!expandedChanges)}
                 className="gap-1"
@@ -862,7 +779,8 @@ export default function ProcessedQueueViewer() {
                 )}
               </Button>
               <Button
-                variant={viewMode === "desktop" ? "default" : "outline"}
+                intent={viewMode === "desktop" ? "primary" : "outline"}
+                aria-pressed={viewMode === "desktop"}
                 size="sm"
                 onClick={() => setViewMode("desktop")}
                 className="gap-1"
@@ -871,7 +789,8 @@ export default function ProcessedQueueViewer() {
                 Desktop
               </Button>
               <Button
-                variant={viewMode === "mobile" ? "default" : "outline"}
+                intent={viewMode === "mobile" ? "primary" : "outline"}
+                aria-pressed={viewMode === "mobile"}
                 size="sm"
                 onClick={() => setViewMode("mobile")}
                 className="gap-1"

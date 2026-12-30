@@ -25,7 +25,7 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react";
-import { Button, buttonVariants } from "./button";
+import { buttonVariants, IconButton } from "./button";
 import { cn } from "@/lib/utils";
 import { isProxiedPdfSource, pdfViewerSource } from "@/lib/media/pdfSource";
 
@@ -104,12 +104,10 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
     };
   }, [viewerSrc]);
 
-  const iconLink = cn(buttonVariants({ variant: "outline", size: "sm" }), "text-sm");
+  const iconLink = buttonVariants({ intent: "outline", size: "sm" });
 
   const downloadControl = onDownload ? (
-    <Button type="button" variant="outline" size="sm" onClick={onDownload} aria-label="Download">
-      <Download className="h-4 w-4" />
-    </Button>
+    <IconButton label="Download" icon={<Download className="h-4 w-4" />} type="button" intent="outline" size="icon-sm" onClick={onDownload} />
   ) : (
     <a href={viewerSrc} download={downloadName(title)} className={iconLink} aria-label="Download">
       <Download className="h-4 w-4" />
@@ -163,7 +161,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
               href={viewerSrc}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn(buttonVariants({ variant: "default" }), "gap-2 text-sm")}
+              className={buttonVariants({ intent: "primary" })}
             >
               <ExternalLink className="h-4 w-4" />
               Open PDF
@@ -171,7 +169,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
             <a
               href={viewerSrc}
               download={downloadName(title)}
-              className={cn(buttonVariants({ variant: "outline" }), "gap-2 text-sm")}
+              className={buttonVariants({ intent: "outline" })}
             >
               <Download className="h-4 w-4" />
               Download
@@ -220,15 +218,11 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
         <div className="flex shrink-0 items-center gap-2">
           {openControl}
           {downloadControl}
-          <Button
+          <IconButton label={isFullscreen ? "Smaller view" : "Larger view"} icon={isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setIsFullscreen(!isFullscreen)}
-            aria-label={isFullscreen ? "Smaller view" : "Larger view"}
-          >
-            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-          </Button>
+            intent="outline"
+            size="icon-sm"
+            onClick={() => setIsFullscreen(!isFullscreen)} />
         </div>
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">{body()}</div>

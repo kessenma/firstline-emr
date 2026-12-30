@@ -3,28 +3,30 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { patientIntakes } from "@/db/schema";
-import { eq } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { desc, eq } from "drizzle-orm";
 
 export async function POST(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
-    // Parse request body
-    const { intakeMessage, confirmationMessage } = await request.json();
+    // Parse request body. `mode` is the editor's choice (stock message or the admin's own);
+    // a client that doesn't send it (the phone) leaves the stored choice as it is.
+    const { intakeMessage, confirmationMessage, mode } = await request.json();
 
     if (!intakeMessage) {
       return NextResponse.json(
         { error: "Intake message is required" },
+        { status: 400 },
+      );
+    }
+    if (mode !== undefined && mode !== "default" && mode !== "custom") {
+      return NextResponse.json(
+        { error: "Mode must be default or custom" },
         { status: 400 },
       );
     }
@@ -41,8 +43,14 @@ export async function POST(request: NextRequest) {
     const userId = session.userId as string;
     console.log("Creating/updating patient intake with user ID:", userId);
 
-    // Check if a patient intake configuration already exists
-    const existingIntake = await db.select().from(patientIntakes).limit(1);
+    // The settings row in use: the newest one, which is what the Telegram bot sends
+    // (app/api/telegram-thread/new-thread/route.ts) and the GET route lists first.
+    const existingIntake = await db
+      .select()
+      .from(patientIntakes)
+      .orderBy(desc(patientIntakes.createdAt))
+      .limit(1);
+    const modeValue = mode === undefined ? {} : { mode: mode as "default" | "custom" };
 
     let patientIntake;
 
@@ -53,6 +61,7 @@ export async function POST(request: NextRequest) {
         .set({
           intakeMessage,
           confirmationMessage,
+          ...modeValue,
           updatedBy: userId,
           updatedAt: new Date(),
         })
@@ -68,6 +77,7 @@ export async function POST(request: NextRequest) {
         .values({
           intakeMessage,
           confirmationMessage,
+          ...modeValue,
           updatedBy: userId,
         })
         .returning();

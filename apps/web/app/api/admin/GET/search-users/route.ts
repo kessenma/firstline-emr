@@ -3,22 +3,18 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { and, eq, ilike, or } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { notAnotherVisitor } from "@/lib/demo/visitorLists";
+import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Accept ?query= (preferred) or ?email= (backward compat)
     const { searchParams } = new URL(request.url);
@@ -31,7 +27,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Search by email, first name, or last name (case-insensitive)
+    // Search by email, first name, or last name (case-insensitive). A result carries the fields
+    // the Existing Users table shows, as GET existing-users does.
     const usersList = await db
       .select({
         id: users.id,
@@ -39,6 +36,9 @@ export async function GET(request: NextRequest) {
         firstName: users.firstName,
         lastName: users.lastName,
         accountType: users.accountType,
+        approvalDate: users.approvalDate,
+        doctorSpecialty: personSpecialtyNames(),
+        countries: users.countries,
       })
       .from(users)
       .where(

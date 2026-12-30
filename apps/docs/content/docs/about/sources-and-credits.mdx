@@ -1,6 +1,6 @@
 ---
 title: Sources and credits
-description: Other people's work that Firstline ships or leans on, whose it is and the licence it comes under. The Stanford Emergency Manual, the local anesthetic limit tables, the WHO Surgical Safety Checklist and the code lists.
+description: Other people's work that Firstline ships or leans on, whose it is and the licence it comes under. The Stanford Emergency Manual, the local anesthetic limit tables, the WHO Surgical Safety Checklist and the code lists. Also the research we read and ship nothing of.
 code:
   - apps/mobile/src/assets/stanford-emergency-manual/
   - packages/shared/src/anesthesia/localAnestheticLimits.ts
@@ -99,6 +99,30 @@ Where each file comes from and how it is built:
 
 The LOINC and RxNorm notices are also in the built-in staff terms
 ([Organization](/admin/organization/)).
+
+## Research we read [#research-we-read]
+
+The five documents below are other hospitals' and authors' work. We read them while planning
+the [anesthesia record](/clinicians/anesthesia/) (beta), to learn how established record systems
+handle the same jobs. They are kept apart from the works above on purpose:
+
+- None of them ships with Firstline. No text, picture or layout of theirs is in the app or in
+  these docs; each is described here in our own words and linked.
+- They were read by people who are not clinicians. Reading them does not make the record
+  reviewed: it stays Beta until an anesthesiologist has looked it over.
+- None of these hospitals, societies or authors endorse Firstline.
+
+| Document | Whose | What we took from it |
+| --- | --- | --- |
+| [Changes to Surgeon's Workspaces in Epic (Preprocedure and Postprocedure Buttons)](https://www.salemhealth.org/docs/default-source/common-ground-docs-and-images/surgeon-buttons-tip-sheet.pdf?sfvrsn=5d1cc7e5_2), a tip sheet dated January 2019 | Salem Health | That a short operation note can start from what the case already holds. In Firstline: [Fill from the case](/clinicians/notes/#fill-from-the-case) |
+| [Tips and tricks for Cerner and EPIC](https://www.boa.ac.uk/resource/tips-and-tricks-for-cerner-and-epic.html) | British Orthopaedic Association | How surgeons use an operating list in two record systems. Read for planning; nothing in the app comes from it yet |
+| [Perioperative - Anesthesiology - Day of Surgery Overview](https://www.niagarahealth.on.ca/files/Perioperative-Anesthesiology-DayofSurgeryOverview2025-03-141141Approved.pdf), workflow 1769, version 15 | Niagara Health | That the assessment's facts belong at the top of the open case, and that what was given in theatre should be readable from the chart's medications. In Firstline: the key facts line on [an open case](/clinicians/anesthesia/after/#on-the-web-and-on-paper) and [Given in theatre](/clinicians/prescriptions/#given-in-theatre) |
+| [Perioperative - Anesthesiology - Out of Department](https://www.niagarahealth.on.ca/files/Perioperative-Anesthesiology-OutofDepartment2025-03-141142Approved.pdf), workflow 15276, version 7 | Niagara Health | How one hospital plans anesthesia work outside the operating room. Read for planning; nothing in the app comes from it yet |
+| [Design of a Novel Multifunction Decision Support Display for Anesthesia Care: AlertWatch OR](https://pmc.ncbi.nlm.nih.gov/articles/PMC5799913/) | Tremper and others; read on PubMed Central | That an airway expected to be difficult is worth one plain mark of its own. In Firstline: the question on the [assessment](/clinicians/anesthesia/before/), answered by a person. None of the display's alerts, ranges or calculations were taken |
+
+All five links answered on 28 December 2026. The first document's footer says it contains
+confidential and copyrighted material of Epic Systems Corporation, so we link to it and copy
+nothing from it.
 
 ## Software
 

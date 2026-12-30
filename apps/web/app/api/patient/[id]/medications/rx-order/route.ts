@@ -13,7 +13,11 @@ import { patients, rxOrders } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import {
   canPrescribe,
+  isPrescriptionExpired,
   PRESCRIBING_REFUSED_MESSAGE,
+  readValidTill,
+  VALID_TILL_PAST_MESSAGE,
+  VALID_TILL_REQUIRED_MESSAGE,
   type CreateRxOrderResponse,
 } from "@firstline/shared/medications";
 import { prescriberFor } from "@/lib/rx/prescriber";
@@ -158,6 +162,25 @@ export async function POST(
       );
     }
 
+    // A prescription without a valid-till date used to get the moment of writing as its
+    // valid-till, out of date as soon as it was saved (Q17). Both forms always send one.
+    const validTillDate = readValidTill(validTill);
+    if (!validTillDate) {
+      return NextResponse.json(
+        { error: VALID_TILL_REQUIRED_MESSAGE, reason: "valid-till-required" },
+        { status: 400 },
+      );
+    }
+    // A date already over is refused too (PR-Q3), by the pharmacy's own rule: the named day
+    // counts in full, so today, sent as the prescriber's local midnight, is accepted in every
+    // time zone.
+    if (isPrescriptionExpired({ validTill: validTillDate }, new Date())) {
+      return NextResponse.json(
+        { error: VALID_TILL_PAST_MESSAGE, reason: "valid-till-past" },
+        { status: 400 },
+      );
+    }
+
     // Verify patient exists
     const patient = await db
       .select()
@@ -252,7 +275,7 @@ export async function POST(
           drEmail: prescriber.drEmail,
           drId: prescriber.drId,
           prescribedDate: new Date(),
-          validTill: validTill ? new Date(validTill) : new Date(),
+          validTill: validTillDate,
           city: city,
           prescriptions: formattedPrescriptions,
           patientRxUrl: patientRxUrl,

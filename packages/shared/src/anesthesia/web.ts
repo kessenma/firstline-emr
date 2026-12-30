@@ -5,3 +5,4 @@ export * from './webAdminLists';
 export * from './webAssessment';
 export * from './webClearance';
 export * from './webRecord';
+export * from './webRound2';

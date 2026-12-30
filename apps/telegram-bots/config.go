@@ -5,6 +5,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"telegram-bots/filecrypto"
 )
 
 type Config struct {
@@ -27,6 +29,41 @@ type Config struct {
 	StorageSecret     string
 	Environment       string
 	DatabaseURL       string
+	// FileKey seals the files this server stores (FIRSTLINE_STORAGE_KEY or the file
+	// FIRSTLINE_STORAGE_KEY_FILE names). Nil when neither is set or the value can't be
+	// a key; FileKeyProblem then says why, and Telegram media is not stored.
+	FileKey        *filecrypto.Key
+	FileKeyProblem string
+}
+
+// loadFileKey reads the storage key the way the web app does
+// (apps/web/lib/storage/storageKey.ts).
+func loadFileKey(cfg *Config) {
+	setting := strings.TrimSpace(os.Getenv("FIRSTLINE_STORAGE_KEY"))
+	file := strings.TrimSpace(os.Getenv("FIRSTLINE_STORAGE_KEY_FILE"))
+	switch {
+	case setting != "" && file != "":
+		cfg.FileKeyProblem = "both FIRSTLINE_STORAGE_KEY and FIRSTLINE_STORAGE_KEY_FILE are set: keep one"
+		return
+	case setting == "" && file == "":
+		cfg.FileKeyProblem = "no FIRSTLINE_STORAGE_KEY"
+		return
+	}
+	value := setting
+	if file != "" {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			cfg.FileKeyProblem = "the file FIRSTLINE_STORAGE_KEY_FILE names can't be read"
+			return
+		}
+		value = string(b)
+	}
+	key, err := filecrypto.KeyFromSetting(value)
+	if err != nil {
+		cfg.FileKeyProblem = err.Error()
+		return
+	}
+	cfg.FileKey = key
 }
 
 func LoadConfig() (*Config, error) {
@@ -60,6 +97,7 @@ func LoadConfig() (*Config, error) {
 	if n, err := strconv.Atoi(os.Getenv("STAFF_BOT_MAX_PER_SECOND")); err == nil && n > 0 && n <= 30 {
 		cfg.StaffBotPerSecond = n
 	}
+	loadFileKey(cfg)
 
 	// Validate required fields. TELEGRAM_BOT_TOKEN is not one of them: each
 	// part of this server (patient bot, staff bot) is optional on its own.

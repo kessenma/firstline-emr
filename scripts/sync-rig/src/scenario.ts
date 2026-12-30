@@ -41,6 +41,8 @@ export type WriteOp =
   | { kind: 'team.leave'; patientId: string }
   | { kind: 'team.yield'; patientId: string }
   | { kind: 'linkcode.create'; id: string; patientId: string; code: string }
+  /** Only in cases: the row a build before the F2 fix queued offline (writes.ts). */
+  | { kind: 'linkcode.queuedByEarlierBuild'; id: string; patientId: string; code: string }
   // The anesthesia record (src/phone/anesthesia.ts). Staff and handover name scenario roles;
   // the runner adds `people` (role → account id and name) before the phone gets the op.
   | { kind: 'anes.start'; id: string; patientId: string; mode: AnesMode; operation: string; staff: { id: string; role: AnesStaffRole; who: Role }[]; people?: People }
@@ -97,8 +99,11 @@ export type Step =
   | { do: 'signOut'; phone: number; remove: boolean; unsent?: 'send' | 'discard' | 'cancel' }
   /** Sign in on this phone as an account (its own, or another one: an account switch). */
   | { do: 'signIn'; phone: number; as: Role; unsent?: 'send' | 'discard' | 'cancel' }
-  /** Rows of other features in the shared offline queue, and the account switcher's own. */
-  | { do: 'queueForeign'; phone: number; count: number }
+  /**
+   * Rows of other features in the shared offline queue, and the account switcher's own; with
+   * `held`, refused anesthesia changes the phone holds (anesthesia_unsent) instead.
+   */
+  | { do: 'queueForeign'; phone: number; count: number; held?: boolean }
   | { do: 'switchType'; phone: number }
   /** The whole stack: the sync service cut off from the network, the web API unreachable. */
   | { do: 'syncService'; state: 'cut' | 'back' }

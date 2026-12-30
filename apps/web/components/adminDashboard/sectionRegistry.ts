@@ -29,9 +29,11 @@ import {
   FlaskConical,
   LockKeyhole,
   ScrollText,
+  Palette,
+  Smartphone,
 } from "lucide-react";
 import type { AdminSectionCategory, AdminSectionId } from "@firstline/shared/admin";
-import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER } from "@firstline/shared/admin";
+import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER, adminSectionMeta } from "@firstline/shared/admin";
 
 import NewSignupsView from "./sections/new-signups/NewSignupsView";
 import DeniedDoctorsAndTriage from "./sections/denied-users/DeniedDoctorsTriageEvacView";
@@ -45,6 +47,7 @@ import AdminUserCreationView from "./sections/user-creation/AdminUserCreationVie
 import ProfileUpdateRequestsView from "./sections/profile-update-requests/ProfileUpdateRequestsView";
 import TranslationServiceView from "./sections/translation-service/TranslationServiceView";
 import { PowerSyncView } from "./sections/powersync";
+import PhoneBuildsView from "./sections/phone-builds/PhoneBuildsView";
 import MissionsManagementView from "./sections/missions/MissionsManagementView";
 import CareTeamConflictsView from "./sections/care-team-conflicts/CareTeamConflictsView";
 import ChartAccessRecordView from "./sections/chart-access/ChartAccessRecordView";
@@ -59,6 +62,7 @@ import DatabaseBackupsView from "./sections/database-backups/DatabaseBackupsView
 import DataExchangeView from "./sections/data-exchange/DataExchangeView";
 import VerifyAuthMigrationView from "./sections/verify-auth-migration/VerifyAuthMigrationView";
 import OrganizationProfileView from "./sections/organization/OrganizationProfileView";
+import AppearanceView from "./sections/organization/AppearanceView";
 import ServerSetupView from "./sections/server-setup/ServerSetupView";
 import LegalDocumentsView from "./sections/organization/LegalDocumentsView";
 import BetaFeaturesView from "./sections/beta-features/BetaFeaturesView";
@@ -69,244 +73,212 @@ export type SectionCategory = AdminSectionCategory;
 
 export interface SectionDefinition {
   id: AdminSectionId;
+  /** From the shared list (ADMIN_SECTIONS), as the phone shows it. */
   title: string;
   icon: LucideIcon;
+  /** From the shared list (ADMIN_SECTIONS). */
   category: AdminSectionCategory;
   component: React.ComponentType<{ isDialog?: boolean }>;
 }
 
+/** What only the web has: the icon and the view. Titles and categories are shared. */
+type RegistryEntry = Pick<SectionDefinition, "id" | "icon" | "component">;
+
 export const CATEGORY_LABELS = ADMIN_CATEGORY_LABELS;
 export const CATEGORY_ORDER = ADMIN_CATEGORY_ORDER;
 
-export const sections: SectionDefinition[] = [
+const registry: RegistryEntry[] = [
   // User Management
   {
     id: "create-user",
-    title: "Create New Clinician, Triage, or Evac User",
     icon: UserPlus,
-    category: "userManagement",
     component: AdminUserCreationView,
   },
   {
     id: "new-signups",
-    title: "New Signups",
     icon: Users,
-    category: "userManagement",
     component: NewSignupsView,
   },
   {
     id: "existing-users",
-    title: "Existing Clinicians & Triage",
     icon: UserCheck,
-    category: "userManagement",
     component: ExistingDoctorsTriageEvacView,
   },
   {
     id: "denied-users",
-    title: "Denied Clinicians & Triage",
     icon: UserX,
-    category: "userManagement",
     component: DeniedDoctorsAndTriage,
   },
   {
     id: "profile-update-requests",
-    title: "Profile Update Requests",
     icon: ShieldAlert,
-    category: "userManagement",
     component: ProfileUpdateRequestsView,
   },
   {
     id: "admin-management",
-    title: "Admin Management",
     icon: ShieldCheck,
-    category: "userManagement",
     component: AdminManagement,
   },
   {
     id: "password-reset",
-    title: "Password & 2FA Reset",
     icon: RotateCcw,
-    category: "userManagement",
     component: ForgotPasswordView,
   },
 
   // Notifications
   {
     id: "notifications",
-    title: "Notifications",
     icon: Bell,
-    category: "notifications",
     component: AdminNotificationsView,
   },
   {
     id: "staff-bot",
-    title: "Staff Telegram Bot",
     icon: Send,
-    category: "notifications",
     component: StaffBotAdminView,
   },
 
   // Clinical Operations
   {
     id: "medical-orders",
-    title: "Medical Orders",
     icon: BriefcaseMedical,
-    category: "clinicalOperations",
     component: MedOrdersView,
   },
   {
     id: "care-team-conflicts",
-    title: "Care Team Conflicts",
     icon: AlertTriangle,
-    category: "clinicalOperations",
     component: CareTeamConflictsView,
   },
   {
     id: "chart-access-record",
-    title: "Chart Access Record",
     icon: ScrollText,
-    category: "clinicalOperations",
     component: ChartAccessRecordView,
   },
 
   // Patient Intake
   {
     id: "telegram-bot-settings",
-    title: "Telegram Bot Settings",
     icon: BotMessageSquare,
-    category: "patientIntake",
     component: PatientIntakeView,
   },
 
   // Organization
   {
     id: "organization-profile",
-    title: "Organization Profile",
     icon: Building2,
-    category: "organization",
     component: OrganizationProfileView,
   },
   {
+    id: "appearance",
+    icon: Palette,
+    component: AppearanceView,
+  },
+  {
     id: "privacy-settings",
-    title: "Privacy Settings",
     icon: LockKeyhole,
-    category: "organization",
     component: PrivacySettingsView,
   },
   {
     id: "legal-documents",
-    title: "Legal Documents",
     icon: Scale,
-    category: "organization",
     component: LegalDocumentsView,
   },
   {
     id: "beta-features",
-    title: "Beta Features",
     icon: FlaskConical,
-    category: "organization",
     component: BetaFeaturesView,
   },
 
   // Missions
   {
     id: "missions-management",
-    title: "Missions Management",
     icon: Globe,
-    category: "missions",
     component: MissionsManagementView,
   },
   {
     id: "mission-join-requests",
-    title: "Mission Join Requests",
     icon: ClipboardList,
-    category: "missions",
     component: MissionRequestsView,
   },
 
   // Analytics & Statistics
   {
     id: "statistics",
-    title: "Statistics",
     icon: ChartNoAxesColumn,
-    category: "analyticsStatistics",
     component: StatisticsView,
   },
   {
     id: "analytics-dashboard",
-    title: "Analytics Dashboard",
     icon: BarChart2,
-    category: "analyticsStatistics",
     component: AnalyticsView,
   },
 
   // System Tools
   {
     id: "server-setup",
-    title: "Server Setup",
     icon: SlidersHorizontal,
-    category: "systemTools",
     component: ServerSetupView,
   },
   {
     id: "powersync-service",
-    title: "PowerSync Service",
     icon: Database,
-    category: "systemTools",
     component: PowerSyncView,
   },
   {
+    id: "phone-builds",
+    icon: Smartphone,
+    component: PhoneBuildsView,
+  },
+  {
     id: "translation-service",
-    title: "Translation Service",
     icon: Languages,
-    category: "systemTools",
     component: TranslationServiceView,
   },
   {
     id: "image-storage",
-    title: "Media Storage",
     icon: Image,
-    category: "systemTools",
     component: ImageStorageView,
   },
   {
     id: "clear-test-data",
-    title: "Clear Test Data",
     icon: Trash2,
-    category: "systemTools",
     component: ClearTestDataView,
   },
   {
     id: "database-backups",
-    title: "Database Backups",
     icon: HardDriveDownload,
-    category: "systemTools",
     component: DatabaseBackupsView,
   },
   {
     id: "data-exchange",
-    title: "Data Exchange",
     icon: ArrowLeftRight,
-    category: "systemTools",
     component: DataExchangeView,
   },
   {
     id: "verify-auth-migration",
-    title: "Verify Auth Migration",
     icon: ShieldCheck,
-    category: "systemTools",
     component: VerifyAuthMigrationView,
   },
 
   // Feedback
   {
     id: "user-feedback",
-    title: "User Feedback",
     icon: MessageSquare,
-    category: "feedback",
     component: UserFeedbackView,
   },
 ];
+
+/**
+ * Title and category of a registry entry, from the shared list. Throws on an id the
+ * shared list lacks, so a section can't be added to one dashboard only (the test in
+ * sectionRegistry.test.ts says the same without loading the views).
+ */
+function withSharedMeta(entry: RegistryEntry): SectionDefinition {
+  const meta = adminSectionMeta(entry.id);
+  if (!meta) throw new Error(`Admin section ${entry.id} is missing from @firstline/shared/admin`);
+  return { ...entry, title: meta.title, category: meta.category };
+}
+
+export const sections: SectionDefinition[] = registry.map(withSharedMeta);
 
 export function getSectionsByCategory(): Map<AdminSectionCategory, SectionDefinition[]> {
   const grouped = new Map<AdminSectionCategory, SectionDefinition[]>();

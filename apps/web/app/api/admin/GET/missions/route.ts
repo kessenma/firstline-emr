@@ -1,21 +1,17 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { missions } from "@/db/schema/missions";
 import { users } from "@/db/schema/users";
 import { desc, sql } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { memberOfMissionSql } from "@/lib/missions/membership";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Fetch all missions ordered by created_at desc
     const allMissions = await db
@@ -29,7 +25,7 @@ export async function GET(request: NextRequest) {
         const [{ count }] = await db
           .select({ count: sql<number>`count(*)::int` })
           .from(users)
-          .where(sql`${users.missions} @> ARRAY[${mission.id}]`);
+          .where(memberOfMissionSql(users.id, mission.id));
 
         return {
           ...mission,

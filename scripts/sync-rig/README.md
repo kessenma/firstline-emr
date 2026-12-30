@@ -83,15 +83,15 @@ unchanged. React Native modules are replaced at the edges only.
 | `src/services/LocalDataGuard.ts`, `sessionRights.ts`, `utils/sessionUser.ts`, `utils/sessionEnded.ts` | sign-in and sign-out questions, a session the server ended |
 | `OfflineAccountSwitcherService.ts` | the account-type switch and its rows in `offline_queue` |
 | `visitsLogic.ts`, `clinicalListsLogic.ts`, `utils/dashboardRow.ts`, `db/specialtySql.ts`, `@firstline/shared` | the builders of local writes |
-| `@powersync/common` 2.1.0 (the version the app pins) | the sync client, with the same Rust core extension |
+| `@powersync/common` 2.5.1 (the version the app pins) | the sync client, with the same Rust core extension |
 
 | Stand-in | In place of | What it costs |
 |---|---|---|
-| `@powersync/node` 0.21.0 (`src/phone/ps-shim.ts`) | `@powersync/react-native` with op-sqlite and SQLCipher | Not encrypted; `node:sqlite` instead of op-sqlite; the sync stream is undici's WebSocket, not React Native's. Retry delay 1 s instead of 5 s. |
+| `@powersync/node` 1.4.1 (`src/phone/ps-shim.ts`) | `@powersync/react-native` with op-sqlite and SQLCipher | Not encrypted; `node:sqlite` instead of op-sqlite; the sync stream is undici's WebSocket, not React Native's. Retry delay 1 s instead of 5 s. |
 | `src/phone/preload.ts` | `react-native` (Platform, Settings, Alert), MMKV, the Keychain, react-native-fs, device-info, NetInfo | Files in the phone's folder. `Alert.alert` is recorded and answered by the scenario. No real Keychain failures. |
 | `__DEV__ = false` plus one allowance (`src/phone/preload.ts`) | a release build | The app's release rules run, including "encrypted connections only" (`utils/encryptedTransport.ts`). The one exception: plain `http://` and `ws://` to the rig's own stack on this machine (its web and sync host:port, loopback only). The app's file is loaded with `isPlainTransport` wrapped for that; the file itself is not changed. |
 | `src/phone/main.ts` | `AuthContext`, the sign-in screen, the waiting room (React) | The same calls in the same order, written again. A change there needs the same change here. |
-| `src/phone/writes.ts`, for notes, care team, creating a patient and link codes | the SQL inside `useNotes`, `useCareTeamActions`, `usePatientDraftViewModel`, `TelegramLinkCode` | Copies of those statements; each names its source. |
+| `src/phone/writes.ts`, for notes, care team, creating a patient and link codes | the SQL inside `useNotes`, `useCareTeamActions`, `usePatientDraftViewModel`, and the request of `TelegramLinkCode` (online only) | Copies of those statements and that request; each names its source. |
 | `src/phone/anesthesia.ts` | `services/anesthesiaCases.ts` and the case screen's rules | The app's own statement builders and `currentAuthor`, put together as the service does, with the scenario's ids. The beta switch as the phone sees it is not modelled: a write is offered whatever the switch says (a phone with an old profile, or offline), and the server's `feature_off` decides. |
 | `src/phone/net.ts` | the radio | "Offline" is a refused request and a cut socket, not a slow or half-open link. |
 | A Bearer session for web users | a browser's cookie session | Same routes, same session check; no page code runs. |
@@ -105,7 +105,7 @@ devDependencies of this folder's `package.json`. The folder is a pnpm workspace 
 depends on it: the web image installs from `apps/web/package.json` alone, the site and docs
 images install what `turbo prune` keeps for them (the rig is not among it), and
 `.dockerignore` leaves `scripts/` out of the repository-root build context. Its version must follow the
-app's `@powersync/common` (0.21.0 goes with 2.1.0); the rig refuses to start when the two
+app's `@powersync/common` (1.4.1 goes with 2.5.1); the rig refuses to start when the two
 differ.
 
 Not chosen: a phone modelled as SQLite tables fed by `/sync/stream`. It would need a second
@@ -142,7 +142,7 @@ other things and replays less well.
 | `fault` | The next upload of a phone: the answer is lost after the server took it, or the phone gets 400, 401, 500 or 503 |
 | `kill`, `restart` | The app dies with no goodbye and starts again from its files |
 | `signOut`, `signIn` | With unsent rows the app asks; the scenario answers send, discard or cancel. Signing in as someone else is the account switch. |
-| `queueForeign`, `switchType` | Rows of other features in the shared `offline_queue`; the account-type switch |
+| `queueForeign`, `switchType` | Rows of other features in the shared `offline_queue` (with `"held": true`, refused anesthesia changes in `anesthesia_unsent` instead); the account-type switch |
 | `syncService` | `docker network disconnect` / `connect` of the PowerSync container |
 | `webApi` | The web API unreachable for every phone while PowerSync still streams |
 | `together` | One web user sends several requests at the same moment (cases only; the generator does not make it) |
@@ -164,7 +164,7 @@ Tables with an upload route and where they are covered:
 | `patient_list_items` | add (also with a new patient), edit, remove |
 | `patient_encounters`, `patient_observations` | vitals with a new visit, remove a reading, remove a visit |
 | `patient_care_team` | join, leave, yield lead; two leads offline (the conflict path) |
-| `telegram_link_codes` | **No longer written by phones.** Since PR #57 the app makes a link code online only (the server makes it); the `linkcode.create` step is skipped and kept only so seeds keep their scenarios. |
+| `telegram_link_codes` | **No longer written by phones.** Since PR #57 the app makes a link code online only (the server makes it): offline the `linkcode.create` step is skipped, online it asks the server as the screen does. A row a build before the F2 fix queued offline: case `link-code-queued-by-earlier-build`. |
 | `users` | the account-type switch (through `offline_queue`, as the app does) |
 | `surgical_cases`, `case_staff`, `case_events`, `case_doses`, `case_fluids`, `case_readings`, `case_checklist`, `case_controlled_drugs` | With `--anesthesia` (`src/phone/anesthesia.ts`, the app's own builders from `utils/anesthesia/rows.ts` and `charting.ts`): start a case with its staff, the six kinds of entry (some back-timed), a correction (`replaces`), a strike, sign record, take over charting, hand over. A write is offered as the app's screen offers it: doctors only, the case on the phone, not while someone else charts it here. |
 | `anesthesia_assessments` | Written on the web by doctor B (`POST /api/anesthesia/assessments`): the phone has no form for it. Phones get it through sync. |
@@ -179,7 +179,7 @@ Checked when the scenario has settled, with everything reachable again.
 | 2 nothing-vanished | Every local write is on the server (read from Postgres), or the person was told (a refusal in the sync sheet's list, a discard they chose), or it is still queued |
 | 3 no-duplicates | Nobody is on a care team twice, no note was "created" twice, no row on the scenario's patients that no step made, no extra link codes |
 | 4 access | A phone holds exactly the charts `sync_scope` / `patient_access` give its account, no child row of a chart it does not hold, and `GET /api/patient/{id}` agrees chart by chart |
-| 5 shared-queue | Rows of other features are still in `offline_queue` |
+| 5 shared-queue | Rows of other features are still in `offline_queue`, and held anesthesia changes in `anesthesia_unsent` |
 | 6 parents-first | No request for a patient's rows before the patient was on the server; no orphans in Postgres |
 | 7 no-server-errors | No 5xx answer, from any actor (answers the rig made itself are not counted) |
 | 8 queue-drains | An online, signed-in phone does not keep unsent changes |

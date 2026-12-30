@@ -7,7 +7,7 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import { getTableColumns, getTableName } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { ANESTHESIA_TABLE_ORDER } from "@firstline/shared/anesthesia";
+import { ANESTHESIA_TABLE_ORDER, ROUND2_ENTRY_TABLES } from "@firstline/shared/anesthesia";
 import * as schema from "@/db/schema";
 
 const RULES = readFileSync(
@@ -60,8 +60,15 @@ for (const value of Object.values(schema)) {
 
 /** The organization's lists: every approved account gets them (org_reference). */
 const ORG_LISTS = ["drug_list", "case_templates", "la_limit_tables"];
-/** A case's rows: triage and admins in anesthesia_record, doctors per chart in `chart`. */
-const CASE_TABLES = ANESTHESIA_TABLE_ORDER.filter((t) => !ORG_LISTS.includes(t));
+/**
+ * A case's rows: triage and admins in anesthesia_record, doctors per chart in `chart`. Round 2
+ * (docs/features/anesthesia/round-2/contract.md) adds two entry tables, drips and the handoff,
+ * which go exactly where the first contract's entries go and nowhere else.
+ */
+const CASE_TABLES: string[] = [
+  ...ANESTHESIA_TABLE_ORDER.filter((t) => !ORG_LISTS.includes(t)),
+  ...ROUND2_ENTRY_TABLES,
+];
 
 describe("the anesthesia record on phones (sync rules)", () => {
   const record = dataQueries(bucket(BUCKET));
@@ -70,14 +77,14 @@ describe("the anesthesia record on phones (sync rules)", () => {
 
   test("the record's tables: cases in anesthesia_record and chart, the lists in org_reference", () => {
     expect([...record.keys()].sort()).toEqual([...CASE_TABLES].sort());
-    expect(CASE_TABLES.length).toBe(9);
+    expect(CASE_TABLES.length).toBe(11);
     for (const t of CASE_TABLES) expect(`${t}: ${chart.has(t)}`).toBe(`${t}: true`);
     for (const t of ORG_LISTS) expect(`${t}: ${org.has(t)}`).toBe(`${t}: true`);
   });
 
   test("each query lists exactly the columns of its table", () => {
     const all = [...record, ...[...org].filter(([t]) => ORG_LISTS.includes(t)), ...[...chart].filter(([t]) => CASE_TABLES.includes(t as never))];
-    expect(all.length).toBe(21);
+    expect(all.length).toBe(25);
     for (const [table, query] of all) {
       const listed = query
         .slice(0, query.indexOf(" FROM "))
@@ -120,8 +127,14 @@ describe("the anesthesia record on phones (sync rules)", () => {
     const elsewhere = RULES.replace(bucket(BUCKET), "")
       .replace(bucket("org_reference"), "")
       .replace(bucket("chart"), "")
-      .replace(bucket("demo_org"), "");
-    for (const table of ANESTHESIA_TABLE_ORDER) {
+      .replace(bucket("demo_org"), "")
+      // My cases: the slim case list (operation, day, room, status; no staffing, monitors or
+      // charting) into its own client table, `case_list` (docs/features/my-cases/contract.md).
+      .replace(bucket("case_list"), "")
+      .replace(bucket("case_list_mission"), "")
+      .replace(bucket("case_list_admin"), "")
+      .replace(bucket("demo_case_list"), "");
+    for (const table of [...ANESTHESIA_TABLE_ORDER, ...ROUND2_ENTRY_TABLES]) {
       expect(elsewhere).not.toMatch(new RegExp(`FROM\\s+${table}\\b`));
     }
     expect(RULES).not.toMatch(/FROM\s+org_feature_flags\b/);

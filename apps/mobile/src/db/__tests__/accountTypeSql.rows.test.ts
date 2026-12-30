@@ -65,7 +65,7 @@ function openDatabase(): Db {
 }
 
 /** Staff: id, the stored word, approved, the specialties text. One approved row per word. */
-const STAFF: Array<[id: string, word: string | null, authorized: number, specialties: string | null]> = [
+const STAFF: Array<[id: string, word: string | null, authorized: number | null, specialties: string | null]> = [
   ['today', TODAY, 1, '["Spine"]'],
   ['renamed', RENAMED, 1, '["Foot & Ankle"]'],
   ['triage', TRIAGE, 1, null],
@@ -73,9 +73,10 @@ const STAFF: Array<[id: string, word: string | null, authorized: number, special
   ['null', null, 1, '["Pediatric Orthopedics"]'],
   ['empty', '', 1, '["Orthopedic Oncology"]'],
   ['lower', TODAY.toLowerCase(), 1, '["Total Joints & Arthroplasty"]'],
-  // Not approved: found by nothing that asks for approved staff, whatever the word.
-  ['today-waiting', TODAY, 0, '["Hand & Upper Extremity"]'],
-  ['renamed-waiting', RENAMED, 0, '["Hand & Upper Extremity"]'],
+  // Not approved: found by nothing that asks for approved staff, whatever the word. Waiting
+  // accounts are stored as sign-up writes them (authorized NULL), a denied one as false.
+  ['today-waiting', TODAY, null, '["Hand & Upper Extremity"]'],
+  ['renamed-waiting', RENAMED, null, '["Hand & Upper Extremity"]'],
   ['triage-denied', TRIAGE, 0, null],
 ];
 const APPROVED = STAFF.filter((s) => s[2] === 1).map((s) => s[0]);
@@ -258,6 +259,9 @@ describe("the admin's counts (viewModels/admin/useStatisticsViewModel.ts)", () =
       doctorCount: 2,
       triageCount: 1,
       adminUsers: 1,
+      // Every account here was made in October 2026.
+      lastWeekSignups: 0,
+      lastMonthSignups: 0,
     });
     // Approved accounts that are neither: counted in the total only.
     expect(APPROVED.length - 2 - 1).toBe(4);
@@ -298,6 +302,13 @@ describe('no other local SQL decides on the word', () => {
       'screens/messages/threads/ThreadDetailScreenView.tsx',
       'screens/messages/threads/useThreadDetailViewModel.ts',
       'services/powersync/OfflineAccountSwitcherService.ts',
+      // Care Team Conflicts (admin parity M6a): shows each clinician's word, compares nothing.
+      'utils/admin/careTeamConflicts.ts',
+      // Mission Join Requests: shows the requester's word, compares nothing.
+      'utils/admin/missionRequests.ts',
+      // Denied Users' account tabs (admin parity follow-up): compare only through the module's
+      // two conditions.
+      'viewModels/admin/useDeniedUsersViewModel.ts',
       'viewModels/admin/useMissionsManagementViewModel.ts',
       'viewModels/admin/useStatisticsViewModel.ts',
     ]);

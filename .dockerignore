@@ -98,8 +98,9 @@ Dockerfile*
 docker-compose*
 .dockerignore
 
-# Documentation
+# Documentation (CHANGELOG.md is not: the web build turns it into What's new)
 *.md
+!CHANGELOG.md
 docs/
 
 # Test files
@@ -156,9 +157,11 @@ apps/websocket-server/
 apps/0-examples/
 apps/*-mobile-certs/
 
-# Scripts that aren't needed (the installer is: apps/site serves it at /install.sh)
+# Scripts that aren't needed (the installer is: apps/site serves it at /install.sh; the changelog
+# script is: the web build runs it)
 scripts/
 !scripts/install/install.sh
+!scripts/release/changelog.ts
 
 # Brand design sources (generated rasters live in the apps)
 brand/

@@ -1,9 +1,11 @@
 // apps/web/components/patient-chart/anesthesia/AnesthesiaSectionView.tsx
 // The Anesthesia section of the web chart, shown only while the beta feature is switched on.
 // It lists the patient's cases, opens one read-only, and holds the assessment before: the
-// newest one, a form for a doctor, and the ones a correction replaced.
+// newest one, a form for a doctor, and the ones a correction replaced. Above them: asking for
+// anesthesia (RequestCard.tsx).
 //
-// Cases are charted on the phone; the web reads them. The web writes only the assessment.
+// Cases are charted on the phone; the web reads them. The web writes the assessment and the
+// request for anesthesia, nothing else.
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -35,6 +37,7 @@ import { AnesthesiaCaseView } from "./AnesthesiaCaseView";
 import { AssessmentCard } from "./AssessmentCard";
 import { AssessmentForm } from "./AssessmentForm";
 import { ClearanceMarks, announceClearanceChange } from "./ClearanceMarks";
+import { RequestCard } from "./RequestCard";
 
 const card = "flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground";
 
@@ -108,6 +111,7 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
             born: patient?.dob ? dobDisplay(patient.dob) : null,
           }}
           organization={org.displayName}
+          mayWrite={mayWrite}
           onBack={() => setOpenCaseId(null)}
         />
       </div>
@@ -119,6 +123,8 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
       {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
 
       <ClearanceMarks patientId={patientId} />
+
+      <RequestCard patientId={patientId} />
 
       <section className={card} data-anesthesia-before>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -193,7 +199,7 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
                     <div className="grid min-w-0 flex-1 grid-cols-1 gap-x-4 gap-y-1 md:grid-cols-[2fr_1fr_1.5fr_1fr_1.5fr]">
                       <span className="text-sm font-semibold">{line.operation}</span>
                       <span className="text-sm">{line.day}</span>
-                      <span className="text-sm">{line.mode}</span>
+                      <span className="text-sm">{line.short ? `Short case · ${line.short}` : line.mode}</span>
                       <span className="text-sm">{line.status}</span>
                       <span className="text-sm">{`Charted by ${line.chartedBy}`}</span>
                     </div>

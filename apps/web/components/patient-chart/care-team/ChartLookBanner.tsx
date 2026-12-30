@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { Eye } from "lucide-react";
 import { lookBannerText, lookTimeLeft } from "@firstline/shared/care-team";
+import { Button } from "@/components/ui/button";
 
 interface ChartLookBannerProps {
   endsAt: string;
@@ -36,13 +37,9 @@ export function ChartLookBanner({ endsAt, onJoin }: ChartLookBannerProps) {
       <Eye className="h-4 w-4 shrink-0" />
       <span className="flex-1">{lookBannerText(endsAt, now)}</span>
       {onJoin && (
-        <button
-          type="button"
-          onClick={onJoin}
-          className="text-sm font-medium underline underline-offset-2"
-        >
+        <Button type="button" intent="outline" size="sm" onClick={onJoin}>
           Join the care team
-        </button>
+        </Button>
       )}
     </div>
   );

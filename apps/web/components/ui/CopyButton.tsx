@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import type { ButtonIntent } from '@firstline/shared/theme';
 import { Copy, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useToast } from '@/components/hooks/useToast';
@@ -10,17 +11,24 @@ interface CopyButtonProps {
   textToCopy: string;
   label: string;
   className?: string;
+  /** D8 intent; defaults to outline. */
+  intent?: ButtonIntent;
+  /** @deprecated Old Button names; pass `intent` (default → primary). */
   variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
-  size?: "default" | "sm" | "lg" | "icon";
+  /** Old sizes still accepted ("default" = md). */
+  size?: "default" | "sm" | "md" | "lg" | "icon" | "icon-sm" | "icon-lg";
 }
 
 export const CopyButton: React.FC<CopyButtonProps> = ({ 
   textToCopy, 
   label, 
   className,
+  intent,
   variant = "outline",
   size = "icon"
 }) => {
+  const resolvedIntent: ButtonIntent = intent ?? (variant === "default" ? "primary" : variant);
+  const resolvedSize = size === "default" ? "md" : size;
   const [isCopied, setIsCopied] = useState(false);
   const { setToast } = useToast();
 
@@ -47,8 +55,9 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
 
   return (
     <Button
-      variant={variant}
-      size={size}
+      type="button"
+      intent={resolvedIntent}
+      size={resolvedSize}
       onClick={handleCopy}
       aria-label={`Copy ${label}`}
       className={`relative overflow-hidden ${className || ''}`}
@@ -62,7 +71,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
             exit={{ scale: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
-            <Check className="w-4 h-4 text-teal-500" />
+            <Check className="w-4 h-4 text-success" />
           </motion.div>
         ) : (
           <motion.div

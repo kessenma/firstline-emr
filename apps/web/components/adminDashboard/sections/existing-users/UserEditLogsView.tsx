@@ -24,7 +24,7 @@ import { useUserEditLogsViewModel } from "./UserEditLogsViewModel";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { StyledTabs } from "@/components/ui/tabs";
 
@@ -137,7 +137,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
 
     const newExpandedLogs: Record<string, boolean> = {};
     filteredLogs.forEach((log) => {
-      newExpandedLogs[log._id] = newExpandedState;
+      newExpandedLogs[log.id] = newExpandedState;
     });
     setExpandedLogs(newExpandedLogs);
   };
@@ -178,14 +178,13 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
                           className="pl-10 w-full pr-10"
                         />
                         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8"
+                        <IconButton
+                          size="icon-sm"
+                          label="Close search"
+                          className="absolute right-1 top-1/2 -translate-y-1/2"
                           onClick={toggleSearch}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
+                          icon={<X />}
+                        />
                       </motion.div>
                     ) : (
                       <motion.div
@@ -194,7 +193,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
                         exit={{ opacity: 0 }}
                       >
                         <Button
-                          variant="outline"
+                          intent="outline"
                           size="sm"
                           className="flex items-center gap-2"
                           onClick={toggleSearch}
@@ -245,9 +244,10 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
 
                   {filteredLogs.length > 0 && (
                     <Button
-                      variant="outline"
+                      intent="outline"
                       size="sm"
                       onClick={toggleAllLogs}
+                      aria-label={allExpanded ? "Collapse all" : "Expand all"}
                       className="flex items-center gap-1"
                     >
                       {allExpanded ? (
@@ -296,7 +296,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
                           <div className="space-y-2">
                             {groupedLogs[dateStr].map((log, index) => (
                               <motion.div
-                                key={log._id || `log-${dateStr}-${index}`}
+                                key={log.id || `log-${dateStr}-${index}`}
                                 className={`border rounded-lg p-3 bg-card ${log.isAdminAction ? "border-primary" : "border-border"}`}
                                 initial={{ opacity: 0, y: 5 }}
                                 animate={{ opacity: 1, y: 0 }}
@@ -304,7 +304,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
                               >
                                 <div
                                   className="flex flex-col cursor-pointer"
-                                  onClick={() => toggleLogExpansion(log._id)}
+                                  onClick={() => toggleLogExpansion(log.id)}
                                 >
                                   <div className="flex justify-between items-center">
                                     <div className="font-medium truncate">
@@ -314,7 +314,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
                                     </div>
                                     <motion.div
                                       animate={{
-                                        rotate: expandedLogs[log._id] ? 180 : 0,
+                                        rotate: expandedLogs[log.id] ? 180 : 0,
                                       }}
                                       transition={{ duration: 0.3 }}
                                     >
@@ -331,7 +331,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
                                 </div>
 
                                 <AnimatePresence>
-                                  {expandedLogs[log._id] && (
+                                  {expandedLogs[log.id] && (
                                     <motion.div
                                       initial={{ height: 0, opacity: 0 }}
                                       animate={{ height: "auto", opacity: 1 }}

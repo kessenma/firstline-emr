@@ -7,15 +7,28 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { validateS3Config } from "@/utils/s3-config";
 import { storageService } from "@/lib/storage";
+import { previousStorageKeyState, storageKeyState } from "@/lib/storage/storageKey";
+import { checkStorageKey, notificationsKeyNote, type NotificationsHealth } from "./storageKeyCheck";
 import { totpKeyFormat } from "@/lib/totp";
 import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoSwitchCheck } from "@/lib/demo/switchCheck";
 import { plainAddressMessage, plainServiceSettings } from "@/lib/org/serviceAddress";
 import { fetchTelegramBotsHealth } from "@/lib/telegramBots";
 import { pushChecklistFacts } from "@/lib/push/checklist";
+import { testAccountsSwitchCheck } from "@/lib/testAccounts/switchCheck";
 
 export interface ServerCheck {
-  id: "database" | "storage" | "telegram-bots" | "push" | "address" | "totp" | "service-addresses" | "demo";
+  id:
+    | "database"
+    | "storage"
+    | "storage-key"
+    | "telegram-bots"
+    | "push"
+    | "address"
+    | "totp"
+    | "service-addresses"
+    | "demo"
+    | "test-accounts";
   label: string;
   /** null: not applicable / not configured. */
   ok: boolean | null;
@@ -63,9 +76,14 @@ async function checkStorage(): Promise<ServerCheck> {
 async function checkTelegramBots(): Promise<ServerCheck> {
   try {
     const res = await withTimeout(fetchTelegramBotsHealth({ cache: "no-store" }));
-    return res.ok
-      ? { id: "telegram-bots", label: "Telegram bots", ok: true, detail: "Running." }
-      : { id: "telegram-bots", label: "Telegram bots", ok: false, detail: `Answered ${res.status}.` };
+    if (!res.ok) {
+      return { id: "telegram-bots", label: "Telegram bots", ok: false, detail: `Answered ${res.status}.` };
+    }
+    const health = (await res.json().catch(() => null)) as NotificationsHealth | null;
+    const keyNote = notificationsKeyNote(health, storageKeyState(), previousStorageKeyState());
+    return keyNote
+      ? { id: "telegram-bots", label: "Telegram bots", ok: false, detail: `Running, but ${keyNote}` }
+      : { id: "telegram-bots", label: "Telegram bots", ok: true, detail: "Running." };
   } catch {
     return {
       id: "telegram-bots",
@@ -162,12 +180,17 @@ export async function runServerChecks(requestHost: string | null): Promise<Serve
   const checks = [
     database,
     storage,
+    checkStorageKey(),
     telegramBots,
     push,
     checkAddress(requestHost),
     checkTotp(),
     checkServiceAddresses(),
   ];
+  // ALLOW_TEST_ACCOUNTS_ON set: say whether it is in effect (lib/testAccounts/switchCheck.ts).
+  // Not set: no line.
+  const testAccounts = testAccountsSwitchCheck(process.env);
+  if (testAccounts) checks.push(testAccounts);
   // DEMO_MODE set on a server that is not a demo: say so (lib/demo/switchCheck.ts).
   if (!demoEnvOn()) return checks;
   const demo = demoSwitchCheck(true, await isDemo());

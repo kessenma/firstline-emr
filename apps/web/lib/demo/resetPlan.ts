@@ -53,6 +53,9 @@ export const WIPE_TABLES = [
   // visitors' own accounts still in use, and demo_visitors those visitors
   // (visitorAwareDeletes in lib/demo/visitors.ts); everything else in them goes.
   "demo_visitors",
+  // Temporary test accounts' rows (lib/testAccounts). Never written on a demo server, which
+  // refuses test accounts; listed so a reset would empty it all the same.
+  "test_accounts",
   "users",
   "admins",
   // What each person and patient holds of the specialty catalogue. The database makes these
@@ -74,6 +77,8 @@ export const WIPE_TABLES = [
   "two_factor_reset_requests",
   // Wrong sign-in tries and used one-time proofs (lib/signInLimits.ts)
   "sign_in_limits",
+  // Staff sign-ins (lib/sessions/): visitors' rows still in use stay (visitorAwareDeletes).
+  "staff_sessions",
   "staff_confirmations",
   "push_devices",
   // The identity provider's sessions, grants and tokens (they name accounts)
@@ -132,6 +137,33 @@ export const WIPE_TABLES = [
   "drug_list",
   "la_limit_tables",
   "patient_clearances",
+  // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md): drips, handoffs,
+  // requests with their history, each mission's Anesthesia settings, the drugs sheet with its
+  // history, and the history of the two lists a lead may change. The seed writes a handoff, one
+  // request with its line, and three sample lines of the lists' history; what visitors made
+  // goes. Rows of visitors' spaces still in use are set aside and put
+  // back (lib/demo/spaces.ts), all but the lists' history, which has no space.
+  "case_infusion_steps",
+  "case_handoffs",
+  "anesthesia_requests",
+  "anesthesia_request_events",
+  "mission_anesthesia_settings",
+  "anesthesia_list_changes",
+  "mission_drug_sheet_rows",
+  "mission_drug_sheet_changes",
+  // My cases (docs/features/my-cases/contract.md): the seed writes its two sample missions'
+  // settings, markers, cases, assignments and draft again; what visitors planned goes. Rows of
+  // visitors' spaces still in use are set aside and put back (lib/demo/spaces.ts).
+  "case_assignments",
+  "case_calls",
+  "case_list_drafts",
+  "case_list_publications",
+  "mission_case_settings",
+  "mission_roles",
+  "mission_local_staff",
+  // My cases round 2: room teams and mission membership.
+  "case_room_teams",
+  "team_members",
   // Patient messaging (Telegram) and intake links
   "telegram_threads",
   "telegram_thread_participants",

@@ -1,6 +1,6 @@
 // apps/web/app/api/powersync/processed-queue/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { userProfileLogs, users } from "@/db/schema";
 import { desc, eq, sql, and, or } from "drizzle-orm";
@@ -20,11 +20,8 @@ import { desc, eq, sql, and, or } from "drizzle-orm";
 export async function GET(request: NextRequest) {
   try {
     // Verify admin session
-    const session = await verifySessionFromRequest(request);
-
-    if (!session || !session.userId || !session.isAdmin) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const url = new URL(request.url);
     const tableFilter = url.searchParams.get("table") || undefined;

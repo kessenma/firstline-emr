@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { users, adminNotifications } from "@/db/schema";
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { deliverExternal } from "@/lib/delivery";
 import { type StoredAccountType, CLINICIAN, TRIAGE } from "@firstline/shared/user";
 import { enumValueProblem } from "@/lib/enumField";
@@ -47,18 +47,21 @@ export async function POST(req: NextRequest) {
     if (notifyDoctors) accountTypeConditions.push(CLINICIAN);
     if (notifyTriage) accountTypeConditions.push(TRIAGE);
 
+    // Approved accounts only: a pending or denied account hears nothing (lib/delivery does the
+    // same for the push), and a role that has nobody approved is the 400 below.
     const targetUsers = await db
       .select({
         id: users.id,
         firstName: users.firstName,
       })
       .from(users)
-      .where(inArray(users.accountType, accountTypeConditions));
+      .where(and(inArray(users.accountType, accountTypeConditions), eq(users.authorized, true)));
 
     if (targetUsers.length === 0) {
+      // Nothing would be saved or sent: say so with a 400, so neither client reports a send.
       return NextResponse.json(
-        { message: "No users found for the selected roles." },
-        { status: 200 },
+        { error: "No users found for the selected roles.", reason: "no_recipients" },
+        { status: 400 },
       );
     }
 

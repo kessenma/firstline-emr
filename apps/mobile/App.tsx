@@ -45,12 +45,17 @@ import { sessionEvents } from './src/services/sessionEvents';
 import AppTooOldScreen from './src/screens/AppTooOldScreen';
 import { useAppTooOld } from './src/hooks/useDataShape';
 import { appTooOld } from './src/services/appTooOld';
+import UpdateRequiredScreen from './src/screens/UpdateRequiredScreen';
+import { useUpdateRequired } from './src/hooks/useUpdateRequired';
+import { updateRequired } from './src/services/updateRequired';
+import { PowerSyncService } from './src/services/powersync/PowerSyncService';
 import SignupScreen from './src/screens/signup/SignupScreen';
 import WaitingRoomScreen from './src/screens/WaitingRoomScreen';
 import { ToastProvider } from './src/hooks/useToast';
 import { initGoLinks } from './src/services/GoLinkService';
 import { useIsDarkMode } from './src/contexts/ThemeContext';
 import { useOrgProfileSync } from './src/hooks/useOrgProfile';
+import { useOrgTheme } from './src/hooks/useOrgTheme';
 import { useScreenshotBlockingSetting } from './src/hooks/useScreenshotBlockingSetting';
 import { StaffAgreementPrompt } from './src/components/org/StaffAgreementPrompt';
 import { DemoFrame } from './src/components/demo/DemoFrame';
@@ -157,6 +162,8 @@ export default function App() {
   // The organization of the server the app points at (name, logo): fetched on
   // start, refreshed on foreground.
   useOrgProfileSync();
+  // Its colours (design-system Phase 9), from the cached profile: offline too.
+  const orgTheme = useOrgTheme();
   // The organisation's "block screenshots" setting, for chart, message and media screens.
   useScreenshotBlockingSetting();
 
@@ -202,7 +209,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <GestureHandlerRootView style={[styles.container, { backgroundColor: rootBg }]}>
           <SafeAreaProvider>
-            <ThemeProvider>
+            <ThemeProvider brand={orgTheme}>
               <ToastProvider>
                 <AuthProvider>
                   <DatabaseProvider>
@@ -242,6 +249,18 @@ export default function App() {
 function SessionGate({ rootBg }: { rootBg: string }) {
   const { user, isRestoring, logout, markApproved } = useAuth();
   const tooOldForServer = useAppTooOld();
+  // The server's minimum build is above this build: the update notice (services/updateRequired.ts).
+  const updateNeeded = useUpdateRequired();
+
+  // While the notice holds, sync stays off; local data is kept as it is.
+  useEffect(() => {
+    if (!updateNeeded) return;
+    PowerSyncService.getInstance()
+      .disconnectSync()
+      .catch(() => {
+        // Not connected or not set up yet: nothing to stop.
+      });
+  }, [updateNeeded]);
 
   // The signed-in screens are shown. Set once a restored session is read, or when the
   // sign-in screen has finished its exit animation; cleared on sign-out.
@@ -360,6 +379,7 @@ function SessionGate({ rootBg }: { rootBg: string }) {
   const handleServerChosen = useCallback((start?: DemoStart) => {
     // What the last server said about this app's age does not stand for the next one.
     appTooOld.clear();
+    updateRequired.clear();
     setDemoStart(start ?? null);
     setServerChosen(true);
     setServerChoice((prev) => ({ open: false, initialServer: null, key: prev.key + 1 }));
@@ -418,6 +438,16 @@ function SessionGate({ rootBg }: { rootBg: string }) {
           <DemoFrame>
             <WaitingRoomScreen user={user} onLogout={logout} onApproved={markApproved} />
           </DemoFrame>
+        );
+      }
+
+      if (signedIn && isNavigatorReady && updateNeeded) {
+        // Below the server's minimum build: one full screen until the app is updated.
+        return (
+          <UpdateRequiredScreen
+            updateUrl={updateNeeded.updateUrl}
+            minimumBuild={updateNeeded.minimumBuild}
+          />
         );
       }
 

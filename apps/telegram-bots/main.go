@@ -19,6 +19,8 @@ import (
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
 	_ "github.com/lib/pq"
+
+	"telegram-bots/filecrypto"
 )
 
 var (
@@ -370,6 +372,25 @@ type HealthResponse struct {
 	// on purpose isn't reported as broken. Values: "ok", "down",
 	// "not_configured".
 	Components map[string]string `json:"components"`
+	// Fingerprint of the storage key Telegram media is sealed with (never the key),
+	// so Server Setup can tell whether it is the web app's key. Empty without a key.
+	StorageKeyFingerprint string `json:"storage_key_fingerprint,omitempty"`
+}
+
+// storageKeyComponent is reported by /health: "ok" with a key, "not_configured"
+// without one, "down" when the setting is there but can't be a key. Advisory: a
+// restart can't fix it.
+const storageKeyComponent = "storage_key"
+
+func storageKeyState(cfg *Config) string {
+	switch {
+	case cfg.FileKey != nil:
+		return componentOK
+	case cfg.FileKeyProblem == "no FIRSTLINE_STORAGE_KEY":
+		return componentNotConfigured
+	default:
+		return componentDown
+	}
 }
 
 // Component states reported by /health.
@@ -383,7 +404,8 @@ const (
 // unhealthy: restarting this server can't fix them. openemr_auto_send is down
 // when the web app is (Phase 6, AD13), and a restart would stop the bots.
 var advisoryComponents = map[string]bool{
-	autoSendComponent: true,
+	autoSendComponent:   true,
+	storageKeyComponent: true,
 }
 
 // healthStatus is "unhealthy" only when a part that is configured is down.
@@ -439,16 +461,22 @@ func startHealthServer() {
 				components["staff_bot"] = componentOK
 			}
 		}
+		components[storageKeyComponent] = storageKeyState(config)
+		fingerprint := ""
+		if config.FileKey != nil {
+			fingerprint = filecrypto.Fingerprint(config.FileKey)
+		}
 
 		status := healthStatus(components)
 
 		response := HealthResponse{
-			Status:            status,
-			Service:           "telegram-bots",
-			Uptime:            uptime,
-			Timestamp:         time.Now().Format(time.RFC3339),
-			DatabaseConnected: dbConnected,
-			Components:        components,
+			Status:                status,
+			Service:               "telegram-bots",
+			Uptime:                uptime,
+			Timestamp:             time.Now().Format(time.RFC3339),
+			DatabaseConnected:     dbConnected,
+			Components:            components,
+			StorageKeyFingerprint: fingerprint,
 		}
 
 		w.Header().Set("Content-Type", "application/json")

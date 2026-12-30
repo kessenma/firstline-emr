@@ -4,6 +4,8 @@
 // out while it has no passkey; the account never comes from the request body;
 // an email without an account still gets the temporary-id flow (nothing stored).
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+// Every session token names an open staff session (lib/sessions/).
+import { stopTestSessions, testSessionId } from "@/lib/testing/sessionTokens";
 import { getTableName } from "drizzle-orm";
 import * as realWebauthn from "@simplewebauthn/server";
 import { CLINICIAN } from "@firstline/shared/user";
@@ -138,7 +140,7 @@ beforeAll(async () => {
   options = (req) => o.POST(new NextRequest(req));
   verify = (req) => v.POST(new NextRequest(req));
   const { signSessionToken } = await import("@/lib/sessionToken");
-  bearerFor = (id) => signSessionToken({ id, email: `${id}@example.test` }, 0);
+  bearerFor = (id) => signSessionToken({ id, email: `${id}@example.test`, sessionId: testSessionId(id) }, 0);
   const { signSecondStepSetupToken } = await import("@/lib/secondStepSetup");
   registrationTokenFor = (id) => signSecondStepSetupToken(id)!;
 });
@@ -344,3 +346,5 @@ describe("register/verify", () => {
     expect(state.inserted).toHaveLength(0);
   });
 });
+
+afterAll(() => stopTestSessions());

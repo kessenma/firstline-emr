@@ -51,6 +51,35 @@ export function twoFactorSummaryLines(
   return lines;
 }
 
+/** Under the reset button when the person has nothing set up (the web says the same). */
+export const NO_SECOND_STEP_HINT =
+  'This account has no second step set up. A reset still makes a temporary code.';
+
+/** True when the person has no authenticator, passkey, backup code or waiting code. */
+export function hasNoSecondStep(summary: AdminTwoFactorSummary): boolean {
+  return (
+    !summary.hasAuthenticator &&
+    summary.passkeyCount === 0 &&
+    summary.backupCodesLeft === 0 &&
+    !summary.pendingReset
+  );
+}
+
+/**
+ * One line on the account's wrong sign-in tries in a row, or null when there are none. The
+ * same words as the web's Two-factor card (TwoFactorResetCard.tsx `signInLimitLine`).
+ */
+export function signInLimitLine(
+  limit: AdminTwoFactorSummary['signInLimit'],
+  formatTime: (iso: string) => string,
+): string | null {
+  if (!limit || (limit.failures === 0 && !limit.locked && !limit.waitUntil)) return null;
+  const tries = `${limit.failures} wrong password or code ${limit.failures === 1 ? 'try' : 'tries'} in a row`;
+  if (limit.locked) return `Sign-in is locked after ${tries}.`;
+  if (limit.waitUntil) return `Sign-in tries wait until ${formatTime(limit.waitUntil)} after ${tries}.`;
+  return `${tries} since the last sign-in.`;
+}
+
 /** True when the answer has the fields the section shows. */
 export function isTwoFactorSummary(value: unknown): value is AdminTwoFactorSummary {
   const v = value as Partial<AdminTwoFactorSummary> | null | undefined;

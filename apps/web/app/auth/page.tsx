@@ -87,14 +87,14 @@ export default function AuthPage() {
                                 <RadioCard.Root value={authType} onValueChange={handleAuthTypeChange} className="flex w-full">
                                     <RadioCard.Item value="Login" className="w-1/2 p-2">
                                         <Flex direction="column" width="100%" className="justify-center items-center">
-                                            <Text size="sm" weight="normal">
+                                            <Text role="body" as="div" tone="default">
                                                 Login
                                             </Text>
                                         </Flex>
                                     </RadioCard.Item>
                                     <RadioCard.Item value="Signup" className="w-1/2 p-2">
                                         <Flex direction="column" width="100%" className="justify-center items-center">
-                                            <Text size="sm" weight="normal">
+                                            <Text role="body" as="div" tone="default">
                                                 Sign Up
                                             </Text>
                                         </Flex>

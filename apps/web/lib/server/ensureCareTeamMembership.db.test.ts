@@ -73,11 +73,12 @@ describe.skipIf(!url)("one place per person on a care team, on a scratch databas
 
     const { NextRequest } = await import("next/server");
     const { signSessionToken } = await import("@/lib/sessionToken");
+    const { startedSessionId } = await import("@/lib/testing/sessionTokens");
     const headers = async (userId: string) => {
       const [row] = rowsOf<{ email: string; token_version: number }>(
         await exec(sql`select email, token_version from users where id = ${userId}`),
       );
-      const token = await signSessionToken({ id: userId, email: row.email }, row.token_version);
+      const token = await signSessionToken({ id: userId, email: row.email, sessionId: await startedSessionId(userId) }, row.token_version);
       return { "content-type": "application/json", authorization: `Bearer ${token}` };
     };
     const careTeamRoute = await import("@/app/api/patient/care-team/route");

@@ -9,6 +9,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   Alert,
+  useWindowDimensions,
 } from 'react-native';
 import {
   MapPin,
@@ -28,7 +29,7 @@ import { useNavigation } from '@react-navigation/native';
 import { BottomSheet } from '../../../components/BottomSheet';
 import { CopyButton } from '../../../components/ui/CopyButton';
 import { useThemeColors } from '../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../utils/theme';
+import { spacing, borderRadius } from '../../../utils/theme';
 import { useMissionAttachments } from '../../../hooks/useMissionAttachments';
 import { useMissionMedia } from '../../../hooks/useMissionMedia';
 import { getSignedUrl } from '../../../services/MediaService';
@@ -47,6 +48,10 @@ import {
 import { accountTypeWord } from '@firstline/shared/patient';
 import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
 import { openServerLink } from '../../../utils/serverLinks';
+import { typeStyles } from '../../../theme/typography';
+import { LEAD_NAME_ROW, LeadLabel } from '../../../components/ui/LeadLabel';
+import { useLeadLabels } from '../../../hooks/useLeadLabels';
+import { stacksAtFontScale } from '../../../utils/textScale';
 
 interface MissionMember {
   id: string;
@@ -80,6 +85,11 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
     mission?.id || null,
   );
   const { viewAttachment, loadingFile } = useMissionMedia();
+  // A lead's label after the name in Team Members, from the marker rows this phone holds.
+  const leadOf = useLeadLabels(mission?.id ?? null, visible && !!mission?.id);
+  // Beside the Message button a name has a few points of width left on a small phone once the
+  // text is very large: from the first accessibility size on the button goes under the name.
+  const stackMembers = stacksAtFontScale(useWindowDimensions().fontScale);
   const [members, setMembers] = useState<MissionMember[]>([]);
   const [membersLoading, setMembersLoading] = useState(false);
   const [creatingDmFor, setCreatingDmFor] = useState<string | null>(null);
@@ -513,19 +523,23 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
             members.map((member) => (
               <View
                 key={member.id}
-                style={[styles.memberRow, { borderBottomColor: colors.border }]}
+                style={[styles.memberRow, stackMembers && styles.memberRowStacked, { borderBottomColor: colors.border }]}
+                testID={`mission-member-${member.id}`}
               >
                 <View style={[styles.memberAvatar, { backgroundColor: colors.primary }]}>
-                  <Text style={[styles.memberAvatarText, { color: colors.textInverse }]}>
+                  <Text style={[styles.memberAvatarText, { color: colors.primaryForeground }]}>
                     {member.firstName?.[0] || ''}
                     {member.lastName?.[0] || ''}
                   </Text>
                 </View>
-                <View style={styles.memberInfo}>
-                  <Text style={[styles.memberName, { color: colors.text }]}>
-                    {member.firstName} {member.lastName}
-                    {member.id === user?.id ? ' (you)' : ''}
-                  </Text>
+                <View style={[styles.memberInfo, stackMembers && styles.memberInfoStacked]}>
+                  <View style={LEAD_NAME_ROW}>
+                    <Text style={[styles.memberName, styles.memberNameInRow, { color: colors.text }]}>
+                      {member.firstName} {member.lastName}
+                      {member.id === user?.id ? ' (you)' : ''}
+                    </Text>
+                    <LeadLabel label={leadOf(member.id)} testID={`mission-member-lead-${member.id}`} />
+                  </View>
                   <Text style={[styles.memberRole, { color: colors.textSecondary }]}>
                     {accountTypeWord(member.accountType)}
                     {member.doctorSpecialty?.length > 0
@@ -537,6 +551,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
                   <TouchableOpacity
                     style={[
                       styles.dmButton,
+                      stackMembers && styles.dmButtonStacked,
                       { backgroundColor: isConnected ? colors.primary + '15' : colors.border },
                     ]}
                     onPress={() => handleStartDm(member.id)}
@@ -586,16 +601,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   statusText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
     textTransform: 'capitalize',
   },
   section: {
     marginBottom: spacing.xl,
   },
   sectionTitle: {
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.cardTitle,
     marginBottom: spacing.md,
   },
   sectionTitleRow: {
@@ -605,7 +618,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   memberCount: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   detailRow: {
     flexDirection: 'row',
@@ -614,13 +627,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   detailText: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
     flex: 1,
   },
   description: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
     marginTop: spacing.sm,
-    lineHeight: 22,
   },
   linkRow: {
     flexDirection: 'row',
@@ -630,11 +642,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   linkText: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
     flex: 1,
   },
   emptyText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     fontStyle: 'italic',
   },
   attachmentRow: {
@@ -648,11 +660,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   attachmentName: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.bodyStrong,
   },
   attachmentSize: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     marginTop: 2,
   },
   memberRow: {
@@ -670,18 +681,33 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   memberAvatarText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   memberInfo: {
     flex: 1,
   },
+  // Very large text: the row wraps, the name's column takes the first line (its basis leaves
+  // no room for the button there) and the button stands under it, as tall as its label.
+  memberRowStacked: {
+    flexWrap: 'wrap',
+  },
+  memberInfoStacked: {
+    flexBasis: '70%',
+  },
+  dmButtonStacked: {
+    height: undefined,
+    minHeight: 34,
+    paddingVertical: spacing.xs,
+    marginLeft: 36 + spacing.md,
+  },
   memberName: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.bodyStrong,
+  },
+  memberNameInRow: {
+    flexShrink: 1,
   },
   memberRole: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     marginTop: 2,
   },
   dmButton: {
@@ -695,12 +721,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   dmButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   offlineHint: {
+    ...typeStyles.caption,
     marginTop: spacing.sm,
-    fontSize: typography.fontSize.sm,
     fontStyle: 'italic',
   },
   // Hospital card styles
@@ -731,8 +756,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   hospitalName: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.bodyStrong,
     flexShrink: 1,
   },
   privateBadge: {
@@ -744,8 +768,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.sm,
   },
   privateBadgeText: {
-    fontSize: 10,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.overline,
   },
   hospitalDetails: {
     padding: spacing.md,
@@ -758,8 +781,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   hospitalDescription: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
     flex: 1,
   },
   hospitalLinkRow: {
@@ -774,8 +796,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   hospitalLinkText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.label,
   },
   hospitalImagesRow: {
     flexDirection: 'row',

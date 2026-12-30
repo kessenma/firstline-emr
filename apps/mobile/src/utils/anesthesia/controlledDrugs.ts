@@ -6,6 +6,7 @@
 // These are sums of what was typed. Units stay as typed: nothing is converted, and a drug
 // logged in two units gets two lines. Nothing here says what an amount should be.
 import { active, formatAmount, type CaseDose, type StaffPick } from '@firstline/shared/anesthesia';
+import { plainNumberHelp, readTypedNumber } from '@firstline/shared/visits';
 import type { PhoneDrug } from './lists';
 import type { ControlledDrugValue, PhoneControlledDrug } from './rows';
 
@@ -145,11 +146,12 @@ export function emptyControlledDraft(): ControlledDrugDraft {
   return { drugKey: null, drug: '', drawnUp: '', wasted: '', unit: '', witness: null };
 }
 
-function typedAmount(typed: string): number | null | 'bad' {
-  const t = typed.trim().replace(',', '.');
-  if (t === '') return null;
-  const n = Number(t);
-  return Number.isFinite(n) && n >= 0 ? n : 'bad';
+/** A typed amount, read strictly (`readTypedNumber`); zero is allowed. `bad` carries the sentence. */
+function typedAmount(label: string, typed: string): { value: number | null } | { bad: string } {
+  const read = readTypedNumber(typed);
+  if (!read.ok) return { bad: read.unclear ? plainNumberHelp(label) : `${label}: type a number.` };
+  if (read.value === null || read.value >= 0) return { value: read.value };
+  return { bad: `${label}: type a number.` };
 }
 
 export function readControlledDraft(
@@ -158,14 +160,18 @@ export function readControlledDraft(
   const errors: string[] = [];
   const drug = draft.drug.trim();
   if (drug === '') errors.push('Choose the drug.');
-  const drawnUp = typedAmount(draft.drawnUp);
-  const wasted = typedAmount(draft.wasted);
-  if (drawnUp === 'bad') errors.push('Drawn up: type a number.');
-  if (wasted === 'bad') errors.push('Wasted: type a number.');
-  if (drawnUp === null && wasted === null) errors.push('Type the amount drawn up, the amount wasted, or both.');
+  const drawn = typedAmount('Drawn up', draft.drawnUp);
+  const waste = typedAmount('Wasted', draft.wasted);
+  if ('bad' in drawn) errors.push(drawn.bad);
+  if ('bad' in waste) errors.push(waste.bad);
+  const drawnUp = 'value' in drawn ? drawn.value : null;
+  const wasted = 'value' in waste ? waste.value : null;
+  if ('value' in drawn && 'value' in waste && drawnUp === null && wasted === null) {
+    errors.push('Type the amount drawn up, the amount wasted, or both.');
+  }
   const unit = draft.unit.trim();
   if (unit === '') errors.push('Choose the unit.');
-  if (errors.length > 0 || drawnUp === 'bad' || wasted === 'bad') return { ok: false, errors };
+  if (errors.length > 0) return { ok: false, errors };
   const witness = draft.witness && draft.witness.name.trim() !== '' ? draft.witness : null;
   return {
     ok: true,

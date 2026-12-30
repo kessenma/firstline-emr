@@ -61,4 +61,48 @@ About 15 minutes. Skip anything that doesn't apply.
 20. What must the record contain for the host hospital to accept it, and for your own licence?
 21. What would make you go back to paper?
 
+## Added 28 Dec 2026, with the second round
+
+The second round ([work order](../round-2/README.md)) leaves these out until someone like you has
+answered. They come from five more sources we read
+([05-five-more-sources.md](05-five-more-sources.md)).
+
+22. When one person supervises several rooms or a trainee, should the record say when the
+    supervisor was in the room? For which moments, and who should mark it?
+23. When a patient was assessed days ago and you see them again on the day: is "seen again today,
+    no change" a line you would want to add, or do you redo the assessment?
+24. Would you chart the heart rhythm in a round? As a short list (which entries?) or as free text?
+25. Would you chart blood glucose in the record? For which patients, and how often?
+26. When blood is given in theatre: what must the record hold (a unit number, a second person who
+    checked it, start and end times)? What is realistic on a mission?
+27. A drip of local anesthetic (for example through a catheter): should it count toward the
+    maximum dose check, and over what time?
+28. If a patient gets a nerve block on the ward and local anesthetic in theatre the same day,
+    these are two records in the app. Should the check add them together? Over how many hours?
+29. For a drip, we let the person type the total at the end and show each rate with how long it
+    ran. Is that how you would chart it? Which rate units do you use most?
+30. For anesthesia work outside an operation we drafted these kinds: airway help, nerve block, a
+    line, sedation for a procedure elsewhere, epidural or pain follow-up, other. What is missing,
+    and what is the least such a record must hold?
+31. After a case we ask where the patient went (recovery area, ward, intensive care, home, another
+    hospital, other) and who took over. What else must be said at that moment?
+32. On the day's list we would show, for a running case, the last charted round with its age. Is
+    that useful to a lead, or a risk because the numbers are typed by hand and can be old?
+33. How often should rounds be charted in recovery on a mission? We use 15 minutes as a draft and
+    let the mission's anesthesia lead change it.
+34. On an open case we show one line from the assessment, in words we drafted: the ASA class
+    ("ASA III"), then each airway finding that is not normal ("Mallampati III", "Mouth opening
+    limited", "Loose teeth"), then the history items ticked yes. A Mallampati class is listed
+    whenever one was recorded. Are these the words you would use, and is anything on that line
+    that should not be, or missing?
+35. On the day's list we name the ASA class only from class IV up. Is that the right place to
+    draw the line, or should it always show, or never?
+36. When a surgeon fills the procedure note from the case, we write these lines: the day; the
+    times of anesthesia start, incision, surgery end and anesthesia end; the technique; the ASA
+    class; the surgeon and the people who gave or watched the anesthetic; blood loss and what
+    went in. What would you add, or take out, of a surgeon's note?
+37. When you pack or count drugs for a mission, what do you count in (ampoules, vials, boxes)?
+    Would you want the app to say "short by 20 ampoules" from two numbers you typed, or is a
+    plain list enough?
+
 Thank you. If you'd look at a mock-up of the screens later, tell us how to reach you.

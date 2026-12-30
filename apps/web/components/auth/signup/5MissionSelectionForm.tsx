@@ -79,8 +79,8 @@ const MissionSelectionForm: React.FC = () => {
                     <p className="text-sm text-muted-foreground">
                         Couldn&apos;t load missions — you can finish signup and join a mission later from your profile.
                     </p>
-                    <Button type="button" variant="outline" size="sm" onClick={fetchMissions}>
-                        <RefreshCw className="w-4 h-4 mr-2" /> Retry
+                    <Button type="button" intent="outline" size="sm" onClick={fetchMissions}>
+                        <RefreshCw className="w-4 h-4" /> Retry
                     </Button>
                 </div>
             ) : availableMissions.length === 0 ? (

@@ -17,6 +17,7 @@ const ROUTES: Record<string, string> = {
   "app/api/users/directory/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/users/search/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/admin/GET/existing-users/route.ts": "notAnotherVisitor(session.userId)",
+  "app/api/admin/GET/denied-users/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/admin/GET/search-users/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/admin/profile-update-requests/route.ts":
     "notAnotherVisitorsRow(userProfileUpdateRequests.userId, session.userId)",
@@ -24,11 +25,15 @@ const ROUTES: Record<string, string> = {
   "app/api/admin/GET/existing-admins/route.ts": "demoVisitorFilter(session.userId)",
   "app/api/admin/GET/admin-mgmt-search/route.ts": "demoVisitorFilter(session.userId)",
   "app/api/admin/GET/mission-members/route.ts": "demoVisitorFilter(session.userId)",
+  "app/api/missions/[missionId]/members/route.ts": "demoVisitorFilter(session.userId)",
+  // The team of a mission's Anesthesia settings page.
+  "lib/anesthesia-settings/team.ts": "await demoVisitorFilter(session.userId)",
   "app/api/admin/GET/mission-requests/route.ts":
     "demoVisitorRowFilter(missionRequests.userId, session.userId)",
   // Counts and logs that name or count people: specialty statistics and the call log.
   "app/api/admin/GET/doctor-specialty-breakdown/route.ts": "readDoctorSpecialtyCounts(session.userId)",
   "app/api/admin/GET/statistics/doctor-specialty-spread/route.ts": "readDoctorSpecialtyCounts(session.userId)",
+  "lib/admin/statisticsSummary.ts": "await demoVisitorFilter(viewer.userId)",
   "lib/admin/doctorSpecialtyCounts.ts": "await demoVisitorFilter(viewerId)",
   "app/api/admin/GET/call-logs/route.ts": "readCallLog(session.userId,",
   "lib/admin/callLog.ts": "await demoCallFilter(viewerId)",
@@ -51,7 +56,6 @@ const BY_ID: Record<string, [call: string, times: number]> = {
   "app/api/user-profile-logs/[userId]/route.ts": ["isAnotherVisitorsAccount(session.userId, userId)", 1],
   "app/api/calls/user/[userId]/route.ts": ["isAnotherVisitorsAccount(session.userId, userId)", 1],
   "app/api/notifications/unread-count/[userId]/route.ts": ["isAnotherVisitorsAccount(session.userId, userId)", 1],
-  "app/api/messages/unread-count/[userId]/route.ts": ["isAnotherVisitorsAccount(session.userId, userId)", 1],
   "app/api/patient/care-team/route.ts": ["isAnotherVisitorsAccount(session.userId, ", 3],
   "app/api/admin/GET/user-notifications/route.ts": ["demoVisitorRowFilter(userNotifications.userId, session.userId)", 1],
   "app/api/admin/POST/end-chart-look/route.ts": ["isAnotherVisitorsRow(", 1],

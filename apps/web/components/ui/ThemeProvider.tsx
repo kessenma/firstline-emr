@@ -2,7 +2,7 @@
 /*
 Usage Guide
 
-1) Wrap page content to apply role/brand classes
+1) Wrap page content to apply the light/dark theme
 
    import { ThemeProvider } from "@/components/ui/ThemeProvider"
 
@@ -14,9 +14,9 @@ Usage Guide
      )
    }
 
-   ThemeProvider reads the logged-in user's accountType and sets:
-   - role-* → sets --primary (Doctor/Triage)
-   - brand-* → sets --accent (Scientific/Global)
+   ThemeProvider sets .dark on <html> from the user's theme setting. Colours are one greyscale theme for
+   every account (design-system Phase 7): the old role-* / brand-* classes that tinted
+   --primary and --accent per account type are gone (role colours stay for icons and chips).
 
 2) Style components using Tailwind token classes
 
@@ -26,16 +26,11 @@ Usage Guide
    - borders: border border-border
    - cards: bg-card text-foreground
    - primary actions: bg-primary text-primary-foreground
-   - accents: bg-accent text-accent-foreground
+   - hover and selected: bg-accent text-accent-foreground (a neutral grey)
 
-   These map to CSS variables defined in styles/globals.css and adapt to role/brand automatically.
+   These map to CSS variables generated from packages/shared/src/theme/semantic.ts.
 
-3) Aurora background
-
-   <AuroraBackground auroraStyle="accent" /> uses --accent from brand-* classes.
-   In edit mode, you can switch to a neutral style (e.g., "orange").
-
-4) Read tokens in JS when needed
+3) Read tokens in JS when needed
 
    Use useThemeTokens() only for libraries that require raw values (charts, inline styles).
    Prefer Tailwind token classes for normal UI styling.
@@ -43,48 +38,23 @@ Usage Guide
 
 import type { ReactNode } from "react";
 import { useMemo, useEffect } from "react";
-import { useSession } from "next-auth/react";
 import { useUserSettings } from "@/components/user-profile/settings/UserSettingsViewModel";
 import { useThemeStore } from "@/stores/useThemeStore";
-import { isClinician, isTriage } from "@firstline/shared/user";
+import { applyThemeMode, type ThemeMode } from "@/lib/theme/applyTheme";
 
 type ThemeProviderMode = "user" | "admin" | "neutral";
 
 type ThemeProviderProps = {
   children: ReactNode;
   mode?: ThemeProviderMode;
-  roleOverride?: string;
-  brandOverride?: string;
   themeModeOverride?: "light" | "dark" | "system";
 };
 
 export function ThemeProvider({
   children,
   mode = "user",
-  roleOverride,
-  brandOverride,
   themeModeOverride,
 }: ThemeProviderProps) {
-  const { data: session } = useSession();
-  const accountType = session?.user?.accountType;
-
-  const derivedRoleClass =
-    isClinician(accountType)
-      ? "role-doctor"
-      : isTriage(accountType)
-        ? "role-triage"
-        : "";
-  const derivedBrandClass =
-    isClinician(accountType)
-      ? "brand-scientific"
-      : isTriage(accountType)
-        ? "brand-global"
-        : "";
-
-  const roleClass = roleOverride ?? (mode === "user" ? derivedRoleClass : "");
-  const brandClass =
-    brandOverride ?? (mode === "user" ? derivedBrandClass : "");
-
   // Always call hooks at top level (can't be conditional)
   // But we can avoid using settings when mode is not "user"
   const { settings } = useUserSettings();
@@ -100,54 +70,28 @@ export function ThemeProvider({
         : "system");
 
   useEffect(() => {
-    const root =
-      typeof document !== "undefined"
-        ? document.getElementById("theme-root") || document.documentElement
+    if (typeof document === "undefined") return;
+    // On <html>, not on the #theme-root div below: see lib/theme/applyTheme.ts.
+    const root = document.documentElement;
+    const media =
+      typeof window !== "undefined" && window.matchMedia
+        ? window.matchMedia("(prefers-color-scheme: dark)")
         : null;
-    if (!root) return;
-
-    const applyMode = (mode: "light" | "dark" | "system") => {
-      if (mode === "dark") {
-        root.classList.add("dark");
-        root.setAttribute("data-theme", "dark");
-      } else if (mode === "light") {
-        root.classList.remove("dark");
-        root.setAttribute("data-theme", "light");
-      } else {
-        const prefersDark =
-          typeof window !== "undefined" &&
-          window.matchMedia &&
-          window.matchMedia("(prefers-color-scheme: dark)").matches;
-        if (prefersDark) {
-          root.classList.add("dark");
-          root.setAttribute("data-theme", "dark");
-        } else {
-          root.classList.remove("dark");
-          root.setAttribute("data-theme", "light");
-        }
-      }
-    };
-
-    applyMode(themeMode as "light" | "dark" | "system");
+    const mode = themeMode as ThemeMode;
+    applyThemeMode(root, mode, Boolean(media?.matches));
     try {
       const maxAge = 60 * 60 * 24 * 365;
       document.cookie = `themeMode=${encodeURIComponent(themeMode)}; path=/; max-age=${maxAge}`;
     } catch (e) {}
-    const media =
-      typeof window !== "undefined"
-        ? window.matchMedia("(prefers-color-scheme: dark)")
-        : null;
-    const handler = () => applyMode("system");
-    if (media && themeMode === "system")
-      media.addEventListener("change", handler);
+    const handler = () => applyThemeMode(root, "system", Boolean(media?.matches));
+    if (media && mode === "system") media.addEventListener("change", handler);
     return () => {
-      if (media && themeMode === "system")
-        media.removeEventListener("change", handler);
+      if (media && mode === "system") media.removeEventListener("change", handler);
     };
   }, [themeMode]);
 
   return (
-    <div id="theme-root" className={`${roleClass} ${brandClass}`}>
+    <div id="theme-root">
       {children}
     </div>
   );

@@ -1,0 +1,1 @@
+ALTER TABLE "organization_profile" ADD COLUMN "month_names" jsonb DEFAULT '{}'::jsonb NOT NULL;

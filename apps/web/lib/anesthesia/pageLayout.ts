@@ -9,10 +9,12 @@ import {
   GRAPH_LINES,
   graphY,
   type GraphPoint,
+  type PageDripRow,
   type PageEvent,
   type PageModel,
   type PageRow,
 } from "@firstline/shared/anesthesia";
+import { printRoles, smallestScaleFor } from "@firstline/shared/theme";
 
 /** A value's height in a graph `height` pixels tall, with `pad` kept free above and below. */
 export function graphYpx(value: number, height: number, pad: number): { y: number; offScale: boolean } {
@@ -84,6 +86,31 @@ export interface PageStretch {
 const cut = (row: PageRow, from: number, to: number): PageRow => ({ ...row, cells: row.cells.slice(from, to) });
 
 /**
+ * A drip's row cut to one stretch of the page: the part of its bar that falls in the stretch,
+ * with the rates set there. A bar that began before the stretch or runs on past it says so, and
+ * a drip that does not reach the stretch keeps its row, empty, so every stretch has the same
+ * rows and the same totals at the right.
+ */
+export function cutDripRow(row: PageDripRow, fromMinute: number, toMinute: number): PageDripRow {
+  const length = toMinute - fromMinute;
+  const start = row.fromMinute ?? row.marks[0]?.minute ?? row.toMinute ?? 0;
+  const end = row.toMinute ?? Number.POSITIVE_INFINITY;
+  const marks = row.marks.filter((m) => m.minute >= fromMinute && m.minute < toMinute).map((m) => ({ ...m, minute: m.minute - fromMinute }));
+  if (end < fromMinute || start >= toMinute) {
+    // Not in this stretch: nothing is drawn (no length, and no end of its own).
+    return { ...row, fromMinute: 0, toMinute: 0, marks: [], continues: { before: true, after: true } };
+  }
+  return {
+    ...row,
+    fromMinute: Math.max(0, start - fromMinute),
+    toMinute: end >= toMinute ? (row.toMinute === null ? null : length) : end - fromMinute,
+    marks,
+    // A start that is not on the record is no start to mark either.
+    continues: { before: start < fromMinute || row.fromMinute === null, after: end >= toMinute },
+  };
+}
+
+/**
  * The page cut into stretches of at most `maxColumns` columns, for a sheet of paper. Totals
  * stay those of the whole case on every stretch, as the right-hand column of the paper form.
  */
@@ -108,6 +135,7 @@ export function pageStretches(page: PageModel, maxColumns: number): PageStretch[
       points: inside(page.points),
       events: inside<PageEvent>(page.events),
       eventCells: page.eventCells.slice(from, to),
+      ...(page.dripRows ? { dripRows: page.dripRows.map((r) => cutDripRow(r, fromMinute, toMinute)) } : {}),
     };
     out.push({ page: part, label: stretchLabel(part) });
   }
@@ -125,8 +153,13 @@ function stretchLabel(page: PageModel): string {
 /** The room on one sheet of A4 on its side inside the print margins, in CSS pixels. */
 export const SHEET_WIDTH = 1030;
 export const SHEET_HEIGHT = 716;
-/** A longer record is drawn smaller to stay on one sheet, down to this; beyond it, it runs on. */
-export const SMALLEST_SHEET_SCALE = 0.72;
+/** The smallest text on the printed sheet (labels, the key line, the footer), in points. */
+export const SHEET_SMALLEST_PT = printRoles.label.fontSize;
+/**
+ * A longer record is drawn smaller to stay on one sheet, down to this; beyond it, it runs on
+ * to a second page. Never so small that the smallest text goes under 7 pt (Q13): 7/8.
+ */
+export const SMALLEST_SHEET_SCALE = smallestScaleFor(SHEET_SMALLEST_PT);
 
 /** How much smaller a sheet of this height must be drawn to fit one page (1 = as it is). */
 export function sheetScale(height: number): number {

@@ -12,8 +12,15 @@
 
 import { clean } from "@/lib/fhir/text";
 import { TRANSCRIPT_NOTICE, noteSections, noteTitle } from "@/lib/fhir/notes/renderText";
-import type { CaseRecordResponse } from "@firstline/shared/anesthesia";
-import { serializeAnesthesia, type ExportAnesthesiaCase } from "@/lib/anesthesia/export";
+import type { AnesthesiaRequestRow, CaseRecordResponse } from "@firstline/shared/anesthesia";
+import { serializeAnesthesia } from "@/lib/anesthesia/export";
+import {
+  serializeAnesthesiaRequests,
+  withRound2,
+  type ExportAnesthesiaCaseRound2,
+  type Round2ExportRows,
+} from "@/lib/anesthesia/round2Export";
+import { serializePlannedCases, type ExportPlannedCase } from "@/lib/my-cases/export";
 
 export type ExportMode = "full" | "anon";
 
@@ -39,8 +46,15 @@ export type ExportPayload = {
   /** Finished notes only, printable (no raw rows). */
   notes: ExportNote[];
   telegram: ExportTelegram | null;
-  /** The anesthesia record of each operation, oldest first. Empty when the patient has none. */
-  anesthesia: ExportAnesthesiaCase[];
+  /**
+   * The anesthesia record of each case, oldest first. Empty when the patient has none. Each
+   * case carries its drips (`infusionSteps`) and where the patient went after (`handoffs`).
+   */
+  anesthesia: ExportAnesthesiaCaseRound2[];
+  /** Requests for anesthesia for this patient, oldest first. Anonymous: no names. */
+  anesthesiaRequests: AnesthesiaRequestRow[];
+  /** My cases: the patient's cases on a list (day, room, people). Anonymous: no people. */
+  cases: ExportPlannedCase[];
 };
 
 type Row = Record<string, any>;
@@ -226,6 +240,8 @@ export function buildExportPayload(
     notes: readonly Row[];
     telegramThread: { chatId?: string | null; messages?: Row[] | null } | null;
     anesthesia?: readonly CaseRecordResponse[] | null;
+    anesthesiaRound2?: Round2ExportRows | null;
+    cases?: readonly ExportPlannedCase[] | null;
   },
   mode: ExportMode,
 ): ExportPayload {
@@ -235,6 +251,8 @@ export function buildExportPayload(
     rxOrders: serializeRxOrders(rows.rxOrders, mode),
     notes: serializeNotes(rows.notes, mode),
     telegram: serializeTelegram(rows.telegramThread, mode),
-    anesthesia: serializeAnesthesia(rows.anesthesia, mode),
+    anesthesia: withRound2(serializeAnesthesia(rows.anesthesia, mode), rows.anesthesiaRound2, mode),
+    anesthesiaRequests: serializeAnesthesiaRequests(rows.anesthesiaRound2?.requests, mode),
+    cases: serializePlannedCases(rows.cases, mode),
   };
 }

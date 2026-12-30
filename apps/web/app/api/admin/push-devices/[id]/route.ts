@@ -1,6 +1,6 @@
 // apps/web/app/api/admin/push-devices/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { PushDevicesService } from "@/lib/pushDevicesService";
 
 // PATCH - Deactivate or Reactivate a device
@@ -16,10 +16,8 @@ export async function PATCH(
     console.log("  - Device ID:", id);
 
     // Verify admin session
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { action } = await request.json();
 
@@ -77,14 +75,8 @@ export async function DELETE(
     console.log("  - ID type:", typeof id);
 
     // Verify admin session
-    const session = await verifySessionFromRequest(request);
-    console.log("  - Session verified:", !!session);
-    console.log("  - Is admin:", session?.isAdmin);
-
-    if (!session || !session.isAdmin) {
-      console.log("❌ [DELETE] Unauthorized access attempt");
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     console.log("  - Attempting to delete device:", id);
 

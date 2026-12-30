@@ -40,6 +40,7 @@ import {
   type Statement,
 } from '../utils/anesthesia/rows';
 import { RECOVERY_NOTE_KIND } from '../utils/anesthesia/after';
+import { NOTE_CASE_READS, PATIENT_ASSESSMENTS_SQL, type NoteCaseRows } from '../utils/anesthesia/readOnly';
 import { authorOnCase, handoverHolder, staffChangeForHandover, takeOverHolder } from '../utils/anesthesia/charting';
 import { patchHeldStatement, sendAgainStep, sendOrder, type UnsentChange } from '../utils/anesthesia/unsent';
 import type {
@@ -62,6 +63,26 @@ async function run(statements: Statement[]): Promise<void> {
   await database().writeTransaction(async (tx) => {
     for (const s of statements) await tx.execute(s.sql, s.params as any[]);
   });
+}
+
+/**
+ * The one read here, for "Fill from the case" in a procedure note: the rows of one case and
+ * the patient's assessments, as this phone holds them at this moment. It writes nothing.
+ */
+export async function readCaseForNote(caseId: string, patientId: string): Promise<NoteCaseRows> {
+  const db = database();
+  const of = (sql: string, id: string) => db.getAll<Record<string, unknown>>(sql, [id]);
+  const [caseRows, staff, events, doses, fluids, readings, checklists, assessments] = await Promise.all([
+    of(NOTE_CASE_READS.case, caseId),
+    of(NOTE_CASE_READS.staff, caseId),
+    of(NOTE_CASE_READS.events, caseId),
+    of(NOTE_CASE_READS.doses, caseId),
+    of(NOTE_CASE_READS.fluids, caseId),
+    of(NOTE_CASE_READS.readings, caseId),
+    of(NOTE_CASE_READS.checklists, caseId),
+    of(PATIENT_ASSESSMENTS_SQL, patientId),
+  ]);
+  return { case: caseRows, staff, events, doses, fluids, readings, checklists, assessments };
 }
 
 /** Who is signed in on this phone. */

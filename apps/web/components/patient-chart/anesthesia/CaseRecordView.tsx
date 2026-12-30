@@ -7,13 +7,21 @@
 //
 // Nothing here can be edited, and nothing is compared with anything: it shows what was charted.
 // What each part holds is prepared by caseView() in @firstline/shared/anesthesia.
+//
+// Round 2: a case with drips lists them (InfusionLines), a case with a handoff says where the
+// patient went and who took over, and a short case is drawn in the short layout: no page, no
+// checklist pauses, no monitors. A case that has none of these is drawn exactly as before. The
+// paper pages are handed in by the chart (PaperPages), since they are the chart's photos.
 "use client";
 
 import React from "react";
-import { CHECKLIST_CREDIT, type CaseView, type EntryLine } from "@firstline/shared/anesthesia";
+import { CHECKLIST_CREDIT, SHORT_CASE_MISSING_NOTE, type CaseView, type EntryLine } from "@firstline/shared/anesthesia";
 import { AssessmentCard } from "./AssessmentCard";
 import { AnesthesiaPageGrid, PAGE_KEY_LINE } from "./AnesthesiaPageGrid";
 import { BetaBadge, BetaNoteLine } from "./BetaBadge";
+import { InfusionLines } from "./InfusionLines";
+import { KeyFacts } from "./KeyFacts";
+import { PAPER_PAGES_TITLE } from "@/lib/anesthesia/paperPagesView";
 
 const card = "flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground";
 const heading = "text-lg font-semibold text-foreground";
@@ -64,10 +72,13 @@ export interface CaseRecordViewProps {
   view: CaseView;
   weightLine: string;
   allergyLine: string;
+  /** The case's paper pages (PaperPages), from the chart that holds the photos. Left out: no such part is drawn. */
+  paperPages?: React.ReactNode;
 }
 
-export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordViewProps) {
+export function CaseRecordView({ view, weightLine, allergyLine, paperPages }: CaseRecordViewProps) {
   const { header } = view;
+  const short = view.short ?? null;
   return (
     <div className="flex flex-col gap-4" data-case-record>
       <section className={card} data-case-header>
@@ -79,6 +90,19 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
           <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-sm font-medium text-foreground">{header.status}</span>
         </div>
         <BetaNoteLine />
+        <KeyFacts assessment={view.assessment} />
+        {short ? (
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4" data-short-case>
+            <Fact name="Short case" value={short.kind} />
+            <Fact name="Date" value={header.day} />
+            <Fact name="Where" value={short.where ?? "not recorded"} />
+            <Fact name="Started" value={short.started ?? "not charted"} />
+            <Fact name="Ended" value={short.ended ?? "not charted"} />
+            <Fact name="Weight (from the chart)" value={weightLine} />
+            <Fact name="Allergies (from the chart)" value={allergyLine} />
+            <Fact name="Charted by" value={header.chartedBy} />
+          </div>
+        ) : (
         <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
           <Fact name="Date" value={header.day} />
           <Fact name="Technique" value={header.technique} />
@@ -89,6 +113,7 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
           <Fact name="Charted by" value={header.chartedBy} />
           {header.hospital && <Fact name="Hospital" value={header.hospital} />}
         </div>
+        )}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="flex flex-col gap-1" data-case-people>
             <span className="text-sm font-semibold text-foreground">Who was on it</span>
@@ -104,6 +129,7 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
               </span>
             )}
           </div>
+          {!short && (
           <div className="flex flex-col gap-1" data-case-monitors>
             <span className="text-sm font-semibold text-foreground">Monitors</span>
             {header.monitors.map((m) => (
@@ -112,9 +138,11 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
               </span>
             ))}
           </div>
+          )}
         </div>
       </section>
 
+      {(!short || view.assessment) && (
       <section className={card} data-case-before>
         <h4 className={heading}>Before</h4>
         {view.assessment ? (
@@ -123,7 +151,9 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
           <p className="text-sm text-muted-foreground">No assessment before is on the record.</p>
         )}
       </section>
+      )}
 
+      {!short && (
       <section className={card} data-case-page>
         <h4 className={heading}>The page</h4>
         <AnesthesiaPageGrid page={view.page} columnWidth={44} fit />
@@ -139,6 +169,7 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
           </ul>
         )}
       </section>
+      )}
 
       <section className={card} data-case-entries>
         <h4 className={heading}>Entries, top to bottom</h4>
@@ -153,9 +184,16 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
         )}
       </section>
 
+      {view.infusions && (
+        <section className={card} data-case-drips>
+          <h4 className={heading}>Drips</h4>
+          <InfusionLines infusions={view.infusions} />
+        </section>
+      )}
+
       <section className={card} data-case-totals>
         <h4 className={heading}>Totals</h4>
-        {view.totals.drugs.length === 0 && view.totals.fluids.length === 0 && (
+        {view.totals.drugs.length === 0 && view.totals.fluids.length === 0 && !view.totals.drips && (
           <p className="text-sm text-muted-foreground">No dose and no fluid is charted.</p>
         )}
         <div className="grid grid-cols-1 gap-x-12 gap-y-4 md:grid-cols-2">
@@ -180,9 +218,21 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
             </ul>
           )}
         </div>
+        {view.totals.drips && (
+          <ul className="flex flex-col gap-1" data-case-drip-totals>
+            {view.totals.drips.map((t) => (
+              <li key={t.id} className="flex justify-between gap-4 text-sm text-foreground md:max-w-[50%]">
+                <span>{t.label}</span>
+                <span className="font-semibold tabular-nums">{t.total}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <p className={label}>Sums of what was typed. Units are kept as typed and never converted.</p>
+        {view.totals.drips && <p className={label}>A drip&apos;s total is the one a person entered. It is not added to the doses, and none is worked out here.</p>}
       </section>
 
+      {!short && (
       <section className={card} data-case-pauses>
         <h4 className={heading}>Checklist pauses</h4>
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
@@ -208,6 +258,7 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
         </div>
         <p className={label}>{CHECKLIST_CREDIT}</p>
       </section>
+      )}
 
       <section className={card} data-case-controlled>
         <h4 className={heading}>Controlled drugs</h4>
@@ -233,7 +284,7 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
                     <td className="py-1 pr-3 tabular-nums">{c.time}</td>
                     <td className="py-1 pr-3">{c.drug}</td>
                     <td className="py-1 pr-3">{c.drawnUp || "not recorded"}</td>
-                    <td className="py-1 pr-3">{c.given || "none charted"}</td>
+                    <td className="py-1 pr-3">{c.drip ? `${c.given || "no dose charted"} · drip: ${c.drip}` : c.given || "none charted"}</td>
                     <td className="py-1 pr-3">{c.wasted || "not recorded"}</td>
                     <td className="py-1 pr-3">{c.witness || "not recorded"}</td>
                     <td className="py-1">{c.by}</td>
@@ -259,7 +310,32 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
           </ul>
         )}
         <p className={label}>Gaps in the record. Nothing here judges a value.</p>
+        {short && <p className={label}>{`The short case's list: ${SHORT_CASE_MISSING_NOTE.toLowerCase()}.`}</p>}
       </section>
+
+      {view.after && (
+        <section className={card} data-case-after>
+          <h4 className={heading}>After the case</h4>
+          <span className={label}>Where the patient went and who took over</span>
+          {view.after.all.length === 0 && <p className="text-sm text-muted-foreground">Every entry here was struck through; see the entries above.</p>}
+          {view.after.all.map((h) => (
+            <div key={h.id} className="flex min-w-0 gap-3" data-handoff={h.id}>
+              <span className="w-28 shrink-0 text-sm font-medium tabular-nums text-foreground">{h.time}</span>
+              <div className="flex min-w-0 flex-col">
+                <span className="text-sm text-foreground">{h.text}</span>
+                <span className={label}>{`${h.by}${view.after && view.after.all.length > 1 && h.id === view.after.current?.id ? " · the latest" : ""}`}</span>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {paperPages !== undefined && (
+        <section className={card} data-case-paper>
+          <h4 className={heading}>{PAPER_PAGES_TITLE}</h4>
+          {paperPages}
+        </section>
+      )}
 
       <section className={card} data-case-signed>
         <h4 className={heading}>Signature</h4>

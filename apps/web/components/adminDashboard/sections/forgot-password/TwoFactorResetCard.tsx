@@ -232,7 +232,7 @@ export function TwoFactorResetCard({ userId, name, token, onRequestsChanged }: P
                 {limitLine && (
                     <div className="flex flex-wrap items-center gap-3" data-testid="sign-in-limit">
                         <p className="text-sm text-foreground">{limitLine}</p>
-                        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={clearLimit}>
+                        <Button type="button" intent="outline" size="sm" disabled={busy} onClick={clearLimit}>
                             Clear sign-in lock
                         </Button>
                     </div>
@@ -285,19 +285,19 @@ export function TwoFactorResetCard({ userId, name, token, onRequestsChanged }: P
                             <div className="flex flex-wrap gap-2">
                                 <Button
                                     type="button"
-                                    variant="destructive"
+                                    intent="destructive"
                                     disabled={busy}
                                     onClick={() => { setApproveOpen(true); setActionError(null) }}
                                 >
                                     <ShieldAlert className="mr-2 h-4 w-4" />
                                     Approve reset
                                 </Button>
-                                <Button type="button" variant="outline" disabled={busy} onClick={() => decide('decline')}>
+                                <Button type="button" intent="outline" disabled={busy} onClick={() => decide('decline')}>
                                     Decline
                                 </Button>
                             </div>
                         ) : request?.canMakeCode ? (
-                            <Button type="button" disabled={busy} onClick={makeCode}>
+                            <Button intent="primary" type="button" disabled={busy} onClick={makeCode}>
                                 {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                 Make temporary code
                             </Button>
@@ -306,7 +306,7 @@ export function TwoFactorResetCard({ userId, name, token, onRequestsChanged }: P
                         <>
                             <Button
                                 type="button"
-                                variant="destructive"
+                                intent="destructive"
                                 onClick={() => { setConfirmOpen(true); setActionError(null) }}
                             >
                                 <ShieldAlert className="mr-2 h-4 w-4" />
@@ -357,10 +357,10 @@ export function TwoFactorResetCard({ userId, name, token, onRequestsChanged }: P
                     </label>
                     {actionError && <p className="text-sm text-red-700 dark:text-red-400">{actionError}</p>}
                     <DialogFooter className="gap-2 pt-2">
-                        <Button type="button" variant="outline" onClick={() => setConfirmOpen(false)}>
+                        <Button type="button" intent="outline" onClick={() => setConfirmOpen(false)}>
                             Cancel
                         </Button>
-                        <Button type="button" variant="destructive" onClick={resetOrAsk} disabled={!confirmed || busy}>
+                        <Button type="button" intent="destructive" onClick={resetOrAsk} disabled={!confirmed || busy}>
                             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             {policy === 'two_admins' ? 'Ask a second administrator' : 'Reset and make code'}
                         </Button>
@@ -383,10 +383,10 @@ export function TwoFactorResetCard({ userId, name, token, onRequestsChanged }: P
                     </DialogHeader>
                     {actionError && <p className="text-sm text-red-700 dark:text-red-400">{actionError}</p>}
                     <DialogFooter className="gap-2 pt-2">
-                        <Button type="button" variant="outline" onClick={() => setApproveOpen(false)}>
+                        <Button type="button" intent="outline" onClick={() => setApproveOpen(false)}>
                             Cancel
                         </Button>
-                        <Button type="button" variant="destructive" onClick={() => decide('approve')} disabled={busy}>
+                        <Button type="button" intent="destructive" onClick={() => decide('approve')} disabled={busy}>
                             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             Approve and reset
                         </Button>

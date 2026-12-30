@@ -5,7 +5,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
   Alert,
@@ -16,6 +15,7 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { useAuth } from '../../../contexts/AuthContext';
 import { usePatientChart } from '../PatientChartContext';
 import { MedicationCard } from './MedicationCard';
+import { GivenInTheatre } from './GivenInTheatre';
 import { RxOrderCreationSheet } from './RxOrderCreationSheet';
 import { MedOrderCreationSheet } from './MedOrderCreationSheet';
 import { RxOrderDetailSheet } from './RxOrderDetailSheet';
@@ -26,6 +26,13 @@ import {
 } from './medicationUtils';
 import type { RxOrderBase } from '@firstline/shared/patient';
 import { isClinician, isTriage as isTriageAccount } from '@firstline/shared/user';
+import { Heading } from '../../ui/Heading';
+import { Button } from '../../ui/Button';
+import { useChartScrollHandlers } from '../chart-header/chartScroll';
+import { typeStyles } from '../../../theme/typography';
+
+/** Room the tab title leaves for the padding and the Add button beside it. */
+const TITLE_INSET = 140;
 
 const styles = StyleSheet.create({
   container: {
@@ -39,20 +46,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '600',
-  },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    gap: 6,
-  },
-  addButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    flexShrink: 1,
   },
   listContent: {
     padding: 16,
@@ -65,15 +59,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
   },
   emptyTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    ...typeStyles.sectionTitle,
     marginTop: 16,
     marginBottom: 8,
   },
   emptySubtitle: {
-    fontSize: 14,
+    ...typeStyles.body,
     textAlign: 'center',
-    lineHeight: 20,
   },
   loadingContainer: {
     flex: 1,
@@ -82,8 +74,8 @@ const styles = StyleSheet.create({
     padding: 40,
   },
   loadingText: {
+    ...typeStyles.body,
     marginTop: 16,
-    fontSize: 14,
   },
   errorContainer: {
     flex: 1,
@@ -92,18 +84,9 @@ const styles = StyleSheet.create({
     padding: 40,
   },
   errorText: {
-    fontSize: 16,
+    ...typeStyles.reading,
     textAlign: 'center',
     marginBottom: 16,
-  },
-  retryButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-  },
-  retryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
   permissionContainer: {
     flex: 1,
@@ -112,15 +95,15 @@ const styles = StyleSheet.create({
     padding: 40,
   },
   permissionText: {
-    fontSize: 14,
+    ...typeStyles.body,
     textAlign: 'center',
     marginTop: 16,
-    lineHeight: 20,
   },
 });
 
 export const MedicationsView: React.FC = () => {
   const colors = useThemeColors();
+  const chartScroll = useChartScrollHandlers();
   const { user } = useAuth();
   const {
     rxOrders,
@@ -206,7 +189,7 @@ export const MedicationsView: React.FC = () => {
       <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>
         No medications
       </Text>
-      <Text style={[styles.emptySubtitle, { color: colors.textTertiary }]}>
+      <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
         {isDoctor
           ? 'Tap "Add" to create a medication order'
           : 'No medication orders have been created for this patient'}
@@ -221,12 +204,7 @@ export const MedicationsView: React.FC = () => {
           <Text style={[styles.errorText, { color: colors.error }]}>
             {medicationsError}
           </Text>
-          <TouchableOpacity
-            style={[styles.retryButton, { backgroundColor: colors.primary }]}
-            onPress={handleRefresh}
-          >
-            <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Retry</Text>
-          </TouchableOpacity>
+          <Button onPress={handleRefresh}>Retry</Button>
         </View>
       </View>
     );
@@ -249,15 +227,13 @@ export const MedicationsView: React.FC = () => {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>Medications</Text>
+        <Heading level={2} horizontalInset={TITLE_INSET} style={styles.title}>
+          Medications
+        </Heading>
         {isDoctor && (
-          <TouchableOpacity
-            style={[styles.addButton, { backgroundColor: colors.primary }]}
-            onPress={handleCreatePress}
-          >
-            <Plus size={18} color={colors.textInverse} />
-            <Text style={[styles.addButtonText, { color: colors.textInverse }]}>Add</Text>
-          </TouchableOpacity>
+          <Button leftIcon={Plus} onPress={handleCreatePress} accessibilityLabel="Add medication order">
+            Add
+          </Button>
         )}
       </View>
 
@@ -271,10 +247,14 @@ export const MedicationsView: React.FC = () => {
         </View>
       ) : (
         <FlashList
+          {...chartScroll}
           data={allMedications}
           keyExtractor={item => item.id}
           renderItem={renderItem}
           ListEmptyComponent={renderEmptyState}
+          // What the anesthesia record says was given during a case: read-only, beta. It is the
+          // list's last row, under prescriptions and medication orders, and scrolls with them.
+          ListFooterComponent={<GivenInTheatre patientId={patientId} />}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl

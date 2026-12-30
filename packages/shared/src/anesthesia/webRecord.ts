@@ -6,7 +6,13 @@
 //
 // It judges nothing: a struck entry is shown struck beside what replaced it, a gap is listed
 // as a gap, and no number is compared with anything.
+//
+// Round 2 (webRound2.ts): a case's drips, where the patient went and who took over, and the
+// short case join here once, so screen, print and export read the same. Each new part is LEFT
+// OUT of what this file returns when the record has none of it: a record from before round 2
+// reads exactly as it did.
 import { allergyState, type ListItemRow } from '../clinical';
+import type { MarkerOfPerson } from '../my-cases/missionRoleLabels';
 import { weightInKg } from '../visits';
 import {
   CHARTING_EVENT_KINDS,
@@ -26,21 +32,35 @@ import {
   NO_SEPARATE_WATCHER,
   STEP_LABELS,
   drugListInUse,
-  staffingLabel,
-  staffingLine,
   templateByKey,
   type CaseTemplate,
   type DrugMark,
 } from './catalog';
+import { caseShape, monitorsOrNone, staffingLabelOfCase, staffingLineOfCase } from './caseShape';
 import { CHECKLIST_PAUSES, pauseSummary, type ChecklistPause } from './checklist';
 import { entryTimeLabel, formatClock, formatDay, toMs } from './clock';
-import { byHappened, isStruck } from './entries';
+import { active, byHappened, isStruck } from './entries';
 import { buildPage, type PageModel } from './grid';
+import type { CaseHandoff } from './handoffs';
+import type { CaseInfusionStep } from './infusions';
 import { missingList, type MissingItem } from './missing';
+import { isShortCase, shortCaseKindLabel, shortCaseKindOf } from './shortCase';
 import { newestAssessment } from './webAssessment';
-import { recordLines, type EntryTable, type RecordLine } from './summary';
+import { lineOfEntry, recordLines, type EntryTable, type RecordLine } from './summary';
 import { doseTotals, drugId, fluidTotals, formatAmount, totalForDrug, totalText } from './totals';
 import type { CaseEvent, CaseRecord, EntryBase, EventKind } from './types';
+import {
+  afterLines,
+  dripTotalLines,
+  dripTotalsForDrug,
+  handoffEntryLine,
+  infusionLines,
+  infusionStepLine,
+  shortCaseLines,
+  type AfterLines,
+  type InfusionLine,
+  type ShortCaseLines,
+} from './webRound2';
 
 // --- Labels for the lists the server holds wider than the prototype did ---
 
@@ -172,15 +192,19 @@ export interface CaseListLine {
   mode: string;
   status: string;
   chartedBy: string;
+  /** Only on a short case: what it was for ("Line placement"). */
+  short?: string;
 }
 
 export function caseListLine(c: SurgicalCaseRow): CaseListLine {
   return {
+    ...(isShortCase(c) ? { short: shortCaseKindLabel(shortCaseKindOf(c)) } : {}),
     id: c.id,
     operation: c.operation,
     day: formatDay(c.createdAt),
-    // "Surgeon-led" with the plan's sentence beside it when nobody separate watched (catalog.ts).
-    mode: staffingLine(c.staffingMode, c),
+    // "Surgeon-led" with the plan's sentence beside it when nobody separate watched; "Staffing
+    // not chosen yet" on a case the list planned (caseShape.ts).
+    mode: staffingLineOfCase(c),
     status: CASE_STATUS_LABELS[c.status] ?? c.status,
     chartedBy: c.chartingUserName?.trim() || c.createdByName?.trim() || 'not recorded',
   };
@@ -222,8 +246,10 @@ export interface MonitorLine {
 }
 
 export function monitorLines(monitors: SurgicalCaseRow['monitors']): MonitorLine[] {
+  // Null on a case the list planned: caseShape.ts says what is read then (none in use).
+  const stored = monitorsOrNone(monitors);
   return MONITORS.map((m) => {
-    const state = monitors?.[m.key];
+    const state = stored?.[m.key];
     return { key: m.key, label: m.label, inUse: state?.inUse === true, reason: state?.inUse ? '' : (state?.reason ?? '').trim() };
   });
 }
@@ -260,7 +286,7 @@ export function caseHeader(
     operation: c.operation,
     day: formatDay(c.createdAt),
     status: CASE_STATUS_LABELS[c.status] ?? c.status,
-    mode: staffingLabel(c.staffingMode, c),
+    mode: staffingLabelOfCase(c),
     technique: c.technique.trim() || 'not recorded',
     template: template.name,
     hospital: c.hospital?.trim() || null,
@@ -274,11 +300,15 @@ export function caseHeader(
 
 // --- The entries, top to bottom ---
 
-export interface EntryLine extends RecordLine {
+/** The record's tables as the web reads them: the first round's five, and round 2's drips and handoffs. */
+export type WebEntryTable = EntryTable | 'infusionSteps' | 'handoffs';
+export type WebRecordLine = Omit<RecordLine, 'table'> & { table: WebEntryTable };
+
+export interface EntryLine extends WebRecordLine {
   /** Entered after the case was signed. */
   addendum: boolean;
   /** For a struck entry: the entry that replaced it, when one did. */
-  replacedBy: RecordLine | null;
+  replacedBy: WebRecordLine | null;
   /** For a correction: the time and text of the entry it replaced. */
   corrects: string | null;
 }
@@ -290,17 +320,36 @@ type ServerEntry = EntryBase & { replaces?: string | null; addendum?: boolean };
  * entry that replaced it, so a screen can show the two side by side.
  */
 export function entryLines(
-  response: Pick<CaseRecordResponse, 'events' | 'doses' | 'fluids' | 'readings' | 'checklists'>,
+  response: Pick<CaseRecordResponse, 'events' | 'doses' | 'fluids' | 'readings' | 'checklists'> & Partial<Pick<CaseRecordResponse, 'infusionSteps' | 'handoffs'>>,
+  /** The marker rows of the case's mission, for a receiver's lead label on a handoff line. */
+  leads?: readonly MarkerOfPerson[] | null,
 ): EntryLine[] {
-  const lines = recordLines(recordOf(response));
-  const rows: Record<EntryTable, readonly ServerEntry[]> = {
+  const steps = response.infusionSteps ?? [];
+  const handoffs = response.handoffs ?? [];
+  const first: WebRecordLine[] = recordLines(recordOf(response));
+  // Round 2's entries, when the record has any: sorted in with the rest, oldest first. A record
+  // without them keeps the first round's list untouched.
+  const lines: WebRecordLine[] =
+    steps.length === 0 && handoffs.length === 0
+      ? first
+      : [
+          ...first,
+          ...steps.map((e) => lineOfEntry('infusionSteps' as const, e, infusionStepLine(e))),
+          ...handoffs.map((e) => lineOfEntry('handoffs' as const, e, handoffEntryLine(e, leads))),
+        ]
+          .map((l, i) => ({ l, i, ms: toMs(l.happenedAt) ?? 0 }))
+          .sort((a, b) => a.ms - b.ms || a.i - b.i)
+          .map((x) => x.l);
+  const rows: Record<WebEntryTable, readonly ServerEntry[]> = {
     events: response.events as readonly ServerEntry[],
     doses: response.doses,
     fluids: response.fluids,
     readings: response.readings,
     checklists: response.checklists,
+    infusionSteps: steps,
+    handoffs,
   };
-  const lineOf = (table: EntryTable, id: string) => lines.find((l) => l.table === table && l.id === id) ?? null;
+  const lineOf = (table: WebEntryTable, id: string) => lines.find((l) => l.table === table && l.id === id) ?? null;
   return lines.map((line) => {
     const row = rows[line.table].find((r) => r.id === line.id);
     const replacement = line.struck ? rows[line.table].find((r) => r.replaces === line.id) : undefined;
@@ -324,8 +373,21 @@ export interface TotalLine {
   routes: string[];
 }
 
-/** One line per drug (a drug charted in two units shows both sums) and per kind of fluid. */
-export function totalLines(record: Pick<CaseRecord, 'doses' | 'fluids'>): { drugs: TotalLine[]; fluids: TotalLine[] } {
+export interface CaseTotals {
+  drugs: TotalLine[];
+  fluids: TotalLine[];
+  /**
+   * Round 2, only when the case has a drip: one line per drip with the total a person entered
+   * ("120 mg (typed)"), or that none was entered. Never added to the drug's doses (plan D19).
+   */
+  drips?: TotalLine[];
+}
+
+/**
+ * One line per drug (a drug charted in two units shows both sums) and per kind of fluid; with
+ * drips, one line per drip, each under its own unit.
+ */
+export function totalLines(record: Pick<CaseRecord, 'doses' | 'fluids'>, infusionSteps: readonly CaseInfusionStep[] = []): CaseTotals {
   const given = byHappened(record.doses.filter((d) => !isStruck(d)));
   const drugs = doseTotals(record.doses).map((t) => {
     const routes: string[] = [];
@@ -342,7 +404,8 @@ export function totalLines(record: Pick<CaseRecord, 'doses' | 'fluids'>): { drug
     total: `${formatAmount(sums[k.key])} ml`,
     routes: [],
   }));
-  return { drugs, fluids };
+  const drips = dripTotalLines(infusionSteps).map((d) => ({ ...d, routes: [] }));
+  return { drugs, fluids, ...(drips.length > 0 ? { drips } : {}) };
 }
 
 // --- The checklist pauses ---
@@ -408,6 +471,8 @@ export interface ControlledDrugLine {
   drawnUp: string;
   /** Added up from the doses charted for this drug, never typed twice. '' when none was given. */
   given: string;
+  /** Round 2, only when a drip of this drug has a total: each total as entered ("120 mg (typed)"). Never added to `given`. */
+  drip?: string;
   wasted: string;
   witness: string;
   by: string;
@@ -417,14 +482,17 @@ export interface ControlledDrugLine {
 export function controlledDrugLines(
   rows: readonly CaseControlledDrugRow[],
   doses: CaseRecord['doses'],
+  infusionSteps: readonly CaseInfusionStep[] = [],
 ): ControlledDrugLine[] {
   const amount = (n: number | null, unit: string) => (n === null ? '' : `${formatAmount(n)} ${unit.trim()}`);
+  const dripOf = (r: CaseControlledDrugRow) => (infusionSteps.length > 0 ? dripTotalsForDrug(infusionSteps, { drug: r.drug, drugKey: r.drugKey }) : '');
   return byHappened(rows).map((r) => ({
     id: r.id,
     time: entryTimeLabel(r.happenedAt, r.enteredAt),
     drug: r.drug,
     drawnUp: amount(r.drawnUp, r.unit),
     given: totalForDrug(doses, { drug: r.drug, drugKey: r.drugKey }),
+    ...(dripOf(r) ? { drip: dripOf(r) } : {}),
     wasted: amount(r.wasted, r.unit),
     witness: r.witnessName?.trim() || '',
     by: r.authorName,
@@ -441,7 +509,7 @@ export function recordReadAtMs(c: Pick<SurgicalCaseRow, 'status' | 'signedAt'>, 
 
 /** The Missing list of a case, worked out by missing.ts from what the server sent. */
 export function missingOfCase(input: {
-  response: Pick<CaseRecordResponse, 'case' | 'events' | 'doses' | 'fluids' | 'readings' | 'checklists'>;
+  response: Pick<CaseRecordResponse, 'case' | 'events' | 'doses' | 'fluids' | 'readings' | 'checklists'> & Partial<Pick<CaseRecordResponse, 'infusionSteps'>>;
   template: Pick<CaseTemplate, 'steps' | 'reminders'>;
   /** The organization's drug list (GET /api/anesthesia/drug-list); empty means the built-in one. */
   drugs: readonly DrugMark[];
@@ -449,8 +517,13 @@ export function missingOfCase(input: {
   nowMs: number;
 }): MissingItem[] {
   const c = input.response.case;
+  // A case planned on the case list has no staffing or monitors until someone chooses them:
+  // caseShape.ts says what the list reads then.
+  const shape = caseShape(c);
   return missingList({
-    anesCase: { staffingMode: c.staffingMode, monitors: c.monitors },
+    // A short case gets the short list (plan D9); an operation is asked what it always was.
+    ...(isShortCase(c) ? { kind: 'short' as const, shortKind: shortCaseKindOf(c), hasDrip: active(input.response.infusionSteps ?? []).length > 0 } : {}),
+    anesCase: { staffingMode: shape.staffingMode, monitors: shape.monitors },
     template: input.template,
     record: recordOf(input.response),
     drugs: drugListInUse(input.drugs),
@@ -460,8 +533,8 @@ export function missingOfCase(input: {
 }
 
 /** Where the page ends: the last thing charted. A record being read does not run on to now. */
-export function pageEndMs(record: CaseRecord, fallbackMs: number): number {
-  const lists: readonly (readonly EntryBase[])[] = [record.events, record.doses, record.fluids, record.readings, record.checklists];
+export function pageEndMs(record: CaseRecord, fallbackMs: number, infusionSteps: readonly CaseInfusionStep[] = []): number {
+  const lists: readonly (readonly EntryBase[])[] = [record.events, record.doses, record.fluids, record.readings, record.checklists, infusionSteps];
   let last: number | null = null;
   for (const list of lists) {
     for (const e of list) {
@@ -481,10 +554,17 @@ export interface CaseView {
   assessment: AnesthesiaAssessmentRow | null;
   page: PageModel;
   entries: EntryLine[];
-  totals: { drugs: TotalLine[]; fluids: TotalLine[] };
+  totals: CaseTotals;
   pauses: PauseLine[];
   controlledDrugs: ControlledDrugLine[];
   missing: MissingItem[];
+  // Round 2. Each is left out when the record has none of it.
+  /** Only on a short case: its kind, where, and its charted start and end. It has no page and no pauses. */
+  short?: ShortCaseLines;
+  /** Only when the case has a drip entry: its drips, each rate with its time, and the total a person entered. */
+  infusions?: InfusionLine[];
+  /** Only when the case has a handoff entry: where the patient went and who took over. */
+  after?: AfterLines;
 }
 
 export function caseView(input: {
@@ -497,18 +577,31 @@ export function caseView(input: {
   patientAssessments?: readonly AnesthesiaAssessmentRow[];
   weightKg: number | null;
   nowMs: number;
+  /**
+   * The marker rows of the case's mission, when the reader has them (the mission's Cases
+   * settings answer them). Read for one thing: the lead label after the name of the person who
+   * took over. A label; nothing is shown or left out because of one.
+   */
+  leads?: readonly MarkerOfPerson[] | null;
 }): CaseView {
   const { response } = input;
   const template = templateOfCase(response.case.templateKey, input.templates);
   const record = recordOf(response);
+  const steps: readonly CaseInfusionStep[] = response.infusionSteps ?? [];
+  const handoffs: readonly CaseHandoff[] = response.handoffs ?? [];
+  const short = isShortCase(response.case);
   return {
     header: caseHeader(response, template),
     assessment: newestAssessment(response.assessments) ?? newestAssessment(input.patientAssessments ?? []),
-    page: buildPage(record, pageEndMs(record, toMs(response.case.createdAt) ?? input.nowMs)),
-    entries: entryLines(response),
-    totals: totalLines(record),
-    pauses: pauseLines(record.checklists),
-    controlledDrugs: controlledDrugLines(response.controlledDrugs, record.doses),
+    page: buildPage(record, pageEndMs(record, toMs(response.case.createdAt) ?? input.nowMs, steps), steps),
+    entries: entryLines(response, input.leads),
+    totals: totalLines(record, steps),
+    // A short case has no checklist pause (plan D9): none is listed as not done.
+    pauses: short ? [] : pauseLines(record.checklists),
+    controlledDrugs: controlledDrugLines(response.controlledDrugs, record.doses, steps),
     missing: missingOfCase({ response, template, drugs: input.drugs, weightKg: input.weightKg, nowMs: input.nowMs }),
+    ...(short ? { short: shortCaseLines(response.case, record) } : {}),
+    ...(steps.length > 0 ? { infusions: infusionLines(steps) } : {}),
+    ...(handoffs.length > 0 ? { after: afterLines(handoffs, input.leads) } : {}),
   };
 }

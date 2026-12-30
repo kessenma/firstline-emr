@@ -3,6 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import {
   userNotifications,
@@ -11,21 +12,16 @@ import {
   userSettings,
 } from "@/db/schema";
 import { eq, and, desc, count, inArray } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { demoVisitorRowFilter } from "@/lib/demo/visitorTargets";
 import { personSpecialtyNames } from "@/lib/specialties/read";
+import { toAdminUserNotificationRow } from "@/lib/notifications/adminUserNotificationRow";
+import { idFieldProblem, isValidUuid } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      console.log("User notifications: Unauthorized access attempt");
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     console.log("User notifications: Admin access verified");
 
@@ -35,6 +31,12 @@ export async function GET(request: NextRequest) {
     const limit = Number.parseInt(searchParams.get("limit") || "20");
     const userId = searchParams.get("userId");
     const type = searchParams.get("type");
+
+    // userId goes into a uuid column: text that is not an id is a 400 that names the field,
+    // not a database error and a 500.
+    if (userId && !isValidUuid(userId)) {
+      return NextResponse.json({ error: idFieldProblem("userId"), field: "userId" }, { status: 400 });
+    }
 
     console.log("User notifications query params:", {
       page,
@@ -162,25 +164,10 @@ export async function GET(request: NextRequest) {
       {} as Record<string, string>,
     );
 
-    // Transform the data to match the expected format
-    const notificationsList = userNotificationsList.map((un) => ({
-      id: un.id,
-      notificationId: un.notificationId,
-      message: un.message,
-      type: un.notificationType,
-      subject: un.subject,
-      read: un.read,
-      createdAt: un.notificationCreatedAt,
-      patientId: un.patientId,
-      redirectTo: un.redirectTo,
-      recipient: {
-        id: un.userId,
-        name: `${un.userFirstName} ${un.userLastName}`,
-        email: un.userEmail,
-        accountType: un.userAccountType,
-      },
-      specialty: specialtyMap[un.userId] || "Unknown",
-    }));
+    // Shape each row for the admin table (one helper, tested on its own)
+    const notificationsList = userNotificationsList.map((un) =>
+      toAdminUserNotificationRow(un, specialtyMap[un.userId]),
+    );
 
     console.log(
       `Returning ${notificationsList.length} formatted notifications`,

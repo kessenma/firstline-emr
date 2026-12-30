@@ -58,6 +58,26 @@ Sync follows the chart rule (`evaluateChartAccess` in
 - A per-chart table selects **the same columns with the same filters** in `chart` and in its
   shared bucket (<Source path="apps/web/lib/patient/chartSyncRules.test.ts" /> checks it).
 
+## Rows that belong to a mission, not to a chart
+
+The anesthesia record's second round added three tables that hang on a mission
+(<Source path="apps/web/db/schema/anesthesiaRound2.ts" />):
+
+- A mission's requests for anesthesia and its drugs sheet go to the mission's current members
+  in `anesthesia_mission`, and to admins in `anesthesia_mission_admin`. Membership only: the
+  bucket reads no marker, so someone who left gets nothing, as the routes answer them.
+- In My cases' buckets a marker on a mission (`mission_roles`) counts only when the query names
+  it: `planner` and `anesthesia_lead` today. A marker that is only a label brings nothing.
+- Every mission's Anesthesia settings, and the requests and sheet rows of no mission, ride in
+  `org_reference`.
+- Drips and the handoff after a case are entries of the record: they go where doses go
+  (`anesthesia_record` and `chart`) and nowhere wider.
+- The three history tables (a request's, the drugs sheet's, the lists') are in no rule.
+
+<Source path="apps/web/lib/anesthesia/round2SyncRules.test.ts" /> pins which table is in which
+bucket, with which columns. The phone declares the tables in
+<Source path="apps/mobile/src/db/anesthesiaRound2Schema.ts" />; no screen reads them yet.
+
 ## Uploads
 
 ```text
@@ -70,6 +90,17 @@ local write ──► PowerSync queue ──► uploadData() ──► UPLOAD_RO
 - `uploadOutcome.ts` decides what an answer means: no answer, a sign-in or rate-limit reply is
   sent again later; a server error is retried for a while; any other refusal leaves the queue and
   is listed in the app's **Data Sync** sheet with the server's reason.
+
+## Reconnecting
+
+- While the app runs, the SDK opens a dropped sync stream again every 5 s. When the app comes back
+  to the foreground with the stream down, `SyncNetworkController` reconnects at once (iOS stops
+  the app in the background). A pause chosen with the Wi-Fi only setting stays.
+- `@powersync/react-native` before 2.4.0 never gave up on a connection that closed while it
+  opened: retries stopped until a relaunch, and the next sign-in on the phone did not sync
+  either. The app carried the upstream fix as a pnpm patch until the SDK update;
+  `syncSdkWebSocket.test.ts` runs the installed SDK code so a later SDK can't lose it unseen.
+- Sign-out waits at most 10 s for sync to stop and the database to close, then goes on.
 
 ## Adding a synced table
 

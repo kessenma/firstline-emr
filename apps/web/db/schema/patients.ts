@@ -12,12 +12,14 @@ import {
   pgEnum,
   pgSequence,
   numeric,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { users } from "./users";
 import { missions } from "./missions";
 import { videoCallSessions } from "./videoCallSessions";
 import { patientEncounters } from "./encounters";
+import { surgicalCases } from "./anesthesia";
 import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 import type { RxLinkLockState, RxCancellerRole } from "@firstline/shared/medications";
 import { demoSpace } from "./demoSpace";
@@ -139,6 +141,9 @@ export const patients = pgTable(
     // Scheduling
     scheduledVidChat: timestamp("scheduled_vid_chat", { withTimezone: true }),
     surgeryDate: timestamp("surgery_date", { withTimezone: true }),
+    // What was planned when the patient was cleared (My cases round 2, Q41).
+    plannedOperation: text("planned_operation"),
+    plannedMinutes: integer("planned_minutes"),
 
     // Mission
     missionId: uuid("mission_id").references(() => missions.id, {
@@ -221,6 +226,11 @@ export const patientMedia = pgTable(
       { onDelete: "set null" },
     ),
 
+    // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md): the case a page of a
+    // paper anesthesia record belongs to, with `source` "anesthesia_paper". Null on every other
+    // photo. anesthesia.ts imports this file: the thunk closes the cycle, as above.
+    caseId: uuid("case_id").references((): AnyPgColumn => surgicalCases.id, { onDelete: "set null" }),
+
     uploadedAt: timestamp("uploaded_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => ({
@@ -228,6 +238,9 @@ export const patientMedia = pgTable(
     videoCallSessionIdIdx: index("patient_media_video_call_session_id_idx").on(
       table.videoCallSessionId,
     ),
+    caseIdIdx: index("patient_media_case_id_idx")
+      .on(table.caseId)
+      .where(sql`${table.caseId} IS NOT NULL`),
   }),
 );
 

@@ -38,8 +38,21 @@ export function localAnestheticWithoutRow(table: LimitTable | null, dose: Drug):
   return name;
 }
 
+/**
+ * The drug's row of the organization's own table when it was saved but can't be read any more
+ * (a number such as 2,500 that could mean 2.5 or 2500), or null.
+ */
+function unreadableRowFor(table: LimitTable | null, dose: Drug): string | null {
+  const key = canonicalDrugKey(dose);
+  return table?.unreadable?.find((u) => u.key === key)?.name ?? null;
+}
+
+const UNREADABLE = (name: string) => `Your own table's row for ${name.toLowerCase()} can't be read. An admin can type it again as a plain number.`;
+
 /** Said on the dose form and on the read-back, for the dose being entered. */
 export function doseNotCheckedLine(table: LimitTable | null, dose: Drug): string | null {
+  const unreadable = unreadableRowFor(table, dose);
+  if (unreadable) return `${UNREADABLE(unreadable)} This dose is not checked.`;
   const name = localAnestheticWithoutRow(table, dose);
   return name ? `The limit table in use has no row for ${name.toLowerCase()}. This dose is not checked.` : null;
 }
@@ -49,10 +62,16 @@ export function doseNotCheckedLine(table: LimitTable | null, dose: Drug): string
  * such drug among the doses on the record, in the order first charted. Struck entries are left out.
  */
 export function dosesNotCheckedLines(table: LimitTable | null, doses: readonly (Drug & Pick<CaseDose, 'status'>)[]): string[] {
-  const names: string[] = [];
+  const lines: string[] = [];
   for (const dose of active(doses)) {
-    const name = localAnestheticWithoutRow(table, dose);
-    if (name && !names.includes(name)) names.push(name);
+    const unreadable = unreadableRowFor(table, dose);
+    const name = unreadable ? null : localAnestheticWithoutRow(table, dose);
+    const line = unreadable
+      ? `${UNREADABLE(unreadable)} Its doses are not checked.`
+      : name
+        ? `The limit table in use has no row for ${name.toLowerCase()}. Its doses are not checked.`
+        : null;
+    if (line && !lines.includes(line)) lines.push(line);
   }
-  return names.map((name) => `The limit table in use has no row for ${name.toLowerCase()}. Its doses are not checked.`);
+  return lines;
 }

@@ -10,8 +10,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANESTHESIA_RECORD_FEATURE, BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
 import { evaluateChartAccess } from "@firstline/shared/care-team";
+import { todayIn } from "@firstline/shared/my-cases";
 import { VITAL_SIGNS } from "@firstline/shared/visits";
-import { KETAMINE_IV_MG_PER_KG } from "./anesthesiaSample";
+import { KETAMINE_IV_MG_PER_KG, SAMPLE_DEVICE_ID } from "./anesthesiaSample";
+import { MY_CASES_SAMPLE_TIME_ZONE } from "./myCasesSample";
 import { WIPE_TABLES } from "./resetPlan";
 import {
   DEMO_ADMIN_KEY,
@@ -28,9 +30,10 @@ import { CLINICIAN } from "@firstline/shared/user";
 
 type Row = Record<string, unknown>;
 
-/** Records every insert and hands the rows back, as `.returning()` would. */
+/** Records every insert and hands the rows back, as `.returning()` would; and what each update sets. */
 function recordingTx() {
   const inserted = new Map<string, Row[]>();
+  const updated: Array<{ table: string; set: Row }> = [];
   const done = <T>(value: T) => ({
     then: (resolve: (v: T) => unknown, reject?: (e: unknown) => unknown) =>
       Promise.resolve(value).then(resolve, reject),
@@ -50,11 +53,17 @@ function recordingTx() {
         },
       };
     },
-    update() {
-      return { set: () => ({ where: () => Promise.resolve() }) };
+    update(table: Parameters<typeof getTableName>[0]) {
+      const name = getTableName(table);
+      return {
+        set: (values: Row) => {
+          updated.push({ table: name, set: values });
+          return { where: () => Promise.resolve() };
+        },
+      };
     },
   };
-  return { tx: tx as unknown as SeedTx, inserted };
+  return { tx: tx as unknown as SeedTx, inserted, updated };
 }
 
 const idsOf = (inserted: Map<string, Row[]>) =>
@@ -253,13 +262,64 @@ describe("seedDemo", () => {
 
   /** The tables of the anesthesia record the seed may write, and the ones it must leave empty. */
   const CASE_TABLES = ["surgical_cases", "case_staff", "case_events", "case_doses", "case_fluids", "case_readings", "case_checklist"];
-  const NEVER_SEEDED = ["la_limit_tables", "drug_list", "case_templates", "case_controlled_drugs", "anesthesia_assessments", "patient_clearances"];
+  /** The one assessment before, on the sample case's patient (round 2, phase 1). */
+  const ASSESSMENTS = "anesthesia_assessments";
+  const NEVER_SEEDED = ["la_limit_tables", "drug_list", "case_templates", "case_controlled_drugs", "patient_clearances"];
 
-  test("the local script's seed leaves the anesthesia record off: no switch, no case", async () => {
+  test("the local script's seed leaves the anesthesia record off: no switch, no case, no assessment", async () => {
     const { tx, inserted } = recordingTx();
     await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" } });
-    for (const table of ["org_feature_flags", ...CASE_TABLES, ...NEVER_SEEDED]) {
+    for (const table of ["org_feature_flags", ...CASE_TABLES, ASSESSMENTS, ...NEVER_SEEDED]) {
       expect(`${table}: ${inserted.has(table)}`).toBe(`${table}: false`);
+    }
+  });
+
+  test("My cases: a demo server's seed writes both missions' case lists, the same ids every run", async () => {
+    const first = recordingTx();
+    const second = recordingTx();
+    const options = { password: { mode: "shared" as const, password: "a-test-password" }, myCases: true };
+    await seedDemo(first.tx, options);
+    await seedDemo(second.tx, options);
+    for (const table of ["mission_case_settings", "mission_roles", "mission_local_staff", "case_assignments", "case_list_drafts", "case_list_publications", "case_room_teams", "team_members"]) {
+      const a = first.inserted.get(table)!.map((r) => r.id).sort();
+      expect(`${table}: ${a.length > 0}`).toBe(`${table}: true`);
+      expect(second.inserted.get(table)!.map((r) => r.id).sort()).toEqual(a);
+    }
+    const withDay = first.inserted.get("surgical_cases")!.filter((c) => c.plannedOn);
+    // Round 2: four finished cases with times (durations) beside the seven planned ones.
+    const planned = withDay.filter((c) => c.status === "planned");
+    const finished = withDay.filter((c) => c.status === "signed");
+    expect(planned).toHaveLength(7);
+    expect(finished).toHaveLength(4);
+    expect(finished.every((c) => c.startedAt instanceof Date && c.endedAt instanceof Date && c.endedAt > c.startedAt)).toBe(true);
+    // The seeded doctor plans Amman; the seeded admin needs no marker (D5).
+    const roles = first.inserted.get("mission_roles")!;
+    expect(roles.map((r) => r.userId)).toContain(seedId("users", DEMO_DOCTOR_KEY));
+    expect(roles.map((r) => r.userId)).not.toContain(seedId("users", DEMO_ADMIN_KEY));
+    // Amman has one surgical lead (a label after the name): the lead of the sample patient's care
+    // team, who is a member of that mission, as the app asks of anyone an admin marks.
+    const amman = seedId("missions", "amman");
+    const leads = roles.filter((r) => r.role === "surgical_lead");
+    expect(leads.map((r) => r.missionId)).toEqual([amman]);
+    const mahmoud = first.inserted.get("patients")!.find((p) => p.firstName === "Mahmoud")!;
+    const sampleLead = first.inserted.get("patient_care_team")!.find((m) => m.patientId === mahmoud.id && m.isLead);
+    expect(leads[0].userId).toBe(sampleLead!.userId);
+    expect(first.inserted.get("team_members")!.some((m) => m.userId === leads[0].userId && m.missionId === amman && !m.leftAt)).toBe(true);
+    expect(second.inserted.get("mission_roles")!.find((r) => r.role === "surgical_lead")!.id).toBe(leads[0].id);
+    // And one anesthesia lead, so both labels show: a member of Amman who is on no seeded case
+    // (the marker lets its holder put anesthesia providers on cases; no seeded list relies on it).
+    const anesthesiaLeads = roles.filter((r) => r.role === "anesthesia_lead");
+    expect(anesthesiaLeads.map((r) => r.missionId)).toEqual([amman]);
+    expect(anesthesiaLeads[0].userId).not.toBe(leads[0].userId);
+    expect(first.inserted.get("team_members")!.some((m) => m.userId === anesthesiaLeads[0].userId && m.missionId === amman && !m.leftAt)).toBe(true);
+    expect(first.inserted.get("case_assignments")!.some((a) => a.userId === anesthesiaLeads[0].userId && a.missionId === amman)).toBe(false);
+    expect(second.inserted.get("mission_roles")!.find((r) => r.role === "anesthesia_lead")!.id).toBe(anesthesiaLeads[0].id);
+    // Every assignment points at a case and a local staff row the seed wrote.
+    const caseIds = new Set(withDay.map((c) => c.id));
+    const staffIds = new Set(first.inserted.get("mission_local_staff")!.map((r) => r.id));
+    for (const a of first.inserted.get("case_assignments")!) {
+      expect(caseIds.has(a.caseId)).toBe(true);
+      if (a.localStaffId) expect(staffIds.has(a.localStaffId)).toBe(true);
     }
   });
 
@@ -271,7 +331,7 @@ describe("seedDemo", () => {
     expect(inserted.get("org_feature_flags")!.map((r) => r.key)).toContain(ANESTHESIA_RECORD_FEATURE);
   });
 
-  test("and writes one signed case on the patient who has a weight, the same rows every time", async () => {
+  test("and writes one signed case on the patient who has a weight, the same rows every time (and, from round 2, a short case beside it)", async () => {
     const first = recordingTx();
     const second = recordingTx();
     const options = { password: { mode: "shared" as const, password: "a-test-password" }, anesthesiaRecord: true };
@@ -279,9 +339,14 @@ describe("seedDemo", () => {
     await seedDemo(second.tx, options);
     const { inserted } = first;
 
+    // Round 2 seeds a signed short case on the same patient (held by the test of its own below),
+    // so the operation is told from it by its kind: one of each, and no other case.
     const cases = inserted.get("surgical_cases")!;
-    expect(cases).toHaveLength(1);
-    const [sample] = cases;
+    expect(cases).toHaveLength(2);
+    const operations = cases.filter((c) => c.kind !== "short");
+    expect(operations).toHaveLength(1);
+    const [sample] = operations;
+    const [shortCase] = cases.filter((c) => c.kind === "short");
     const patient = inserted.get("patients")!.find((p) => p.id === sample.patientId)!;
     expect([patient.firstName, patient.lastName]).toEqual(["Mahmoud", "Qasem"]);
     expect(sample.status).toBe("signed");
@@ -308,8 +373,10 @@ describe("seedDemo", () => {
       for (const row of rows) {
         expect(`${table}: ${UUID_V5.test(String(row.id))}`).toBe(`${table}: true`);
         expect(row.patientId).toBe(patient.id);
-        if (table !== "surgical_cases") expect(row.caseId).toBe(sample.id);
+        // An entry is the operation's, but for the short case's three steps.
+        if (table !== "surgical_cases") expect([sample.id, table === "case_events" ? shortCase.id : sample.id]).toContain(row.caseId);
       }
+      if (table !== "surgical_cases" && table !== "case_events") expect(rows.every((r) => r.caseId === sample.id)).toBe(true);
       expect(second.inserted.get(table)!.map((r) => r.id)).toEqual(rows.map((r) => r.id));
     }
     expect(inserted.get("case_readings")!.length).toBe(8);
@@ -319,8 +386,188 @@ describe("seedDemo", () => {
     for (const table of NEVER_SEEDED) expect(`${table}: ${inserted.has(table)}`).toBe(`${table}: false`);
   });
 
+  test("round 2: where the patient went after the signed case, one signed short case with no dose, and no drip", async () => {
+    const first = recordingTx();
+    const second = recordingTx();
+    const options = { password: { mode: "shared" as const, password: "a-test-password" }, anesthesiaRecord: true };
+    await seedDemo(first.tx, options);
+    await seedDemo(second.tx, options);
+    const { inserted } = first;
+    const cases = inserted.get("surgical_cases")!;
+    const [sample] = cases.filter((c) => c.kind !== "short");
+    const [shortCase] = cases.filter((c) => c.kind === "short");
+
+    // One handoff, on the signed operation, before its signature.
+    const handoffs = inserted.get("case_handoffs")!;
+    expect(handoffs).toHaveLength(1);
+    expect([handoffs[0].caseId, handoffs[0].patientId, handoffs[0].wentTo]).toEqual([sample.id, sample.patientId, "recovery_area"]);
+    expect(handoffs[0].receiverUserId).toBeNull();
+    expect((handoffs[0].enteredAt as Date).getTime()).toBeLessThan((sample.signedAt as Date).getTime());
+    expect(second.inserted.get("case_handoffs")!.map((r) => r.id)).toEqual([handoffs[0].id]);
+
+    // The short case: the same patient and mission, signed before the operation was made.
+    expect([shortCase.patientId, shortCase.missionId, shortCase.status, shortCase.shortKind]).toEqual([sample.patientId, sample.missionId, "signed", "line"]);
+    expect((shortCase.signedAt as Date).getTime()).toBeLessThan((sample.createdAt as Date).getTime());
+    expect(UUID_V5.test(String(shortCase.id))).toBe(true);
+    expect(second.inserted.get("surgical_cases")!.map((c) => c.id)).toEqual(cases.map((c) => c.id));
+    // Nothing on it but its three steps: no dose, no fluid, no reading, no pause, no staff row, no handoff.
+    expect(inserted.get("case_events")!.filter((e) => e.caseId === shortCase.id).map((e) => e.kind)).toEqual(["anesthesia_start", "note", "anesthesia_end"]);
+    for (const table of ["case_doses", "case_fluids", "case_readings", "case_checklist", "case_staff", "case_handoffs", "case_controlled_drugs"]) {
+      expect(`${table}: ${(inserted.get(table) ?? []).some((r) => r.caseId === shortCase.id)}`).toBe(`${table}: false`);
+    }
+    // The whole seed still holds one dose line, the cited one.
+    expect(inserted.get("case_doses")).toHaveLength(1);
+
+    // No drip, with or without the case lists. One request for anesthesia (Phase 9,
+    // lib/demo/anesthesiaRequestSample.ts): for later, open, held by nobody, told to nobody,
+    // with its one line of history. It is on another patient than the short case, which
+    // would close it.
+    for (const more of [{}, { myCases: true }]) {
+      const run = recordingTx();
+      await seedDemo(run.tx, { ...options, ...more });
+      expect(`case_infusion_steps: ${run.inserted.has("case_infusion_steps")}`).toBe("case_infusion_steps: false");
+      const requests = run.inserted.get("anesthesia_requests") ?? [];
+      expect(requests.map((r) => [r.urgency, r.heldById, r.closedAt, r.caseId, r.recipientCount])).toEqual([["later", null, null, null, 0]]);
+      expect(requests[0].patientId).not.toBe(shortCase.patientId);
+      expect((run.inserted.get("anesthesia_request_events") ?? []).map((e) => [e.requestId, e.what])).toEqual([[requests[0].id, "asked"]]);
+      // The history of the two lists (Phase 6C, lib/demo/anesthesiaListHistorySample.ts): three
+      // sample lines, only with the case lists, since two of them name the person the lists
+      // mark to lead Amman's anesthesia. One as an admin, two as that lead; a name or a place
+      // in the list each. Neither list itself gets a row: the built-in ones stay in use.
+      const lines = run.inserted.get("anesthesia_list_changes") ?? [];
+      const changed = (l: Record<string, unknown>) => {
+        const before = l.before as Record<string, unknown>;
+        const after = l.after as Record<string, unknown>;
+        return Object.keys(after).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+      };
+      expect(lines.map((l) => [l.list, l.change, l.byAs, changed(l)])).toEqual(
+        "myCases" in more
+          ? [
+              ["drug_list", "changed", "admin", ["position"]],
+              ["drug_list", "changed", "anesthesia_lead", ["name"]],
+              ["case_templates", "changed", "anesthesia_lead", ["position"]],
+            ]
+          : [],
+      );
+      if ("myCases" in more) {
+        const lead = (run.inserted.get("mission_roles") ?? []).filter((r) => r.role === "anesthesia_lead");
+        expect(lead).toHaveLength(1);
+        expect(lines.map((l) => [l.byId === lead[0].userId, l.missionId ?? null])).toEqual([[false, null], [true, lead[0].missionId], [true, lead[0].missionId]]);
+        for (const l of lines) expect(UUID_V5.test(String(l.id))).toBe(true);
+        const again = recordingTx();
+        await seedDemo(again.tx, { ...options, ...more });
+        expect(again.inserted.get("anesthesia_list_changes")!.map((l) => l.id)).toEqual(lines.map((l) => l.id));
+      }
+      for (const table of ["drug_list", "case_templates"]) expect(`${table}: ${run.inserted.has(table)}`).toBe(`${table}: false`);
+    }
+    // A reset wipes both tables the seed now writes or could write, so it can write them again.
+    for (const table of ["case_handoffs", "case_infusion_steps", "anesthesia_list_changes"]) expect(`${table}: ${(WIPE_TABLES as readonly string[]).includes(table)}`).toBe(`${table}: true`);
+  });
+
+  test("the short case is listed under its day on the case list's clock when the seed writes the lists", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, anesthesiaRecord: true, myCases: true });
+    const [shortCase] = inserted.get("surgical_cases")!.filter((c) => c.kind === "short");
+    expect(shortCase.plannedOn).toBe(todayIn(MY_CASES_SAMPLE_TIME_ZONE, shortCase.createdAt as Date));
+    // It is not one of the planned list's rows: no room, no place on a list, nobody put on it.
+    expect([shortCase.room ?? null, shortCase.listPosition ?? null]).toEqual([null, null]);
+    expect(inserted.get("case_assignments")!.some((a) => a.caseId === shortCase.id)).toBe(false);
+  });
+
+  test("and one assessment before, on the same patient, the same row every time", async () => {
+    const first = recordingTx();
+    const second = recordingTx();
+    const options = { password: { mode: "shared" as const, password: "a-test-password" }, anesthesiaRecord: true };
+    await seedDemo(first.tx, options);
+    await seedDemo(second.tx, options);
+    const rows = first.inserted.get(ASSESSMENTS)!;
+    expect(rows).toHaveLength(1);
+    const [assessment] = rows;
+    const [sample] = first.inserted.get("surgical_cases")!;
+    expect(assessment.patientId).toBe(sample.patientId);
+    // It belongs to the patient, not to the case: each visitor's copy of the chart carries it.
+    expect(assessment.caseId).toBeNull();
+    expect(UUID_V5.test(String(assessment.id))).toBe(true);
+    expect(second.inserted.get(ASSESSMENTS)!.map((r) => r.id)).toEqual([assessment.id]);
+    // Written before the case started, by the seeded surgeon who then operated.
+    expect((assessment.happenedAt as Date).getTime()).toBeLessThan((sample.createdAt as Date).getTime());
+    expect(assessment.authorId).toBe(sample.createdById);
+    // No dose travels with it: the case still has its one cited dose line and nothing more.
+    expect(first.inserted.get("case_doses")).toHaveLength(1);
+  });
+
+  test("with the case lists, one case of today's Amman list is running: started as the list starts it, rounds and no dose", async () => {
+    const first = recordingTx();
+    const second = recordingTx();
+    const options = { password: { mode: "shared" as const, password: "a-test-password" }, anesthesiaRecord: true, myCases: true };
+    const before = Date.now();
+    await seedDemo(first.tx, options);
+    await seedDemo(second.tx, options);
+    const doctor = seedId("users", DEMO_DOCTOR_KEY);
+    const amman = seedId("missions", "amman");
+
+    // Start changes the case's row once, and the patient's status.
+    const started = first.updated.filter((u) => u.table === "surgical_cases" && u.set.status === "running");
+    expect(started).toHaveLength(1);
+    const start = started[0].set;
+    expect({ mode: start.staffingMode, charting: start.chartingUserId, device: start.chartingDeviceId }).toEqual({ mode: "surgeon_led", charting: doctor, device: SAMPLE_DEVICE_ID });
+    expect(start.chartingSince).toEqual(start.startedAt);
+    const startedMs = (start.startedAt as Date).getTime();
+    expect(before - startedMs).toBeGreaterThan(30 * 60_000);
+    expect(before - startedMs).toBeLessThan(90 * 60_000);
+    expect(first.updated.filter((u) => u.table === "patients" && u.set.status === "Peri-Op / In Surgery")).toHaveLength(1);
+    // The rows the list wrote for the case are as it wrote them: planned, on today's Amman list.
+    const signedCase = first.inserted.get("surgical_cases")!.find((c) => c.status === "signed" && !c.plannedOn)!;
+    const readings = first.inserted.get("case_readings")!.filter((r) => r.caseId !== signedCase.id);
+    const caseId = readings[0].caseId as string;
+    const listed = first.inserted.get("surgical_cases")!.find((c) => c.id === caseId)!;
+    expect({ status: listed.status, mission: listed.missionId }).toEqual({ status: "planned", mission: amman });
+    const onIt = first.inserted.get("case_assignments")!.filter((a) => a.caseId === caseId);
+    expect(onIt.some((a) => a.userId === doctor && a.role === "surgeon")).toBe(true);
+
+    // On the record: the people of the list plus a watcher without an account, the start step,
+    // and rounds up to a few minutes before the seed ran.
+    const staff = first.inserted.get("case_staff")!.filter((s) => s.caseId === caseId);
+    expect(staff.filter((s) => s.userId === doctor).map((s) => s.role)).toEqual(["surgeon"]);
+    expect(staff.filter((s) => s.role === "watcher").map((s) => s.userId)).toEqual([null]);
+    expect(staff.length).toBe(onIt.length + 1);
+    const events = first.inserted.get("case_events")!.filter((e) => e.caseId === caseId);
+    expect(events.map((e) => e.kind)).toEqual(["anesthesia_start"]);
+    expect((events[0].happenedAt as Date).getTime()).toBeGreaterThan(startedMs);
+    expect(readings.length).toBeGreaterThanOrEqual(6);
+    expect(readings.every((r) => r.caseId === caseId && r.authorId === doctor)).toBe(true);
+    const times = readings.map((r) => (r.happenedAt as Date).getTime());
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    expect(times[0]).toBeGreaterThan((events[0].happenedAt as Date).getTime());
+    expect(before - times[times.length - 1]).toBeLessThan(15 * 60_000);
+    expect(times[times.length - 1]).toBeLessThanOrEqual(Date.now());
+
+    // Nothing else is charted on it: no dose, no fluid, no checklist, no assessment.
+    for (const table of ["case_doses", "case_fluids", "case_checklist", "case_controlled_drugs", "anesthesia_assessments"]) {
+      expect(`${table}: ${(first.inserted.get(table) ?? []).some((r) => r.caseId === caseId)}`).toBe(`${table}: false`);
+    }
+    expect(first.inserted.get("case_doses")).toHaveLength(1);
+
+    // The same ids on every run.
+    for (const table of ["case_staff", "case_events", "case_readings"]) {
+      const ids = (rows: Row[]) => rows.filter((r) => r.caseId === caseId).map((r) => r.id).sort();
+      expect(ids(second.inserted.get(table)!)).toEqual(ids(first.inserted.get(table)!));
+      for (const row of first.inserted.get(table)!) expect(`${table}: ${UUID_V5.test(String(row.id))}`).toBe(`${table}: true`);
+    }
+  });
+
+  test("no case is running without the case lists, or without the anesthesia record", async () => {
+    for (const options of [{ anesthesiaRecord: true }, { myCases: true }]) {
+      const { tx, inserted, updated } = recordingTx();
+      await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, ...options });
+      expect(updated.filter((u) => u.table === "surgical_cases")).toEqual([]);
+      expect(updated.filter((u) => u.set.status === "Peri-Op / In Surgery")).toEqual([]);
+      expect((inserted.get("case_readings") ?? []).every((r) => (r.happenedAt as Date).getTime() < Date.now() - 86_400_000)).toBe(true);
+    }
+  });
+
   test("everything the seed writes for it is wiped by a reset, so the seed can write it again", () => {
-    for (const table of ["org_feature_flags", ...CASE_TABLES, ...NEVER_SEEDED]) {
+    for (const table of ["org_feature_flags", ...CASE_TABLES, ASSESSMENTS, ...NEVER_SEEDED]) {
       expect(`${table}: ${(WIPE_TABLES as readonly string[]).includes(table)}`).toBe(`${table}: true`);
     }
     // And the reset is the caller that asks for it.

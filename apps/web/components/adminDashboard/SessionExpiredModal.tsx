@@ -25,10 +25,10 @@ const SessionExpiredModal: React.FC<SessionExpiredModalProps> = ({ isOpen, onClo
                     <DialogDescription>Please log in again to continue.</DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
-                    <Button onClick={onClose} variant="outline">
+                    <Button onClick={onClose} intent="outline">
                         Cancel
                     </Button>
-                    <Button onClick={onSuccessfulLogin}>Log in</Button>
+                    <Button intent="primary" onClick={onSuccessfulLogin}>Log in</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

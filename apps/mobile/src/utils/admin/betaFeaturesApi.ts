@@ -9,14 +9,25 @@
 //   POST /api/anesthesia/limit-table    {id, tableId, ownRows} → LimitTableResponse
 //
 // The server decides who may do this (admins) and answers in a sentence when it refuses.
-import type { BetaFeatureState, BetaFeaturesResponse, SetBetaFeatureRequest } from '@firstline/shared/beta-features';
+import {
+  ALWAYS_ON_IN_DEMO_NOTE,
+  isAlwaysOnInDemo,
+  type BetaFeatureState,
+  type BetaFeaturesResponse,
+  type SetBetaFeatureRequest,
+} from '@firstline/shared/beta-features';
+import { DEMO_BLOCKED_MESSAGE } from '@firstline/shared/demo';
 import {
   LIMIT_TABLE_IDS,
   formatClock,
   formatDay,
+  surgeryClearanceOr,
+  type ClearanceSettingResponse,
   type LimitSettings,
   type LimitTableChoiceInput,
   type LimitTableResponse,
+  type ListChangesResponse,
+  type SurgeryClearanceRule,
 } from '@firstline/shared/anesthesia';
 import { serverAnswerError } from '../logSafe';
 
@@ -78,6 +89,67 @@ export function limitChoiceInput(settings: LimitSettings, id: string): LimitTabl
 
 export async function saveLimitChoice(deps: AdminCallDeps, settings: LimitSettings, id: string): Promise<LimitTableResponse> {
   return call<LimitTableResponse>(deps, '/anesthesia/limit-table', limitChoiceInput(settings, id));
+}
+
+// ── The anesthesia record's two settings (admin parity M5b), as the web's section ──
+//
+//   GET  /api/anesthesia/clearance-setting            → ClearanceSettingResponse
+//   POST /api/anesthesia/clearance-setting  {rule}    → ClearanceSettingResponse
+//   GET  /api/anesthesia/list-changes?list=drug_list  → ListChangesResponse; `about.leadsMayChange`
+//        is the leads' switch as the server says it stands (the web reads it there too)
+//   POST /api/admin/POST/org-profile  {anesthesiaLeadsEditLists} → saves the switch
+//
+// Both are refused on a demo by the server; the screen locks them there as the web does.
+
+export async function loadClearanceSetting(deps: AdminCallDeps): Promise<ClearanceSettingResponse> {
+  const answer = await call<ClearanceSettingResponse>(deps, '/anesthesia/clearance-setting');
+  return { rule: surgeryClearanceOr(answer?.rule), applied: answer?.applied === true };
+}
+
+export async function saveClearanceSetting(deps: AdminCallDeps, rule: SurgeryClearanceRule): Promise<ClearanceSettingResponse> {
+  const answer = await call<ClearanceSettingResponse>(deps, '/anesthesia/clearance-setting', { rule });
+  return { rule: surgeryClearanceOr(answer?.rule), applied: answer?.applied === true };
+}
+
+/** The leads' switch as the server says it stands; null when that can't be read. */
+export async function loadLeadsSwitch(deps: AdminCallDeps): Promise<boolean | null> {
+  try {
+    const answer = await call<ListChangesResponse>(deps, '/anesthesia/list-changes?list=drug_list');
+    const on = answer?.about?.leadsMayChange;
+    return typeof on === 'boolean' ? on : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Saves the switch, then reads it back from the server (never kept on the phone). */
+export async function saveLeadsSwitch(deps: AdminCallDeps, on: boolean): Promise<boolean | null> {
+  await call(deps, '/admin/POST/org-profile', { anesthesiaLeadsEditLists: on });
+  return loadLeadsSwitch(deps);
+}
+
+/** The line after the clearance setting is saved (the web's toast). */
+export const CLEARANCE_SAVED =
+  'The clearances needed before surgery are changed for everyone. It can take a minute to reach other screens.';
+
+const INTRO_WHAT = 'Built, and still being tried.';
+const INTRO_SWITCHING =
+  'Each one is off until an admin switches it on, for the whole organization. Switching one off hides it; nothing recorded is removed.';
+
+/**
+ * The lines above the list. On a demo the switches are locked, so the sentences about switching
+ * are left out (the web's section does the same).
+ */
+export function betaFeaturesIntro(demo: boolean): string {
+  return demo ? INTRO_WHAT : `${INTRO_WHAT} ${INTRO_SWITCHING}`;
+}
+
+/**
+ * The line under a feature on a demo, in place of who switched it last: why its switch cannot
+ * be moved. The same two sentences as the web's section.
+ */
+export function demoSwitchLine(feature: Pick<BetaFeatureState, 'key' | 'enabled'>): string {
+  return feature.enabled && isAlwaysOnInDemo(feature.key) ? ALWAYS_ON_IN_DEMO_NOTE : DEMO_BLOCKED_MESSAGE;
 }
 
 /** "Switched on by Amira Haddad on 19 Dec 2026, 14:05", or "Never switched on." */

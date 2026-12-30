@@ -68,7 +68,7 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [leavingId, setLeavingId] = useState<string | null>(null);
-  // Optimistic — covers the gap until PowerSync syncs users.missions back
+  // Optimistic: covers the gap until PowerSync syncs the team_members row back
   const [locallyLeftIds, setLocallyLeftIds] = useState<Set<string>>(new Set());
 
   const fetchPendingRequests = useCallback(async () => {

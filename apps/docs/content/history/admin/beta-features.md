@@ -1,3 +1,5 @@
+- 2026-12-29: On the demo, the phone's Beta Features section shows the anesthesia record as on and locked, as the web does.
+- 2026-12-29: The anesthesia record's settings gain a switch for who may change its two lists; the Beta switch stays with admins.
 - 2026-12-22: The demo entry asks whether the visitor wants admin rights and which kind of account. (26b54ea2)
 - 2026-12-21: Each demo visitor gets an account of their own. (9be1d1c1)
 - 2026-12-20: Demo visitors can enter as a clinician as well as an admin. (78bdc8cd)

@@ -29,8 +29,6 @@ const files = [
   "app/api/feedback/[id]/route.ts",
   "app/api/feedback/[id]/create-thread/route.ts",
   "app/api/powersync/processed-queue/route.ts",
-  "app/api/powersync/clear-completed-queue/route.ts",
-  "app/api/powersync/retry-all-failed/route.ts",
   "lib/auth.ts",
   "lib/notification-helpers.ts",
   "lib/pushDevicesService.ts",

@@ -56,16 +56,30 @@ const WHY = {
   accounts: "Creates accounts, sends email or handles password links",
   lockOut: "Could lock other visitors out until the reset",
   orgView: "Shown to everyone before sign-in: view only",
+  monthNames:
+    "Month names in date fields: shown; a change would apply to every visitor's forms, so none can be made",
   privacySettings:
     "Privacy settings: shown; a change would apply to every visitor's phone and pushes, so none can be made",
   betaFeatures:
     "Beta features: the list is shown; a switch changes the app for every visitor, so none can be moved. The seed has the anesthesia record on",
   anesthesiaRecord:
     "The anesthesia record (on for every visitor): cases, entries, assessments and signing are real, the reset undoes them",
+  anesthesiaRound2:
+    "A mission's Anesthesia settings and requests for anesthesia: real, each in the visitor's own space; the reset undoes them",
   anesthesiaLimitTable:
     "Picking the local anesthetic limit table: real, on the shared demo; the reset puts it back to none picked",
+  givenInTheatre:
+    "What was given in theatre, read from the visitor's own copy of a chart: a read, nothing is stored",
+  listFacts:
+    "The theatre list's facts about running cases, read from the visitor's own copy of the list and its charts: a read, nothing is stored",
   anesthesiaSetup:
     "The clearance setting, the drug list and the templates change the record for every visitor: view only",
+  anesthesiaListHistory:
+    "The history of the drug list and the templates: the seed's sample lines, the same for every visitor, since neither list can be saved here. A read, nothing is stored",
+  myCases:
+    "My cases: each visitor plans on their own copy of the clinic's missions (settings, drafts, publications, calls); the reset undoes it",
+  myCasesChat:
+    "My cases: posting the day list into a mission's group chat would reach a chat every visitor shares",
   backups: "A restore replaces the database; backups hold the real server's data",
   server: "Describes or operates the real server",
   tokens: "Holds or uses real bot and push tokens",
@@ -96,6 +110,8 @@ const WHY = {
     "A visitor gives or takes the admin rights of their own demo account. The route takes the account from the session and refuses a seeded one",
   accessRecord: "The chart access record: visitors' own opens and looks, real, the reset empties it",
   accessRetention: "How long the chart access record is kept applies to every visitor: view only",
+  testAccounts:
+    "Never switched on together with a demo: the address answers like one without a route, and this rule says what such an address gets anyway",
 } as const;
 
 const read = (route: string, decision: DemoDecision, why: string): DemoRule => ({
@@ -149,17 +165,21 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/mission-members", "allow", WHY.missions),
   read("/api/admin/GET/mission-requests", "allow", WHY.missions),
   read("/api/admin/GET/missions", "allow", WHY.missions),
+  read("/api/admin/GET/month-names", "allow", WHY.monthNames),
   read("/api/admin/GET/new-users", "allow", WHY.people),
   read("/api/admin/GET/org-profile", "allow", WHY.orgView),
   read("/api/admin/GET/privacy-settings", "allow", WHY.privacySettings),
   read("/api/admin/GET/patient-intake", "allow", WHY.missions),
+  read("/api/admin/GET/phone-builds", "allow", WHY.people),
   read("/api/admin/GET/search-users", "allow", WHY.people),
   read("/api/admin/GET/server-links", "block", WHY.server),
   read("/api/admin/GET/server-report", "block", WHY.server),
   read("/api/admin/GET/server-setup", "block", WHY.server),
   read("/api/admin/GET/setup-checklist", "block", WHY.server),
+  read("/api/admin/GET/storage-encryption", "block", WHY.server),
   read("/api/admin/GET/statistics/doctor-specialty-spread", "allow", WHY.people),
   read("/api/admin/GET/statistics/patient-specialty-spread", "allow", WHY.clinical),
+  read("/api/admin/GET/statistics/summary", "allow", WHY.people),
   read("/api/admin/GET/user-notifications", "allow", WHY.announcements),
   read("/api/admin/get-medical-license", "allow", WHY.people),
   read("/api/admin/notifications/validate-apns", "block", WHY.tokens),
@@ -210,6 +230,7 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/POST/beta-features", "block", WHY.betaFeatures),
   write("/api/admin/POST/org-profile", "block", WHY.orgView),
   write("/api/admin/POST/privacy-settings", "block", WHY.privacySettings),
+  write("/api/admin/POST/month-names", "block", WHY.monthNames),
   write("/api/admin/POST/org-logo", "block", WHY.orgView),
   write("/api/admin/POST/legal-documents", "block", WHY.orgView),
   write("/api/admin/POST/backups/create-server", "block", WHY.backups),
@@ -223,11 +244,13 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/POST/backups/[id]/delete", "block", WHY.backups),
   write("/api/admin/POST/backups/[id]/download-encrypted", "block", WHY.backups),
   write("/api/admin/POST/setup-checklist", "block", WHY.server),
+  write("/api/admin/POST/storage-encryption", "block", WHY.server),
   write("/api/admin/push-devices/[id]", "block", WHY.tokens),
   write("/api/admin/push-devices/[id]/test", "block", WHY.tokens),
   both("/api/admin/push-gateway", "block", "block", WHY.tokens),
   write("/api/admin/push-gateway/actions", "block", WHY.tokens),
   both("/api/admin/staff-bot", "block", "block", WHY.tokens),
+  both("/api/admin/test-accounts/remove", "allow", "block", WHY.testAccounts),
   write("/api/admin/staff-bot/actions", "block", WHY.tokens),
 
   // ── OpenEMR compatibility: code lists and data exchange ──────────────────
@@ -334,12 +357,9 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/telegram-thread/new-thread", "block", WHY.patientBot),
 
   // ── Admin tools that live outside /api/admin ──────────────────────────────
-  both("/api/powersync/pending-queue", "block", "block", WHY.server),
   read("/api/powersync/processed-queue", "block", WHY.server),
   read("/api/powersync/sync-stats", "block", WHY.server),
   read("/api/powersync/account-switches", "block", WHY.server),
-  write("/api/powersync/clear-completed-queue", "block", WHY.server),
-  write("/api/powersync/retry-all-failed", "block", WHY.server),
   read("/api/notifications/health", "block", WHY.server),
   read("/api/translation/cache/stats", "block", WHY.server),
   write("/api/translation/cache/clear", "block", WHY.server),
@@ -351,7 +371,13 @@ const OTHER_RULES: DemoRule[] = [
   both("/api/anesthesia/cases/[caseId]", "allow", "allow", WHY.anesthesiaRecord),
   both("/api/anesthesia/[table]", "allow", "allow", WHY.anesthesiaRecord),
   write("/api/anesthesia/[table]/[id]", "allow", WHY.anesthesiaRecord),
+  both("/api/anesthesia/mission-settings", "allow", "allow", WHY.anesthesiaRound2),
+  both("/api/anesthesia/requests", "allow", "allow", WHY.anesthesiaRound2),
+  both("/api/anesthesia/requests/[id]", "allow", "allow", WHY.anesthesiaRound2),
   both("/api/anesthesia/clearance", "allow", "allow", WHY.anesthesiaRecord),
+  read("/api/anesthesia/given", "allow", WHY.givenInTheatre),
+  read("/api/anesthesia/list-facts", "allow", WHY.listFacts),
+  read("/api/anesthesia/list-changes", "allow", WHY.anesthesiaListHistory),
   both("/api/anesthesia/limit-table", "allow", "allow", WHY.anesthesiaLimitTable),
   // Reading these three stays open (the phone and the chart need the lists); a rule that
   // names only the write is what adminSections.test.ts asks of a part shown without controls.
@@ -359,12 +385,45 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/anesthesia/drug-list", "block", WHY.anesthesiaSetup),
   write("/api/anesthesia/templates", "block", WHY.anesthesiaSetup),
 
+  // ── My cases (docs/features/my-cases/contract.md, Demo spaces) ────────────
+  // Rows are the visitor's own (demo_space); only the chat post reaches something shared.
+  both("/api/my-cases/settings", "allow", "allow", WHY.myCases),
+  both("/api/my-cases/settings/copy", "allow", "allow", WHY.myCases),
+  write("/api/my-cases/roles", "allow", WHY.myCases),
+  write("/api/my-cases/local-staff", "allow", WHY.myCases),
+  both("/api/my-cases/cases", "allow", "allow", WHY.myCases),
+  write("/api/my-cases/cases/[caseId]", "allow", WHY.myCases),
+  write("/api/my-cases/cases/[caseId]/cancel", "allow", WHY.myCases),
+  write("/api/my-cases/cases/[caseId]/confirm", "allow", WHY.myCases),
+  write("/api/my-cases/cases/[caseId]/start", "allow", WHY.myCases),
+  write("/api/my-cases/cases/[caseId]/assignments", "allow", WHY.myCases),
+  write("/api/my-cases/cases/[caseId]/calls", "allow", WHY.myCases),
+  write("/api/my-cases/assignments/[id]/remove", "allow", WHY.myCases),
+  write("/api/my-cases/calls/[callId]/answer", "allow", WHY.myCases),
+  write("/api/my-cases/calls/[callId]/close", "allow", WHY.myCases),
+  both("/api/my-cases/drafts", "allow", "allow", WHY.myCases),
+  write("/api/my-cases/drafts/discard", "allow", WHY.myCases),
+  write("/api/my-cases/publish", "allow", WHY.myCases),
+  write("/api/my-cases/import", "allow", WHY.myCases),
+  read("/api/my-cases/day-list", "allow", WHY.myCases),
+  write("/api/my-cases/chat-post", "block", WHY.myCasesChat),
+  // Round 2 (contract: Round 2): room teams, durations, a patient's clearing plan and start.
+  both("/api/my-cases/room-teams", "allow", "allow", WHY.myCases),
+  write("/api/my-cases/room-teams/copy-previous", "allow", WHY.myCases),
+  read("/api/my-cases/durations", "allow", WHY.myCases),
+  write("/api/my-cases/patients/[patientId]/clearing-plan", "allow", WHY.myCases),
+  write("/api/my-cases/patients/[patientId]/start", "allow", WHY.myCases),
+
   // ── OpenEMR compatibility outside /api/admin ──────────────────────────────
   // The command line: its handshake (contract version and commit, no data) answers, so the
   // CLI can say why it stops; pairing, tokens and the key's own routes are blocked.
   write("/api/cli/pair", "block", WHY.cliKeys),
   write("/api/cli/token", "block", WHY.cliKeys),
   both("/api/cli/keys/self", "block", "block", WHY.cliKeys),
+  // My cases through a key (firstline cases list, export, import): no key can be paired here.
+  read("/api/cli/cases", "block", WHY.cliKeys),
+  write("/api/cli/cases/import", "block", WHY.cliKeys),
+  write("/api/cli/cases/publish", "block", WHY.cliKeys),
   // Automatic sending's tick from the telegram-bots container: it sends to OpenEMR.
   write("/api/data-exchange/internal/auto-send/tick", "block", WHY.openemr),
   // The FHIR API, token and data routes alike (it answers 404 anyway while no client exists).

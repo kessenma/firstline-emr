@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react"
 import { FormProvider } from "react-hook-form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { Button, IconButton } from "@/components/ui/button"
 import {Pencil, Settings2, User, X, FileText, Fingerprint, Globe, Clock, Loader2, MessageSquare, ShieldCheck, ChevronDown, ChevronUp, Bell, KeyRound} from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
@@ -209,13 +209,13 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                     </p>
                 )}
                 <div className="flex flex-wrap gap-2">
-                    <Button type="button" variant="outline" size="sm" onClick={() => setRequestField(field)}>
+                    <Button type="button" intent="outline" size="sm" onClick={() => setRequestField(field)}>
                         Request a change
                     </Button>
                     {waiting && (
                         <Button
                             type="button"
-                            variant="ghost"
+                            intent="ghost"
                             size="sm"
                             disabled={ownActionBusy}
                             onClick={() => setConfirmAction({ kind: "withdraw", field })}
@@ -240,6 +240,14 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
         vm.methods.setValue("doctorSpecialty", updated)
     }
 
+    // A dropdown change goes into the form too: the list shows the form's value and Save sends it.
+    const handleSpecialtyPick = (index: number, value: DoctorSpecialtyList) => {
+        const updated = [...specialties]
+        updated[index] = value
+        vm.methods.setValue("doctorSpecialty", updated)
+        vm.handleSpecialtyChange(index, value)
+    }
+
     return (
         <>
         <FormProvider {...vm.methods}>
@@ -259,19 +267,16 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
             >
                 <Card backgroundOpacity={50} className={`mx-auto w-full max-w-3xl`} backgroundColor="card" shadowSize="lg">
                     <CardHeader className="relative">
-                        <CardTitle className="flex gap-2 justify-center items-center text-2xl font-medium text-center text-foreground">
+                        <CardTitle className="flex gap-2 justify-center items-center text-center text-section-title text-foreground">
                             {isAdmin ? "User Profile" : ""}
                         </CardTitle>
                         {!vm.isEditing && (
-                            <Button
+                            <IconButton label="Edit profile" icon={<Pencil className="w-4 h-4" />}
                                 type="button"
-                                variant="outline"
+                                intent="outline"
                                 size="icon"
                                 className="absolute top-2 right-2"
-                                onClick={vm.handleEdit}
-                            >
-                                <Pencil className="w-4 h-4 text-primary" />
-                            </Button>
+                                onClick={vm.handleEdit} />
                         )}
                     </CardHeader>
                     <CardContent>
@@ -311,7 +316,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                 onRemoveOwn={canEditGated ? undefined : (specialty) => setConfirmAction({ kind: "remove", specialty })}
                                 removeBusy={ownActionBusy}
                                 accountType={vm.profile.accountType}
-                                handleSpecialtyChange={vm.handleSpecialtyChange}
+                                handleSpecialtyChange={handleSpecialtyPick}
                                 handleRemoveSpecialty={handleRemoveSpecialty}
                                 handleAddSpecialty={handleAddSpecialty}
                             />
@@ -331,12 +336,12 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                         return (
                                             <span
                                                 key={missionId}
-                                                className="inline-flex items-center rounded-full text-sm font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                                                className="inline-flex items-center rounded-full text-sm font-medium bg-secondary text-secondary-foreground"
                                             >
                                                 <button
                                                     type="button"
                                                     onClick={() => m && setSelectedMissionForInfo(m)}
-                                                    className="pl-3 pr-1 py-1 rounded-l-full hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                                                    className="pl-3 pr-1 py-1 rounded-l-full hover:bg-accent transition-colors cursor-pointer"
                                                 >
                                                     {m ? `${m.name} (${m.country})` : missionId}
                                                 </button>
@@ -367,7 +372,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                     {joinRequests.availableMissions.length > 0 && (
                                         <Button
                                             type="button"
-                                            variant="outline"
+                                            intent="outline"
                                             size="sm"
                                             onClick={joinRequests.toggleRequestMode}
                                         >
@@ -437,14 +442,14 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                 {joinRequests.isRequestMode && joinRequests.selectedMissionIds.size > 0 && (
                                     <Button
                                         type="button"
-                                        variant="submit"
+                                        intent="primary"
                                         className="mt-3"
                                         onClick={joinRequests.submitRequests}
                                         disabled={joinRequests.isSubmitting}
                                     >
                                         {joinRequests.isSubmitting ? (
                                             <>
-                                                <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting...
+                                                <Loader2 className="w-4 h-4 animate-spin" /> Submitting...
                                             </>
                                         ) : (
                                             `Submit Request (${joinRequests.selectedMissionIds.size})`
@@ -465,9 +470,8 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                             return (
                                                 <Button
                                                     type="button"
-                                                    variant="outline"
+                                                    intent="outline"
                                                     onClick={vm.handleViewMedicalLicense}
-                                                    className="flex gap-2 items-center"
                                                     disabled={vm.isLoadingLicense || !hasLicense}
                                                     title={hasLicense ? undefined : "Upload your medical license to view"}
                                                 >
@@ -479,9 +483,8 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                         {!isAdmin && (
                                             <Button
                                                 type="button"
-                                                variant="submit"
+                                                intent="outline"
                                                 onClick={vm.handleOpenMedicalLicenseUploadModal}
-                                                className="flex gap-2 items-center"
                                             >
                                                 <FileText className="w-4 h-4" />
                                                 Upload License
@@ -501,6 +504,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                 <button
                                     type="button"
                                     onClick={() => setIs2faExpanded(prev => !prev)}
+                                    aria-expanded={is2faExpanded}
                                     className="flex items-center justify-between w-full p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors"
                                 >
                                     <div className="flex items-center gap-2">
@@ -615,6 +619,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                 <button
                                     type="button"
                                     onClick={() => setIsNotificationsExpanded(prev => !prev)}
+                                    aria-expanded={isNotificationsExpanded}
                                     className="flex items-center justify-between w-full p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors"
                                 >
                                     <div className="flex items-center gap-2">
@@ -662,16 +667,15 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                 <div className="flex gap-2">
                                     <Button
                                         type="button"
-                                        variant="submit"
+                                        intent="outline"
                                         onClick={() => setIsFeedbackModalOpen(true)}
-                                        className="flex gap-2 items-center"
                                     >
                                         <MessageSquare className="w-4 h-4" />
                                         Submit Feedback
                                     </Button>
                                     <Button
                                         type="button"
-                                        variant="outline"
+                                        intent="outline"
                                         onClick={() => setIsMyFeedbackOpen(true)}
                                     >
                                         View My Submissions
@@ -685,23 +689,19 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                             <div className="fixed bottom-6 right-4 md:bottom-auto md:top-24 md:right-6 z-40 flex flex-col gap-2 items-end">
                                 <Button
                                     type="submit"
-                                    variant="submit"
+                                    intent="primary"
                                     size="lg"
                                     disabled={vm.isLoading}
-                                    className="px-8 py-4 shadow-2xl"
                                 >
                                     {vm.isLoading ? "Updating..." : "Submit"}
                                 </Button>
-                                <Button
+                                <IconButton label="Cancel editing" icon={<X className="w-4 h-4" />} shape="round"
                                     type="button"
-                                    variant="outline"
-                                    size="icon"
+                                    intent="outline"
+                                    size="icon-sm"
                                     disabled={vm.isLoading}
                                     onClick={vm.handleCancelEdit}
-                                    className="h-8 w-8 rounded-full shadow-lg bg-background mr-1"
-                                >
-                                    <X className="w-4 h-4" />
-                                </Button>
+                                    className="mr-1" />
                             </div>
                         )}
                     </CardContent>
@@ -757,7 +757,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                 title="Leave Mission"
                 message={`Leave "${missionToLeave?.name}"? You will be removed from its group chat. You can request to rejoin later.`}
                 confirmText="Leave Mission"
-                confirmVariant="destructive"
+                confirmIntent="destructive"
                 onConfirm={handleLeaveMission}
                 isLoading={isLeavingMission}
             />
@@ -817,7 +817,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                           ).description
                 }
                 confirmText={confirmAction?.kind === "remove" ? "Remove" : "Withdraw"}
-                confirmVariant="destructive"
+                confirmIntent="destructive"
                 onConfirm={runConfirmedAction}
                 isLoading={ownActionBusy}
             />

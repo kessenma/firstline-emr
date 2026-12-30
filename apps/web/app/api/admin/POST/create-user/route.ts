@@ -4,19 +4,26 @@ export const dynamic = "force-dynamic";
 
 import { SPECIALTY_INPUT_REFUSED, specialtyInputWithinCap } from "@/lib/specialties/inputCap";
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { ensureUserModels } from "@/utils/user-model-utils";
 import { randomHexCode } from "@/lib/randomCodes";
-import { type StoredAccountType, isClinician, isTriage } from "@firstline/shared/user";
+import {
+  type StoredAccountType,
+  STORED_ACCOUNT_TYPES,
+  isClinician,
+  isStoredAccountType,
+  isTriage,
+} from "@firstline/shared/user";
 import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
 import { checkProviderKind } from "@/lib/providerKinds/statement";
 import { enumValueProblem } from "@/lib/enumField";
+import { dateFieldProblem, readDateField } from "@/lib/validation";
 
 interface CreateUserRequest {
-  accountType: StoredAccountType | "Evac";
+  accountType: StoredAccountType;
   email: string;
   firstName: string;
   lastName: string;
@@ -34,13 +41,8 @@ interface CreateUserRequest {
 export async function POST(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Parse request body
     const {
@@ -76,6 +78,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: genderProblem, field: "gender" }, { status: 400 });
     }
 
+    // dob goes into a date column: text that is not a date is a 400 that names the field,
+    // not Invalid Date and a 500.
+    const dobDate = readDateField(dob);
+    if (dobDate === "invalid") {
+      return NextResponse.json({ message: dateFieldProblem("dob"), field: "dob" }, { status: 400 });
+    }
+
     // A ceiling on the specialty names sent, before anything is looked up; which names the
     // account may hold is checked below.
     if (!specialtyInputWithinCap(doctorSpecialty)) {
@@ -100,9 +109,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (accountType === "Evac" && (!countries || countries.length === 0)) {
+    // The account type goes into the database's account_type list, which holds the two stored
+    // words only: any other word is a 400 that names the field, not a 500.
+    if (!isStoredAccountType(accountType)) {
       return NextResponse.json(
-        { message: "Countries are required for Evacuation accounts" },
+        { message: `accountType must be one of: ${STORED_ACCOUNT_TYPES.join(", ")}`, field: "accountType" },
         { status: 400 },
       );
     }
@@ -155,8 +166,8 @@ export async function POST(request: NextRequest) {
     };
 
     // Add dob if provided
-    if (dob) {
-      userData.dob = new Date(dob);
+    if (dobDate) {
+      userData.dob = dobDate;
     }
 
     // Add account-specific fields. Which specialties the account may hold:

@@ -7,6 +7,9 @@
 export * from './types';
 export * from './api';
 export * from './web';
+export * from './caseShape';
+export * from './facts';
+export * from './listLine';
 export * from './rules';
 export * from './catalog';
 export * from './checklist';
@@ -24,3 +27,19 @@ export * from './steps';
 export * from './summary';
 export * from './timers';
 export * from './totals';
+// Round 2 (docs/features/anesthesia/round-2/contract.md): the stored shapes of Phase 5.
+export * from './shortCase';
+export * from './infusions';
+export * from './handoffs';
+// Round 2, Phase 5B: the entry tables the server's routes take, and the lead's rights.
+export * from './serverEntries';
+export * from './leadRights';
+export * from './requests';
+export * from './requestViews';
+export * from './missionSettings';
+export * from './listChanges';
+// Round 2, Phase 6C: the History of the two lists and the admin's switch, as a person reads them.
+export * from './listHistory';
+export * from './templateButtons';
+// Round 2, Phase 6: the words and the form of a mission's Anesthesia settings page.
+export * from './settingsPage';

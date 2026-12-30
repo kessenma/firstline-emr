@@ -155,12 +155,20 @@ describe.skipIf(!url)("demo visitors' own patients, on a scratch database", () =
     expect(spaceA).toBeTruthy();
     expect(took).toBeLessThan(3000);
 
+    // Membership rows are an account's, not the clinic's: the space holds the copies of the
+    // template account's own (Amira's, the admin entry's template), the seeded rows stay.
+    const { n: adminTemplateMemberships } = await one<{ n: number }>(
+      "select count(*)::int as n from team_members where user_id = $1 and demo_space is null and left_at is null",
+      [seedId("users", "amira")],
+    );
+    expect(adminTemplateMemberships).toBeGreaterThan(0);
     for (const table of SPACE_TABLES) {
       const { n } = await one<{ n: number }>(
         `select count(*)::int as n from "${table}" where demo_space = $1`,
         [spaceA],
       );
-      expect(`${table} ${n}`).toBe(`${table} ${templateCounts[table]}`);
+      const expected = table === "team_members" ? adminTemplateMemberships : templateCounts[table];
+      expect(`${table} ${n}`).toBe(`${table} ${expected}`);
     }
     // Every copied patient is the copy of a seeded one; record numbers are new.
     const copies = await q<{ id: string; mrn: number }>(
@@ -264,6 +272,31 @@ describe.skipIf(!url)("demo visitors' own patients, on a scratch database", () =
     );
     expect(team.t).toContain(doctorA);
     expect(team.t).not.toContain(sara);
+  });
+
+  test("My cases: the space has its own planner marker and draft, naming its own cases and patients", async () => {
+    // The seeded doctor plans Amman (lib/demo/myCasesSample.ts): in the space the marker is the
+    // visitor's doctor (docs/features/my-cases/contract.md, Demo spaces).
+    const marker = await q<{ user_id: string }>(
+      "select user_id from mission_roles where demo_space = $1 and role = 'planner'",
+      [spaceA],
+    );
+    expect(marker.map((m) => m.user_id)).toContain(doctorA);
+    const template = await one<{ data: { cases: Record<string, { new?: { patientId: string } }> } }>(
+      "select data from case_list_drafts where demo_space is null",
+    );
+    const copy = await one<{ data: { cases: Record<string, { new?: { patientId: string } }>; assignments: Record<string, { caseId: string }> } }>(
+      "select data from case_list_drafts where demo_space = $1",
+      [spaceA],
+    );
+    const templateKeys = Object.keys(template.data.cases);
+    expect(templateKeys.length).toBeGreaterThan(0);
+    expect(Object.keys(copy.data.cases).sort()).toEqual(templateKeys.map((k) => spaces.demoCopyId(spaceA, k)).sort());
+    for (const [key, change] of Object.entries(copy.data.cases)) {
+      const original = templateKeys.find((k) => spaces.demoCopyId(spaceA, k) === key)!;
+      expect(change.new?.patientId).toBe(spaces.demoCopyId(spaceA, template.data.cases[original].new!.patientId));
+    }
+    for (const a of Object.values(copy.data.assignments)) expect(Object.keys(copy.data.cases)).toContain(a.caseId);
   });
 
   test("a second visitor gets a space of their own; nothing is shared between the two", async () => {

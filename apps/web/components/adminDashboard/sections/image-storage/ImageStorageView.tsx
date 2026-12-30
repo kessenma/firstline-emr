@@ -476,7 +476,7 @@ function OwnerAvatar({
           }}
         >
           {kind === 'system' ? (
-            <span className="text-[8px] font-semibold tracking-wide">SYS</span>
+            <span className="text-overline tracking-normal">SYS</span>
           ) : (
             <User className="h-3.5 w-3.5" />
           )}
@@ -506,7 +506,7 @@ function OwnerAvatar({
                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${OWNER_AVATAR_STYLES[resolvedKind]}`}
               >
                 {resolvedKind === 'system' ? (
-                  <span className="text-[8px] font-semibold">SYS</span>
+                  <span className="text-overline">SYS</span>
                 ) : (
                   <User className="h-4 w-4" />
                 )}
@@ -605,7 +605,7 @@ function StorageTile({
             // for it (HEIC, oversized, corrupt). Distinct from a broken file.
             <div className="flex flex-col items-center justify-center gap-1 px-2 text-center">
               <ImageIcon className="w-6 h-6 text-muted-foreground" />
-              <span className="text-[10px] text-muted-foreground leading-tight">
+              <span className="text-caption text-muted-foreground leading-tight">
                 No preview
                 <br />
                 image saved — click to view
@@ -639,7 +639,7 @@ function StorageTile({
             />
             {/* A rendered page one looks like any other image — mark it. */}
             {isPdf && imgLoaded && (
-              <span className="absolute bottom-1 right-1 rounded bg-background/80 px-1 py-0.5 text-[9px] font-medium text-muted-foreground">
+              <span className="absolute bottom-1 right-1 rounded bg-background/80 px-1 py-0.5 text-overline text-muted-foreground">
                 PDF
               </span>
             )}
@@ -652,7 +652,7 @@ function StorageTile({
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             {formatBytes(image.fileSize)}
             {image.isThumb && (
-              <span className="rounded bg-muted px-1 text-[9px] uppercase tracking-wide">
+              <span className="rounded bg-muted px-1 text-overline">
                 thumb
               </span>
             )}

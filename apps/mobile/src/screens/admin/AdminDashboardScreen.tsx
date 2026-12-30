@@ -16,6 +16,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import AdminDashboardView from '../../components/admin/AdminDashboardView';
 import type { AdminStackParamList } from '../../navigation/AdminStackNavigator';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
+import { typeStyles } from '../../theme/typography';
 
 /**
  * AdminDashboardScreen
@@ -33,6 +34,7 @@ export default function AdminDashboardScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<AdminStackParamList, 'AdminDashboard'>>();
   const initialSection = route.params?.initialSection ?? null;
+  const initialEmail = route.params?.email ?? null;
   // Android draws edge to edge and SafeAreaView is a plain View there: without this the
   // header and search sit under the status bar. 0 on iPhone and under the demo banner.
   const statusBarInset = androidStatusBarInset(Platform.OS, useSafeAreaInsets().top);
@@ -49,13 +51,13 @@ export default function AdminDashboardScreen() {
           style={[styles.devButton, { backgroundColor: colors.primary }]}
           onPress={() => navigation.navigate('PowerSyncTest' as never)}
         >
-          <Database size={16} color={colors.textInverse} />
-          <Text style={[styles.devButtonText, { color: colors.textInverse }]}>PowerSync Test</Text>
+          <Database size={16} color={colors.primaryForeground} />
+          <Text style={[styles.devButtonText, { color: colors.primaryForeground }]}>PowerSync Test</Text>
         </TouchableOpacity>
       )}
 
       <View style={styles.content}>
-        <AdminDashboardView initialOpenSection={initialSection} />
+        <AdminDashboardView initialOpenSection={initialSection} initialEmail={initialEmail} />
       </View>
     </SafeAreaView>
   );
@@ -79,7 +81,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   devButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
   },
 });

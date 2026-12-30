@@ -18,6 +18,7 @@ export {
 import { getStaffDocumentVersionIds } from "./legal";
 import { getOrgProfile, toPublicProfile } from "./profile";
 import { serverDataShape } from "@/lib/dataShape";
+import { serverVersion } from "@/lib/server-config/serverVersion";
 import { demoProfileField } from "@/lib/demo/info";
 import { enabledBetaFeatures } from "@/lib/betaFeatures";
 import { surgeryClearanceProfileField } from "./surgeryClearance";
@@ -31,7 +32,8 @@ import type { PublicOrgProfile } from "@firstline/shared/org";
  * While the anesthesia record is on it also carries `surgeryClearance`: which clearances a
  * patient needs before surgery (read it with `surgeryClearanceOf` from
  * @firstline/shared/anesthesia; a profile without the field means the default).
- * `dataShape` is this server's data shape number (lib/dataShape.ts).
+ * `dataShape` is this server's data shape number (lib/dataShape.ts), `version` its version number
+ * (lib/server-config/serverVersion.ts).
  */
 export async function getPublicOrgProfile(): Promise<PublicOrgProfile> {
   const [profile, versions, demo, betaFeatures] = await Promise.all([
@@ -47,5 +49,6 @@ export async function getPublicOrgProfile(): Promise<PublicOrgProfile> {
     ...clearance,
     ...demo,
     dataShape: serverDataShape(),
+    version: serverVersion(),
   };
 }

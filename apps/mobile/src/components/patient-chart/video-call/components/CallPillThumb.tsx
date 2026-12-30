@@ -9,9 +9,10 @@ import { View, Text, StyleSheet } from 'react-native';
 import { BarVisualizer, VideoTrack } from '@livekit/react-native';
 import { VideoOff } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { spacing, typography } from '../../../../utils/theme';
+import { spacing, lightColors } from '../../../../utils/theme';
 import { useVideoCallSession } from '../VideoCallSessionProvider';
 import { useCallTracks } from '../hooks/useCallTracks';
+import { typeStyles } from '../../../../theme/typography';
 
 const formatTimer = (totalSeconds: number): string => {
   const minutes = Math.floor(totalSeconds / 60);
@@ -76,7 +77,8 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#DC2626',
+    // Fixed red (theme `destructive` is the same in both modes): the dot sits on video.
+    backgroundColor: lightColors.destructive,
   },
   container: {
     flexDirection: 'row',
@@ -104,7 +106,7 @@ const styles = StyleSheet.create({
     height: 16,
   },
   timer: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     fontVariant: ['tabular-nums'],
   },
 });

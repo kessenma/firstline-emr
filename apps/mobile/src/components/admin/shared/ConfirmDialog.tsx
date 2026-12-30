@@ -6,13 +6,13 @@ import {
   Modal,
   View,
   Text,
-  TouchableOpacity,
   StyleSheet,
   TouchableWithoutFeedback,
 } from 'react-native';
 import { AlertTriangle, Info, CheckCircle } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, typography, borderRadius, shadows } from '../../../utils/theme';
+import { Button } from '../../ui/Button';
 
 interface ConfirmDialogProps {
   visible: boolean;
@@ -24,6 +24,8 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   loading?: boolean;
+  /** More content under the message (a switch that changes what the action does). */
+  children?: React.ReactNode;
 }
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
@@ -36,6 +38,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   onCancel,
   loading = false,
+  children,
 }) => {
   const colors = useThemeColors();
 
@@ -79,9 +82,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       animationType="fade"
       onRequestClose={onCancel}
     >
-      <TouchableWithoutFeedback onPress={onCancel}>
+      {/* accessible={false}: the wrappers only catch taps; without it the whole dialog is one
+          element to VoiceOver, and its buttons and switches can't be reached one by one. */}
+      <TouchableWithoutFeedback onPress={onCancel} accessible={false}>
         <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
-          <TouchableWithoutFeedback>
+          <TouchableWithoutFeedback accessible={false}>
             <View style={[
               styles.dialog,
               { backgroundColor: colors.surface },
@@ -105,41 +110,22 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 {message}
               </Text>
 
+              {children ? <View style={styles.extra}>{children}</View> : null}
+
               {/* Actions */}
               <View style={styles.actions}>
-                <TouchableOpacity
-                  onPress={onCancel}
-                  disabled={loading}
-                  style={[
-                    styles.button,
-                    styles.cancelButton,
-                    {
-                      backgroundColor: colors.backgroundSecondary,
-                      opacity: loading ? 0.5 : 1,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.buttonText, { color: colors.text }]}>
-                    {cancelLabel}
-                  </Text>
-                </TouchableOpacity>
+                <Button variant="outline" onPress={onCancel} disabled={loading} style={styles.button}>
+                  {cancelLabel}
+                </Button>
 
-                <TouchableOpacity
+                <Button
+                  variant={variant === 'danger' ? 'destructive' : 'primary'}
                   onPress={onConfirm}
-                  disabled={loading}
-                  style={[
-                    styles.button,
-                    styles.confirmButton,
-                    {
-                      backgroundColor: variant === 'danger' ? colors.error : colors.primary,
-                      opacity: loading ? 0.5 : 1,
-                    },
-                  ]}
+                  loading={loading}
+                  style={styles.button}
                 >
-                  <Text style={[styles.buttonText, styles.confirmButtonText, { color: colors.textInverse }]}>
-                    {loading ? 'Processing...' : confirmLabel}
-                  </Text>
-                </TouchableOpacity>
+                  {loading ? 'Processing...' : confirmLabel}
+                </Button>
               </View>
             </View>
           </TouchableWithoutFeedback>
@@ -189,23 +175,12 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     width: '100%',
   },
+  extra: {
+    width: '100%',
+    marginTop: -spacing.md,
+    marginBottom: spacing.xl,
+  },
   button: {
     flex: 1,
-    paddingVertical: spacing.md,
-    borderRadius: borderRadius.md,
-    alignItems: 'center',
-  },
-  cancelButton: {
-    // Styles applied inline
-  },
-  confirmButton: {
-    // Styles applied inline
-  },
-  buttonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
-  },
-  confirmButtonText: {
-    // color set inline via colors.textInverse
   },
 });

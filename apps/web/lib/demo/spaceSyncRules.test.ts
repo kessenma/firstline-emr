@@ -75,7 +75,7 @@ describe("demo visitors' own patients in the sync rules", () => {
   });
 
   test("the demo buckets exist only where an account has a space", () => {
-    expect(demoBuckets.sort()).toEqual(["demo_admin", "demo_org", "demo_space", "demo_space_admin"]);
+    expect(demoBuckets.sort()).toEqual(["demo_admin", "demo_case_list", "demo_org", "demo_space", "demo_space_admin"]);
     for (const name of demoBuckets) {
       expect(`${name}: ${parameters(name)}`).toContain("AND demo_space IS NOT NULL");
       expect(`${name}: ${parameters(name)}`).toContain("request.user_id()");

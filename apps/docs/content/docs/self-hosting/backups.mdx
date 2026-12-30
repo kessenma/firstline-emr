@@ -72,15 +72,18 @@ In **Admin → System Tools → Database Backups**, under **Create Server Backup
   adds staff passkeys and authenticator-app secrets, plus a dump of the Zitadel database if you run
   [Admin SSO](/services/auth/). It also carries Admin SSO's signing key, encrypted with
   `TOTP_ENCRYPTION_KEY`; a server with a different key makes a new signing key on restore.
-- **Encryption Passphrase** (at least 12 characters) encrypts the file. Without one, the backup is a
-  plain `.json` file that anyone who can open your file storage, or who gets a copy, can read. The
-  card says so before you start, and making such a backup takes a second click on **Make it without
-  a passphrase**.
+- **Encryption Passphrase** (at least 12 characters) encrypts the file. Without one, a downloaded
+  backup is a plain `.json` file that anyone who gets a copy can read. In file storage, backups are
+  encrypted with the server's [file encryption key](/self-hosting/security-checklist/#the-file-encryption-key)
+  either way (backups stored before the key was set stay as they were); that key doesn't travel
+  with a download, the passphrase does. The card says so before you start, and making such a
+  backup takes a second click on **Make it without a passphrase**.
 
 ## What it doesn't cover
 
-- **Media files.** Photos, audio notes, documents and licence images stay in object storage. The
-  backup has their records, not the files.
+- **Media files.** Photos, audio notes, documents and licence images stay in object storage,
+  encrypted with the server's file encryption key. The backup has their records, not the files; a
+  copy of the files opens only on a server that has the same key.
 - **Data exchange files.** Uploaded import files and the files of an export of all charts are not
   in a backup. Both are deleted after 7 days anyway; upload or export again if you need them.
 - **Some tables.** Neither mode includes intake-form submissions, patient drafts, staff-call
@@ -121,7 +124,9 @@ tables first. It asks you to type `DELETE ALL DATA`. Use it only on a new, empty
 Restoring users this way removes command-line keys; pair again.
 
 **Moving to a new server:** carry over `TOTP_ENCRYPTION_KEY` (and `ZITADEL_MASTERKEY` with SSO)
-unchanged, or staff will have to set up two-factor authentication again. Afterwards, check
+unchanged, or staff will have to set up two-factor authentication again. Carry over
+`FIRSTLINE_STORAGE_KEY` too: stored files, and backups stored on the server, are encrypted with it
+and can't be opened without it. Afterwards, check
 **Verify Auth Migration** in System Tools. On a brand-new install you can also restore from the
 **Firstline Setup** page (see [IT: start here](/self-hosting/getting-started/#first-login-the-first-account-becomes-the-admin)).
 

@@ -3,23 +3,17 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { admins, users } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { demoVisitorFilter } from "@/lib/demo/visitorTargets";
 
 export async function GET(request: NextRequest) {
   try {
     // Verify admin access using DAL
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      console.log("Unauthorized access attempted");
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     console.log("Authorized admin session:", session.userId);
 

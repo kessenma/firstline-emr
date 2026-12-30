@@ -23,12 +23,27 @@ import {
 } from "drizzle-orm/pg-core";
 import type { LegalDocument } from "@firstline/shared/legal-content";
 import type { ConsentCheckbox } from "@firstline/shared/org";
+import type { StoredMonthNames } from "@firstline/shared/patient-utils";
 import { users } from "./users";
 import { patients } from "./patients";
 import { telegramIntakeTokens } from "./patientIntake";
 
 /** Object keys under `branding/` for each generated logo size. */
-export type OrgLogoKeys = Partial<Record<"512" | "192" | "180" | "64", string>>;
+export type OrgLogoSizeKeys = Partial<Record<"512" | "192" | "180" | "64", string>>;
+
+/** One extra logo (Q8, design-system Phase 9): its files and the hash its URLs carry. */
+export interface OrgLogoVariant {
+  hash: string;
+  originalKey: string;
+  /** Wide: `{ wide: key }`. Dark: the same sizes as the square logo. */
+  keys: Partial<Record<"wide" | "512" | "192" | "180" | "64", string>>;
+}
+
+/**
+ * The square logo's sizes at the top level (as before), plus the optional wide logo and logo
+ * for dark backgrounds in the same column, so no migration was needed for them.
+ */
+export type OrgLogoKeys = OrgLogoSizeKeys & { wide?: OrgLogoVariant; dark?: OrgLogoVariant };
 
 // Single row (id = 1). Null fields fall back to the product defaults.
 export const organizationProfile = pgTable(
@@ -72,10 +87,37 @@ export const organizationProfile = pgTable(
     // Who may reset someone's two-factor sign-in (@firstline/shared/2fa resetPolicy.ts):
     // "any_admin" (default), "two_admins" or "off".
     twoFactorResetPolicy: varchar("two_factor_reset_policy", { length: 16 }).default("any_admin").notNull(),
+    // Programs groundwork (docs/features/programs/README.md, Phase 0; @firstline/shared/org
+    // workStyle.ts). Dark: every default is today's behaviour and nothing reads them yet.
+    // How the organisation works: "missions" (default), "programs" or "both" (D5).
+    workStyle: varchar("work_style", { length: 16 }).default("missions").notNull(),
+    // Its word for "mission", a key from a fixed list (D2): "mission" (default), "program",
+    // "project", "deployment" or "service".
+    missionWord: varchar("mission_word", { length: 16 }).default("mission").notNull(),
+    // The month its quarters start, 1-12 (default 1, January; D3).
+    cycleStartMonth: smallint("cycle_start_month").default(1).notNull(),
+    // Its time zone, an IANA name (null: UTC, as today; D3).
+    timeZone: varchar("time_zone", { length: 64 }),
+    // Which month names each form's date field shows by default (open-prs board PR-Q20;
+    // @firstline/shared/patient-utils monthNames.ts). Only what differs from the defaults, per
+    // form: {"patient_intake": {"arabic": "ar-levant"}}. {} (default): today's names.
+    monthNames: jsonb("month_names").$type<StoredMonthNames>().default({}).notNull(),
+    // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md, plan D22): while on, an
+    // anesthesia lead of a mission that is not completed may change the drug list and the case
+    // templates. Never the limit table, the clearances or the Beta switch. Default off.
+    anesthesiaLeadsEditLists: boolean("anesthesia_leads_edit_lists").default(false).notNull(),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [check("organization_profile_single_row", sql`${table.id} = 1`)],
+  (table) => [
+    check("organization_profile_single_row", sql`${table.id} = 1`),
+    check("organization_profile_work_style_check", sql`${table.workStyle} in ('missions', 'programs', 'both')`),
+    check(
+      "organization_profile_mission_word_check",
+      sql`${table.missionWord} in ('mission', 'program', 'project', 'deployment', 'service')`,
+    ),
+    check("organization_profile_cycle_start_month_check", sql`${table.cycleStartMonth} between 1 and 12`),
+  ],
 );
 
 export const legalDocumentKindEnum = pgEnum("legal_document_kind", [

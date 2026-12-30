@@ -14,8 +14,10 @@ import { useSignupContext } from '../SignupContext';
 import { usePasskey } from '../../../hooks/usePasskey';
 import { CopyButton } from '../../../components/ui/CopyButton';
 import { API_CONFIG } from '../../../config';
-import { palette } from '../../../utils/colors';
+import { digitsOnly } from '../../../utils/numberTyping';
+import { signInGround as ground } from '../../../theme/signInGround';
 import { AUTHENTICATOR_APPS, HIPAA_2FA_NOTICE, TOTP_ISSUER, TOTP_DIGITS, TOTP_PERIOD, TOTP_MANUAL_SETUP_STEPS } from '@firstline/shared/2fa';
+import { fontForWeight } from '../../../theme/typography';
 
 export const TwoFactorSetupStep: React.FC = () => {
   const { formData, updateFormData } = useSignupContext();
@@ -125,7 +127,7 @@ export const TwoFactorSetupStep: React.FC = () => {
   return (
     <View style={styles.container}>
       <View style={{ alignItems: 'center', marginBottom: 20 }}>
-        <ShieldCheck size={32} color={palette.teal[400]} />
+        <ShieldCheck size={32} color={ground.accent} />
         <Text style={styles.title}>Two-Factor Authentication</Text>
         <Text style={styles.subtitle}>
           Set up an authenticator app to secure your account.{'\n'}
@@ -138,7 +140,7 @@ export const TwoFactorSetupStep: React.FC = () => {
         <View style={styles.cardHeader}>
           <Smartphone size={20} color="rgba(255,255,255,0.85)" />
           <Text style={styles.cardTitle}>Authenticator App</Text>
-          {totpVerified && <Check size={20} color={palette.teal[400]} />}
+          {totpVerified && <Check size={20} color={ground.accent} />}
         </View>
 
         {totpVerified ? (
@@ -162,7 +164,7 @@ export const TwoFactorSetupStep: React.FC = () => {
                   }}
                 >
                   <Text style={styles.downloadText}>{app.name}</Text>
-                  <ExternalLink size={14} color={palette.teal[400]} />
+                  <ExternalLink size={14} color={ground.accent} />
                 </TouchableOpacity>
               ))}
             </View>
@@ -190,7 +192,7 @@ export const TwoFactorSetupStep: React.FC = () => {
                 style={[styles.button, { backgroundColor: 'rgba(255,255,255,0.1)', marginBottom: 12 }]}
                 onPress={handleOpenAuthenticator}
               >
-                <Text style={[styles.buttonText, { color: palette.teal[400] }]}>
+                <Text style={[styles.buttonText, { color: ground.accent }]}>
                   Open in Authenticator App
                 </Text>
               </TouchableOpacity>
@@ -231,7 +233,7 @@ export const TwoFactorSetupStep: React.FC = () => {
               placeholder="000000"
               placeholderTextColor="rgba(255,255,255,0.3)"
               value={totpCode}
-              onChangeText={(text) => setTotpCode(text.replace(/\D/g, '').slice(0, 6))}
+              onChangeText={(text) => setTotpCode(digitsOnly(text).slice(0, 6))}
               keyboardType="number-pad"
               maxLength={6}
               autoComplete="one-time-code"
@@ -261,7 +263,7 @@ export const TwoFactorSetupStep: React.FC = () => {
           <View style={styles.cardHeader}>
             <Fingerprint size={20} color="rgba(255,255,255,0.85)" />
             <Text style={styles.cardTitle}>Passkey (Optional)</Text>
-            {passkeyRegistered && <Check size={20} color={palette.teal[400]} />}
+            {passkeyRegistered && <Check size={20} color={ground.accent} />}
           </View>
 
           {passkeyRegistered ? (
@@ -279,10 +281,10 @@ export const TwoFactorSetupStep: React.FC = () => {
                 disabled={passkeyLoading}
               >
                 {passkeyLoading ? (
-                  <ActivityIndicator color={palette.teal[400]} size="small" />
+                  <ActivityIndicator color={ground.accent} size="small" />
                 ) : (
                   <>
-                    <Fingerprint size={16} color={palette.teal[400]} style={{ marginRight: 8 }} />
+                    <Fingerprint size={16} color={ground.accent} style={{ marginRight: 8 }} />
                     <Text style={styles.outlineButtonText}>Add Passkey</Text>
                   </>
                 )}
@@ -323,7 +325,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   cardComplete: {
-    borderColor: palette.teal[500] + '40',
+    borderColor: ground.accent + '40',
   },
   cardHeader: {
     flexDirection: 'row',
@@ -345,18 +347,18 @@ const styles = StyleSheet.create({
   },
   successText: {
     fontSize: 13,
-    color: palette.teal[400],
+    color: ground.accent,
   },
   button: {
     height: 44,
     borderRadius: 10,
-    backgroundColor: palette.teal[500],
+    backgroundColor: ground.fill,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
   },
   buttonText: {
-    color: '#fff',
+    color: ground.fillForeground,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -364,7 +366,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: palette.teal[500] + '60',
+    borderColor: ground.accent + '60',
     backgroundColor: 'transparent',
     flexDirection: 'row',
     alignItems: 'center',
@@ -372,7 +374,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   outlineButtonText: {
-    color: palette.teal[400],
+    color: ground.accent,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -390,9 +392,8 @@ const styles = StyleSheet.create({
   },
   keyValue: {
     fontSize: 13,
-    color: palette.teal[400],
-    fontFamily: 'Courier',
-    fontWeight: '600',
+    color: ground.accent,
+    ...fontForWeight('mono', 600),
     letterSpacing: 1,
   },
   stepsContainer: {
@@ -443,7 +444,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     textAlign: 'center',
     letterSpacing: 8,
-    fontFamily: 'Courier',
+    ...fontForWeight('mono', 400),
     marginBottom: 12,
   },
   errorText: {
@@ -472,7 +473,7 @@ const styles = StyleSheet.create({
   },
   downloadText: {
     fontSize: 13,
-    color: palette.teal[400],
+    color: ground.accent,
     fontWeight: '500',
   },
 });

@@ -12,8 +12,9 @@
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { spacing, borderRadius, lightColors } from '../../../../utils/theme';
 import type { TranscriptSegment } from '../../../../native/NativeCallTranscription';
+import { typeStyles, fontForWeight } from '../../../../theme/typography';
 
 interface CaptionStripProps {
   segments: TranscriptSegment[];
@@ -25,7 +26,7 @@ interface CaptionStripProps {
 
 // Hard-coded, like the rest of the stage: it renders over black video and must
 // not follow the app theme, or it can end up invisible.
-const CAPTION_FOREGROUND = '#FFFFFF';
+const CAPTION_FOREGROUND = lightColors.white;
 const CAPTION_DIM = 'rgba(255, 255, 255, 0.6)';
 
 export const CaptionStrip: React.FC<CaptionStripProps> = ({
@@ -90,12 +91,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.55)',
   },
   line: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 19,
+    ...typeStyles.body,
     color: CAPTION_FOREGROUND,
   },
   speaker: {
-    fontWeight: typography.fontWeight.bold,
+    ...fontForWeight('sans', 700),
   },
   doctor: { textAlign: 'left' },
   patient: { textAlign: 'left' },

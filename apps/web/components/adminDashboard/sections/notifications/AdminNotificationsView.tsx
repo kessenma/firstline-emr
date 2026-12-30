@@ -3,7 +3,7 @@
 
 import { useRef } from "react";
 import { useAdminNotifications } from "./AdminNotificationsViewModel";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import {
@@ -109,7 +109,7 @@ export function AdminNotificationsView() {
           <AccordionTrigger>Send Admin Notification</AccordionTrigger>
           <AccordionContent>
             {error && <p className="text-destructive mb-2">{error}</p>}
-            {success && <p className="text-primary mb-2">{success}</p>}
+            {success && <p className="text-success mb-2">{success}</p>}
 
             <label className="block mb-2 font-medium text-muted-foreground">
               Message
@@ -164,7 +164,7 @@ export function AdminNotificationsView() {
             <div className="flex gap-1 mb-2">
               <Button
                 type="button"
-                variant="outline"
+                intent="outline"
                 size="sm"
                 onClick={() => insertListPrefix("- ")}
                 className="gap-1"
@@ -174,7 +174,7 @@ export function AdminNotificationsView() {
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                intent="outline"
                 size="sm"
                 onClick={() => insertListPrefix("1. ")}
                 className="gap-1"
@@ -209,7 +209,7 @@ export function AdminNotificationsView() {
                 </label>
                 <Button
                   type="button"
-                  variant="outline"
+                  intent="outline"
                   size="sm"
                   onClick={addLink}
                   className="gap-1"
@@ -233,14 +233,13 @@ export function AdminNotificationsView() {
                     placeholder="https://..."
                     className="flex-1"
                   />
-                  <Button
+                  <IconButton
                     type="button"
-                    variant="ghost"
-                    size="sm"
+                    size="icon-sm"
+                    label="Remove this link"
                     onClick={() => removeLink(index)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
+                    icon={<X />}
+                  />
                 </div>
               ))}
             </div>
@@ -253,23 +252,13 @@ export function AdminNotificationsView() {
                 </label>
                 <Button
                   type="button"
-                  variant="outline"
+                  intent="outline"
                   size="sm"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={isUploadingImage}
-                  className="gap-1"
+                  loading={isUploadingImage}
+                  leftIcon={<Upload />}
                 >
-                  {isUploadingImage ? (
-                    <>
-                      <div className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
-                      Uploading...
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="h-4 w-4" />
-                      Upload Image
-                    </>
-                  )}
+                  {isUploadingImage ? "Uploading..." : "Upload Image"}
                 </Button>
                 <input
                   ref={fileInputRef}
@@ -290,15 +279,13 @@ export function AdminNotificationsView() {
                       <span className="text-sm truncate max-w-[150px]">
                         {img.fileName}
                       </span>
-                      <Button
+                      <IconButton
                         type="button"
-                        variant="ghost"
-                        size="sm"
+                        size="icon-sm"
+                        label={`Remove ${img.fileName}`}
                         onClick={() => removeImage(index)}
-                        className="h-6 w-6 p-0"
-                      >
-                        <X className="h-3 w-3" />
-                      </Button>
+                        icon={<X />}
+                      />
                     </div>
                   ))}
                 </div>
@@ -306,10 +293,10 @@ export function AdminNotificationsView() {
             </div>
 
             <Button
+              intent="primary"
               onClick={sendNotification}
-              disabled={loading}
-              variant={"submit"}
-              className="w-full mt-4 rounded-md border-destructive "
+              loading={loading}
+              className="w-full mt-4"
             >
               {loading ? "Sending..." : "Send Notification"}
             </Button>

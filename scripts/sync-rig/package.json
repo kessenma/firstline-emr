@@ -8,7 +8,7 @@
     "rig": "bun rig.ts"
   },
   "devDependencies": {
-    "@powersync/common": "2.1.0",
-    "@powersync/node": "0.21.0"
+    "@powersync/common": "2.5.1",
+    "@powersync/node": "1.4.1"
   }
 }

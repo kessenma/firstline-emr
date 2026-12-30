@@ -2,7 +2,7 @@
 // Component for generating and displaying a Telegram link code
 // Supports QR codes, multi-language instructions, and language override
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -27,6 +27,8 @@ import {
   normalizeLanguage,
 } from '../../../data/languages';
 import { errorForLog } from '../../../utils/logSafe';
+import { fontForWeight } from '../../../theme/typography';
+import { useChartScrollHandlers } from '../chart-header/chartScroll';
 
 // Localized patient-facing instructions (same as web linkCodeMessages.ts)
 const patientInstructions: Record<Languages, (code: string, botUsername: string) => string> = {
@@ -82,6 +84,7 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
   patientLanguage,
 }) => {
   const colors = useThemeColors();
+  const chartScroll = useChartScrollHandlers();
   const [code, setCode] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -93,6 +96,11 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
 
   const { isConnected } = useSyncConnection();
+
+  // Back online: the button is offered again, so the "needs a connection" sentence goes.
+  useEffect(() => {
+    if (isConnected) setError(current => (current === NEEDS_CONNECTION_MESSAGE ? null : current));
+  }, [isConnected]);
 
   const isRtl = isRtlLanguage(selectedLanguage);
 
@@ -174,6 +182,7 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
 
   return (
     <ScrollView
+      {...chartScroll}
       contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}
     >
       <Link2 size={40} color={colors.textSecondary} />
@@ -401,9 +410,8 @@ const styles = StyleSheet.create({
   },
   codeText: {
     fontSize: 36,
-    fontWeight: '800',
     letterSpacing: 8,
-    fontFamily: 'monospace',
+    ...fontForWeight('mono', 700),
   },
   copyButton: {
     flexDirection: 'row',

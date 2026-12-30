@@ -93,6 +93,7 @@ export async function loadDeliveryPreferences(
       notifyPatientMessages: userSettings.notifyPatientMessages,
       notifyPatientActions: userSettings.notifyPatientActions,
       notifyCalls: userSettings.notifyCalls,
+      notifyCaseList: userSettings.notifyCaseList,
       quietHoursEnabled: userSettings.quietHoursEnabled,
       quietHoursStart: userSettings.quietHoursStart,
       quietHoursEnd: userSettings.quietHoursEnd,

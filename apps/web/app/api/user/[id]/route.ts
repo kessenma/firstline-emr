@@ -1,6 +1,8 @@
 // apps/web/app/api/user/[id]/route.ts
 import { type NextRequest, NextResponse } from "next/server";
 import { sessionEndReason, verifySessionFromRequest } from "@/lib/dal";
+import { missionIdsExtra } from "@/lib/missions/membership";
+import { isSiteAsset } from "@/lib/profile/imageUrl";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/db/connection";
@@ -10,11 +12,10 @@ import { Languages } from "@/data/languages.enum";
 import { storageService } from "@/lib/storage";
 import {
   ADMIN_APPROVAL_REQUIRED,
-  APP_TOO_OLD_CODE,
   DOCTOR_NEEDS_A_SPECIALTY,
   LAST_SPECIALTY_MESSAGE,
   PROVIDER_KIND_NEEDS_ADMIN,
-  SESSION_END_CODES,
+  sessionEndCode,
   closedAsAsked,
   providerKindFieldsAsked,
   providerKindRequestMet,
@@ -75,7 +76,6 @@ const PROFILE_COLUMNS = {
   doctorSpecialty: true,
   languages: true,
   countries: true,
-  missions: true,
   gender: true,
   dob: true,
   image: true,
@@ -91,7 +91,10 @@ const PROFILE_COLUMNS = {
   createdAt: true,
   updatedAt: true,
 } as const;
-/** The same without the specialties, which are read from their own tables. */
+/**
+ * The same without the specialties, which are read from their own tables. `missions` is added
+ * to the answer from lib/missions/membership.ts.
+ */
 const { doctorSpecialty: _specialties, ...STORED_PROFILE_COLUMNS } = PROFILE_COLUMNS;
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -109,7 +112,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       reason
         ? {
             error: "Unauthorized",
-            code: reason === "too_old" ? APP_TOO_OLD_CODE : SESSION_END_CODES[reason],
+            // APP_TOO_OLD for too_old; a staff session's own code (SIGNED_OUT,
+            // ENDED_BY_ADMIN, ...) when its session ended.
+            code: sessionEndCode(reason),
           }
         : { error: "Unauthorized" },
       { status: 401 },
@@ -131,7 +136,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const existingUser = await db.query.users.findFirst({
       where: eq(users.id, userId as string),
       columns: STORED_PROFILE_COLUMNS,
-      extras: personSpecialtiesExtra(),
+      // Specialties and missions from their own tables (lib/missions/membership.ts).
+      extras: { ...personSpecialtiesExtra(), ...missionIdsExtra() },
       // The phone re-reads its rights (admin flag included) from this answer.
       with: { admin: { columns: { userId: true } }, ...PROVIDER_KIND_WITH },
     });
@@ -145,14 +151,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       safeUser[key] = (existingUser as Record<string, unknown>)[key] ?? null;
     }
     safeUser.isAdmin = !!(existingUser as { admin?: unknown }).admin;
+    safeUser.missions = (existingUser as { missions?: string[] | null }).missions ?? [];
     // The kind of care provider and stage of training the person stated; all null: not stated.
     Object.assign(safeUser, providerKindFields(heldKindOfRow(existingUser)));
 
-    // Sign image URL if it's a storage path
+    // Sign image URL if it's a storage path (the app's own /assets/ pictures are shown as they are)
     if (
       safeUser.image &&
       !safeUser.image.startsWith("http") &&
-      !safeUser.image.startsWith("https")
+      !isSiteAsset(safeUser.image)
     ) {
       try {
         safeUser.image = await storageService.getSignedUrl(

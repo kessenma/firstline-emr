@@ -48,14 +48,14 @@ const SendInviteDialog: React.FC<SendInviteDialogProps> = ({
       description="The link goes straight into their Telegram chat. Your signature follows as a separate message, so the link stays tappable."
       footer={
         <div className="flex w-full justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={sending}>
+          <Button intent="outline" onClick={onClose} disabled={sending}>
             Not now
           </Button>
-          <Button variant="orange" onClick={handleSend} disabled={sending}>
+          <Button intent="primary" onClick={handleSend} disabled={sending}>
             {sending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Send className="mr-2 h-4 w-4" />
+              <Send className="h-4 w-4" />
             )}
             {sending ? "Sending…" : "Send on Telegram"}
           </Button>

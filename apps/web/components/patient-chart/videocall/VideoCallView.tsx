@@ -44,8 +44,8 @@ const VideoCallView: React.FC = () => {
       <div className="mx-auto max-w-4xl space-y-6">
         <Card backgroundOpacity={50}>
           <CardHeader>
-            <CardTitle className="text-primary">Video consult</CardTitle>
-            <CardDescription className="text-primary/80">
+            <CardTitle>Video consult</CardTitle>
+            <CardDescription>
               Start a call and share the link with {patientName}. The link
               expires in 2 hours.
             </CardDescription>
@@ -57,19 +57,19 @@ const VideoCallView: React.FC = () => {
                 onClick={startCall}
                 disabled={starting}
                 className="w-full"
-                variant="orange"
+                intent="primary"
               >
                 {starting ? (
-                  <Loader2 className="mr-4 h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Send className="mr-4" size={16} />
+                  <Send size={16} />
                 )}
                 Start call
-                <VideoIcon className="ml-4" size={16} />
+                <VideoIcon size={16} />
               </Button>
             ) : (
-              <Button onClick={endCall} className="w-full" variant="destructive">
-                <PhoneOff className="mr-4" size={16} />
+              <Button onClick={endCall} className="w-full" intent="destructive">
+                <PhoneOff size={16} />
                 End call
               </Button>
             )}
@@ -99,16 +99,15 @@ const VideoCallView: React.FC = () => {
                     <CopyButton
                       textToCopy={activeCall.inviteUrl}
                       label="Link"
-                      variant="outline"
-                      size="sm"
-                      className="flex items-center"
+                      intent="outline"
+                      size="icon-sm"
                     />
                   </div>
 
                   {canSendViaTelegram && (
                     <Button
                       size="sm"
-                      variant="outline"
+                      intent="outline"
                       className="self-start"
                       onClick={() => void sendInviteViaTelegram()}
                       disabled={
@@ -117,7 +116,7 @@ const VideoCallView: React.FC = () => {
                       }
                     >
                       {inviteSendState === "sending" && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin" />
                       )}
                       {inviteSendState === "sent"
                         ? "Sent via Telegram"
@@ -134,7 +133,7 @@ const VideoCallView: React.FC = () => {
 
         {activeCall && (
           <div className="rounded-lg bg-card p-4 shadow-md">
-            <h2 className="mb-4 flex items-center justify-center gap-2 text-xl font-bold text-primary">
+            <h2 className="mb-4 flex items-center justify-center gap-2 text-xl font-bold text-foreground">
               <Video className="h-5 w-5" />
               Live call
             </h2>
@@ -158,7 +157,7 @@ const VideoCallView: React.FC = () => {
 
         <Card backgroundOpacity={50}>
           <CardHeader>
-            <CardTitle className="text-primary">Call history</CardTitle>
+            <CardTitle>Call history</CardTitle>
           </CardHeader>
           <CardContent>
             <CallHistoryList

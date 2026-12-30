@@ -76,6 +76,17 @@ const POST_BASELINE_FILES = [
   // The patient portal: the chart change record's append-only trigger and the organization's
   // one portal settings row.
   "patient_portal.sql",
+  // My cases: demo spaces of the case list's tables, the copy of a draft into a visitor's space,
+  // and the chart rule with live case assignments (replaces chart_sync_scope.sql's
+  // chart_access_wanted with one branch added). After chart_sync_scope.sql and demo_spaces.sql.
+  "my_cases.sql",
+  // My cases round 2: mission membership rows (team_members) and the trigger that keeps
+  // users.missions as their copy; the backfill from users.missions. After my_cases.sql.
+  "my_cases_round2.sql",
+  // Anesthesia round 2: demo spaces of the new entry tables, of requests and of the two
+  // histories, and the trigger that closes a request when a case is made. Functions and
+  // triggers only. After demo_spaces.sql (it uses demo_space_from_patient).
+  "anesthesia_round2.sql",
 ];
 
 const APPLY = process.argv.includes("--apply");

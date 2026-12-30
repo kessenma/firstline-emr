@@ -1,6 +1,6 @@
 // apps/web/app/api/admin/push-devices/[id]/test/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { pushDevices } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -14,10 +14,8 @@ export async function POST(
 ) {
   try {
     // Verify admin session
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // This route calls the push server itself, so it carries its own guard:
     // a demo server sends no push (docs/features/demo-mode-plan.md, D5).

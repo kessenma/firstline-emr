@@ -10,6 +10,7 @@
 
 import React, { useState } from "react";
 import { Trash2 } from "lucide-react";
+import { IconButton } from "@/components/ui/button";
 import { MediaViewer } from "@/components/ui/MediaViewer";
 import type { CapturedPhoto } from "@firstline/shared/video-call";
 
@@ -94,16 +95,16 @@ const CapturedPhotoStrip: React.FC<CapturedPhotoStripProps> = ({
         }
         headerActions={
           active ? (
-            <button
+            <IconButton
               type="button"
+              intent="destructive-quiet"
+              shape="round"
               onClick={() => void handleRemove(active.mediaId)}
               disabled={removing === active.mediaId}
-              className="rounded-full p-2 text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
-              aria-label="Delete photo"
+              label="Delete photo"
               title="Delete this photo from the chart"
-            >
-              <Trash2 size={18} />
-            </button>
+              icon={<Trash2 />}
+            />
           ) : null
         }
       />

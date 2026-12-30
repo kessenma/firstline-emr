@@ -65,6 +65,14 @@ const NOT_RECORDING: { file: string; why: string }[] = [
     file: "app/api/patient/care-team/route.ts",
     why: "POST joins or leaves a care team, open to every staff member; it only checks the patient exists",
   },
+  {
+    file: "lib/testAccounts/http.ts",
+    why: "tells the command-line tool whether a test account it made could open a patient; opens no chart",
+  },
+  {
+    file: "lib/anesthesia/requests.ts",
+    why: "says whether a line of the requests queue may offer the way to a chart its reader can already open; opens no chart and sends nothing of one (its own check of a request's reader is mayOpen, which records)",
+  },
 ];
 
 /** The source without comments: a check that is only described checks nothing. */

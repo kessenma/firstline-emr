@@ -25,13 +25,22 @@ import {
   type PushDetailLevel,
 } from "@firstline/shared/org";
 import {
+  cycleStartMonthOr,
+  missionWordOr,
+  orgTimeZoneOr,
+  workStyleOr,
+  type OrgWorkSettings,
+} from "@firstline/shared/org";
+import {
   twoFactorResetPolicyOrDefault,
   type TwoFactorResetPolicy,
 } from "@firstline/shared/2fa";
+import { monthNameSettingsOr, type MonthNameSettings } from "@firstline/shared/patient-utils";
 import { db } from "@/db";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import { PROFILE_ID, writeOrgProfile, type OrgProfilePatch } from "./profileWrite";
 import { servedAddress } from "./serviceAddress";
+import { logoVariantUrls, themeVersionOf } from "./theme";
 
 export { PROFILE_ID };
 export type { OrgProfilePatch };
@@ -64,8 +73,18 @@ export interface OrgProfile {
   blockScreenshots: boolean;
   /** The patient's care-team lead may delete the patient as well as admins. */
   leadsDeletePatients: boolean;
+  /**
+   * A mission's anesthesia lead may change the drug list and the case templates (anesthesia
+   * round 2, D22). Shown and saved here for the admin's card; the rule that lets a save
+   * through reads the column itself on every save (lib/anesthesia/listRights.ts).
+   */
+  anesthesiaLeadsEditLists: boolean;
   /** Who may reset someone's two-factor sign-in (lib/twoFactorResetPolicy.ts). */
   twoFactorResetPolicy: TwoFactorResetPolicy;
+  /** Programs groundwork (dark): how the organisation works, its word, quarters, zone. */
+  work: OrgWorkSettings;
+  /** Which month names each form's date field shows by default (PR-Q20), defaults filled in. */
+  monthNames: MonthNameSettings;
   updatedBy: string | null;
   updatedAt: Date | null;
 }
@@ -99,7 +118,15 @@ export function profileFromRow(row: OrganizationProfileRow | null | undefined): 
     pushDetailLevel: pushDetailLevelOr(row?.pushDetailLevel),
     blockScreenshots: row?.blockScreenshots ?? DEFAULT_BLOCK_SCREENSHOTS,
     leadsDeletePatients: row?.leadsDeletePatients ?? DEFAULT_LEADS_DELETE_PATIENTS,
+    anesthesiaLeadsEditLists: row?.anesthesiaLeadsEditLists ?? false,
     twoFactorResetPolicy: twoFactorResetPolicyOrDefault(row?.twoFactorResetPolicy),
+    work: {
+      workStyle: workStyleOr(row?.workStyle),
+      missionWord: missionWordOr(row?.missionWord),
+      cycleStartMonth: cycleStartMonthOr(row?.cycleStartMonth),
+      timeZone: orgTimeZoneOr(row?.timeZone),
+    },
+    monthNames: monthNameSettingsOr(row?.monthNames),
     updatedBy: row?.updatedBy ?? null,
     updatedAt: row?.updatedAt ?? null,
   };
@@ -163,11 +190,22 @@ export function toPublicProfile(
     secondaryColor: profile.secondaryColor,
     brandPatientPages: profile.brandPatientPages,
     showPoweredBy: profile.showPoweredBy,
+    themeVersion: themeVersionOf(profile),
+    ...(logoVariantUrls(profile) ? { logoVariants: logoVariantUrls(profile) } : {}),
     staffDocumentVersions,
     services: publicServiceUrls(),
     phoneCodeList: profile.phoneCodeList,
     blockScreenshots: profile.blockScreenshots,
+    monthNames: profile.monthNames,
   };
+}
+
+/**
+ * The organisation's work settings (programs groundwork, PRG6): how it works, its word for
+ * "mission", the month quarters start and its time zone. Nothing reads them yet (Phase 1, 2).
+ */
+export async function getOrgWorkSettings(): Promise<OrgWorkSettings> {
+  return (await getOrgProfile()).work;
 }
 
 /** The admin Privacy Settings part of the profile. */

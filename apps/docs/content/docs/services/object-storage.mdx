@@ -12,6 +12,7 @@ code:
   - apps/web/app/api/admin/GET/image-storage/
   - apps/web/components/adminDashboard/sections/image-storage/
   - apps/telegram-bots/storage.go
+  - apps/telegram-bots/filecrypto/
   - docker-compose.telegram-bots.yml
   - apps/auth/storage-proxy/
   - scripts/test-rustfs-connection.js
@@ -60,6 +61,17 @@ How files are reached:
 - The **Telegram bots** use `http://rustfs-server:9100` on the internal network (written into
   <Source path="docker-compose.telegram-bots.yml" />).
 - Files sit under a prefix per environment: `prod/` on a production install.
+- **Files are encrypted at rest.** The web app and the notifications server encrypt every file
+  before it reaches storage, each with its own key that is locked with the server's
+  `FIRSTLINE_STORAGE_KEY` (<Source path="apps/web/lib/storage/fileCrypto.ts" />), and open it again
+  when it is read. In the RustFS console or a copy of the bucket, a file stored this way starts
+  with `FLE1` and shows nothing of its contents; file names, sizes and dates stay visible. Files
+  stored before this encryption arrived are read as they are until a background job in the web app
+  encrypts them (<Source path="apps/web/lib/storage/encryption/convert.ts" />). While it works,
+  objects under `firstline-system/storage-encryption/` hold its progress and, for a moment, the
+  encrypted copy of the file it is on; leave them be. See
+  [Security checklist](/self-hosting/security-checklist/#the-file-encryption-key) for the key and
+  [Running your server](/self-hosting/running-your-server/#files-stored-before-encryption) for the job.
 
 ## Set it up
 
@@ -106,7 +118,8 @@ mc ls firstline
 
 ### Give the other services the same values
 
-Set the same `OBJECT_STORAGE_*` variables on the web app and the Telegram bots. Optionally set
+Set the same `OBJECT_STORAGE_*` variables on the web app and the Telegram bots, and the same
+`FIRSTLINE_STORAGE_KEY`. Optionally set
 `OBJECT_STORAGE_QUOTA_BYTES` on the web app: S3 storage can't report free disk space, so the admin
 usage bar measures against this budget.
 
