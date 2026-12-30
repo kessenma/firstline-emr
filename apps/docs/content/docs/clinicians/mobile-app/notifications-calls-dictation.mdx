@@ -14,6 +14,8 @@ code:
   - apps/mobile/src/hooks/useBackToNotifications.ts
   - apps/mobile/src/services/GoLinkService.ts
   - apps/mobile/src/services/PushNotificationService.ts
+  - apps/mobile/src/services/noticeTaps.ts
+  - apps/mobile/ios/FajrEMR/NotificationTaps.swift
   - apps/web/app/api/user/device-token/route.ts
   - apps/web/lib/push/gateway.ts
   - apps/web/lib/delivery/
@@ -81,8 +83,9 @@ A notice meant for admins that reaches someone who isn't an admin says so instea
 anything. A mission that isn't on your phone opens a sheet with the message and a button to
 your missions in **Profile**.
 
-A push on the lock screen opens the app. To get to what it's about, tap the notice in
-**Notifications**.
+A push opens the same thing when you tap it on the lock screen, as a banner or in Notification
+Center, also when the app was closed. If you aren't signed in yet, it opens once you are. During a
+call it waits until the call ends. The notice is marked read.
 
 <Shot id="mobile-21-notice-sheet" where="ios-sim" alt="A notice's quick sheet over the Notifications list, with its message and a button">
   Simulator signed in to the local demo as a non-admin clinician with a "set up two-factor sign-in
