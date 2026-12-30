@@ -264,7 +264,16 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
     completed: { bg: colors.border + '40', text: colors.textSecondary },
   };
 
-  if (!mission) return null;
+  // No mission (yet): keep the sheet mounted and closed. A BottomSheet that first mounts with
+  // `visible` already true never appears (components/BottomSheet.tsx), which is what happened
+  // when a mission arrived from sync while its sheet was meant to be open.
+  if (!mission) {
+    return (
+      <BottomSheet visible={false} onClose={onClose} snapPoint={90}>
+        <View />
+      </BottomSheet>
+    );
+  }
 
   const sc = statusColors[mission.status] || statusColors.planned;
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   Platform,
   RefreshControl,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   useNotificationsViewModel,
@@ -26,11 +26,23 @@ import { Tabs, TabsList, TabsTrigger } from '../components/ui/Tabs';
 import { getApiUrl, getBaseUrl, setEnvironment, getEnvironment } from '../config';
 import { storageUtils } from '../utils/storage';
 import { Alert } from 'react-native';
-import { NotificationSheetRouter } from '../components/notification-sheets/NotificationSheetRouter';
+import {
+  NotificationSheetHost,
+  type OpenNotice,
+} from '../components/notification-sheets/NotificationSheetHost';
 import { useSecureScreen } from '../hooks/useSecureScreen';
-import type { NotificationRoute } from '../utils/notificationRouting';
-import { targetActionText, targetFor, type TargetContext } from '../utils/notifications/target';
-import { openTarget } from '../utils/notifications/openTarget';
+import {
+  targetActionText,
+  targetFor,
+  type SheetTarget,
+  type Target,
+  type TargetContext,
+} from '../utils/notifications/target';
+import {
+  openTarget,
+  type NoticeForSheet,
+  type NoticeSheetRequest,
+} from '../utils/notifications/openTarget';
 import { openServerLinkOrSay } from '../utils/serverLinks';
 
 import {
@@ -144,72 +156,53 @@ export default function NotificationsScreen() {
     [notificationsPages],
   );
 
-  // Sheet state
-  const [activeNotification, setActiveNotification] =
-    useState<Notification | null>(null);
-
-  const navigateToRoute = useCallback(
-    (route: NotificationRoute) => {
-      if (!route) return;
-      switch (route.tab) {
-        case 'Dashboard':
-          // initial: false keeps the dashboard under the opened screen when the tab wasn't open yet.
-          (navigation as any).navigate('Dashboard', {
-            screen: route.screen,
-            params: route.params,
-            initial: false,
-          });
-          break;
-        case 'Admin':
-          (navigation as any).navigate('Admin', {
-            screen: route.screen,
-            params: route.params,
-          });
-          break;
-        case 'Messages':
-          (navigation as any).navigate('Messages', route.params);
-          break;
-        case 'Profile':
-          (navigation as any).navigate('Profile');
-          break;
-      }
-    },
-    [navigation],
-  );
+  // The quick sheet open over the list (NotificationSheetHost, D5).
+  const [openNotice, setOpenNotice] = useState<OpenNotice | null>(null);
+  const openCount = useRef(0);
+  const openSheet = useCallback((target: SheetTarget, notice: NoticeForSheet) => {
+    openCount.current += 1;
+    setOpenNotice({ target, notice, count: openCount.current });
+  }, []);
+  const closeSheet = useCallback(() => setOpenNotice(null), []);
 
   // What a tap opens: one router for the list, push taps and go-links (utils/notifications).
   const targetContext = useMemo<TargetContext>(() => ({ isAdmin, serverBase: getBaseUrl() }), [isAdmin]);
 
-  const handleNotificationTap = useCallback(
-    (notification: Notification) => {
-      handleNotificationClick(notification);
+  const open = useCallback(
+    (target: Target, notice?: NoticeForSheet) =>
       openTarget(
-        targetFor(notification, targetContext),
+        target,
         {
           navigate: (name, params) => (navigation as any).navigate(name, params),
           openWeb: (url) => void openServerLinkOrSay(url),
-          openSheet: () => setActiveNotification(notification),
+          openSheet,
           serverBase: targetContext.serverBase,
         },
-        notification,
-      );
-    },
-    [handleNotificationClick, navigation, targetContext],
+        notice,
+      ),
+    [navigation, openSheet, targetContext],
   );
 
-  const handleSheetClose = useCallback(() => {
-    setActiveNotification(null);
-  }, []);
-
-  const handleSheetNavigate = useCallback(
-    (route: NotificationRoute) => {
-      setActiveNotification(null);
-      if (route) {
-        navigateToRoute(route);
-      }
+  const handleNotificationTap = useCallback(
+    (notification: Notification) => {
+      handleNotificationClick(notification);
+      open(targetFor(notification, targetContext), notification);
     },
-    [navigateToRoute],
+    [handleNotificationClick, open, targetContext],
   );
+
+  // A push or a go-link whose notice opens a sheet comes here with the sheet to show.
+  const route = useRoute<any>();
+  const sheetRequest = route.params?.noticeSheet as NoticeSheetRequest | undefined;
+  const sheetRequestAt = route.params?.at as number | undefined;
+  useEffect(() => {
+    if (!sheetRequest) return;
+    openSheet(sheetRequest.target, sheetRequest.notice);
+    (navigation as any).setParams({ noticeSheet: undefined, at: undefined });
+  }, [sheetRequest, sheetRequestAt, openSheet, navigation]);
+
+  // Leaving the tab closes the sheet: it would otherwise stay over the next tab.
+  useFocusEffect(useCallback(() => () => setOpenNotice(null), []));
 
   useEffect(() => {
     if (user?.id) {
@@ -665,11 +658,11 @@ export default function NotificationsScreen() {
         )}
       </View>
 
-      <NotificationSheetRouter
-        notification={activeNotification}
-        onClose={handleSheetClose}
-        onNavigate={handleSheetNavigate}
-        isAdmin={isAdmin}
+      <NotificationSheetHost
+        current={openNotice}
+        onClose={closeSheet}
+        onOpen={open}
+        context={targetContext}
       />
     </SafeAreaView>
   );
