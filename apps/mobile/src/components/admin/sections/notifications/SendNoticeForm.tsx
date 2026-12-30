@@ -29,6 +29,7 @@ import type { useNotificationsViewModel } from '../../../../viewModels/admin/use
 import { ConfirmDialog } from '../../shared';
 import { Button } from '../../../ui/Button';
 import { ChoiceRow, PartCard, partStyles } from './NotificationParts';
+import { errorBoxColors } from '../../../../utils/statusBox';
 
 type NoticeVm = ReturnType<typeof useNotificationsViewModel>;
 
@@ -259,9 +260,12 @@ export function SendNoticeForm({ vm }: { vm: NoticeVm }) {
       </Button>
 
       {vm.sendError ? (
-        <View style={[styles.errorBanner, { backgroundColor: colors.errorLight }]} accessibilityRole="alert">
-          <AlertCircle size={16} color={colors.error} />
-          <Text style={[partStyles.body, styles.grow, { color: colors.error }]}>{vm.sendError.message}</Text>
+        <View
+          style={[styles.errorBanner, { backgroundColor: errorBoxColors(colors).background }]}
+          accessibilityRole="alert"
+        >
+          <AlertCircle size={16} color={colors.errorText} />
+          <Text style={[partStyles.body, styles.grow, { color: colors.errorText }]}>{vm.sendError.message}</Text>
         </View>
       ) : null}
 
