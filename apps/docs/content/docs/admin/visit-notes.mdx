@@ -1,0 +1,75 @@
+---
+title: Notes drafted from a visit (planned)
+description: How an optional MedGemma model on the clinician's phone could draft a SOAP note from a video call's transcript, where the model could run, and the phones it needs. Not built yet.
+code:
+  - docs/features/medgemma/visit-notes.md
+  - spikes/visit-notes-on-phone/
+  - apps/mobile/src/contexts/TranscriptionJobsContext.tsx
+  - packages/shared/src/patient/note-types.ts
+---
+
+<Callout title="Planned, not built">
+Firstline doesn't draft notes yet. Nothing in Firstline needs it.
+</Callout>
+
+A [video call](/clinicians/video-calls/) with notes switched on gives a transcript, saved as a
+**Patient Call** note. The plan: an optional model on the clinician's phone turns it into a draft
+SOAP note, with no connection needed. The clinician checks it and publishes it as their own.
+
+## What the clinician would see
+
+- After the call, **Draft SOAP note** on the Patient Call note.
+- A few minutes later, a notification. The draft is an unpublished [SOAP note](/clinicians/notes/):
+  - marked as drafted by MedGemma, to be checked line by line
+  - each sentence linked to the transcript lines it came from
+  - things discussed but not started (antibiotics held until a photo, say) listed apart
+  - ICD-10 codes from Firstline's code list, none selected
+- Nothing is published until the clinician selects **Create Note**. The transcript is unchanged.
+
+## Where the model could run
+
+| Option | Works offline | What it needs | Notes |
+| --- | --- | --- | --- |
+| **The clinician's phone** (planned first) | Yes | A phone with 8 GB of memory or more, about 5 GB of free storage, the model downloaded | The transcript never leaves the phone. A few minutes per note |
+| Your organization's server or computer (later) | Once the phone syncs | A machine for [MedGemma](/admin/medgemma/) | For phones that can't run it |
+| An outside service | No | An outside account | Not planned: no outside service offers MedGemma, and patient text would leave your systems |
+
+## Phones it needs
+
+Measured on 30 December 2026 with four made-up visits (no patient data), MedGemma 2 E4B at 4 bits:
+
+| Phone | Time for one note |
+| --- | --- |
+| Google Pixel 9a (8 GB), processor only | A short call (about 2 minutes of talk): under 2 minutes. A long visit (about 7 minutes of talk): about 7.5 minutes. Holds about 4 GB of memory |
+| iPhone 17 Pro (12 GB), graphics chip | About a minute for the long visit, worked out from [Google's figures](https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm), not measured by us |
+| Phones with 6 GB or less | Not supported. The smaller models that fit wrote worse drafts; one left out a penicillin allergy |
+
+Google recommends 12 GB or more. On 8 GB phones it works, with little memory to spare.
+
+## What testing found
+
+- The drafts kept the side, corrected doses, allergies and medicines held back, invented no
+  vital signs, and turned a patient's Arabic into an English note.
+- Its mistakes were things **left out**: treatments discussed but not started, twice the side.
+- About half the ICD-10 codes it suggested don't exist, so Firstline would offer only codes from
+  its own list.
+- Errors in the transcript, such as a mis-heard drug name, pass into the draft.
+
+## The model file
+
+**MedGemma 2 E4B** from Google, about 4.7 GB. An admin downloads it once, accepting Google's
+[terms of use](https://developers.google.com/health-ai-developer-foundations/terms), and puts it on
+your Firstline server; phones fetch it from there over Wi-Fi. Firstline doesn't ship or host it
+([more on the terms](/admin/medgemma/)).
+
+## Beta and switches
+
+Off by default; an admin switches it on. [Beta](/admin/beta-features/) until clinicians have
+reviewed the drafts. A patient who joins without notes gets no transcript and no draft.
+
+## Related
+
+- [Roadmap](/about/roadmap/)
+- [Video calls](/clinicians/video-calls/)
+- [Notes](/clinicians/notes/)
+- [MedGemma (planned)](/admin/medgemma/)

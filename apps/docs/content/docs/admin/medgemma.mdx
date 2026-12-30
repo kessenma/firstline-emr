@@ -41,6 +41,7 @@ model** and a link here:
 | Suggest a specialty from the chief complaint and diagnosis | Triage staff | Triage picks by hand, as today |
 | Turn a free-text diagnosis into a planned operation and a minutes guess | Planners, clearing staff | Typed by hand; minutes from finished cases |
 | Explain a suggested plan in a sentence or two | Planners | The one-line plan Suggest a plan writes |
+| Draft a SOAP note from a video call's transcript, on the clinician's phone ([Notes drafted from a visit](/admin/visit-notes/)) | Clinicians | The transcript; the note typed by hand |
 
 How it would work, as planned:
 
@@ -48,7 +49,7 @@ How it would work, as planned:
   idea on.
 - **Your machine.** Firstline would send the few fields an idea needs, never names or contact
   details, to a model on a computer the organization owns. Firstline doesn't ship or host the
-  model.
+  model. Drafting a note from a visit would run on the clinician's phone instead.
 - **Suggestions only.** Nothing is saved because the model said so. Answers must be one of the
   allowed values (your specialties, for example).
 - **Beta.** These features would be [Beta](/admin/beta-features/) until a clinician of that field
