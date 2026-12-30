@@ -32,6 +32,8 @@ code:
   - apps/web/db/migrations/0087_profile_request_statuses.sql
   - packages/shared/src/user/accountDenial.ts
   - packages/shared/src/user/profileChanges.ts
+  - apps/mobile/src/components/admin/sections/userLogs/
+  - apps/mobile/src/utils/admin/userSections.ts
 ---
 
 Nobody can use Firstline until an admin approves them. These sections suit the admin who knows the
@@ -212,6 +214,26 @@ hour); after 100 the account is locked
 password". Search for them here: the **Two-factor sign-in** card shows how many wrong tries there
 were and until when tries wait. Once you know it was them, click **Clear sign-in lock**. A password
 reset by link or emailed code clears it too.
+
+## On the iPhone app
+
+The phone's Admin Dashboard has the same user sections, laid out for a small screen:
+
+- **New Signups**: **Licence** opens a clinician's files; **Mission on approve** adds everyone you
+  approve to a mission; each card shows the person's countries and, when online, whether they
+  connected the staff Telegram bot.
+- **Create User**: a date picker for date of birth, and **Pending accounts** with **Send
+  follow-up**.
+- **Profile Update Requests**: a request's details show the person's profile log and what approving
+  or denying does.
+- **Admin Management**: search by name or email.
+- **Password & 2FA Reset**: the wrong-tries line with **Clear sign-in lock**, the person's
+  language, and a note when they have no second step set up. A two-factor reset notification opens
+  the person here.
+- **Edit and Call Logs**: everyone's profile changes and the staff call log, 25 to a page. On the
+  web these are under **Existing Clinicians & Triage**.
+
+These lists come from the server, so they need a connection.
 
 ## Related
 
