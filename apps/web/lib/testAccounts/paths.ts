@@ -18,6 +18,8 @@ export const TEST_ACCOUNTS_SEGMENT = TEST_ACCOUNTS_PATH.slice(TEST_ACCOUNTS_PATH
 /** Where the admin dashboard's Testing section sends its forms (a signed-in admin's session). */
 export const TEST_ACCOUNTS_ADMIN_PATH = `/api/admin/${TEST_ACCOUNTS_SEGMENT}`;
 export const TEST_ACCOUNTS_ADMIN_REMOVE_PATH = `${TEST_ACCOUNTS_ADMIN_PATH}/remove`;
+/** What the Testing section shows, as JSON, for the phone's admin (a signed-in admin's session). */
+export const TEST_ACCOUNTS_ADMIN_OVERVIEW_PATH = `${TEST_ACCOUNTS_ADMIN_PATH}/overview`;
 
 /** Every folder that holds test-account routes: the command line's and the dashboard's. */
 const ROOTS = [TEST_ACCOUNTS_PATH, TEST_ACCOUNTS_ADMIN_PATH] as const;
