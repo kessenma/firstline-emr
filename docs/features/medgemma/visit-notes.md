@@ -226,7 +226,7 @@ transcript for the server once synced. Needs the README's Phase 0 first.
 
 ## Open questions
 
-On the board **visit-notes**, each with the recommended answer first.
+On the board **visit-notes** (https://questions.testing.firstline.care/b/visit-notes), each with the recommended answer first.
 
 | # | Question | Recommended default |
 | --- | --- | --- |
