@@ -117,6 +117,20 @@ On each backup:
 
 Code: <Source path="apps/web/lib/backup/" />, <Source path="apps/web/components/adminDashboard/sections/database-backups/" />.
 
+### In the iPhone app
+
+**Admin** tab → **Database Backups**:
+
+- **Server backup** comes first: the server makes it from its own database, as on the web.
+  Pick **Clinical Backup** or **Full Migration** at the top.
+- **A copy from this phone** is the second choice: it holds only what that phone has synced.
+- One passphrase box serves both. The rules are the web's: at least 12 characters, or none, and
+  without one the same red warning and the same **Make this backup without a passphrase?**
+  question. The phone does not keep the passphrase.
+- Each backup in the list has **Export Encrypted** and **Delete** (after a confirmation).
+- Restoring, and a backup that includes authentication, are done on the web: their rows open the
+  web admin at Database Backups.
+
 ## Media Storage
 
 A read-only browser for every file in object storage, including every patient photo and medical

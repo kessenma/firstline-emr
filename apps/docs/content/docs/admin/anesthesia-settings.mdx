@@ -23,6 +23,7 @@ code:
   - packages/shared/src/anesthesia/localAnestheticLimits.ts
   - packages/shared/src/anesthesia/webClearance.ts
   - apps/mobile/src/components/admin/sections/betaFeatures/BetaFeaturesView.tsx
+  - apps/mobile/src/components/admin/sections/betaFeatures/AnesthesiaSettings.tsx
   - apps/mobile/src/utils/anesthesia/limitChoice.ts
   - docs/features/anesthesia/README.md
   - docs/features/anesthesia/contract.md
@@ -31,7 +32,8 @@ code:
 <BetaNote />
 
 While the anesthesia record is switched on, the web **Beta Features** section shows **Anesthesia
-record: settings**, with five cards. The iPhone app has the switch and the limit table only.
+record: settings**, with five cards. The iPhone app has the switch, the limit table, the
+clearances and the leads' switch; the drug list and the templates open the web admin from there.
 
 ## Clearances needed before surgery
 
@@ -54,6 +56,7 @@ needs before the status can be set to **Pre-Op / Cleared**. It's saved as soon a
 - Phones that have not been updated keep working: a status they send as cleared stays as it was
   until the marks are in.
 - With the anesthesia record switched off, the setting is kept but not applied.
+- In the iPhone app: **Beta Features**, under the anesthesia record, the same three choices.
 
 The marks on a chart: [Before surgery](/clinicians/anesthesia/before/#the-two-marks).
 
@@ -93,6 +96,7 @@ It is off until an admin switches it on.
   with the same two cards as here.
 - The two lists are shared: a lead's change is a change for every mission.
 - The limit table, the clearances and the Beta switch stay with admins, whatever the switch says.
+- In the iPhone app the same switch is in **Beta Features**, under the anesthesia record.
 - Switching it off takes effect with the lead's next save. That save is refused, and what they
   typed stays on their screen so they can copy it.
 - Admins get a notice when a lead changes a list, at most one per person and list in an hour.

@@ -1,7 +1,7 @@
 // The phone admin's Beta features section: the list with its switch, the small Beta badge beside
 // each feature's name, who switched it last, and the limit-table choice under the anesthesia record.
 import React from 'react';
-import { act, render, fireEvent } from '@testing-library/react-native';
+import { act, render, fireEvent, within } from '@testing-library/react-native';
 import { NO_LIMIT_CHOICE } from '../../../../../utils/anesthesia/limitChoice';
 
 const mockSetEnabled = jest.fn(async () => {});
@@ -25,6 +25,8 @@ jest.mock('react-native-safe-area-context', () => {
   const { View } = require('react-native');
   return { SafeAreaView: View, SafeAreaProvider: View };
 });
+// The rows to the web admin read the server's address (admin parity M5b).
+jest.mock('../../../../../config', () => ({ getBaseUrl: () => 'https://clinic.example.test' }));
 // The table screen has its own tests; here it only records what the section hands it.
 const mockLimitsProps = jest.fn();
 jest.mock('../../../../patient-chart/anesthesia/LimitsView', () => ({
@@ -64,6 +66,16 @@ const vm = (enabled: boolean, over: Record<string, unknown> = {}) => ({
   limitError: null,
   saveLimit: jest.fn(),
   clearLimitError: jest.fn(),
+  settingsLoading: false,
+  settingsError: null,
+  reloadSettings: jest.fn(),
+  clearance: { rule: 'triage', applied: true },
+  savingClearance: false,
+  setClearance: jest.fn(),
+  leadsMayChange: false,
+  savingLeads: false,
+  setLeadsSwitch: jest.fn(),
+  settingsNotice: null,
   ...over,
 });
 
@@ -91,7 +103,7 @@ describe('phone admin: Beta features', () => {
     expect(sw.props.accessibilityRole).toBe('switch');
     expect(sw.props.accessibilityLabel).toBe('Anesthesia record');
     expect(sw.props.accessibilityState).toEqual({ checked: true, disabled: false });
-    fireEvent.press(getByTestId('toggle'));
+    fireEvent.press(within(sw).getByTestId('toggle'));
     expect(mockSetEnabled).toHaveBeenCalledWith('anesthesia_record', false);
   });
 
@@ -126,7 +138,7 @@ describe('phone admin: Beta features', () => {
     // Locked for a tap and for a screen reader's tap.
     const sw = getByTestId(part('switch'));
     expect(sw.props.accessibilityState).toEqual({ checked: true, disabled: true });
-    fireEvent.press(getByTestId('toggle'));
+    fireEvent.press(within(sw).getByTestId('toggle'));
     act(() => sw.props.onAccessibilityTap());
     expect(mockSetEnabled).not.toHaveBeenCalled();
   });
