@@ -1,3 +1,5 @@
+- 2026-12-30: A link to one admin section opens it after signing in. (9a504f1b)
+- 2026-12-30: Dashboard search matches section descriptions and categories. (8e47cf00)
 - 2026-12-21: The Organization category gains a Privacy Settings section. (56217623)
 - 2026-12-21: Clinical Operations gains a Chart Access Record that lists who opened which chart. (73300cfd)
 - 2026-12-19: The dashboard gains a Beta Features section. (fd854d7c)
