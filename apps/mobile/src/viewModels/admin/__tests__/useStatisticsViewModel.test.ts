@@ -8,6 +8,7 @@
 //   the count) instead of totalPages * 10, and says "unknown" for what no route gives.
 // - Text in the local SQL is in single quotes (`denial_date = ''`).
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { Share } from 'react-native';
 import { CLINICIAN, TRIAGE } from '@firstline/shared/user';
 
 type Row = Record<string, unknown>;
@@ -44,6 +45,19 @@ jest.mock('../../../utils/admin/adminApi', () => ({
 }));
 
 import { useStatisticsViewModel } from '../useStatisticsViewModel';
+// The PDF maker's jest stand-in: __mocks__/react-native-html-to-pdf.js.
+import { generatePDF } from 'react-native-html-to-pdf';
+
+jest.mock('@dr.pogodin/react-native-fs', () => ({
+  TemporaryDirectoryPath: '/tmp/app',
+  writeFile: jest.fn(() => Promise.resolve()),
+  unlink: jest.fn(() => Promise.resolve()),
+}));
+
+jest.mock('react-native-blob-util', () => ({
+  __esModule: true,
+  default: { MediaCollection: { copyToMediaStore: jest.fn(() => Promise.resolve('content://x')) } },
+}));
 
 jest.setTimeout(30_000);
 
@@ -126,5 +140,30 @@ describe('useStatisticsViewModel', () => {
     // getStatistics makes seven calls (every user list, admins, orders, notifications).
     expect(mockGetStatistics).not.toHaveBeenCalled();
     await act(async () => {});
+  });
+
+  it('exports the numbers of each chart as a PDF', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+    const make = generatePDF as unknown as jest.Mock;
+    make.mockClear();
+    try {
+      const { result } = renderHook(() => useStatisticsViewModel());
+      await waitFor(() => expect(result.current.activityMetrics?.notificationsCount).toBe(9));
+      await act(async () => {
+        await result.current.exportPdf();
+      });
+      expect(make).toHaveBeenCalledTimes(1);
+      const { html, fileName, width, height } = make.mock.calls[0][0];
+      expect(fileName).toMatch(/^statistics-\d{4}-\d{2}-\d{2}$/);
+      expect({ width, height }).toEqual({ width: 612, height: 792 });
+      expect(html).toContain('<h2>User Distribution</h2>');
+      expect(html).toContain('<td dir="auto">New</td><td dir="auto" class="num">2</td>');
+      expect(html).toContain('<td dir="auto">Spine</td><td dir="auto" class="num">1</td>');
+      expect(html).toContain('<td dir="auto">Notifications Sent</td><td dir="auto" class="num">9</td>');
+      expect(share).toHaveBeenCalledTimes(1);
+      expect(result.current.isExporting).toBe(false);
+    } finally {
+      share.mockRestore();
+    }
   });
 });

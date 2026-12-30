@@ -36,6 +36,7 @@ import { useStatisticsViewModel } from '../../../../viewModels/admin/useStatisti
 import ErrorState from '../../shared/ErrorState';
 import { LoadingState } from '../../shared/LoadingState';
 import { typeStyles } from '../../../../theme/typography';
+import { Button } from '../../../ui/Button';
 import {
   chartWidth,
   comparisonLineData,
@@ -59,6 +60,7 @@ export function StatisticsView() {
     error,
     refreshStatistics,
     exportData,
+    exportPdf,
     clearError,
     topSpecialties,
     hasData,
@@ -257,24 +259,35 @@ export function StatisticsView() {
               : 'Not yet updated'}
           </Text>
         </View>
-        <TouchableOpacity
-          style={[
-            styles.exportButton,
-            { backgroundColor: colors.primary },
-            isExporting && styles.exportButtonDisabled,
-          ]}
-          onPress={exportData}
-          disabled={isExporting}
-        >
-          {isExporting ? (
-            <ActivityIndicator size="small" color={colors.textInverse} />
-          ) : (
-            <>
-              <Download size={16} color={colors.textInverse} />
-              <Text style={[styles.exportButtonText, { color: colors.textInverse }]}>Export</Text>
-            </>
-          )}
-        </TouchableOpacity>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity
+            style={[
+              styles.exportButton,
+              { backgroundColor: colors.primary },
+              isExporting && styles.exportButtonDisabled,
+            ]}
+            onPress={exportData}
+            disabled={isExporting}
+          >
+            {isExporting ? (
+              <ActivityIndicator size="small" color={colors.textInverse} />
+            ) : (
+              <>
+                <Download size={16} color={colors.textInverse} />
+                <Text style={[styles.exportButtonText, { color: colors.textInverse }]}>Export</Text>
+              </>
+            )}
+          </TouchableOpacity>
+          <Button
+            size="sm"
+            leftIcon={FileText}
+            onPress={exportPdf}
+            disabled={isExporting}
+            accessibilityLabel="Export PDF"
+          >
+            PDF
+          </Button>
+        </View>
       </View>
 
       {/* Summary Cards */}
@@ -585,8 +598,8 @@ export function StatisticsView() {
       {/* Info Banner */}
       <View style={[styles.infoBanner, { backgroundColor: colors.surface }]}>
         <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-          Statistics are updated in real-time. Pull down to refresh or tap
-          export to share this data.
+          Statistics are updated in real-time. Pull down to refresh, tap Export to share
+          the numbers as text, or PDF for a file.
         </Text>
       </View>
     </ScrollView>
@@ -721,9 +734,15 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.sm,
     marginBottom: spacing.base,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    gap: spacing.sm,
   },
   headerLeft: {
     flexDirection: 'row',

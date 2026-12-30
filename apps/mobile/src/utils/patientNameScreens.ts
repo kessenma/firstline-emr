@@ -35,3 +35,13 @@ export const ADMIN_SECTIONS_WITH_PATIENT_NAMES: readonly string[] = [
 export function adminSectionListsPatients(openSection: string | null | undefined): boolean {
   return !!openSection && ADMIN_SECTIONS_WITH_PATIENT_NAMES.includes(openSection);
 }
+
+/**
+ * Patient names on a PDF made from one of these sections (admin parity M5c, D11): while the
+ * organisation keeps patient names out of screenshots (`blocksScreenshots` in
+ * utils/orgProfile.ts, on by default), a PDF, which is a copy of the screen that leaves the
+ * phone, shows initials instead; with that setting off it shows the names, as the screen does.
+ */
+export function pdfShowsInitials(organisationBlocksScreenshots: boolean): boolean {
+  return organisationBlocksScreenshots;
+}
