@@ -32,6 +32,7 @@ import {
   ClipboardList,
   History,
   EyeOff,
+  TriangleAlert,
   type LucideIcon,
 } from 'lucide-react-native';
 import type { PhoneAdminSectionId } from '../../utils/adminSections';
@@ -62,6 +63,7 @@ import { MissionRequestsView } from './sections/missionRequests';
 import { BackupView } from './sections/backup';
 import { VerifyAuthMigrationView } from './sections/verifyAuthMigration';
 import { PrivacySettingsView } from './sections/privacySettings';
+import { CareTeamConflictsView } from './sections/careTeamConflicts';
 
 export interface SectionRenderContext {
   isDemo: boolean;
@@ -88,6 +90,7 @@ export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
   missions: { icon: MapPin, render: () => <MissionsView /> },
   missionJoinRequests: { icon: ClipboardList, render: () => <MissionRequestsView /> },
   medOrder: { icon: BriefcaseMedical, render: () => <MedOrdersView /> },
+  careTeamConflicts: { icon: TriangleAlert, render: () => <CareTeamConflictsView /> },
   statistics: { icon: ChartNoAxesColumn, render: () => <StatisticsView /> },
   clearTestData: { icon: Trash2, render: () => <ClearTestDataView /> },
   patientIntake: { icon: BotMessageSquare, render: () => <PatientIntakeView /> },

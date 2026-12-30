@@ -48,6 +48,8 @@ import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPr
 // Fixed chrome above the scrolling content (header, banners, care-team strip, tab bar).
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
 import { Button } from '../ui/Button';
+import { useAuth } from '../../contexts/AuthContext';
+import { ChartConflictResolve } from './ChartConflictResolve';
 import { ConnectedChartHeader } from './chart-header/CollapsingChartHeader';
 import {
   ChartAgeSexText,
@@ -165,11 +167,13 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
     careTeam,
     isCurrentUserLead,
     hasCareTeamConflict,
+    careTeamConflicts,
     refreshMedia,
     listItems,
     loadingListItems,
     listItemsError,
   } = usePatientChart();
+  const isAdmin = !!useAuth().user?.isAdmin;
 
   const insets = useSafeAreaInsets();
   const recordNumber = formatMrn(patientInfo?.mrn);
@@ -368,10 +372,12 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
               style={[styles.conflictBannerSub, { color: colors.warningDark }]}
               maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
             >
-              An admin will resolve this conflict.
+              {isAdmin ? 'Choose who keeps the lead with Resolve.' : 'An admin will resolve this conflict.'}
               {isCurrentUserLead ? ' You can yield lead below.' : ''}
             </Text>
           </View>
+          {/* Admins settle it here as on the admin dashboard (admin parity M6a). */}
+          {isAdmin ? <ChartConflictResolve conflicts={careTeamConflicts} /> : null}
         </View>
       )}
 

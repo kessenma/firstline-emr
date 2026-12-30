@@ -36,6 +36,8 @@ describe('the phone admin section list', () => {
       // M3: the new Mission Join Requests section sits under Missions.
       'missionJoinRequests',
       'medOrder',
+      // M6a: Care Team Conflicts, beside the other clinical section.
+      'careTeamConflicts',
       'statistics',
       'clearTestData',
       'patientIntake',

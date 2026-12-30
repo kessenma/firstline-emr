@@ -125,6 +125,9 @@ describe('patient name screens hold the screen protection', () => {
   test('admin sections that list patients by name', () => {
     expect(adminSectionListsPatients('medOrder')).toBe(true);
     expect(adminSectionListsPatients('patientMedia')).toBe(true);
+    // Admin parity D11: the care team conflicts list names each patient.
+    expect(adminSectionListsPatients('careTeamConflicts')).toBe(true);
+    expect(adminSectionListsPatients('privacySettings')).toBe(false);
     expect(adminSectionListsPatients('existing')).toBe(false);
     expect(adminSectionListsPatients(null)).toBe(false);
     // The ids are the admin dashboard's own section ids, each with a view.

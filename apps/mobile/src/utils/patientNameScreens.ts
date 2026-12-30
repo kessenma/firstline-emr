@@ -19,8 +19,11 @@
 // The chart, anesthesia record, a message thread (with its patient search) and the media
 // viewer hold it on their own. Home shows no patient names.
 
-/** Admin dashboard sections that list patients by name (medication orders, patient photos). */
-export const ADMIN_SECTIONS_WITH_PATIENT_NAMES: readonly string[] = ['medOrder', 'patientMedia'];
+/**
+ * Admin dashboard sections that list patients by name (medication orders, patient photos, care
+ * team conflicts: admin parity D11).
+ */
+export const ADMIN_SECTIONS_WITH_PATIENT_NAMES: readonly string[] = ['medOrder', 'patientMedia', 'careTeamConflicts'];
 
 /** Whether the open admin section (if any) lists patients by name. */
 export function adminSectionListsPatients(openSection: string | null | undefined): boolean {

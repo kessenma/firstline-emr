@@ -116,7 +116,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
 
   // Clinical Operations
   { id: 'medical-orders', appId: 'medOrder', onPhone: 'section', title: 'Medical Orders', subtitle: 'View and manage orders', category: 'clinicalOperations' },
-  { id: 'care-team-conflicts', appId: 'careTeamConflicts', onPhone: 'none', title: 'Care Team Conflicts', subtitle: 'Resolve duplicate lead assignments', category: 'clinicalOperations' },
+  { id: 'care-team-conflicts', appId: 'careTeamConflicts', onPhone: 'section', title: 'Care Team Conflicts', subtitle: 'Resolve duplicate lead assignments', category: 'clinicalOperations' },
   { id: 'chart-access-record', appId: 'chartAccessRecord', onPhone: 'none', title: 'Chart Access Record', subtitle: 'Who opened which chart, and 24-hour looks', category: 'clinicalOperations' },
 
   // Patient Intake

@@ -32,6 +32,7 @@ export const PHONE_ADMIN_SECTION_ORDER = [
   'missions',
   'missionJoinRequests',
   'medOrder',
+  'careTeamConflicts',
   'statistics',
   'clearTestData',
   'patientIntake',
