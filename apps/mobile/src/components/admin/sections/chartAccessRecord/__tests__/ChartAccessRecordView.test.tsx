@@ -268,4 +268,24 @@ describe('ChartAccessRecordView', () => {
     expect(view.queryByText('No chart has been opened since the record started.')).toBeNull();
     expect(view.queryByText('Nobody is looking at a chart outside their care team right now.')).toBeNull();
   });
+
+  it('keeps the looks it has and says a refresh got no answer', async () => {
+    const view = wrap(<ChartAccessRecordView />);
+    await waitFor(() => expect(view.getByTestId(`end-look-${LOOK.id}`)).toBeTruthy());
+    offline = true;
+    await act(async () => {
+      fireEvent.press(view.getByLabelText('Refresh the 24-hour looks'));
+    });
+    await waitFor(() => expect(view.getByText(/^No connection\./)).toBeTruthy());
+    expect(view.getByTestId(`end-look-${LOOK.id}`)).toBeTruthy();
+  });
+
+  it('puts the keyboard away on Return in the end sheet, so its buttons show', async () => {
+    const view = wrap(<ChartAccessRecordView />);
+    await waitFor(() => expect(view.getByTestId(`end-look-${LOOK.id}`)).toBeTruthy());
+    fireEvent.press(view.getByTestId(`end-look-${LOOK.id}`));
+    const field = view.getByTestId('end-look-reason');
+    expect(field.props.submitBehavior).toBe('blurAndSubmit');
+    expect(field.props.returnKeyType).toBe('done');
+  });
 });

@@ -207,7 +207,10 @@ export default function ChartAccessRecordView({ demo = false }: Props) {
             Nobody is looking at a chart outside their care team right now.
           </Text>
         ) : (
-          <View style={partStyles.list}>{vm.looks.map(renderLook)}</View>
+          <View style={partStyles.list}>
+            {vm.looks.map(renderLook)}
+            {vm.looksError ? <OnlineProblem error={vm.looksError.message} offline={vm.looksError.offline} /> : null}
+          </View>
         )}
       </PartCard>
 
@@ -270,13 +273,13 @@ export default function ChartAccessRecordView({ demo = false }: Props) {
               containerStyle={styles.field}
             />
             <View>
-              <Text style={[partStyles.label, { color: colors.textSecondary }]}>Patient name</Text>
+              <Text style={[partStyles.label, { color: colors.text }]}>Patient name</Text>
               <View style={partStyles.row}>
                 <TextInput
                   style={[
                     partStyles.input,
                     styles.grow,
-                    { backgroundColor: colors.background, color: colors.text, borderColor: colors.border },
+                    { backgroundColor: colors.surface, color: colors.text, borderColor: colors.border },
                   ]}
                   value={patientText}
                   onChangeText={setPatientText}
