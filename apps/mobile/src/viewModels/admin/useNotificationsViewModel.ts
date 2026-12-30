@@ -9,6 +9,7 @@ import { getBaseUrl } from '../../config';
 import { assertUploadAllowed } from '../../services/demoUploads';
 import { errorForLog, serverAnswerError } from '../../utils/logSafe';
 import { readFailure } from '../../utils/apiFailure';
+import { linksToSend, noticeImageProblem } from '../../utils/admin/notificationsAdmin';
 
 interface AdminNotificationLink {
   url: string;
@@ -56,7 +57,8 @@ interface UseNotificationsViewModelReturn {
   updateLink: (index: number, field: 'url' | 'displayName', value: string) => void;
   removeLink: (index: number) => void;
   images: AdminNotificationImage[];
-  uploadImage: (file: { uri: string; name: string; type: string }) => Promise<void>;
+  /** Upload one picked picture (PNG, JPG or WebP, up to 10 MB). Never throws. */
+  uploadImage: (file: { uri: string; name: string; type: string; size?: number }) => Promise<void>;
   removeImage: (index: number) => void;
   isUploadingImage: boolean;
 
@@ -68,8 +70,10 @@ interface UseNotificationsViewModelReturn {
   isLoadingHistory: boolean;
   isRefreshing: boolean;
 
-  // Error state
+  // Error state: the send form's (send or upload refused) or the history's, send first
   error: Error | null;
+  sendError: Error | null;
+  historyError: Error | null;
 
   // Actions
   sendNotification: () => Promise<void>;
@@ -238,9 +242,10 @@ export function useNotificationsViewModel(): UseNotificationsViewModelReturn {
           notifyDoctors,
           notifyTriage,
           senderId,
-          actionUrl: actionUrl || null,
-          description: description || null,
-          links: links.length > 0 ? links : null,
+          actionUrl: actionUrl.trim() || null,
+          description: description.trim() || null,
+          // Rows without an address are left out; a link without a name shows its address.
+          links: linksToSend(links),
           images: images.length > 0 ? images : null,
         }),
       });
@@ -279,8 +284,15 @@ export function useNotificationsViewModel(): UseNotificationsViewModelReturn {
   ]);
 
   // Image upload
-  const uploadImage = useCallback(async (file: { uri: string; name: string; type: string }) => {
+  const uploadImage = useCallback(async (file: { uri: string; name: string; type: string; size?: number }) => {
+    // The route refuses other types and larger files; say so before sending the picture.
+    const problem = noticeImageProblem(file.type, file.size);
+    if (problem) {
+      setMutationError(new Error(problem));
+      return;
+    }
     setIsUploadingImage(true);
+    setMutationError(null);
     try {
       assertUploadAllowed();
       const headers = getAuthHeaders();
@@ -359,6 +371,8 @@ export function useNotificationsViewModel(): UseNotificationsViewModelReturn {
     isLoadingHistory,
     isRefreshing,
     error,
+    sendError: mutationError,
+    historyError,
     sendNotification,
     fetchNotificationHistory: refetchHistory,
     refreshHistory: refetchHistory,
