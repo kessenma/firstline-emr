@@ -71,5 +71,5 @@ export function comparisonLineData(rows: readonly SpecialtyComparisonRow[], spre
 
 /** "Showing all 14 specialties" under a chart, so nobody looks for a cut-off. */
 export function showingAllText(count: number): string {
-  return `Showing all ${count} ${count === 1 ? 'specialty' : 'specialties'}`;
+  return `Showing all ${count} specialt${count === 1 ? 'y' : 'ies'}`;
 }

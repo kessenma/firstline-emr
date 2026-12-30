@@ -867,7 +867,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   ownerTitle: {
-    color: '#FFFFFF',
+    color: 'rgba(255,255,255,0.95)',
     fontSize: typography.fontSize.base,
     fontWeight: typography.fontWeight.semibold,
   },

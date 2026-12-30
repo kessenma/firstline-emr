@@ -10,7 +10,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Activity, Database, Info, Settings } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius } from '../../../../utils/theme';
-import { SYSTEM_MONO_FAMILY } from '../../../../theme/typography';
+import { typeStyles } from '../../../../theme/typography';
 import { Button } from '../../../ui/Button';
 import { Field, PartCard, partStyles } from '../notifications/NotificationParts';
 
@@ -156,9 +156,7 @@ export function DetailsPanel({
 const styles = StyleSheet.create({
   detailRow: { gap: spacing.xxs },
   mono: {
-    fontFamily: SYSTEM_MONO_FAMILY,
-    fontSize: 13,
-    lineHeight: 18,
+    ...typeStyles.code,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.sm,

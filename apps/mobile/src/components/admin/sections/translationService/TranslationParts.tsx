@@ -10,7 +10,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Download, Info, Settings, SlidersHorizontal } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { borderRadius, spacing } from '../../../../utils/theme';
-import { SYSTEM_MONO_FAMILY } from '../../../../theme/typography';
+import { typeStyles } from '../../../../theme/typography';
 import {
   configRows,
   downloadRows,
@@ -205,9 +205,7 @@ const styles = StyleSheet.create({
   },
   detailRow: { gap: spacing.xxs },
   mono: {
-    fontFamily: SYSTEM_MONO_FAMILY,
-    fontSize: 13,
-    lineHeight: 18,
+    ...typeStyles.code,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.sm,

@@ -40,15 +40,16 @@ describe('storage owner lookup', () => {
   it("says the owner's kind from the answer, or from the category before it", () => {
     expect(ownerKindWord('patient-photos')).toBe('Patient');
     expect(ownerKindWord('medical-licenses')).toBe('Staff');
-    expect(ownerKindWord('pdf-templates')).toBe('System');
+    expect(ownerKindWord('pdf-templates')).toBe('System file');
     expect(ownerKindWord('patient-photos', { kind: 'unknown', title: 'x', lines: [] } as any)).toBe('Not found');
-    expect(ownerKindWord(undefined)).toBe('System');
+    expect(ownerKindWord(undefined)).toBe('System file');
   });
 });
 
 describe('sign-in move checks', () => {
-  it('keeps only six digits of a typed code', () => {
+  it('keeps only six digits of a typed code, Arabic-Indic digits included', () => {
     expect(cleanTotpCode('12 34-56 78')).toBe('123456');
+    expect(cleanTotpCode('١٢٣٤٥٦')).toBe('123456');
     expect(cleanTotpCode('abc')).toBe('');
   });
 

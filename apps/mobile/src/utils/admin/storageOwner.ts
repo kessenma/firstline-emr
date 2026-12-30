@@ -41,6 +41,6 @@ export function ownerKindWord(categoryId: string | undefined, details?: StorageO
     case 'unknown':
       return 'Not found';
     default:
-      return 'System';
+      return 'System file';
   }
 }

@@ -5,6 +5,7 @@
 // (components/verify-auth/VerifyAuthPanel.tsx). The passkey check stays a browser link:
 // passkeys don't work in the app for this test.
 
+import { digitsOnly } from '../numberTyping';
 export type CheckState = 'idle' | 'running' | 'ok' | 'fail';
 
 export interface TotpCheckAnswer {
@@ -23,9 +24,10 @@ export interface ZitadelCheckAnswer {
   error?: string;
 }
 
-/** A code is six digits; anything else typed is dropped, as on the web. */
+/** A code is six digits; anything else typed is dropped, as on the web. Arabic-Indic digits
+ *  count (digitsOnly reads them as 0-9). */
 export function cleanTotpCode(typed: string): string {
-  return typed.replace(/\D/g, '').slice(0, 6);
+  return digitsOnly(typed).slice(0, 6);
 }
 
 export function canCheckTotp(email: string, code: string): boolean {
