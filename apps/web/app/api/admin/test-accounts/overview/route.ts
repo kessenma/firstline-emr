@@ -7,12 +7,14 @@
 // address without a route, which is why all of them are declared.
 export const dynamic = "force-dynamic";
 
+import { requireAdmin } from "@/lib/org/http";
 import { dashboardOtherMethod, dashboardOverviewRoute } from "@/lib/testAccounts/dashboard";
 
 const ALLOW = "GET";
 
 export function GET(request: Request) {
-  return dashboardOverviewRoute(request);
+  // The switch is asked first; the admin rule only when test accounts are on.
+  return dashboardOverviewRoute(request, { admin: () => requireAdmin(request) });
 }
 
 export function HEAD(request: Request) {

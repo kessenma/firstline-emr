@@ -47,12 +47,12 @@ const status = statusOf([set], NOW, 0, { server: OWN, address: OWN });
 const get = (headers: Record<string, string> = {}) =>
   new Request(`${OWN}${TEST_ACCOUNTS_ADMIN_OVERVIEW_PATH}`, { headers: { authorization: "Bearer t", ...headers } });
 
-function deps(over: Partial<OverviewDeps> & { asked?: string[] } = {}): Partial<OverviewDeps> {
+function deps(over: Partial<OverviewDeps> & { asked?: string[] } = {}): Partial<OverviewDeps> & Pick<OverviewDeps, "admin"> {
   const asked = over.asked ?? [];
   return {
     on: () => true,
     noRoute: async () => new Response("not found page", { status: 404 }),
-    session: async () => ADMIN,
+    admin: async () => ({ userId: ADMIN.userId }),
     now: () => NOW,
     viewerIsTestAccount: async () => (asked.push("viewer"), false),
     overview: async (userId, now) => (asked.push(`overview ${userId} ${now.toISOString()}`), { sets: [set], status }),
@@ -60,23 +60,25 @@ function deps(over: Partial<OverviewDeps> & { asked?: string[] } = {}): Partial<
   };
 }
 
+const refusal = (status: number) => Response.json({ error: "x" }, { status });
+
 describe("the Testing overview for the phone", () => {
-  test("off: as an address without a route, before the session is read", async () => {
-    let sessions = 0;
+  test("off: as an address without a route, before the admin rule is asked", async () => {
+    let asks = 0;
     const asked: string[] = [];
-    const off = deps({ asked, on: () => false, session: async () => (sessions++, ADMIN) });
+    const off = deps({ asked, on: () => false, admin: async () => (asks++, { userId: ADMIN.userId }) });
     for (const answer of [await dashboardOverviewRoute(get(), off), await dashboardOtherMethod(get(), off, "GET")]) {
       expect(answer.status).toBe(404);
       expect(await answer.text()).toBe("not found page");
     }
-    expect(sessions).toBe(0);
+    expect(asks).toBe(0);
     expect(asked).toEqual([]);
   });
 
-  test("on: signed out 401, not an admin 403, and nothing is read for either", async () => {
+  test("on: the admin rule's refusal (401 signed out, 403 not an admin) is sent back, nothing read", async () => {
     const asked: string[] = [];
-    expect((await dashboardOverviewRoute(get(), deps({ asked, session: async () => null }))).status).toBe(401);
-    expect((await dashboardOverviewRoute(get(), deps({ asked, session: async () => ({ ...ADMIN, isAdmin: false }) }))).status).toBe(403);
+    expect((await dashboardOverviewRoute(get(), deps({ asked, admin: async () => refusal(401) }))).status).toBe(401);
+    expect((await dashboardOverviewRoute(get(), deps({ asked, admin: async () => refusal(403) }))).status).toBe(403);
     expect(asked).toEqual([]);
   });
 
@@ -111,7 +113,7 @@ describe("the Testing overview for the phone", () => {
     for (const method of ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
       expect(`${method}: ${new RegExp(`export function ${method}\\b`).test(text)}`).toBe(`${method}: true`);
     }
-    expect(text).toContain("dashboardOverviewRoute(request)");
+    expect(text).toContain("dashboardOverviewRoute(request, { admin: () => requireAdmin(request) })");
     expect(text).not.toContain('"use client"');
   });
 
