@@ -1,3 +1,6 @@
+- 2026-12-29: Existing and denied users get Clinicians and Triage tabs with counts. (c47755f0)
+- 2026-12-29: Decided profile requests show who decided them and their notes. (927831ba)
+- 2026-12-29: The web dashboard asks before approving, re-approving, adding or removing an admin, and deleting a request. (1aa6098f)
 - 2026-12-29: On the iPhone app, admins edit an existing user's whole profile, end their sessions, add them to a mission, open their license and export the list as CSV. (39515c9e)
 - 2026-12-23: Admins see an account's wrong sign-in tries and clear a sign-in lock from Password & 2FA Reset. (07ea23df)
 - 2026-12-22: Staff accounts read "Clinician" where they read "Doctor". (b87adac2)

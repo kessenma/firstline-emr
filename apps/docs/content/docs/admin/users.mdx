@@ -14,6 +14,9 @@ code:
   - apps/web/components/adminDashboard/sections/admin-management/
   - apps/web/components/adminDashboard/sections/forgot-password/
   - apps/web/components/adminDashboard/shared/PendingAdminCreatedUsers.tsx
+  - apps/web/components/adminDashboard/shared/AccountTabs.tsx
+  - apps/web/components/adminDashboard/sections/confirmRequests.ts
+  - apps/web/lib/admin/accountTabs.ts
   - apps/web/app/api/admin/POST/approve-users/route.ts
   - apps/web/app/api/admin/POST/deny-users/route.ts
   - apps/web/app/api/admin/POST/re-approve-users/route.ts
@@ -58,16 +61,18 @@ People waiting for approval; admins are notified of each new sign-up.
   marks={[
     { title: 'View License', text: "Opens the clinician's uploaded license files." },
     { title: 'Mission', text: 'Optional: add everyone you approve to a mission.' },
-    { title: 'Approve or deny', text: 'Applies to every selected row.' },
+    { title: 'Approve or deny', text: 'Applies to every selected row, after you confirm.' },
+    { title: 'Select All', text: 'Ticks every signup listed; click again to clear.' },
   ]}>
-  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → New Signups. Tick
-  nadia's row (pending clinician) and open the "No mission assignment" menu so both missions show.
-  Blur names and emails.
+  Local demo, signed in as amira@demo.firstline.local, with a second pending sign-up added.
+  Admin Dashboard → New Signups. Tick nadia's row (pending clinician) and open the "No mission
+  assignment" menu so both missions show. Blur names and emails.
 </Shot>
 
 1. Check a clinician's license with **View License** (triage staff don't upload one).
-2. Tick the people you're deciding on and, optionally, pick a mission in **No mission assignment**.
-3. Click **Approve Selected** or **Deny Selected**.
+2. Tick the people you're deciding on (**Select All** ticks everyone listed) and, optionally, pick
+   a mission in **No mission assignment**.
+3. Click **Approve Selected** or **Deny Selected**, and confirm.
 
 - **Approve**: they can sign in at once (the iPhone app gets an "Account Approved!" push; no email).
 - **Deny**: they can't sign in and aren't told. They move to **Denied Clinicians & Triage**.
@@ -100,11 +105,17 @@ puts back nothing. Sign-ins and push come back when they sign in.
 
 ## Existing Clinicians & Triage
 
-Every approved account, with **Search by email**.
+Every approved account, with **Search by email**. The **All**, **Clinicians** and **Triage** tabs
+show how many accounts each holds and narrow the list, search results included.
+
+<Shot id="users-05-account-tabs" where="web" alt="Existing Clinicians and Triage with the Clinicians tab selected, showing five clinicians">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Existing Clinicians &
+  Triage, click the Clinicians tab. Blur names and emails.
+</Shot>
 
 | Button | What it does |
 | --- | --- |
-| **−** (minus) | Denies the account at once, with no confirmation (see [what denying does](#new-signups)). It moves to **Denied Clinicians & Triage**. |
+| **−** (minus) | Denies the account after you confirm (see [what denying does](#new-signups)). It moves to **Denied Clinicians & Triage**. |
 | Pencil (**Admin Edit**) | Edit their profile, including account type and specialties. Saves immediately and is recorded in their profile log as an admin change. |
 | Globe (**Assign Mission**) | Adds them to a mission. |
 | Arrow out of a door (**End sessions**) | Signs them out of all their phones, all their browsers, or everywhere: you choose. Each asks them to sign in again at its next request. A phone that is offline is signed out the next time it connects, and what it saved stays on the phone. Recorded in their profile log. |
@@ -136,7 +147,9 @@ and filter) as a file, also offline.
 
 ## Denied Clinicians & Triage
 
-Accounts you denied or moved out. Tick rows and click **Re-Approve Selected** to let them back in.
+Accounts you denied or moved out, with the same **All**, **Clinicians** and **Triage** tabs. Tick
+rows and click **Re-Approve Selected**, or use the button at the end of one row, to let them back
+in; either asks you to confirm first.
 
 ## Profile Update Requests
 
@@ -152,6 +165,16 @@ for: **Closed: changed as asked** or **Closed: changed differently** (plain **Cl
 requests closed before this was recorded). A Clinician keeps at least one specialty: the last one
 can't be removed, by you or by them, unless the same save changes the account type.
 
+A decided request shows under its status who decided it, on which day, and their notes (**No
+notes** when there were none). The bin on a decided request deletes it from this list, after a
+confirmation.
+
+<Shot id="users-06-request-reviewer" where="web" alt="Profile Update Requests showing a pending request, an approved one with the reviewer and their note, and a denied one with no notes">
+  Local demo, signed in as amira@demo.firstline.local, with an approved request (with a note) and a
+  denied request (without) added. Admin Dashboard → Profile Update Requests, filter All Requests.
+  Blur names, emails and the reviewer's name.
+</Shot>
+
 Every change, direct or by request, and every decision with your note goes in the person's profile
 log. Open it with the history button on a request's row.
 
@@ -163,8 +186,8 @@ log. Open it with the history button on a request's row.
 
 ## Admin Management
 
-**Add Admin** and **Remove** take effect on the person's next request. **Remove** has no
-confirmation, so check the row first. Keep at least two admins in case one is away.
+**Add Admin** and **Remove** each ask you to confirm, then take effect on the person's next
+request. Keep at least two admins in case one is away.
 
 ## Password & 2FA Reset
 
@@ -173,12 +196,20 @@ For staff who can't use **Forgot password** on the sign-in page, or who lost the
 ### Password
 
 1. Search for the person's email and check **User Details**.
-2. Click **Generate Reset Link** and give the link to the person directly. It works once and expires
-   after 24 hours.
+2. Click **Generate Reset Link**, copy it with the button beside it, and give it to the person
+   directly. It works once and expires after 24 hours.
+
+<Shot id="users-07-reset-link" where="web" alt="User Details with a reset link, its copy button and the expiry time">
+  Local demo, signed in as amira@demo.firstline.local. Open
+  `/admin?section=password-reset&email=huda@demo.firstline.local` and click Generate Reset Link.
+  Blur the name, email and link.
+</Shot>
 
 - Whoever has the link can set the account's password, so don't post it in group chats.
 - Use the link, not **Send Password Reset Email**: the sign-in screen doesn't accept the emailed
   code yet.
+- **Clear Expired Links**, under **Maintenance**, removes links that have run out, after a
+  confirmation.
 
 ### Lost or replaced phone
 
