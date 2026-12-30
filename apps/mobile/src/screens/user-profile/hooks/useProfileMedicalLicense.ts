@@ -1,20 +1,24 @@
 // apps/mobile/src/screens/user-profile/hooks/useProfileMedicalLicense.ts
-// Hook for managing medical licenses in the profile screen
+// Hook for managing medical licenses in the profile screen: the signed-in person's own
+// licences (read through the phone's one licence reader) and uploading a new one.
 
 import { useState, useCallback } from 'react';
 import { Alert, Platform } from 'react-native';
 import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
 import { assertUploadAllowed } from '../../../services/demoUploads';
-import type { MedicalLicense } from '../types';
 import { errorForLog } from '../../../utils/logSafe';
+import { fetchUserLicenses } from '../../../utils/admin/existingUserActions';
+import type { AdminLicense } from '../../../utils/admin/medicalLicenseAnswer';
 
 interface UseProfileMedicalLicenseReturn {
-  licenses: MedicalLicense[];
+  /** The person's licences with signed addresses (30 minutes). */
+  licenses: AdminLicense[];
   isLoading: boolean;
   isUploading: boolean;
   error: string | null;
-  fetchMedicalLicenses: (userId: string) => Promise<void>;
+  /** Loads the licences; answers them, or null when the server refused (see `error`). */
+  fetchMedicalLicenses: (userId: string) => Promise<AdminLicense[] | null>;
   uploadMedicalLicense: (
     fileUri: string,
     fileName: string,
@@ -25,7 +29,7 @@ interface UseProfileMedicalLicenseReturn {
 }
 
 export function useProfileMedicalLicense(): UseProfileMedicalLicenseReturn {
-  const [licenses, setLicenses] = useState<MedicalLicense[]>([]);
+  const [licenses, setLicenses] = useState<AdminLicense[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,39 +38,15 @@ export function useProfileMedicalLicense(): UseProfileMedicalLicenseReturn {
     try {
       setIsLoading(true);
       setError(null);
-
-      const token = TokenStorage.getAuthToken();
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
-
-      const url = getApiUrl(`/admin/get-medical-license?userId=${userId}`);
-      console.log('📥 Fetching medical licenses from:', url);
-
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!response.ok) {
-        if (response.status === 404) {
-          // No licenses found - that's okay
-          setLicenses([]);
-          return;
-        }
-        console.error('❌ Failed to fetch licenses:', response.status);
-        throw new Error('Failed to fetch medical licenses');
-      }
-
-      const data = await response.json();
-      console.log('✅ Medical licenses fetched:', data.length);
-      setLicenses(Array.isArray(data) ? data : [data]);
+      // The phone's one licence reader (the admin screens use it too): the route answers
+      // { licenses: [...] }, and no licence uploaded (404) reads as an empty list.
+      const list = await fetchUserLicenses(userId);
+      setLicenses(list);
+      return list;
     } catch (err) {
       console.error('❌ Error fetching medical licenses:', errorForLog(err));
       setError(err instanceof Error ? err.message : 'Failed to load medical licenses');
+      return null;
     } finally {
       setIsLoading(false);
     }
