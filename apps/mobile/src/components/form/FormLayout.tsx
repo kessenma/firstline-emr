@@ -51,6 +51,7 @@ import { formBottomPad } from '../../utils/formLayout';
 import {
   HIDE_KEYBOARD_LABEL,
   useKeyboardOverlap,
+  usePageSheetTop,
   useRevealFocusedInput,
 } from './keyboard';
 import { SheetFollower } from './SheetFollower';
@@ -108,7 +109,10 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
   const restingInset = bottomInset ?? (inSheet ? insets.bottom : chromeInset);
 
   const frameRef = useRef<View>(null);
-  const { shown, overlap, place } = useKeyboardOverlap(frameRef);
+  // In a page sheet (a Modal with presentationStyle="pageSheet" and its own SafeAreaProvider)
+  // the form is measured from the sheet's top: add that, or Save stays under the keyboard (M7).
+  const sheetTop = usePageSheetTop();
+  const { shown, overlap, place } = useKeyboardOverlap(frameRef, { offsetY: sheetTop });
   const bodyRef = useRef<View>(null);
   const ownScrollRef = useRef<any>(null);
   const scroll = scrollRef ?? ownScrollRef;

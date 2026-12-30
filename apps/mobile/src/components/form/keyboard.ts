@@ -2,8 +2,9 @@
 // Where the system keyboard and a view are on the screen, for forms that keep their footer above
 // the keyboard (FormLayout, the anesthesia record's KeyboardForm). The arithmetic on the answers
 // is in utils/keyboard.ts.
-import { useCallback, useEffect, useState, type RefObject } from 'react';
-import { keyboardOverlap, revealOffset } from '../../utils/keyboard';
+import { createContext, useCallback, useContext, useEffect, useState, type RefObject } from 'react';
+import { SafeAreaFrameContext } from 'react-native-safe-area-context';
+import { keyboardOverlap, pageSheetTop, revealOffset } from '../../utils/keyboard';
 import {
   Dimensions,
   Keyboard,
@@ -122,6 +123,25 @@ export function useKeyboardTop(): number | null {
   return top;
 }
 
+// Suites that stub the safe-area module without it get no frame (and so no sheet).
+const NO_FRAME = createContext<{ y: number; height: number } | null>(null);
+const FrameContext = SafeAreaFrameContext ?? NO_FRAME;
+
+/**
+ * How far below the top of the screen the page sheet this view is in starts (0 outside one):
+ * measurements there count from the sheet's top, the keyboard's from the screen's
+ * (utils/keyboard.ts pageSheetTop). Needs the SafeAreaProvider the sheet's Modal holds.
+ */
+export function usePageSheetTop(): number {
+  const frame = useContext(FrameContext);
+  return pageSheetTop({
+    frame,
+    screenHeight: Dimensions.get('screen').height,
+    os: Platform.OS,
+    isPad: Platform.OS === 'ios' && (Platform as { isPad?: boolean }).isPad === true,
+  });
+}
+
 /** How long a sheet takes to settle after the keyboard moves it (it extends to full height). */
 export const SETTLE_MS = 350;
 
@@ -132,9 +152,13 @@ const SETTLE_TIMES = [SETTLE_MS, 2 * SETTLE_MS, 4 * SETTLE_MS];
  * How much of the view in `frameRef` the keyboard covers, measured in the keyboard's own
  * coordinates, again after layouts and once a sheet has settled. Give the measured view a fixed
  * size (flex: 1) and put the room below it inside: then measuring again gives the same answer.
- * `place` measures now (pass it as the view's onLayout).
+ * `place` measures now (pass it as the view's onLayout). `offsetY` is added to the measured top
+ * (a page sheet's top: usePageSheetTop).
  */
-export function useKeyboardOverlap(frameRef: RefObject<unknown>): {
+export function useKeyboardOverlap(
+  frameRef: RefObject<unknown>,
+  { offsetY = 0 }: { offsetY?: number } = {},
+): {
   keyboardTop: number | null;
   shown: boolean;
   overlap: number;
@@ -147,8 +171,10 @@ export function useKeyboardOverlap(frameRef: RefObject<unknown>): {
       setOverlap(0);
       return;
     }
-    measureOnScreen(frameRef.current, frame => setOverlap(keyboardOverlap(frame, keyboardTop)));
-  }, [keyboardTop, frameRef]);
+    measureOnScreen(frameRef.current, frame =>
+      setOverlap(keyboardOverlap({ y: frame.y + offsetY, height: frame.height }, keyboardTop)),
+    );
+  }, [keyboardTop, frameRef, offsetY]);
   useEffect(() => {
     place();
     if (keyboardTop === null) return undefined;
