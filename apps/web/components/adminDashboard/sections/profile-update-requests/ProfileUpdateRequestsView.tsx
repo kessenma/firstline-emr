@@ -44,6 +44,7 @@ import {
 import { useConfirmAction } from '../useConfirmAction';
 import { ConfirmActionDialog } from '../ConfirmActionDialog';
 import { deleteProfileRequestRequest } from '../confirmRequests';
+import { reviewedByLine } from './reviewedBy';
 import {
   Select,
   SelectContent,
@@ -163,7 +164,28 @@ export default function ProfileUpdateRequestsView() {
     {
       key: 'status',
       header: 'Status',
-      render: (value: string, request: ProfileUpdateRequest) => getStatusBadge(value, request),
+      render: (value: string, request: ProfileUpdateRequest) => {
+        // A decided request also says who decided it and their notes (the phone's "Reviewed
+        // By" and "Review Notes"), under the badge so the table keeps its width.
+        const line = reviewedByLine(request);
+        return (
+          <div className="flex flex-col items-start gap-1 max-w-[14rem]">
+            {getStatusBadge(value, request)}
+            {line && (
+              <div className="flex flex-col" data-testid="reviewed-by">
+                <span className="text-xs text-muted-foreground">
+                  {`Reviewed by ${line.by} · ${new Date(line.at).toLocaleDateString()}`}
+                </span>
+                <span
+                  className={`text-xs whitespace-pre-wrap break-words ${line.hasNotes ? 'text-foreground' : 'text-muted-foreground italic'}`}
+                >
+                  {line.notes}
+                </span>
+              </div>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'requestedAt',

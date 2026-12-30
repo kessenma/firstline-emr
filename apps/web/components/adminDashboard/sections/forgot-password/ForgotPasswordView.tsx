@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
+import { CopyButton } from "@/components/ui/CopyButton"
 import { useForgotPasswordViewModel } from './ForgotPasswordViewModel'
 import { TwoFactorResetCard } from './TwoFactorResetCard'
 import { TwoFactorResetRequestsCard } from './TwoFactorResetRequestsCard'
@@ -131,11 +132,13 @@ export default function ForgotPasswordView() {
                     <CardFooter className="flex flex-col items-start space-y-4">
                         {selectedUser.resetLink ? (
                             <>
-                                <div className="text-sm">
-                                    <span className="font-medium">Reset Link:</span>{' '}
-                                    <a href={selectedUser.resetLink} className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">
+                                <div className="text-sm flex items-center gap-2 min-w-0 max-w-full">
+                                    <span className="font-medium shrink-0">Reset Link:</span>
+                                    <a href={selectedUser.resetLink} className="text-primary hover:underline truncate min-w-0" target="_blank" rel="noopener noreferrer">
                                         {selectedUser.resetLink}
                                     </a>
+                                    {/* Copy it to send another way, as the phone's Copy. */}
+                                    <CopyButton textToCopy={selectedUser.resetLink} label="Reset link" size="icon-sm" className="shrink-0" />
                                 </div>
                                 <div className="text-sm">
                                     <span className="font-medium">Expires on:</span>{' '}
