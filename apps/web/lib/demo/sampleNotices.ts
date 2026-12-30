@@ -186,6 +186,9 @@ async function sampleThread(tx: SeedTx, userId: string, now: Date): Promise<stri
   return id;
 }
 
+/** The value an upsert would have written to this column. */
+const excluded = (column: string) => sql.raw(`excluded.${column}`);
+
 /**
  * Give one visitor's account its samples: what its role gets now is added, a sample of a kind
  * it no longer gets (a new choice of admin rights or kind of account) is taken away. Answers
@@ -222,11 +225,11 @@ export async function giveSampleNotices(tx: SeedTx, userId: string, space: strin
       .onConflictDoUpdate({
         target: notifications.id,
         set: {
-          message: sql`excluded.message`,
-          type: sql`excluded.type`,
-          patientId: sql`excluded.patient_id`,
-          redirectTo: sql`excluded.redirect_to`,
-          category: sql`excluded.category`,
+          message: excluded("message"),
+          type: excluded("type"),
+          patientId: excluded("patient_id"),
+          redirectTo: excluded("redirect_to"),
+          category: excluded("category"),
         },
       });
     await tx.insert(userNotifications).values(rows.map((r) => r.link)).onConflictDoNothing();
