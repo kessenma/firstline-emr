@@ -29,7 +29,7 @@ describe("scopes", () => {
   test("a named scope must be held", () => {
     expect(scopeAllows(["export"], "import")).toBe(false);
     expect(scopeAllows(["export", "import"], "import")).toBe(true);
-    expect(CLI_SCOPES).toEqual(["export", "import", "openemr", "api-clients"]);
+    expect(CLI_SCOPES).toEqual(["export", "import", "openemr", "api-clients", "notices:send"]);
     // API clients decides who reads patient data: never ticked for a new key (Kyle, 2026-12-15).
     expect(DEFAULT_NEW_KEY_SCOPES).toEqual(["export"]);
     expect(scopeAllows(["export", "import", "openemr"], "api-clients")).toBe(false);

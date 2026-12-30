@@ -43,6 +43,9 @@ const PLAN_COMMANDS = [
   "test-accounts list",
   "test-accounts rotate",
   "test-accounts remove",
+  // Test notices (docs/features/notification-taps/plan.md, D9).
+  "notices send",
+  "notices kinds",
   // My cases (docs/features/my-cases/phases/C-cli.md).
   "cases list",
   "cases export",

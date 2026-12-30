@@ -139,6 +139,15 @@ For test servers only, and off unless the server's operator switches it on:
 
 Options, limits and what is refused are on [that page](/command-line/test-accounts/).
 
+## Test notices
+
+Behind the same switch, to test accounts only: [Test notices](/command-line/notices/).
+
+| Command | Does |
+| --- | --- |
+| `notices send` | `--kind all` sends one notice of each kind an account's role gets; `--kind <id>` one kind. `--to` a set's label or a test account's address |
+| `notices kinds` | Every kind of notice, what a tap opens, and whether `notices send` sends it. Asks no server |
+
 ## Rules every command follows
 
 - Missions go by id or exact name; patients by id or record number.
