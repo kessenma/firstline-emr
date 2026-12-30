@@ -16,7 +16,7 @@ import { serverSupportsApplePush } from './StaffBotService';
 import { orgProfileStore } from './OrgProfileService';
 import { errorForLog } from '../utils/logSafe';
 import { noticeInputFromData, targetFor } from '../utils/notifications/target';
-import { openTarget } from '../utils/notifications/openTarget';
+import { openTarget, type NoticeForSheet } from '../utils/notifications/openTarget';
 import { openServerLinkOrSay } from '../utils/serverLinks';
 
 /** Sign-out waits at most this long for the server to drop this device from push. */
@@ -371,6 +371,15 @@ class PushNotificationService {
    * shown in that sheet.
    */
   openNotificationTarget(data: Record<string, unknown>, message?: string | null) {
+    const text = typeof message === 'string' && message ? message : undefined;
+    this.openNotice({ ...noticeInputFromData(data), ...(text ? { message: text } : {}) });
+  }
+
+  /**
+   * Open a notice: a loaded row (a push tap, services/noticeTaps.ts) or push / go-link data.
+   * targetFor with the signed-in person's context, then openTarget.
+   */
+  openNotice(input: NoticeForSheet) {
     if (!navigationRef?.current) {
       console.warn('Navigation ref not available for notification tap');
       return;
@@ -378,8 +387,6 @@ class PushNotificationService {
 
     try {
       const nav = navigationRef.current;
-      const text = typeof message === 'string' && message ? message : undefined;
-      const input = { ...noticeInputFromData(data), ...(text ? { message: text } : {}) };
       // (The waiting room hears the approval push itself; this runs once the main navigator is up.)
       const serverBase = getBaseUrl();
       const target = targetFor(input, { isAdmin: !!TokenStorage.getUser()?.isAdmin, serverBase });

@@ -30,6 +30,7 @@ import {
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius } from '../../utils/theme';
 import { typeStyles } from '../../theme/typography';
+import { useCallScreenOpen } from '../../hooks/useCallScreenOpen';
 
 interface AudioCallModalProps {
   call: ActiveCall;
@@ -49,6 +50,8 @@ export function AudioCallModal({
   onHangUp,
 }: AudioCallModalProps) {
   const colors = useThemeColors();
+  // Mounted only while a call is on: a tapped notification waits until it closes.
+  useCallScreenOpen(true);
 
   // Can't ring them, but the staff Telegram bot told them (server says so).
   const toldOnTelegram = call.callees.some(c => c.delivery === 'notified');

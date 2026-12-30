@@ -44,6 +44,7 @@ import {
   type NoticeSheetRequest,
 } from '../utils/notifications/openTarget';
 import { openServerLinkOrSay } from '../utils/serverLinks';
+import { noticeEvents } from '../utils/notifications/noticeEvents';
 
 import {
   MessageSquare,
@@ -203,6 +204,9 @@ export default function NotificationsScreen() {
 
   // Leaving the tab closes the sheet: it would otherwise stay over the next tab.
   useFocusEffect(useCallback(() => () => setOpenNotice(null), []));
+
+  // A tapped notification closes the open sheet before it opens (services/noticeTaps.ts).
+  useEffect(() => noticeEvents.onCloseSheet(() => setOpenNotice(null)), []);
 
   useEffect(() => {
     if (user?.id) {

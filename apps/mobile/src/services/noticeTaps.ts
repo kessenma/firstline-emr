@@ -11,12 +11,22 @@
 // navigator is up, i.e. signed in and approved; MainNavigator says so (setNoticeTapsReady).
 // The app has no PIN or biometric lock of its own: iOS asks for the phone's code before a
 // lock-screen tap opens the app.
+//
+// While a call screen is up the tap waits too, and opens when the call screen closes: the call
+// wins (utils/notifications/callScreen.ts). Opening it: utils/notifications/routePushTap.ts
+// (load the notice, mark it read, route like a list tap; from the push data when it can't).
 
 import notifee, { EventType, type Event } from '@notifee/react-native';
 import { notificationTaps, type NativeNotificationTap } from './NotificationTaps';
 import { createPushTapQueue, type PushTap } from '../utils/notifications/pushTapQueue';
 import { pushNotificationService } from './PushNotificationService';
+import { fetchNotice, markNoticeRead } from './noticeApi';
+import { getBaseUrl } from '../config';
 import { errorForLog } from '../utils/logSafe';
+import { isSameServer } from '../utils/staffBotLinks';
+import { routePushTap } from '../utils/notifications/routePushTap';
+import { noticeEvents } from '../utils/notifications/noticeEvents';
+import { isCallScreenOpen, onCallScreenChange } from '../utils/notifications/callScreen';
 
 /** Push or notifee data as strings only (numbers and booleans as text, the rest left out). */
 export function stringValues(data: unknown): Record<string, string> {
@@ -60,7 +70,17 @@ export function tapFromNotifee(event: Event, now: number): PushTap | null {
 async function routeTap(tap: PushTap): Promise<void> {
   try {
     console.log('[NoticeTaps] opening a tap, source:', tap.source, 'type:', tap.data.type ?? 'none');
-    pushNotificationService.openNotificationTarget(tap.data, tap.body);
+    const outcome = await routePushTap(tap, {
+      loadNotice: fetchNotice,
+      markRead: async (id) => {
+        if (await markNoticeRead(id)) noticeEvents.emitRead();
+      },
+      openNotice: (input) => pushNotificationService.openNotice(input),
+      closeNoticeSheet: () => noticeEvents.emitCloseSheet(),
+      currentServer: () => getBaseUrl(),
+      isSameServer,
+    });
+    console.log('[NoticeTaps] opened from:', outcome);
   } catch (error) {
     console.error('[NoticeTaps] could not open a tap:', errorForLog(error));
   }
@@ -89,6 +109,9 @@ let installed: (() => void) | null = null;
 export function installNoticeTaps(): () => void {
   if (installed) return installed;
   const unsubscribers: Array<() => void> = [];
+
+  noticeTapQueue.setCallOpen(isCallScreenOpen());
+  unsubscribers.push(onCallScreenChange((open) => noticeTapQueue.setCallOpen(open)));
 
   unsubscribers.push(notificationTaps.subscribe((tap) => receiveNoticeTap(tapFromNative(tap, Date.now()))));
 
