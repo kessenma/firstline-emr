@@ -240,4 +240,15 @@ describe('the dashboard shell (M7)', () => {
     expect(dashboard).toContain('useCodeListNoticesReminder(refreshCount)');
     expect(dashboard).toMatch(/to load the open section again\s+from the server and this phone/);
   });
+
+  it('starts a new search at the top, and lands on a section opened from another', () => {
+    // Seen on the simulator: a search typed while far down an open section showed an empty
+    // screen (the matches were above), and "Open Appearance" stopped past Appearance because
+    // Organization Profile above it folded away after the first scroll.
+    expect(dashboard).toContain(
+      'if (debouncedSearchTerm.trim()) listRef.current?.scrollToOffset({ offset: 0, animated: false });',
+    );
+    expect(dashboard).toContain('requestAnimationFrame(scroll);');
+    expect(dashboard).toContain('setTimeout(scroll, 450);');
+  });
 });

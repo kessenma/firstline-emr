@@ -152,6 +152,13 @@ export default function AdminDashboardView({
 
   const searching = debouncedSearchTerm.trim().length > 0;
 
+  // A new search shows its first match: the list starts at the top again (it may have been
+  // scrolled far down an open section). Clearing the search leaves it where it is, so a
+  // section opened from the jump sheet or a card keeps its scroll.
+  React.useEffect(() => {
+    if (debouncedSearchTerm.trim()) listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [debouncedSearchTerm]);
+
   // Category headings and the sections that match the search (title, subtitle or category).
   const rows = useMemo(
     () => adminListRows(shownSections, debouncedSearchTerm),
@@ -183,9 +190,11 @@ export default function AdminDashboardView({
       setOpenSection(sectionId);
       const index = adminRowIndex(adminListRows(shownSections, ''), sectionId);
       if (index >= 0) {
-        requestAnimationFrame(() =>
-          listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0 }),
-        );
+        const scroll = () => listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0 });
+        requestAnimationFrame(scroll);
+        // Again once the section that was open (it may sit above this one) has folded away,
+        // or the list stops short of the row or past it.
+        setTimeout(scroll, 450);
       }
     },
     [shownSections],
