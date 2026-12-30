@@ -82,10 +82,11 @@ body { font-family: -apple-system, 'Helvetica Neue', Roboto, Arial, sans-serif; 
   font-size: 10pt; line-height: 1.3; margin: 0; }
 h1 { font-size: 16pt; margin: 0 0 4pt; }
 .made { color: #444444; font-size: 9pt; margin: 0 0 10pt; }
-h2 { font-size: 12pt; margin: 14pt 0 6pt; }
+h2 { font-size: 12pt; margin: 14pt 0 6pt; page-break-after: avoid; break-after: avoid; }
+section { page-break-inside: avoid; break-inside: avoid; }
 table { width: 100%; border-collapse: collapse; }
 th, td { border: 0.5pt solid #888888; padding: 3pt 5pt; text-align: start; vertical-align: top;
-  overflow-wrap: anywhere; }
+  overflow-wrap: break-word; }
 th { background: #eeeeee; font-weight: 600; }
 .num { text-align: end; white-space: nowrap; }
 .empty { color: #444444; font-style: italic; }
@@ -108,7 +109,8 @@ function tableHtml(table: PdfTable): string {
           )
           .join('\n');
   const heading = table.heading ? `<h2>${escapeHtml(table.heading)}</h2>\n` : '';
-  return `${heading}<table>\n<thead><tr>${head}</tr></thead>\n<tbody>\n${body}\n</tbody>\n</table>`;
+  // A heading stays with its table; a table shorter than a page is not split.
+  return `<section>\n${heading}<table>\n<thead><tr>${head}</tr></thead>\n<tbody>\n${body}\n</tbody>\n</table>\n</section>`;
 }
 
 /** The report as one HTML page for the PDF maker. Every text is escaped. */

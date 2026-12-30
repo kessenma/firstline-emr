@@ -77,6 +77,13 @@ describe('pdfReportHtml', () => {
     expect(html).toContain('<td class="empty" colspan="2">No rows</td>');
   });
 
+  it('keeps each heading with its table, and words whole (page breaks seen on the simulator)', () => {
+    expect(html.match(/<section>\n<h2>/g)).toHaveLength(2);
+    expect(html).toContain('section { page-break-inside: avoid;');
+    expect(html).toContain('overflow-wrap: break-word;');
+    expect(html).not.toContain('overflow-wrap: anywhere');
+  });
+
   it('says when the file was made, without the device locale', () => {
     expect(madeAtText(MADE_AT)).toBe('2026-12-29 09:05');
     expect(html).toContain('Made on this phone on 2026-12-29 09:05');
