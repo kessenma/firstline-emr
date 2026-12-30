@@ -65,7 +65,6 @@ const calls: (ApiCall & { file: string })[] = files.flatMap(({ file, text }) =>
 // that no longer matches anything fails the last test, so the list can't go stale.
 const NOT_CALLS: { file: string; path: string; why: string }[] = [
   { file: 'utils/notifications/target.ts', path: '/api/admin?section=${…}', why: "a notice's web page link (/admin?section=...), opened in the browser" },
-  { file: 'components/notification-sheets/NotificationSheetHost.tsx', path: '/api/messages/${…}', why: "a web path (/messages/<thread>) handed to the notice router, which opens that thread on the phone" },
   { file: 'utils/setupChecklist.ts', path: '/api/admin', why: "the server's web admin page, opened in the browser" },
   { file: 'utils/admin/webOnlyParts.ts', path: '/api/admin', why: "the server's web admin page, opened in the browser (D5 rows)" },
   { file: 'services/powersync/uploadRoutes.ts', path: '/api/anesthesia; the phone reads the synced rows', why: 'a sentence explaining a read-only table' },

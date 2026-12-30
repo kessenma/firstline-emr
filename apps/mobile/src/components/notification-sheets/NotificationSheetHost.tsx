@@ -18,6 +18,7 @@ import {
   type TargetContext,
 } from '../../utils/notifications/target';
 import type { NoticeForSheet } from '../../utils/notifications/openTarget';
+import { noticeLinks } from '@firstline/shared/notifications';
 import { NewSignupsSheet } from './NewSignupsSheet';
 import { UnassignedPatientSheet } from './UnassignedPatientSheet';
 import { FeedbackAlertSheet } from './FeedbackAlertSheet';
@@ -78,7 +79,9 @@ export const SHEETS: Record<SheetKind, React.FC<SheetEntryProps>> = {
     <OnboardingSheet
       visible={visible}
       onClose={onClose}
-      onOpenThread={(threadId) => onOpen(targetFor({ type: 'message', redirectTo: `/messages/${threadId}` }, context))}
+      onOpenThread={(threadId) =>
+        onOpen(targetFor({ type: 'message', redirectTo: noticeLinks.messagesThread(threadId) }, context))
+      }
     />
   ),
   announcement: ({ visible, target, notice, onClose, onOpen }) => (
@@ -97,6 +100,7 @@ export const SHEETS: Record<SheetKind, React.FC<SheetEntryProps>> = {
     <MissionUpdateSheet
       visible={visible}
       missionId={target.missionId ?? null}
+      missionLinkId={target.missionLinkId ?? null}
       missionName={target.missionName ?? null}
       message={text(notice)}
       onClose={onClose}

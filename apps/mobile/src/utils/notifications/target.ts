@@ -109,7 +109,11 @@ export interface SheetTarget {
   /** The sheet's primary button: where the full screen is (none: the sheet has no such button). */
   full?: Target;
   patientId?: string;
+  /** mission: the row's sourceId (where the server keeps the mission id), looked up first. */
   missionId?: string;
+  /** mission: the id in an old `/missions/<id>` link, looked up next. */
+  missionLinkId?: string;
+  /** mission: the name in an old row's message, looked up last. */
   missionName?: string;
   /** webOnly: what the row names, and the shared part whose line says why (if any). */
   webTitle?: string;
@@ -219,7 +223,7 @@ function linkTarget(
     case 'admin':
       return adminSectionTarget(link.section, link.email, ctx);
     case 'mission':
-      return missionSheet(link.missionId, undefined);
+      return missionSheet({ missionLinkId: link.missionId });
     case 'anesthesiaSettings':
       // Q10: admins open the phone's Beta features section, everyone else the web page.
       if (ctx.isAdmin) {
@@ -243,11 +247,12 @@ function linkTarget(
   }
 }
 
-function missionSheet(missionId: string | undefined, missionName: string | undefined): SheetTarget {
+function missionSheet(ids: { missionId?: string; missionLinkId?: string; missionName?: string }): SheetTarget {
   return {
     sheet: 'mission',
-    ...(missionId ? { missionId } : {}),
-    ...(missionName ? { missionName } : {}),
+    ...(ids.missionId ? { missionId: ids.missionId } : {}),
+    ...(ids.missionLinkId ? { missionLinkId: ids.missionLinkId } : {}),
+    ...(ids.missionName ? { missionName: ids.missionName } : {}),
     full: { screen: 'Profile', params: { open: 'missions' } },
   };
 }
@@ -304,29 +309,30 @@ export function targetFor(raw: NoticeInput, ctx: TargetContext): Target {
     return { sheet: 'unassignedPatient', patientId: n.patientId, full: chartTarget(n.patientId, section) };
   }
 
-  // Welcome after approval: the approval row (no link) and its push, and an approved change.
-  if (
-    n.type === 'profile_update_approved' ||
-    n.type === 'account_approved' ||
-    (n.type === 'system_notification' && !link)
-  ) {
+  // Welcome after approval (catalog kind account.approved): the approval row, a system notice
+  // with no link, and its push type.
+  if (n.type === 'account_approved' || (n.type === 'system_notification' && !link)) {
     return { sheet: 'onboarding' };
   }
 
-  // Mission updates: the old link, the new one (`/my-profile`, the id in sourceId), the push
-  // type, or an old row's message.
-  if (link?.kind === 'mission') return missionSheet(link.missionId, undefined);
+  // An admin announcement's push (no notifications row): its sheet, with the push's text.
+  if (n.type === 'admin_notification') return n.message ? { sheet: 'announcement' } : LIST;
+
+  // Mission updates (catalog kind mission.updated): the row keeps the mission id in sourceId
+  // and links to /my-profile; old rows link to /missions/<id> or only name the mission.
+  const name = missionNameFromMessage(n.message);
+  if (link?.kind === 'mission') {
+    return missionSheet({ missionId: n.sourceId, missionLinkId: link.missionId, missionName: name });
+  }
   if (
     (n.type === 'alert' || n.type === 'mission_updated') &&
     link?.kind === 'profile' &&
     !link.twoFactorAgain
   ) {
-    return missionSheet(n.sourceId, missionNameFromMessage(n.message));
+    return missionSheet({ missionId: n.sourceId, missionName: name });
   }
-  if (n.type === 'mission_updated' && !link) return missionSheet(n.sourceId, undefined);
-  if (n.type === 'alert' && !link && missionNameFromMessage(n.message)) {
-    return missionSheet(undefined, missionNameFromMessage(n.message));
-  }
+  if (n.type === 'mission_updated' && !link) return missionSheet({ missionId: n.sourceId, missionName: name });
+  if (n.type === 'alert' && !link && name) return missionSheet({ missionName: name });
 
   if (link) {
     const t = linkTarget(link, n, ctx);
@@ -361,9 +367,14 @@ function typeFallback(n: NormalizedInput, ctx: TargetContext): Target {
     case 'two_factor_reset_request':
     case 'two_factor_reset_decided':
       return adminSectionTarget('password-reset', undefined, ctx);
+    // Account notices (catalog: profile changes open the account sheet, link or not).
+    case 'profile_update_approved':
     case 'profile_update_denied':
-      return { screen: 'Profile', params: {} };
+      return { sheet: 'account', full: { screen: 'Profile', params: {} } };
+    // A staff chat row without a link (rows before links). Any other message row without one is
+    // an admin tool's notice (catalog admin.custom): the list.
     case 'message':
+      return n.category === 'internal_message' ? { screen: 'Messages', params: {} } : LIST;
     case 'missed_call':
       return { screen: 'Messages', params: {} };
     case 'case_list': {

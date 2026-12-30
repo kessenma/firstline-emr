@@ -411,7 +411,8 @@ class PushNotificationService {
 
     try {
       const nav = navigationRef.current;
-      const input = noticeInputFromData(data);
+      const text = typeof message === 'string' && message ? message : undefined;
+      const input = { ...noticeInputFromData(data), ...(text ? { message: text } : {}) };
       // (The waiting room hears the approval push itself; this runs once the main navigator is up.)
       const serverBase = getBaseUrl();
       const target = targetFor(input, { isAdmin: !!TokenStorage.getUser()?.isAdmin, serverBase });
@@ -422,7 +423,7 @@ class PushNotificationService {
           openWeb: (url) => void openServerLinkOrSay(url),
           serverBase,
         },
-        { ...input, message: typeof message === 'string' && message ? message : input.message },
+        input,
       );
     } catch (error) {
       console.error('Error handling notification tap:', errorForLog(error));

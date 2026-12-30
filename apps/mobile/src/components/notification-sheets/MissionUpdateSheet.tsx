@@ -16,7 +16,10 @@ export const MISSION_NOT_ON_PHONE_NOTE =
 
 interface MissionUpdateSheetProps {
   visible: boolean;
+  /** The row's sourceId (looked up first). */
   missionId: string | null;
+  /** The id in an old /missions/<id> link (looked up next). */
+  missionLinkId?: string | null;
   missionName: string | null;
   message?: string | null;
   onClose: () => void;
@@ -25,14 +28,16 @@ interface MissionUpdateSheetProps {
   onOpen: (target: Target) => void;
 }
 
-/** The mission a notice names: by id first, then by name (old notices). */
+/** The mission a notice names: by sourceId, then the old link's id, then the name (old notices). */
 export function findNoticeMission(
   missions: MissionOption[],
   missionId: string | null,
   missionName: string | null,
+  missionLinkId: string | null = null,
 ): MissionOption | null {
   return (
     (missionId ? missions.find((m) => m.id === missionId) : null) ??
+    (missionLinkId ? missions.find((m) => m.id === missionLinkId) : null) ??
     (missionName ? missions.find((m) => m.name.toLowerCase() === missionName.toLowerCase()) : null) ??
     null
   );
@@ -41,6 +46,7 @@ export function findNoticeMission(
 export function MissionUpdateSheet({
   visible,
   missionId,
+  missionLinkId = null,
   missionName,
   message,
   onClose,
@@ -48,7 +54,7 @@ export function MissionUpdateSheet({
   onOpen,
 }: MissionUpdateSheetProps) {
   const { missions, loading } = useMissions();
-  const mission = findNoticeMission(missions, missionId, missionName);
+  const mission = findNoticeMission(missions, missionId, missionName, missionLinkId);
   // Keep the last mission while the sheet closes, so its content doesn't blank mid-slide.
   const shown = useRef<MissionOption | null>(null);
   if (mission) shown.current = mission;
