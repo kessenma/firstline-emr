@@ -133,6 +133,9 @@ export default function AdminDashboardView({
   }, [checklist.refetch]);
 
   // A checklist step's button, or a notice's link: open that section and scroll to it.
+  // While the checklist above the sections is still loading its height changes, which moves
+  // the section away from the top: re-scroll on each header resize for a short while.
+  const pendingScroll = useRef<{ index: number; until: number } | null>(null);
   const openSectionFromChecklist = useCallback(
     (sectionId: string) => {
       setSearchTerm('');
@@ -140,6 +143,7 @@ export default function AdminDashboardView({
       setOpenSection(sectionId);
       const index = shownSections.findIndex(s => s.id === sectionId);
       if (index >= 0) {
+        pendingScroll.current = { index, until: Date.now() + 4000 };
         requestAnimationFrame(() =>
           listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0 }),
         );
@@ -147,6 +151,17 @@ export default function AdminDashboardView({
     },
     [shownSections],
   );
+  const onHeaderLayout = useCallback(() => {
+    const pending = pendingScroll.current;
+    if (!pending) return;
+    if (Date.now() > pending.until) {
+      pendingScroll.current = null;
+      return;
+    }
+    requestAnimationFrame(() =>
+      listRef.current?.scrollToIndex({ index: pending.index, animated: false, viewPosition: 0 }),
+    );
+  }, []);
 
   // A notice's link (notification taps D6), on arrival and again for each new tap (a second
   // notice while the dashboard is open, or the same one tapped again): open its section and
@@ -156,7 +171,14 @@ export default function AdminDashboardView({
     const link = `${initialOpenSection}|${initialEmail}|${openRequest ?? ''}`;
     if (link === lastLink.current) return;
     lastLink.current = link;
-    if (initialOpenSection) openSectionFromChecklist(initialOpenSection);
+    if (initialOpenSection) {
+      openSectionFromChecklist(initialOpenSection);
+    } else if (openRequest) {
+      // A notice for the dashboard itself (no section): its top, nothing left open.
+      pendingScroll.current = null;
+      setOpenSection(null);
+      requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }));
+    }
   }, [initialOpenSection, initialEmail, openRequest, openSectionFromChecklist]);
 
   const handleSearchChange = useCallback((text: string) => {
@@ -388,10 +410,10 @@ export default function AdminDashboardView({
         // The setup checklist and server links describe the real server: not on a demo.
         ListHeaderComponent={
           isDemo || debouncedSearchTerm.trim() ? null : (
-            <>
+            <View onLayout={onHeaderLayout}>
               <OpenCoolifyRow vm={checklist} />
               <SetupChecklistCard vm={checklist} onOpenSection={openSectionFromChecklist} />
-            </>
+            </View>
           )
         }
         ListFooterComponent={
