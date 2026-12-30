@@ -131,6 +131,9 @@ export function PushDevicesPanel({ vm }: { vm: PushDevicesViewModel }) {
   const [showFilters, setShowFilters] = useState(false);
   const [deleting, setDeleting] = useState<PushDevice | null>(null);
   const filterCount = activeFilterCount(vm.filters);
+  // The answer about a device no longer listed (deleted) shows above the list.
+  const listResult =
+    vm.lastResult && !vm.devices.some(d => d.id === vm.lastResult?.deviceId) ? vm.lastResult : null;
 
   return (
     <PartCard
@@ -211,6 +214,14 @@ export function PushDevicesPanel({ vm }: { vm: PushDevicesViewModel }) {
       ) : (
         <View style={partStyles.list}>
           {vm.error ? <OnlineProblem error={vm.error} offline={vm.offline} /> : null}
+          {listResult ? (
+            <Text
+              style={[partStyles.small, { color: listResult.ok ? colors.success : colors.error }]}
+              accessibilityLiveRegion="polite"
+            >
+              {listResult.text}
+            </Text>
+          ) : null}
           <Text style={[partStyles.small, { color: colors.textSecondary }]}>
             {vm.shown.length} of {vm.devices.length}
           </Text>

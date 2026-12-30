@@ -99,7 +99,12 @@ describe('usePushDevicesViewModel', () => {
     await act(async () => {
       await result.current.run('a', 'test');
     });
-    expect(result.current.lastResult).toEqual({ deviceId: 'a', action: 'test', ok: false, text: 'Failed to send notification' });
+    expect(result.current.lastResult).toEqual({
+      deviceId: 'a',
+      action: 'test',
+      ok: false,
+      text: 'Test not sent: Failed to send notification',
+    });
   });
 
   it('says "no connection" when the list got no answer', async () => {

@@ -55,6 +55,13 @@ const DONE_TEXT: Record<DeviceAction, string> = {
   delete: 'Device deleted.',
 };
 
+const NOT_DONE_TEXT: Record<DeviceAction, string> = {
+  test: 'Test not sent:',
+  deactivate: 'Not turned off:',
+  reactivate: 'Not turned back on:',
+  delete: 'Not deleted:',
+};
+
 function request(deviceId: string, action: DeviceAction): Promise<AdminAnswer<{ message?: string }>> {
   switch (action) {
     case 'test':
@@ -114,7 +121,7 @@ export function usePushDevicesViewModel(enabled = true): PushDevicesViewModel {
       const answer = await request(deviceId, action);
       const result: DeviceActionResult = answer.ok
         ? { deviceId, action, ok: true, text: DONE_TEXT[action] }
-        : { deviceId, action, ok: false, text: answer.error };
+        : { deviceId, action, ok: false, text: `${NOT_DONE_TEXT[action]} ${answer.error}` };
       if (!mounted.current) return result;
       setLastResult(result);
       setBusyId(null);

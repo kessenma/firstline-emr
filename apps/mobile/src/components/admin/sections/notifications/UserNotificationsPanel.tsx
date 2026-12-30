@@ -11,7 +11,7 @@ import { CheckCircle2, Circle, RefreshCw, UserRound } from 'lucide-react-native'
 import { accountTypeWord } from '@firstline/shared/patient';
 import type { AdminNotification as UserNotificationRow } from '@firstline/shared/admin';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { noticeTime, USER_NOTIFICATION_TYPES } from '../../../../utils/admin/notificationsAdmin';
+import { categoryWord, noticeTime, USER_NOTIFICATION_TYPES } from '../../../../utils/admin/notificationsAdmin';
 import { spacing } from '../../../../utils/theme';
 import type { AdminUserNotificationsViewModel } from '../../../../viewModels/admin/useAdminUserNotificationsViewModel';
 import { EmptyState, LoadingState } from '../../shared';
@@ -43,7 +43,7 @@ function UserRow({ n }: { n: UserNotificationRow }) {
       {n.subject ? <Text style={[partStyles.smallStrong, { color: colors.text }]}>{n.subject}</Text> : null}
       <Text style={[partStyles.small, { color: colors.text }]}>{n.message}</Text>
       <Text style={[partStyles.small, { color: colors.textSecondary }]}>
-        {n.type} · {noticeTime(n.createdAt)}
+        {categoryWord(n.type)} · {noticeTime(n.createdAt)}
       </Text>
     </View>
   );

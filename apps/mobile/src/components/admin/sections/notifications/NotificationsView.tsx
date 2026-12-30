@@ -1,7 +1,8 @@
 // apps/mobile/src/components/admin/sections/notifications/NotificationsView.tsx
 //
 // Admin › Notifications on the phone: everything the web's section has (Kyle, Q4;
-// docs/features/admin-parity M2), one part at a time under a row of tabs (D13):
+// docs/features/admin-parity M2), one part at a time under tabs that wrap, so all six show on a
+// phone at once (D13):
 // - Send: the whole send form (description, action address, links, pictures)
 // - Sent: the notices already sent, from the phone's synced copy
 // - Central, By person: the server's notification lists, with filters and paging
@@ -10,18 +11,19 @@
 // push parts show what they do instead (shared demoSections, D4), as on the web.
 
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { demoAdminPartDescription } from '@firstline/shared/admin';
 import { useIsDemo } from '../../../../hooks/useOrgProfile';
 import { useSecureScreen } from '../../../../hooks/useSecureScreen';
-import { spacing } from '../../../../utils/theme';
+import { borderRadius, spacing } from '../../../../utils/theme';
+import { typeStyles } from '../../../../theme/typography';
+import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { useNotificationsViewModel } from '../../../../viewModels/admin/useNotificationsViewModel';
 import { useCentralNotificationsViewModel } from '../../../../viewModels/admin/useCentralNotificationsViewModel';
 import { useAdminUserNotificationsViewModel } from '../../../../viewModels/admin/useAdminUserNotificationsViewModel';
 import { usePushMonitorViewModel } from '../../../../viewModels/admin/usePushMonitorViewModel';
 import { usePushDevicesViewModel } from '../../../../viewModels/admin/usePushDevicesViewModel';
 import { DemoSectionNote } from '../../shared';
-import { Tabs, TabsList, TabsTrigger } from '../../../ui/Tabs';
 import { SendNoticeForm } from './SendNoticeForm';
 import { SentNoticesList } from './SentNoticesList';
 import { CentralNotificationsPanel } from './CentralNotificationsPanel';
@@ -58,16 +60,32 @@ export function NotificationsView({ initialPart = 'send' }: { initialPart?: Noti
   const devices = usePushDevicesViewModel(part === 'devices' && !pushDevicesNote);
 
   useSecureScreen(PARTS_WITH_PATIENT_NAMES.includes(part));
+  const colors = useThemeColors();
 
   return (
     <View style={styles.container}>
-      <Tabs value={part} onValueChange={v => setPart(v as NotificationsPart)} variant="pills">
-        <TabsList style={styles.tabs}>
-          {NOTIFICATION_PARTS.map(p => (
-            <TabsTrigger key={p.value} value={p.value} label={p.label} />
-          ))}
-        </TabsList>
-      </Tabs>
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {NOTIFICATION_PARTS.map(p => {
+          const selected = p.value === part;
+          return (
+            <TouchableOpacity
+              key={p.value}
+              onPress={() => setPart(p.value)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              style={[
+                styles.tab,
+                {
+                  backgroundColor: selected ? colors.primary : colors.surface,
+                  borderColor: selected ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <Text style={[typeStyles.label, { color: selected ? colors.textInverse : colors.text }]}>{p.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
       <View style={styles.part}>
         {part === 'send' ? <SendNoticeForm vm={notices} /> : null}
         {part === 'sent' ? <SentNoticesList vm={notices} /> : null}
@@ -88,11 +106,19 @@ const styles = StyleSheet.create({
   container: {
     paddingTop: spacing.sm,
   },
-  // A sideways ScrollView in a column grows to fill it unless told not to.
   tabs: {
-    flexGrow: 0,
-    flexShrink: 0,
-    marginHorizontal: spacing.sm,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginHorizontal: spacing.base,
+  },
+  tab: {
+    borderWidth: 1,
+    borderRadius: borderRadius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: 36,
+    justifyContent: 'center',
   },
   part: {
     marginTop: spacing.md,

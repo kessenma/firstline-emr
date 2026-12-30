@@ -147,6 +147,12 @@ export function centralNotificationLabel(n: Pick<CentralNotification, 'message' 
   return n.type;
 }
 
+/** A stored notification type in words: "patient_update" → "Patient update". */
+export function categoryWord(type: string | null | undefined): string {
+  const words = (type ?? '').replace(/_/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Notification';
+}
+
 /** "First Last", or the email when the account has no name (as the web's recipientName). */
 export function personName(first: string | null | undefined, last: string | null | undefined, email: string): string {
   const name = [first, last]

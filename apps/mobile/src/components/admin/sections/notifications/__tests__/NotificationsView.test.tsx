@@ -156,6 +156,20 @@ describe('NotificationsView', () => {
     expect(api.deletePushDevice).toHaveBeenCalledWith('d1');
   });
 
+  it('says a device was deleted once its card is gone', async () => {
+    const other = { ...device, id: 'd2', userName: 'Sara Odeh', userEmail: 'sara@example.org' };
+    api.getPushDevices.mockResolvedValue({ ok: true, data: { devices: [device, other], stats: null } });
+    const view = render(<NotificationsView initialPart="devices" />);
+    await waitFor(() => expect(view.getByText('Sara Odeh')).toBeTruthy());
+    api.getPushDevices.mockResolvedValue({ ok: true, data: { devices: [other], stats: null } });
+    fireEvent.press(view.getByLabelText('Delete the device of Omar Haddad'));
+    await act(async () => {
+      fireEvent.press(view.getByText('Delete'));
+    });
+    await waitFor(() => expect(view.queryByText('Omar Haddad')).toBeNull());
+    expect(view.getByText('Device deleted.')).toBeTruthy();
+  });
+
   it('sends a test push and shows what the route answered', async () => {
     const view = render(<NotificationsView initialPart="devices" />);
     await waitFor(() => expect(view.getByText('Send a test')).toBeTruthy());

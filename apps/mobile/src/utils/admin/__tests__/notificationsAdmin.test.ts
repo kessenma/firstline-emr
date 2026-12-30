@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {
   activeFilterCount,
+  categoryWord,
   CENTRAL_NOTIFICATION_CATEGORIES,
   centralNotificationLabel,
   centralQuery,
@@ -61,6 +62,12 @@ describe('central notifications', () => {
       centralNotificationLabel({ type: 'message', message: 'A patient from Amman completed their intake form.' }),
     ).toBe('New patient from Amman completed their intake form');
     expect(centralNotificationLabel({ type: 'alert', message: 'Something else' })).toBe('alert');
+  });
+
+  it('puts a stored type in words', () => {
+    expect(categoryWord('patient_update')).toBe('Patient update');
+    expect(categoryWord('alert')).toBe('Alert');
+    expect(categoryWord('')).toBe('Notification');
   });
 
   it('pages until the last one', () => {

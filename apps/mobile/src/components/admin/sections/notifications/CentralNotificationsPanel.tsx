@@ -14,6 +14,7 @@ import {
   CENTRAL_NOTIFICATION_CATEGORIES,
   CENTRAL_NOTIFICATION_KINDS,
   CENTRAL_NOTIFICATION_SPECIALTIES,
+  categoryWord,
   centralNotificationLabel,
   idFilterProblem,
   noticeTime,
@@ -36,6 +37,10 @@ function CentralRow({ n }: { n: CentralNotification }) {
   const colors = useThemeColors();
   const [open, setOpen] = useState(false);
   const alert = n.type === 'alert';
+  // The web leads with its own words for two kinds and the type for the rest; here the type is
+  // put in words, and the category badge shows only when the title is something else.
+  const label = centralNotificationLabel(n);
+  const titled = label !== n.type;
   return (
     <TouchableOpacity
       onPress={() => setOpen(v => !v)}
@@ -46,11 +51,15 @@ function CentralRow({ n }: { n: CentralNotification }) {
     >
       <View style={partStyles.row}>
         <Text style={[partStyles.strong, styles.grow, { color: colors.text }]}>
-          {centralNotificationLabel(n)}
+          {titled ? label : categoryWord(n.type)}
         </Text>
-        <View style={[styles.badge, { borderColor: alert ? colors.error : colors.border }]}>
-          <Text style={[partStyles.small, { color: alert ? colors.error : colors.textSecondary }]}>{n.type}</Text>
-        </View>
+        {titled ? (
+          <View style={[styles.badge, { borderColor: alert ? colors.error : colors.border }]}>
+            <Text style={[partStyles.small, { color: alert ? colors.error : colors.textSecondary }]}>
+              {categoryWord(n.type)}
+            </Text>
+          </View>
+        ) : null}
       </View>
       <Text style={[partStyles.small, { color: colors.textSecondary }]}>{noticeTime(n.createdAt)}</Text>
       <Text style={[partStyles.small, { color: colors.text }]} numberOfLines={open ? undefined : 2}>
