@@ -43,7 +43,17 @@ export function NoticeMessageSheet({
 }: NoticeMessageSheetProps) {
   const colors = useThemeColors();
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={title} snapPoint={50} showHandle showCloseButton>
+    // The button sits at the sheet's bottom: hide the tab bar so it can't draw over it (seen
+    // on the simulator after the light/dark switch; utils/sheetTabBar.ts).
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title={title}
+      snapPoint={50}
+      showHandle
+      showCloseButton
+      hideTabBarWhileOpen
+    >
       <View style={styles.container} testID={testID}>
         <View style={[styles.iconCircle, { backgroundColor: colors.primary + '15' }]}>
           <Icon size={28} color={colors.primary} />
