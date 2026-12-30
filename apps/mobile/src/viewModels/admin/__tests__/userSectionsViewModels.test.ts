@@ -7,8 +7,12 @@ jest.mock('../../../utils/admin/userSectionsApi', () => ({
   fetchCallLog: jest.fn(),
   fetchPendingAdminCreated: jest.fn(),
   sendFollowUpEmail: jest.fn(),
-  fetchMedicalLicences: jest.fn(),
   searchPeople: jest.fn(),
+}));
+// The phone's one licence reader (admin parity follow-up): New signups reads through it too.
+const mockFetchUserLicenses = jest.fn();
+jest.mock('../../../utils/admin/existingUserActions', () => ({
+  fetchUserLicenses: (...a: unknown[]) => mockFetchUserLicenses(...a),
 }));
 
 const mockPowerSync = { isReady: jest.fn(() => true), query: jest.fn(), watch: jest.fn() };
@@ -25,7 +29,8 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as api from '../../../utils/admin/userSectionsApi';
 import { useUserLogsViewModel } from '../useUserLogsViewModel';
 import { usePendingAdminCreatedViewModel } from '../usePendingAdminCreatedViewModel';
-import { NO_LICENCE_MESSAGE, licenceViewerItems, useAdminMedicalLicence } from '../useAdminMedicalLicence';
+import { NO_LICENCE_MESSAGE, useAdminMedicalLicence } from '../useAdminMedicalLicence';
+import { licensesFromAnswer } from '../../../utils/admin/medicalLicenseAnswer';
 import { useAdminManagementViewModel } from '../useAdminManagementViewModel';
 
 const m = api as unknown as Record<string, jest.Mock>;
@@ -112,46 +117,50 @@ describe('usePendingAdminCreatedViewModel', () => {
 });
 
 describe('useAdminMedicalLicence', () => {
-  const files = [
-    { specialty: 'Spine', signedUrl: 'https://files.example.org/a.jpg?sig=1', mimeType: 'image/jpeg' },
-    { specialty: 'Ortho', signedUrl: 'https://files.example.org/b.pdf?sig=2' },
-    { specialty: 'Empty', signedUrl: '' },
-  ];
-
-  it('makes one viewer page per licence, a PDF as a PDF', () => {
-    const items = licenceViewerItems(files, 'u1');
-    expect(items.map(i => [i.type, i.caption])).toEqual([
-      ['image', 'Licence: Spine'],
-      ['pdf', 'Licence: Ortho'],
-    ]);
+  // As the route answers them; the reader drops the one without an address.
+  const licenses = licensesFromAnswer({
+    licenses: [
+      { specialty: 'Spine', signedUrl: 'https://files.example.org/a.jpg?sig=1', mimeType: 'image/jpeg' },
+      { specialty: 'Ortho', signedUrl: 'https://files.example.org/b.pdf?sig=2' },
+      { specialty: 'Empty', signedUrl: '' },
+    ],
   });
 
-  it('opens the licences of the person asked for', async () => {
-    m.fetchMedicalLicences.mockResolvedValue({ ok: true, data: { licenses: files, userId: 'u1', userName: 'Noor Test' } });
+  it('opens the licences of the person asked for, through the one reader', async () => {
+    mockFetchUserLicenses.mockResolvedValue(licenses);
     const { result } = renderHook(() => useAdminMedicalLicence());
     await act(async () => {
-      await result.current.open('u1', 'Noor');
+      await result.current.open('u1', 'Noor Test');
     });
-    expect(m.fetchMedicalLicences).toHaveBeenCalledWith('u1');
-    expect(result.current.items).toHaveLength(2);
+    expect(mockFetchUserLicenses).toHaveBeenCalledWith('u1');
+    // One viewer page per licence, a PDF as a PDF.
+    expect(result.current.items.map(i => [i.type, i.caption])).toEqual([
+      [undefined, 'Spine'],
+      ['pdf', 'Ortho'],
+    ]);
     expect(result.current.openFor).toEqual({ userId: 'u1', name: 'Noor Test' });
     expect(result.current.error).toBeNull();
   });
 
-  it('says there is no licence on a 404 or an empty list', async () => {
-    m.fetchMedicalLicences.mockResolvedValue({ ok: false, status: 404, message: 'User has no medical licenses' });
+  it('says there is no licence on an empty list (the reader answers [] for a 404)', async () => {
+    mockFetchUserLicenses.mockResolvedValue([]);
     const { result } = renderHook(() => useAdminMedicalLicence());
-    await act(async () => {
-      await result.current.open('u1', 'Noor');
-    });
-    expect(result.current.error).toBe(NO_LICENCE_MESSAGE);
-    m.fetchMedicalLicences.mockResolvedValue({ ok: true, data: { licenses: [], userId: 'u1', userName: 'Noor' } });
     await act(async () => {
       await result.current.open('u1', 'Noor');
     });
     expect(result.current.error).toBe(NO_LICENCE_MESSAGE);
     act(() => result.current.close());
     expect(result.current.openFor).toBeNull();
+  });
+
+  it("says the server's words when the reader is refused", async () => {
+    mockFetchUserLicenses.mockRejectedValue(new Error('Failed to generate signed URL'));
+    const { result } = renderHook(() => useAdminMedicalLicence());
+    await act(async () => {
+      await result.current.open('u1', 'Noor');
+    });
+    expect(result.current.error).toBe('Failed to generate signed URL');
+    expect(result.current.loading).toBe(false);
   });
 });
 
