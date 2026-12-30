@@ -47,10 +47,14 @@ describe('the phone admin section list', () => {
       'patientMedia',
       'analytics',
       'translationService',
+      // M6c: Organization Profile, with the other organization settings.
+      'organizationProfile',
       // M6a: Privacy Settings, before Beta Features (both are organization settings).
       'privacySettings',
       'betaFeatures',
       'userFeedback',
+      // M6c: Server Setup, first of the server sections.
+      'serverSetup',
       'powerSyncService',
       'phoneBuilds',
       'databaseBackup',
