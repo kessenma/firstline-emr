@@ -27,6 +27,7 @@ code:
   - apps/web/components/user-profile/NotificationSettings.tsx
   - apps/mobile/src/components/admin/sections/notifications/
   - apps/mobile/src/viewModels/admin/useNotificationsViewModel.ts
+  - apps/mobile/src/utils/admin/notificationsAdminApi.ts
   - apps/notifications-server/push.go
   - apps/web/components/adminDashboard/sections/notifications/PUSH_DEVICES_ARCHITECTURE.md
 ---
@@ -107,6 +108,21 @@ hours. The same settings apply to Telegram notices.
 
 These are personal settings. Admins can't change them for someone else; ask the person to check them
 if they're missing notifications.
+
+## On the iPhone app
+
+Admin → **Notifications** has the same parts as the web, one at a time under a row of tabs:
+**Send**, **Sent**, **Central**, **By person**, **Push status** and **Devices**.
+
+- **Send** is the whole form, with the description's list buttons, an action address, links and
+  pictures from Photos (PNG, JPG or WebP, up to 10 MB each). It asks once before sending.
+- **Sent** lists the last 50 announcements kept on the phone, with their description, links and
+  pictures. Who received each one is in the web's logs.
+- **Central** and **By person** are the two logs, with the web's filters and **Load more**. For a
+  person, type part of their name or email and pick them. These lists come from the server: without
+  a connection they say so instead of showing nothing.
+- **Push status** and **Devices** work as on the web; deleting a device asks first. On the demo
+  server both show what they do instead.
 
 ## Related
 
