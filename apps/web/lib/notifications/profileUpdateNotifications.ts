@@ -13,6 +13,7 @@ import {
   getFieldDisplayName,
   formatFieldValue,
 } from "@/lib/profileUpdateHelpers";
+import { incrementUnreadCounts } from "@/lib/NotificationService";
 
 interface CreateProfileUpdateRequestNotificationParams {
   userId: string;
@@ -97,6 +98,9 @@ export async function notifyAdminsOfProfileUpdateRequest(
     );
 
     await Promise.all(recipientPromises);
+
+    // Counted as unread like every other notice.
+    await incrementUnreadCounts(adminUserIds);
 
     console.log(
       `Created profile update request notification for ${adminUserIds.length} admins`,
@@ -189,6 +193,9 @@ export async function notifyUserOfProfileUpdateResponse(
       notificationId: notification.id,
       userId: userId,
     });
+
+    // Counted as unread like every other notice.
+    await incrementUnreadCounts([userId]);
 
     console.log(
       `Created profile update ${status} notification for user ${userId}`,

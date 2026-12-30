@@ -96,6 +96,8 @@ export interface SendToAdminsOptions {
   excludeUserIds?: readonly string[];
   /** false: in-app only; see SendNotificationOptions.external. */
   external?: boolean;
+  /** Extra push fields; see SendNotificationOptions.pushData. */
+  pushData?: Record<string, unknown>;
 }
 
 export interface SendToSpecialtyOptions {
@@ -356,27 +358,7 @@ class NotificationService {
    * Increment user's notification unread count
    */
   private async incrementUserNotificationCount(userId: string): Promise<void> {
-    const [existing] = await db
-      .select()
-      .from(userMessages)
-      .where(eq(userMessages.userId, userId))
-      .limit(1);
-
-    if (existing) {
-      await db
-        .update(userMessages)
-        .set({
-          unreadCount: (existing.unreadCount || 0) + 1,
-          updatedAt: new Date(),
-        })
-        .where(eq(userMessages.userId, userId));
-    } else {
-      await db.insert(userMessages).values({
-        userId,
-        unreadCount: 1,
-        lastReadAt: new Date(),
-      });
-    }
+    await incrementUnreadCounts([userId]);
   }
 
   /**
@@ -412,3 +394,33 @@ class NotificationService {
 
 // Export singleton instance
 export const notificationService = new NotificationService();
+
+/**
+ * One more unread notice for each person (user_messages.unread_count), as every sender does
+ * for the rows it writes. Senders that write their rows themselves call this too.
+ */
+export async function incrementUnreadCounts(userIds: readonly string[]): Promise<void> {
+  for (const userId of userIds) {
+    const [existing] = await db
+      .select()
+      .from(userMessages)
+      .where(eq(userMessages.userId, userId))
+      .limit(1);
+
+    if (existing) {
+      await db
+        .update(userMessages)
+        .set({
+          unreadCount: (existing.unreadCount || 0) + 1,
+          updatedAt: new Date(),
+        })
+        .where(eq(userMessages.userId, userId));
+    } else {
+      await db.insert(userMessages).values({
+        userId,
+        unreadCount: 1,
+        lastReadAt: new Date(),
+      });
+    }
+  }
+}

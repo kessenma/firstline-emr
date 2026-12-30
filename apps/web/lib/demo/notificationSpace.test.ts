@@ -107,6 +107,8 @@ describe("who hands a notification to a person", () => {
     "utils/notifications.ts": "one named person: the staff member whose link code a patient redeemed (link-patient); its helper for an account type has no caller",
     "utils/notifications/createNotification.ts": "nothing imports it",
     "utils/notifications/specialtyNotification.ts": "createSpecialtyNotification: nothing calls it",
+    "app/api/admin/POST/notifications/route.ts":
+      "an admin tool writes a notice to the people the request names: never about a patient's space; another visitor's account is refused (namesAnotherVisitor)",
     "app/api/user-notifications/route.ts": "an admin links a notification that exists to one account, by ids from the request: left for the per-visitor thread",
   };
 

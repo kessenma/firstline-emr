@@ -181,6 +181,8 @@ export async function tellAdminsNobodyWasTold(n: {
   askerName: string;
   initials: string;
   missionName: string;
+  /** The mission, for the push data its siblings carry (null: the organization). */
+  missionId?: string | null;
   patientId: string;
   requestId: string;
 }): Promise<number> {
@@ -195,6 +197,12 @@ export async function tellAdminsNobodyWasTold(n: {
       sourceId: n.requestId,
       redirectTo: noticeLink("anesthesia.request_nobody_told"),
       excludeUserIds: [n.askerId],
+      // A case-list push like every other request notice, so a tap opens My cases.
+      pushData: {
+        type: noticePushType("anesthesia.request_nobody_told"),
+        kind: "request_nobody_told",
+        missionId: n.missionId ?? "org",
+      },
     });
     return result.totalCount;
   } catch (error) {

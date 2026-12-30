@@ -463,6 +463,7 @@ export async function askForAnesthesia(input: AnesthesiaRequestInput, session: U
         askerName: me.name,
         initials,
         missionName: scope.missionName,
+        missionId: scope.missionId,
         patientId: made.patientId,
         requestId: made.id,
       });
