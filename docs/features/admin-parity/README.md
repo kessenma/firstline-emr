@@ -525,29 +525,40 @@ Scope follows Q8.
 
 | Phase | Size | Native | Server | Status |
 |-------|------|--------|--------|--------|
-| M0 One section list | M | no | none | not started |
-| M1a Existing users | M | no | none | not started |
-| M1b Other user sections | M | no | none | not started |
-| M2 Notifications | L | no | none | not started |
-| M3 Missions and join requests | M | no | none | not started |
-| M4 Staff bot, intake, feedback | M | no | none | not started |
-| M5a Service sections | M | no | analytics address | not started |
-| M5b Backups and beta settings | M | no | none | not started |
-| M6a Privacy, conflicts, link rows | S | no | none | not started |
-| M6b Chart access record | M | no | none | not started |
-| M5c PDF exports | M | yes | none | not started |
-| M6c Organization profile, server setup | M | no | none | not started |
-| M6d Appearance, legal documents | L | maybe | maybe | not started |
-| M6e Clear test data, testing | M | no | maybe | not started |
-| M6f Data exchange | L | maybe | maybe | not started |
-| M7 Dashboard shell | M | no | none | not started |
-| M8 Phone docs | S | no | none | not started |
-| W1 Confirmations | S | n/a | none | not started |
-| W2 User extras | S | n/a | maybe (reviewer name) | not started |
-| W3 Statistics, sign-in move summary | M | n/a | statistics summary route | not started |
-| W4 Web shell | S | n/a | none | not started |
-| W5 Web docs | S | n/a | none | not started |
+| M0 One section list | M | no | none | on main (79babc2d) |
+| M1a Existing users | M | no | none | on main (bf6978c1) |
+| M1b Other user sections | M | no | none | on main (bf6978c1); adds the phone-only Edit and Call Logs section |
+| M2 Notifications | L | no | none | on main (bf6978c1) |
+| M3 Missions and join requests | M | no | none | on main (bf6978c1) |
+| M4 Staff bot, intake, feedback | M | no | none | on main (a4e4b6e0) |
+| M5a Service sections | M | no | analytics address | on main (a4e4b6e0); analytics address in `server-links` |
+| M5b Backups and beta settings | M | no | none | on main (a4e4b6e0) |
+| M6a Privacy, conflicts, link rows | S | no | none | on main (a4e4b6e0) |
+| M6b Chart access record | M | no | none | on main (782cb963) |
+| M5c PDF exports | M | yes | none | on main (782cb963); `react-native-html-to-pdf` 1.3.0 |
+| M6c Organization profile, server setup | M | no | none | on main (782cb963); encryption actions ported |
+| M6d Appearance, legal documents | L | maybe | maybe | on main (782cb963); no native module |
+| M6e Clear test data, testing | M | no | maybe | on main (782cb963); new `GET /api/admin/test-accounts/overview` |
+| M6f Data exchange | L | maybe | maybe | on main (0e3545e6); OpenEMR sign-in, sending, API clients and keys open the web |
+| M7 Dashboard shell | M | no | none | on main (0e3545e6) |
+| M8 Phone docs | S | no | none | on main (this push) |
+| W1 Confirmations | S | n/a | none | on main (79babc2d) |
+| W2 User extras | S | n/a | maybe (reviewer name) | on main (bf6978c1); denied-users route gained `kind` and `counts` |
+| W3 Statistics, sign-in move summary | M | n/a | statistics summary route | on main (a4e4b6e0); new `GET /api/admin/GET/statistics/summary` |
+| W4 Web shell | S | n/a | none | on main (0e3545e6); `/admin?section=` links survive sign-in |
+| W5 Web docs | S | n/a | none | on main (this push) |
 
 Q5 is yes: M5c adds a native PDF maker (store build).
 
-**Next task:** wave 1, M0 and W1.
+**Next task:** none in this plan. One TestFlight build carries the last phone phases.
+
+### Follow-ups (not built; for Kyle)
+
+- A server-side runner for data exchange, so a run moves without a screen open (the Go
+  notifications server could tick an internal step route, as it does for automatic sending).
+- A native in-app sign-in session, so OpenEMR sign-in works on the phone (needs a store build).
+- Data exchange sending, automatic sending, API clients and command-line keys on the phone.
+- A SafeAreaProvider in the Missions and Mission Join Requests sheets, so the keyboard fix reaches
+  them.
+- `GET /api/admin/GET/new-users` has no demo-visitor rule (not reachable today; add it to the
+  guard test).

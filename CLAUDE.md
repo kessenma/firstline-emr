@@ -76,7 +76,9 @@ Trigger (API route or backend helper)
 | `admin_notifications` | Admin broadcasts (announcement/alert/reminder, supports rich content: description, links, images) |
 | `push_devices` | Device token registry (userId, platform, token, environment, isActive) |
 
-**Notification types**: message, alert, profile_update_approved, profile_update_denied, profile_update_request, patient_update, system_notification, new_user_signup, specialty_no_doctors
+**Notification types**: message, alert, profile_update_approved, profile_update_denied, profile_update_request, patient_update, system_notification, new_user_signup, specialty_no_doctors, missed_call. Each kind of notice (68) is an entry in `packages/shared/src/notifications/catalog.ts`; the developer page `apps/docs/content/docs/developers/notifications.mdx` has the full table.
+
+**Where a tap goes (phone)**: `apps/mobile/src/utils/notifications/target.ts` (`targetFor`) decides for list taps, sheet buttons, push taps and go-links; sheets live in `components/notification-sheets/NotificationSheetHost.tsx`. Add a catalog kind first, then its test.
 
 ### Creating Notifications (Server-Side)
 
@@ -96,6 +98,7 @@ Trigger (API route or backend helper)
 | `/notifications/[id]` | PATCH | Mark as read |
 | `/notifications/mark-all-read/[userId]` | PATCH | Mark all read |
 | `/notifications/unread-count/[userId]` | GET | Unread count |
+| `/notifications/item/[notificationId]` | GET | One notice, own rows only (404 otherwise); a push tap loads it |
 | `/notifications/admin` | POST | Create admin notification (targets by accountType) |
 
 ### Push Delivery Chain

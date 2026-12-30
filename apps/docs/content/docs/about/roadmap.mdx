@@ -100,6 +100,7 @@ reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not bu
 | Install the app on Android phones from Google Play (today it builds from the code but isn't published). Release-build fixes are on the [`openemr-android-build`](https://github.com/kessenma/firstline-emr/tree/openemr-android-build) branch ([commits](https://github.com/kessenma/firstline-emr/compare/main...openemr-android-build)) | Being explored |
 | Keep working in the web app when the connection drops | Being explored |
 | Reply to patients from the iPhone app's Messages tab (today you reply from the patient's chart) | Being explored |
+| Open everything a notice points at in the iPhone app. A few notices still open a page on the web, such as a mission's anesthesia settings for a lead who isn't an admin | Planned |
 
 ## Notifications
 
@@ -107,6 +108,8 @@ reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not bu
 | --- | --- |
 | Get iPhone push notifications and call rings on your own server through Firstline's push gateway, with no Apple key on your server. Built on the [`feat/push-gateway`](https://github.com/kessenma/firstline-emr/tree/feat/push-gateway) branch ([pull request 90](https://github.com/kessenma/firstline-emr/pull/90)); it goes live once the app is on the App Store. The Telegram bots move to their own optional container in the same change | Being built |
 | Send push notifications that carry only an ID: the phone fetches the text from your server, so neither the gateway nor Apple sees it. This comes after the push gateway | Planned |
+| Tap a notification on the iPhone app and land on what it is about (a chart, My cases, a chat, an admin section or a short sheet). Built on `main`; lock-screen taps reach phones with the next app release | Being built |
+| Test every kind of notice on a test server with one command, [`firstline notices send`](/command-line/notices/) | Done |
 | Push notifications on Android | Being explored |
 
 ## Security and accounts
