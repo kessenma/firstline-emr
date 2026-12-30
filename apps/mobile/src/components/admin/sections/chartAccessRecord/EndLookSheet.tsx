@@ -98,8 +98,8 @@ function SheetBody({ look, ending, onClose, onEnd }: Props & { look: AdminLook }
           placeholderTextColor={colors.placeholder}
           multiline
           numberOfLines={3}
-          // Return puts the keyboard away (a reason is a line or two), so End now and Keep are in
-          // sight again: in this page sheet the footer stays under the keyboard while it is up.
+          // Return puts the keyboard away (a reason is a line or two). End now and Keep also ride
+          // above the keyboard in this page sheet (FormLayout adds the sheet's top, M7).
           returnKeyType="done"
           submitBehavior="blurAndSubmit"
           maxLength={CHART_ACCESS_REASON_MAX}

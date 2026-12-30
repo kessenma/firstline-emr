@@ -11,6 +11,7 @@ import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../../utils/theme';
 import { typeStyles } from '../../../../theme/typography';
 import { Button } from '../../../ui/Button';
+import { errorBoxColors } from '../../../../utils/statusBox';
 
 export function PartCard({
   title,
@@ -102,17 +103,23 @@ export function OnlineProblem({
   onRetry?: () => void;
 }) {
   const colors = useThemeColors();
+  // The error's own 10% tint with its text colour: readable in dark mode too (M7).
+  const box = errorBoxColors(colors);
   const Icon = offline ? WifiOff : AlertCircle;
   return (
-    <View style={[styles.problem, { backgroundColor: colors.errorLight }]} accessibilityRole="alert">
+    <View
+      style={[styles.problem, { backgroundColor: box.background, borderColor: box.border }]}
+      accessibilityRole="alert"
+      testID="online-problem"
+    >
       <View style={styles.problemRow}>
-        <Icon size={16} color={colors.error} />
-        <Text style={[styles.problemText, { color: colors.error }]}>
+        <Icon size={16} color={box.icon} />
+        <Text style={[styles.problemText, { color: box.text }]} testID="online-problem-text">
           {offline ? `No connection. ${error}` : error}
         </Text>
       </View>
       {offline ? (
-        <Text style={[styles.problemNote, { color: colors.textSecondary }]}>
+        <Text style={[styles.problemNote, { color: box.note }]} testID="online-problem-note">
           This list is read from the server and is not kept on the phone.
         </Text>
       ) : null}
@@ -238,6 +245,7 @@ const styles = StyleSheet.create({
   chipText: typeStyles.label,
   problem: {
     borderRadius: borderRadius.md,
+    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     gap: spacing.sm,
   },

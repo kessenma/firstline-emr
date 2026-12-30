@@ -30,7 +30,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
   type NativeScrollEvent,
@@ -48,13 +47,12 @@ import { useInsideBottomSheet } from '../BottomSheet';
 import { Button, buttonContentColor } from '../ui/Button';
 import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { borderRadius, spacing, typography } from '../../utils/theme';
-import { revealOffset } from '../../utils/keyboard';
 import { formBottomPad } from '../../utils/formLayout';
 import {
   HIDE_KEYBOARD_LABEL,
-  SETTLE_MS,
-  measureInWindow,
   useKeyboardOverlap,
+  usePageSheetTop,
+  useRevealFocusedInput,
 } from './keyboard';
 import { SheetFollower } from './SheetFollower';
 
@@ -111,33 +109,27 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
   const restingInset = bottomInset ?? (inSheet ? insets.bottom : chromeInset);
 
   const frameRef = useRef<View>(null);
-  const { shown, overlap, place } = useKeyboardOverlap(frameRef);
+  // In a page sheet (a Modal with presentationStyle="pageSheet" and its own SafeAreaProvider)
+  // the form is measured from the sheet's top: add that, or Save stays under the keyboard (M7).
+  const sheetTop = usePageSheetTop();
+  const { shown, overlap, place } = useKeyboardOverlap(frameRef, { offsetY: sheetTop });
   const bodyRef = useRef<View>(null);
   const ownScrollRef = useRef<any>(null);
   const scroll = scrollRef ?? ownScrollRef;
   const offset = useRef(0);
 
-  /** Scrolls the body so the field that has the keyboard is in sight. */
-  const reveal = useCallback(() => {
-    const input = TextInput.State.currentlyFocusedInput?.();
-    if (!input) return;
-    measureInWindow(bodyRef.current, view => {
-      measureInWindow(input, field => {
-        const next = revealOffset({ view, field, offset: offset.current });
-        if (next !== null)
-          scroll.current?.scrollTo?.({ y: next, animated: true });
-      });
-    });
-  }, [scroll]);
-  useEffect(() => {
-    if (!shown) return undefined;
-    const timer = setTimeout(reveal, 50);
-    const settled = setTimeout(reveal, SETTLE_MS + 50);
-    return () => {
-      clearTimeout(timer);
-      clearTimeout(settled);
-    };
-  }, [shown, overlap, reveal]);
+  /** Scrolls the body so the field that has the keyboard is in sight (components/form/keyboard.ts). */
+  const scrollBodyTo = useCallback(
+    (y: number) => scroll.current?.scrollTo?.({ y, animated: true }),
+    [scroll],
+  );
+  const reveal = useRevealFocusedInput({
+    shown,
+    overlap,
+    viewRef: bodyRef,
+    offset,
+    scrollTo: scrollBodyTo,
+  });
 
   // The footer grows when an error joins it (a refused Save) and the body shrinks by as much:
   // with the keyboard up, the field being typed in would end up under the footer, error and
