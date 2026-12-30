@@ -18,14 +18,6 @@ const SKIP_DIRS = new Set(["node_modules", ".next", ".turbo", "out", "public", "
 
 /** Files that may still write one, with how many and why. */
 const ALLOWED: { file: string; count: number; why: string }[] = [
-  { file: "apps/web/lib/notification-helpers.ts", count: 1, why: "the sign-up link 404s on the web; fixed in the next commit" },
-  { file: "apps/web/app/api/feedback/route.ts", count: 1, why: "the feedback link 404s on the web; fixed in the next commit" },
-  { file: "apps/web/app/api/admin/POST/update-mission/route.ts", count: 1, why: "the mission link 404s on the web; fixed in the next commit" },
-  {
-    file: "apps/web/lib/notifications/profileUpdateNotifications.ts",
-    count: 1,
-    why: "the profile request link 404s on the web; fixed in the next commit",
-  },
   { file: "apps/web/utils/notifications/createNotificationForUsers.ts", count: 2, why: "dead helper, removed in a later commit" },
 ];
 

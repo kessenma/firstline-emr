@@ -39,7 +39,7 @@ interface CreateProfileUpdateResponseNotificationParams {
 export async function notifyAdminsOfProfileUpdateRequest(
   params: CreateProfileUpdateRequestNotificationParams,
 ): Promise<void> {
-  const { userId, userEmail, userName, fieldName, requestedValue, requestId } =
+  const { userId, userEmail, userName, fieldName, requestedValue } =
     params;
 
   try {
@@ -67,7 +67,7 @@ export async function notifyAdminsOfProfileUpdateRequest(
         type: "profile_update_request",
         subject: `Profile Update Request - ${fieldDisplayName}`,
         sourceId: userId,
-        redirectTo: `/admin-dashboard?section=profileUpdateRequests&requestId=${requestId}`,
+        redirectTo: noticeLink("admin.profile_update_request"),
       })
       .returning();
 

@@ -6,8 +6,10 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
+  LEGACY_NOTICE_LINKS,
   NOTICE_KIND_IDS,
   NOTICE_ROW_TYPES,
+  legacyNoticeRedirect,
   noticeKind,
   noticeLinks,
 } from "@firstline/shared/notifications";
@@ -82,5 +84,22 @@ describe("notice catalog on the web", () => {
     expect(links.filter((l) => !servesPage(pathOf(l)))).toEqual([]);
     // Each builder is in the list above.
     expect(Object.keys(noticeLinks).length).toBe(13);
+  });
+
+  test("old link forms open a page that sends them on to a page that exists", () => {
+    const samples = [
+      "/admin/new-signups",
+      "/admin/user-feedback",
+      "/admin-dashboard?section=profileUpdateRequests&requestId=r1",
+      "/missions/m1",
+    ];
+    expect(samples.length).toBe(LEGACY_NOTICE_LINKS.length);
+    for (const s of samples) {
+      const url = new URL(s, "http://localhost");
+      expect([s, servesPage(url.pathname)]).toEqual([s, true]);
+      const to = legacyNoticeRedirect(url.pathname, url.search);
+      expect(to).not.toBeNull();
+      expect([s, servesPage(pathOf(to!))]).toEqual([s, true]);
+    }
   });
 });

@@ -1,4 +1,5 @@
 // lib/notification-helpers.ts
+import { noticeLink } from "@firstline/shared/notifications";
 import { accountTypeWord } from "@firstline/shared/patient";
 import { db } from "@/db";
 import {
@@ -427,7 +428,7 @@ export async function notifyAdminsOfNewSignup(newUserData: {
     title: "New User Signup",
     subject: `New ${accountTypeWord(newUserData.accountType)} User Registration`,
     sourceId: newUserData.userId,
-    redirectTo: `/admin/new-signups`,
+    redirectTo: noticeLink("admin.new_signup"),
   });
 
   console.log(
