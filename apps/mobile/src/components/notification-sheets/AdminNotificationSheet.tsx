@@ -19,7 +19,7 @@ import { spacing, borderRadius, typography } from '../../utils/theme';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
 import type { Notification } from '../../viewModels/NotificationsViewModel';
-import type { NotificationRoute } from '../../utils/notificationRouting';
+import { targetActionText, type Target } from '../../utils/notifications/target';
 import type { MediaItem } from '@firstline/shared/media';
 import { openServerLinkOrSay } from '../../utils/serverLinks';
 
@@ -27,40 +27,22 @@ interface AdminNotificationSheetProps {
   visible: boolean;
   notification: Notification;
   onClose: () => void;
-  onNavigate: (route: NotificationRoute) => void;
+  /** The notice's own link, as targetFor reads it: a phone screen, or the web. None: no button. */
+  action?: Target;
+  onOpen: (target: Target) => void;
 }
 
-// Map actionUrl to mobile NotificationRoute
-function actionUrlToRoute(actionUrl: string): NotificationRoute | null {
-  if (actionUrl.startsWith('/profile')) {
-    return { tab: 'Profile' };
-  }
-  if (actionUrl.startsWith('/admin')) {
-    return {
-      tab: 'Admin',
-      screen: 'AdminDashboard',
-      params: { initialSection: 'notifications' },
-    };
-  }
-  if (actionUrl.startsWith('/messages')) {
-    return { tab: 'Messages' };
-  }
-  return null;
-}
-
-// Get CTA button label based on actionUrl
-function getCtaLabel(actionUrl: string): string {
-  if (actionUrl.startsWith('/profile')) return 'Go to Profile';
-  if (actionUrl.startsWith('/admin')) return 'Open Admin Dashboard';
-  if (actionUrl.startsWith('/messages')) return 'Open Messages';
-  return 'View Details';
+/** The button's words: what the link opens (the router's own line for it). */
+export function adminNoticeCtaLabel(action: Target): string {
+  return targetActionText(action) ?? 'View details';
 }
 
 export function AdminNotificationSheet({
   visible,
   notification,
   onClose,
-  onNavigate,
+  action,
+  onOpen,
 }: AdminNotificationSheetProps) {
   const colors = useThemeColors();
   const [signedImageUrls, setSignedImageUrls] = useState<Record<string, string>>({});
@@ -170,12 +152,9 @@ export function AdminNotificationSheet({
       }));
   }, [notification.images, signedImageUrls]);
 
+  // Every link goes somewhere: a phone screen, or the web (through the server-link check).
   const handleCtaPress = () => {
-    if (!notification.actionUrl) return;
-    const route = actionUrlToRoute(notification.actionUrl);
-    if (route) {
-      onNavigate(route);
-    }
+    if (action) onOpen(action);
   };
 
   return (
@@ -321,14 +300,16 @@ export function AdminNotificationSheet({
         )}
 
         {/* CTA Button */}
-        {notification.actionUrl && (
+        {action && (
           <TouchableOpacity
             style={[styles.ctaButton, { backgroundColor: colors.warning }]}
             onPress={handleCtaPress}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            testID="notice-announcement-open"
           >
             <Text style={[styles.ctaText, { color: colors.textInverse }]}>
-              {getCtaLabel(notification.actionUrl)}
+              {adminNoticeCtaLabel(action)}
             </Text>
           </TouchableOpacity>
         )}

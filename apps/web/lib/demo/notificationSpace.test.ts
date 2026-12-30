@@ -102,6 +102,7 @@ describe("who hands a notification to a person", () => {
     "lib/NotificationService.ts": "the service: asks the rule in send",
     "lib/demo/visitors.ts": "a new visitor's copy of the seeded notifications: only those about a patient its own space holds",
     "lib/demo/seed.ts": "the seed: seeded staff and seeded patients",
+    "lib/demo/sampleNotices.ts": "a visitor's own samples: to that one account, about the patients of its own space",
     "lib/notifications/profileUpdateNotifications.ts": "about a request to change a profile: never about a patient",
     "utils/notifications.ts": "one named person: the staff member whose link code a patient redeemed (link-patient)",
     "app/api/admin/POST/notifications/route.ts":

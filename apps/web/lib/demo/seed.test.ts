@@ -27,6 +27,7 @@ import {
   type SeedTx,
 } from "./seed";
 import { CLINICIAN } from "@firstline/shared/user";
+import { NOTICE_ROW_TYPES, noticeKind, noticeLink } from "@firstline/shared/notifications";
 
 type Row = Record<string, unknown>;
 
@@ -619,6 +620,28 @@ describe("seedDemo", () => {
       await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, reviewerPassword });
       expect(inserted.get("users")!.some((u) => u.email === DEMO_REVIEWER_EMAIL)).toBe(false);
       expect(inserted.get("users")!.some((u) => u.id === seedId("users", "reviewer"))).toBe(false);
+    }
+  });
+
+  test("notices: stored as their kind in the catalog stores it, none for the accounts visitors copy", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" } });
+    const rows = inserted.get("notifications")!;
+    expect(rows.length).toBeGreaterThan(0);
+    const byMessage = new Map(rows.map((n) => [String(n.message), n]));
+    // The Telegram registration is the intake form's notice (an alert about the patient), not a
+    // patient update; the sign-up opens New signups.
+    const intake = byMessage.get("New patient registration: Yusuf Saad via Telegram")!;
+    expect(intake.type).toBe(noticeKind("patient.intake_form").rowType);
+    expect(intake.category).toBe("patient_action");
+    expect(intake.redirectTo).toBe(`/patient/${intake.patientId}`);
+    const signup = rows.find((n) => n.type === "new_user_signup")!;
+    expect(signup.redirectTo).toBe(noticeLink("admin.new_signup"));
+    for (const n of rows) expect(NOTICE_ROW_TYPES).toContain(n.type as never);
+    // Visitors copy amira and sara: their samples come per visitor (sampleNotices.ts).
+    const links = inserted.get("user_notifications")!;
+    for (const key of [DEMO_ADMIN_KEY, DEMO_DOCTOR_KEY]) {
+      expect(links.filter((l) => l.userId === seedId("users", key))).toEqual([]);
     }
   });
 

@@ -1,0 +1,1 @@
+- 2026-12-30: New page: `firstline notices send` sends test notices, one kind or one of each, to test accounts, and `notices kinds` lists them. (701a8ef4)

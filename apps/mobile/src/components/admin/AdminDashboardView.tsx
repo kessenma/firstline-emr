@@ -76,11 +76,14 @@ interface AdminDashboardViewProps {
   initialOpenSection?: string | null;
   /** A person to open in the section (route param `email`, from a notification's link). */
   initialEmail?: string | null;
+  /** A new value per tap on a notice (route param `at`): the same section opens again. */
+  openRequest?: number | null;
 }
 
 export default function AdminDashboardView({
   initialOpenSection = null,
   initialEmail = null,
+  openRequest = null,
 }: AdminDashboardViewProps) {
   const colors = useThemeColors();
   // The keyboard's overlap with the dashboard: the list ends above it (UI-12).
@@ -97,15 +100,6 @@ export default function AdminDashboardView({
   const [openSection, setOpenSection] = useState<string | null>(
     initialOpenSection,
   );
-  // Navigating here again with another section or person (a second notification while the
-  // dashboard is open) opens that one.
-  const lastLink = useRef(`${initialOpenSection}|${initialEmail}`);
-  React.useEffect(() => {
-    const link = `${initialOpenSection}|${initialEmail}`;
-    if (link === lastLink.current) return;
-    lastLink.current = link;
-    if (initialOpenSection) setOpenSection(initialOpenSection);
-  }, [initialOpenSection, initialEmail]);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showJumpSheet, setShowJumpSheet] = useState(false);
   // Sections that list patients by name hold the screen protection while open.
@@ -181,8 +175,11 @@ export default function AdminDashboardView({
     setIsRefreshing(false);
   }, [checklist.refetch]);
 
-  // Open one section and scroll to it: from a checklist step, the reminder card and the jump
-  // sheet. The search is cleared first, so the row is in the list.
+  // Open one section and scroll to it: from a checklist step, the reminder card, the jump
+  // sheet and a notice's link. The search is cleared first, so the row is in the list.
+  // While the header above the sections is still loading its height changes, which moves
+  // the section away from the top: re-scroll on each header resize for a short while.
+  const pendingScroll = useRef<{ index: number; until: number } | null>(null);
   const openSectionById = useCallback(
     (sectionId: string) => {
       setSearchTerm('');
@@ -190,6 +187,7 @@ export default function AdminDashboardView({
       setOpenSection(sectionId);
       const index = adminRowIndex(adminListRows(shownSections, ''), sectionId);
       if (index >= 0) {
+        pendingScroll.current = { index, until: Date.now() + 4000 };
         const scroll = () => listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0 });
         requestAnimationFrame(scroll);
         // Again once the section that was open (it may sit above this one) has folded away,
@@ -199,6 +197,35 @@ export default function AdminDashboardView({
     },
     [shownSections],
   );
+  const onHeaderLayout = useCallback(() => {
+    const pending = pendingScroll.current;
+    if (!pending) return;
+    if (Date.now() > pending.until) {
+      pendingScroll.current = null;
+      return;
+    }
+    requestAnimationFrame(() =>
+      listRef.current?.scrollToIndex({ index: pending.index, animated: false, viewPosition: 0 }),
+    );
+  }, []);
+
+  // A notice's link (notification taps D6), on arrival and again for each new tap (a second
+  // notice while the dashboard is open, or the same one tapped again): open its section and
+  // scroll it into view, as a checklist step does.
+  const lastLink = useRef<string | null>(null);
+  React.useEffect(() => {
+    const link = `${initialOpenSection}|${initialEmail}|${openRequest ?? ''}`;
+    if (link === lastLink.current) return;
+    lastLink.current = link;
+    if (initialOpenSection) {
+      openSectionById(initialOpenSection);
+    } else if (openRequest) {
+      // A notice for the dashboard itself (no section): its top, nothing left open.
+      pendingScroll.current = null;
+      setOpenSection(null);
+      requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }));
+    }
+  }, [initialOpenSection, initialEmail, openRequest, openSectionById]);
 
   const handleJumpPick = useCallback(
     (sectionId: string) => {
@@ -334,7 +361,7 @@ export default function AdminDashboardView({
   // card, then the server's links and the setup checklist. None while searching; the checklist
   // and server links describe the real server, so not on a demo either.
   const listHeader = searching ? null : (
-    <>
+    <View onLayout={onHeaderLayout}>
       <AdminJumpRow onPress={() => setShowJumpSheet(true)} />
       <CodeListNoticesCard vm={reminder} onOpenLegalDocuments={() => openSectionById('legalDocuments')} />
       {isDemo ? null : (
@@ -343,7 +370,7 @@ export default function AdminDashboardView({
           <SetupChecklistCard vm={checklist} onOpenSection={openSectionById} />
         </>
       )}
-    </>
+    </View>
   );
 
   // Render help modal

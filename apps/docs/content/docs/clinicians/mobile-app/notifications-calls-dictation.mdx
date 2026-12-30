@@ -3,10 +3,16 @@ title: Notifications, calls and dictation on the iPhone
 description: Choose which pushes the iPhone app sends you, call a colleague, and dictate notes.
 keyFiles:
   - apps/mobile/src/hooks/useNotificationPreferences.ts
+  - apps/mobile/src/utils/notifications/target.ts
   - apps/mobile/src/services/StaffCallKit.ts
   - apps/mobile/src/components/patient-chart/notes/voice-dictation/VoiceDictationSheet.tsx
 code:
   - apps/mobile/src/screens/settings/SettingsSheet.tsx
+  - apps/mobile/src/screens/NotificationsScreen.tsx
+  - apps/mobile/src/utils/notifications/
+  - apps/mobile/src/components/notification-sheets/
+  - apps/mobile/src/hooks/useBackToNotifications.ts
+  - apps/mobile/src/services/GoLinkService.ts
   - apps/mobile/src/services/PushNotificationService.ts
   - apps/web/app/api/user/device-token/route.ts
   - apps/web/lib/push/gateway.ts
@@ -28,7 +34,6 @@ code:
   - apps/mobile/src/components/patient-chart/notes/voice-dictation/
   - apps/mobile/src/hooks/useVoiceDictationModels.ts
   - apps/mobile/src/native/NativeSpeechRecognition.ts
-  - docs/notifications/NOTIFICATION_ARCHITECTURE.md
 ---
 
 Pushes, staff calls and dictation in the iPhone app. Getting the app and what works offline:
@@ -53,6 +58,35 @@ Pushes pass through Firstline's push service and Apple's. To keep them off the l
   Real iPhone signed in to a demo server that can send push (local demo with push turned on and a
   push gateway holding an Apple key), as huda@demo.firstline.local (Triage). Trigger a New Patient Registration by
   submitting the demo intake form. Capture the lock-screen banner with previews on, at the default Minimal detail level (no patient name).
+</Shot>
+
+## What a tap opens
+
+Tap a notice in **Notifications** and the app opens what it is about:
+
+- **A screen**: the patient's chart (at the right tab, for example **Meds** for a cancelled
+  prescription), **My cases**, the staff chat, or the admin section a task is in. **Back** brings you
+  to **Notifications** again.
+- **A quick sheet** over the list, with a button to the full screen: new sign-ups, a patient whose
+  specialty has no clinicians, the welcome after approval, announcements and reminders, feedback,
+  mission updates, and notices about your account (a profile change approved or declined, or "set
+  up two-factor sign-in again", which opens the authenticator setup in **Profile**).
+- **Nothing more**: a notice an admin wrote with an admin tool has all it says in the list.
+- **Open on the web**: a few pages are only on the website for now, such as a mission's
+  anesthesia settings for a lead who isn't an admin. The sheet says so and opens the page in the
+  browser.
+
+A notice meant for admins that reaches someone who isn't an admin says so instead of opening
+anything. A mission that isn't on your phone opens a sheet with the message and a button to
+your missions in **Profile**.
+
+A push on the lock screen opens the app. To get to what it's about, tap the notice in
+**Notifications**.
+
+<Shot id="mobile-21-notice-sheet" where="ios-sim" alt="A notice's quick sheet over the Notifications list, with its message and a button">
+  Simulator signed in to the local demo as a non-admin clinician with a "set up two-factor sign-in
+  again" notice in the list (`/my-profile?twoFactor=again`). Tap it in Notifications and capture
+  the sheet with the message and its **Set up two-factor sign-in** button.
 </Shot>
 
 ## Calling a colleague

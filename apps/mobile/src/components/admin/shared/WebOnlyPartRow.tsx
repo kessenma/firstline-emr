@@ -29,32 +29,51 @@ interface WebOnlyPartRowProps {
 
 const line = (size: number) => Math.round(size * 1.3);
 
-export const WebOnlyPartRow: React.FC<WebOnlyPartRowProps> = ({ part, title, path, testID }) => {
+interface WebLinkRowProps {
+  /** What the row names. */
+  title: string;
+  /** One line on why it is on the web. */
+  why: string;
+  onPress: () => void;
+  disabled?: boolean;
+  testID?: string;
+}
+
+/**
+ * The row itself: a name, one line on why, and "Open on the web". WebOnlyPartRow fills it from
+ * the shared list; a notice about a web-only page (notification-sheets/WebOnlyNoticeSheet)
+ * fills it from the notice.
+ */
+export const WebLinkRow: React.FC<WebLinkRowProps> = ({ title, why, onPress, disabled, testID }) => {
   const colors = useThemeColors();
+  return (
+    <TouchableOpacity
+      style={[styles.row, { borderColor: colors.border, backgroundColor: colors.surface }]}
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="link"
+      accessibilityLabel={`${title}: open on the web`}
+      accessibilityHint={why}
+      testID={testID}
+    >
+      <View style={styles.text}>
+        <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+        <Text style={[styles.why, { color: colors.textSecondary }]}>{why}</Text>
+        <Text style={[styles.open, { color: colors.text }]}>Open on the web</Text>
+      </View>
+      <ExternalLink size={18} color={colors.textSecondary} />
+    </TouchableOpacity>
+  );
+};
+
+export const WebOnlyPartRow: React.FC<WebOnlyPartRowProps> = ({ part, title, path, testID }) => {
   const url = webOnlyPartUrl(getBaseUrl(), part, path);
 
   const open = useCallback(() => {
     if (url) Linking.openURL(url).catch(() => {});
   }, [url]);
 
-  return (
-    <TouchableOpacity
-      style={[styles.row, { borderColor: colors.border, backgroundColor: colors.surface }]}
-      onPress={open}
-      disabled={!url}
-      accessibilityRole="link"
-      accessibilityLabel={`${title}: open on the web`}
-      accessibilityHint={webOnlyPartWhy(part)}
-      testID={testID}
-    >
-      <View style={styles.text}>
-        <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-        <Text style={[styles.why, { color: colors.textSecondary }]}>{webOnlyPartWhy(part)}</Text>
-        <Text style={[styles.open, { color: colors.text }]}>Open on the web</Text>
-      </View>
-      <ExternalLink size={18} color={colors.textSecondary} />
-    </TouchableOpacity>
-  );
+  return <WebLinkRow title={title} why={webOnlyPartWhy(part)} onPress={open} disabled={!url} testID={testID} />;
 };
 
 const styles = StyleSheet.create({

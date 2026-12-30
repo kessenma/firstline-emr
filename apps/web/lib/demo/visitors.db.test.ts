@@ -17,6 +17,7 @@ import { Pool } from "pg";
 import * as schema from "@/db/schema";
 import { DEMO_VISITOR_EMAIL_DOMAIN } from "@firstline/shared/demo";
 import { DEMO_DOMAIN, seedId } from "./seed";
+import { DEMO_SAMPLE_SOURCE } from "./sampleNotices";
 import { hashAddress, hashVisitorKey, VISITOR_LIMITS } from "./visitorRules";
 import { CLINICIAN } from "@firstline/shared/user";
 
@@ -89,17 +90,19 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
     expect(entry.user.admin).toBeTruthy();
     expect(entry.user.settings).toBeTruthy();
     expect(entry.user.demoVisitorId).toBeTruthy();
-    // The template's notifications, read state and all, are the copy's too.
-    const [{ n: tmpl }] = await q<{ n: number }>(
-      "select count(*)::int as n from user_notifications where user_id = $1",
-      [amira],
-    );
-    const [{ n: mine }] = await q<{ n: number }>(
-      "select count(*)::int as n from user_notifications where user_id = $1",
-      [adminCopy],
-    );
-    expect(tmpl).toBeGreaterThan(0);
-    expect(mine).toBe(tmpl);
+    // The template's notifications are the copy's too (the accounts visitors copy hold none
+    // now), and the copy has its own sample notices (./sampleNotices.ts).
+    const count = async (userId: string, samples: boolean) =>
+      (
+        await q<{ n: number }>(
+          `select count(*)::int as n from user_notifications l join notifications n on n.id = l.notification_id
+            where l.user_id = $1 and (n.source_id is not distinct from $2::uuid) = $3`,
+          [userId, DEMO_SAMPLE_SOURCE, samples],
+        )
+      )[0].n;
+    expect(await count(adminCopy, false)).toBe(await count(amira, false));
+    expect(await count(amira, true)).toBe(0);
+    expect(await count(adminCopy, true)).toBeGreaterThan(0);
   });
 
   test("the same id finds the same copy; the doctor role gets its own copy of sara", async () => {

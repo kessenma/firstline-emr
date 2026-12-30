@@ -95,6 +95,12 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/cli/test-accounts/remove/route.ts", kind: "own-gate", holds: "removeRoute(", why: TEST_ACCOUNTS_CLI },
   { file: "app/api/cli/test-accounts/rotate/route.ts", kind: "own-gate", holds: "rotateRoute(", why: TEST_ACCOUNTS_CLI },
   { file: "app/api/cli/test-accounts/status/route.ts", kind: "own-gate", holds: "statusRoute(", why: TEST_ACCOUNTS_CLI },
+  {
+    file: "app/api/cli/notices/route.ts",
+    kind: "own-gate",
+    holds: "sendNoticesRoute(",
+    why: "Test notices from the command-line tool: lib/notices/http.ts asks for the key's token (withCli, notices:send); other methods answer 405; switched off with test accounts, as an address with no route.",
+  },
   { file: "app/api/cli/cases/route.ts", kind: "own-gate", holds: "withCli(", why: "The command-line tool reading a case list, with its key's token (export scope)." },
   { file: "app/api/cli/cases/import/route.ts", kind: "own-gate", holds: "withCli(", why: "The command-line tool importing a list, with its key's token (import scope)." },
   { file: "app/api/cli/cases/publish/route.ts", kind: "own-gate", holds: "withCli(", why: "The command-line tool publishing drafted days, with its key's token (import scope)." },

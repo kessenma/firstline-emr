@@ -1,3 +1,4 @@
+- 2026-12-30: Tapping a notice in the iPhone app opens the screen or quick sheet it is about, and Back returns to Notifications. (9843d95f)
 - 2026-12-21: Signing out stops pushes to that phone. (53a09a0c)
 - 2026-12-21: Pushes about a patient follow the organization's push detail setting. (1ddcf6fd)
 - 2026-12-20: Notification switches say when a change didn't reach the server. (515395f1)

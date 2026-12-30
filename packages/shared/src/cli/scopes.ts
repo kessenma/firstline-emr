@@ -5,9 +5,10 @@
 /**
  * Scopes a command-line key can hold. Listing and reading jobs needs any of them. `api-clients`
  * registers and revokes FHIR API clients, so it decides which systems may read patient records;
- * it is never ticked by default (Kyle, 2026-12-15).
+ * it is never ticked by default (Kyle, 2026-12-15). `notices:send` sends test notices to test
+ * accounts (`firstline notices send`, notification-taps plan D9); never ticked by default either.
  */
-export const CLI_SCOPES = ["export", "import", "openemr", "api-clients"] as const;
+export const CLI_SCOPES = ["export", "import", "openemr", "api-clients", "notices:send"] as const;
 export type CliScope = (typeof CLI_SCOPES)[number];
 
 /** What a route asks of a CLI token: one scope, or "any" (a key with at least one scope). */

@@ -66,6 +66,11 @@ jest.mock('../../../components/demo/DemoHeaderMark', () => ({ DemoHeaderMark: ()
 jest.mock('../../../components/form/FormLayout', () => ({ FormLayout: () => null, FormFooter: () => null }));
 jest.mock('../../../components/ui/DownloadProgressBadge', () => ({ DownloadProgressBadge: () => null }));
 jest.mock('../../../components/ui/RoleIcon', () => ({ RoleIcon: () => null }));
+// Profile reads a notice's open request from the route contexts (no navigator here).
+jest.mock('@react-navigation/native', () => {
+  const { createContext } = require('react');
+  return { NavigationContext: createContext(undefined), NavigationRouteContext: createContext(undefined) };
+});
 
 import ProfileScreenView from '../ProfileScreenView';
 
