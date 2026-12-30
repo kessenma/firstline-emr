@@ -514,7 +514,7 @@ export async function notifyMissedCall(opts: {
       sourceId: opts.callId,
       senderId: opts.initiatorId,
       // Lands on Messages, where the call-summary card for this call lives.
-      redirectTo: noticeLink("calls.missed"),
+      redirectTo: noticeLink("call.missed"),
       skipBotFor: opts.skipBotFor,
     });
   } catch (error) {

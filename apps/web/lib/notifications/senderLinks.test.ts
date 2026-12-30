@@ -50,7 +50,7 @@ const ROWS: Row[] = [
   { sender: "lib/NotificationService.ts (Telegram target, patient)", before: `/patient/${patientId}`, after: noticeLinks.patient(patientId) },
   { sender: "lib/NotificationService.ts (Telegram target, none)", before: "/notifications", after: noticeLinks.notifications() },
   { sender: "lib/demo/seed.ts", before: `/patient/${patientId}`, after: noticeLinks.patient(patientId) },
-  { sender: "lib/calls.ts", before: "/messages", after: noticeLink("calls.missed") },
+  { sender: "lib/calls.ts", before: "/messages", after: noticeLink("call.missed") },
   ...CASE_NOTICE_KINDS.map((k) => ({ sender: `lib/my-cases/notices.ts ${k}`, before: "/my-cases", after: noticeLink(caseListNoticeId(k)) })),
   ...(["request_asked", "request_told_again", "request_passed_up", "request_taken", "request_given_back", "request_given_to", "request_closed", "request_withdrawn"] as const).map(
     (k) => ({ sender: `lib/anesthesia/round2Notices.ts ${k}`, before: "/my-cases", after: noticeLink(`anesthesia.${k}`) }),

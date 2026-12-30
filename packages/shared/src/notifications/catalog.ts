@@ -513,7 +513,7 @@ export const NOTICE_KINDS = {
     link: (p: { threadId: string }) => noticeLinks.messagesThread(p.threadId),
     sample: { params: { threadId: SAMPLE_IDS.thread }, message: 'Omar Khalil: Can you look at bed 4?' },
   }),
-  'calls.missed': kind({
+  'call.missed': kind({
     about: 'A call ends before someone answered',
     store: 'notifications',
     rowType: 'missed_call',

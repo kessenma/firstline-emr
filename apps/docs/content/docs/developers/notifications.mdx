@@ -154,7 +154,7 @@ Until then the column below says where each kind is meant to go, not where it go
 | `care_team.lead_request_accepted` | A request to become lead is accepted | `alert` | `alert` | The person who asked | `screen:PatientChart` | — |
 | `care_team.lead_request_declined` | A request to become lead is declined | `alert` | `alert` | The person who asked | `screen:PatientChart` | — |
 | `messages.staff_message` | Someone writes in a staff chat | `message` | `message` | The others in the chat | `screen:Messages` | `/messages/00000000-0000-4000-8000-00000000a003` |
-| `calls.missed` | A call ends before someone answered | `missed_call` | `missed_call` | The people it was still ringing for | `screen:Messages` | `/messages` |
+| `call.missed` | A call ends before someone answered | `missed_call` | `missed_call` | The people it was still ringing for | `screen:Messages` | `/messages` |
 | `call.ringing` | A staff call rings (VoIP push, no row) | no row | — | The people called | `screen:Call` | — |
 | `call.stopped` | A call is answered elsewhere or ends: other phones stop ringing | no row | — | The phones still ringing | `none` | — |
 | `push.test` | An admin sends a test push to one device | no row | `test` | The device's owner | `list` | — |

@@ -48,7 +48,7 @@ const AUDIT_PRODUCERS: AuditProducer[] = [
   { n: 19, at: 'app/api/patient/care-team/lead-request/accept/route.ts:102', trigger: 'lead request accepted', rowType: 'alert', kind: 'care_team.lead_request_accepted' },
   { n: 20, at: 'app/api/patient/care-team/lead-request/decline/route.ts:80', trigger: 'lead request declined', rowType: 'alert', kind: 'care_team.lead_request_declined' },
   { n: 21, at: 'app/api/internal-messages/[id]/route.ts:224', trigger: 'staff chat message sent', rowType: 'message', kind: 'messages.staff_message' },
-  { n: 22, at: 'app/api/calls/[id]/end/route.ts:184', trigger: 'call ends while callees still ringing', rowType: 'missed_call', kind: 'calls.missed' },
+  { n: 22, at: 'app/api/calls/[id]/end/route.ts:184', trigger: 'call ends while callees still ringing', rowType: 'missed_call', kind: 'call.missed' },
   { n: 23, at: 'app/api/user/recovery-codes/route.ts:32', trigger: 'backup-code window in its last day', rowType: 'system_notification', kind: 'account.two_factor_again' },
   { n: 24, at: 'lib/twoFactorResetPolicy.ts:321', trigger: 'admin asks for a 2FA reset (two_admins policy)', rowType: 'system_notification', kind: 'admin.two_factor_reset_request' },
   { n: 25, at: 'lib/twoFactorResetPolicy.ts:413', trigger: 'second admin approves/declines a 2FA reset request', rowType: 'system_notification', kind: 'admin.two_factor_reset_decided' },
