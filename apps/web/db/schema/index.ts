@@ -37,6 +37,7 @@ export * from "./backups";
 export * from "./calls";
 export * from "./organization";
 export * from "./staffBot";
+export * from "./pushGateway";
 export * from "./adminSetupChecklist";
 export * from "./dataExchange";
 export * from "./chartAccess";

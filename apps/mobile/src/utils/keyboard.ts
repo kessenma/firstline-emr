@@ -58,3 +58,33 @@ export function fieldWithButton(field: Frame, holder: Frame | null): Frame {
   const bottom = Math.max(field.y + field.height, holder.y + holder.height);
   return { y: field.y, height: bottom - field.y };
 }
+
+/**
+ * How far below the top of the screen a page sheet starts, or 0 outside one.
+ *
+ * Inside a React Native `Modal presentationStyle="pageSheet"` on iPhone, a view's place is
+ * measured from the top of the sheet, not of the screen, while the keyboard says where it is on
+ * the screen: a form there thought the keyboard covered that much less and left its Save button
+ * under it (End early, Organization details; admin parity M7). The sheet reaches the bottom of
+ * the screen, so its top is the screen's height minus the sheet's. `frame` is the frame of the
+ * nearest SafeAreaProvider, which the library measures from the top of its view controller:
+ * inside a Modal that is the sheet (y 0, the sheet's height). The app's root provider fills the
+ * screen (0 here), and a provider placed lower on the screen, as under the demo banner
+ * (DemoFrame), has a y of its own: not a sheet, 0 too. iPad sheets float in the middle (not
+ * handled), and Android has no page sheet.
+ */
+export function pageSheetTop(input: {
+  frame: { y: number; height: number } | null | undefined;
+  screenHeight: number;
+  os: string;
+  isPad: boolean;
+}): number {
+  const { frame, screenHeight, os, isPad } = input;
+  if (os !== 'ios' || isPad || !frame) return 0;
+  const frameHeight = frame.height;
+  if (!Number.isFinite(frame.y) || Math.abs(frame.y) > 1) return 0;
+  if (typeof frameHeight !== 'number' || !Number.isFinite(frameHeight) || frameHeight <= 0) return 0;
+  const gap = screenHeight - frameHeight;
+  // A sheet starts under the status bar, well above the middle of the screen.
+  return Number.isFinite(gap) && gap > 1 && gap < screenHeight / 2 ? Math.round(gap) : 0;
+}

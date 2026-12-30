@@ -91,7 +91,7 @@ export function autoSendLines(s: AutoSendStatusLike, names: Map<string, string> 
   lines.push(`  Queue      ${parts.join(" · ")}`);
   if (s.oldestWaitingSince) lines.push(`  Oldest     waiting since ${when(s.oldestWaitingSince)}`);
   lines.push(`  Timing     about ${s.quietMinutes} minutes after the last change`);
-  if (s.tickerSilent) lines.push("  Note       the background sender (notifications server) isn't running: sending moves only while Data exchange is open");
+  if (s.tickerSilent) lines.push("  Note       the background sender (telegram-bots container) isn't running: sending moves only while Data exchange is open");
   if (s.startPrompt) {
     lines.push(
       `  Question   ${s.startPrompt.neverSent} patient${s.startPrompt.neverSent === 1 ? "" : "s"} in scope never sent there: send them now? (firstline openemr auto-send ${s.mode === "all" ? "on" : "missions …"} --existing send|skip, or in Data exchange)`,

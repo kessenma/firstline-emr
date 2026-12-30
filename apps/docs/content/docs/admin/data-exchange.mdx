@@ -7,6 +7,9 @@ keyFiles:
   - apps/web/components/adminDashboard/sections/data-exchange/useCliKeysViewModel.ts
 code:
   - apps/web/components/adminDashboard/sections/data-exchange/
+  - apps/mobile/src/components/admin/sections/dataExchange/
+  - apps/mobile/src/utils/admin/dataExchange.ts
+  - apps/mobile/src/viewModels/admin/useDataExchangeViewModel.ts
   - apps/web/app/api/admin/data-exchange/
   - apps/web/lib/fhir/jobs/
   - apps/web/lib/fhir/export/
@@ -21,7 +24,7 @@ code:
   - apps/web/db/migrations/0076_auto_send_queue.sql
   - apps/web/db/migrations/0077_fhir_api_clients.sql
   - apps/web/db/migrations/0078_cli_keys.sql
-  - apps/notifications-server/autosend.go
+  - apps/telegram-bots/autosend.go
   - apps/cli/src/
   - docs/features/openemr-compatibility/README.md
 ---
@@ -29,7 +32,7 @@ code:
 **Data Exchange**, under **System Tools**, moves charts in and out as FHIR files, the format
 OpenEMR and many other systems read, and connects one OpenEMR server to pull patients from and
 send patients to. Other systems can also be let in to read over FHIR. It's for admins, on the web
-app. The phone app's admin screen doesn't show it.
+app and on the phone app ([On the phone app](#on-the-phone-app)).
 
 <Illustration
   name="data-exchange"
@@ -115,6 +118,24 @@ works. See [Connect an OpenEMR server](/openemr/connect/#for-whoever-runs-the-se
   and command-line keys are not included. A restore pauses automatic sending until an admin
   resumes it, and stops API clients' running exports. See [Backups and restore](/self-hosting/backups/).
 - What moves in each direction: [What moves and what doesn't](/openemr/what-moves/).
+
+## On the phone app
+
+**Admin** → **Data Exchange** shows the runs, **Export all charts**, **Import a file**, the
+OpenEMR status with **Pull from OpenEMR**, **Past runs** and **People from OpenEMR**:
+
+- **Keep the section open while a run works.** The phone moves a run forward only while the
+  section is open and the app is in front, and says so at the top. Leave it and the run shows
+  **Paused** until you open the section again, on the phone or on the web.
+- **Import a file** takes the file from Files (up to 200 MB) and shows the upload's progress;
+  **Stop upload** ends it. The preview, possible duplicates, **Import**, the report and **Undo**
+  work as on the web.
+- **Download** next to an exported file opens the share sheet (Downloads on Android). Each tap
+  makes a new link; the phone keeps no copy.
+- Connecting to OpenEMR, signing in to it, sending, automatic sending, API clients and
+  command-line keys stay on the web: those rows open the web admin. Connect OpenEMR there first;
+  the phone can then pull from it.
+- On the demo the phone shows the runs and changes nothing.
 
 ## Related
 

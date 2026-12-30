@@ -161,13 +161,13 @@ export function HipaaAnimation() {
                   </AccordionContent>
                 </AccordionItem>
 
-                <AccordionItem value="stack-gorush">
+                <AccordionItem value="stack-push">
                   <AccordionTrigger>
-                    <span className="flex items-center gap-2 text-foreground"><Bell className="w-4 h-4" /> Gorush Notifications</span>
+                    <span className="flex items-center gap-2 text-foreground"><Bell className="w-4 h-4" /> iPhone Push</span>
                   </AccordionTrigger>
                   <AccordionContent>
                     <p className="text-sm text-muted-foreground">
-                      iOS APNs push notification server. Real-time alerts for patient updates and mission-critical notifications.
+                      Notices and call rings to staff iPhones through Firstline&apos;s push gateway, which signs them for Apple. Off until an admin turns it on.
                     </p>
                     <p className="mt-2 text-xs text-muted-foreground italic">
                       Keeps mission teams informed even when not actively using the app.

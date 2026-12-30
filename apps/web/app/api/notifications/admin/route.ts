@@ -1,4 +1,5 @@
 // apps/web/app/api/notifications/admin/route.ts
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
       userIds,
       title: `${(type || "announcement").charAt(0).toUpperCase() + (type || "announcement").slice(1)} Notification`,
       body: message,
-      data: { type: "admin_notification", notificationId: savedNotification[0].id },
+      data: { type: noticePushType("admin.announcement"), notificationId: savedNotification[0].id },
       respectPreferences: false,
       // Telegram: announcements queue behind everything else (they can be
       // hundreds of messages) and open the announcements page.
@@ -97,7 +98,7 @@ export async function POST(req: NextRequest) {
       dedupeScope: `admin:${savedNotification[0].id}`,
       senderId: session.userId,
       priority: 2,
-      targetPath: "/messages/admin-notifications",
+      targetPath: noticeLink("admin.announcement"),
     });
     console.log(`Sent admin push notifications to ${pushUserIds.length} users`);
 

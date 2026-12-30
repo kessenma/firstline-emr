@@ -95,6 +95,12 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/cli/test-accounts/remove/route.ts", kind: "own-gate", holds: "removeRoute(", why: TEST_ACCOUNTS_CLI },
   { file: "app/api/cli/test-accounts/rotate/route.ts", kind: "own-gate", holds: "rotateRoute(", why: TEST_ACCOUNTS_CLI },
   { file: "app/api/cli/test-accounts/status/route.ts", kind: "own-gate", holds: "statusRoute(", why: TEST_ACCOUNTS_CLI },
+  {
+    file: "app/api/cli/notices/route.ts",
+    kind: "own-gate",
+    holds: "sendNoticesRoute(",
+    why: "Test notices from the command-line tool: lib/notices/http.ts asks for the key's token (withCli, notices:send); other methods answer 405; switched off with test accounts, as an address with no route.",
+  },
   { file: "app/api/cli/cases/route.ts", kind: "own-gate", holds: "withCli(", why: "The command-line tool reading a case list, with its key's token (export scope)." },
   { file: "app/api/cli/cases/import/route.ts", kind: "own-gate", holds: "withCli(", why: "The command-line tool importing a list, with its key's token (import scope)." },
   { file: "app/api/cli/cases/publish/route.ts", kind: "own-gate", holds: "withCli(", why: "The command-line tool publishing drafted days, with its key's token (import scope)." },
@@ -125,6 +131,7 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/auth/webauthn/passkeys/[id]/route.ts", kind: "other-session", holds: "getUserIdFromRequest(", why: "A person's own passkey, from the web session or the phone's." },
   { file: "app/api/media/get-signed-url/route.ts", kind: "shared-check", holds: "getViewer: (request) => verifySessionFromRequest(request)", why: "GET and HEAD go through one function that asks for the session and applies the file's owner rule." },
   { file: "app/api/admin/test-accounts/remove/route.ts", kind: "shared-check", holds: "dashboardRemoveRoute(", why: "The admin page's remove form: lib/testAccounts/dashboard.ts asks lib/dal.ts for an admin session; other methods answer 405; switched off, as an address with no route." },
+  { file: "app/api/admin/test-accounts/overview/route.ts", kind: "shared-check", holds: "dashboardOverviewRoute(", why: "The Testing section's overview for the phone admin: lib/testAccounts/dashboard.ts asks lib/dal.ts for an admin session; other methods answer 405; switched off, as an address with no route." },
 
   // ── Public on purpose ─────────────────────────────────────────────────────────────────
   { file: "app/api/health/route.ts", kind: "public", why: "Liveness for installers and uptime checks: bare, with no version, host name or error text." },

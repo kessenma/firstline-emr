@@ -43,7 +43,7 @@ Below that, how much memory you need depends on which services you run (see the
 | **Web app** | ~900 MB | Image only | No |
 | **PostgreSQL 17** | ~150 MB | Grows with records (195 MB in production) | Yes: any managed Postgres 17 |
 | **Object storage** (RustFS) | ~270 MB | Grows with media (160 MB in production) | Yes: any S3-compatible service |
-| **Telegram bot** (notifications server) | ~45 MB | Negligible | No |
+| **Telegram bots** (`telegram-bots`) | ~45 MB | Negligible | No |
 | **Admin SSO** (Zitadel + proxies) | ~150 MB | Uses PostgreSQL | No |
 | **Video calls** (LiveKit) | ~50 MB idle. CPU and bandwidth rise during calls | Negligible | No |
 | **Translation** | ~2 GB (loads a translation model) | Model download | No |

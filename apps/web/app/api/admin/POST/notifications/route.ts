@@ -6,8 +6,10 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
-import { notifications, notificationRecipients } from "@/db/schema";
+import { notifications, notificationRecipients, userNotifications } from "@/db/schema";
+import { incrementUnreadCounts } from "@/lib/NotificationService";
 import { enumValueProblem } from "@/lib/enumField";
+import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
 
 interface CreateNotificationRequest {
   message: string;
@@ -31,8 +33,10 @@ export async function POST(request: NextRequest) {
       subject,
       patientId,
       redirectTo,
-      recipients = [],
+      recipients: asked = [],
     }: CreateNotificationRequest = await request.json();
+    // Each person once.
+    const recipients = Array.isArray(asked) ? [...new Set(asked.filter((id) => typeof id === "string" && id))] : [];
 
     // Validate required fields
     if (!message) {
@@ -49,6 +53,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: typeProblem, field: "type" }, { status: 400 });
     }
 
+    // A demo answers another visitor's own account like a missing one.
+    if (await namesAnotherVisitor(session.userId, recipients)) {
+      return NextResponse.json({ error: "No users found" }, { status: 404 });
+    }
+
     // Use a transaction for multi-table insert
     const result = await db.transaction(async (tx) => {
       // Create the notification
@@ -63,7 +72,8 @@ export async function POST(request: NextRequest) {
         })
         .returning();
 
-      // Create notification recipient records if recipients provided
+      // The intended recipients, and a row in each person's list (user_notifications), as every
+      // other sender writes (lib/NotificationService.ts). In the app only: no push.
       if (recipients.length > 0) {
         const recipientRecords = recipients.map((userId) => ({
           notificationId: newNotification.id,
@@ -71,10 +81,13 @@ export async function POST(request: NextRequest) {
         }));
 
         await tx.insert(notificationRecipients).values(recipientRecords);
+        await tx.insert(userNotifications).values(recipientRecords.map((r) => ({ ...r, read: false })));
       }
 
       return newNotification;
     });
+
+    await incrementUnreadCounts(recipients);
 
     return NextResponse.json(
       {

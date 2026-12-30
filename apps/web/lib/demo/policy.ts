@@ -247,8 +247,11 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/POST/storage-encryption", "block", WHY.server),
   write("/api/admin/push-devices/[id]", "block", WHY.tokens),
   write("/api/admin/push-devices/[id]/test", "block", WHY.tokens),
+  both("/api/admin/push-gateway", "block", "block", WHY.tokens),
+  write("/api/admin/push-gateway/actions", "block", WHY.tokens),
   both("/api/admin/staff-bot", "block", "block", WHY.tokens),
   both("/api/admin/test-accounts/remove", "allow", "block", WHY.testAccounts),
+  both("/api/admin/test-accounts/overview", "allow", "block", WHY.testAccounts),
   write("/api/admin/staff-bot/actions", "block", WHY.tokens),
 
   // ── OpenEMR compatibility: code lists and data exchange ──────────────────
@@ -358,9 +361,10 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/powersync/processed-queue", "block", WHY.server),
   read("/api/powersync/sync-stats", "block", WHY.server),
   read("/api/powersync/account-switches", "block", WHY.server),
-  read("/api/notifications/stats", "block", WHY.server),
   read("/api/notifications/health", "block", WHY.server),
+  // The phone's Push status tab still reads these two (app/api/notifications/*/route.ts).
   read("/api/notifications/gorush-health", "block", WHY.server),
+  read("/api/notifications/stats", "block", WHY.server),
   read("/api/translation/cache/stats", "block", WHY.server),
   write("/api/translation/cache/clear", "block", WHY.server),
 
@@ -424,7 +428,7 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/cli/cases", "block", WHY.cliKeys),
   write("/api/cli/cases/import", "block", WHY.cliKeys),
   write("/api/cli/cases/publish", "block", WHY.cliKeys),
-  // Automatic sending's tick from the notifications server: it sends to OpenEMR.
+  // Automatic sending's tick from the telegram-bots container: it sends to OpenEMR.
   write("/api/data-exchange/internal/auto-send/tick", "block", WHY.openemr),
   // The FHIR API, token and data routes alike (it answers 404 anyway while no client exists).
   both("/api/fhir/[[...path]]", "block", "block", WHY.fhirApi),

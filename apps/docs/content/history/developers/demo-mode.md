@@ -1,0 +1,1 @@
+- 2026-12-30: Each demo visitor gets one sample notice of every kind their role gets, pointing at their own copies. (b4710e77)

@@ -4,6 +4,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { ExternalLink } from 'lucide-react-native';
+import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 import { BottomSheet } from '../BottomSheet';
 import UserFeedbackView from '../admin/sections/userFeedback/UserFeedbackView';
 import { useThemeColors } from '../../contexts/ThemeContext';
@@ -21,6 +22,11 @@ export function FeedbackAlertSheet({
   onOpenFull,
 }: FeedbackAlertSheetProps) {
   const colors = useThemeColors();
+  // The sheet's content renders in the bottom-sheet portal, which sits outside the
+  // NavigationContainer (App.tsx), so UserFeedbackView's useNavigation would throw ("Couldn't
+  // find a navigation object"). Hand it the navigation of the screen that shows this sheet.
+  const navigation = React.useContext(NavigationContext);
+  const route = React.useContext(NavigationRouteContext);
 
   const handleOpenFull = () => {
     onClose();
@@ -49,7 +55,11 @@ export function FeedbackAlertSheet({
         </TouchableOpacity>
       </View>
       <View style={styles.container}>
-        <UserFeedbackView />
+        <NavigationContext.Provider value={navigation}>
+          <NavigationRouteContext.Provider value={route}>
+            <UserFeedbackView />
+          </NavigationRouteContext.Provider>
+        </NavigationContext.Provider>
       </View>
     </BottomSheet>
   );

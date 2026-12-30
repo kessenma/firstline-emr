@@ -100,7 +100,7 @@ Use a different bot from the patient-facing one.
 
 ## Other things that change on update
 
-- **Upstream images.** Some services build on images tagged `latest` (Gorush, RustFS, LiveKit,
+- **Upstream images.** Some services build on images tagged `latest` (RustFS, LiveKit,
   Drizzle Gateway), so a rebuild can pull a newer upstream version. To control this, pin a
   version in the `FROM` or `image:` line in your fork.
 - **PowerSync image.** The sync service is pinned to one PowerSync release, tag and digest, in the
@@ -153,7 +153,7 @@ Use a different bot from the patient-facing one.
 ### Notes for the stored-file encryption update (December 2026)
 
 - **New files are encrypted at rest** with a new key, `FIRSTLINE_STORAGE_KEY`, in the web app and
-  the notifications server. Files stored before keep opening, and a background job in the web app
+  the Telegram bots container. Files stored before keep opening, and a background job in the web app
   encrypts them once the key is set ([Files stored before
   encryption](/self-hosting/running-your-server/#files-stored-before-encryption)); **Server Setup →
   Stored file encryption** shows its progress.
@@ -166,7 +166,7 @@ Use a different bot from the patient-facing one.
   copy the key from Coolify's environment variables and keep a printed copy offline.
 - **Installs that set their own variables** (the separate compose files, your own `.env`): until
   you set `FIRSTLINE_STORAGE_KEY` (`openssl rand -hex 32`, same value in the web app and the
-  notifications server) the server stores no new file. Uploads answer "Files can't be stored yet",
+  Telegram bots container) the server stores no new file. Uploads answer "Files can't be stored yet",
   the phone app keeps queued photos and sends them once the key is set, and photos, videos and voice
   messages patients send on Telegram are not saved (the chat shows a line saying so). Steps:
   [Running your server → File encryption key](/self-hosting/running-your-server/#file-encryption-key).

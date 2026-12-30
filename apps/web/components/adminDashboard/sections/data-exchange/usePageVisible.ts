@@ -1,6 +1,6 @@
 // apps/web/components/adminDashboard/sections/data-exchange/usePageVisible.ts
 // True while the browser tab is in front. The Data exchange section steps runs only then (D7),
-// and the automatic sending card ticks for a silent notifications server only then (AD3).
+// and the automatic sending card ticks for a silent telegram-bots container only then (AD3).
 "use client";
 
 import { useEffect, useState } from "react";

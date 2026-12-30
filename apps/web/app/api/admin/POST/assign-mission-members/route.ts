@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
@@ -112,6 +113,7 @@ export async function POST(request: NextRequest) {
           .join(" ") || "An admin";
 
         const isRemove = action === "remove";
+        const kind = isRemove ? "mission.member_removed" : "mission.member_added";
         const subject = isRemove ? "Removed from Mission" : "Added to Mission";
         const notifMessage = isRemove
           ? `You've been removed from ${missionLabel} by ${adminName}.`
@@ -124,9 +126,9 @@ export async function POST(request: NextRequest) {
           title: subject,
           subject,
           sourceId: session.userId,
-          redirectTo: "/my-profile",
+          redirectTo: noticeLink(kind),
           pushData: {
-            type: isRemove ? "mission_member_removed" : "mission_member_added",
+            type: noticePushType(kind),
             missionId,
           },
         });

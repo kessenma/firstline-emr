@@ -25,6 +25,11 @@ export interface StaffBotAdminOverview {
     heartbeatAt: string | null;
     lastError: string | null;
     lastErrorAt: string | null;
+    /**
+     * Apple push works through the push gateway (apnsAvailable in apps/web/lib/push/status.ts).
+     * The name stays for the iPhone app, which reads it; it no longer comes from the
+     * staff_bot_settings.apns_configured column.
+     */
     apnsConfigured: boolean;
   };
   stats: { queued: number; sent24h: number; failed24h: number; dropped24h: number };

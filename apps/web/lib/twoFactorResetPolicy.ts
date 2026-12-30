@@ -16,6 +16,7 @@
 //
 // Neither administrator may be the person, and A can't approve their own
 // request. Every step is logged in user_profile_logs.
+import { noticeLink, noticeLinks, noticePushType } from "@firstline/shared/notifications";
 import bcrypt from "bcryptjs";
 import { and, desc, eq, gt, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import { db } from "@/db/connection";
@@ -54,7 +55,7 @@ const BCRYPT_ROUNDS = 10;
 
 /** The admin section for a person, for notification links (web and phone). */
 export function resetSectionPath(email: string): string {
-  return `/admin?section=password-reset&email=${encodeURIComponent(email)}`;
+  return noticeLinks.adminSection("password-reset", { email });
 }
 
 /** The setting, read fresh from the database (not the 60 s profile cache). */
@@ -207,6 +208,7 @@ async function notify(input: {
   personEmail: string;
 }): Promise<number> {
   if (input.recipientIds.length === 0) return 0;
+  const kind = input.kind === "two_factor_reset_request" ? "admin.two_factor_reset_request" : "admin.two_factor_reset_decided";
   try {
     const { notificationService } = await import("@/lib/NotificationService");
     const result = await notificationService.send({
@@ -215,9 +217,9 @@ async function notify(input: {
       subject: input.title,
       message: input.message,
       recipientIds: input.recipientIds,
-      redirectTo: resetSectionPath(input.personEmail),
+      redirectTo: noticeLink(kind, { email: input.personEmail }),
       senderId: input.senderId,
-      pushData: { type: input.kind },
+      pushData: { type: noticePushType(kind) },
     });
     return result.totalCount;
   } catch (error) {
@@ -541,7 +543,7 @@ export async function recordPolicyChange(input: {
         `${changer?.name ?? "An administrator"} changed who may reset two-factor sign-in to: ` +
         `${TWO_FACTOR_RESET_POLICY_LABELS[input.to]}.`,
       recipientIds: await otherAdminIds([input.adminId]),
-      redirectTo: "/admin?section=organization-profile",
+      redirectTo: noticeLink("admin.two_factor_policy_changed"),
       senderId: input.adminId,
     });
   } catch (error) {

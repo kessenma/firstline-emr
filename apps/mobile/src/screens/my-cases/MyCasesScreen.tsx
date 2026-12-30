@@ -13,6 +13,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { STEPS_INFO_TITLE, dayLabel, scopeKeyOf, type AssignmentRole, type CallRow } from '@firstline/shared/my-cases';
 import type { PatientStackParamList } from '../../navigation/PatientStackNavigator';
+import { useBackToNotifications, type BackNavigation } from '../../hooks/useBackToNotifications';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useMyCases } from '../../hooks/useMyCases';
@@ -77,6 +78,13 @@ export default function MyCasesScreen() {
   const colors = useThemeColors();
   const navigation = useNavigation<StackNavigationProp<PatientStackParamList>>();
   const route = useRoute<RouteProp<PatientStackParamList, 'MyCases'>>();
+  // Opened by a notice: Back pops My cases and returns to Notifications (notification taps D7).
+  const fromNotification = !!route.params?.fromNotification;
+  const backToNotifications = useBackToNotifications(
+    navigation as unknown as BackNavigation,
+    fromNotification,
+    'PatientDashboard',
+  );
   const { user } = useAuth();
   const userId = user?.id ? String(user.id) : '';
   const data = useMyCases(!!userId);
@@ -297,7 +305,13 @@ export default function MyCasesScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top', 'left', 'right']}>
       <ScreenHeader
         title="My cases"
-        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+        onBack={
+          fromNotification
+            ? backToNotifications
+            : navigation.canGoBack()
+              ? () => navigation.goBack()
+              : undefined
+        }
         right={
           <View style={styles.headerRight}>
             <InfoButton label={STEPS_INFO_TITLE} onPress={() => setInfo(true)} testID="my-cases-info" />
