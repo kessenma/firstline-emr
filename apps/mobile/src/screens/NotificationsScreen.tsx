@@ -23,17 +23,15 @@ import { androidStatusBarInset } from '../utils/statusBarInset';
 import { Card, CardContent } from '../components/ui/Card';
 import { Skeleton } from '../components/ui/Skeleton';
 import { Tabs, TabsList, TabsTrigger } from '../components/ui/Tabs';
-import { getApiUrl, setEnvironment, getEnvironment } from '../config';
+import { getApiUrl, getBaseUrl, setEnvironment, getEnvironment } from '../config';
 import { storageUtils } from '../utils/storage';
 import { Alert } from 'react-native';
 import { NotificationSheetRouter } from '../components/notification-sheets/NotificationSheetRouter';
 import { useSecureScreen } from '../hooks/useSecureScreen';
-import {
-  shouldOpenSheet,
-  getNotificationRoute,
-  getNotificationActionText,
-  type NotificationRoute,
-} from '../utils/notificationRouting';
+import type { NotificationRoute } from '../utils/notificationRouting';
+import { targetActionText, targetFor, type TargetContext } from '../utils/notifications/target';
+import { openTarget } from '../utils/notifications/openTarget';
+import { openServerLinkOrSay } from '../utils/serverLinks';
 
 import {
   MessageSquare,
@@ -179,19 +177,24 @@ export default function NotificationsScreen() {
     [navigation],
   );
 
+  // What a tap opens: one router for the list, push taps and go-links (utils/notifications).
+  const targetContext = useMemo<TargetContext>(() => ({ isAdmin, serverBase: getBaseUrl() }), [isAdmin]);
+
   const handleNotificationTap = useCallback(
     (notification: Notification) => {
       handleNotificationClick(notification);
-      if (shouldOpenSheet(notification, isAdmin)) {
-        setActiveNotification(notification);
-      } else {
-        const route = getNotificationRoute(notification);
-        if (route) {
-          navigateToRoute(route);
-        }
-      }
+      openTarget(
+        targetFor(notification, targetContext),
+        {
+          navigate: (name, params) => (navigation as any).navigate(name, params),
+          openWeb: (url) => void openServerLinkOrSay(url),
+          openSheet: () => setActiveNotification(notification),
+          serverBase: targetContext.serverBase,
+        },
+        notification,
+      );
     },
-    [handleNotificationClick, isAdmin, navigateToRoute],
+    [handleNotificationClick, navigation, targetContext],
   );
 
   const handleSheetClose = useCallback(() => {
@@ -297,7 +300,7 @@ export default function NotificationsScreen() {
 
   const renderNotification = ({ item }: { item: Notification }) => {
     const Icon = getNotificationIcon(item.type);
-    const actionText = getNotificationActionText(item, isAdmin);
+    const actionText = targetActionText(targetFor(item, targetContext), item);
     const isAdminNotif = !!item.isAdminNotification;
     const accentColor = isAdminNotif ? colors.warning : colors.primary;
 

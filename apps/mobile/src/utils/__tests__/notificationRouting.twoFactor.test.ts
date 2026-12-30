@@ -1,11 +1,8 @@
-// notificationRouting: a two-factor reset notice (system_notification whose link is the web
-// admin's Password & 2FA Reset section) opens that section on the phone, on the person the
-// link names (admin parity M1b). Other system notices still open nothing.
-import {
-  getNotificationActionText,
-  getNotificationRoute,
-  passwordResetLinkEmail,
-} from '../notificationRouting';
+// A two-factor reset notice (system_notification whose link is the web admin's Password &
+// 2FA Reset section) opens that section on the phone, on the person the link names (admin
+// parity M1b). The tap is decided by targetFor (utils/notifications/target.ts).
+import { passwordResetLinkEmail } from '../notificationRouting';
+import { targetActionText, targetFor } from '../notifications/target';
 import type { Notification } from '../../viewModels/NotificationsViewModel';
 
 const notice = (over: Partial<Notification>): Notification =>
@@ -42,30 +39,25 @@ describe('passwordResetLinkEmail', () => {
 describe('two-factor reset notices', () => {
   it('open Password & 2FA Reset on the person', () => {
     expect(
-      getNotificationRoute(notice({ redirectTo: '/admin?section=password-reset&email=ana%40example.org' })),
-    ).toEqual({
-      tab: 'Admin',
-      screen: 'AdminDashboard',
-      params: { initialSection: 'pwReset', email: 'ana@example.org' },
-    });
+      targetFor(notice({ redirectTo: '/admin?section=password-reset&email=ana%40example.org' }), { isAdmin: true }),
+    ).toEqual({ screen: 'AdminSection', params: { section: 'pwReset', email: 'ana@example.org' } });
   });
 
   it('open the section alone when the link names no one', () => {
-    expect(getNotificationRoute(notice({ redirectTo: '/admin?section=password-reset' }))).toEqual({
-      tab: 'Admin',
-      screen: 'AdminDashboard',
-      params: { initialSection: 'pwReset' },
+    expect(targetFor(notice({ redirectTo: '/admin?section=password-reset' }), { isAdmin: true })).toEqual({
+      screen: 'AdminSection',
+      params: { section: 'pwReset' },
     });
   });
 
   it('say where they go, for admins only', () => {
     const n = notice({ redirectTo: '/admin?section=password-reset&email=a%40b.org' });
-    expect(getNotificationActionText(n, true)).toBe('Open in Password & 2FA Reset');
-    expect(getNotificationActionText(n, false)).toBeNull();
+    expect(targetActionText(targetFor(n, { isAdmin: true }), n)).toBe('Open in Password & 2FA Reset');
+    expect(targetActionText(targetFor(n, { isAdmin: false }), n)).toBeNull();
   });
 
-  it('other system notices still open nothing', () => {
-    expect(getNotificationRoute(notice({ redirectTo: undefined }))).toBeNull();
-    expect(getNotificationRoute(notice({ redirectTo: '/profile' }))).toBeNull();
+  it('reach a former admin as "admins only", never the Admin tab', () => {
+    const n = notice({ redirectTo: '/admin?section=password-reset&email=a%40b.org' });
+    expect(targetFor(n, { isAdmin: false })).toEqual({ sheet: 'adminOnly' });
   });
 });
