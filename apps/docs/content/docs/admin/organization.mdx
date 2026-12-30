@@ -33,6 +33,10 @@ code:
   - packages/shared/src/legal-content/
   - apps/mobile/src/services/OrgProfileService.ts
   - apps/mobile/src/utils/orgThemeColors.ts
+  - apps/mobile/src/components/admin/sections/appearance/
+  - apps/mobile/src/components/admin/sections/legalDocuments/
+  - apps/mobile/src/utils/admin/appearance.ts
+  - apps/mobile/src/utils/admin/legalDocuments.ts
   - apps/web/components/org/
   - apps/web/db/migrations/0059_mission_file_access.sql
   - apps/mobile/src/utils/icd10Codes.ts
@@ -186,6 +190,12 @@ What stays the same on every Firstline server, and why:
 Logos are stored in your server's file storage, so they aren't part of a database backup. Upload
 them again after moving to a new server.
 
+### On the phone app
+
+**Admin** → **Appearance** has the same colors, preview, patient page switch and logos. The phone
+has no color wheel: tap one of the preset colors or one from your logo, or type the color's code
+(`#0f766e`). Logos come from Photos or Files. Saving needs a connection.
+
 ## Legal Documents
 
 <Shot id="org-02-legal-list" where="web" alt="The Legal Documents section listing each document and language with its status">
@@ -252,6 +262,13 @@ and it stays closed for your account, on every device.
 - The patient can't submit until the required boxes are ticked. Firstline records which version
   and language they saw and which boxes they ticked. The patient's chart shows the agreement and
   when it was accepted.
+
+### On the phone app
+
+**Admin** → **Legal Documents** lists the same documents. **Start** or **Edit** opens the draft
+full screen, with **Edit**, **Preview** and **Versions** tabs instead of the web's two columns.
+Saving, the translation check and **Publish** (with the same choices and a confirmation) work as
+on the web and need a connection.
 
 ## Related
 
