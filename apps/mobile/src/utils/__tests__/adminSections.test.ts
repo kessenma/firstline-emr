@@ -31,6 +31,8 @@ describe('the phone admin section list', () => {
       'notifications',
       'staffBot',
       'missions',
+      // M3: the new Mission Join Requests section sits under Missions.
+      'missionJoinRequests',
       'medOrder',
       'statistics',
       'clearTestData',

@@ -131,7 +131,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
 
   // Missions
   { id: 'missions-management', appId: 'missions', onPhone: 'section', title: 'Missions Management', subtitle: 'Create and manage medical missions', category: 'missions' },
-  { id: 'mission-join-requests', appId: 'missionJoinRequests', onPhone: 'none', title: 'Mission Join Requests', subtitle: 'Review mission join requests', category: 'missions' },
+  { id: 'mission-join-requests', appId: 'missionJoinRequests', onPhone: 'section', title: 'Mission Join Requests', subtitle: 'Review mission join requests', category: 'missions' },
 
   // Analytics & Statistics
   { id: 'statistics', appId: 'statistics', onPhone: 'section', title: 'Statistics', subtitle: 'User and system statistics', category: 'analyticsStatistics' },

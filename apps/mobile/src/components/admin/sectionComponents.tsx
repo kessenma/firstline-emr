@@ -29,6 +29,7 @@ import {
   MapPin,
   HardDriveDownload,
   Send,
+  ClipboardList,
   type LucideIcon,
 } from 'lucide-react-native';
 import type { PhoneAdminSectionId } from '../../utils/adminSections';
@@ -54,6 +55,7 @@ import { PowerSyncServiceView } from './sections/powerSyncService';
 import { PhoneBuildsView } from './sections/phoneBuilds';
 import { UserFeedbackView } from './sections/userFeedback';
 import { MissionsView } from './sections/missions';
+import { MissionRequestsView } from './sections/missionRequests';
 import { BackupView } from './sections/backup';
 import { VerifyAuthMigrationView } from './sections/verifyAuthMigration';
 
@@ -77,6 +79,7 @@ export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
   notifications: { icon: Bell, render: () => <NotificationsView /> },
   staffBot: { icon: Send, render: () => <StaffBotAdminView /> },
   missions: { icon: MapPin, render: () => <MissionsView /> },
+  missionJoinRequests: { icon: ClipboardList, render: () => <MissionRequestsView /> },
   medOrder: { icon: BriefcaseMedical, render: () => <MedOrdersView /> },
   statistics: { icon: ChartNoAxesColumn, render: () => <StatisticsView /> },
   clearTestData: { icon: Trash2, render: () => <ClearTestDataView /> },
