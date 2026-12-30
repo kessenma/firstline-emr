@@ -4,3 +4,4 @@ export * from './demoSections';
 export * from './utils';
 export * from './missionRequests';
 export * from './setupChecklist';
+export * from './intakePrompts';
