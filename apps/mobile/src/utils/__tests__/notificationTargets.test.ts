@@ -365,13 +365,16 @@ describe('admin sections follow onPhone (D6)', () => {
     });
   });
 
-  it('data exchange (not on the phone) opens the web sheet', () => {
-    expect(targetFor({ type: 'system_notification', redirectTo: noticeLinks.adminSection('data-exchange') }, ADMIN)).toEqual({
-      sheet: 'webOnly',
-      webTitle: 'Data Exchange',
-      full: { web: noticeLinks.adminSection('data-exchange') },
-    });
-  });
+  it.each(ADMIN_SECTIONS.map((s) => [s.id, s.onPhone, s.title] as const))(
+    'every admin section by its onPhone: %s (%s)',
+    (id, onPhone, title) => {
+      const t = targetFor({ type: 'system_notification', redirectTo: noticeLinks.adminSection(id) }, ADMIN);
+      // New sign-ups and feedback open their quick sheet first (Q4), its button the section.
+      const screen = isSheetTarget(t) && t.full ? t.full : t;
+      if (onPhone === 'section') expect(isScreenTarget(screen) && screen.screen === 'AdminSection').toBe(true);
+      else expect(t).toEqual({ sheet: 'webOnly', webTitle: title, full: { web: noticeLinks.adminSection(id) } });
+    },
+  );
 
   it('a section id nobody knows opens the web admin at it, never nothing', () => {
     const unknown = `${noticeLinks.admin()}?section=no-such-thing`;
