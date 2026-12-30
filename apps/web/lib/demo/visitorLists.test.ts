@@ -33,6 +33,7 @@ const ROUTES: Record<string, string> = {
   // Counts and logs that name or count people: specialty statistics and the call log.
   "app/api/admin/GET/doctor-specialty-breakdown/route.ts": "readDoctorSpecialtyCounts(session.userId)",
   "app/api/admin/GET/statistics/doctor-specialty-spread/route.ts": "readDoctorSpecialtyCounts(session.userId)",
+  "lib/admin/statisticsSummary.ts": "await demoVisitorFilter(viewer.userId)",
   "lib/admin/doctorSpecialtyCounts.ts": "await demoVisitorFilter(viewerId)",
   "app/api/admin/GET/call-logs/route.ts": "readCallLog(session.userId,",
   "lib/admin/callLog.ts": "await demoCallFilter(viewerId)",

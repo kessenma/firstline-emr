@@ -179,6 +179,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/storage-encryption", "block", WHY.server),
   read("/api/admin/GET/statistics/doctor-specialty-spread", "allow", WHY.people),
   read("/api/admin/GET/statistics/patient-specialty-spread", "allow", WHY.clinical),
+  read("/api/admin/GET/statistics/summary", "allow", WHY.people),
   read("/api/admin/GET/user-notifications", "allow", WHY.announcements),
   read("/api/admin/get-medical-license", "allow", WHY.people),
   read("/api/admin/notifications/validate-apns", "block", WHY.tokens),
