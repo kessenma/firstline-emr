@@ -127,6 +127,8 @@ describe('patient name screens hold the screen protection', () => {
     expect(adminSectionListsPatients('patientMedia')).toBe(true);
     // Admin parity D11: the care team conflicts list names each patient.
     expect(adminSectionListsPatients('careTeamConflicts')).toBe(true);
+    // Admin parity D11: the chart access record names the patient of every entry and look.
+    expect(adminSectionListsPatients('chartAccessRecord')).toBe(true);
     expect(adminSectionListsPatients('privacySettings')).toBe(false);
     expect(adminSectionListsPatients('existing')).toBe(false);
     expect(adminSectionListsPatients(null)).toBe(false);

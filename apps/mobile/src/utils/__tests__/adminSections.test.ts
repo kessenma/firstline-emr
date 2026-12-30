@@ -38,6 +38,8 @@ describe('the phone admin section list', () => {
       'medOrder',
       // M6a: Care Team Conflicts, beside the other clinical section.
       'careTeamConflicts',
+      // M6b: Chart Access Record, after the conflicts.
+      'chartAccessRecord',
       'statistics',
       'clearTestData',
       'patientIntake',

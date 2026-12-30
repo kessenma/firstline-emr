@@ -21,9 +21,14 @@
 
 /**
  * Admin dashboard sections that list patients by name (medication orders, patient photos, care
- * team conflicts: admin parity D11).
+ * team conflicts, the chart access record: admin parity D11).
  */
-export const ADMIN_SECTIONS_WITH_PATIENT_NAMES: readonly string[] = ['medOrder', 'patientMedia', 'careTeamConflicts'];
+export const ADMIN_SECTIONS_WITH_PATIENT_NAMES: readonly string[] = [
+  'medOrder',
+  'patientMedia',
+  'careTeamConflicts',
+  'chartAccessRecord',
+];
 
 /** Whether the open admin section (if any) lists patients by name. */
 export function adminSectionListsPatients(openSection: string | null | undefined): boolean {
