@@ -10,6 +10,7 @@
 // as failed: the staff bot's routing (effectiveModeNow) already leaves push out.
 
 import { isDemo } from "../demo/config";
+import { publicServerHost } from "../org/serverUrl";
 import { pushGatewayConfig } from "./config";
 import type { AlertSendOptions } from "./sender";
 import { gatewayRequest, postToGateway } from "./wire";
@@ -162,7 +163,7 @@ async function sendTestAlertThroughGateway(
           body: `This is a test notification sent from the admin dashboard at ${new Date().toLocaleString()}`,
           sound: "default",
         },
-        data: { type: "test", device_id: device.id, timestamp: new Date().toISOString() },
+        data: { type: "test", device_id: device.id, timestamp: new Date().toISOString(), server: publicServerHost() },
       },
     ]),
     { url, key },

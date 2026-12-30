@@ -86,12 +86,15 @@ A push for a notice with a row carries, as strings only (the gateway's rule,
 - `type`: the kind's push type (for example `case_list`), else the row type
 - `notificationId`: the `notifications` row
 - `redirectTo`: the row's link, or `""` when it has none
+- `server`: this server's public host (`host[:port]` of `PUBLIC_URL`, else `NEXTAUTH_URL`, lower
+  case, no default port), or `""` when neither is set
 - `patientId`, when the notice is about a patient, and the sender's own extra fields (`kind`,
   `missionId`, …)
 
 It is built in <Source path="apps/web/lib/notifications/pushData.ts" />. Announcements, patient
 Telegram messages and call rings have no `notifications` row; they go straight through
-`lib/delivery`.
+`lib/delivery`, which adds `server` to the push data of all but call rings. The admin's test push
+carries it too.
 
 ## Reading notices
 
@@ -132,8 +135,11 @@ A tap on a push (lock screen, banner, Notification Center) goes through the same
    open notice sheet closes first when the answer is a screen; a sheet answer takes its place.
    Without an id (patient Telegram messages, announcements, the app's own alerts) or when
    loading fails (offline, deleted, 404), it routes from the push data.
-4. **Another server.** A push whose data names another server (`server`) opens the app and
-   nothing else. The server doesn't send that field yet.
+4. **Another server.** A push whose `server` is another server this phone has signed in to
+   (its recent servers) opens the app and nothing else (`pushIsForThisServer` in
+   `routePushTap.ts`). Hosts are compared: letter case, a trailing slash and default ports don't
+   count. A host the phone doesn't know, an empty `server` or none at all routes as usual, so a
+   server whose public address differs from the one the phone uses still gets its taps.
 
 To try it on a simulator, `scripts/notifications/sim-push.sh write <dir> --seed <emails>` writes
 one push file per kind with real rows on a local stack, and `sim-push.sh push <udid> <dir>` sends

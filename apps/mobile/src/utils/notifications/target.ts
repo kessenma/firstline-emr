@@ -109,7 +109,10 @@ export interface SheetTarget {
   /** The sheet's primary button: where the full screen is (none: the sheet has no such button). */
   full?: Target;
   patientId?: string;
-  /** mission: the row's sourceId (where the server keeps the mission id), looked up first. */
+  /**
+   * mission: the row's sourceId (where the server keeps the mission id), else the push data's
+   * missionId (a push routed without its row), looked up first.
+   */
   missionId?: string;
   /** mission: the id in an old `/missions/<id>` link, looked up next. */
   missionLinkId?: string;
@@ -287,6 +290,15 @@ function normalize(input: NoticeInput): NormalizedInput {
   };
 }
 
+/**
+ * The mission a mission notice is about: the row's sourceId, else the push data's `missionId`
+ * (mission.updated sends it, so a push whose row can't be loaded still finds the mission by id
+ * before falling back on the name in its text).
+ */
+function noticeMissionId(n: NormalizedInput): string | undefined {
+  return n.sourceId ?? n.missionId;
+}
+
 /** The mission name in a legacy update message (`Mission "Gaza 2025" updated: …`). */
 export function missionNameFromMessage(message: string | null | undefined): string | undefined {
   return /^Mission "([^"]+)"/.exec(message ?? '')?.[1];
@@ -319,19 +331,21 @@ export function targetFor(raw: NoticeInput, ctx: TargetContext): Target {
   if (n.type === 'admin_notification') return n.message ? { sheet: 'announcement' } : LIST;
 
   // Mission updates (catalog kind mission.updated): the row keeps the mission id in sourceId
-  // and links to /my-profile; old rows link to /missions/<id> or only name the mission.
+  // and links to /my-profile; its push carries the id as missionId. Old rows link to
+  // /missions/<id> or only name the mission.
   const name = missionNameFromMessage(n.message);
+  const missionId = noticeMissionId(n);
   if (link?.kind === 'mission') {
-    return missionSheet({ missionId: n.sourceId, missionLinkId: link.missionId, missionName: name });
+    return missionSheet({ missionId, missionLinkId: link.missionId, missionName: name });
   }
   if (
     (n.type === 'alert' || n.type === 'mission_updated') &&
     link?.kind === 'profile' &&
     !link.twoFactorAgain
   ) {
-    return missionSheet({ missionId: n.sourceId, missionName: name });
+    return missionSheet({ missionId, missionName: name });
   }
-  if (n.type === 'mission_updated' && !link) return missionSheet({ missionId: n.sourceId, missionName: name });
+  if (n.type === 'mission_updated' && !link) return missionSheet({ missionId, missionName: name });
   if (n.type === 'alert' && !link && name) return missionSheet({ missionName: name });
 
   if (link) {

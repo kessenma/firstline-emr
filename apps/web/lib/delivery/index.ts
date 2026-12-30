@@ -23,6 +23,7 @@ import {
   type NotificationCategory,
 } from "./preferences";
 import { routeChannels } from "./routing";
+import { withPushServer } from "../notifications/pushData";
 import { getOrgProfile } from "../org/profile";
 import {
   enqueueStaffBotNotice,
@@ -235,7 +236,8 @@ export async function deliverExternal(
       {
         title: pushed.title,
         body: pushed.body,
-        data: data ?? {},
+        // `server` on every push, rows or not: the phone checks it's signed in here.
+        data: withPushServer(data),
         ...(options.collapseKey ? { collapseKey: options.collapseKey } : {}),
         ...(options.ttlMs !== undefined ? { ttlMs: options.ttlMs } : {}),
       },

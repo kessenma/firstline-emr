@@ -108,6 +108,8 @@ function pushOf(id: NoticeKindId): Record<string, string> | null {
     data.kind = id.split('.')[1];
     data.missionId = M;
   }
+  // Mission notices carry the mission (update-mission, assign-mission-members, delete-mission).
+  if (id.startsWith('mission.')) data.missionId = M;
   return data;
 }
 
@@ -209,6 +211,23 @@ describe('targetFor: every kind in the notice catalog', () => {
   it('a mission update row finds its mission by sourceId first', () => {
     const row = { ...rowOf('mission.updated')!, sourceId: M };
     expect(targetFor(row, STAFF)).toEqual(missionSheet({ missionId: M, missionName: 'Gaza Spring' }));
+  });
+
+  it('a mission update push whose row could not be loaded finds the mission by its missionId', () => {
+    const data: Record<string, string> = { ...pushOf('mission.updated')!, message: 'Mission "Gaza Spring" updated: dates' };
+    expect(data).toMatchObject({ type: 'mission_updated', missionId: M });
+    expect(targetFor(noticeInputFromData(data), STAFF)).toEqual(
+      missionSheet({ missionId: M, missionName: 'Gaza Spring' }),
+    );
+    // Without the id (an older server's push) the name is still the fallback.
+    const noId = { ...data };
+    delete noId.missionId;
+    expect(targetFor(noticeInputFromData(noId), STAFF)).toEqual(missionSheet({ missionName: 'Gaza Spring' }));
+  });
+
+  it("a mission row's sourceId wins over the push's missionId", () => {
+    const row = { ...rowOf('mission.updated')!, sourceId: 'src-1', missionId: M };
+    expect(targetFor(row, STAFF)).toEqual(missionSheet({ missionId: 'src-1', missionName: 'Gaza Spring' }));
   });
 
   it("a planner's My cases push opens the Theatre list on its day", () => {
