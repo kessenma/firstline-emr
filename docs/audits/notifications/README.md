@@ -147,6 +147,8 @@ it as an intermittent race to fix in passing (keep the router mounted, pass `vis
   and points to `services/push-gateway`.
 
 ## Questions before the plan
+
+On the survey board `notification-taps` (Q1-Q9). The list below is the first draft of them.
 1. **Order:** merge `feat/push-gateway` into main first (resolve the 27 conflicts) and build the tap fixes on top? Or fix
    taps on main in parallel and merge the gateway when it's ready?
 2. **One router:** OK to replace the three handlers with one pure function `targetFor(notification | pushData)` built on
