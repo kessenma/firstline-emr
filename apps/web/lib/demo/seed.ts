@@ -32,7 +32,7 @@
  * (lib/demo/myCasesSample.ts): today's list published and tomorrow in draft at Amman (the
  * seeded doctor is its planner), five planned days at Irbid.
  */
-import { noticeLinks } from "@firstline/shared/notifications";
+import { noticeKind, type NoticeKindId } from "@firstline/shared/notifications";
 import bcrypt from "bcryptjs";
 import { and, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -101,7 +101,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-29.5";
+export const SEED_VERSION = "2026-12-30.1";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -1864,21 +1864,27 @@ export async function seedDemo(
     });
 
     // ── Notifications ────────────────────────────────────────────────────────
+    // Notices of the seeded clinic's other staff, each stored as its kind in the notice catalog
+    // stores it (packages/shared/src/notifications): row type, link and category. The accounts
+    // visitors copy (amira, sara) get none here: each visitor gets one sample of every kind
+    // their role gets instead, pointing at their own copies (./sampleNotices.ts).
     const notify = async (
+      kind: NoticeKindId,
       message: string,
-      type: typeof t.notifications.$inferInsert.type,
       userKeys: string[],
       patient?: (typeof patients)[number],
       hoursAgo = 1,
     ) => {
+      const entry = noticeKind(kind);
       const [n] = await db
         .insert(t.notifications)
         .values({
           id: id("notifications", message),
           message,
-          type,
+          type: entry.rowType!,
           patientId: patient?.id,
-          redirectTo: patient ? noticeLinks.patient(patient.id) : undefined,
+          redirectTo: entry.link ? entry.link(patient ? { patientId: patient.id } : {}) : undefined,
+          category: entry.category,
           createdAt: daysAgo(0, hoursAgo),
         })
         .returning();
@@ -1894,37 +1900,37 @@ export async function seedDemo(
         );
     };
     await notify(
+      "patient.intake_form",
       "New patient registration: Yusuf Saad via Telegram",
-      "patient_update",
-      ["huda", "karim", "amira"],
+      ["huda", "karim"],
       byName("Yusuf"),
       3,
     );
     await notify(
+      "patient.intake_form",
       "New patient registration: Mariam Haddad via Telegram",
-      "patient_update",
-      ["huda", "karim", "amira"],
+      ["huda", "karim"],
       byName("Mariam"),
       2,
     );
     await notify(
-      `New ${S.ONCOLOGY} patient: Fatima Noori. No doctors with this specialty yet.`,
-      "specialty_no_doctors",
-      ["amira", "omar"],
+      "patient.specialty_no_doctors",
+      `Patient Fatima Noori has been assigned the specialty "${S.ONCOLOGY}" which currently has no clinicians available in the system.`,
+      ["huda", "omar"],
       byName("Fatima"),
       20,
     );
     await notify(
-      `New ${S.TRAUMA} patient assigned: Mahmoud Qasem`,
-      "patient_update",
+      "patient.specialty_case",
+      `New ${S.TRAUMA} case. Patient Mahmoud Qasem.`,
       ["omar"],
       byName("Mahmoud"),
       26,
     );
     await notify(
-      "New sign-up waiting for approval: Nadia Fares (Doctor)",
-      "new_user_signup",
-      ["amira", "omar"],
+      "admin.new_signup",
+      `New Clinician signup: Nadia Fares (nadia@${DEMO_DOMAIN})`,
+      ["omar"],
       undefined,
       6,
     );
