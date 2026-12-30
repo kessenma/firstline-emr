@@ -1,10 +1,26 @@
 import {
+  SIGN_IN_APPROVAL_TEXT,
   actionDoneText,
   coverageSentence,
   deliveryDetail,
+  staffBotOrgName,
   statsSentence,
   telegramStatusLabel,
 } from '../staffBotAdmin';
+
+describe('staff bot organization name and sign-in approval (as the web section)', () => {
+  it('the name comes from Organization Profile, then the stored one', () => {
+    expect(staffBotOrgName('Amman Clinic', 'Old name')).toBe('Amman Clinic');
+    expect(staffBotOrgName(null, 'Old name')).toBe('Old name');
+    expect(staffBotOrgName('  ', '')).toBe('no name');
+    expect(staffBotOrgName(undefined, null)).toBe('no name');
+  });
+
+  it('the sign-in approval switch says what the web says', () => {
+    expect(SIGN_IN_APPROVAL_TEXT.label).toBe('Let staff approve sign-ins in Telegram');
+    expect(SIGN_IN_APPROVAL_TEXT.help).toMatch(/tap the number shown on the sign-in screen/);
+  });
+});
 
 describe('staff bot admin wording', () => {
   it('coverage sentence', () => {
