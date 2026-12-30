@@ -6,8 +6,9 @@
 //
 // Called by the route that marks leads (app/api/my-cases/roles/route.ts), after the marker is
 // stored. It gives no right and reads none: it only tells. The text is in round2Notices.ts.
+import { noticeLinks } from "@firstline/shared/notifications";
 import { and, eq } from "drizzle-orm";
-import { ANESTHESIA_LEAD_MARKER, anesthesiaSettingsPath } from "@firstline/shared/anesthesia";
+import { ANESTHESIA_LEAD_MARKER } from "@firstline/shared/anesthesia";
 import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { scopeKeyOf } from "@firstline/shared/my-cases";
 import { db } from "@/db";
@@ -55,7 +56,7 @@ export async function tellLeadMarked(marked: MarkedRole, session: UserSession): 
     }
     // The notice opens the mission's Anesthesia settings page on the web; the sentence carries
     // the page's full address for a phone, which has no such page yet.
-    const path = anesthesiaSettingsPath(marked.missionId);
+    const path = noticeLinks.anesthesiaSettings(marked.missionId);
     const base = publicBaseUrl();
     return await sendRound2Notice({
       kind: "lead_marked",
@@ -66,7 +67,6 @@ export async function tellLeadMarked(marked: MarkedRole, session: UserSession): 
       // About no patient: kept to the accounts of the caller's own space on a demo.
       space: session.demoSpace ?? null,
       sourceId: marker.id,
-      redirectTo: path,
     });
   } catch (error) {
     console.error("[anesthesia][notice lead_marked] failed:", errorSummary(error));

@@ -1,4 +1,5 @@
 // lib/notifications/profileUpdateNotifications.ts
+import { noticeLink } from "@firstline/shared/notifications";
 import { db } from "@/db";
 import {
   notifications,
@@ -170,7 +171,9 @@ export async function notifyUserOfProfileUpdateResponse(
         type: notificationType,
         subject,
         sourceId: userId,
-        redirectTo: `/my-profile`,
+        redirectTo: noticeLink(
+          status === "approved" ? "account.profile_update_approved" : "account.profile_update_denied",
+        ),
       })
       .returning();
 

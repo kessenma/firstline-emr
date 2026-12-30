@@ -1,4 +1,5 @@
 // apps/web/utils/notifications/triageNotification.ts
+import { noticeLink } from "@firstline/shared/notifications";
 import { notificationService } from "@/lib/NotificationService";
 import { db } from "@/db";
 import { users } from "@/db/schema/users";
@@ -49,7 +50,7 @@ export async function createTriageNotification({
       title: "New Patient Registration",
       patientId,
       sourceId: sourceId || undefined,
-      redirectTo: redirectTo || `/patient/${patientId}`,
+      redirectTo: redirectTo || noticeLink("patient.intake_form", { patientId }),
       authorizedOnly: false, // Notify all triage users, not just authorized
     });
 

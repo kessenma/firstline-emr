@@ -1,6 +1,7 @@
 // Docs: https://docs.firstline.care/patients/for-patients/
 // apps/web/app/api/telegram-intake-form/[token]/route.ts
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { type NextRequest, NextResponse } from "next/server";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
@@ -403,7 +404,7 @@ export async function POST(
           patientId,
           patientName,
           eventType: "registration",
-          redirectTo: `/patient/${patientId}`,
+          redirectTo: noticeLink("patient.intake_form", { patientId }),
         });
 
       console.log(

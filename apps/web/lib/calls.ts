@@ -3,6 +3,7 @@
 // Shared helpers for staff-to-staff calling: room naming, scoped LiveKit token
 // minting, callee reachability evaluation, and the recents query.
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { AccessToken, RoomServiceClient, TrackSource } from "livekit-server-sdk";
 import { db } from "@/db";
 import {
@@ -513,7 +514,7 @@ export async function notifyMissedCall(opts: {
       sourceId: opts.callId,
       senderId: opts.initiatorId,
       // Lands on Messages, where the call-summary card for this call lives.
-      redirectTo: "/messages",
+      redirectTo: noticeLink("calls.missed"),
       skipBotFor: opts.skipBotFor,
     });
   } catch (error) {

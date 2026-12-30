@@ -1,4 +1,5 @@
 // apps/web/lib/NotificationService.ts
+import { noticeLinks } from "@firstline/shared/notifications";
 import { db } from "@/db";
 import {
   notifications,
@@ -208,7 +209,7 @@ class NotificationService {
           senderId: options.senderId !== undefined ? options.senderId : sourceId,
           coalesceKey: options.coalesceKey,
           targetPath:
-            redirectTo ?? (patientId ? `/patient/${patientId}` : "/notifications"),
+            redirectTo ?? (patientId ? noticeLinks.patient(patientId) : noticeLinks.notifications()),
           skipBotFor: options.skipBotFor,
         })
       : { pushUserIds: [] as string[] };

@@ -2,6 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { noticePushType } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
@@ -91,7 +92,7 @@ export async function POST(request: NextRequest) {
         title: "Account Approved!",
         subject: "Account Approved",
         sourceId: session.userId,
-        pushData: { type: "account_approved" },
+        pushData: { type: noticePushType("account.approved") },
       });
       console.log(`✅ Sent approval notifications to ${result.totalCount} users (${result.pushSentCount} push)`);
     } catch (notifError) {

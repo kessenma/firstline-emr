@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { noticePushType } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
@@ -209,7 +210,7 @@ export async function POST(request: NextRequest) {
             title: `${missionDisplayName} Updated`,
             sourceId: session.userId,
             redirectTo: `/missions/${missionId}`,
-            pushData: { type: "mission_updated", missionId },
+            pushData: { type: noticePushType("mission.updated"), missionId },
           });
 
           console.log(`Sent mission update notifications to ${memberIds.length} members`);
