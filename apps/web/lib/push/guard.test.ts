@@ -42,6 +42,22 @@ const ALLOWED: { file: string; text: string; count: number; why: string }[] = [
   },
 ];
 
+/**
+ * Old names that must stay, with how often and why. The iPhone app's Push status tab
+ * (apps/mobile PushMonitorPanel, in builds people have) still reads
+ * /api/notifications/gorush-health, which now answers the push gateway's state; the demo has to
+ * name that route to block it, like every route. Nothing here sends to the old path.
+ */
+const GONE_ALLOWED: { file: string; text: string; count: number; why: string }[] = [
+  { file: "lib/demo/policy.ts", text: "gorush", count: 1, why: "the demo rule for the phone's old push status route" },
+  {
+    file: "lib/demo/adminSections.ts",
+    text: "gorush",
+    count: 1,
+    why: "the demo part that hides the phone's Push status tab names its routes",
+  },
+];
+
 const SKIP_DIRS = new Set(["node_modules", ".next", ".turbo", "out", "public"]);
 
 function sourceFiles(dir: string): string[] {
@@ -122,8 +138,18 @@ describe("push service addresses stay in lib/push", () => {
     expect(Object.fromEntries(named)).toEqual({ NOTIFICATIONS_SERVER_URL: 1, "/api/push/": 1 });
   });
 
-  test("the old push path is named nowhere, lib/push included", () => {
-    expect(gone).toEqual([]);
+  test("the old push path is named nowhere, lib/push included, except GONE_ALLOWED", () => {
+    const unexpected = gone.filter(
+      (g) => !GONE_ALLOWED.some((a) => a.file === g.file && a.text === g.text && a.count === g.count),
+    );
+    expect(unexpected).toEqual([]);
+  });
+
+  test("every GONE_ALLOWED entry still matches (remove the ones that do not)", () => {
+    const stale = GONE_ALLOWED.filter(
+      (a) => !gone.some((g) => g.file === a.file && g.text === a.text && g.count === a.count),
+    );
+    expect(stale).toEqual([]);
   });
 
   test("only lib/telegramBots.ts names the telegram-bots container's address", () => {

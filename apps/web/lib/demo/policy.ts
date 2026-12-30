@@ -361,6 +361,9 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/powersync/sync-stats", "block", WHY.server),
   read("/api/powersync/account-switches", "block", WHY.server),
   read("/api/notifications/health", "block", WHY.server),
+  // The phone's Push status tab still reads these two (app/api/notifications/*/route.ts).
+  read("/api/notifications/gorush-health", "block", WHY.server),
+  read("/api/notifications/stats", "block", WHY.server),
   read("/api/translation/cache/stats", "block", WHY.server),
   write("/api/translation/cache/clear", "block", WHY.server),
 
