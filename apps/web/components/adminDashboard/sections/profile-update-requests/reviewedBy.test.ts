@@ -88,12 +88,11 @@ describe("the requests table", () => {
     };
     const { default: View } = await import("./ProfileUpdateRequestsView");
     const html = renderToStaticMarkup(React.createElement(View));
-    expect(html).toContain("Reviewed By");
     const cells = html.match(/data-testid="reviewed-by"/g) ?? [];
     expect(cells).toHaveLength(2);
-    expect(html).toContain("Amira Nasser");
+    expect(html).toContain("Reviewed by Amira Nasser");
     expect(html).toContain("Licence checked.");
-    expect(html).toContain("omar@example.test");
+    expect(html).toContain("Reviewed by omar@example.test");
     expect(html).toContain("No notes");
   });
 });
