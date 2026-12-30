@@ -64,6 +64,7 @@ import { BackupView } from './sections/backup';
 import { VerifyAuthMigrationView } from './sections/verifyAuthMigration';
 import { PrivacySettingsView } from './sections/privacySettings';
 import { CareTeamConflictsView } from './sections/careTeamConflicts';
+import { ChartAccessRecordIcon, ChartAccessRecordView } from './sections/chartAccessRecord';
 
 export interface SectionRenderContext {
   isDemo: boolean;
@@ -91,6 +92,7 @@ export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
   missionJoinRequests: { icon: ClipboardList, render: () => <MissionRequestsView /> },
   medOrder: { icon: BriefcaseMedical, render: () => <MedOrdersView /> },
   careTeamConflicts: { icon: TriangleAlert, render: () => <CareTeamConflictsView /> },
+  chartAccessRecord: { icon: ChartAccessRecordIcon, render: ({ isDemo }) => <ChartAccessRecordView demo={isDemo} /> },
   statistics: { icon: ChartNoAxesColumn, render: () => <StatisticsView /> },
   clearTestData: { icon: Trash2, render: () => <ClearTestDataView /> },
   patientIntake: { icon: BotMessageSquare, render: () => <PatientIntakeView /> },
