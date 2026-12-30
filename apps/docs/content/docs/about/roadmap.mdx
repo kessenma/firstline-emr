@@ -106,7 +106,7 @@ reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not bu
 
 | What it will let you do | Status |
 | --- | --- |
-| Get iPhone push notifications and call rings on your own server through Firstline's push gateway, with no Apple key on your server. Built on the [`feat/push-gateway`](https://github.com/kessenma/firstline-emr/tree/feat/push-gateway) branch ([pull request 90](https://github.com/kessenma/firstline-emr/pull/90)); it goes live once the app is on the App Store. The Telegram bots move to their own optional container in the same change | Being built |
+| Get iPhone push notifications and call rings on your own server through Firstline's [push gateway](/services/push-gateway/), with no Apple key on your server. The gateway is live at `push.firstline.care` (30 Dec 2026) and the app is in TestFlight; real pushes are being tested before production turns them on. The Telegram bots moved to their own optional container in the same change | Being tested |
 | Send push notifications that carry only an ID: the phone fetches the text from your server, so neither the gateway nor Apple sees it. This comes after the push gateway | Planned |
 | Tap a notification on the iPhone app and land on what it is about (a chart, My cases, a chat, an admin section or a short sheet). Built on `main`; lock-screen taps reach phones with the next app release | Being built |
 | Test every kind of notice on a test server with one command, [`firstline notices send`](/command-line/notices/) | Done |
