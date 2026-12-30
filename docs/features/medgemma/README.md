@@ -65,6 +65,7 @@ request.
 | [triage-specialty.md](triage-specialty.md) | Triage staff picking a patient's specialty | Triage picks by hand, as today | First (MG1) |
 | [diagnosis-to-operation.md](diagnosis-to-operation.md) | Planners and clearing clinicians: free-text diagnosis → planned operation and minutes | Typed by hand; minutes from learned durations | Proposed |
 | [explain-plan.md](explain-plan.md) | Planners reading a suggested plan | The one-line plan Suggest a plan writes | Proposed, last |
+| [visit-notes.md](visit-notes.md) | Clinicians after a video call: a draft SOAP note from the transcript, made **on the phone** | The transcript only; the SOAP note typed by hand | Spike done, round 1 |
 
 A new request is a new file with the same headings (see [Writing a request](#writing-a-request)).
 

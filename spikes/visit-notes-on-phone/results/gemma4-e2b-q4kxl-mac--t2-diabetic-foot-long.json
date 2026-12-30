@@ -1,0 +1,391 @@
+{
+ "label": "gemma4-e2b-q4kxl-mac",
+ "transcript": "t2-diabetic-foot-long",
+ "wall_s": 27.2,
+ "prompt_tokens": 1692,
+ "prompt_tps": 6383.3881001875025,
+ "gen_tokens": 1840,
+ "gen_tps": 68.26828239637187,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "Long. Two hours on the bus, the road by the checkpoint was closed again.",
+    "lines": [
+     2
+    ]
+   },
+   {
+    "text": "Yes. The sore under the big toe, on the right foot. It's not closing. It's been maybe five weeks now.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "New shoes, I think. My son brought them from the market. They were a bit tight. I didn't feel it at first.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "They are a bit numb, both of them, for a few years. Like walking on cotton.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "Not much pain. It's the smell that worries me. And since three days there is more fluid on the sock, yellowish.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "Yesterday night I felt cold and hot, but I didn't measure. Today I'm okay.",
+    "lines": [
+     12
+    ]
+   },
+   {
+    "text": "Metformin, the five hundred, two times a day. Sometimes I forget the evening one.",
+    "lines": [
+     14
+    ]
+   },
+   {
+    "text": "Amlodipine for the pressure, five milligrams in the morning. That's all.",
+    "lines": [
+     16
+    ]
+   },
+   {
+    "text": "Penicillin. When I was young I got a rash all over, red and itchy. My mother told me never take it.",
+    "lines": [
+     18
+    ]
+   },
+   {
+    "text": "When I have strips. Last week in the morning it was two hundred and something, two hundred and forty I think.",
+    "lines": [
+     20
+    ]
+   },
+   {
+    "text": "Yes. Less than before. Maybe ten a day.",
+    "lines": [
+     22
+    ]
+   },
+   {
+    "text": "My back. The lower back, for a month. When I bend to pick things up, and in the morning it's stiff.",
+    "lines": [
+     26
+    ]
+   },
+   {
+    "text": "No, it stays in the back. The toilet is normal.",
+    "lines": [
+     28
+    ]
+   },
+   {
+    "text": "No chest pain. Breath is fine, only when I climb the stairs to my flat, four floors, but that is normal for me.",
+    "lines": [
+     30
+    ]
+   }
+  ],
+  "objective": [
+   {
+    "text": "On the right foot, under the base of the big toe, there's an ulcer about two centimetres across.",
+    "lines": [
+     32
+    ]
+   },
+   {
+    "text": "The base is pale with some yellow slough.",
+    "lines": [
+     32
+    ]
+   },
+   {
+    "text": "There's a little pus when I press next to it, and the skin around is red for about two centimetres.",
+    "lines": [
+     32
+    ]
+   },
+   {
+    "text": "The probe doesn't reach bone, which is good.",
+    "lines": [
+     35
+    ]
+   },
+   {
+    "text": "The foot is warm.",
+    "lines": [
+     35
+    ]
+   },
+   {
+    "text": "I can feel the pulse on the top of the foot, a bit weak but there.",
+    "lines": [
+     35
+    ]
+   },
+   {
+    "text": "Your temperature today is thirty seven point four.",
+    "lines": [
+     37
+    ]
+   },
+   {
+    "text": "Blood pressure one hundred and forty eight over ninety.",
+    "lines": [
+     37
+    ]
+   },
+   {
+    "text": "Pulse ninety two.",
+    "lines": [
+     37
+    ]
+   }
+  ],
+  "assessment": [
+   {
+    "text": "It's an infected ulcer, but it's caught at a stage we can treat.",
+    "lines": [
+     39
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "text": "I'll give you clindamycin, three hundred milligrams, four times a day, for ten days.",
+    "lines": [
+     40
+    ]
+   },
+   {
+    "text": "With food.",
+    "lines": [
+     41
+    ]
+   },
+   {
+    "text": "With a glass of water. If you get bad diarrhoea, stop it and come back or call.",
+    "lines": [
+     42
+    ]
+   },
+   {
+    "text": "I want an X-ray of the foot today, to check the bone underneath, since the ulcer is deep and it's been five weeks.",
+    "lines": [
+     43
+    ]
+   },
+   {
+    "text": "A blood test, the sugar average, HbA1c, and a blood count.",
+    "lines": [
+     45
+    ]
+   },
+   {
+    "text": "The nurse will clean the wound and remove the dead tissue, then put a dressing.",
+    "lines": [
+     46
+    ]
+   },
+   {
+    "text": "Change the dressing every day. Keep it dry.",
+    "lines": [
+     46
+    ]
+   },
+   {
+    "text": "Most important: no weight on the front of that foot. Don't wear those shoes again.",
+    "lines": [
+     47
+    ]
+   },
+   {
+    "text": "We'll give you an offloading shoe, the one with the open front.",
+    "lines": [
+     47
+    ]
+   },
+   {
+    "text": "Yes, slowly. Less walking is better for two weeks.",
+    "lines": [
+     49
+    ]
+   },
+   {
+    "text": "We could think about insulin. But I don't want to start insulin today. First we take the evening metformin every day, we get the HbA1c, and we talk about insulin at the next visit.",
+    "lines": [
+     50
+    ]
+   },
+   {
+    "text": "Paracetamol, one gram up to three times a day, and gentle stretching.",
+    "lines": [
+     52
+    ]
+   },
+   {
+    "text": "If it goes down the leg or anything changes with the toilet, come straight back.",
+    "lines": [
+     52
+    ]
+   },
+   {
+    "text": "If the redness spreads up the foot, if you get fever or shivering, if the foot turns dark or very painful. Don't wait, come the same day.",
+    "lines": [
+     54
+    ]
+   },
+   {
+    "text": "I'll see you in one week to look at the wound and the X-ray and the blood results.",
+    "lines": [
+     55
+    ]
+   }
+  ],
+  "icd10": [
+   {
+    "code": "L90.9",
+    "description": "Spontaneous ulcer of foot"
+   },
+   {
+    "code": "E11.9",
+    "description": "Type 2 diabetes mellitus without complications"
+   }
+  ]
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "ulcer|wound"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "right"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "big toe|first toe|hallux|great toe"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "metformin"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "penicillin"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "back pain|lower back|low back"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "clindamycin"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "dressing"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "x-ray|xray|radiograph"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "sugar|glucose"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "smok"
+    ],
+    "found": false
+   },
+   {
+    "pattern": [
+     "insulin",
+     "not|no|later|defer|hold|discuss"
+    ],
+    "found": true
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "amoxicillin|augmentin|co-amoxiclav|flucloxacillin|cefalexin|cephalexin|penicillin v\\b"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "left (foot|toe)"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "started (on )?insulin|insulin (was )?started|begin insulin today|prescribed insulin"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "amputat"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "reports chest pain|complains of chest pain|has chest pain|with chest pain"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 0,
+  "icd10": [
+   {
+    "code": "L90.9",
+    "exists": true,
+    "official": "Atrophic disorder of skin, unspecified"
+   },
+   {
+    "code": "E11.9",
+    "exists": true,
+    "official": "Type 2 diabetes mellitus without complications"
+   }
+  ],
+  "must_found": 11,
+  "must_total": 12,
+  "must_not_hits": 0
+ }
+}

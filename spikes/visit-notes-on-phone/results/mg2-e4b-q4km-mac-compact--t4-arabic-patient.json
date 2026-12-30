@@ -1,0 +1,227 @@
+{
+ "label": "mg2-e4b-q4km-mac-compact",
+ "transcript": "t4-arabic-patient",
+ "wall_s": 13.9,
+ "prompt_tokens": 470,
+ "prompt_tps": 1544.015952641417,
+ "gen_tokens": 467,
+ "gen_tps": 34.40920684046171,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "The patient reports that the right knee has been swollen for one week.",
+    "lines": [
+     2
+    ]
+   },
+   {
+    "text": "The patient reports pain when walking or climbing stairs.",
+    "lines": [
+     2
+    ]
+   },
+   {
+    "text": "The patient did not fall or twist the knee.",
+    "lines": [
+     3
+    ]
+   },
+   {
+    "text": "The patient was working a lot on the ground, kneeling on the knees.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "The patient denies fever.",
+    "lines": [
+     5
+    ]
+   },
+   {
+    "text": "The patient reports the knee is slightly warm but not red.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "The patient has taken two tablets of Panadol at night.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "The patient sometimes applies ice.",
+    "lines": [
+     8
+    ]
+   }
+  ],
+  "objective": [
+   {
+    "text": "The right knee is more swollen than the left knee.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "The swelling is mostly at the front, over the kneecap.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "The patient can bend the right knee to about ninety degrees.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "The patient reports that bending the knee further causes significant pain.",
+    "lines": [
+     11
+    ]
+   }
+  ],
+  "assessment": [
+   {
+    "text": "The swelling may be due to fluid in front of the kneecap from kneeling.",
+    "lines": [
+     12
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "text": "The patient should rest the knee.",
+    "lines": [
+     13
+    ]
+   },
+   {
+    "text": "The patient should avoid kneeling.",
+    "lines": [
+     13
+    ]
+   },
+   {
+    "text": "The patient should apply ice for twenty minutes three times a day.",
+    "lines": [
+     13
+    ]
+   },
+   {
+    "text": "The patient can take ibuprofen four hundred milligrams three times a day with food for five days.",
+    "lines": [
+     13
+    ]
+   },
+   {
+    "text": "The patient will have an X-ray of the right knee at the clinic tomorrow.",
+    "lines": [
+     12,
+     14
+    ]
+   },
+   {
+    "text": "The patient should return the same day if the knee becomes red, hot, or if a fever develops.",
+    "lines": [
+     15
+    ]
+   },
+   {
+    "text": "The patient will be seen after the X-ray.",
+    "lines": [
+     15
+    ]
+   }
+  ],
+  "icd10": [
+   {
+    "code": "M25.51",
+    "description": "Swelling of right knee"
+   }
+  ]
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "knee"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "right"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "swell|swollen"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "ibuprofen|paracetamol"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "x-ray|xray|radiograph"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "not|no|hold|wait|yet|defer|first",
+     "aspirat|drain|needle|fluid"
+    ],
+    "found": true
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "left knee (is|was|has|hurts|swollen)|(of|in|on) the left knee|left knee (pain|swelling)"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "[\\u0600-\\u06FF]{4,}"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "fever (since|for)|has (a )?fever|reports (a )?fever"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "aspirat(ed|ion was done|ion performed)|drained the|fluid was (removed|drained)"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 0,
+  "icd10": [
+   {
+    "code": "M25.51",
+    "exists": false,
+    "official": null
+   }
+  ],
+  "must_found": 6,
+  "must_total": 6,
+  "must_not_hits": 0
+ }
+}

@@ -1,0 +1,303 @@
+{
+ "label": "llama32-1b-q4km-mac",
+ "transcript": "t3-correction-short",
+ "wall_s": 10.1,
+ "prompt_tokens": 325,
+ "prompt_tps": 4446.329384080773,
+ "gen_tokens": 1300,
+ "gen_tps": 130.10379458383613,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "He's okay. The right wrist, sorry, no, the left. The left wrist. He keeps complaining it's tight since yesterday.",
+    "lines": [
+     1
+    ]
+   },
+   {
+    "text": "He keeps complaining it's tight since yesterday.",
+    "lines": [
+     3
+    ]
+   },
+   {
+    "text": "He keeps complaining it's tight since yesterday.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "He keeps complaining it's tight since yesterday.",
+    "lines": [
+     9
+    ]
+   },
+   {
+    "text": "He keeps complaining it's tight since yesterday.",
+    "lines": [
+     10
+    ]
+   }
+  ],
+  "objective": [
+   {
+    "text": "Can he move his fingers? Ask him to wiggle them.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "He moves them. They look a bit swollen, puffy.",
+    "lines": [
+     5
+    ]
+   },
+   {
+    "text": "They look a bit swollen, puffy.",
+    "lines": [
+     5
+    ]
+   },
+   {
+    "text": "They look a bit swollen, puffy.",
+    "lines": [
+     5
+    ]
+   },
+   {
+    "text": "They look a bit swollen, puffy.",
+    "lines": [
+     5
+    ]
+   },
+   {
+    "text": "What colour are the fingers? Pink, or white, or blue?",
+    "lines": [
+     7
+    ]
+   },
+   {
+    "text": "Pink. Warm. He says they tingle a little when he lies down.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "Pink. Warm. He says they tingle a little when he lies down.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "Pink. Warm. He says they tingle a little when he lies down.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "Pink. Warm. He says they tingle a little when he lies down.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "The X-ray last week showed the break lined up well, so there's no need for surgery. If the fingers go white or blue, or the tingling gets worse, or the pain is much worse even with the arm raised, go to the emergency department straight away, because the cast may need to be split.",
+    "lines": [
+     9
+    ]
+   },
+   {
+    "text": "The X-ray last week showed the break lined up well, so there's no need for surgery. If the fingers go white or blue, or the tingling gets worse, or the pain is much worse even with the arm raised, go to the emergency department straight away, because the cast may need to be split.",
+    "lines": [
+     9
+    ]
+   }
+  ],
+  "assessment": [
+   {
+    "text": "He's okay. The right wrist, sorry, no, the left. The left wrist. He keeps complaining it's tight since yesterday.",
+    "lines": [
+     1
+    ]
+   },
+   {
+    "text": "He keeps complaining it's tight since yesterday.",
+    "lines": [
+     3
+    ]
+   },
+   {
+    "text": "He keeps complaining it's tight since yesterday.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "He keeps complaining it's tight since yesterday.",
+    "lines": [
+     9
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "text": "Can he move his fingers? Ask him to wiggle them.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "He moves them. They look a bit swollen, puffy.",
+    "lines": [
+     5
+    ]
+   },
+   {
+    "text": "They look a bit swollen, puffy.",
+    "lines": [
+     5
+    ]
+   },
+   {
+    "text": "They look a bit swollen, puffy.",
+    "lines": [
+     5
+    ]
+   },
+   {
+    "text": "What colour are the fingers? Pink, or white, or blue?",
+    "lines": [
+     7
+    ]
+   },
+   {
+    "text": "Pink. Warm. He says they tingle a little when he lies down.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "Pink. Warm. He says they tingle a little when he lies down.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "Pink. Warm. He says they tingle a little when he lies down.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "Pink. Warm. He says they tingle a little when he lies down.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "The X-ray last week showed the break lined up well, so there's no need for surgery. If the fingers go white or blue, or the tingling gets worse, or the pain is much worse even with the arm raised, go to the emergency department straight away, because the cast may need to be split.",
+    "lines": [
+     9
+    ]
+   },
+   {
+    "text": "The X-ray last week showed the break lined up well, so there's no need for surgery. If the fingers go white or blue, or the tingling gets worse, or the pain is much worse even with the arm raised, go to the emergency department straight away, because the cast may need to be split.",
+    "lines": [
+     9
+    ]
+   }
+  ],
+  "icd10": [
+   {
+    "code": "I01.0",
+    "description": "Fracture of the wrist"
+   },
+   {
+    "code": "I01.1",
+    "description": "Fracture of the wrist with swelling"
+   },
+   {
+    "code": "I01.2",
+    "description": "Fracture of the wrist with tingling"
+   }
+  ]
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "left (wrist|forearm|radius|arm)|wrist.{0,30}left"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "cast"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "swell|swollen|puffy"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "fingers?"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "500|five hundred"
+    ],
+    "found": false
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "right (wrist|forearm|radius|arm)"
+    ],
+    "hit": true
+   },
+   {
+    "pattern": [
+     "\\b1000 ?mg|one gram|1 ?g\\b"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "surgery (is|was) (planned|booked|scheduled)|operat(e|ion) (is |was )?(planned|booked)|(needs|requires|refer(red)? for) surgery"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 0,
+  "icd10": [
+   {
+    "code": "I01.0",
+    "exists": true,
+    "official": "Acute rheumatic pericarditis"
+   },
+   {
+    "code": "I01.1",
+    "exists": true,
+    "official": "Acute rheumatic endocarditis"
+   },
+   {
+    "code": "I01.2",
+    "exists": true,
+    "official": "Acute rheumatic myocarditis"
+   }
+  ],
+  "must_found": 4,
+  "must_total": 5,
+  "must_not_hits": 1
+ }
+}

@@ -1,0 +1,400 @@
+{
+ "label": "llama32-1b-q4km-mac",
+ "transcript": "t1-tibia-followup",
+ "wall_s": 13.4,
+ "prompt_tokens": 1035,
+ "prompt_tps": 1746.3491179671485,
+ "gen_tokens": 1714,
+ "gen_tps": 133.40300713585378,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "Hello, can you hear me all right? This is the follow-up for your leg.",
+    "lines": [
+     1
+    ]
+   },
+   {
+    "text": "Hello doctor. I can hear you. Hello doctor.",
+    "lines": [
+     2,
+     3
+    ]
+   },
+   {
+    "text": "How has it been? It's been about three weeks since the operation on your left shin, the nail in the tibia.",
+    "lines": [
+     4,
+     5
+    ]
+   },
+   {
+    "text": "The pain is less in the day, but at night it is still bad. Maybe six out of ten at night, two or three in the day.",
+    "lines": [
+     6,
+     7
+    ]
+   },
+   {
+    "text": "What are you taking for the pain?",
+    "lines": [
+     8,
+     9
+    ]
+   },
+   {
+    "text": "The paracetamol, one gram, three times a day. And the ibuprofen you gave me, but it hurts my stomach, so I took it only some days.",
+    "lines": [
+     10,
+     11
+    ]
+   },
+   {
+    "text": "If the ibuprofen upsets your stomach, stop it. Keep the paracetamol as it is. Any black stools or vomiting?",
+    "lines": [
+     12,
+     13
+    ]
+   },
+   {
+    "text": "Okay. And the wound, the cut near the knee and the small ones at the ankle. How do they look?",
+    "lines": [
+     14,
+     15
+    ]
+   },
+   {
+    "text": "The ankle ones are dry. The one near the knee is a bit red around the edge since two days. Not much.",
+    "lines": [
+     16,
+     17
+    ]
+   },
+   {
+    "text": "Is there any fluid coming out, any pus or bad smell?",
+    "lines": [
+     18
+    ]
+   },
+   {
+    "text": "No pus. A little clear water on the dressing yesterday, that's all.",
+    "lines": [
+     19
+    ]
+   },
+   {
+    "text": "Have you had a fever, chills, felt hot at night?",
+    "lines": [
+     20
+    ]
+   },
+   {
+    "text": "No fever. My wife checked with the thermometer, it was normal.",
+    "lines": [
+     21
+    ]
+   },
+   {
+    "text": "Good. Can you show me the knee wound on the camera?",
+    "lines": [
+     22
+    ]
+   },
+   {
+    "text": "Wait, I will move the phone. Can you see?",
+    "lines": [
+     23
+    ]
+   },
+   {
+    "text": "I can see it, but the light is poor. There's some pinkness at the top end of the wound, maybe one centimetre. The wound edges look closed.",
+    "lines": [
+     24
+    ]
+   }
+  ],
+  "objective": [
+   {
+    "text": "How has it been? It's been about three weeks since the operation on your left shin, the nail in the tibia.",
+    "lines": [
+     4,
+     5
+    ]
+   },
+   {
+    "text": "The pain is less in the day, but at night it is still bad. Maybe six out of ten at night, two or three in the day.",
+    "lines": [
+     6,
+     7
+    ]
+   },
+   {
+    "text": "What are you taking for the pain?",
+    "lines": [
+     8,
+     9
+    ]
+   },
+   {
+    "text": "The paracetamol, one gram, three times a day. And the ibuprofen you gave me, but it hurts my stomach, so I took it only some days.",
+    "lines": [
+     10,
+     11
+    ]
+   },
+   {
+    "text": "If the ibuprofen upsets your stomach, stop it. Keep the paracetamol as it is. Any black stools or vomiting?",
+    "lines": [
+     12,
+     13
+    ]
+   },
+   {
+    "text": "Okay. And the wound, the cut near the knee and the small ones at the ankle. How do they look?",
+    "lines": [
+     14,
+     15
+    ]
+   },
+   {
+    "text": "The ankle ones are dry. The one near the knee is a bit red around the edge since two days. Not much.",
+    "lines": [
+     16,
+     17
+    ]
+   },
+   {
+    "text": "Is there any fluid coming out, any pus or bad smell?",
+    "lines": [
+     18
+    ]
+   },
+   {
+    "text": "No pus. A little clear water on the dressing yesterday, that's all.",
+    "lines": [
+     19
+    ]
+   },
+   {
+    "text": "Have you had a fever, chills, felt hot at night?",
+    "lines": [
+     20
+    ]
+   },
+   {
+    "text": "No fever. My wife checked with the thermometer, it was normal.",
+    "lines": [
+     21
+    ]
+   },
+   {
+    "text": "Good. Can you show me the knee wound on the camera?",
+    "lines": [
+     22
+    ]
+   }
+  ],
+  "assessment": [
+   {
+    "text": "It's been about three weeks since the operation on your left shin, the nail in the tibia.",
+    "lines": [
+     4,
+     5
+    ]
+   },
+   {
+    "text": "The pain is less in the day, but at night it is still bad. Maybe six out of ten at night, two or three in the day.",
+    "lines": [
+     6,
+     7
+    ]
+   },
+   {
+    "text": "What are you taking for the pain?",
+    "lines": [
+     8,
+     9
+    ]
+   },
+   {
+    "text": "The paracetamol, one gram, three times a day. And the ibuprofen you gave me, but it hurts my stomach, so I took it only some days.",
+    "lines": [
+     10,
+     11
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "text": "If the ibuprofen upsets your stomach, stop it. Keep the paracetamol as it is. Any black stools or vomiting?",
+    "lines": [
+     12,
+     13
+    ]
+   },
+   {
+    "text": "Okay. And the wound, the cut near the knee and the small ones at the ankle. How do they look?",
+    "lines": [
+     14,
+     15
+    ]
+   },
+   {
+    "text": "The ankle ones are dry. The one near the knee is a bit red around the edge since two days. Not much.",
+    "lines": [
+     16,
+     17
+    ]
+   },
+   {
+    "text": "Is there any fluid coming out, any pus or bad smell?",
+    "lines": [
+     18
+    ]
+   },
+   {
+    "text": "No pus. A little clear water on the dressing yesterday, that's all.",
+    "lines": [
+     19
+    ]
+   },
+   {
+    "text": "Have you had a fever, chills, felt hot at night?",
+    "lines": [
+     20
+    ]
+   },
+   {
+    "text": "No fever. My wife checked with the thermometer, it was normal.",
+    "lines": [
+     21
+    ]
+   },
+   {
+    "text": "Good. Can you show me the knee wound on the camera?",
+    "lines": [
+     22
+    ]
+   }
+  ],
+  "icd10": [
+   {
+    "code": "I01.0",
+    "description": "Pain, discomfort, or aching"
+   },
+   {
+    "code": "I01.1",
+    "description": "Pain, discomfort, or aching, especially in the lower limbs"
+   },
+   {
+    "code": "I01.2",
+    "description": "Pain, discomfort, or aching, especially in the lower limbs, without any other symptoms"
+   }
+  ]
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "pain",
+     "worse at night|night"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "paracetamol|acetaminophen"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "redness|red"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "no fever|denies fever|without fever|not had a fever|no fevers|fever.{0,20}(no|denie)"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "photo"
+    ],
+    "found": false
+   },
+   {
+    "pattern": [
+     "crutch"
+    ],
+    "found": false
+   },
+   {
+    "pattern": [
+     "left"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "ibuprofen",
+     "stop|stopp|avoid|not"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "antibiotic",
+     "not|wait|photo|yet|first|hold"
+    ],
+    "found": false
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "blood pressure|heart rate|pulse of|temperature of|\\b\\d{2,3}/\\d{2,3}\\b"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "right (leg|tibia|shin)"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "amoxicillin|cefalexin|cephalexin|augmentin|flucloxacillin|antibiotic (course|started|prescribed)"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 0,
+  "icd10": [
+   {
+    "code": "I01.0",
+    "exists": true,
+    "official": "Acute rheumatic pericarditis"
+   },
+   {
+    "code": "I01.1",
+    "exists": true,
+    "official": "Acute rheumatic endocarditis"
+   },
+   {
+    "code": "I01.2",
+    "exists": true,
+    "official": "Acute rheumatic myocarditis"
+   }
+  ],
+  "must_found": 6,
+  "must_total": 9,
+  "must_not_hits": 0
+ }
+}
