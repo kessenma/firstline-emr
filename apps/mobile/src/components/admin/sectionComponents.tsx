@@ -37,6 +37,7 @@ import {
   TriangleAlert,
   Palette,
   ScrollText,
+  ArrowLeftRight,
   type LucideIcon,
 } from 'lucide-react-native';
 import type { PhoneAdminSectionId } from '../../utils/adminSections';
@@ -74,6 +75,7 @@ import { ChartAccessRecordIcon, ChartAccessRecordView } from './sections/chartAc
 import { AppearanceView } from './sections/appearance';
 import { LegalDocumentsView } from './sections/legalDocuments';
 import { TestingView } from './sections/testing';
+import { DataExchangeView } from './sections/dataExchange';
 
 export interface SectionRenderContext {
   isDemo: boolean;
@@ -124,5 +126,6 @@ export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
   powerSyncService: { icon: Database, render: () => <PowerSyncServiceView /> },
   phoneBuilds: { icon: Smartphone, render: () => <PhoneBuildsView /> },
   databaseBackup: { icon: HardDriveDownload, render: () => <BackupView /> },
+  dataExchange: { icon: ArrowLeftRight, render: ({ isDemo }) => <DataExchangeView demo={isDemo} /> },
   verifyAuthMigration: { icon: ShieldCheck, render: () => <VerifyAuthMigrationView /> },
 };

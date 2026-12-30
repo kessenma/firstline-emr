@@ -54,6 +54,7 @@ export const PHONE_ADMIN_SECTION_ORDER = [
   'powerSyncService',
   'phoneBuilds',
   'databaseBackup',
+  'dataExchange',
   'verifyAuthMigration',
 ] as const;
 

@@ -42,13 +42,21 @@ describe('stepDestination', () => {
     expect(webAdminSectionUrl('https://emr.example.org/', 'appearance')).toBe(
       'https://emr.example.org/admin?section=appearance',
     );
+    // Every shared section is on the phone since Data Exchange (admin parity M6f): a section
+    // id the phone doesn't know (a newer server's) still opens the web admin.
     expect(
-      stepDestination(step({ target: { kind: 'section', section: 'data-exchange' } }), base),
+      stepDestination(step({ target: { kind: 'section', section: 'section-from-a-newer-server' as never } }), base),
     ).toEqual({
       type: 'url',
-      url: 'https://emr.example.org/admin?section=data-exchange',
+      url: 'https://emr.example.org/admin?section=section-from-a-newer-server',
       inBrowser: true,
     });
+  });
+
+  it('opens Data Exchange in the app (admin parity M6f)', () => {
+    expect(
+      stepDestination(step({ target: { kind: 'section', section: 'data-exchange' } }), base),
+    ).toEqual({ type: 'section', id: 'dataExchange' });
   });
 
   it('takes the app sections from the shared list', () => {
