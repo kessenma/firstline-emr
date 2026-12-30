@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/notifications/
 // apps/web/app/api/notifications/item/[notificationId]/route.ts
 // One notice of the signed-in person's list, in the shape the list answers
 // (getUserNotifications). The phone reads it when a push is tapped, then routes it like a list

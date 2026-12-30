@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/notifications/
 // packages/shared/src/notifications/catalog.ts
 // Every kind of notice the server sends, in one list (docs/features/notification-taps/plan.md, D1).
 // One entry per kind: the `notifications.type` it is stored with, the push `data.type`, who gets
@@ -660,7 +661,7 @@ export const NOTICE_KINDS = {
     'Omar Khalil withdrew the request for anesthesia (Y.S.).',
   ),
   'anesthesia.lead_marked': kind({
-    about: 'An admin marks someone as anesthesia lead',
+    about: 'An admin marks someone to lead anesthesia on a mission',
     store: 'notifications',
     rowType: 'patient_update',
     pushDataType: 'case_list',
@@ -669,7 +670,7 @@ export const NOTICE_KINDS = {
     opens: 'web',
     opensForAdmins: 'screen:AdminSection',
     link: (p: { missionId: string | null }) => noticeLinks.anesthesiaSettings(p.missionId),
-    sample: { params: { missionId: SAMPLE_IDS.mission }, message: 'Amira Saleh marked you as the anesthesia lead of Gaza Spring.' },
+    sample: { params: { missionId: SAMPLE_IDS.mission }, message: 'Amira Saleh marked you to lead anesthesia on Gaza Spring.' },
   }),
   'anesthesia.list_changed': kind({
     about: 'A lead changes the drug list or a case template',

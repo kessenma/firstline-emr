@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/notifications/
 // apps/web/lib/NotificationService.ts
 import { noticeLinks } from "@firstline/shared/notifications";
 import { db } from "@/db";
