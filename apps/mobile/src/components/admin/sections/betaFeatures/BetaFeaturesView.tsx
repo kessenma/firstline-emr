@@ -2,7 +2,9 @@
 // Beta features (anesthesia plan D21): things that are built but still being tried. An admin
 // switches each one on or off for the whole organization; the row says who switched it last
 // and when. Under the anesthesia record sits the organization's choice of the table of local
-// anesthetic limits (plan D22): no table chosen means the check is off.
+// anesthetic limits (plan D22): no table chosen means the check is off. Then the clearances
+// needed before surgery and the leads' switch, with rows to the web for the drug list and the
+// templates (AnesthesiaSettings, admin parity M5b).
 //
 // Mirrors the web admin section of the same name and uses the same routes.
 //
@@ -22,6 +24,7 @@ import { useBetaFeaturesViewModel } from '../../../../viewModels/admin/useBetaFe
 import { ToggleSwitch } from '../../../ui/ToggleSwitch';
 import { LimitsView } from '../../../patient-chart/anesthesia/LimitsView';
 import { BetaBadge, BigButton, formBackPressed } from '../../../patient-chart/anesthesia/parts';
+import { AnesthesiaSettings } from './AnesthesiaSettings';
 
 interface Props {
   /** True on a demo server: the switches are shown and cannot be moved. */
@@ -125,6 +128,7 @@ export default function BetaFeaturesView({ demo = false }: Props) {
                     onPress={() => setDraft(vm.limitChoice.settings)}
                     testID="admin-beta-choose-limit-table"
                   />
+                  <AnesthesiaSettings vm={vm} demo={demo} />
                 </>
               ) : (
                 <Text style={[styles.text, { color: colors.textSecondary }]}>

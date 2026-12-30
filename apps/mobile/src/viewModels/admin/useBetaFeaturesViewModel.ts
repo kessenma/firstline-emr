@@ -16,11 +16,23 @@ import { tableOf, useLimitSettings } from '../../hooks/useAnesthesiaLimits';
 import { newRecordId } from '../../utils/anesthesia/ids';
 import type { LimitChoice } from '../../utils/anesthesia/limitChoice';
 import {
+  CLEARANCE_SAVED,
   loadBetaFeatures,
+  loadClearanceSetting,
+  loadLeadsSwitch,
+  saveClearanceSetting,
+  saveLeadsSwitch,
   saveLimitChoice,
   setBetaFeature,
   type AdminCallDeps,
 } from '../../utils/admin/betaFeaturesApi';
+import {
+  LEADS_SWITCH_NOT_SAVED,
+  LEADS_SWITCH_SAVED_OFF,
+  LEADS_SWITCH_SAVED_ON,
+  type ClearanceSettingResponse,
+  type SurgeryClearanceRule,
+} from '@firstline/shared/anesthesia';
 
 function deps(): AdminCallDeps {
   return { fetch, apiUrl: getApiUrl, token: TokenStorage.getAuthToken() };
@@ -46,6 +58,23 @@ export interface BetaFeaturesViewModel {
   /** Saves the choice for everyone. True when the server took it. */
   saveLimit: (settings: LimitSettings) => Promise<boolean>;
   clearLimitError: () => void;
+  /**
+   * The anesthesia record's settings (admin parity M5b), read while the record is on: which
+   * clearances a patient needs before surgery, and the switch that lets a mission's anesthesia
+   * lead change the drug list and the templates. Both are the server's answer, never kept here.
+   */
+  settingsLoading: boolean;
+  settingsError: string | null;
+  reloadSettings: () => Promise<void>;
+  clearance: ClearanceSettingResponse | null;
+  savingClearance: boolean;
+  setClearance: (rule: SurgeryClearanceRule) => Promise<void>;
+  /** The leads' switch as the server says it stands; null while that is not known. */
+  leadsMayChange: boolean | null;
+  savingLeads: boolean;
+  setLeadsSwitch: (on: boolean) => Promise<void>;
+  /** What the last of the two settings did, or why it was not saved. */
+  settingsNotice: string | null;
 }
 
 export function useBetaFeaturesViewModel(): BetaFeaturesViewModel {
@@ -134,6 +163,60 @@ export function useBetaFeaturesViewModel(): BetaFeaturesViewModel {
     }
   }, [inUse]);
 
+  // ── The two settings under the anesthesia record ──
+  const [settingsLoading, setSettingsLoading] = useState(false);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [clearance, setClearanceState] = useState<ClearanceSettingResponse | null>(null);
+  const [savingClearance, setSavingClearance] = useState(false);
+  const [leadsMayChange, setLeadsMayChange] = useState<boolean | null>(null);
+  const [savingLeads, setSavingLeads] = useState(false);
+  const [settingsNotice, setSettingsNotice] = useState<string | null>(null);
+
+  const reloadSettings = useCallback(async () => {
+    setSettingsLoading(true);
+    setSettingsError(null);
+    try {
+      const [rule, leads] = await Promise.all([loadClearanceSetting(deps()), loadLeadsSwitch(deps())]);
+      setClearanceState(rule);
+      setLeadsMayChange(leads);
+    } catch (e) {
+      setSettingsError(sentence(e, "Couldn't load the anesthesia settings."));
+    } finally {
+      setSettingsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (anesthesiaOn) void reloadSettings();
+  }, [anesthesiaOn, reloadSettings]);
+
+  const setClearance = useCallback(async (rule: SurgeryClearanceRule) => {
+    setSavingClearance(true);
+    setSettingsNotice(null);
+    try {
+      setClearanceState(await saveClearanceSetting(deps(), rule));
+      setSettingsNotice(CLEARANCE_SAVED);
+    } catch (e) {
+      setSettingsNotice(`Not saved. ${sentence(e, 'Something went wrong.')}`);
+    } finally {
+      setSavingClearance(false);
+    }
+  }, []);
+
+  const setLeadsSwitch = useCallback(async (on: boolean) => {
+    setSavingLeads(true);
+    setSettingsNotice(null);
+    try {
+      // What it is now is read back from the server, as on the web.
+      setLeadsMayChange(await saveLeadsSwitch(deps(), on));
+      setSettingsNotice(on ? LEADS_SWITCH_SAVED_ON : LEADS_SWITCH_SAVED_OFF);
+    } catch {
+      setSettingsNotice(LEADS_SWITCH_NOT_SAVED);
+    } finally {
+      setSavingLeads(false);
+    }
+  }, []);
+
   return {
     loading,
     loadError,
@@ -148,5 +231,15 @@ export function useBetaFeaturesViewModel(): BetaFeaturesViewModel {
     limitError,
     saveLimit,
     clearLimitError: useCallback(() => setLimitError(null), []),
+    settingsLoading,
+    settingsError,
+    reloadSettings,
+    clearance,
+    savingClearance,
+    setClearance,
+    leadsMayChange,
+    savingLeads,
+    setLeadsSwitch,
+    settingsNotice,
   };
 }
