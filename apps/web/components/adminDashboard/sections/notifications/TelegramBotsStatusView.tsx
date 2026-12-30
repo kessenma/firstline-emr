@@ -25,12 +25,12 @@ export function TelegramBotsStatusView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           The telegram-bots container runs the patient and staff Telegram bots and the timer for
           automatic sending to OpenEMR. Each part runs only when it is set up.
         </p>
-        <Button size="sm" variant="outline" onClick={() => void check()} disabled={isLoading}>
+        <Button size="sm" intent="outline" onClick={() => void check()} disabled={isLoading}>
           {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Activity className="mr-2 h-4 w-4" />}
           Check
         </Button>

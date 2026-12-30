@@ -122,7 +122,7 @@ export function PushGatewayCard() {
 
         <div className="flex flex-wrap gap-2">
           <Button
-            variant="outline"
+            intent="outline"
             size="sm"
             disabled={vm.busy || o.keySource === "env" || !o.enabled}
             onClick={vm.register}
@@ -130,12 +130,12 @@ export function PushGatewayCard() {
             {vm.busyAction === "register" && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
             Register now
           </Button>
-          <Button variant="outline" size="sm" disabled={vm.busy || !o.registered} onClick={vm.check}>
+          <Button intent="outline" size="sm" disabled={vm.busy || !o.registered} onClick={vm.check}>
             {vm.busyAction === "check" && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
             Check
           </Button>
           <Button
-            variant="outline"
+            intent="outline"
             size="sm"
             disabled={vm.busy || o.keySource !== "stored"}
             onClick={() => {
