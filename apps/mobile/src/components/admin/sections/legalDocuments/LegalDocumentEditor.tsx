@@ -155,12 +155,27 @@ function EditorBody({
 
   const d = vm.detail;
   const publishable = canPublish({ markdown: vm.markdown, language, basePublished: d.basePublished });
-  const status = draftStatusLine(vm.dirty, d);
+  // What the last action did stays in sight under the long text: a success in the status line
+  // above the buttons, a refusal (with the rules' reasons) in the form's error line.
+  const saved = vm.notice?.kind === 'saved' ? vm.notice.text : null;
+  const status = saved ?? draftStatusLine(vm.dirty, d);
+  const errorLines = [
+    ...(vm.notice?.kind === 'error' ? [vm.notice.text] : []),
+    ...vm.problems.map(p => `• ${p}`),
+  ];
 
   const footer =
     tab === 'edit' ? (
       <View style={styles.footer}>
-        {status ? <Text style={[styles.caption, { color: colors.textSecondary }]}>{status}</Text> : null}
+        {status ? (
+          <Text
+            style={[styles.caption, { color: colors.textSecondary }]}
+            accessibilityLiveRegion="polite"
+            testID={saved ? 'legal-notice' : 'legal-draft-status'}
+          >
+            {status}
+          </Text>
+        ) : null}
         <View style={styles.footerButtons}>
           <Button
             variant="outline"
@@ -193,33 +208,13 @@ function EditorBody({
         contentContainerStyle={styles.content}
         bottomInset={insets.bottom}
         footer={footer}
+        error={errorLines.length > 0 ? errorLines.join('\n') : null}
         testID="legal-editor-body"
       >
         {demo ? (
           <Text style={[styles.caption, { color: colors.textSecondary }]}>
             {`${DEMO_BLOCKED_MESSAGE}: the documents are shown, not changed.`}
           </Text>
-        ) : null}
-
-        {vm.notice ? (
-          <Text
-            style={[styles.caption, { color: vm.notice.kind === 'error' ? colors.errorText : colors.textSecondary }]}
-            accessibilityRole={vm.notice.kind === 'error' ? 'alert' : undefined}
-            accessibilityLiveRegion="polite"
-            testID="legal-notice"
-          >
-            {vm.notice.text}
-          </Text>
-        ) : null}
-
-        {vm.problems.length > 0 ? (
-          <View style={[styles.box, { borderColor: colors.error, backgroundColor: colors.error + '12' }]} testID="legal-problems">
-            {vm.problems.map(p => (
-              <Text key={p} style={[styles.caption, { color: colors.text }]}>
-                {`• ${p}`}
-              </Text>
-            ))}
-          </View>
         ) : null}
 
         {tab === 'edit' ? (

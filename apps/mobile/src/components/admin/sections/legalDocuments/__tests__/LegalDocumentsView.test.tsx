@@ -9,14 +9,20 @@ jest.mock('../../../../../services/TokenStorage', () => ({ TokenStorage: { getAu
 jest.mock('../../../../../config', () => ({ getApiUrl: (p = '') => `https://clinic.example.test/api${p}` }));
 jest.mock('../../../../../services/sessionEvents', () => ({ sessionEvents: { emitUnauthorized: jest.fn() } }));
 // The shared form layout pulls in the bottom sheet and reanimated; a plain stand-in keeps what
-// this test reads (header, body, footer).
+// this test reads (header, body, the error line, footer).
 jest.mock('../../../../form/FormLayout', () => {
-  const { View } = require('react-native');
+  const { View, Text } = require('react-native');
   return {
-    FormLayout: (p: { children: React.ReactNode; header?: React.ReactNode; footer?: React.ReactNode }) => (
+    FormLayout: (p: {
+      children: React.ReactNode;
+      header?: React.ReactNode;
+      footer?: React.ReactNode;
+      error?: string | null;
+    }) => (
       <View>
         {p.header}
         {p.children}
+        {p.error ? <Text testID="form-error">{p.error}</Text> : null}
         {p.footer}
       </View>
     ),
@@ -184,6 +190,25 @@ describe('LegalDocumentsView', () => {
       requiresReacceptance: true,
       confirmUnchecked: false,
     });
+  });
+
+  it('keeps the reasons of a refused publish in sight above the buttons', async () => {
+    const view = await openStaffTerms();
+    fireEvent.press(view.getByTestId('legal-publish'));
+    await view.findByTestId('legal-publish-dialog');
+    fetchMock.mockReturnValueOnce(
+      answer(400, {
+        message: "This document can't be published yet.",
+        problems: ['Fill in Contact email in the organization profile first.'],
+      }),
+    );
+    fireEvent.press(view.getByText('Publish'));
+    await waitFor(() =>
+      expect(view.getByTestId('form-error').props.children).toBe(
+        "Not published: This document can't be published yet.\n• Fill in Contact email in the organization profile first.",
+      ),
+    );
+    expect(view.queryByTestId('legal-publish-dialog')).toBeNull();
   });
 
   it('asks before leaving with unsaved typing', async () => {
