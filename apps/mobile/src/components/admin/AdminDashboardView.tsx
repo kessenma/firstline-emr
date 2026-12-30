@@ -1,5 +1,12 @@
 // apps/mobile/src/components/admin/AdminDashboardView.tsx
 // Main Admin Dashboard View for mobile app
+//
+// Layout (admin parity M7, Kyle's Q2/Q9, D9): the sections under the web's category headings,
+// in the web's order (utils/adminSections.ts); a "Jump to a section" row as the list's first
+// row (it scrolls away, nothing new is fixed on screen) opening a sheet by category; the code
+// list notices reminder card; search over titles, subtitles and categories. A pull to refresh
+// (or the refresh button) loads the open section again, asks for Testing and the reminder
+// again and reloads the setup checklist.
 
 import React, { useState, useMemo, useCallback, useRef } from 'react';
 import {
@@ -15,11 +22,20 @@ import {
   Alert,
 } from 'react-native';
 import { X, type LucideIcon } from 'lucide-react-native';
+import type { AdminSectionCategory } from '@firstline/shared/admin';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { AdminAccordionItem, AdminDashboardHeader } from './index';
 import { SECTION_VIEWS } from './sectionComponents';
-import { PHONE_ADMIN_SECTIONS, adminHelpLines, phoneSectionShown } from '../../utils/adminSections';
+import {
+  PHONE_ADMIN_SECTIONS,
+  adminHelpLines,
+  adminListRows,
+  adminRowIndex,
+  adminSectionGroups,
+  phoneSectionShown,
+  type AdminListRow,
+} from '../../utils/adminSections';
 import { checkAdminApiHealth } from '../../utils/admin/apiDebug';
 import { DemoSectionNote } from './shared/DemoSectionNote';
 import { demoAdminSectionNote, isAdminSectionBlockedInDemo } from '../../utils/demoAdminSections';
@@ -30,22 +46,29 @@ import { useKeyboardOverlap } from '../form/keyboard';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { adminSectionListsPatients } from '../../utils/patientNameScreens';
 import { useTestAccountsOn } from '../../viewModels/admin/useTestingViewModel';
+import { AdminCategoryHeading, AdminJumpRow, AdminJumpSheet } from './AdminSectionJump';
+import { CodeListNoticesCard } from './codeListNotices/CodeListNoticesCard';
+import { useCodeListNoticesReminder } from '../../viewModels/admin/useCodeListNoticesReminder';
 
-// Section configurations: titles and subtitles from the shared list (utils/adminSections),
-// icons and views from sectionComponents.tsx.
+// Section configurations: titles, subtitles and categories from the shared list
+// (utils/adminSections), icons and views from sectionComponents.tsx.
 interface SectionConfig {
   id: string;
   title: string;
   subtitle?: string;
+  category: AdminSectionCategory;
   icon: LucideIcon;
   badge?: number;
   disabled?: boolean;
 }
 
+type Row = AdminListRow<SectionConfig>;
+
 const ADMIN_SECTIONS: SectionConfig[] = PHONE_ADMIN_SECTIONS.map(section => ({
   id: section.id,
   title: section.title,
   subtitle: section.subtitle,
+  category: section.category,
   icon: SECTION_VIEWS[section.id].icon,
 }));
 
@@ -84,17 +107,20 @@ export default function AdminDashboardView({
     if (initialOpenSection) setOpenSection(initialOpenSection);
   }, [initialOpenSection, initialEmail]);
   const [showHelpModal, setShowHelpModal] = useState(false);
+  const [showJumpSheet, setShowJumpSheet] = useState(false);
   // Sections that list patients by name hold the screen protection while open.
   useSecureScreen(adminSectionListsPatients(openSection));
   const [sectionLoadingStates, _setSectionLoadingStates] = useState<
     Record<string, boolean>
   >({});
   const checklist = useSetupChecklistViewModel();
-  const listRef = useRef<FlatList<SectionConfig>>(null);
+  const listRef = useRef<FlatList<Row>>(null);
   // Testing is listed only where the server has test accounts on (never on a demo); a pull to
-  // refresh asks again.
+  // refresh asks again. The same count reloads the open section (its view is drawn afresh, so
+  // its view model loads again) and the reminder card.
   const [refreshCount, setRefreshCount] = useState(0);
   const testAccountsOn = useTestAccountsOn(isDemo, refreshCount);
+  const reminder = useCodeListNoticesReminder(refreshCount);
   const shownSections = useMemo(
     () => ADMIN_SECTIONS.filter(s => phoneSectionShown(s.id, { testAccountsOn })),
     [testAccountsOn],
@@ -109,19 +135,14 @@ export default function AdminDashboardView({
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Filter sections based on debounced search term
-  const filteredSections = useMemo(() => {
-    if (!debouncedSearchTerm.trim()) {
-      return shownSections;
-    }
+  const searching = debouncedSearchTerm.trim().length > 0;
 
-    const searchLower = debouncedSearchTerm.toLowerCase();
-    return shownSections.filter(
-      section =>
-        section.title.toLowerCase().includes(searchLower) ||
-        section.subtitle?.toLowerCase().includes(searchLower),
-    );
-  }, [debouncedSearchTerm, shownSections]); // Use debounced term
+  // Category headings and the sections that match the search (title, subtitle or category).
+  const rows = useMemo(
+    () => adminListRows(shownSections, debouncedSearchTerm),
+    [debouncedSearchTerm, shownSections],
+  );
+  const jumpGroups = useMemo(() => adminSectionGroups(shownSections), [shownSections]);
 
   // Memoized callbacks
   const handleSectionToggle = useCallback((sectionId: string) => {
@@ -138,13 +159,14 @@ export default function AdminDashboardView({
     setIsRefreshing(false);
   }, [checklist.refetch]);
 
-  // A checklist step's button: open that section and scroll to it.
-  const openSectionFromChecklist = useCallback(
+  // Open one section and scroll to it: from a checklist step, the reminder card and the jump
+  // sheet. The search is cleared first, so the row is in the list.
+  const openSectionById = useCallback(
     (sectionId: string) => {
       setSearchTerm('');
       setDebouncedSearchTerm('');
       setOpenSection(sectionId);
-      const index = shownSections.findIndex(s => s.id === sectionId);
+      const index = adminRowIndex(adminListRows(shownSections, ''), sectionId);
       if (index >= 0) {
         requestAnimationFrame(() =>
           listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0 }),
@@ -152,6 +174,14 @@ export default function AdminDashboardView({
       }
     },
     [shownSections],
+  );
+
+  const handleJumpPick = useCallback(
+    (sectionId: string) => {
+      setShowJumpSheet(false);
+      openSectionById(sectionId);
+    },
+    [openSectionById],
   );
 
   const handleSearchChange = useCallback((text: string) => {
@@ -210,30 +240,43 @@ export default function AdminDashboardView({
       }
 
       const view = SECTION_VIEWS[section.id as keyof typeof SECTION_VIEWS];
-      return view ? view.render({ isDemo, openEmail: initialEmail }) : null;
+      if (!view) return null;
+      // Keyed by the refresh count: a pull to refresh draws the open section afresh, so it
+      // loads its data again (each section's view model loads when it is drawn).
+      return (
+        <React.Fragment key={`${section.id}:${refreshCount}`}>
+          {view.render({ isDemo, openEmail: initialEmail })}
+        </React.Fragment>
+      );
     },
-    [sectionLoadingStates, colors, isDemo, initialEmail],
+    [sectionLoadingStates, colors, isDemo, initialEmail, refreshCount],
   );
 
-  // Render item for FlatList
-  const renderSectionItem = useCallback(
-    ({ item: section }: { item: SectionConfig }) => (
-      <AdminAccordionItem
-        key={section.id}
-        id={section.id}
-        title={section.title}
-        subtitle={section.subtitle}
-        icon={section.icon}
-        badge={section.badge}
-        disabled={section.disabled}
-        loading={sectionLoadingStates[section.id]}
-        searchTerm={debouncedSearchTerm}
-        isOpen={openSection === section.id}
-        onToggle={() => handleSectionToggle(section.id)}
-      >
-        {renderSectionContent(section)}
-      </AdminAccordionItem>
-    ),
+  // Render item for FlatList: a category heading or a section
+  const renderRow = useCallback(
+    ({ item }: { item: Row }) => {
+      if (item.type === 'heading') {
+        return <AdminCategoryHeading label={item.label} first={item.first} />;
+      }
+      const section = item.section;
+      return (
+        <AdminAccordionItem
+          key={section.id}
+          id={section.id}
+          title={section.title}
+          subtitle={section.subtitle}
+          icon={section.icon}
+          badge={section.badge}
+          disabled={section.disabled}
+          loading={sectionLoadingStates[section.id]}
+          searchTerm={debouncedSearchTerm}
+          isOpen={openSection === section.id}
+          onToggle={() => handleSectionToggle(section.id)}
+        >
+          {renderSectionContent(section)}
+        </AdminAccordionItem>
+      );
+    },
     [
       openSection,
       sectionLoadingStates,
@@ -244,7 +287,7 @@ export default function AdminDashboardView({
   );
 
   // Key extractor for FlatList
-  const keyExtractor = useCallback((item: SectionConfig) => item.id, []);
+  const keyExtractor = useCallback((item: Row) => item.key, []);
 
   // List empty component
   const ListEmptyComponent = useCallback(
@@ -261,6 +304,22 @@ export default function AdminDashboardView({
       </View>
     ),
     [colors],
+  );
+
+  // Above the rows, all scrolling with the list (D9): the jump row first, then the reminder
+  // card, then the server's links and the setup checklist. None while searching; the checklist
+  // and server links describe the real server, so not on a demo either.
+  const listHeader = searching ? null : (
+    <>
+      <AdminJumpRow onPress={() => setShowJumpSheet(true)} />
+      <CodeListNoticesCard vm={reminder} onOpenLegalDocuments={() => openSectionById('legalDocuments')} />
+      {isDemo ? null : (
+        <>
+          <OpenCoolifyRow vm={checklist} />
+          <SetupChecklistCard vm={checklist} onOpenSection={openSectionById} />
+        </>
+      )}
+    </>
   );
 
   // Render help modal
@@ -300,9 +359,9 @@ export default function AdminDashboardView({
             <Text
               style={[styles.helpParagraph, { color: colors.textSecondary }]}
             >
-              This dashboard allows you to manage various aspects of
-              Firstline. Tap on any section below to expand it and
-              access its features.
+              The sections are grouped under the same headings as on the web admin. Tap a
+              section to open it. &quot;Jump to a section&quot;, at the top of the list, lists
+              every section by heading.
             </Text>
 
             <Text style={[styles.helpSectionTitle, { color: colors.text }]}>
@@ -311,8 +370,8 @@ export default function AdminDashboardView({
             <Text
               style={[styles.helpParagraph, { color: colors.textSecondary }]}
             >
-              Use the search bar at the top to quickly find specific sections.
-              The search filters both section titles and descriptions.
+              Use the search bar at the top to find a section. It looks at section names,
+              their descriptions and their heading (for example, &quot;Organization&quot;).
             </Text>
 
             <Text style={[styles.helpSectionTitle, { color: colors.text }]}>
@@ -320,9 +379,11 @@ export default function AdminDashboardView({
             </Text>
             <Text
               style={[styles.helpParagraph, { color: colors.textSecondary }]}
+              testID="admin-help-refresh"
             >
-              Tap the refresh button to reload data across all sections. You can
-              also pull down on the screen to refresh.
+              Pull down on the list, or tap the refresh button, to load the open section again
+              from the server and this phone, and to check the setup checklist again. Anything
+              typed in the open section and not saved yet is cleared.
             </Text>
 
             <Text style={[styles.helpSectionTitle, { color: colors.text }]}>
@@ -379,25 +440,17 @@ export default function AdminDashboardView({
 
       <FlatList
         ref={listRef}
-        data={filteredSections}
-        // The setup checklist and server links describe the real server: not on a demo.
-        ListHeaderComponent={
-          isDemo || debouncedSearchTerm.trim() ? null : (
-            <>
-              <OpenCoolifyRow vm={checklist} />
-              <SetupChecklistCard vm={checklist} onOpenSection={openSectionFromChecklist} />
-            </>
-          )
-        }
+        data={rows}
+        ListHeaderComponent={listHeader}
         ListFooterComponent={
-          isDemo || debouncedSearchTerm.trim() ? null : <SetupChecklistShowAgain vm={checklist} />
+          isDemo || searching ? null : <SetupChecklistShowAgain vm={checklist} />
         }
         onScrollToIndexFailed={info => {
           // Rows not measured yet: jump near it, then try again.
           listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true });
           setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: true }), 250);
         }}
-        renderItem={renderSectionItem}
+        renderItem={renderRow}
         keyExtractor={keyExtractor}
         contentContainerStyle={styles.scrollContent}
         // With the keyboard up the first tap on Create / Reset / Save acts instead of only
@@ -420,6 +473,14 @@ export default function AdminDashboardView({
       />
       {/* The list ends above the keyboard, so a section's lower fields can scroll into sight. */}
       <View style={{ height: keyboardShown ? keyboardOverlapHeight : 0 }} />
+
+      <AdminJumpSheet
+        visible={showJumpSheet}
+        groups={jumpGroups}
+        openSection={openSection}
+        onPick={handleJumpPick}
+        onClose={() => setShowJumpSheet(false)}
+      />
 
       {/* Help Modal */}
       {renderHelpModal()}
