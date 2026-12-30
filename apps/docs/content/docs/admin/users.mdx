@@ -113,10 +113,16 @@ Every approved account, with **Search by email**.
 Further down: **Admin-Created Users**, **All User Edit History** (every profile change, old and new
 value) and **Staff Call Logs**.
 
+<Shot id="users-02-admin-edit" where="web" alt="The Admin Edit dialog for a clinician, with the edit history below the profile">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Existing Clinicians &
+  Triage, click the pencil on sara's row. Scroll the dialog so the end of the profile and the start
+  of the edit history are both visible. Blur names and emails.
+</Shot>
+
 ### On the iPhone app
 
-Admin → **Existing Users** lists the same accounts, and works offline. Tap a person to open their
-sheet:
+**Admin** tab → **Existing Clinicians & Triage** lists the same accounts, and works offline. Tap a
+person to open their sheet:
 
 - **Edit profile**: name, account type, specialties (up to 2), languages, countries, gender and
   date of birth. It saves as the web does and goes in their profile log; if the server refuses a
@@ -128,10 +134,9 @@ sheet:
 The sheet needs a connection. **Export CSV** above the list shares the people listed (after search
 and filter) as a file, also offline.
 
-<Shot id="users-02-admin-edit" where="web" alt="The Admin Edit dialog for a clinician, with the edit history below the profile">
-  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Existing Clinicians &
-  Triage, click the pencil on sara's row. Scroll the dialog so the end of the profile and the start
-  of the edit history are both visible. Blur names and emails.
+<Shot id="users-05-phone-person-sheet" where="ios-sim" alt="A clinician's sheet in the iPhone app's Existing Clinicians & Triage, with Edit profile, Add to a mission, End sessions and Medical license">
+  iOS app in the simulator, local demo, signed in as amira@demo.firstline.local. Admin tab →
+  Existing Clinicians & Triage, tap a clinician's card (james). Blur names and emails.
 </Shot>
 
 ## Denied Clinicians & Triage
@@ -237,13 +242,13 @@ reset by link or emailed code clears it too.
 
 ## On the iPhone app
 
-The phone's Admin Dashboard has the same user sections, laid out for a small screen:
+The **Admin** tab has the same user sections, laid out for a small screen:
 
 - **New Signups**: **Licence** opens a clinician's files; **Mission on approve** adds everyone you
   approve to a mission; each card shows the person's countries and, when online, whether they
   connected the staff Telegram bot.
-- **Create User**: a date picker for date of birth, and **Pending accounts** with **Send
-  follow-up**.
+- **Create New Clinician or Triage User**: a date picker for date of birth, and **Pending
+  accounts** with **Send follow-up**.
 - **Profile Update Requests**: a request's details show the person's profile log and what approving
   or denying does.
 - **Admin Management**: search by name or email.
