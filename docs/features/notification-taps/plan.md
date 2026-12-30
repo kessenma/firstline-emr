@@ -298,8 +298,9 @@ One branch per phase, off main after Phase 0 has merged. Each phase merges main 
 
 ### Phase 6: TestFlight end to end (live; each step waits for Kyle's go)
 
-- [ ] Ask Kyle right before (Q2): DNS `push.firstline.care`, Coolify app from `docker-compose.push-gateway.yml`, Apple key.
-      `/health` says the key is loaded.
+- [x] Ask Kyle right before (Q2): DNS `push.firstline.care`, Coolify app from `docker-compose.push-gateway.yml`, Apple key.
+      `/health` says the key is loaded. Done 30 Dec 2026: Kyle said go; a new team APNs key (the unused
+      old one revoked, Kyle's choice), Coolify app `push-gateway`, `/health` answers `apple_key: true`.
 - [ ] On the test install: turn on iPhone push, make a test account set, sign in on Kyle's phone with the TestFlight build.
 - [ ] `firstline notices send --kind all`; Kyle taps each (or an agent on a device he lends). Record results per kind.
 - **Done when:** every kind's real push opens its target on the TestFlight build.
