@@ -22,6 +22,7 @@ import {
 } from '../../db/specialtySql';
 import { accountIsClinicianSql, accountIsTriageSql } from '../../db/accountTypeSql';
 import { errorForLog } from '../../utils/logSafe';
+import { statisticsPdfReport } from '../../utils/admin/statisticsPdf';
 
 interface UseStatisticsViewModelResult {
   // Data
@@ -51,6 +52,8 @@ interface UseStatisticsViewModelResult {
   fetchStatistics: () => Promise<void>;
   refreshStatistics: () => Promise<void>;
   exportData: () => Promise<void>;
+  /** The numbers of each card and chart as a PDF (share sheet / Downloads). */
+  exportPdf: () => Promise<void>;
   clearError: () => void;
 
   // Computed values
@@ -350,6 +353,26 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
     }
   }, [statistics, patientSpecialties]);
 
+  // The same numbers as a PDF file (admin parity M5c)
+  const exportPdf = useCallback(async () => {
+    if (!statistics) {
+      Alert.alert('No Data', 'No statistics data available to export.');
+      return;
+    }
+    try {
+      setIsExporting(true);
+      // Loaded on use: it brings the PDF maker and file-system modules (utils/admin/sharePdfFile.ts).
+      const { sharePdfReport } =
+        require('../../utils/admin/sharePdfFile') as typeof import('../../utils/admin/sharePdfFile');
+      await sharePdfReport(statisticsPdfReport({ statistics, patientSpecialties, madeAt: new Date() }));
+    } catch (err) {
+      console.error('Error making the statistics PDF:', errorForLog(err));
+      Alert.alert('Export Failed', 'The PDF file could not be made.');
+    } finally {
+      setIsExporting(false);
+    }
+  }, [statistics, patientSpecialties]);
+
   // Clear error
   const clearError = useCallback(() => {
     setError(null);
@@ -423,6 +446,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
     fetchStatistics,
     refreshStatistics,
     exportData,
+    exportPdf,
     clearError,
 
     // Computed values

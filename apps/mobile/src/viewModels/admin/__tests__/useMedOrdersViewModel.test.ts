@@ -4,7 +4,7 @@
 import fs from 'fs';
 import path from 'path';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { Platform, Share } from 'react-native';
+import { Alert, Platform, Share } from 'react-native';
 
 const mockQuery = jest.fn();
 jest.mock('../../../services/powersync/PowerSyncService', () => ({
@@ -24,6 +24,8 @@ jest.mock('react-native-blob-util', () => ({
 
 import { useMedOrdersViewModel } from '../useMedOrdersViewModel';
 import { writeFile } from '@dr.pogodin/react-native-fs';
+// The PDF maker's jest stand-in: __mocks__/react-native-html-to-pdf.js.
+import { generatePDF } from 'react-native-html-to-pdf';
 
 jest.setTimeout(30_000);
 
@@ -157,6 +159,60 @@ describe('useMedOrdersViewModel', () => {
     } finally {
       share.mockRestore();
       Object.defineProperty(Platform, 'OS', { value: original, configurable: true });
+    }
+  });
+
+  it('exports the listed orders as a PDF, patients by initials when names are protected', async () => {
+    const original = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+    const make = generatePDF as unknown as jest.Mock;
+    make.mockClear();
+    try {
+      const hook = await loaded();
+      act(() => hook.result.current.setSearchQuery('layla'));
+      await act(async () => {
+        await hook.result.current.exportPdf(true);
+      });
+      expect(make).toHaveBeenCalledTimes(1);
+      const options = make.mock.calls[0][0];
+      expect(options.fileName).toMatch(/^medical-orders-\d{4}-\d{2}-\d{2}$/);
+      expect(options).toMatchObject({ width: 792, height: 612 });
+      expect(options.html).toContain('<th>Order ID</th>');
+      expect(options.html).toContain('<td dir="auto">LB</td>');
+      expect(options.html).toContain('Amoxicillin');
+      expect(options.html).not.toContain('Barakat');
+      expect(options.html.toLowerCase()).not.toContain('layla');
+      expect(options.html).not.toContain('Sara Khalil');
+      expect(share).toHaveBeenCalledWith({ url: expect.stringMatching(/^file:\/\/.*\.pdf$/) });
+      expect(hook.result.current.isExporting).toBe(false);
+
+      make.mockClear();
+      await act(async () => {
+        await hook.result.current.exportPdf(false);
+      });
+      expect(make.mock.calls[0][0].html).toContain('<td dir="auto">Layla Barakat</td>');
+    } finally {
+      share.mockRestore();
+      Object.defineProperty(Platform, 'OS', { value: original, configurable: true });
+    }
+  });
+
+  it('says so when the PDF cannot be made', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const make = generatePDF as unknown as jest.Mock;
+    make.mockRejectedValueOnce(new Error('print failed'));
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const hook = await loaded();
+      await act(async () => {
+        await hook.result.current.exportPdf(true);
+      });
+      expect(alert).toHaveBeenCalledWith('Export failed', 'The PDF file could not be made.');
+      expect(hook.result.current.isExporting).toBe(false);
+    } finally {
+      alert.mockRestore();
+      error.mockRestore();
     }
   });
 });
