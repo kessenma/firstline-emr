@@ -17,6 +17,7 @@ const ROUTES: Record<string, string> = {
   "app/api/users/directory/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/users/search/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/admin/GET/existing-users/route.ts": "notAnotherVisitor(session.userId)",
+  "app/api/admin/GET/denied-users/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/admin/GET/search-users/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/admin/profile-update-requests/route.ts":
     "notAnotherVisitorsRow(userProfileUpdateRequests.userId, session.userId)",
@@ -32,6 +33,7 @@ const ROUTES: Record<string, string> = {
   // Counts and logs that name or count people: specialty statistics and the call log.
   "app/api/admin/GET/doctor-specialty-breakdown/route.ts": "readDoctorSpecialtyCounts(session.userId)",
   "app/api/admin/GET/statistics/doctor-specialty-spread/route.ts": "readDoctorSpecialtyCounts(session.userId)",
+  "lib/admin/statisticsSummary.ts": "await demoVisitorFilter(viewer.userId)",
   "lib/admin/doctorSpecialtyCounts.ts": "await demoVisitorFilter(viewerId)",
   "app/api/admin/GET/call-logs/route.ts": "readCallLog(session.userId,",
   "lib/admin/callLog.ts": "await demoCallFilter(viewerId)",

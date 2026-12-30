@@ -10,10 +10,14 @@ import { SpecialtyDataProvider } from '@/components/adminDashboard/context/Speci
 import SpecialtySpreadComparisonView from '.././views/SpecialtySpreadComparisonView';
 import PatientSpecialtySpreadView from '../views/PatientSpecialtySpreadView';
 import DoctorSpecialtySpreadView from '../views/DoctorSpecialtySpreadView';
+import StatisticsSummaryView from './StatisticsSummaryView';
 
 const StatisticsView: React.FC = () => {
     return (
         <SpecialtyDataProvider>
+        <div className="mb-6">
+            <StatisticsSummaryView />
+        </div>
         <Accordion type="single" collapsible>
             <AccordionItem value="comparison">
                 <AccordionTrigger>

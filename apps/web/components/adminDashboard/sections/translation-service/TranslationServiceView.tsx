@@ -87,10 +87,8 @@ const TranslationServiceView: React.FC<Props> = () => {
 
   const handleClearCache = async () => {
     const result = await clearCache();
-    if (result.success) {
-      // Success feedback handled by toast or similar
-      console.log("Cache cleared successfully");
-    } else {
+    // On success the refreshed cache numbers show it; only a failure is logged.
+    if (!result.success) {
       console.error("Failed to clear cache:", result.error);
     }
   };
