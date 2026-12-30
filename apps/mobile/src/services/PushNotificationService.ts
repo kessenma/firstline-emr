@@ -5,7 +5,6 @@ import notifee, {
   AndroidImportance,
   AndroidStyle,
   AuthorizationStatus,
-  EventType,
 } from '@notifee/react-native';
 import { Platform } from 'react-native';
 import axios from 'axios';
@@ -83,7 +82,6 @@ class PushNotificationService {
       // (Settings) take its place. If the server can't be asked, push stays on.
       if (!(await serverSupportsApplePush())) {
         console.log('ℹ️ Server has no Apple push; skipping permission and token registration');
-        this.setupNotificationHandlers();
         this.lastRegisteredUserId = currentUserId;
         this.initialized = true;
         return;
@@ -101,11 +99,8 @@ class PushNotificationService {
         console.log('🔍 Initializing iOS push notifications...');
       }
 
-      // Get and register device token
+      // Get and register device token. (Taps are heard from app start, once: services/noticeTaps.ts.)
       await this.registerDeviceToken();
-
-      // Set up notification handlers
-      this.setupNotificationHandlers();
 
       // Track which user we registered for
       const authToken = TokenStorage.getAuthToken();
@@ -324,29 +319,6 @@ class PushNotificationService {
     }
   }
 
-  private setupNotificationHandlers() {
-    // Handle foreground events
-    notifee.onForegroundEvent(({ type, detail }) => {
-      switch (type) {
-        case EventType.PRESS:
-          console.log('📱 Notification pressed, type:', detail.notification?.data?.type ?? 'none');
-          this.handleNotificationTap(detail.notification);
-          break;
-        case EventType.DISMISSED:
-          console.log('📱 Notification dismissed');
-          break;
-      }
-    });
-
-    // Background event handler
-    notifee.onBackgroundEvent(async ({ type, detail }) => {
-      if (type === EventType.PRESS) {
-        console.log('📱 Background notification pressed, type:', detail.notification?.data?.type ?? 'none');
-        this.handleNotificationTap(detail.notification);
-      }
-    });
-  }
-
   /**
    * Display a local notification (used when receiving remote push while in foreground)
    */
@@ -388,11 +360,6 @@ class PushNotificationService {
     } catch (error) {
       console.error('❌ Failed to display notification:', errorForLog(error));
     }
-  }
-
-  private handleNotificationTap(notification: any) {
-    console.log('[PushNotification] Handle tap, type:', notification?.data?.type ?? 'none');
-    this.openNotificationTarget(notification?.data || {}, notification?.body);
   }
 
   /**

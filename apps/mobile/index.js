@@ -16,6 +16,7 @@ import 'react-native-gesture-handler';
 import { registerGlobals as registerLiveKitGlobals } from '@livekit/react-native';
 import { AppRegistry } from 'react-native';
 import App from './App';
+import { installNoticeBackgroundHandler } from './src/services/noticeTaps';
 
 // Installs the WebRTC globals (RTCPeerConnection, mediaDevices, MediaStream…)
 // that livekit-client expects to find on `window`. Must run before any call
@@ -31,5 +32,9 @@ if (__DEV__) {
     // MCP client not available, skip
   }
 }
+
+// notifee's background press handler is registered here, at load, as notifee asks. Taps on
+// pushes and foreground presses are heard from App (installNoticeTaps).
+installNoticeBackgroundHandler();
 
 AppRegistry.registerComponent('FajrEMR', () => App);
