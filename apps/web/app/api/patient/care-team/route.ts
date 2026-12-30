@@ -5,6 +5,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { hiddenFromDemoViewer } from "@firstline/shared/demo";
@@ -281,7 +282,7 @@ export async function POST(request: NextRequest) {
               recipientIds: conflictingIds,
               title: "Care Team Conflict",
               patientId,
-              redirectTo: `/patient/${patientId}`,
+              redirectTo: noticeLink("care_team.lead_conflict", { patientId }),
             });
           } catch (notifError) {
             console.error(
@@ -297,7 +298,7 @@ export async function POST(request: NextRequest) {
               message: `Care team conflict: ${conflictingIds.length} clinicians claimed lead for a patient. Resolution needed.`,
               title: "Care Team Conflict (Admin)",
               patientId,
-              redirectTo: `/patient/${patientId}`,
+              redirectTo: noticeLink("care_team.lead_conflict_admin", { patientId }),
             });
           } catch (notifError) {
             console.error(

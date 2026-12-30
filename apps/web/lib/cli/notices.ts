@@ -1,7 +1,7 @@
 // lib/cli/notices.ts
 // Admin notices for the command line (OpenEMR plan, Phase 8 → CD15, CD16), sent the way Phase 6's
 // "stuck" notice is (CF16): `notificationService.sendToAdmins`, `system_notification`,
-// `redirectTo: "/admin"`, `sourceId` = the key or the job. Each goes out once, claimed with a
+// a link to `/admin` (catalog kinds admin.cli_key_expiry, admin.fhir_handover), `sourceId` = the key or the job. Each goes out once, claimed with a
 // conditional update (`cli_keys.expiry_notice_stage`, `fhir_jobs.admin_notice_at`). The text names
 // the key and a date or counts only: no patient content.
 //
@@ -12,6 +12,7 @@
 //   unattended CLI run or by a web admin ("Leave for another admin", who doesn't get it); one
 //   notice per job, dismissed for every admin once an admin confirms or cancels the job.
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { and, eq, isNotNull, isNull, lt, lte } from "drizzle-orm";
 import { cliKeys, fhirJobs, type FhirJob } from "@/db/schema/dataExchange";
 import { expiryNoticeDue, type ExpiryStage } from "@firstline/shared/cli";
@@ -21,6 +22,8 @@ import { keyDate } from "./keys/code";
 export type NoticeDb = Pick<typeof appDb, "select" | "update">;
 
 export interface AdminNotice {
+  /** The catalog kind (@firstline/shared/notifications). */
+  kind: "admin.cli_key_expiry" | "admin.fhir_handover";
   title: string;
   message: string;
   sourceId: string;
@@ -42,7 +45,7 @@ export const defaultNotifier: Notifier = {
       title: notice.title,
       subject: notice.title,
       message: notice.message,
-      redirectTo: "/admin",
+      redirectTo: noticeLink(notice.kind),
       sourceId: notice.sourceId,
       ...(notice.excludeUserIds?.length ? { excludeUserIds: notice.excludeUserIds } : {}),
     });
@@ -66,6 +69,7 @@ export function expiryNotice(key: { id: string; name: string; expiresAt: Date },
   const date = keyDate(key.expiresAt);
   if (stage === 4) {
     return {
+      kind: "admin.cli_key_expiry",
       title: EXPIRY_TITLES.expired,
       message: `Command-line key "${key.name}" expired on ${date}. Make a new key in Data exchange if it is still needed.`,
       sourceId: key.id,
@@ -73,6 +77,7 @@ export function expiryNotice(key: { id: string; name: string; expiresAt: Date },
   }
   const when = stage === 3 ? "within 24 hours" : stage === 2 ? "in 3 days" : "in 7 days";
   return {
+    kind: "admin.cli_key_expiry",
     title: EXPIRY_TITLES.soon,
     message: `Command-line key "${key.name}" expires ${when}, on ${date}. Make a new key in Data exchange and run firstline login again on that machine.`,
     sourceId: key.id,
@@ -177,6 +182,7 @@ export function handOverNotice(job: Pick<FhirJob, "id" | "kind" | "report">, by:
   if ("admin" in who) {
     const what = job.kind === "pull" ? "A pull from OpenEMR" : "An import";
     return {
+      kind: "admin.fhir_handover",
       title,
       message: `${what} is waiting: ${decide}. ${who.admin.name?.trim() || "An admin"} left it for another admin.`,
       sourceId: job.id,
@@ -185,7 +191,7 @@ export function handOverNotice(job: Pick<FhirJob, "id" | "kind" | "report">, by:
   }
   const from = `from the command line${who.keyName ? ` (${who.keyName})` : ""}`;
   const what = job.kind === "pull" ? `A pull from OpenEMR ${from}` : `An import ${from}`;
-  return { title, message: `${what} is waiting: ${decide}.`, sourceId: job.id };
+  return { kind: "admin.fhir_handover", title, message: `${what} is waiting: ${decide}.`, sourceId: job.id };
 }
 
 /**
