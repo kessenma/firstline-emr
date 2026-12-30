@@ -75,13 +75,15 @@ export interface SectionDefinition {
   id: AdminSectionId;
   /** From the shared list (ADMIN_SECTIONS), as the phone shows it. */
   title: string;
+  /** From the shared list: one line under the title on a grid tile, and matched by search. */
+  subtitle?: string;
   icon: LucideIcon;
   /** From the shared list (ADMIN_SECTIONS). */
   category: AdminSectionCategory;
   component: React.ComponentType<{ isDialog?: boolean }>;
 }
 
-/** What only the web has: the icon and the view. Titles and categories are shared. */
+/** What only the web has: the icon and the view. Titles, subtitles and categories are shared. */
 type RegistryEntry = Pick<SectionDefinition, "id" | "icon" | "component">;
 
 export const CATEGORY_LABELS = ADMIN_CATEGORY_LABELS;
@@ -275,7 +277,7 @@ const registry: RegistryEntry[] = [
 function withSharedMeta(entry: RegistryEntry): SectionDefinition {
   const meta = adminSectionMeta(entry.id);
   if (!meta) throw new Error(`Admin section ${entry.id} is missing from @firstline/shared/admin`);
-  return { ...entry, title: meta.title, category: meta.category };
+  return { ...entry, title: meta.title, subtitle: meta.subtitle, category: meta.category };
 }
 
 export const sections: SectionDefinition[] = registry.map(withSharedMeta);

@@ -46,6 +46,7 @@ import {
   type SectionCategory,
   type SectionDefinition,
 } from "./sectionRegistry";
+import { sectionMatchesSearch } from "./sectionSearch";
 
 // ─── Sections rendered by the server ─────────────────────────────────────────
 
@@ -100,16 +101,13 @@ function SectionGrid({
   searchTerm: string;
   onSelectSection: (section: SectionDefinition) => void;
 }) {
-  const lowerSearch = searchTerm.toLowerCase();
   let totalVisible = 0;
 
   return (
     <>
       {CATEGORY_ORDER.map((category) => {
         const categorySections = sectionsByCategory.get(category) ?? [];
-        const visible = categorySections.filter((s) =>
-          s.title.toLowerCase().includes(lowerSearch),
-        );
+        const visible = categorySections.filter((s) => sectionMatchesSearch(s, searchTerm));
         if (visible.length === 0) return null;
         totalVisible += visible.length;
 
@@ -136,6 +134,11 @@ function SectionGrid({
                     <span className="text-xs font-medium text-center text-foreground leading-tight">
                       {section.title}
                     </span>
+                    {section.subtitle && (
+                      <span className="text-caption text-center text-muted-foreground line-clamp-2">
+                        {section.subtitle}
+                      </span>
+                    )}
                   </Card>
                 );
               })}
@@ -197,7 +200,6 @@ function SectionAccordion({
   searchTerm: string;
 }) {
   const [openSection, setOpenSection] = useState<string | null>(null);
-  const lowerSearch = searchTerm.toLowerCase();
   let totalVisible = 0;
 
   const handleToggleSection = (sectionId: string) => {
@@ -208,9 +210,7 @@ function SectionAccordion({
     <>
       {CATEGORY_ORDER.map((category) => {
         const categorySections = sectionsByCategory.get(category) ?? [];
-        const visible = categorySections.filter((s) =>
-          s.title.toLowerCase().includes(lowerSearch),
-        );
+        const visible = categorySections.filter((s) => sectionMatchesSearch(s, searchTerm));
         if (visible.length === 0) return null;
         totalVisible += visible.length;
 
@@ -312,6 +312,7 @@ const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSect
             <Input
               type="text"
               placeholder="Search sections..."
+              aria-label="Search sections by name, description or category"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 pr-4"
@@ -369,9 +370,10 @@ const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSect
                 <DialogTitle>Admin Dashboard Help</DialogTitle>
                 <DialogDescription>
                   This dashboard allows you to manage various aspects of the
-                  system. Click on each section to expand and view details. Use
-                  the search bar to quickly find specific sections. Toggle
-                  between grid and list views using the view switcher.
+                  system. Click on each section to expand and view details. The
+                  search bar finds a section by its name, its description or its
+                  category. Toggle between grid and list views using the view
+                  switcher.
                 </DialogDescription>
               </DialogHeader>
             </DialogContent>
@@ -379,8 +381,8 @@ const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSect
         </div>
       </div>
 
-      {!searchTerm && <CodeListNoticesReminderView />}
-      {!searchTerm && !demo && <SetupChecklistView />}
+      {!searchTerm.trim() && <CodeListNoticesReminderView />}
+      {!searchTerm.trim() && !demo && <SetupChecklistView />}
 
       {viewMode === "grid" ? (
         <SectionGrid
