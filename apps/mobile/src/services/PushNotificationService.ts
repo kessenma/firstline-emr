@@ -17,6 +17,7 @@ import { serverSupportsApplePush } from './StaffBotService';
 import { orgProfileStore } from './OrgProfileService';
 import { errorForLog } from '../utils/logSafe';
 import { caseNoticeTarget } from '../utils/myCases/noticeTarget';
+import { passwordResetLinkEmail } from '../utils/notificationRouting';
 
 /** Sign-out waits at most this long for the server to drop this device from push. */
 const UNREGISTER_TIMEOUT_MS = 5000;
@@ -431,14 +432,19 @@ class PushNotificationService {
           });
           return;
 
-        // A two-factor reset waiting for a second administrator, or an answer to one.
+        // A two-factor reset waiting for a second administrator, or an answer to one. The
+        // link names the person: the section opens them.
         case 'two_factor_reset_request':
-        case 'two_factor_reset_decided':
+        case 'two_factor_reset_decided': {
+          const email = passwordResetLinkEmail(
+            typeof data.redirectTo === 'string' ? data.redirectTo : null,
+          );
           nav.navigate('Admin', {
             screen: 'AdminDashboard',
-            params: { initialSection: 'pwReset' },
+            params: email ? { initialSection: 'pwReset', email } : { initialSection: 'pwReset' },
           });
           return;
+        }
 
         case 'account_approved':
           // No navigation needed — WaitingRoomScreen's notifee listener

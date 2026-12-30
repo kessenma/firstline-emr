@@ -9,7 +9,11 @@ export type NotificationRoute =
       screen: 'PatientChart';
       params: { patientId: string; returnTo?: string };
     }
-  | { tab: 'Admin'; screen: 'AdminDashboard'; params: { initialSection: string } }
+  | {
+      tab: 'Admin';
+      screen: 'AdminDashboard';
+      params: { initialSection: string; email?: string };
+    }
   | { tab: 'Profile' }
   | { tab: 'Messages'; params?: { openThreadId?: string } }
   | null;
@@ -136,9 +140,38 @@ export function getNotificationRoute(
     case 'missed_call':
       return { tab: 'Messages' };
 
-    case 'system_notification':
+    case 'system_notification': {
+      // Two-factor reset requests link to the person in Password & 2FA Reset
+      // (/admin?section=password-reset&email=...; web lib/twoFactorResetPolicy.ts).
+      const email = passwordResetLinkEmail(notification.redirectTo);
+      if (email !== null) {
+        return {
+          tab: 'Admin',
+          screen: 'AdminDashboard',
+          params: email ? { initialSection: 'pwReset', email } : { initialSection: 'pwReset' },
+        };
+      }
+      return null;
+    }
+
     default:
       return null;
+  }
+}
+
+/**
+ * The person's email in a link to the web admin's Password & 2FA Reset section: '' when the
+ * link names no one, null when it is not such a link. RN's URL has no searchParams: read it
+ * with a regex.
+ */
+export function passwordResetLinkEmail(redirectTo: string | null | undefined): string | null {
+  if (!redirectTo || !/^\/admin\?(?:.*&)?section=password-reset(?:&|$)/.test(redirectTo)) return null;
+  const match = /[?&]email=([^&#]*)/.exec(redirectTo);
+  if (!match) return '';
+  try {
+    return decodeURIComponent(match[1].replace(/\+/g, ' ')).trim();
+  } catch {
+    return '';
   }
 }
 
@@ -175,6 +208,10 @@ export function getNotificationActionText(
       return 'View messages';
     case 'missed_call':
       return 'Call back';
+    case 'system_notification':
+      return isAdmin && passwordResetLinkEmail(notification.redirectTo) !== null
+        ? 'Open in Password & 2FA Reset'
+        : null;
     default:
       return null;
   }

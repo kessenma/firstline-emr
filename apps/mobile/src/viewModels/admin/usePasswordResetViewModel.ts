@@ -13,6 +13,7 @@ import type {
 } from '@firstline/shared/2fa';
 import { adminApi } from '../../utils/admin/adminApi';
 import { adminErrorText, isTwoFactorSummary } from '../../utils/admin/twoFactorReset';
+import { clearSignInLimit } from '../../utils/admin/userSectionsApi';
 import { readFailure } from '../../utils/apiFailure';
 import { serverAnswerError } from '../../utils/logSafe';
 
@@ -66,6 +67,10 @@ interface UsePasswordResetViewModelReturn {
   decideTwoFactorReset: (approve: boolean) => Promise<boolean>;
   /** Make the temporary code after approval (shown once). */
   makeTwoFactorCode: () => Promise<boolean>;
+
+  /** Clear the person's wrong sign-in tries (a wait or a lock). False (and twoFactorError) on failure. */
+  clearSignInLock: () => Promise<boolean>;
+  isClearingSignInLock: boolean;
 }
 
 type TwoFactorSummary = AdminTwoFactorSummary & AdminTwoFactorPolicySummary;
@@ -279,6 +284,27 @@ export function usePasswordResetViewModel(): UsePasswordResetViewModelReturn {
     [runStep, twoFactor],
   );
 
+  // Clear the person's wrong sign-in tries (POST clear-sign-in-limit), as the web's card does.
+  const [isClearingSignInLock, setIsClearingSignInLock] = useState(false);
+  const clearSignInLock = useCallback(async (): Promise<boolean> => {
+    const userId = selectedUser?.id;
+    if (!userId || isClearingSignInLock) return false;
+    setIsClearingSignInLock(true);
+    setTwoFactorError(null);
+    try {
+      const result = await clearSignInLimit(userId);
+      if (!result.ok) {
+        setTwoFactorError(result.message);
+        return false;
+      }
+      // The summary carries the tries line: read it again.
+      fetchTwoFactor(userId);
+      return true;
+    } finally {
+      setIsClearingSignInLock(false);
+    }
+  }, [selectedUser, isClearingSignInLock, fetchTwoFactor]);
+
   // Generate password reset link
   const generateResetLink = useCallback(async () => {
     if (!selectedUser) {
@@ -445,5 +471,7 @@ export function usePasswordResetViewModel(): UsePasswordResetViewModelReturn {
     askTwoFactorReset,
     decideTwoFactorReset,
     makeTwoFactorCode,
+    clearSignInLock,
+    isClearingSignInLock,
   };
 }

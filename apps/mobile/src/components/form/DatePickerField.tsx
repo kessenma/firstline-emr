@@ -40,7 +40,10 @@ interface DatePickerFieldProps {
   placeholder?: string;
   disabled?: boolean;
   type?: 'future' | 'past' | 'any';
-  /** Called by the clear buttons instead of `onChange(today)`, for a date that may be empty. */
+  /**
+   * Called by the clear buttons instead of `onChange(today)`, for an optional date that can
+   * be left empty. Without it a clear still sets today (older callers rely on that).
+   */
   onClear?: () => void;
 }
 

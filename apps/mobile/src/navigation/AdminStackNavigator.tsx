@@ -9,7 +9,8 @@ import AdminDashboardScreen from '../screens/admin/AdminDashboardScreen';
 import PowerSyncTestScreen from '../screens/admin/PowerSyncTestScreen';
 
 export type AdminStackParamList = {
-  AdminDashboard: { initialSection?: string } | undefined;
+  // `email`: a person to open in the section (a notification's link to Password & 2FA Reset).
+  AdminDashboard: { initialSection?: string; email?: string } | undefined;
   PowerSyncTest: undefined;
 };
 

@@ -20,6 +20,7 @@ const views = read('components/admin/sectionComponents.tsx');
 
 describe('the phone admin section list', () => {
   it('keeps the sections in the order the phone showed them before', () => {
+    // userLogs (Edit and Call Logs) is new in admin parity M1b, after Password & 2FA Reset.
     expect([...PHONE_ADMIN_SECTION_ORDER]).toEqual([
       'createUser',
       'newSignups',
@@ -28,6 +29,7 @@ describe('the phone admin section list', () => {
       'profileUpdateRequests',
       'addAdmin',
       'pwReset',
+      'userLogs',
       'notifications',
       'staffBot',
       'missions',

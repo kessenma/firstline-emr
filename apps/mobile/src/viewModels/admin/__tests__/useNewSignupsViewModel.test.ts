@@ -11,22 +11,34 @@ interface Db {
 const { DatabaseSync } = require('node:sqlite') as { DatabaseSync: new (file: string) => Db };
 
 const mockSeen: { listSql?: string; countSql?: string } = {};
+const mockHideRows = jest.fn();
 
 jest.mock('../../../hooks/powersync', () => ({
   usePowerSyncPagedList: (opts: { listSql: string; countSql: string }) => {
     mockSeen.listSql = opts.listSql;
     mockSeen.countSql = opts.countSql;
-    return { items: [], hideRows: jest.fn(), refresh: jest.fn() };
+    return { items: [], hideRows: mockHideRows, refresh: jest.fn() };
   },
 }));
 jest.mock('../../../hooks/useSelection', () => ({
-  useSelection: () => ({ clear: jest.fn(), selected: [] }),
+  useSelection: () => ({ clear: jest.fn(), selected: [], selectedIds: [] }),
 }));
 jest.mock('../../../db/specialtySql', () => ({ userRowsSelect: () => '*' }));
-jest.mock('../../../utils/admin/adminApi', () => ({ adminApi: {} }));
+jest.mock('../../../utils/admin/adminApi', () => ({ adminApi: { approveUsers: jest.fn() } }));
+jest.mock('../../../utils/admin/userSectionsApi', () => ({ fetchSignupTelegram: jest.fn() }));
 
-import { renderHook } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { useNewSignupsViewModel } from '../useNewSignupsViewModel';
+import { adminApi } from '../../../utils/admin/adminApi';
+import { fetchSignupTelegram } from '../../../utils/admin/userSectionsApi';
+
+const approveMock = adminApi.approveUsers as jest.Mock;
+const telegramMock = fetchSignupTelegram as jest.Mock;
+
+beforeEach(() => {
+  approveMock.mockReset().mockResolvedValue({ message: 'Users approved successfully' });
+  telegramMock.mockReset().mockResolvedValue({ ok: false, status: 0, message: 'offline' });
+});
 
 function seed(): Db {
   const db = new DatabaseSync(':memory:');
@@ -45,5 +57,40 @@ describe('useNewSignupsViewModel list', () => {
     const ids = db.prepare(mockSeen.listSql!).all(20).map((r) => r.id);
     expect(ids).toEqual(['waiting']);
     expect(db.prepare(mockSeen.countSql!).get().count).toBe(1);
+  });
+});
+
+// Admin parity M1b: the web's mission picker on approve, and the staff bot link of each
+// waiting account (read from GET new-users when online; staff bot links don't sync).
+describe('useNewSignupsViewModel approve and Telegram', () => {
+  it('sends the chosen mission with the approval, as the web does', async () => {
+    const { result } = renderHook(() => useNewSignupsViewModel());
+    await act(async () => {
+      await result.current.approveUsers(['u1', 'u2'], 'm-1');
+    });
+    expect(approveMock).toHaveBeenCalledWith({ userIds: ['u1', 'u2'], missionId: 'm-1' });
+    expect(mockHideRows).toHaveBeenCalledWith(['u1', 'u2']);
+  });
+
+  it('sends no mission when none is chosen', async () => {
+    const { result } = renderHook(() => useNewSignupsViewModel());
+    await act(async () => {
+      await result.current.approveUsers(['u1'], null);
+    });
+    expect(approveMock).toHaveBeenCalledWith({ userIds: ['u1'] });
+  });
+
+  it('keeps the Telegram links the server answers, by id', async () => {
+    const link = { telegramLinked: 'l1', telegramUsername: 'noor', telegramFirstName: 'Noor' };
+    telegramMock.mockResolvedValue({ ok: true, data: { u1: link } });
+    const { result } = renderHook(() => useNewSignupsViewModel());
+    await waitFor(() => expect(result.current.telegramById).toEqual({ u1: link }));
+  });
+
+  it('shows no Telegram line offline (the list still works)', async () => {
+    const { result } = renderHook(() => useNewSignupsViewModel());
+    await waitFor(() => expect(telegramMock).toHaveBeenCalled());
+    expect(result.current.telegramById).toEqual({});
+    expect(result.current.error).toBeFalsy();
   });
 });

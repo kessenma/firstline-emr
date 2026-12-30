@@ -1,12 +1,15 @@
 import { DemoBlockedError } from '../../demoBlocked';
 import {
+  NO_SECOND_STEP_HINT,
   RESET_CONFIRM_LABEL,
   RESET_GIVE_CODE_LINE,
   RESET_SELF_NOTE,
   adminErrorText,
   approveExplanation,
   askExplanation,
+  hasNoSecondStep,
   isTwoFactorSummary,
+  signInLimitLine,
   twoFactorResetMode,
   resetExplanation,
   twoFactorSummaryLines,
@@ -20,6 +23,38 @@ const summary = {
   pendingReset: null,
   isSelf: false,
 };
+
+// Admin parity M1b: the web card's sign-in tries line and its "nothing set up" hint.
+describe('signInLimitLine', () => {
+  const at = (iso: string) => `T(${iso})`;
+  it('says nothing with no wrong tries', () => {
+    expect(signInLimitLine(undefined, at)).toBeNull();
+    expect(signInLimitLine({ failures: 0, waitUntil: null, locked: false }, at)).toBeNull();
+  });
+  it('uses the web card words for a lock, a wait and plain tries', () => {
+    expect(signInLimitLine({ failures: 6, waitUntil: null, locked: true }, at)).toBe(
+      'Sign-in is locked after 6 wrong password or code tries in a row.',
+    );
+    expect(signInLimitLine({ failures: 3, waitUntil: '2026-12-01T10:00:00Z', locked: false }, at)).toBe(
+      'Sign-in tries wait until T(2026-12-01T10:00:00Z) after 3 wrong password or code tries in a row.',
+    );
+    expect(signInLimitLine({ failures: 1, waitUntil: null, locked: false }, at)).toBe(
+      '1 wrong password or code try in a row since the last sign-in.',
+    );
+  });
+});
+
+describe('hasNoSecondStep', () => {
+  it('is true only with nothing set up and no code waiting', () => {
+    const none = { ...summary, hasAuthenticator: false, passkeyCount: 0, backupCodesLeft: 0 };
+    expect(hasNoSecondStep(none)).toBe(true);
+    expect(hasNoSecondStep(summary)).toBe(false);
+    expect(hasNoSecondStep({ ...none, pendingReset: { expiresAt: 'x', createdAt: 'y' } })).toBe(false);
+    expect(NO_SECOND_STEP_HINT).toBe(
+      'This account has no second step set up. A reset still makes a temporary code.',
+    );
+  });
+});
 
 describe('twoFactorSummaryLines', () => {
   it('says what the person has in a few short lines', () => {

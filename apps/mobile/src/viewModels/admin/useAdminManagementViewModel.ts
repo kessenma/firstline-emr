@@ -6,8 +6,10 @@ import { useState, useCallback, useMemo } from 'react';
 import { PowerSyncService } from '../../services/powersync/PowerSyncService';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import { adminApi } from '../../utils/admin/adminApi';
+import { searchPeople } from '../../utils/admin/userSectionsApi';
+import { localPeopleSearch } from '../../utils/admin/userSections';
 import type { AdminUser } from '../../types/admin';
-import { errorForLog, errorSaying } from '../../utils/logSafe';
+import { errorForLog, errorSaying, serverAnswerError } from '../../utils/logSafe';
 
 interface SearchResultUser {
   id: string;
@@ -40,7 +42,7 @@ interface UseAdminManagementViewModelResult {
   fetchAdmins: () => Promise<void>;
   refreshAdmins: () => Promise<void>;
   setSearchQuery: (query: string) => void;
-  searchUsers: (email: string) => Promise<void>;
+  searchUsers: (text: string) => Promise<void>;
   clearSearch: () => void;
   addAdmin: (userId: string) => Promise<void>;
   removeAdmin: (adminId: string) => Promise<void>;
@@ -117,11 +119,12 @@ export function useAdminManagementViewModel(): UseAdminManagementViewModelResult
   const [isAddingAdmin, setIsAddingAdmin] = useState(false);
   const [isRemovingAdmin, setIsRemovingAdmin] = useState(false);
 
-  // Search users by email - imperative one-shot local PowerSync search with API fallback
+  // Search people by name or email: the server's search (GET search-users, as the web) when it
+  // answers, the phone's own rows when there is no connection.
   const searchUsers = useCallback(
-    async (email: string) => {
-      if (!email.trim()) {
-        setSearchError('Please enter an email to search');
+    async (text: string) => {
+      if (!text.trim()) {
+        setSearchError('Please enter a name or email to search');
         return;
       }
 
@@ -130,42 +133,37 @@ export function useAdminManagementViewModel(): UseAdminManagementViewModelResult
         setSearchError(null);
         setHasSearched(true);
 
+        let found: SearchResultUser[] | null = null;
+        const online = await searchPeople(text);
+        if (online.ok) {
+          found = online.data.map(user => ({
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName,
+          }));
+        } else if (online.status !== 0) {
+          throw serverAnswerError(online.message, online.status);
+        }
+
         const powerSync = PowerSyncService.getInstance();
-
-        // Try local search first if PowerSync is ready
-        if (powerSync.isReady()) {
-          console.log('[AdminManagement] Searching users locally via PowerSync...');
-
-          // Search users locally - case insensitive LIKE query
-          const searchPattern = `%${email.toLowerCase()}%`;
-          const dbUsers = await powerSync.query<DbUser>(
-            'SELECT id, email, first_name, last_name FROM users WHERE LOWER(email) LIKE ? AND authorized = 1 LIMIT 10',
-            [searchPattern]
-          );
-
-          console.log('[AdminManagement] Local search results:', dbUsers.length);
-
-          const transformedResults: SearchResultUser[] = dbUsers.map(user => ({
+        if (found === null && powerSync.isReady()) {
+          const { sql, params } = localPeopleSearch(text);
+          const dbUsers = await powerSync.query<DbUser>(sql, params);
+          found = dbUsers.map(user => ({
             id: user.id,
             email: user.email,
             firstName: user.first_name,
             lastName: user.last_name,
           }));
+        }
 
-          setSearchResults(transformedResults);
-
-          if (transformedResults.length === 0) {
-            setSearchError('No users found with that email');
-          }
-        } else {
-          // Fallback to API if PowerSync not ready
-          console.log('[AdminManagement] PowerSync not ready, falling back to API search');
-          const response = await adminApi.searchUsersByEmail(email);
-          setSearchResults(response.users);
-
-          if (response.users.length === 0) {
-            setSearchError('No users found with that email');
-          }
+        if (found === null) {
+          throw new Error(online.ok ? 'Failed to search users' : online.message);
+        }
+        setSearchResults(found);
+        if (found.length === 0) {
+          setSearchError('No one found with that name or email');
         }
       } catch (err) {
         const errorMessage =
