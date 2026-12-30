@@ -1,23 +1,35 @@
 // What a tap on each kind of notice opens (docs/features/notification-taps, D3), for an admin
 // and a non-admin, from a notifications row and from push data (all strings, '' = absent).
-//
-// TODO(notification-taps Phase 1): once packages/shared/src/notifications (the notice
-// catalog, feat/notice-catalog) is on main, iterate the catalog's kinds and samples here
-// instead of this fixture list, so a new kind can't ship without a phone answer.
+// The kinds come from the shared catalog (@firstline/shared/notifications, plan D1): every
+// kind's sample must open what its `opens` says, so a new kind can't ship without a phone answer.
+// Old link forms (LEGACY_NOTICE_LINKS) and rows without a link are tested below it.
+import {
+  LEGACY_NOTICE_LINKS,
+  NOTICE_KIND_IDS,
+  SAMPLE_IDS,
+  noticeKind,
+  noticeLink,
+  noticeLinks,
+  type NoticeKindId,
+  type NoticeOpens,
+} from '@firstline/shared/notifications';
+import { ADMIN_SECTIONS } from '@firstline/shared/admin';
 import {
   noticeInputFromData,
   targetActionText,
   targetFor,
   isScreenTarget,
   isSheetTarget,
+  isWebTarget,
   type AdminSectionOnPhoneRow,
   type NoticeInput,
   type Target,
 } from '../notifications/target';
-import { ADMIN_SECTIONS } from '@firstline/shared/admin';
 
-const P = '6f1d2c3b-0000-4000-8000-000000000001';
-const M = 'b2a1c0d9-0000-4000-8000-0000000000aa';
+const P = SAMPLE_IDS.patient;
+const M = SAMPLE_IDS.mission;
+const ADMIN = { isAdmin: true };
+const STAFF = { isAdmin: false };
 
 const chart = (initialTab?: string): Target =>
   ({ screen: 'PatientChart', params: initialTab ? { patientId: P, initialTab } : { patientId: P } }) as Target;
@@ -31,356 +43,252 @@ const account = (open?: 'twoFactor'): Target => ({
   sheet: 'account',
   full: { screen: 'Profile', params: open ? { open } : {} },
 });
-const missionSheet = (extra: { missionId?: string; missionName?: string } = {}): Target => ({
+const missionSheet = (extra: { missionId?: string; missionLinkId?: string; missionName?: string } = {}): Target => ({
   sheet: 'mission',
   ...extra,
   full: { screen: 'Profile', params: { open: 'missions' } },
 });
 const list: Target = { list: true };
 
-interface Fixture {
-  /** The producer (apps/web, producers.md in docs/audits/notifications). */
-  name: string;
-  row: NoticeInput;
-  /** Push data.type when it differs from the row type; null = the kind sends no push. */
-  pushType?: string | null;
-  /** Extra push data (case-list kind, missionId, day). */
-  pushExtra?: Record<string, string>;
-  admin: Target;
-  staff: Target;
-  /** When the push opens something else than the row (push data carries less). */
-  pushAdmin?: Target;
-  pushStaff?: Target;
+// ── The catalog ─────────────────────────────────────────────────────────────────────────────
+
+/** Kinds the tap router never sees: a call rings through CallKit, a stopped ring is silent. */
+const NOT_TAPPED: NoticeOpens[] = ['screen:Call', 'none'];
+
+/** What a non-admin gets for an admin's target: the admins-only sheet (plan D5). */
+const ADMIN_ONLY_OPENS: NoticeOpens[] = ['screen:AdminSection', 'sheet:newSignups', 'sheet:feedback'];
+
+/** What a kind opens for this person, as the catalog says it. */
+function expectedOpens(id: NoticeKindId, isAdmin: boolean): NoticeOpens | 'sheet:adminOnly' {
+  const k = noticeKind(id);
+  if (isAdmin) return k.opensForAdmins ?? k.opens;
+  return ADMIN_ONLY_OPENS.includes(k.opens) ? 'sheet:adminOnly' : k.opens;
 }
 
-// Every redirectTo form the server writes (producers.md), old and new.
-const FIXTURES: Fixture[] = [
-  // alert
-  {
-    name: 'update-mission (old link /missions/<id>)',
-    row: { type: 'alert', redirectTo: `/missions/${M}`, message: 'Mission "Gaza 2026" updated: dates' },
-    pushType: 'mission_updated',
-    admin: missionSheet({ missionId: M }),
-    staff: missionSheet({ missionId: M }),
-  },
-  {
-    name: 'update-mission (new link /my-profile, id in sourceId)',
-    row: { type: 'alert', redirectTo: '/my-profile', sourceId: M, message: 'Mission "Gaza 2026" updated: dates' },
-    pushType: 'mission_updated',
-    admin: missionSheet({ missionId: M, missionName: 'Gaza 2026' }),
-    staff: missionSheet({ missionId: M, missionName: 'Gaza 2026' }),
-    pushAdmin: missionSheet({ missionId: M }),
-    pushStaff: missionSheet({ missionId: M }),
-  },
-  {
-    name: 'feedback (old link /admin/user-feedback)',
-    row: { type: 'alert', redirectTo: '/admin/user-feedback' },
-    admin: { sheet: 'feedback', full: admin('userFeedback') },
-    staff: adminOnly,
-  },
-  {
-    name: 'feedback (new link /admin?section=user-feedback)',
-    row: { type: 'alert', redirectTo: '/admin?section=user-feedback' },
-    admin: { sheet: 'feedback', full: admin('userFeedback') },
-    staff: adminOnly,
-  },
-  {
-    name: 'telegram intake form',
-    row: { type: 'alert', category: 'patient_action', patientId: P, redirectTo: `/patient/${P}` },
-    admin: chart(),
-    staff: chart(),
-  },
-  {
-    name: 'specialty case alert with a patient',
-    row: { type: 'alert', category: 'patient_action', patientId: P, redirectTo: `/patient/${P}` },
-    pushType: 'notification',
-    admin: chart(),
-    staff: chart(),
-  },
-  {
-    name: 'specialty case alert without a patient (category from Phase 1)',
-    row: { type: 'alert', category: 'patient_action' },
-    pushType: 'notification',
-    admin: list,
-    staff: list,
-  },
-  {
-    name: 'care-team lead conflict',
-    row: { type: 'alert', patientId: P, redirectTo: `/patient/${P}` },
-    admin: chart(),
-    staff: chart(),
-  },
-  {
-    name: 'lead conflict resolved / lead request accepted / declined (no link)',
-    row: { type: 'alert', patientId: P },
-    admin: chart(),
-    staff: chart(),
-  },
-  {
-    name: 'admin POST notification with an outside link',
-    row: { type: 'alert', redirectTo: 'https://example.org/page' },
-    pushType: null,
-    admin: { sheet: 'webOnly', full: { web: 'https://example.org/page' } },
-    staff: { sheet: 'webOnly', full: { web: 'https://example.org/page' } },
-  },
-  // message, missed_call
-  {
-    name: 'telegram link-patient (message with a patient link)',
-    row: { type: 'message', patientId: P, redirectTo: `/patient/${P}` },
-    pushType: null,
-    admin: chart(),
-    staff: chart(),
-  },
-  {
-    name: 'staff chat message',
-    row: { type: 'message', category: 'internal_message', redirectTo: '/messages/thread-1', sourceId: 'thread-1' },
-    admin: { screen: 'Messages', params: { openThreadId: 'thread-1' } },
-    staff: { screen: 'Messages', params: { openThreadId: 'thread-1' } },
-  },
-  {
-    name: 'missed call',
-    row: { type: 'missed_call', category: 'missed_call', redirectTo: '/messages' },
-    admin: { screen: 'Messages', params: {} },
-    staff: { screen: 'Messages', params: {} },
-  },
-  // new_user_signup
-  {
-    name: 'signup (old link /admin/new-signups)',
-    row: { type: 'new_user_signup', redirectTo: '/admin/new-signups' },
-    admin: { sheet: 'newSignups', full: admin('newSignups') },
-    staff: adminOnly,
-  },
-  {
-    name: 'signup (new link /admin?section=new-signups)',
-    row: { type: 'new_user_signup', redirectTo: '/admin?section=new-signups' },
-    admin: { sheet: 'newSignups', full: admin('newSignups') },
-    staff: adminOnly,
-  },
-  {
-    name: 'demo seed signup (no link)',
-    row: { type: 'new_user_signup' },
-    pushType: null,
-    admin: { sheet: 'newSignups', full: admin('newSignups') },
-    staff: adminOnly,
-  },
-  // patient_update
-  {
-    name: 'patient created',
-    row: { type: 'patient_update', category: 'patient_action', patientId: P, redirectTo: `/patient/${P}` },
-    admin: chart(),
-    staff: chart(),
-  },
-  {
-    name: 'prescription cancelled (?section=medications)',
-    row: {
-      type: 'patient_update',
-      category: 'patient_action',
-      patientId: P,
-      redirectTo: `/patient/${P}?section=medications`,
-    },
-    admin: chart('medications'),
-    staff: chart('medications'),
-  },
-  {
-    name: 'My cases notice with a patient (assigned, moved, cancelled, calls, anesthesia requests)',
-    row: { type: 'patient_update', category: 'case_list', patientId: P, redirectTo: '/my-cases' },
-    pushType: 'case_list',
-    pushExtra: { kind: 'assigned', missionId: M },
-    admin: myCases,
-    staff: myCases,
-  },
-  {
-    name: 'My cases planner notice (someone asked onto a case): push opens the Theatre list',
-    row: { type: 'patient_update', category: 'case_list', patientId: P, redirectTo: '/my-cases' },
-    pushType: 'case_list',
-    pushExtra: { kind: 'asked', missionId: M, day: '2026-12-30' },
-    admin: myCases,
-    staff: myCases,
-    pushAdmin: { screen: 'TheatreList', params: { missionId: M, day: '2026-12-30' } },
-    pushStaff: { screen: 'TheatreList', params: { missionId: M, day: '2026-12-30' } },
-  },
-  {
-    name: 'My cases notice without a patient (room team, day list, sweeps)',
-    row: { type: 'patient_update', category: 'case_list', redirectTo: '/my-cases' },
-    pushType: 'case_list',
-    admin: myCases,
-    staff: myCases,
-  },
-  {
-    name: "'now' anesthesia request reached nobody (push type patient_update)",
-    row: { type: 'patient_update', category: 'case_list', patientId: P, redirectTo: '/my-cases' },
-    admin: myCases,
-    staff: myCases,
-  },
-  {
-    name: 'anesthesia lead marked (mission)',
-    row: { type: 'patient_update', category: 'case_list', redirectTo: `/anesthesia-settings/${M}` },
-    pushType: 'case_list',
-    admin: admin('betaFeatures'),
-    staff: {
-      sheet: 'webOnly',
-      webTitle: 'Anesthesia settings',
-      webPart: 'missions-management/anesthesia-settings',
-      full: { web: `/anesthesia-settings/${M}` },
-    },
-  },
-  {
-    name: 'anesthesia lead marked (organization without missions)',
-    row: { type: 'patient_update', category: 'case_list', redirectTo: '/anesthesia-settings/org' },
-    pushType: 'case_list',
-    admin: admin('betaFeatures'),
-    staff: {
-      sheet: 'webOnly',
-      webTitle: 'Anesthesia settings',
-      webPart: 'missions-management/anesthesia-settings',
-      full: { web: '/anesthesia-settings/org' },
-    },
-  },
-  {
-    name: 'demo seed patient notice',
-    row: { type: 'patient_update', patientId: P, redirectTo: `/patient/${P}` },
-    pushType: null,
-    admin: chart(),
-    staff: chart(),
-  },
-  // profile_update_*
-  {
-    name: 'profile change approved',
-    row: { type: 'profile_update_approved', redirectTo: '/my-profile' },
-    pushType: null,
-    admin: { sheet: 'onboarding' },
-    staff: { sheet: 'onboarding' },
-  },
-  {
-    name: 'profile change denied',
-    row: { type: 'profile_update_denied', redirectTo: '/my-profile' },
-    pushType: null,
-    admin: account(),
-    staff: account(),
-  },
-  {
-    name: 'profile change request (old link /admin-dashboard?section=profileUpdateRequests)',
-    row: {
-      type: 'profile_update_request',
-      redirectTo: '/admin-dashboard?section=profileUpdateRequests&requestId=r-1',
-    },
-    pushType: null,
-    admin: admin('profileUpdateRequests'),
-    staff: adminOnly,
-  },
-  {
-    name: 'profile change request (new link /admin?section=profile-update-requests)',
-    row: { type: 'profile_update_request', redirectTo: '/admin?section=profile-update-requests' },
-    pushType: null,
-    admin: admin('profileUpdateRequests'),
-    staff: adminOnly,
-  },
-  // specialty_no_doctors
-  {
-    name: 'specialty with no clinicians',
-    row: { type: 'specialty_no_doctors', category: 'patient_action', patientId: P, redirectTo: `/patient/${P}` },
-    admin: { sheet: 'unassignedPatient', patientId: P, full: chart() },
-    staff: { sheet: 'unassignedPatient', patientId: P, full: chart() },
-  },
-  // system_notification
-  {
-    name: 'account approved (no link)',
-    row: { type: 'system_notification', message: 'Your Firstline account has been approved.' },
-    pushType: 'account_approved',
-    admin: { sheet: 'onboarding' },
-    staff: { sheet: 'onboarding' },
-  },
-  {
-    name: 'mission join request reviewed',
-    row: { type: 'system_notification', redirectTo: '/my-profile' },
-    pushType: 'mission_request_review',
-    admin: account(),
-    staff: account(),
-  },
-  {
-    name: 'added to / removed from a mission',
-    row: { type: 'system_notification', redirectTo: '/my-profile' },
-    pushType: 'mission_member_added',
-    admin: account(),
-    staff: account(),
-  },
-  {
-    name: 'mission deleted',
-    row: { type: 'system_notification', redirectTo: '/my-profile' },
-    pushType: 'mission_deleted',
-    admin: account(),
-    staff: account(),
-  },
-  {
-    name: 'set up two-factor sign-in again',
-    row: { type: 'system_notification', redirectTo: '/my-profile?twoFactor=again' },
-    admin: account('twoFactor'),
-    staff: account('twoFactor'),
-  },
-  {
-    name: '2FA reset asked of a second admin',
-    row: { type: 'system_notification', redirectTo: '/admin?section=password-reset&email=ana%40example.org' },
-    pushType: 'two_factor_reset_request',
-    admin: admin('pwReset', 'ana@example.org'),
-    staff: adminOnly,
-  },
-  {
-    name: '2FA reset decided',
-    row: { type: 'system_notification', redirectTo: '/admin?section=password-reset&email=ana%40example.org' },
-    pushType: 'two_factor_reset_decided',
-    admin: admin('pwReset', 'ana@example.org'),
-    staff: adminOnly,
-  },
-  {
-    name: '2FA reset policy changed',
-    row: { type: 'system_notification', redirectTo: '/admin?section=organization-profile' },
-    admin: admin('organizationProfile'),
-    staff: adminOnly,
-  },
-  {
-    name: 'staff bot: remind / Telegram connected / /stop / sign-in "Not me"',
-    row: { type: 'system_notification', redirectTo: '/my-profile' },
-    pushType: null,
-    admin: account(),
-    staff: account(),
-  },
-  {
-    name: 'command-line key expiring, FHIR handed over or finished, auto-send stuck',
-    row: { type: 'system_notification', redirectTo: '/admin' },
-    admin: admin(),
-    staff: adminOnly,
-  },
-  {
-    name: 'anesthesia drug list / templates changed',
-    row: { type: 'system_notification', redirectTo: '/admin?section=beta-features' },
-    admin: admin('betaFeatures'),
-    staff: adminOnly,
-  },
-];
+/**
+ * The catalog has no field for "the row carries a patient": a kind that opens the chart has
+ * one (care_team.lead_conflict_resolved and the lead request answers store a patientId but no
+ * link), so its sample gets the sample patient.
+ */
+function samplePatient(id: NoticeKindId): string | undefined {
+  const k = noticeKind(id);
+  const fromParams = (k.sample.params as { patientId?: string }).patientId;
+  if (fromParams) return fromParams;
+  return k.opens === 'screen:PatientChart' || k.opens === 'sheet:unassignedPatient' ? P : undefined;
+}
 
-// Push-only kinds and phone-local alerts (no notifications row).
-const PUSH_ONLY: { name: string; data: Record<string, string>; admin: Target; staff: Target }[] = [
-  { name: 'patient message with a patient', data: { type: 'patient_message', patientId: P, redirectTo: '' }, admin: chart(), staff: chart() },
-  {
-    name: 'patient message without a patient',
-    data: { type: 'patient_message', patientId: '', redirectTo: '' },
-    admin: { screen: 'Messages', params: {} },
-    staff: { screen: 'Messages', params: {} },
-  },
-  { name: 'admin announcement push', data: { type: 'admin_notification', notificationId: 'a-1' }, admin: list, staff: list },
-  { name: 'admin test push', data: { type: 'test' }, admin: list, staff: list },
-  { name: 'transcription done (local)', data: { type: 'transcription_complete', patientId: P }, admin: chart(), staff: chart() },
-  {
-    name: 'My cases draft reminder (local)',
-    data: { type: 'case_list', kind: 'draft_unpublished', missionId: M },
-    admin: { screen: 'TheatreList', params: { missionId: M } },
-    staff: { screen: 'TheatreList', params: { missionId: M } },
-  },
-  { name: 'push fallback link /notifications', data: { type: 'unknown_kind', redirectTo: '/notifications' }, admin: list, staff: list },
-];
+/** The kind's sample as a notifications row (or an admin_notifications row). */
+function rowOf(id: NoticeKindId): NoticeInput | null {
+  const k = noticeKind(id);
+  if (k.store === 'admin_notifications') return { type: 'announcement', isAdminNotification: true, message: k.sample.message };
+  if (k.store !== 'notifications' || !k.rowType) return null;
+  return {
+    type: k.rowType,
+    redirectTo: k.link ? k.link(k.sample.params) : undefined,
+    patientId: samplePatient(id),
+    category: k.category,
+    message: k.sample.message,
+  };
+}
 
-// Rows with no redirectTo open what notificationRouting opened before (D2), except where the
-// plan says otherwise (marked).
+/** The kind's sample as push data (strings; the alert's text is read as `message`, as the tap does). */
+function pushOf(id: NoticeKindId): Record<string, string> | null {
+  const k = noticeKind(id);
+  if (!k.pushDataType) return null;
+  const link = k.link ? k.link(k.sample.params) : undefined;
+  const data: Record<string, string> = {
+    type: k.pushDataType,
+    notificationId: 'n-1',
+    redirectTo: link ?? '',
+    patientId: samplePatient(id) ?? '',
+    message: k.sample.message,
+  };
+  // My cases and anesthesia pushes carry pushData.kind (the part after the dot) and the mission.
+  if (k.pushDataType === 'case_list') {
+    data.kind = id.split('.')[1];
+    data.missionId = M;
+  }
+  return data;
+}
+
+/** Whether a target is what `opens` says. */
+function matches(t: Target, opens: NoticeOpens | 'sheet:adminOnly', from: 'row' | 'push'): boolean {
+  if (opens === 'list') return 'list' in t;
+  if (opens === 'web') return isSheetTarget(t) && t.sheet === 'webOnly' && !!t.full && isWebTarget(t.full);
+  const [what, name] = opens.split(':');
+  if (what === 'sheet') return isSheetTarget(t) && t.sheet === name;
+  if (!isScreenTarget(t)) return false;
+  // A planner's My cases push opens that day's Theatre list (utils/myCases/noticeTarget.ts).
+  if (name === 'MyCases' && from === 'push') return t.screen === 'MyCases' || t.screen === 'TheatreList';
+  return t.screen === name;
+}
+
+/** The sheet's button: a sheet the catalog names must lead on to the screen its plan row says. */
+const SHEET_BUTTONS: Partial<Record<string, (t: Target) => boolean>> = {
+  newSignups: (t) => JSON.stringify(t) === JSON.stringify(admin('newSignups')),
+  feedback: (t) => JSON.stringify(t) === JSON.stringify(admin('userFeedback')),
+  unassignedPatient: (t) => isScreenTarget(t) && t.screen === 'PatientChart',
+  mission: (t) => isScreenTarget(t) && t.screen === 'Profile' && t.params.open === 'missions',
+  account: (t) => isScreenTarget(t) && t.screen === 'Profile',
+};
+
+const TAPPED = NOTICE_KIND_IDS.filter((id) => !NOT_TAPPED.includes(noticeKind(id).opens));
+
+describe('targetFor: every kind in the notice catalog', () => {
+  it('covers the catalog (sanity check)', () => {
+    expect(NOTICE_KIND_IDS.length).toBeGreaterThanOrEqual(60);
+    expect(TAPPED.length).toBe(NOTICE_KIND_IDS.length - 2);
+  });
+
+  describe.each(TAPPED)('%s', (id) => {
+    const row = rowOf(id);
+    const push = pushOf(id);
+    for (const [who, ctx] of [['admin', ADMIN], ['non-admin', STAFF]] as const) {
+      const opens = expectedOpens(id, ctx.isAdmin);
+      if (row) {
+        it(`from the row, ${who}: ${opens}`, () => {
+          const t = targetFor(row, ctx);
+          expect({ opens, target: t, ok: matches(t, opens, 'row') }).toMatchObject({ ok: true });
+          const button = isSheetTarget(t) ? SHEET_BUTTONS[t.sheet] : undefined;
+          if (button) expect(t).toHaveProperty('full', expect.anything());
+          if (button && isSheetTarget(t) && t.full) expect(button(t.full)).toBe(true);
+        });
+      }
+      if (push) {
+        it(`from push strings, ${who}: ${opens}`, () => {
+          const t = targetFor(noticeInputFromData(push), ctx);
+          expect({ opens, target: t, ok: matches(t, opens, 'push') }).toMatchObject({ ok: true });
+        });
+      }
+    }
+  });
+
+  // The exact answers for a few kinds whose details matter (section, thread, tab, 2FA, email).
+  it.each<[NoticeKindId, Target, Target]>([
+    ['admin.new_signup', { sheet: 'newSignups', full: admin('newSignups') }, adminOnly],
+    ['admin.feedback', { sheet: 'feedback', full: admin('userFeedback') }, adminOnly],
+    ['admin.profile_update_request', admin('profileUpdateRequests'), adminOnly],
+    ['admin.two_factor_reset_request', admin('pwReset', 'sara@demo.firstline.local'), adminOnly],
+    ['admin.two_factor_policy_changed', admin('organizationProfile'), adminOnly],
+    ['admin.cli_key_expiry', admin(), adminOnly],
+    ['anesthesia.list_changed', admin('betaFeatures'), adminOnly],
+    [
+      'anesthesia.lead_marked',
+      admin('betaFeatures'),
+      {
+        sheet: 'webOnly',
+        webTitle: 'Anesthesia settings',
+        webPart: 'missions-management/anesthesia-settings',
+        full: { web: noticeLink('anesthesia.lead_marked', { missionId: M })! },
+      },
+    ],
+    ['patient.prescription_cancelled', chart('medications'), chart('medications')],
+    ['patient.specialty_no_doctors', { sheet: 'unassignedPatient', patientId: P, full: chart() }, { sheet: 'unassignedPatient', patientId: P, full: chart() }],
+    ['care_team.lead_request_accepted', chart(), chart()],
+    [
+      'messages.staff_message',
+      { screen: 'Messages', params: { openThreadId: SAMPLE_IDS.thread } },
+      { screen: 'Messages', params: { openThreadId: SAMPLE_IDS.thread } },
+    ],
+    ['call.missed', { screen: 'Messages', params: {} }, { screen: 'Messages', params: {} }],
+    ['case_list.put_on', myCases, myCases],
+    ['account.two_factor_again', account('twoFactor'), account('twoFactor')],
+    ['account.profile_update_approved', account(), account()],
+    ['account.profile_update_denied', account(), account()],
+    ['account.approved', { sheet: 'onboarding' }, { sheet: 'onboarding' }],
+    ['mission.updated', missionSheet({ missionName: 'Gaza Spring' }), missionSheet({ missionName: 'Gaza Spring' })],
+    ['mission.member_added', account(), account()],
+    ['admin.custom', list, list],
+    ['admin.announcement', { sheet: 'announcement' }, { sheet: 'announcement' }],
+  ])('%s from the row', (id, forAdmin, forStaff) => {
+    const row = rowOf(id)!;
+    expect(targetFor(row, ADMIN)).toEqual(forAdmin);
+    expect(targetFor(row, STAFF)).toEqual(forStaff);
+  });
+
+  it('a mission update row finds its mission by sourceId first', () => {
+    const row = { ...rowOf('mission.updated')!, sourceId: M };
+    expect(targetFor(row, STAFF)).toEqual(missionSheet({ missionId: M, missionName: 'Gaza Spring' }));
+  });
+
+  it("a planner's My cases push opens the Theatre list on its day", () => {
+    const data = { ...pushOf('case_list.asked')!, day: '2026-12-30' };
+    expect(targetFor(noticeInputFromData(data), STAFF)).toEqual({
+      screen: 'TheatreList',
+      params: { missionId: M, day: '2026-12-30' },
+    });
+  });
+
+  it('an admin announcement push without its text opens the list (nothing to show)', () => {
+    const data = { ...pushOf('admin.announcement')!, message: '' };
+    expect(targetFor(noticeInputFromData(data), STAFF)).toEqual(list);
+  });
+});
+
+describe('targetFor: rules that hold for every kind', () => {
+  const all: { name: string; input: NoticeInput }[] = TAPPED.flatMap((id) => [
+    ...(rowOf(id) ? [{ name: `${id} (row)`, input: rowOf(id)! }] : []),
+    ...(pushOf(id) ? [{ name: `${id} (push)`, input: noticeInputFromData(pushOf(id)!) }] : []),
+  ]);
+  const chain = (t: Target): Target[] => (isSheetTarget(t) && t.full ? [t, ...chain(t.full)] : [t]);
+
+  it.each(all)('a non-admin is never sent to the Admin tab: $name', ({ input }) => {
+    for (const t of chain(targetFor(input, STAFF))) expect(isScreenTarget(t) && t.screen === 'AdminSection').toBe(false);
+  });
+
+  it.each(all)("a sheet's button never opens another sheet: $name", ({ input }) => {
+    for (const ctx of [ADMIN, STAFF]) {
+      const t = targetFor(input, ctx);
+      if (isSheetTarget(t) && t.full) expect(isSheetTarget(t.full)).toBe(false);
+    }
+  });
+
+  it.each(all)('a webOnly sheet always has its Open on the web link: $name', ({ input }) => {
+    for (const ctx of [ADMIN, STAFF]) {
+      const t = targetFor(input, ctx);
+      if (isSheetTarget(t) && t.sheet === 'webOnly') expect(t.full && isWebTarget(t.full)).toBe(true);
+    }
+  });
+});
+
+// ── Old link forms (plan D2: they stay in databases for good) ────────────────────────────────
+
+describe('old link forms still open what they meant', () => {
+  const form = (i: number) => LEGACY_NOTICE_LINKS[i].form.replace('<id>', 'r-1').replace('<missionId>', M);
+
+  it('lists the four forms the catalog names', () => {
+    expect(LEGACY_NOTICE_LINKS.map((l) => l.form)).toEqual([
+      '/admin/new-signups',
+      '/admin/user-feedback',
+      '/admin-dashboard?section=profileUpdateRequests&requestId=<id>',
+      '/missions/<missionId>',
+    ]);
+  });
+
+  it.each<[number, NoticeInput, Target, Target]>([
+    [0, { type: 'new_user_signup' }, { sheet: 'newSignups', full: admin('newSignups') }, adminOnly],
+    [1, { type: 'alert' }, { sheet: 'feedback', full: admin('userFeedback') }, adminOnly],
+    [2, { type: 'profile_update_request' }, admin('profileUpdateRequests'), adminOnly],
+    [3, { type: 'alert', message: 'Mission "Gaza 2026" updated: dates' }, missionSheet({ missionLinkId: M, missionName: 'Gaza 2026' }), missionSheet({ missionLinkId: M, missionName: 'Gaza 2026' })],
+  ])('form %i', (i, base, forAdmin, forStaff) => {
+    const row = { ...base, redirectTo: form(i) };
+    expect(targetFor(row, ADMIN)).toEqual(forAdmin);
+    expect(targetFor(row, STAFF)).toEqual(forStaff);
+    // The same from push strings (no message there: the name is the row's).
+    const data = { type: String(base.type), notificationId: 'n', patientId: '', redirectTo: form(i) };
+    const pushed = targetFor(noticeInputFromData(data), STAFF);
+    expect(isSheetTarget(pushed) ? pushed.sheet : null).toBe((forStaff as { sheet: string }).sheet);
+  });
+
+  it('an old mission link with a sourceId looks the sourceId up first', () => {
+    expect(targetFor({ type: 'alert', redirectTo: form(3), sourceId: 'src-1' }, STAFF)).toEqual(
+      missionSheet({ missionId: 'src-1', missionLinkId: M }),
+    );
+  });
+});
+
+// ── Rows with no redirectTo: type + patientId (D2), except where the plan changed it ────────
+
 const LEGACY_NO_LINK: { name: string; row: NoticeInput; admin: Target; staff: Target }[] = [
   { name: 'alert with a patient', row: { type: 'alert', patientId: P }, admin: chart(), staff: chart() },
   {
@@ -389,6 +297,7 @@ const LEGACY_NO_LINK: { name: string; row: NoticeInput; admin: Target; staff: Ta
     admin: { sheet: 'feedback', full: admin('userFeedback') },
     staff: list,
   },
+  { name: 'specialty case alert without a patient', row: { type: 'alert', category: 'patient_action' }, admin: list, staff: list },
   {
     name: 'old mission update (name in the message)',
     row: { type: 'alert', message: 'Mission "Gaza 2025" updated: new hospital' },
@@ -404,187 +313,105 @@ const LEGACY_NO_LINK: { name: string; row: NoticeInput; admin: Target; staff: Ta
     staff: { sheet: 'unassignedPatient', patientId: P, full: chart() },
   },
   { name: 'specialty with no clinicians, no patient', row: { type: 'specialty_no_doctors' }, admin: list, staff: list },
-  {
-    // Changed: a non-admin used to be sent to the Admin tab they don't have (nothing happened).
-    name: 'new signup',
-    row: { type: 'new_user_signup' },
-    admin: { sheet: 'newSignups', full: admin('newSignups') },
-    staff: adminOnly,
-  },
+  // Changed: a non-admin used to be sent to the Admin tab they don't have (nothing happened).
+  { name: 'new signup', row: { type: 'new_user_signup' }, admin: { sheet: 'newSignups', full: admin('newSignups') }, staff: adminOnly },
   { name: 'profile change request', row: { type: 'profile_update_request' }, admin: admin('profileUpdateRequests'), staff: adminOnly },
-  { name: 'profile change approved', row: { type: 'profile_update_approved' }, admin: { sheet: 'onboarding' }, staff: { sheet: 'onboarding' } },
+  // Changed (Phase 1 catalog): profile changes open the account sheet.
+  { name: 'profile change approved', row: { type: 'profile_update_approved' }, admin: account(), staff: account() },
+  { name: 'profile change denied', row: { type: 'profile_update_denied' }, admin: account(), staff: account() },
   {
-    name: 'profile change denied',
-    row: { type: 'profile_update_denied' },
-    admin: { screen: 'Profile', params: {} },
-    staff: { screen: 'Profile', params: {} },
+    name: 'staff chat message',
+    row: { type: 'message', category: 'internal_message' },
+    admin: { screen: 'Messages', params: {} },
+    staff: { screen: 'Messages', params: {} },
   },
-  { name: 'message', row: { type: 'message' }, admin: { screen: 'Messages', params: {} }, staff: { screen: 'Messages', params: {} } },
+  // Changed (catalog admin.custom): a message row with no link and no chat is an admin tool's.
+  { name: 'message without a chat', row: { type: 'message' }, admin: list, staff: list },
   { name: 'missed call', row: { type: 'missed_call' }, admin: { screen: 'Messages', params: {} }, staff: { screen: 'Messages', params: {} } },
   // Changed: a system notice without a link is the approval (welcome sheet); it opened nothing.
   { name: 'system notice', row: { type: 'system_notification' }, admin: { sheet: 'onboarding' }, staff: { sheet: 'onboarding' } },
-  {
-    name: 'announcement',
-    row: { type: 'announcement', isAdminNotification: true },
-    admin: { sheet: 'announcement' },
-    staff: { sheet: 'announcement' },
-  },
-  {
-    name: 'reminder',
-    row: { type: 'reminder', isAdminNotification: true },
-    admin: { sheet: 'announcement' },
-    staff: { sheet: 'announcement' },
-  },
+  { name: 'announcement', row: { type: 'announcement', isAdminNotification: true }, admin: { sheet: 'announcement' }, staff: { sheet: 'announcement' } },
+  { name: 'reminder', row: { type: 'reminder', isAdminNotification: true }, admin: { sheet: 'announcement' }, staff: { sheet: 'announcement' } },
 ];
 
-const ADMIN = { isAdmin: true };
-const STAFF = { isAdmin: false };
-
-/** A row as the push gateway sends it: every value a string, '' for a missing one (G2). */
-function asPush(f: Fixture): Record<string, string> {
-  return {
-    type: f.pushType ?? f.row.type ?? '',
-    notificationId: 'n-1',
-    patientId: (f.row.patientId as string) ?? '',
-    redirectTo: (f.row.redirectTo as string) ?? '',
-    ...(f.row.sourceId ? { sourceId: f.row.sourceId as string } : {}),
-    ...(f.pushExtra ?? {}),
-  };
-}
-
-describe('targetFor: every kind the server sends', () => {
-  describe.each(FIXTURES)('$name', (f) => {
-    it('from the row, admin', () => expect(targetFor(f.row, ADMIN)).toEqual(f.admin));
-    it('from the row, non-admin', () => expect(targetFor(f.row, STAFF)).toEqual(f.staff));
-    if (f.pushType !== null) {
-      it('from push strings, admin', () =>
-        expect(targetFor(noticeInputFromData(asPush(f)), ADMIN)).toEqual(f.pushAdmin ?? f.admin));
-      it('from push strings, non-admin', () =>
-        expect(targetFor(noticeInputFromData(asPush(f)), STAFF)).toEqual(f.pushStaff ?? f.staff));
-    }
-  });
-
-  describe.each(PUSH_ONLY)('push only: $name', (f) => {
-    it('admin', () => expect(targetFor(noticeInputFromData(f.data), ADMIN)).toEqual(f.admin));
-    it('non-admin', () => expect(targetFor(noticeInputFromData(f.data), STAFF)).toEqual(f.staff));
-  });
-
-  describe.each(LEGACY_NO_LINK)('row without a link: $name', (f) => {
-    it('admin', () => expect(targetFor(f.row, ADMIN)).toEqual(f.admin));
-    it('non-admin', () => expect(targetFor(f.row, STAFF)).toEqual(f.staff));
-    it('the same from push strings', () => {
-      const data = { type: String(f.row.type), patientId: (f.row.patientId as string) ?? '', redirectTo: '' };
-      if (f.row.message || f.row.isAdminNotification) return; // pushes carry neither
-      expect(targetFor(noticeInputFromData(data), ADMIN)).toEqual(f.admin);
-      expect(targetFor(noticeInputFromData(data), STAFF)).toEqual(f.staff);
-    });
+describe.each(LEGACY_NO_LINK)('row without a link: $name', (f) => {
+  it('admin', () => expect(targetFor(f.row, ADMIN)).toEqual(f.admin));
+  it('non-admin', () => expect(targetFor(f.row, STAFF)).toEqual(f.staff));
+  it("the same from push strings (redirectTo '')", () => {
+    if (f.row.message || f.row.isAdminNotification || f.row.category) return; // pushes carry none of these
+    const data = { type: String(f.row.type), notificationId: 'n', patientId: (f.row.patientId as string) ?? '', redirectTo: '' };
+    expect(targetFor(noticeInputFromData(data), ADMIN)).toEqual(f.admin);
+    expect(targetFor(noticeInputFromData(data), STAFF)).toEqual(f.staff);
   });
 });
 
-describe('targetFor: rules that hold for every kind', () => {
-  const all: { name: string; input: NoticeInput }[] = [
-    ...FIXTURES.flatMap((f) => [
-      { name: `${f.name} (row)`, input: f.row },
-      { name: `${f.name} (push)`, input: noticeInputFromData(asPush(f)) },
-    ]),
-    ...PUSH_ONLY.map((f) => ({ name: f.name, input: noticeInputFromData(f.data) })),
-    ...LEGACY_NO_LINK.map((f) => ({ name: f.name, input: f.row })),
-  ];
-
-  const screensOf = (t: Target): Target[] => (isSheetTarget(t) && t.full ? [t, ...screensOf(t.full)] : [t]);
-
-  it.each(all)('a non-admin is never sent to the Admin tab: $name', ({ input }) => {
-    for (const t of screensOf(targetFor(input, STAFF))) {
-      expect(isScreenTarget(t) && t.screen === 'AdminSection').toBe(false);
-    }
-  });
-
-  it.each(all)("a sheet's button never opens another sheet: $name", ({ input }) => {
-    for (const ctx of [ADMIN, STAFF]) {
-      const t = targetFor(input, ctx);
-      if (isSheetTarget(t) && t.full) expect(isSheetTarget(t.full)).toBe(false);
-    }
-  });
-
-  it.each(all)('a webOnly sheet always has its Open on the web link: $name', ({ input }) => {
-    for (const ctx of [ADMIN, STAFF]) {
-      const t = targetFor(input, ctx);
-      if (isSheetTarget(t) && t.sheet === 'webOnly') expect(t.full && 'web' in t.full).toBe(true);
-    }
-  });
-});
+// ── Admin sections follow onPhone (D6) ──────────────────────────────────────────────────────
 
 describe('admin sections follow onPhone (D6)', () => {
-  const withProfileOnWeb: AdminSectionOnPhoneRow[] = ADMIN_SECTIONS.map((s) =>
-    s.id === 'organization-profile' ? { ...s, onPhone: 'none' } : s,
-  );
+  const policy = { type: 'system_notification', redirectTo: noticeLink('admin.two_factor_policy_changed') };
 
   it('a section the phone has opens there', () => {
-    expect(targetFor({ type: 'system_notification', redirectTo: '/admin?section=organization-profile' }, ADMIN)).toEqual(
-      admin('organizationProfile'),
-    );
+    expect(targetFor(policy, ADMIN)).toEqual(admin('organizationProfile'));
   });
 
   it('a section only the web has opens the web sheet, named', () => {
-    expect(
-      targetFor(
-        { type: 'system_notification', redirectTo: '/admin?section=organization-profile' },
-        { isAdmin: true, adminSectionsOnPhone: withProfileOnWeb },
-      ),
-    ).toEqual({
+    const sections: AdminSectionOnPhoneRow[] = ADMIN_SECTIONS.map((s) =>
+      s.id === 'organization-profile' ? { ...s, onPhone: 'none' } : s,
+    );
+    expect(targetFor(policy, { isAdmin: true, adminSectionsOnPhone: sections })).toEqual({
       sheet: 'webOnly',
       webTitle: 'Organization Profile',
-      full: { web: '/admin?section=organization-profile' },
+      full: { web: noticeLinks.adminSection('organization-profile') },
     });
   });
 
   it('data exchange (not on the phone) opens the web sheet', () => {
-    expect(targetFor({ type: 'system_notification', redirectTo: '/admin?section=data-exchange' }, ADMIN)).toEqual({
+    expect(targetFor({ type: 'system_notification', redirectTo: noticeLinks.adminSection('data-exchange') }, ADMIN)).toEqual({
       sheet: 'webOnly',
       webTitle: 'Data Exchange',
-      full: { web: '/admin?section=data-exchange' },
+      full: { web: noticeLinks.adminSection('data-exchange') },
     });
   });
 
   it('a section id nobody knows opens the web admin at it, never nothing', () => {
-    expect(targetFor({ type: 'system_notification', redirectTo: '/admin?section=no-such-thing' }, ADMIN)).toEqual({
+    const unknown = `${noticeLinks.admin()}?section=no-such-thing`;
+    expect(targetFor({ type: 'system_notification', redirectTo: unknown }, ADMIN)).toEqual({
       sheet: 'webOnly',
-      full: { web: '/admin?section=no-such-thing' },
+      full: { web: unknown },
     });
   });
 
   it('the anesthesia lead notice goes to the web when Beta features leave the phone', () => {
     const noBeta = ADMIN_SECTIONS.map((s) => (s.id === 'beta-features' ? { ...s, onPhone: 'none' as const } : s));
-    const t = targetFor(
-      { type: 'patient_update', redirectTo: `/anesthesia-settings/${M}` },
-      { isAdmin: true, adminSectionsOnPhone: noBeta },
-    );
-    expect(t).toMatchObject({ sheet: 'webOnly', full: { web: `/anesthesia-settings/${M}` } });
+    const t = targetFor(rowOf('anesthesia.lead_marked')!, { isAdmin: true, adminSectionsOnPhone: noBeta });
+    expect(t).toMatchObject({ sheet: 'webOnly', full: { web: noticeLinks.anesthesiaSettings(M) } });
   });
 });
+
+// ── Admin notices: their button goes through the router ─────────────────────────────────────
 
 describe('admin notices: their button goes through the router', () => {
   const notice = (actionUrl?: string): NoticeInput => ({ type: 'announcement', isAdminNotification: true, actionUrl });
 
   it.each([
-    ['/my-cases', myCases],
-    [`/patient/${P}`, chart()],
-    ['/messages/thread-9', { screen: 'Messages', params: { openThreadId: 'thread-9' } }],
+    [noticeLinks.myCases(), myCases],
+    [noticeLinks.patient(P), chart()],
+    [noticeLinks.messagesThread('thread-9'), { screen: 'Messages', params: { openThreadId: 'thread-9' } }],
     ['/profile', { screen: 'Profile', params: {} }],
     ['/profile?section=security', { screen: 'Profile', params: { open: 'twoFactor' } }],
-    ['/my-profile', { screen: 'Profile', params: {} }],
-    ['/admin?section=beta-features', admin('betaFeatures')],
-    ['/admin?section=new-signups', admin('newSignups')],
+    [noticeLinks.myProfile(), { screen: 'Profile', params: {} }],
+    [noticeLinks.adminSection('beta-features'), admin('betaFeatures')],
+    [noticeLinks.adminSection('new-signups'), admin('newSignups')],
     [`/missions/${M}`, { screen: 'Profile', params: { open: 'missions' } }],
     ['https://example.org/agenda', { web: 'https://example.org/agenda' }],
     ['/some/web/page', { web: '/some/web/page' }],
-    ['/notifications', list],
+    [noticeLinks.notifications(), list],
   ] as [string, Target][])('%s', (url, full) => {
     expect(targetFor(notice(url), ADMIN)).toEqual({ sheet: 'announcement', full });
   });
 
   it('an admin link for a non-admin: the button says admins only', () => {
-    expect(targetFor(notice('/admin?section=beta-features'), STAFF)).toEqual({ sheet: 'announcement', full: adminOnly });
+    expect(targetFor(notice(noticeLinks.adminSection('beta-features')), STAFF)).toEqual({ sheet: 'announcement', full: adminOnly });
   });
 
   it('no link: no button', () => {
@@ -593,25 +420,27 @@ describe('admin notices: their button goes through the router', () => {
   });
 });
 
-describe('telegram go-links (kind + path from /api/staff-bot/go)', () => {
+// ── Telegram go-links (kind + path from /api/staff-bot/go) ─────────────────────────────────
+
+describe('telegram go-links', () => {
   it('a patient message with only a patient-list path falls back on its type', () => {
-    expect(targetFor({ type: 'patient_message', redirectTo: '/patient-dashboard' }, STAFF)).toEqual({
+    expect(targetFor({ type: 'patient_message', redirectTo: noticeLinks.patientDashboard() }, STAFF)).toEqual({
       screen: 'Messages',
       params: {},
     });
   });
-  it('an admin announcement path opens the list', () => {
-    expect(targetFor({ type: 'admin_notification', redirectTo: '/messages/admin-notifications' }, STAFF)).toEqual(list);
+  it('an admin announcement link without the text opens the list', () => {
+    expect(targetFor({ type: 'admin_notification', redirectTo: noticeLinks.adminNotifications() }, STAFF)).toEqual(list);
   });
   it('the default path /notifications lets the type decide', () => {
-    expect(targetFor({ type: 'patient_update', patientId: P, redirectTo: '/notifications' }, STAFF)).toEqual(chart());
+    expect(targetFor({ type: 'patient_update', patientId: P, redirectTo: noticeLinks.notifications() }, STAFF)).toEqual(chart());
   });
   it("an absolute link to this server's own page routes like its path", () => {
     expect(
-      targetFor({ type: 'alert', redirectTo: `https://clinic.example.org/patient/${P}` }, {
-        isAdmin: false,
-        serverBase: 'https://clinic.example.org/',
-      }),
+      targetFor(
+        { type: 'alert', redirectTo: 'https://clinic.example.org'.concat(noticeLinks.patient(P)) },
+        { isAdmin: false, serverBase: 'https://clinic.example.org/' },
+      ),
     ).toEqual(chart());
   });
 });
@@ -636,29 +465,30 @@ describe('push strings', () => {
 });
 
 describe('targetActionText: the card says what a tap opens', () => {
+  const row = (id: NoticeKindId) => rowOf(id)!;
   it.each([
-    [{ type: 'system_notification', redirectTo: '/admin?section=password-reset&email=a%40b.org' }, true, 'Open in Password & 2FA Reset'],
-    [{ type: 'system_notification', redirectTo: '/admin?section=password-reset&email=a%40b.org' }, false, null],
-    [{ type: 'new_user_signup', redirectTo: '/admin/new-signups' }, true, 'Review signups'],
-    [{ type: 'specialty_no_doctors', patientId: P }, false, 'View unassigned patient'],
-    [{ type: 'profile_update_approved' }, false, 'Get started'],
-    [{ type: 'profile_update_denied', redirectTo: '/my-profile' }, false, 'View profile'],
-    [{ type: 'profile_update_request' }, true, 'Open in Profile Update Requests'],
-    [{ type: 'patient_update', patientId: P, redirectTo: `/patient/${P}` }, false, 'View patient'],
-    [{ type: 'patient_update', redirectTo: '/my-cases' }, false, 'Open My cases'],
-    [{ type: 'message', redirectTo: '/messages/t' }, false, 'Open the chat'],
-    [{ type: 'message' }, false, 'View messages'],
-    [{ type: 'missed_call', redirectTo: '/messages' }, false, 'Call back'],
-    [{ type: 'alert', redirectTo: '/admin/user-feedback' }, true, 'View feedback'],
-    [{ type: 'alert', redirectTo: `/missions/${M}` }, false, 'View mission'],
-    [{ type: 'system_notification', redirectTo: '/my-profile?twoFactor=again' }, false, 'Set up two-factor sign-in'],
-    [{ type: 'system_notification', redirectTo: '/my-profile' }, false, 'View profile'],
-    [{ type: 'patient_update', redirectTo: '/anesthesia-settings/org' }, false, 'Open on the web'],
-    [{ type: 'patient_update', redirectTo: '/anesthesia-settings/org' }, true, 'Open in Beta Features'],
-    [{ type: 'system_notification', redirectTo: '/admin' }, true, 'Open the admin dashboard'],
-    [{ type: 'announcement', isAdminNotification: true }, false, null],
-    [{ type: 'announcement', isAdminNotification: true, actionUrl: '/my-cases' }, false, 'View details'],
-    [{ type: 'patient_update' }, false, null],
+    [row('admin.two_factor_reset_request'), true, 'Open in Password & 2FA Reset'],
+    [row('admin.two_factor_reset_request'), false, null],
+    [row('admin.new_signup'), true, 'Review signups'],
+    [row('patient.specialty_no_doctors'), false, 'View unassigned patient'],
+    [row('account.approved'), false, 'Get started'],
+    [row('account.profile_update_denied'), false, 'View profile'],
+    [row('admin.profile_update_request'), true, 'Open in Profile Update Requests'],
+    [row('patient.created'), false, 'View patient'],
+    [row('case_list.moved'), false, 'Open My cases'],
+    [row('messages.staff_message'), false, 'Open the chat'],
+    [{ type: 'message', category: 'internal_message' }, false, 'View messages'],
+    [row('call.missed'), false, 'Call back'],
+    [row('admin.feedback'), true, 'View feedback'],
+    [row('mission.updated'), false, 'View mission'],
+    [row('account.two_factor_again'), false, 'Set up two-factor sign-in'],
+    [row('mission.member_added'), false, 'View profile'],
+    [row('anesthesia.lead_marked'), false, 'Open on the web'],
+    [row('anesthesia.lead_marked'), true, 'Open in Beta Features'],
+    [row('admin.cli_key_expiry'), true, 'Open the admin dashboard'],
+    [row('admin.announcement'), false, null],
+    [{ type: 'announcement', isAdminNotification: true, actionUrl: noticeLinks.myCases() }, false, 'View details'],
+    [row('admin.custom'), false, null],
   ] as [NoticeInput, boolean, string | null][])('%j (admin: %s) -> %s', (input, isAdmin, text) => {
     expect(targetActionText(targetFor(input, { isAdmin }), input)).toBe(text);
   });
