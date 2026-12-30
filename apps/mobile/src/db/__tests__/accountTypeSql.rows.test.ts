@@ -302,8 +302,13 @@ describe('no other local SQL decides on the word', () => {
       'screens/messages/threads/ThreadDetailScreenView.tsx',
       'screens/messages/threads/useThreadDetailViewModel.ts',
       'services/powersync/OfflineAccountSwitcherService.ts',
+      // Care Team Conflicts (admin parity M6a): shows each clinician's word, compares nothing.
+      'utils/admin/careTeamConflicts.ts',
       // Mission Join Requests: shows the requester's word, compares nothing.
       'utils/admin/missionRequests.ts',
+      // Denied Users' account tabs (admin parity follow-up): compare only through the module's
+      // two conditions.
+      'viewModels/admin/useDeniedUsersViewModel.ts',
       'viewModels/admin/useMissionsManagementViewModel.ts',
       'viewModels/admin/useStatisticsViewModel.ts',
     ]);

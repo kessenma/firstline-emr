@@ -26,6 +26,9 @@ code:
   - apps/mobile/src/viewModels/admin/useMedOrdersViewModel.ts
   - apps/mobile/src/viewModels/admin/usePatientIntakeViewModel.ts
   - apps/mobile/src/hooks/useCareTeamConflicts.ts
+  - apps/mobile/src/components/admin/sections/careTeamConflicts/
+  - apps/mobile/src/viewModels/admin/useCareTeamConflictsViewModel.ts
+  - apps/mobile/src/components/patient-chart/ChartConflictResolve.tsx
   - apps/notifications-server/handlers.go
 ---
 
@@ -74,6 +77,9 @@ both clinicians.
   planned for the same patient on one day show as a warning on the list instead.
 - Everyone involved gets a "Care Team Conflict Resolved" notification naming the lead.
 - Who resolved it, and when, is recorded.
+- On the phone app: **Admin** → **Care Team Conflicts** lists the same conflicts as cards, with the
+  same **Resolve** steps. Admins also find **Resolve** on the conflict banner of the patient's
+  chart. The list shows without a connection; resolving needs one.
 
 <Shot id="clinops-02-care-team-conflict" where="web" alt="The Resolve Care Team Conflict dialog with two clinicians to choose from">
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Care Team Conflicts, click

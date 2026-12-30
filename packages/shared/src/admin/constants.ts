@@ -116,7 +116,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
 
   // Clinical Operations
   { id: 'medical-orders', appId: 'medOrder', onPhone: 'section', title: 'Medical Orders', subtitle: 'View and manage orders', category: 'clinicalOperations' },
-  { id: 'care-team-conflicts', appId: 'careTeamConflicts', onPhone: 'none', title: 'Care Team Conflicts', subtitle: 'Resolve duplicate lead assignments', category: 'clinicalOperations' },
+  { id: 'care-team-conflicts', appId: 'careTeamConflicts', onPhone: 'section', title: 'Care Team Conflicts', subtitle: 'Resolve duplicate lead assignments', category: 'clinicalOperations' },
   { id: 'chart-access-record', appId: 'chartAccessRecord', onPhone: 'none', title: 'Chart Access Record', subtitle: 'Who opened which chart, and 24-hour looks', category: 'clinicalOperations' },
 
   // Patient Intake
@@ -125,7 +125,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   // Organization
   { id: 'organization-profile', appId: 'organizationProfile', onPhone: 'none', title: 'Organization Profile', subtitle: 'Name, contact details and settings', category: 'organization' },
   { id: 'appearance', appId: 'appearance', onPhone: 'none', title: 'Appearance', subtitle: 'Logo and colors, with a preview', category: 'organization' },
-  { id: 'privacy-settings', appId: 'privacySettings', onPhone: 'none', title: 'Privacy Settings', subtitle: 'Push detail, screenshots, deleting patients', category: 'organization' },
+  { id: 'privacy-settings', appId: 'privacySettings', onPhone: 'section', title: 'Privacy Settings', subtitle: 'Push detail, screenshots, deleting patients', category: 'organization' },
   { id: 'legal-documents', appId: 'legalDocuments', onPhone: 'none', title: 'Legal Documents', subtitle: 'Terms, privacy and patient agreement', category: 'organization' },
   { id: 'beta-features', appId: 'betaFeatures', onPhone: 'section', title: 'Beta Features', subtitle: 'Switch on features that are still being tried', category: 'organization' },
 

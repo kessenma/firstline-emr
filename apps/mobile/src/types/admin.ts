@@ -83,21 +83,6 @@ export interface SignupTelegram {
   telegramFirstName: string | null;
 }
 
-/** One medical licence of GET /api/admin/get-medical-license (signed address, 30 minutes). */
-export interface MedicalLicenceFile {
-  specialty: string;
-  signedUrl: string;
-  uploadedAt?: string | null;
-  mimeType?: string;
-}
-
-export interface MedicalLicenceResponse {
-  licenses: MedicalLicenceFile[];
-  userId: string;
-  userName: string;
-  accountType?: string;
-}
-
 /** A follow-up email already sent to an admin-created account. */
 export interface FollowUpEmailSent {
   sentBy: { adminId: string; adminEmail: string; adminName: string };

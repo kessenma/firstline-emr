@@ -1,9 +1,10 @@
 // apps/mobile/src/utils/admin/userSectionsApi.ts
 //
 // The calls the phone admin's user sections make beyond adminApi (admin parity M1b,
-// docs/features/admin-parity/README.md): the staff bot link of waiting accounts, medical
-// licences, admin-created accounts still pending and their follow-up email, the people
-// search by name or email, clearing a sign-in lock, and the all-users edit and call logs.
+// docs/features/admin-parity/README.md): the staff bot link of waiting accounts,
+// admin-created accounts still pending and their follow-up email, the people search by name
+// or email, clearing a sign-in lock, and the all-users edit and call logs. Medical licences
+// have one reader for the whole phone: existingUserActions.ts fetchUserLicenses.
 //
 // Every call answers a result instead of throwing, so a screen can show the server's own
 // sentence (or the no-connection line) and still render: `{ ok: true, data }` or
@@ -19,7 +20,6 @@ import type {
   AllUsersLogResponse,
   CallLogStatusFilter,
   FoundPerson,
-  MedicalLicenceResponse,
   PendingAdminCreatedResponse,
   SignupTelegram,
 } from '../../types/admin';
@@ -90,11 +90,6 @@ export async function fetchSignupTelegram(
     };
   }
   return { ok: true, data: byId };
-}
-
-/** A person's medical licences with signed addresses. 404 = none uploaded (or no such person). */
-export function fetchMedicalLicences(userId: string): Promise<AdminResult<MedicalLicenceResponse>> {
-  return adminRequest(`/admin/get-medical-license?userId=${q(userId)}`, {}, "Couldn't load the licence");
 }
 
 // ── Create user ──

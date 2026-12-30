@@ -26,6 +26,7 @@ import { LoadingState, ConfirmDialog } from '../../shared';
 import { DatePickerField } from '../../../form/DatePickerField';
 import { dateFromIsoDay, isoDay } from '../../../../utils/admin/userSections';
 import { PendingAccountsCard } from './PendingAccountsCard';
+import { accountCreatedNotice } from '../../../../utils/admin/accountCreated';
 import { accountTypeWord } from '@firstline/shared/patient';
 import {
   MAX_DOCTOR_SPECIALTIES,
@@ -78,24 +79,15 @@ export const CreateUserView: React.FC = () => {
       return;
     }
     setPendingKey((k) => k + 1);
-    const name = `${formData.firstName} ${formData.lastName}`;
-    Alert.alert(
-      result.emailSent ? 'Account created' : 'Account created, email not sent',
-      result.emailSent
-        ? `${name} has been created and a setup email was sent to ${formData.email}.`
-        : `${name} has been created, but the setup email to ${formData.email} could not be sent. ` +
-            'Send it again from Pending accounts below.',
-      [
-        {
-          text: 'Create Another',
-          onPress: () => {
-            resetForm();
-            setCurrentStep('account');
-          },
-        },
-        { text: 'Done' },
-      ],
+    // The texts are made now, before the form is cleared.
+    const notice = accountCreatedNotice(
+      { emailSent: result.emailSent, name: `${formData.firstName} ${formData.lastName}`, email: formData.email },
+      () => {
+        resetForm();
+        setCurrentStep('account');
+      },
     );
+    Alert.alert(notice.title, notice.message, notice.buttons);
   };
 
   const renderAccountTypeSelection = () => (

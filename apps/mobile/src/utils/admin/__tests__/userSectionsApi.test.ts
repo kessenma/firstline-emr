@@ -15,7 +15,6 @@ import {
   clearSignInLimit,
   fetchAllUsersLog,
   fetchCallLog,
-  fetchMedicalLicences,
   fetchPendingAdminCreated,
   fetchSignupTelegram,
   searchPeople,
@@ -77,21 +76,6 @@ describe('new signups', () => {
         u1: { telegramLinked: 'l1', telegramUsername: 'noor', telegramFirstName: 'Noor' },
         u2: { telegramLinked: null, telegramUsername: null, telegramFirstName: null },
       },
-    });
-  });
-
-  it('asks the licence route for the person', async () => {
-    fetchMock.mockResolvedValue(answer(200, { licenses: [], userId: 'u 1', userName: 'Noor Test' }));
-    await fetchMedicalLicences('u 1');
-    expect(lastCall()).toMatchObject({ url: `${BASE}/admin/get-medical-license?userId=u%201`, method: 'GET' });
-  });
-
-  it("says the route's words when there is no licence (404)", async () => {
-    fetchMock.mockResolvedValue(answer(404, { error: 'User has no medical licenses' }));
-    expect(await fetchMedicalLicences('u1')).toEqual({
-      ok: false,
-      status: 404,
-      message: 'User has no medical licenses',
     });
   });
 });

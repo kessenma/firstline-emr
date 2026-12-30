@@ -135,7 +135,11 @@ export async function assignUserToMission(userId: string, missionId: string): Pr
   );
 }
 
-/** The person's licences with signed addresses; an empty list when none is uploaded (404). */
+/**
+ * The person's licences with signed addresses; an empty list when none is uploaded (404).
+ * The phone's one licence reader: Existing Users, New signups (useAdminMedicalLicence) and the
+ * profile's own licence sheet (useProfileMedicalLicense) all read through it.
+ */
 export async function fetchUserLicenses(userId: string): Promise<AdminLicense[]> {
   const fallback = "Couldn't load the license";
   const answer = await send(`/admin/get-medical-license?userId=${encodeURIComponent(userId)}`, { method: 'GET' });
