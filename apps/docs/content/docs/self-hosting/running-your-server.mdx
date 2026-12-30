@@ -99,8 +99,8 @@ whether its admin has logged in, whether it has a domain), the proxy, each First
 its health, the last deploy, DNS and the HTTPS certificates, and that the web app answers. Each
 problem comes with the command or the Coolify screen that fixes it.
 
-If the web app is up, **Server Setup** runs its own checks (database, file storage, notifications
-server, public address, two-factor key, sync and call addresses) and lists every setting with
+If the web app is up, **Server Setup** runs its own checks (database, file storage, Telegram
+bots, iPhone push, public address, two-factor key, sync and call addresses) and lists every setting with
 what's missing.
 
 | What you see | Usually | What to do |
@@ -109,10 +109,10 @@ what's missing.
 | A certificate warning in the browser | DNS doesn't point at the server yet, or ports 80/443 are closed | Check the A records and the firewall; the doctor shows both |
 | A deploy failed | The database check stopped it, or the build ran out of memory | The deploy log in Coolify says which; see [Updating](/self-hosting/updating/) |
 | Photos or documents don't upload | The storage address has no certificate or doesn't resolve | Server Setup → File storage check; the doctor checks its certificate |
-| Patients' Telegram messages don't arrive | The patient bot token or name is missing, or the notifications server is down | Server Setup → Patient Telegram bot; a name change needs a redeploy |
+| Patients' Telegram messages don't arrive | The patient bot token or name is missing, or the telegram-bots container is down | Server Setup → Patient Telegram bot; a name change needs a redeploy |
 | Offline sync or video calls stay off; Server Setup fails **Sync and call addresses** | `PUBLIC_POWERSYNC_URL`, `NEXT_PUBLIC_LIVEKIT_URL` or `LIVEKIT_URL` starts with `http://` or `ws://`: a production server hands out encrypted addresses only (the web app's log says the same at start) | Use `https://` for sync and `wss://` for calls, then restart (redeploy for `NEXT_PUBLIC_LIVEKIT_URL`) |
 | The staff bot says it isn't running | The token is missing or wrong | Admin → Staff bot shows the last error |
-| Automatic sending says the background sender isn't running | The notifications server is down, or its `FIRSTLINE_SERVICE_KEY` differs from the web app's | Its log and health check: see [Automatic sending to OpenEMR](/services/telegram-bot/#automatic-sending-to-openemr). Meanwhile an open Data Exchange page sends |
+| Automatic sending says the background sender isn't running | The telegram-bots container is down, or its `FIRSTLINE_SERVICE_KEY` differs from the web app's | Its log and health check: see [Automatic sending to OpenEMR](/services/telegram-bot/#automatic-sending-to-openemr). Meanwhile an open Data Exchange page sends |
 | You can't log in to Coolify | Lost password | On the server: `docker exec -ti coolify php artisan root:reset-password` |
 | The server is out of disk | Old Docker images from earlier builds | `docker system prune -a` removes images no container uses |
 
@@ -165,7 +165,7 @@ holds (see [Security checklist](/self-hosting/security-checklist/#the-file-encry
 **If Server Setup says the key is not set** (uploads answer "Files can't be stored yet"):
 
 1. Make a key: `openssl rand -hex 32`.
-2. Set it as `FIRSTLINE_STORAGE_KEY` on the web app **and** the notifications server, the same
+2. Set it as `FIRSTLINE_STORAGE_KEY` on the web app **and** the Telegram bots container, the same
    value in both. On a quick install, the Coolify resource has a generated
    `SERVICE_PASSWORD_64_STORAGEKEY` that `docker-compose.yaml` passes to both: if it is there, it is
    already set, and a redeploy picks it up.
@@ -204,7 +204,7 @@ Change the key when the old one may have been seen by someone who shouldn't have
 policy says so. Files keep opening throughout.
 
 1. Make a new key: `openssl rand -hex 32`. Print it and keep it offline, beside the old one.
-2. Set the new key as `FIRSTLINE_STORAGE_KEY` on the web app **and** the notifications server, and
+2. Set the new key as `FIRSTLINE_STORAGE_KEY` on the web app **and** the Telegram bots container, and
    the old key as `FIRSTLINE_STORAGE_KEY_PREVIOUS` on the web app. On a quick install, add
    `FIRSTLINE_STORAGE_KEY_PREVIOUS` in Coolify with the old key, then replace
    `SERVICE_PASSWORD_64_STORAGEKEY` with the new one (both services get it).
@@ -225,8 +225,8 @@ or can't be a key.
 
 1. Make both backups on the old server.
 2. Run the quick install on the new server, with the same addresses if you can.
-3. Set the old server's `FIRSTLINE_STORAGE_KEY` on the new server's web app and notifications
-   server (on a quick install, as `SERVICE_PASSWORD_64_STORAGEKEY` in Coolify) and redeploy: the
+3. Set the old server's `FIRSTLINE_STORAGE_KEY` on the new server's web app and Telegram bots
+   container (on a quick install, as `SERVICE_PASSWORD_64_STORAGEKEY` in Coolify) and redeploy: the
    copied files are encrypted with it.
 4. Restore the database backup from the admin dashboard (or the PostgreSQL dump), and copy the file
    storage across.

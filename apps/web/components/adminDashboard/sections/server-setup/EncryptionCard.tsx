@@ -199,7 +199,7 @@ export default function EncryptionCard() {
           {job.previousKeyCanGo && (
             <p className="text-sm text-foreground">
               No file is left on the previous key. You can remove FIRSTLINE_STORAGE_KEY_PREVIOUS and redeploy once the
-              notifications server has the new key too. Keep the old key&apos;s offline copy for as long as you keep copies of
+              Telegram bots container has the new key too. Keep the old key&apos;s offline copy for as long as you keep copies of
               the storage made before the rotation.
             </p>
           )}

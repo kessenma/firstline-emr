@@ -4,7 +4,7 @@
 // front), the scope with its confirm step, the Q112 question and its run's progress,
 // pause/resume, the lists with Retry and Send by hand, the clock the card's timers tick on
 // (each second, only while the page is in front), and the page fallback: while the
-// notifications server is silent and sending is on, this page ticks the server itself (AD3)
+// telegram-bots container is silent and sending is on, this page ticks the server itself (AD3)
 // until the server is seen again.
 "use client";
 
@@ -323,7 +323,7 @@ export function useAutoSendViewModel(vm: DataExchangeViewModel, cvm: ConnectionV
         }
         // Try again on the usual beat.
       }
-      // The status tells whether the notifications server is back (then this effect stops).
+      // The status tells whether the telegram-bots container is back (then this effect stops).
       reload();
       if (!stopped) timer = setTimeout(run, wait);
     };

@@ -1,6 +1,6 @@
 // apps/web/lib/server-config/storageKeyCheck.test.ts
 // Server Setup shows the storage key's fingerprint and never the key, says plainly what a
-// missing key means, and notices a notifications server without the same key.
+// missing key means, and notices a telegram-bots container without the same key.
 import { describe, expect, test } from "bun:test";
 import crypto from "node:crypto";
 import { readPreviousStorageKey, readStorageKey } from "@/lib/storage/storageKey";
@@ -36,7 +36,7 @@ describe("Server Setup: file encryption key", () => {
     expect(check.detail).toContain("aaaa bbbb cccc dddd");
   });
 
-  test("the notifications server: same key, no key, another key, an older build", () => {
+  test("the telegram-bots container: same key, no key, another key, an older build", () => {
     const web = readStorageKey({ FIRSTLINE_STORAGE_KEY: setting() });
     if (web.state !== "set") throw new Error("not set");
     const ok = { components: { storage_key: "ok" }, storage_key_fingerprint: web.fingerprint };
@@ -49,7 +49,7 @@ describe("Server Setup: file encryption key", () => {
     expect(notificationsKeyNote(null, web)).toBeNull();
   });
 
-  test("during a rotation: the previous key's fingerprint shows, and a notifications server still on it is named", () => {
+  test("during a rotation: the previous key's fingerprint shows, and a telegram-bots container still on it is named", () => {
     const web = readStorageKey({ FIRSTLINE_STORAGE_KEY: setting() });
     const previousValue = setting();
     const previous = readPreviousStorageKey(previousValue, web);

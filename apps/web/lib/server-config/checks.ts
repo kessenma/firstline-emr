@@ -1,6 +1,6 @@
 // apps/web/lib/server-config/checks.ts
 // Live checks for the admin Server setup section: can the app reach its
-// database, its storage bucket and the notifications server, and does its
+// database, its storage bucket and the telegram-bots container, and does its
 // configured address match the one the admin is using, and are the sync and
 // call addresses it hands out encrypted.
 import { sql } from "drizzle-orm";
@@ -13,6 +13,8 @@ import { totpKeyFormat } from "@/lib/totp";
 import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoSwitchCheck } from "@/lib/demo/switchCheck";
 import { plainAddressMessage, plainServiceSettings } from "@/lib/org/serviceAddress";
+import { fetchTelegramBotsHealth } from "@/lib/telegramBots";
+import { pushChecklistFacts } from "@/lib/push/checklist";
 import { testAccountsSwitchCheck } from "@/lib/testAccounts/switchCheck";
 
 export interface ServerCheck {
@@ -20,7 +22,8 @@ export interface ServerCheck {
     | "database"
     | "storage"
     | "storage-key"
-    | "notifications"
+    | "telegram-bots"
+    | "push"
     | "address"
     | "totp"
     | "service-addresses"
@@ -70,26 +73,40 @@ async function checkStorage(): Promise<ServerCheck> {
   }
 }
 
-async function checkNotifications(): Promise<ServerCheck> {
-  const base = process.env.NOTIFICATIONS_SERVER_URL || "http://notifications-server:8080";
+async function checkTelegramBots(): Promise<ServerCheck> {
   try {
-    const res = await withTimeout(fetch(`${base}/health`, { cache: "no-store" }));
+    const res = await withTimeout(fetchTelegramBotsHealth({ cache: "no-store" }));
     if (!res.ok) {
-      return { id: "notifications", label: "Notifications server", ok: false, detail: `Answered ${res.status}.` };
+      return { id: "telegram-bots", label: "Telegram bots", ok: false, detail: `Answered ${res.status}.` };
     }
     const health = (await res.json().catch(() => null)) as NotificationsHealth | null;
     const keyNote = notificationsKeyNote(health, storageKeyState(), previousStorageKeyState());
     return keyNote
-      ? { id: "notifications", label: "Notifications server", ok: false, detail: `Running, but ${keyNote}` }
-      : { id: "notifications", label: "Notifications server", ok: true, detail: "Running." };
+      ? { id: "telegram-bots", label: "Telegram bots", ok: false, detail: `Running, but ${keyNote}` }
+      : { id: "telegram-bots", label: "Telegram bots", ok: true, detail: "Running." };
   } catch {
     return {
-      id: "notifications",
-      label: "Notifications server",
+      id: "telegram-bots",
+      label: "Telegram bots",
       ok: null,
-      detail: "Not reachable. Telegram bots need it; the web app works without it.",
+      detail: "Not reachable. The Telegram bots need it; the web app works without it.",
     };
   }
+}
+
+/** iPhone push through the push gateway (the telegram-bots container has no part in it). */
+export async function checkPush(): Promise<ServerCheck> {
+  const label = "iPhone push";
+  const f = await pushChecklistFacts();
+  if (!f.enabled) {
+    return { id: "push", label, ok: null, detail: "Off. Turn it on in Notifications → iPhone Push." };
+  }
+  if (!f.registered) {
+    return { id: "push", label, ok: false, detail: "On, but this server isn't registered with the push gateway." };
+  }
+  return f.checkOk
+    ? { id: "push", label, ok: true, detail: "Registered; the last check with the push gateway passed." }
+    : { id: "push", label, ok: false, detail: "Registered, but the last check with the push gateway didn't pass." };
 }
 
 function checkAddress(requestHost: string | null): ServerCheck {
@@ -154,16 +171,18 @@ export function checkServiceAddresses(env?: Record<string, string | undefined>):
 }
 
 export async function runServerChecks(requestHost: string | null): Promise<ServerCheck[]> {
-  const [database, storage, notifications] = await Promise.all([
+  const [database, storage, telegramBots, push] = await Promise.all([
     checkDatabase(),
     checkStorage(),
-    checkNotifications(),
+    checkTelegramBots(),
+    checkPush(),
   ]);
   const checks = [
     database,
     storage,
     checkStorageKey(),
-    notifications,
+    telegramBots,
+    push,
     checkAddress(requestHost),
     checkTotp(),
     checkServiceAddresses(),

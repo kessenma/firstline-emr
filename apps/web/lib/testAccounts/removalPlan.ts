@@ -317,6 +317,7 @@ export const TABLE_DECISIONS: Readonly<Record<string, TableDecision>> = {
   portal_signin_links: patient,
   provider_kinds: noLink("built-in list"),
   push_devices: account,
+  push_gateway_settings: setting(),
   rx_order_access: parent("rx_orders"),
   rx_order_access_attempts: parent("rx_orders"),
   rx_order_items: patient,

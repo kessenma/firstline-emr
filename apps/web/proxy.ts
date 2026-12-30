@@ -161,6 +161,10 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     "/portal/",
     "/api/portal/",
     "/api/portal-bot/",
+    // The push gateway's address check (docs/features/push-gateway/contract.md, Registration):
+    // answers a registration challenge's token while one is open, 404 otherwise. Only this
+    // folder: nothing else under /.well-known/ opens.
+    "/.well-known/firstline-push/",
   ];
 
   // Check if the current path matches any of the public routes

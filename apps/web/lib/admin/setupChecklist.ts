@@ -17,6 +17,8 @@ import {
   users,
 } from "@/db/schema";
 import { getStaffBotSettings, isStaffBotOnline } from "@/lib/staff-bot/settings";
+import { telegramBotsUp } from "@/lib/telegramBots";
+import { pushChecklistFacts } from "@/lib/push/checklist";
 import {
   isManualStep,
   type ChecklistAction,
@@ -37,8 +39,10 @@ export const SHOWN_KEY = "checklist-shown";
 export interface SetupFacts {
   env: Record<string, string | undefined>;
   orgName: string | null;
-  notificationsServerUp: boolean;
+  telegramBotsUp: boolean;
   staffBotOnline: boolean;
+  /** iPhone push through the push gateway (lib/push): switched on, a key, the last check. */
+  push?: { enabled: boolean; registered: boolean; checkOk: boolean };
   adminHasTwoFactor: boolean;
   /** Authorized accounts that aren't admins. */
   staffCount: number;
@@ -91,10 +95,10 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
       title: "Connect the patient Telegram bot",
       detail: !patientBotSet
         ? "Patients and families message the care team through it. Add its token in Coolify."
-        : f.notificationsServerUp
+        : f.telegramBotsUp
           ? "Patients and families can message the care team."
-          : "The token is set, but the notifications server isn't answering.",
-      done: patientBotSet && f.notificationsServerUp,
+          : "The token is set, but the telegram-bots container isn't answering.",
+      done: patientBotSet && f.telegramBotsUp,
       manual: false,
       action: "Check",
       target: { kind: "section", section: "server-setup" },
@@ -105,12 +109,28 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
       detail: f.staffBotOnline
         ? "Staff get their notices in Telegram."
         : has(f.env, "STAFF_BOT_TOKEN")
-          ? "The token is set, but the bot hasn't reported in. Check the notifications server."
+          ? "The token is set, but the bot hasn't reported in. Check the telegram-bots container."
           : "On your own server, it's how staff get notices when Firstline is closed.",
       done: f.staffBotOnline,
       manual: false,
       action: "Open",
       target: { kind: "section", section: "staff-bot" },
+    },
+    // Apart from the staff bot (plan D7b): the two are separate ways to reach staff.
+    {
+      id: "push",
+      title: "Turn on iPhone push",
+      detail: !f.push?.enabled
+        ? "Optional: staff iPhones get notices through Firstline's push gateway. Off until you turn it on."
+        : !f.push.registered
+          ? "On, but this server isn't registered with the push gateway yet."
+          : f.push.checkOk
+            ? "Staff iPhones get notices through the push gateway."
+            : "Registered, but the last check with the push gateway didn't pass.",
+      done: !!f.push?.enabled && f.push.registered && f.push.checkOk,
+      manual: false,
+      action: "Open",
+      target: { kind: "section", section: "notifications" },
     },
     {
       id: "email",
@@ -179,22 +199,12 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
   };
 }
 
-async function notificationsServerUp(): Promise<boolean> {
-  const base = process.env.NOTIFICATIONS_SERVER_URL || "http://notifications-server:8080";
-  try {
-    const res = await fetch(`${base}/health`, { cache: "no-store", signal: AbortSignal.timeout(3000) });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
 /** Reads every fact for the signed-in admin. */
 export async function loadSetupFacts(adminUserId: string): Promise<SetupFacts> {
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const adminIds = db.select({ id: admins.userId }).from(admins);
 
-  const [org, staffBot, totp, passkey, staff, backup, rows, notifUp] = await Promise.all([
+  const [org, staffBot, totp, passkey, staff, backup, rows, botsUp, push] = await Promise.all([
     db.select({ name: organizationProfile.name }).from(organizationProfile).limit(1),
     getStaffBotSettings(),
     db
@@ -228,7 +238,8 @@ export async function loadSetupFacts(adminUserId: string): Promise<SetupFacts> {
       })
       .from(adminSetupChecklist)
       .leftJoin(users, eq(users.id, adminSetupChecklist.doneBy)),
-    notificationsServerUp(),
+    telegramBotsUp(3000),
+    pushChecklistFacts(),
   ]);
 
   const manual: SetupFacts["manual"] = {};
@@ -246,8 +257,9 @@ export async function loadSetupFacts(adminUserId: string): Promise<SetupFacts> {
   return {
     env: process.env,
     orgName: org[0]?.name ?? null,
-    notificationsServerUp: notifUp,
+    telegramBotsUp: botsUp,
     staffBotOnline: isStaffBotOnline(staffBot),
+    push,
     adminHasTwoFactor: (totp[0]?.n ?? 0) + (passkey[0]?.n ?? 0) > 0,
     staffCount: staff[0]?.n ?? 0,
     recentBackup: (backup[0]?.n ?? 0) > 0,

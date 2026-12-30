@@ -54,7 +54,18 @@ describe("admin sections a demo shows without running", () => {
       join(webRoot, "components/adminDashboard/sections/notifications/AdminNotificationsView.tsx"),
       "utf8",
     );
-    for (const [key] of parts.filter(([k]) => k.startsWith("notifications/"))) {
+    // Parts only the phone still has: the iPhone app's Push status tab, which the web's
+    // iPhone Push and Telegram bots cards replaced. The phone's screen asks for it instead.
+    const phoneOnly = ["notifications/push-monitoring"];
+    const phoneView = readFileSync(
+      join(webRoot, "../mobile/src/components/admin/sections/notifications/NotificationsView.tsx"),
+      "utf8",
+    );
+    for (const key of phoneOnly) {
+      expect(view).not.toContain(`demoBlockedPart("${key}")`);
+      expect(phoneView).toContain(`demoAdminPartDescription('${key}')`);
+    }
+    for (const [key] of parts.filter(([k]) => k.startsWith("notifications/") && !phoneOnly.includes(k))) {
       expect(view).toContain(`demoBlockedPart("${key}")`);
     }
     // Beta features → Anesthesia record: each part is asked for by the card that shows it.

@@ -101,12 +101,20 @@ const SECTION_ROUTES: Record<DemoBlockedAdminSectionId, Routes> = {
 
 /** Every shared part key needs its routes here (the type says so). */
 const PART_ROUTES: Record<DemoBlockedAdminPartKey, Routes> = {
+  // The phone's Push status tab (apps/mobile PushMonitorPanel); on the web the Telegram bots
+  // and iPhone Push cards below replaced it.
   "notifications/push-monitoring": {
     blockedRoutes: [
       "/api/notifications/health",
       "/api/notifications/gorush-health",
       "/api/notifications/stats",
     ],
+  },
+  "notifications/telegram-bots": {
+    blockedRoutes: ["/api/notifications/health"],
+  },
+  "notifications/push-gateway": {
+    blockedRoutes: ["/api/admin/push-gateway", "/api/admin/push-gateway/actions"],
   },
   "notifications/push-devices": {
     blockedRoutes: [

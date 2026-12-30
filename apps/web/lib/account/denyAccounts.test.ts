@@ -3,15 +3,18 @@
 // the organisation's push detail level allows (lib/delivery/index.ts; admin
 // Privacy Settings, not the staff bot's Telegram level).
 //
-// No database: "@/db" is a recorder; axios.post (the push client's only way
-// out) is replaced by a recorder too.
+// No database: "@/db" is a recorder. Push is on (env) and its sender's way out to the push
+// gateway is a recorder too (lib/push/runtime.ts setGatewaySenderForTests).
 
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
-import axios from "axios";
 import { dalStandIn } from "@/lib/testing/dalStandIn";
 import { routeDb, type RecordedWrite } from "@/lib/testing/routeDb";
 import * as schemaModule from "@/db/schema";
 import { PUSH_OPEN_APP_BODY, pushNoticeContent } from "@firstline/shared/staff-bot";
+import { setStoredPushConfigLoaderForTests } from "@/lib/push/config";
+import { setGatewaySenderForTests } from "@/lib/push/runtime";
+import { GatewaySender } from "@/lib/push/sender";
+import type { GatewayRequest } from "@/lib/push/wire";
 
 const ADMIN = { isAuth: true, userId: "aaaaaaaa-0000-4000-8000-000000000009", email: "admin@example.test", accountType: "Triage", isAdmin: true, doctorSpecialty: [] };
 const DENIED = "bbbbbbbb-0000-4000-8000-000000000001";
@@ -44,20 +47,42 @@ mock.module("@/db/connection", () => fake.connStandIn);
 const dal = dalStandIn(() => current);
 mock.module("@/lib/dal", () => dal.module);
 
-const posted: { url: string; body: any }[] = [];
-const realPost = axios.post;
+const posted: GatewayRequest[] = [];
 const realConsole = { log: console.log, warn: console.warn, error: console.error };
+const PUSH_ENV = ["PUSH_GATEWAY_ENABLED", "PUSH_GATEWAY_KEY"] as const;
+const savedEnv = Object.fromEntries(PUSH_ENV.map((k) => [k, process.env[k]]));
 beforeAll(() => {
-  (axios as any).post = async (url: string, body: unknown) => {
-    posted.push({ url, body });
-    return { data: {} };
-  };
+  process.env.PUSH_GATEWAY_ENABLED = "true";
+  process.env.PUSH_GATEWAY_KEY = "k-test";
+  setStoredPushConfigLoaderForTests(async () => null);
+  setGatewaySenderForTests(
+    new GatewaySender({
+      post: async (body) => {
+        posted.push(body);
+        return { kind: "ok", results: body.items.map(() => ({ status: "sent" as const })) };
+      },
+      devices: async (userIds) =>
+        userIds.map((u) => ({ id: `d-${u}`, userId: u, token: `tok-${u}`, platform: "ios" as const, environment: "prod" as const })),
+      deactivate: async () => 0,
+      botReachable: async () => new Set(),
+      sendByBot: async () => [],
+      notifyAdmins: async () => {},
+      now: () => 0,
+      setTimer: () => {},
+      log: () => {},
+    }),
+  );
   console.log = () => {};
   console.warn = () => {};
   console.error = () => {};
 });
 afterAll(() => {
-  (axios as any).post = realPost;
+  setGatewaySenderForTests(null);
+  setStoredPushConfigLoaderForTests(null);
+  for (const k of PUSH_ENV) {
+    if (savedEnv[k] === undefined) delete process.env[k];
+    else process.env[k] = savedEnv[k];
+  }
   Object.assign(console, realConsole);
   fake.handOver();
   dal.handOver();
@@ -137,16 +162,16 @@ describe("outside notices", () => {
     detailLevel = null;
     const result = await patientMessage();
     expect(result.pushUserIds).toEqual([APPROVED]);
-    const users = posted.flatMap((p) => (Array.isArray(p.body) ? p.body.map((n: any) => n.user_id) : []));
+    const users = posted.flatMap((p) => p.items.map((i) => i.token.replace(/^tok-/, "")));
     expect(users).toEqual([APPROVED]);
   });
 
   test("at the default (minimal) level a patient message push names no one and quotes nothing", async () => {
     detailLevel = null;
     await patientMessage();
-    const [n] = posted[0].body;
+    const n = posted[0].items[0].alert!;
     expect(n.title).toBe("New patient message");
-    expect(n.message).toBe(PUSH_OPEN_APP_BODY);
+    expect(n.body).toBe(PUSH_OPEN_APP_BODY);
     expect(JSON.stringify(posted)).not.toContain("Testa");
     expect(JSON.stringify(posted)).not.toContain("Made-up message text");
   });
@@ -154,9 +179,9 @@ describe("outside notices", () => {
   test("at full, the push carries the name and the preview as before", async () => {
     detailLevel = "full";
     await patientMessage();
-    const [n] = posted[0].body;
+    const n = posted[0].items[0].alert!;
     expect(n.title).toBe("Testa Patientson");
-    expect(n.message).toBe("Made-up message text");
+    expect(n.body).toBe("Made-up message text");
     detailLevel = null;
   });
 
@@ -164,7 +189,7 @@ describe("outside notices", () => {
     detailLevel = null;
     botDetailLevel = "full";
     await patientMessage();
-    const [n] = posted[0].body;
+    const n = posted[0].items[0].alert!;
     expect(n.title).toBe("New patient message");
     expect(JSON.stringify(posted)).not.toContain("Testa");
     botDetailLevel = null;

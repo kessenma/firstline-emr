@@ -45,6 +45,9 @@ describe("proxy, signed out", () => {
     "/messages/note.txt",
     "/assets/%2e%2e/patient/a.png",
     "/.hidden/a.png",
+    // Only the push gateway's check folder opens under /.well-known/.
+    "/.well-known/other",
+    "/.well-known/firstline-pushx/abc",
   ])("%s goes to sign-in", async (path) => {
     const res = await run(path);
     expect(res.passes).toBe(false);
@@ -60,6 +63,8 @@ describe("proxy, signed out", () => {
     "/apple-icon.png",
     "/opengraph-image.png",
     "/.well-known/apple-app-site-association",
+    // The push gateway's address check (app/.well-known/firstline-push/[token]/route.ts).
+    "/.well-known/firstline-push/abcdef0123456789abcdef0123456789",
     ...servedFiles,
   ])("%s loads", async (path) => {
     expect(await run(path)).toEqual({ passes: true, location: null });

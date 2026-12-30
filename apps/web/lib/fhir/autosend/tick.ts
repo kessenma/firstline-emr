@@ -1,5 +1,5 @@
 // lib/fhir/autosend/tick.ts
-// One tick of automatic sending (Phase 6; phase file → Flow). Called by the notifications server
+// One tick of automatic sending (Phase 6; phase file → Flow). Called by the telegram-bots container
 // every 15 s (`from: "ticker"`, the internal route) and by an open admin page when that stops
 // (`from: "admin_page"`, P6-C's route). Within the budget:
 //   1. take the lease on the settings row (AD4); busy → { nextInMs: BUSY_RETRY_MS }

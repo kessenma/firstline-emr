@@ -41,6 +41,10 @@ export type DemoBlockedAdminSectionId = keyof typeof DEMO_ADMIN_SECTION_DESCRIPT
 export const DEMO_ADMIN_PART_DESCRIPTIONS = {
   'notifications/push-monitoring':
     'Watch the service that delivers push notifications to phones: whether it is up, and how many it has sent.',
+  'notifications/telegram-bots':
+    'See whether the container that runs the Telegram bots is up, and each of its parts.',
+  'notifications/push-gateway':
+    "Turn on iPhone push through Firstline's push gateway, see whether this server is registered, and check it or get a new key.",
   'notifications/push-devices':
     'See the phones registered for push notifications, send one a test, and remove old ones.',
   // Beta features → Anesthesia record. The section itself shows on a demo, with the anesthesia
