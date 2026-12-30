@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/mobile-app/notifications-calls-dictation/
 // apps/mobile/src/utils/notifications/target.ts
 //
 // What a tap on a notice opens: one pure function for the list, the sheets' buttons, push
