@@ -19,7 +19,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { AdminAccordionItem, AdminDashboardHeader } from './index';
 import { SECTION_VIEWS } from './sectionComponents';
-import { PHONE_ADMIN_SECTIONS, adminHelpLines } from '../../utils/adminSections';
+import { PHONE_ADMIN_SECTIONS, adminHelpLines, phoneSectionShown } from '../../utils/adminSections';
 import { checkAdminApiHealth } from '../../utils/admin/apiDebug';
 import { DemoSectionNote } from './shared/DemoSectionNote';
 import { demoAdminSectionNote, isAdminSectionBlockedInDemo } from '../../utils/demoAdminSections';
@@ -29,6 +29,7 @@ import { useSetupChecklistViewModel } from '../../viewModels/admin/useSetupCheck
 import { useKeyboardOverlap } from '../form/keyboard';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { adminSectionListsPatients } from '../../utils/patientNameScreens';
+import { useTestAccountsOn } from '../../viewModels/admin/useTestingViewModel';
 
 // Section configurations: titles and subtitles from the shared list (utils/adminSections),
 // icons and views from sectionComponents.tsx.
@@ -90,6 +91,14 @@ export default function AdminDashboardView({
   >({});
   const checklist = useSetupChecklistViewModel();
   const listRef = useRef<FlatList<SectionConfig>>(null);
+  // Testing is listed only where the server has test accounts on (never on a demo); a pull to
+  // refresh asks again.
+  const [refreshCount, setRefreshCount] = useState(0);
+  const testAccountsOn = useTestAccountsOn(isDemo, refreshCount);
+  const shownSections = useMemo(
+    () => ADMIN_SECTIONS.filter(s => phoneSectionShown(s.id, { testAccountsOn })),
+    [testAccountsOn],
+  );
 
   // Debounced search with 300ms delay
   React.useEffect(() => {
@@ -103,16 +112,16 @@ export default function AdminDashboardView({
   // Filter sections based on debounced search term
   const filteredSections = useMemo(() => {
     if (!debouncedSearchTerm.trim()) {
-      return ADMIN_SECTIONS;
+      return shownSections;
     }
 
     const searchLower = debouncedSearchTerm.toLowerCase();
-    return ADMIN_SECTIONS.filter(
+    return shownSections.filter(
       section =>
         section.title.toLowerCase().includes(searchLower) ||
         section.subtitle?.toLowerCase().includes(searchLower),
     );
-  }, [debouncedSearchTerm]); // Use debounced term
+  }, [debouncedSearchTerm, shownSections]); // Use debounced term
 
   // Memoized callbacks
   const handleSectionToggle = useCallback((sectionId: string) => {
@@ -121,6 +130,7 @@ export default function AdminDashboardView({
 
   const handleRefreshAll = useCallback(async () => {
     setIsRefreshing(true);
+    setRefreshCount(n => n + 1);
     await Promise.all([
       checklist.refetch(),
       new Promise(resolve => setTimeout(resolve, 1000)),
@@ -134,14 +144,14 @@ export default function AdminDashboardView({
       setSearchTerm('');
       setDebouncedSearchTerm('');
       setOpenSection(sectionId);
-      const index = ADMIN_SECTIONS.findIndex(s => s.id === sectionId);
+      const index = shownSections.findIndex(s => s.id === sectionId);
       if (index >= 0) {
         requestAnimationFrame(() =>
           listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0 }),
         );
       }
     },
-    [],
+    [shownSections],
   );
 
   const handleSearchChange = useCallback((text: string) => {
@@ -321,7 +331,9 @@ export default function AdminDashboardView({
             <Text
               style={[styles.helpParagraph, { color: colors.textSecondary }]}
             >
-              {adminHelpLines().join('\n')}
+              {adminHelpLines(
+                PHONE_ADMIN_SECTIONS.filter(s => phoneSectionShown(s.id, { testAccountsOn })),
+              ).join('\n')}
             </Text>
 
             <Text style={[styles.helpSectionTitle, { color: colors.text }]}>

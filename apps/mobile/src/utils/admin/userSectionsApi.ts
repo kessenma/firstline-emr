@@ -31,7 +31,7 @@ export type AdminResult<T> =
 /** One request to the web API with the signed-in admin's token. */
 export async function adminRequest<T>(
   endpoint: string,
-  init: { method?: 'GET' | 'POST'; body?: unknown } = {},
+  init: { method?: 'GET' | 'POST' | 'DELETE'; body?: unknown } = {},
   fallback = 'Request failed',
 ): Promise<AdminResult<T>> {
   const token = TokenStorage.getAuthToken();

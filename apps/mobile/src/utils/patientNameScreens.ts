@@ -21,13 +21,14 @@
 
 /**
  * Admin dashboard sections that list patients by name (medication orders, patient photos, care
- * team conflicts, the chart access record: admin parity D11).
+ * team conflicts, the chart access record, clear test data: admin parity D11).
  */
 export const ADMIN_SECTIONS_WITH_PATIENT_NAMES: readonly string[] = [
   'medOrder',
   'patientMedia',
   'careTeamConflicts',
   'chartAccessRecord',
+  'clearTestData',
 ];
 
 /** Whether the open admin section (if any) lists patients by name. */

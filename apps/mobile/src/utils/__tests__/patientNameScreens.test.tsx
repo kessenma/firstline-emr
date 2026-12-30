@@ -129,6 +129,8 @@ describe('patient name screens hold the screen protection', () => {
     expect(adminSectionListsPatients('careTeamConflicts')).toBe(true);
     // Admin parity D11: the chart access record names the patient of every entry and look.
     expect(adminSectionListsPatients('chartAccessRecord')).toBe(true);
+    // Admin parity M6e: Clear Test Data lists patients by name to delete them.
+    expect(adminSectionListsPatients('clearTestData')).toBe(true);
     expect(adminSectionListsPatients('privacySettings')).toBe(false);
     expect(adminSectionListsPatients('existing')).toBe(false);
     expect(adminSectionListsPatients(null)).toBe(false);

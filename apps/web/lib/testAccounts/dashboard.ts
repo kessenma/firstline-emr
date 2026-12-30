@@ -11,11 +11,20 @@
 //      the word for it and its label typed again, and is logged with whose it was.
 // The answer sends the browser back to the dashboard with what happened, as a short code the
 // section turns into a sentence. Nothing typed is echoed but a label that passed its check.
+//
+// Below that, the same overview the section shows, as JSON for the phone's admin (read only;
+// app/api/admin/test-accounts/overview).
 
-import { isTestAccountLabel } from "@firstline/shared/test-accounts";
+import {
+  isTestAccountLabel,
+  type TestAccountSetView,
+  type TestAccountsOverviewResponse,
+  type TestAccountsStatusResponse,
+} from "@firstline/shared/test-accounts";
 import { NO_STORE } from "@/lib/cli/keys/http";
-import { TestAccountsRefusal, type TestAccountsDb } from "./create";
+import { refuseTestAccountCaller, TestAccountsRefusal, type TestAccountsDb } from "./create";
 import { answerAsNoRoute } from "./noRoute";
+import { testAccountsOverview } from "./overview";
 import { removeTestAccounts } from "./remove";
 import { originOf, testAccountsOn } from "./switch";
 
@@ -105,8 +114,56 @@ export async function dashboardRemoveRoute(request: Request, deps: Partial<Dashb
 }
 
 /** Any other method on the form's address. Off: like every address without a route. */
-export async function dashboardOtherMethod(request: Request, deps: Partial<DashboardDeps> = {}): Promise<Response> {
+export async function dashboardOtherMethod(request: Request, deps: Partial<DashboardDeps> = {}, allow = "POST"): Promise<Response> {
   const d = { ...defaults, ...deps };
   if (!d.on()) return d.noRoute(request);
-  return Response.json({ error: "Method not allowed" }, { status: 405, headers: { ...NO_STORE, Allow: "POST" } });
+  return Response.json({ error: "Method not allowed" }, { status: 405, headers: { ...NO_STORE, Allow: allow } });
+}
+
+// ── What the section shows, as JSON (the phone's admin) ──
+//
+// The phone can't receive the server-rendered section, so it reads the same overview here. In
+// order, as above: the switch (off → as an address without a route), then the one admin rule
+// (lib/org/http.ts requireAdmin: 401 signed out, 403 not an admin), which the route hands in.
+// No origin check: this only reads, and the answer is never cached. A test account asking gets
+// the counts and warnings but no sets, as the section shows it. No password is in it: none is kept.
+
+export interface OverviewDeps extends DashboardDeps {
+  /** The admin rule's answer: the admin, or the refusal to send back. */
+  admin: () => Promise<{ userId: string } | Response>;
+  /** True when the admin asking is a test account, or was made by one (create.ts). */
+  viewerIsTestAccount: (userId: string) => Promise<boolean>;
+  overview: (userId: string, now: Date) => Promise<{ sets: TestAccountSetView[]; status: TestAccountsStatusResponse }>;
+}
+
+const overviewDefaults: Omit<OverviewDeps, "admin"> = {
+  ...defaults,
+  viewerIsTestAccount: async (userId) => {
+    const { db } = await import("@/db");
+    try {
+      await refuseTestAccountCaller(db, userId, "look at");
+      return false;
+    } catch (err) {
+      if (err instanceof TestAccountsRefusal) return true;
+      throw err;
+    }
+  },
+  overview: async (userId, now) => {
+    const { db } = await import("@/db");
+    return testAccountsOverview(db, now, userId);
+  },
+};
+
+export async function dashboardOverviewRoute(
+  request: Request,
+  deps: Partial<OverviewDeps> & Pick<OverviewDeps, "admin">,
+): Promise<Response> {
+  const d = { ...overviewDefaults, ...deps };
+  if (!d.on()) return d.noRoute(request);
+  const admin = await d.admin();
+  if (admin instanceof Response) return admin;
+  const viewerIsTestAccount = await d.viewerIsTestAccount(admin.userId);
+  const { sets, status } = await d.overview(admin.userId, d.now());
+  const body: TestAccountsOverviewResponse = { sets: viewerIsTestAccount ? [] : sets, status, viewerIsTestAccount };
+  return Response.json(body, { headers: NO_STORE });
 }

@@ -168,6 +168,7 @@ export const PHONE_ONLY_ADMIN_SECTIONS: PhoneOnlyAdminSectionMeta[] = [
   // The web shows these two lists inside Existing Clinicians & Triage; the phone gives them a
   // row of their own (admin parity M1b), so they are not a web section id.
   { appId: 'userLogs', title: 'Edit and Call Logs', subtitle: "Everyone's profile changes and staff calls", category: 'userManagement' },
+  { appId: 'testing', title: 'Testing', subtitle: 'Test accounts on this server', category: 'systemTools' },
 ];
 
 /**

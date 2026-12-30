@@ -11,6 +11,7 @@ import {
   PHONE_ADMIN_SECTION_ORDER,
   adminHelpLines,
   phoneAdminSection,
+  phoneSectionShown,
 } from '../adminSections';
 
 const read = (rel: string) => fs.readFileSync(path.join(__dirname, '..', '..', rel), 'utf8');
@@ -42,6 +43,8 @@ describe('the phone admin section list', () => {
       'chartAccessRecord',
       'statistics',
       'clearTestData',
+      // M6e: Testing, beside Clear Test Data (listed only where test accounts are on).
+      'testing',
       'patientIntake',
       'imageStorage',
       'patientMedia',
@@ -112,7 +115,21 @@ describe('the help modal', () => {
   });
 
   it('is what the dashboard shows', () => {
-    expect(dashboard).toContain('adminHelpLines()');
+    // M6e: the dashboard passes the sections it lists (Testing only where test accounts are on).
+    expect(dashboard).toContain('adminHelpLines(');
+    expect(dashboard).toContain('phoneSectionShown(s.id, { testAccountsOn })');
     expect(dashboard).not.toContain('Existing Users - View and manage active users');
+  });
+});
+
+describe('sections listed on this server', () => {
+  it('lists Testing only where the server has test accounts on; every other section always', () => {
+    expect(phoneSectionShown('testing', { testAccountsOn: false })).toBe(false);
+    expect(phoneSectionShown('testing', { testAccountsOn: true })).toBe(true);
+    for (const id of PHONE_ADMIN_SECTION_ORDER.filter(x => x !== 'testing')) {
+      expect(`${id}: ${phoneSectionShown(id, { testAccountsOn: false })}`).toBe(`${id}: true`);
+    }
+    // The dashboard filters with it and asks the server only off a demo.
+    expect(dashboard).toContain('useTestAccountsOn(isDemo, refreshCount)');
   });
 });

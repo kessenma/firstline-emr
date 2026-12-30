@@ -125,6 +125,7 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/auth/webauthn/passkeys/[id]/route.ts", kind: "other-session", holds: "getUserIdFromRequest(", why: "A person's own passkey, from the web session or the phone's." },
   { file: "app/api/media/get-signed-url/route.ts", kind: "shared-check", holds: "getViewer: (request) => verifySessionFromRequest(request)", why: "GET and HEAD go through one function that asks for the session and applies the file's owner rule." },
   { file: "app/api/admin/test-accounts/remove/route.ts", kind: "shared-check", holds: "dashboardRemoveRoute(", why: "The admin page's remove form: lib/testAccounts/dashboard.ts asks lib/dal.ts for an admin session; other methods answer 405; switched off, as an address with no route." },
+  { file: "app/api/admin/test-accounts/overview/route.ts", kind: "shared-check", holds: "dashboardOverviewRoute(", why: "The Testing section's overview for the phone admin: lib/testAccounts/dashboard.ts asks lib/dal.ts for an admin session; other methods answer 405; switched off, as an address with no route." },
 
   // ── Public on purpose ─────────────────────────────────────────────────────────────────
   { file: "app/api/health/route.ts", kind: "public", why: "Liveness for installers and uptime checks: bare, with no version, host name or error text." },

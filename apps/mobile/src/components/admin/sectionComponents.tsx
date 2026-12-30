@@ -73,6 +73,7 @@ import { CareTeamConflictsView } from './sections/careTeamConflicts';
 import { ChartAccessRecordIcon, ChartAccessRecordView } from './sections/chartAccessRecord';
 import { AppearanceView } from './sections/appearance';
 import { LegalDocumentsView } from './sections/legalDocuments';
+import { TestingView } from './sections/testing';
 
 export interface SectionRenderContext {
   isDemo: boolean;
@@ -103,6 +104,8 @@ export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
   chartAccessRecord: { icon: ChartAccessRecordIcon, render: ({ isDemo }) => <ChartAccessRecordView demo={isDemo} /> },
   statistics: { icon: ChartNoAxesColumn, render: () => <StatisticsView /> },
   clearTestData: { icon: Trash2, render: () => <ClearTestDataView /> },
+  // Listed only where the server has test accounts on (AdminDashboardView).
+  testing: { icon: FlaskConical, render: () => <TestingView /> },
   patientIntake: { icon: BotMessageSquare, render: () => <PatientIntakeView /> },
   imageStorage: { icon: ImageIcon, render: () => <ImageStorageView /> },
   patientMedia: { icon: Images, render: () => <PatientMediaView /> },
