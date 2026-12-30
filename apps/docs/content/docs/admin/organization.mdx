@@ -32,6 +32,7 @@ code:
   - packages/shared/src/org/
   - packages/shared/src/legal-content/
   - apps/mobile/src/services/OrgProfileService.ts
+  - apps/mobile/src/components/admin/sections/organizationProfile/
   - apps/mobile/src/utils/orgThemeColors.ts
   - apps/web/components/org/
   - apps/web/db/migrations/0059_mission_file_access.sql
@@ -106,6 +107,21 @@ names it shows first:
 Whoever fills in the form can switch to the other names, or to numbers only, with **Month names**
 under the field. Stored dates don't change. Each choice is saved as soon as you pick it, and forms
 opened from then on use it.
+
+### In the iPhone app
+
+**Admin** tab → **Organization Profile** has the same cards, read from the server (it needs a
+connection):
+
+- The details show as a list; **Edit details** opens the form on its own screen. A refused save
+  stays open with the reason under each field.
+- **Patient pages**, **Phones**, **Mission files**, **Two-factor resets** and the month names
+  save as on the web. Each month-name choice opens a list of the choices.
+- When published legal documents still carry old details, **Publish them again** is there too.
+- **Open Appearance** opens Appearance on the web admin.
+
+After a save, the phone you used shows the new name at once; other phones follow when the app next
+comes to the front.
 
 ## Appearance
 
