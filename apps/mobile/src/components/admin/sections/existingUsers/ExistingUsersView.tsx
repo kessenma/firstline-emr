@@ -11,7 +11,7 @@ import {
   RefreshControl,
   Alert,
 } from 'react-native';
-import { X } from 'lucide-react-native';
+import { X, Download } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, typography, borderRadius } from '../../../../utils/theme';
 import { failedActionAlert } from '../../../../utils/demoBlocked';
@@ -27,9 +27,11 @@ import {
   ConfirmDialog,
 } from '../../shared';
 import type { ExistingUserSummary } from '../../../../types/admin';
-import type { AdminUserChanges } from '../../../../utils/adminUserEdit';
 import { UserDetailsModal } from './UserDetailsModal';
-import { Card, CardContent, Input } from '../../../ui';
+import { Card, CardContent } from '../../../ui/Card';
+import { Input } from '../../../ui/Input';
+import { Button } from '../../../ui/Button';
+import { typeStyles } from '../../../../theme/typography';
 import { denyConfirmMessage } from '../../../../utils/admin/denyConfirm';
 import { CLINICIAN, TRIAGE } from '@firstline/shared/user';
 
@@ -46,7 +48,8 @@ export const ExistingUsersView: React.FC = () => {
     setSearchQuery,
     refreshUsers,
     moveUserToDenied,
-    updateUser,
+    exportCsv,
+    isExporting,
     doctorCount,
     triageCount,
   } = useExistingUsersViewModel();
@@ -85,24 +88,6 @@ export const ExistingUsersView: React.FC = () => {
     } finally {
       setIsDenying(false);
     }
-  };
-
-  // Throws after the alert, so the form stays open with the admin's edits.
-  const handleUpdateUser = async (userId: string, changes: AdminUserChanges) => {
-    try {
-      await updateUser(userId, changes);
-    } catch (err) {
-      Alert.alert(
-        ...failedActionAlert(
-          err,
-          `Couldn't save: ${err instanceof Error ? err.message : 'please try again.'}`,
-        ),
-      );
-      throw err;
-    }
-    setShowDetailsModal(false);
-    setSelectedUser(null);
-    Alert.alert('Saved', 'The change shows in the list once it has synced.');
   };
 
   const renderFilterTab = (
@@ -155,15 +140,16 @@ export const ExistingUsersView: React.FC = () => {
       user={item}
       onPress={() => handleViewDetails(item)}
       actions={[
-        <TouchableOpacity
-          key="deny"
-          onPress={() => handleDenyUser(item)}
-          style={[styles.denyButton, { backgroundColor: colors.error + '15' }]}
-        >
-          <Text style={[styles.denyButtonText, { color: colors.error }]}>
+        <View key="deny" style={styles.denyCell}>
+          <Button
+            variant="destructive-quiet"
+            size="sm"
+            onPress={() => handleDenyUser(item)}
+            accessibilityLabel={`Move ${item.firstName} ${item.lastName} to denied`}
+          >
             Move to Denied
-          </Text>
-        </TouchableOpacity>,
+          </Button>
+        </View>,
       ]}
     />
   );
@@ -210,6 +196,24 @@ export const ExistingUsersView: React.FC = () => {
         {renderFilterTab('All', 'All', doctorCount + triageCount)}
         {renderFilterTab(CLINICIAN, 'Clinicians', doctorCount)}
         {renderFilterTab(TRIAGE, 'Triage', triageCount)}
+      </View>
+
+      {/* CSV of the people listed (search and filter applied), from the phone's own rows. */}
+      <View style={styles.exportRow}>
+        <Text style={[styles.listedText, { color: colors.textSecondary }]}>
+          {`${filteredUsers.length} listed`}
+        </Text>
+        <Button
+          variant="outline"
+          size="sm"
+          leftIcon={Download}
+          onPress={() => void exportCsv()}
+          loading={isExporting}
+          disabled={filteredUsers.length === 0}
+          testID="existing-users-export-csv"
+        >
+          Export CSV
+        </Button>
       </View>
 
       {/* User List */}
@@ -262,7 +266,6 @@ export const ExistingUsersView: React.FC = () => {
             setShowDetailsModal(false);
             setSelectedUser(null);
           }}
-          onSave={handleUpdateUser}
         />
       )}
 
@@ -320,6 +323,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.base,
     marginBottom: spacing.md,
   },
+  exportRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.base,
+    marginBottom: spacing.md,
+  },
+  listedText: {
+    ...typeStyles.label,
+  },
   filterTab: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -349,15 +362,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.base,
     paddingBottom: spacing.xl,
   },
-  denyButton: {
+  denyCell: {
     flex: 1,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.md,
-    alignItems: 'center',
-  },
-  denyButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
   },
 });
