@@ -298,13 +298,21 @@ test before I'd rely on them.
 
 ## What's next
 
-- A clinician who works in Arabic writes or relabels 50 cases blind, and a native speaker reads 20
-  briefs. That's the real test.
-- Retry the flag once with a standard danger-sign list (obstetric and diabetic signs included), on
-  new cases rather than the two it missed.
-- Let code copy medicines, doses and allergies into the brief, and replace the model's medicine
-  names with a brand-to-generic table.
-- Try MedGemma on the phone for an English version of the brief, as an on-device extra.
+I answered the open questions on 31 Dec 2026, and these are now the plan:
+
+- **Specialty suggestion:** no number on screen. A suggestion MedGemma rates under 90 shows as
+  "unsure, check the form"; a form that's too thin (a complaint of 8 words or fewer and nothing
+  else filled in) gets no suggestion and says "needs a person".
+- **The flag gets one retry**, with a standard danger-sign list in the prompt and new cases only.
+  If it misses a single emergency, it's dropped.
+- **No model for the medicine list.** A pharmacist keeps a table of local brand names and their
+  generics, and code does the lookup. It stays Beta until Gxza's pharmacist and doctors have
+  looked at it.
+- **The brief** is rebuilt so code, not the model, copies the medicines, doses and allergies.
+- **After the demo, one of Gxza's volunteer doctors labels 50 invented cases**, blind to the
+  models' answers. That's the real test every feature has to pass; a native speaker reads 20
+  Arabic briefs alongside.
+- Later: MedGemma on the phone for an English version of the brief.
 
 ### Arabic models I'm watching
 
