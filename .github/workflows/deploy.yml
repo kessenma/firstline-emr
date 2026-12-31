@@ -1,11 +1,12 @@
 # Docs: https://docs.firstline.care/self-hosting/updating/
 name: Deploy
 
-# Deploys firstline.care (docs, site, web) through Coolify after a push to main.
+# Deploys firstline.care (docs, research, site, web) through Coolify after a push to main.
 # Only the apps whose files changed are deployed:
 #   web   apps/web, apps/cli (the image bundles the command line), packages/shared,
 #         docker-compose.web.yml, lockfile, patches, root package.json (overrides, patch list)
 #   site  apps/site, packages/shared, lockfile, patches, root package.json
+#   research  apps/research (research.firstline.care), lockfile, patches, root package.json
 #   docs  apps/docs, lockfile, CHANGELOG.md and its script (the What's new page), or code a
 #         docs page quotes (include, RepoValues)
 # Run it by hand from the Actions tab to deploy chosen apps.
@@ -22,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       apps:
-        description: "Apps to deploy, comma-separated (docs, site, web)"
+        description: "Apps to deploy, comma-separated (docs, research, site, web)"
         required: true
         default: "docs"
 
@@ -67,11 +68,11 @@ jobs:
           apps=()
           if [ "$EVENT" = "workflow_dispatch" ]; then
             for a in ${INPUT_APPS//,/ }; do
-              case "$a" in docs|site|web) apps+=("$a") ;; *) echo "::error::Unknown app: $a"; exit 1 ;; esac
+              case "$a" in docs|research|site|web) apps+=("$a") ;; *) echo "::error::Unknown app: $a"; exit 1 ;; esac
             done
           elif ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             echo "Previous commit unknown (first push or force-push): deploying everything."
-            apps=(docs site web)
+            apps=(docs research site web)
           else
             changed=$(git diff --name-only "$BEFORE..$AFTER")
             echo "Changed files:"; echo "$changed" | sed 's/^/  /'
@@ -79,6 +80,8 @@ jobs:
             shared='^(packages/shared/|pnpm-lock\.yaml$|patches/|package\.json$)'
             if has '^apps/web/|^apps/cli/|^docker-compose\.web\.yml$' || has "$shared"; then apps+=(web); fi
             if has '^apps/site/' || has "$shared"; then apps+=(site); fi
+            # research uses no workspace package, so packages/shared changes don't redeploy it
+            if has '^apps/research/' || has '^(pnpm-lock\.yaml$|patches/|package\.json$)'; then apps+=(research); fi
             if has '^apps/docs/|^pnpm-lock\.yaml$|^CHANGELOG\.md$|^scripts/release/changelog\.ts$' \
               || GITHUB_ACTIONS= node apps/docs/scripts/code-refs.mjs --since "$BEFORE..$AFTER" | grep -q 'read changed code'; then
               apps+=(docs)
@@ -90,7 +93,7 @@ jobs:
           # Say it on the run's page: with nothing to deploy the deploy job is skipped, and a
           # skipped matrix job can't show which app it was for.
           if [ "$json" = "[]" ]; then
-            echo "Nothing to deploy: no changes in apps/web, apps/site, apps/docs or what they share." >> "$GITHUB_STEP_SUMMARY"
+            echo "Nothing to deploy: no changes in apps/web, apps/site, apps/docs, apps/research or what they share." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Deploying: $(echo "$json" | jq -r 'join(", ")')" >> "$GITHUB_STEP_SUMMARY"
           fi
