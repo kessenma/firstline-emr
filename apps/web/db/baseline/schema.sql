@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0115_demo_visitor_setup
+-- covers-journal-through: 0116_demo_patient_pool
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1722,6 +1722,27 @@ CREATE TABLE "demo_visitors" (
 	"setup" varchar(16)
 );
 
+CREATE TABLE "demo_patient_pool" (
+	"case_key" varchar(16) PRIMARY KEY NOT NULL,
+	"kind" varchar(16) NOT NULL,
+	"text" jsonb NOT NULL,
+	"facts" jsonb NOT NULL,
+	"labels" jsonb NOT NULL,
+	"data_version" integer NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "demo_patient_pool_kind" CHECK ("demo_patient_pool"."kind" in ('telehealth', 'surgical'))
+);
+
+CREATE TABLE "demo_pool_draws" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"space" uuid NOT NULL,
+	"case_key" varchar(16) NOT NULL,
+	"choice" varchar(8) NOT NULL,
+	"language" varchar(8) NOT NULL,
+	"patient_id" uuid,
+	"drawn_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE "anesthesia_assessments" (
 	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
@@ -3111,6 +3132,9 @@ CREATE INDEX "rx_order_items_updated_at_idx" ON "rx_order_items" USING btree ("u
 CREATE UNIQUE INDEX "demo_visitors_key_role_idx" ON "demo_visitors" USING btree ("key_hash","role") WHERE "demo_visitors"."key_hash" is not null;
 CREATE INDEX "demo_visitors_ip_created_idx" ON "demo_visitors" USING btree ("ip_hash","created_at");
 CREATE INDEX "demo_visitors_last_seen_idx" ON "demo_visitors" USING btree ("last_seen_at");
+CREATE INDEX "demo_patient_pool_kind_idx" ON "demo_patient_pool" USING btree ("kind");
+CREATE UNIQUE INDEX "demo_pool_draws_space_case_idx" ON "demo_pool_draws" USING btree ("space","case_key");
+CREATE INDEX "demo_pool_draws_space_drawn_idx" ON "demo_pool_draws" USING btree ("space","drawn_at");
 CREATE INDEX "anesthesia_assessments_patient_happened_idx" ON "anesthesia_assessments" USING btree ("patient_id","happened_at");
 CREATE INDEX "anesthesia_assessments_case_idx" ON "anesthesia_assessments" USING btree ("case_id");
 CREATE UNIQUE INDEX "anesthesia_assessments_replaces_idx" ON "anesthesia_assessments" USING btree ("replaces") WHERE "anesthesia_assessments"."replaces" IS NOT NULL;

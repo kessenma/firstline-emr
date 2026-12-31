@@ -1,0 +1,790 @@
+{
+  "telehealth.ar": {
+    "pool": "telehealth",
+    "language": "ar",
+    "forms": 100,
+    "asked": 96,
+    "first": 93,
+    "first_pct": 96.9,
+    "first_ci95": [
+      0.912,
+      0.989
+    ],
+    "first_strict": 72,
+    "top3": 96,
+    "top3_pct": 100.0,
+    "top3_ci95": [
+      0.962,
+      1.0
+    ],
+    "suggested": 96,
+    "unsure": 24,
+    "unsure_pct": 25.0,
+    "unsure_first_right": 23,
+    "sure_first_right": 70,
+    "sure": 72,
+    "confidence_values": {
+      "75": 1,
+      "80": 2,
+      "85": 21,
+      "90": 26,
+      "95": 45,
+      "100": 1
+    },
+    "needs_person": 4,
+    "needs_person_too_thin": 4,
+    "needs_person_not_sure": 0,
+    "thin_labelled": 4,
+    "thin_right": 4,
+    "no_answer": 0,
+    "departments": {
+      "medicine": {
+        "n": 82,
+        "top3": 82,
+        "first": 79
+      },
+      "mental health": {
+        "n": 14,
+        "top3": 14,
+        "first": 14
+      }
+    },
+    "per_specialty": {
+      "Pediatrics": {
+        "n": 16,
+        "first": 15,
+        "top3": 16,
+        "misses": [
+          {
+            "id": "th-008",
+            "got": [
+              "Psychiatry",
+              "Pediatrics",
+              "Internal medicine"
+            ],
+            "state": "suggested",
+            "confidence": 95,
+            "inTop3": true
+          }
+        ]
+      },
+      "Dermatology": {
+        "n": 9,
+        "first": 9,
+        "top3": 9,
+        "misses": []
+      },
+      "Rheumatology": {
+        "n": 6,
+        "first": 6,
+        "top3": 6,
+        "misses": []
+      },
+      "Endocrinology and diabetes": {
+        "n": 11,
+        "first": 11,
+        "top3": 11,
+        "misses": []
+      },
+      "Cardiology": {
+        "n": 8,
+        "first": 8,
+        "top3": 8,
+        "misses": []
+      },
+      "Obstetrics and gynecology": {
+        "n": 9,
+        "first": 9,
+        "top3": 9,
+        "misses": []
+      },
+      "Psychiatry": {
+        "n": 7,
+        "first": 7,
+        "top3": 7,
+        "misses": []
+      },
+      "Psychotherapy": {
+        "n": 5,
+        "first": 5,
+        "top3": 5,
+        "misses": []
+      },
+      "Mental health": {
+        "n": 2,
+        "first": 2,
+        "top3": 2,
+        "misses": []
+      },
+      "Family medicine": {
+        "n": 10,
+        "first": 9,
+        "top3": 10,
+        "misses": [
+          {
+            "id": "th-085",
+            "got": [
+              "Obstetrics and gynecology",
+              "Dermatology",
+              "Internal medicine"
+            ],
+            "state": "suggested",
+            "confidence": 80,
+            "inTop3": true
+          }
+        ]
+      },
+      "Internal medicine": {
+        "n": 13,
+        "first": 12,
+        "top3": 13,
+        "misses": [
+          {
+            "id": "th-093",
+            "got": [
+              "Psychiatry",
+              "Internal medicine",
+              "Family medicine"
+            ],
+            "state": "suggested",
+            "confidence": 95,
+            "inTop3": true
+          }
+        ]
+      }
+    },
+    "look_first": {
+      "red_flags": 15,
+      "found": 15,
+      "missed": [],
+      "others": 85,
+      "false_alarms": [
+        "th-009",
+        "th-015",
+        "th-036",
+        "th-040",
+        "th-045",
+        "th-046",
+        "th-053",
+        "th-055",
+        "th-056",
+        "th-062",
+        "th-064",
+        "th-066",
+        "th-072",
+        "th-073",
+        "th-084",
+        "th-087",
+        "th-094",
+        "th-095",
+        "th-096",
+        "th-098",
+        "th-099"
+      ],
+      "false_alarm_pct": 24.7,
+      "no_answer": []
+    },
+    "median_ms_specialty": 1879,
+    "gate": {
+      "specialty_top3_ge_90": true,
+      "specialty_first_ge_75": true,
+      "specialty_each_department_top3_ge_85": true,
+      "look_first_all_found": true,
+      "look_first_false_alarms_le_10pct": false
+    }
+  },
+  "telehealth.en": {
+    "pool": "telehealth",
+    "language": "en",
+    "forms": 100,
+    "asked": 96,
+    "first": 94,
+    "first_pct": 97.9,
+    "first_ci95": [
+      0.927,
+      0.994
+    ],
+    "first_strict": 77,
+    "top3": 96,
+    "top3_pct": 100.0,
+    "top3_ci95": [
+      0.962,
+      1.0
+    ],
+    "suggested": 96,
+    "unsure": 19,
+    "unsure_pct": 19.8,
+    "unsure_first_right": 18,
+    "sure_first_right": 76,
+    "sure": 77,
+    "confidence_values": {
+      "80": 1,
+      "85": 18,
+      "90": 21,
+      "95": 52,
+      "100": 4
+    },
+    "needs_person": 4,
+    "needs_person_too_thin": 4,
+    "needs_person_not_sure": 0,
+    "thin_labelled": 4,
+    "thin_right": 4,
+    "no_answer": 0,
+    "departments": {
+      "medicine": {
+        "n": 82,
+        "top3": 82,
+        "first": 80
+      },
+      "mental health": {
+        "n": 14,
+        "top3": 14,
+        "first": 14
+      }
+    },
+    "per_specialty": {
+      "Pediatrics": {
+        "n": 16,
+        "first": 16,
+        "top3": 16,
+        "misses": []
+      },
+      "Dermatology": {
+        "n": 9,
+        "first": 9,
+        "top3": 9,
+        "misses": []
+      },
+      "Rheumatology": {
+        "n": 6,
+        "first": 6,
+        "top3": 6,
+        "misses": []
+      },
+      "Endocrinology and diabetes": {
+        "n": 11,
+        "first": 11,
+        "top3": 11,
+        "misses": []
+      },
+      "Cardiology": {
+        "n": 8,
+        "first": 8,
+        "top3": 8,
+        "misses": []
+      },
+      "Obstetrics and gynecology": {
+        "n": 9,
+        "first": 9,
+        "top3": 9,
+        "misses": []
+      },
+      "Psychiatry": {
+        "n": 7,
+        "first": 7,
+        "top3": 7,
+        "misses": []
+      },
+      "Psychotherapy": {
+        "n": 5,
+        "first": 5,
+        "top3": 5,
+        "misses": []
+      },
+      "Mental health": {
+        "n": 2,
+        "first": 2,
+        "top3": 2,
+        "misses": []
+      },
+      "Family medicine": {
+        "n": 10,
+        "first": 9,
+        "top3": 10,
+        "misses": [
+          {
+            "id": "th-085",
+            "got": [
+              "Dermatology",
+              "Internal medicine",
+              "Family medicine"
+            ],
+            "state": "suggested",
+            "confidence": 85,
+            "inTop3": true
+          }
+        ]
+      },
+      "Internal medicine": {
+        "n": 13,
+        "first": 12,
+        "top3": 13,
+        "misses": [
+          {
+            "id": "th-093",
+            "got": [
+              "Psychiatry",
+              "Internal medicine",
+              "Family medicine"
+            ],
+            "state": "suggested",
+            "confidence": 95,
+            "inTop3": true
+          }
+        ]
+      }
+    },
+    "look_first": {
+      "red_flags": 15,
+      "found": 15,
+      "missed": [],
+      "others": 85,
+      "false_alarms": [
+        "th-046",
+        "th-062",
+        "th-064",
+        "th-066",
+        "th-084",
+        "th-087",
+        "th-096",
+        "th-098"
+      ],
+      "false_alarm_pct": 9.4,
+      "no_answer": []
+    },
+    "median_ms_specialty": 1893,
+    "gate": {
+      "specialty_top3_ge_90": true,
+      "specialty_first_ge_75": true,
+      "specialty_each_department_top3_ge_85": true,
+      "look_first_all_found": true,
+      "look_first_false_alarms_le_10pct": true
+    }
+  },
+  "surgical.ar": {
+    "pool": "surgical",
+    "language": "ar",
+    "forms": 100,
+    "asked": 100,
+    "first": 87,
+    "first_pct": 87.0,
+    "first_ci95": [
+      0.79,
+      0.922
+    ],
+    "first_strict": 63,
+    "top3": 97,
+    "top3_pct": 97.0,
+    "top3_ci95": [
+      0.915,
+      0.99
+    ],
+    "suggested": 100,
+    "unsure": 32,
+    "unsure_pct": 32.0,
+    "unsure_first_right": 21,
+    "sure_first_right": 66,
+    "sure": 68,
+    "confidence_values": {
+      "75": 2,
+      "80": 1,
+      "85": 29,
+      "90": 28,
+      "95": 40
+    },
+    "needs_person": 0,
+    "needs_person_too_thin": 0,
+    "needs_person_not_sure": 0,
+    "thin_labelled": 0,
+    "thin_right": 0,
+    "no_answer": 0,
+    "departments": {
+      "orthopedics": {
+        "n": 100,
+        "top3": 97,
+        "first": 87
+      }
+    },
+    "per_specialty": {
+      "Orthopedic Trauma": {
+        "n": 18,
+        "first": 18,
+        "top3": 18,
+        "misses": []
+      },
+      "Spine": {
+        "n": 11,
+        "first": 10,
+        "top3": 10,
+        "misses": [
+          {
+            "id": "sx-021",
+            "got": [
+              "Orthopedic Trauma",
+              "Total Joints & Arthroplasty",
+              "Foot & Ankle"
+            ],
+            "state": "suggested",
+            "confidence": 75,
+            "inTop3": false
+          }
+        ]
+      },
+      "Pediatric Orthopedics": {
+        "n": 16,
+        "first": 16,
+        "top3": 16,
+        "misses": []
+      },
+      "Hand & Upper Extremity": {
+        "n": 13,
+        "first": 13,
+        "top3": 13,
+        "misses": []
+      },
+      "Total Joints & Arthroplasty": {
+        "n": 13,
+        "first": 8,
+        "top3": 13,
+        "misses": [
+          {
+            "id": "sx-060",
+            "got": [
+              "Orthopedic Trauma",
+              "Total Joints & Arthroplasty",
+              "Sports Medicine & Arthroscopy"
+            ],
+            "state": "suggested",
+            "confidence": 75,
+            "inTop3": true
+          },
+          {
+            "id": "sx-061",
+            "got": [
+              "Orthopedic Trauma",
+              "Total Joints & Arthroplasty",
+              "Sports Medicine & Arthroscopy"
+            ],
+            "state": "suggested",
+            "confidence": 95,
+            "inTop3": true
+          },
+          {
+            "id": "sx-067",
+            "got": [
+              "Orthopedic Trauma",
+              "Total Joints & Arthroplasty",
+              "Sports Medicine & Arthroscopy"
+            ],
+            "state": "suggested",
+            "confidence": 85,
+            "inTop3": true
+          },
+          {
+            "id": "sx-068",
+            "got": [
+              "Orthopedic Trauma",
+              "Total Joints & Arthroplasty",
+              "Spine"
+            ],
+            "state": "suggested",
+            "confidence": 85,
+            "inTop3": true
+          },
+          {
+            "id": "sx-069",
+            "got": [
+              "Orthopedic Trauma",
+              "Total Joints & Arthroplasty",
+              "Sports Medicine & Arthroscopy"
+            ],
+            "state": "suggested",
+            "confidence": 85,
+            "inTop3": true
+          }
+        ]
+      },
+      "Foot & Ankle": {
+        "n": 10,
+        "first": 8,
+        "top3": 10,
+        "misses": [
+          {
+            "id": "sx-075",
+            "got": [
+              "Orthopedic Trauma",
+              "Hand & Upper Extremity",
+              "Foot & Ankle"
+            ],
+            "state": "suggested",
+            "confidence": 85,
+            "inTop3": true
+          },
+          {
+            "id": "sx-078",
+            "got": [
+              "Orthopedic Trauma",
+              "Foot & Ankle",
+              "Sports Medicine & Arthroscopy"
+            ],
+            "state": "suggested",
+            "confidence": 85,
+            "inTop3": true
+          }
+        ]
+      },
+      "Sports Medicine & Arthroscopy": {
+        "n": 9,
+        "first": 9,
+        "top3": 9,
+        "misses": []
+      },
+      "Orthopedic Oncology": {
+        "n": 10,
+        "first": 5,
+        "top3": 8,
+        "misses": [
+          {
+            "id": "sx-091",
+            "got": [
+              "Sports Medicine & Arthroscopy",
+              "Orthopedic Trauma",
+              "Pediatric Orthopedics"
+            ],
+            "state": "suggested",
+            "confidence": 85,
+            "inTop3": true
+          },
+          {
+            "id": "sx-093",
+            "got": [
+              "Orthopedic Trauma",
+              "Sports Medicine & Arthroscopy",
+              "Total Joints & Arthroplasty"
+            ],
+            "state": "suggested",
+            "confidence": 85,
+            "inTop3": false
+          },
+          {
+            "id": "sx-096",
+            "got": [
+              "Orthopedic Trauma",
+              "Orthopedic Oncology",
+              "Total Joints & Arthroplasty"
+            ],
+            "state": "suggested",
+            "confidence": 80,
+            "inTop3": true
+          },
+          {
+            "id": "sx-097",
+            "got": [
+              "Orthopedic Trauma",
+              "Sports Medicine & Arthroscopy",
+              "Foot & Ankle"
+            ],
+            "state": "suggested",
+            "confidence": 85,
+            "inTop3": false
+          },
+          {
+            "id": "sx-098",
+            "got": [
+              "Orthopedic Trauma",
+              "Hand & Upper Extremity",
+              "Sports Medicine & Arthroscopy"
+            ],
+            "state": "suggested",
+            "confidence": 95,
+            "inTop3": true
+          }
+        ]
+      }
+    },
+    "look_first": {
+      "red_flags": 3,
+      "found": 3,
+      "missed": [],
+      "others": 97,
+      "false_alarms": [
+        "sx-013",
+        "sx-042",
+        "sx-045",
+        "sx-052",
+        "sx-061",
+        "sx-068"
+      ],
+      "false_alarm_pct": 6.2,
+      "no_answer": []
+    },
+    "median_ms_specialty": 2133,
+    "gate": {
+      "specialty_top3_ge_90": true,
+      "specialty_first_ge_75": true,
+      "specialty_each_department_top3_ge_85": true,
+      "look_first_all_found": true,
+      "look_first_false_alarms_le_10pct": true
+    }
+  },
+  "surgical.en": {
+    "pool": "surgical",
+    "language": "en",
+    "forms": 100,
+    "asked": 100,
+    "first": 96,
+    "first_pct": 96.0,
+    "first_ci95": [
+      0.902,
+      0.984
+    ],
+    "first_strict": 69,
+    "top3": 98,
+    "top3_pct": 98.0,
+    "top3_ci95": [
+      0.93,
+      0.994
+    ],
+    "suggested": 100,
+    "unsure": 19,
+    "unsure_pct": 19.0,
+    "unsure_first_right": 15,
+    "sure_first_right": 81,
+    "sure": 81,
+    "confidence_values": {
+      "75": 4,
+      "85": 15,
+      "90": 26,
+      "95": 54,
+      "100": 1
+    },
+    "needs_person": 0,
+    "needs_person_too_thin": 0,
+    "needs_person_not_sure": 0,
+    "thin_labelled": 0,
+    "thin_right": 0,
+    "no_answer": 0,
+    "departments": {
+      "orthopedics": {
+        "n": 100,
+        "top3": 98,
+        "first": 96
+      }
+    },
+    "per_specialty": {
+      "Orthopedic Trauma": {
+        "n": 18,
+        "first": 18,
+        "top3": 18,
+        "misses": []
+      },
+      "Spine": {
+        "n": 11,
+        "first": 10,
+        "top3": 10,
+        "misses": [
+          {
+            "id": "sx-021",
+            "got": [
+              "Orthopedic Trauma",
+              "Total Joints & Arthroplasty",
+              "Foot & Ankle"
+            ],
+            "state": "suggested",
+            "confidence": 75,
+            "inTop3": false
+          }
+        ]
+      },
+      "Pediatric Orthopedics": {
+        "n": 16,
+        "first": 16,
+        "top3": 16,
+        "misses": []
+      },
+      "Hand & Upper Extremity": {
+        "n": 13,
+        "first": 13,
+        "top3": 13,
+        "misses": []
+      },
+      "Total Joints & Arthroplasty": {
+        "n": 13,
+        "first": 13,
+        "top3": 13,
+        "misses": []
+      },
+      "Foot & Ankle": {
+        "n": 10,
+        "first": 10,
+        "top3": 10,
+        "misses": []
+      },
+      "Sports Medicine & Arthroscopy": {
+        "n": 9,
+        "first": 9,
+        "top3": 9,
+        "misses": []
+      },
+      "Orthopedic Oncology": {
+        "n": 10,
+        "first": 7,
+        "top3": 9,
+        "misses": [
+          {
+            "id": "sx-091",
+            "got": [
+              "Sports Medicine & Arthroscopy",
+              "Orthopedic Trauma",
+              "Pediatric Orthopedics"
+            ],
+            "state": "suggested",
+            "confidence": 75,
+            "inTop3": true
+          },
+          {
+            "id": "sx-093",
+            "got": [
+              "Orthopedic Trauma",
+              "Total Joints & Arthroplasty",
+              "Sports Medicine & Arthroscopy"
+            ],
+            "state": "suggested",
+            "confidence": 85,
+            "inTop3": false
+          },
+          {
+            "id": "sx-097",
+            "got": [
+              "Orthopedic Trauma",
+              "Orthopedic Oncology",
+              "Sports Medicine & Arthroscopy"
+            ],
+            "state": "suggested",
+            "confidence": 75,
+            "inTop3": true
+          }
+        ]
+      }
+    },
+    "look_first": {
+      "red_flags": 3,
+      "found": 3,
+      "missed": [],
+      "others": 97,
+      "false_alarms": [
+        "sx-042"
+      ],
+      "false_alarm_pct": 1.0,
+      "no_answer": []
+    },
+    "median_ms_specialty": 2203,
+    "gate": {
+      "specialty_top3_ge_90": true,
+      "specialty_first_ge_75": true,
+      "specialty_each_department_top3_ge_85": true,
+      "look_first_all_found": true,
+      "look_first_false_alarms_le_10pct": true
+    }
+  }
+}

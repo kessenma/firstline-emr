@@ -1,12 +1,11 @@
 // The demo's made-up telehealth clinicians (lib/demo/telehealthClinicians.ts): one per
 // telehealth specialty, each a built-in name of a field the Telehealth preset puts in use, serving
-// the country the sample intake writes from, with ids and addresses of their own per space that
+// the countries the telehealth demo patients write from, with ids and addresses of their own per space that
 // never read as a visitor's own account.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDemoVisitorEmail, narrowedFieldKeys } from "@firstline/shared/demo";
-import { SAMPLE_INTAKE_COUNTRY } from "./sampleIntakeCases";
 import { DEMO_DOMAIN, seedId } from "./seed";
 import { newSpaceId } from "./spaces";
 import {
@@ -39,8 +38,8 @@ describe("the demo's telehealth clinicians", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  test("they serve the country the sample intake writes from, and the seeded patients' Jordan", () => {
-    expect(TELEHEALTH_CLINICIAN_COUNTRIES).toEqual([SAMPLE_INTAKE_COUNTRY, "Jordan"]);
+  test("they serve the countries the telehealth demo patients write from, and the seeded patients' Jordan", () => {
+    expect(TELEHEALTH_CLINICIAN_COUNTRIES).toEqual(["Palestine - Gaza", "Egypt", "Jordan"]);
   });
 
   test("each space has its own ids and addresses, never a seeded account's, never a visitor's", () => {

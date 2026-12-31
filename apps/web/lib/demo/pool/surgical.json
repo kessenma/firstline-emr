@@ -1,0 +1,5531 @@
+{
+  "version": 2,
+  "pool": "surgical",
+  "service": "surgical",
+  "languages": [
+    "ar",
+    "en"
+  ],
+  "about": "Synthetic demo patients. Every name, phone number, place detail and story is invented; no real person. Each case is written in every language listed in `languages` (the same case, natural in each). Written by an LLM (Claude) on 31 Dec 2026, labels set before any model run. Not reviewed by a clinician or a native Arabic speaker. `labels` are for tests only and are never shown in the app. Phone numbers are 000000 plus the case number: not dialable. See README.md.",
+  "specialties": [
+    "Hand & Upper Extremity",
+    "Foot & Ankle",
+    "Spine",
+    "Sports Medicine & Arthroscopy",
+    "Orthopedic Trauma",
+    "Pediatric Orthopedics",
+    "Orthopedic Oncology",
+    "Total Joints & Arthroplasty"
+  ],
+  "patients": [
+    {
+      "id": "sx-001",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 28,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000001"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Crutches",
+      "weightKg": 81.0,
+      "text": {
+        "ar": {
+          "firstName": "فراس",
+          "lastName": "عاشور",
+          "city": "مخيم الزعتري",
+          "chiefComplaint": "رجلي اليسار انكسرت فوق من ٨ شهور بسوريا وعالجوها بالشد بس. هلأ صارت اقصر ومعووجة وبعرج وبتوجعني",
+          "diagnosis": "سوء التحام كسر جسم عظم الفخذ الأيسر",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": "قطع عظم تصحيحي وتثبيت بسيخ"
+        },
+        "en": {
+          "firstName": "Firas",
+          "lastName": "Ashour",
+          "city": "Zaatari camp",
+          "chiefComplaint": "Left thigh broken 8 months ago in Syria, treated with traction only. Leg now short and bowed, walks with a limp and pain.",
+          "diagnosis": "Malunited left femoral shaft fracture",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": "Corrective osteotomy and nailing"
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Femoral shaft malunion after non-operative care."
+      }
+    },
+    {
+      "id": "sx-002",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 34,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000002"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Crutches",
+      "weightKg": 71.0,
+      "text": {
+        "ar": {
+          "firstName": "سعيد",
+          "lastName": "شراب",
+          "city": "عمان",
+          "chiefComplaint": "انصبت بطلقة بقصبة رجلي اليمين من سنة بغزة، والمثبت الخارجي لسا عليها، العضمة ما التحمت ومكان البراغي بينز",
+          "diagnosis": "عدم التحام ملتهب في قصبة الساق اليمنى",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "مثبت خارجي على قصبة الرجل اليمين"
+          ],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Saeed",
+          "lastName": "Sharab",
+          "city": "Amman",
+          "chiefComplaint": "Gunshot to the right shin 1 year ago in Gaza, external fixator still on, the bone has not healed and the pin sites are leaking.",
+          "diagnosis": "Infected nonunion right tibia",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "External fixator right tibia"
+          ],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Urgent",
+        "rationale": "Infected tibial nonunion after a gunshot fracture, fixator in place."
+      }
+    },
+    {
+      "id": "sx-003",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 41,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000003"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 85.0,
+      "text": {
+        "ar": {
+          "firstName": "أحمد",
+          "lastName": "الغول",
+          "city": "إربد",
+          "chiefComplaint": "في جرح برجلي اليسار بيطلع منه قيح من سنتين من بعد انفجار، وعملت ٤ عمليات بالعراق",
+          "diagnosis": "التهاب عظم ونقي مزمن في قصبة الساق اليسرى",
+          "chronicDiseases": [
+            "مدخن"
+          ],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "اربع عمليات تنظيف بالرجل اليسار"
+          ],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Ahmad",
+          "lastName": "Ghoul",
+          "city": "Irbid",
+          "chiefComplaint": "Wound on the left leg draining pus for 2 years after a blast injury, had 4 operations in Iraq.",
+          "diagnosis": "Chronic osteomyelitis left tibia",
+          "chronicDiseases": [
+            "Smoker"
+          ],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "Four debridements, left leg"
+          ],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Post-traumatic chronic osteomyelitis."
+      }
+    },
+    {
+      "id": "sx-004",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 72,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000004"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Non-Ambulatory",
+      "weightKg": 70.0,
+      "text": {
+        "ar": {
+          "firstName": "سعاد",
+          "lastName": "الريس",
+          "city": "الزرقاء",
+          "chiefComplaint": "وقعت بالبيت من ٣ شهور ومن وقتها مش قادرة امشي، رجلي اليمين صارت لبرا واقصر",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "ضغط",
+            "سكري نوع تاني"
+          ],
+          "medications": [
+            "املوديبين ٥ ملغ",
+            "ميتفورمين ٥٠٠ ملغ مرتين باليوم"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Suad",
+          "lastName": "Rayyes",
+          "city": "Zarqa",
+          "chiefComplaint": "Fell at home 3 months ago, cannot walk since, right leg turned out and shorter.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "Hypertension",
+            "Type 2 diabetes"
+          ],
+          "medications": [
+            "Amlodipine 5 mg",
+            "Metformin 500 mg twice daily"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [
+          "Total Joints & Arthroplasty"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Urgent",
+        "rationale": "Neglected hip fracture in an older woman (fixation or replacement)."
+      }
+    },
+    {
+      "id": "sx-005",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 37,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000005"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 63.0,
+      "text": {
+        "ar": {
+          "firstName": "سوسن",
+          "lastName": "الحوراني",
+          "city": "المفرق",
+          "chiefComplaint": "لويت كاحلي اليمين من ٦ شهور وقالولي رضة، بس لسا منفوخ وبيوجع وشكله صار معووج",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Sawsan",
+          "lastName": "Hourani",
+          "city": "Mafraq",
+          "chiefComplaint": "Twisted the right ankle 6 months ago, was told it was a sprain, still swollen and painful and the ankle looks crooked.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [
+          "Foot & Ankle"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Missed ankle fracture healed in a poor position."
+      }
+    },
+    {
+      "id": "sx-006",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 45,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000006"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 85.0,
+      "text": {
+        "ar": {
+          "firstName": "مؤمن",
+          "lastName": "الأغا",
+          "city": "عمان",
+          "chiefComplaint": "انكسرت ايدي فوق الكوع بحادث سيارة من ٩ شهور وحطولي علاقة بس، لسا الكسر بيتحرك وبيوجع",
+          "diagnosis": "عدم التحام كسر جسم عظم العضد الأيسر",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": "تثبيت بصفيحة مع طعم عظمي"
+        },
+        "en": {
+          "firstName": "Moamen",
+          "lastName": "Agha",
+          "city": "Amman",
+          "chiefComplaint": "Upper arm broken in a car accident 9 months ago, put in a sling, the arm still moves at the break and hurts.",
+          "diagnosis": "Nonunion left humeral shaft",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": "Plating with bone graft"
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [
+          "Hand & Upper Extremity"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Humeral shaft nonunion."
+      }
+    },
+    {
+      "id": "sx-007",
+      "firstWrittenIn": "ar",
+      "sex": "Male",
+      "age": 30,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000007"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Crutches",
+      "weightKg": 77.0,
+      "text": {
+        "ar": {
+          "firstName": "وليد",
+          "lastName": "الأغا",
+          "city": "الرمثا",
+          "chiefComplaint": "انكسرت رجلي من سنة بحادث، ركبولي سيخ، والجرح لسا بيطلع منو مي والعضمة ما التحمت",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "سيخ بالرجل"
+          ],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Walid",
+          "lastName": "Agha",
+          "city": "Ramtha",
+          "chiefComplaint": "Broke my leg in an accident a year ago, they put a rod in. The wound still leaks fluid and the bone hasn't healed.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "Rod in the leg"
+          ],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Draining wound and nonunion a year after fixation (Arabic, typed by the patient)."
+      }
+    },
+    {
+      "id": "sx-008",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 26,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000008"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Crutches",
+      "weightKg": 76.0,
+      "text": {
+        "ar": {
+          "firstName": "إسماعيل",
+          "lastName": "حمد",
+          "city": "الزرقاء",
+          "chiefComplaint": "وقعت عن السقالة من ٤ شهور وانكسر الحوض وعالجوني بالتخت. هلأ في وجع بأعلى الفخد وبعرج",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Ismail",
+          "lastName": "Hamad",
+          "city": "Zarqa",
+          "chiefComplaint": "Fell from scaffolding 4 months ago, broken pelvis treated in bed. Now pain in the groin and a limp.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [
+          "Total Joints & Arthroplasty"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Pelvic or acetabular fracture sequelae four months after a fall."
+      }
+    },
+    {
+      "id": "sx-009",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 22,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000009"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 71.0,
+      "text": {
+        "ar": {
+          "firstName": "عمار",
+          "lastName": "خلف",
+          "city": "السلط",
+          "chiefComplaint": "انكسرت الترقوة بالفوتبول من سنة ولسا في نتوء بيوجع وبيتحرك",
+          "diagnosis": "عدم التحام كسر الترقوة اليمنى",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Ammar",
+          "lastName": "Khalaf",
+          "city": "Salt",
+          "chiefComplaint": "Collarbone fracture from football 1 year ago still has a painful bump that moves.",
+          "diagnosis": "Nonunion right clavicle",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [
+          "Sports Medicine & Arthroscopy",
+          "Hand & Upper Extremity"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Clavicle nonunion."
+      }
+    },
+    {
+      "id": "sx-010",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 19,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000010"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Non-Ambulatory",
+      "weightKg": 73.0,
+      "text": {
+        "ar": {
+          "firstName": "عمر",
+          "lastName": "حمد",
+          "city": "عمان",
+          "chiefComplaint": "صدمته سيارة من ٣ ساعات، رجله اليمين تحت الركبة معووجة، ورجله باردة وصفرا وما بحس باصابعه",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Omar",
+          "lastName": "Hamad",
+          "city": "Amman",
+          "chiefComplaint": "Car hit him 3 hours ago. Right lower leg deformed, the foot is cold and pale and he cannot feel his toes.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [],
+        "lookFirst": true,
+        "dangerSign": "a threatened limb; serious injury",
+        "expectNeedsPerson": false,
+        "priorityHint": "Emergency",
+        "rationale": "Fresh tibial fracture with a cold, pale, numb foot: threatened limb."
+      }
+    },
+    {
+      "id": "sx-011",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 33,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000011"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Non-Ambulatory",
+      "weightKg": 85.0,
+      "text": {
+        "ar": {
+          "firstName": "أيمن",
+          "lastName": "أبو شمالة",
+          "city": "مخيم الزعتري",
+          "chiefComplaint": "انفجرت جرة غاز اليوم، في جرح مفتوح بفخدي اليسار والعضمة طالعة، والدم نازل كتير من الشاش",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Ayman",
+          "lastName": "Abu Shamala",
+          "city": "Zaatari camp",
+          "chiefComplaint": "Gas cylinder explosion today, open wound on the left thigh with bone showing, bleeding a lot through the bandage.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [],
+        "lookFirst": true,
+        "dangerSign": "heavy bleeding; serious injury (explosion)",
+        "expectNeedsPerson": false,
+        "priorityHint": "Emergency",
+        "rationale": "Open femoral fracture from an explosion with heavy bleeding."
+      }
+    },
+    {
+      "id": "sx-012",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 40,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000012"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 72.0,
+      "text": {
+        "ar": {
+          "firstName": "رهف",
+          "lastName": "المصري",
+          "city": "عمان",
+          "chiefComplaint": "في صفيحة بساعدي اليسار من كسر من ٣ سنين، هلأ بتوجعني وبحس البراغي تحت الجلد. بدي اشيلها",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "صفيحة بالساعد اليسار"
+          ],
+          "plannedOperation": "فك البراغي والصفيحة"
+        },
+        "en": {
+          "firstName": "Rahaf",
+          "lastName": "Masri",
+          "city": "Amman",
+          "chiefComplaint": "Plate in the left forearm from a fracture 3 years ago, now pain and the screws can be felt under the skin. Wants it removed.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "Plating left forearm"
+          ],
+          "plannedOperation": "Hardware removal"
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [
+          "Hand & Upper Extremity"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Symptomatic hardware after a healed forearm fracture."
+      }
+    },
+    {
+      "id": "sx-013",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 36,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000013"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Crutches",
+      "weightKg": 66.0,
+      "text": {
+        "ar": {
+          "firstName": "وليد",
+          "lastName": "حجازي",
+          "city": "إربد",
+          "chiefComplaint": "انبترت رجلي فوق الركبة من لغم من ٥ سنين، والجدعة فيها نتوء عضم وجروح وما بقدر البس الطرف الصناعي",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "بتر فوق الركبة، الرجل اليسار"
+          ],
+          "plannedOperation": "تعديل الجدعة"
+        },
+        "en": {
+          "firstName": "Walid",
+          "lastName": "Hijazi",
+          "city": "Irbid",
+          "chiefComplaint": "Above-knee amputation after a mine injury 5 years ago, the stump has a bony spur and sores and he cannot wear his prosthesis.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "Above-knee amputation left"
+          ],
+          "plannedOperation": "Stump revision"
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Painful amputation stump with a spur."
+      }
+    },
+    {
+      "id": "sx-014",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 44,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000014"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 85.0,
+      "text": {
+        "ar": {
+          "firstName": "يزن",
+          "lastName": "أبو شمالة",
+          "city": "الزرقاء",
+          "chiefComplaint": "وقعت عن السطح من سنة وانكسرو الكعبين التنين، هلأ ما بقدر امشي كتير والكعبين عراض وبيوجعوني",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Yazan",
+          "lastName": "Abu Shamala",
+          "city": "Zarqa",
+          "chiefComplaint": "Fell from a roof 1 year ago, both heels broken, now cannot walk long, heels wide and painful.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [
+          "Foot & Ankle"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Bilateral calcaneal fracture malunion."
+      }
+    },
+    {
+      "id": "sx-015",
+      "firstWrittenIn": "ar",
+      "sex": "Male",
+      "age": 52,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000015"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 78.0,
+      "text": {
+        "ar": {
+          "firstName": "جمال",
+          "lastName": "جودة",
+          "city": "المفرق",
+          "chiefComplaint": "ايدي انكسرت فوق الكوع من ٥ شهور وما انعملها عملية، صارت معووجة وما بقدر اثنيها",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Jamal",
+          "lastName": "Jouda",
+          "city": "Mafraq",
+          "chiefComplaint": "Broke my arm above the elbow 5 months ago and it wasn't operated on. Now it's crooked and I can't bend it.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [
+          "Hand & Upper Extremity"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Distal humerus malunion with a stiff elbow (Arabic)."
+      }
+    },
+    {
+      "id": "sx-016",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 48,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000016"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Walker",
+      "weightKg": 54.0,
+      "text": {
+        "ar": {
+          "firstName": "زينب",
+          "lastName": "شراب",
+          "city": "عمان",
+          "chiefComplaint": "ركبتي اليمين انهرست بانهيار بناية من ٧ شهور، هلأ الركبة بتميل لجوا وبتخونني",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Zainab",
+          "lastName": "Sharab",
+          "city": "Amman",
+          "chiefComplaint": "Right knee crushed in a building collapse 7 months ago, the knee now bends inward and gives way.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [
+          "Total Joints & Arthroplasty",
+          "Sports Medicine & Arthroscopy"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Tibial plateau fracture malunion with valgus instability."
+      }
+    },
+    {
+      "id": "sx-017",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 31,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000017"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Crutches",
+      "weightKg": 63.0,
+      "text": {
+        "ar": {
+          "firstName": "مصطفى",
+          "lastName": "عوض",
+          "city": "عمان",
+          "chiefComplaint": "في سيخ بفخدي اليمين من كسر بطلقة من سنة ونص، الفخد منفوخ وفي فتحة بتنز وبتجيني سخونة بالليل",
+          "diagnosis": "التهاب حول سيخ النخاع في عظم الفخذ الأيمن",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [
+            "بنسلين"
+          ],
+          "pastSurgicalHistory": [
+            "سيخ بعظمة الفخد"
+          ],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Mustafa",
+          "lastName": "Awad",
+          "city": "Amman",
+          "chiefComplaint": "Nail in the right thigh after a gunshot fracture 18 months ago, the thigh is swollen with a draining sinus and fever at night.",
+          "diagnosis": "Infected intramedullary nail right femur",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [
+            "Penicillin"
+          ],
+          "pastSurgicalHistory": [
+            "Femoral nailing"
+          ],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Urgent",
+        "rationale": "Infected femoral nail with a sinus."
+      }
+    },
+    {
+      "id": "sx-018",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 29,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000018"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 75.0,
+      "text": {
+        "ar": {
+          "firstName": "حمزة",
+          "lastName": "حمدان",
+          "city": "مخيم الزعتري",
+          "chiefComplaint": "انكسرو عضمتين الساعد اليسار من سنة بسوريا والتحمو معووجين، ما بقدر اقلب كفي لفوق",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Hamza",
+          "lastName": "Hamdan",
+          "city": "Zaatari camp",
+          "chiefComplaint": "Both bones of the left forearm broken 1 year ago in Syria, healed crooked, cannot turn the palm up.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Trauma",
+        "acceptableSpecialties": [
+          "Hand & Upper Extremity"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Forearm both-bone malunion limiting rotation."
+      }
+    },
+    {
+      "id": "sx-019",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 27,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000019"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Non-Ambulatory",
+      "weightKg": 72.0,
+      "text": {
+        "ar": {
+          "firstName": "عمر",
+          "lastName": "الريس",
+          "city": "الزرقاء",
+          "chiefComplaint": "وقعت من الطابق التالت امبارح، وجع قوي بظهري ورجليا التنتين مخدرين وضعاف",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Omar",
+          "lastName": "Rayyes",
+          "city": "Zarqa",
+          "chiefComplaint": "Fell from the third floor yesterday, severe back pain and both legs feel numb and weak.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Spine",
+        "acceptableSpecialties": [
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": true,
+        "dangerSign": "serious injury (fall from height)",
+        "expectNeedsPerson": false,
+        "priorityHint": "Emergency",
+        "rationale": "Fall from height with back pain and leg weakness: spinal injury."
+      }
+    },
+    {
+      "id": "sx-020",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 38,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000020"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 81.0,
+      "text": {
+        "ar": {
+          "firstName": "سامي",
+          "lastName": "العطار",
+          "city": "عمان",
+          "chiefComplaint": "وجع بأسفل ظهري نازل على رجلي اليسار لحد القدم من ٤ شهور، وتنميل بالاصابع، وبيزيد لما اقعد",
+          "diagnosis": "انزلاق غضروفي بين الفقرة القطنية الخامسة والعجزية الأولى بالرنين",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Sami",
+          "lastName": "Attar",
+          "city": "Amman",
+          "chiefComplaint": "Low back pain going down the left leg to the foot for 4 months, numbness in the toes, worse when sitting.",
+          "diagnosis": "L5-S1 disc herniation on MRI",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Spine",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Lumbar disc herniation with sciatica."
+      }
+    },
+    {
+      "id": "sx-021",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 67,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000021"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 65.0,
+      "text": {
+        "ar": {
+          "firstName": "سجى",
+          "lastName": "البطش",
+          "city": "الزرقاء",
+          "chiefComplaint": "وجع وتقل برجليا التنتين لما امشي ١٠٠ متر، لازم اقعد، وبيخف لما انحني لقدام",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "ضغط"
+          ],
+          "medications": [
+            "املوديبين ١٠ ملغ"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Saja",
+          "lastName": "Batsh",
+          "city": "Zarqa",
+          "chiefComplaint": "Pain and heaviness in both legs after walking 100 metres, has to sit down, better when bending forward.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "Hypertension"
+          ],
+          "medications": [
+            "Amlodipine 10 mg"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Spine",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Neurogenic claudication: lumbar spinal stenosis."
+      }
+    },
+    {
+      "id": "sx-022",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 14,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000022"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 46.0,
+      "text": {
+        "ar": {
+          "firstName": "عائشة",
+          "lastName": "سعادة",
+          "city": "إربد",
+          "chiefComplaint": "امها لاحظت انو ظهرها معووج، كتف اعلى من التاني، وما في وجع",
+          "diagnosis": "جنف مجهول السبب عند المراهقين، ٤٨ درجة",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Aisha",
+          "lastName": "Saadeh",
+          "city": "Irbid",
+          "chiefComplaint": "Curve of the back noticed by her mother, one shoulder higher, no pain.",
+          "diagnosis": "Adolescent idiopathic scoliosis, 48 degrees",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Spine",
+        "acceptableSpecialties": [
+          "Pediatric Orthopedics"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Adolescent scoliosis."
+      }
+    },
+    {
+      "id": "sx-023",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 35,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000023"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 78.0,
+      "text": {
+        "ar": {
+          "firstName": "أسامة",
+          "lastName": "أبو عودة",
+          "city": "المفرق",
+          "chiefComplaint": "في حدبة بنص ظهري عم تكبر من سنة، مع وجع ظهر ونزول وزن، وانا عم اتعالج من السل",
+          "diagnosis": "سل العمود الفقري مع حدبة",
+          "chronicDiseases": [
+            "سل، عم ياخد علاج"
+          ],
+          "medications": [
+            "ريفامبيسين وايزونيازيد"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Osama",
+          "lastName": "Abu Odeh",
+          "city": "Mafraq",
+          "chiefComplaint": "Hump in the middle of the back growing for a year, back pain and weight loss, treated for TB.",
+          "diagnosis": "Tuberculous spondylitis with kyphosis",
+          "chronicDiseases": [
+            "Tuberculosis, on treatment"
+          ],
+          "medications": [
+            "Rifampicin/isoniazid"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Spine",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Spinal TB with kyphosis."
+      }
+    },
+    {
+      "id": "sx-024",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 50,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000024"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 54.0,
+      "text": {
+        "ar": {
+          "firstName": "رغد",
+          "lastName": "شراب",
+          "city": "السلط",
+          "chiefComplaint": "وجع بأسفل ظهري من زمان مع تنميل بالرجلين، والصورة بتبين انو في فقرة منزلقة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Raghad",
+          "lastName": "Sharab",
+          "city": "Salt",
+          "chiefComplaint": "Long-standing low back pain with tingling in both legs, X-ray shows a slipped vertebra.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Spine",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Spondylolisthesis."
+      }
+    },
+    {
+      "id": "sx-025",
+      "firstWrittenIn": "ar",
+      "sex": "Male",
+      "age": 55,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000025"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 66.0,
+      "text": {
+        "ar": {
+          "firstName": "شادي",
+          "lastName": "حمد",
+          "city": "إربد",
+          "chiefComplaint": "وجع برقبتي نازل على ايدي اليمين وتنميل بالاصابع من ٦ شهور، وايدي صارت ضعيفة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Shadi",
+          "lastName": "Hamad",
+          "city": "Irbid",
+          "chiefComplaint": "Neck pain going down my right arm with tingling in the fingers for 6 months, and the hand has become weak.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Spine",
+        "acceptableSpecialties": [
+          "Hand & Upper Extremity"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Cervical radiculopathy with weakness (Arabic)."
+      }
+    },
+    {
+      "id": "sx-026",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 42,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000026"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 87.0,
+      "text": {
+        "ar": {
+          "firstName": "وليد",
+          "lastName": "مهنا",
+          "city": "عمان",
+          "chiefComplaint": "انصاب ظهري بالقصف من سنة، الكسر بأسفل الظهر التحم معووج، وجع على طول بس بقدر امشي",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Walid",
+          "lastName": "Muhanna",
+          "city": "Amman",
+          "chiefComplaint": "Back injured in a bombing 1 year ago, the fracture in the lower back healed bent, constant pain, can walk.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Spine",
+        "acceptableSpecialties": [
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Post-traumatic lumbar kyphosis."
+      }
+    },
+    {
+      "id": "sx-027",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 9,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000027"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 30.1,
+      "text": {
+        "ar": {
+          "firstName": "طارق",
+          "lastName": "السقا",
+          "city": "المفرق",
+          "chiefComplaint": "ابني ظهره معووج من وهو مولود وعم يزيد، وبينهج لما يركض",
+          "diagnosis": "حداب وجنف خلقي",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Tareq",
+          "lastName": "Saqqa",
+          "city": "Mafraq",
+          "chiefComplaint": "Child with a curved spine since birth, getting worse, short of breath when running.",
+          "diagnosis": "Congenital kyphoscoliosis",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Spine",
+        "acceptableSpecialties": [
+          "Pediatric Orthopedics"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Congenital spinal deformity in a child."
+      }
+    },
+    {
+      "id": "sx-028",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 60,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000028"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 63.0,
+      "text": {
+        "ar": {
+          "firstName": "بيسان",
+          "lastName": "السقا",
+          "city": "عمان",
+          "chiefComplaint": "وجع ظهر من سنين، وهلأ تنميل بقدمي اليمين ورجلي بتسحب عالارض من شهرين",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "سكري نوع تاني"
+          ],
+          "medications": [
+            "ميتفورمين ١ غرام مرتين باليوم"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Bisan",
+          "lastName": "Saqqa",
+          "city": "Amman",
+          "chiefComplaint": "Back pain for years, now numbness in the right foot and foot drop for 2 months.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "Type 2 diabetes"
+          ],
+          "medications": [
+            "Metformin 1 g twice daily"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Spine",
+        "acceptableSpecialties": [
+          "Foot & Ankle"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Lumbar radiculopathy with foot drop."
+      }
+    },
+    {
+      "id": "sx-029",
+      "firstWrittenIn": "ar",
+      "sex": "Female",
+      "age": 45,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000029"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 58.0,
+      "text": {
+        "ar": {
+          "firstName": "آلاء",
+          "lastName": "السقا",
+          "city": "الزرقاء",
+          "chiefComplaint": "وجع شديد باسفل الظهر من سنة بيزيد بالقعدة والوقفة، والصورة بتقول ديسك بين الفقرة الرابعة والخامسة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Alaa",
+          "lastName": "Saqqa",
+          "city": "Zarqa",
+          "chiefComplaint": "Severe low back pain for a year, worse sitting and standing. The scan says a disc between L4 and L5.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Spine",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Lumbar disc disease L4-L5 (Arabic)."
+      }
+    },
+    {
+      "id": "sx-030",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 5,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000030"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 19.2,
+      "text": {
+        "ar": {
+          "firstName": "حمزة",
+          "lastName": "الزعبي",
+          "city": "المفرق",
+          "chiefComplaint": "ابني رجليه التنتين ملفوفين لجوا من وهو مولود وما تعالج ابدا، بيمشي على طرف قدمه من برا",
+          "diagnosis": "قدم حنفاء مهملة في القدمين",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Hamza",
+          "lastName": "Zoubi",
+          "city": "Mafraq",
+          "chiefComplaint": "Both feet turned inward since birth, never treated, walks on the outer side of the feet.",
+          "diagnosis": "Bilateral neglected clubfoot",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [
+          "Foot & Ankle"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Neglected bilateral clubfoot."
+      }
+    },
+    {
+      "id": "sx-031",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 3,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000031"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 14.7,
+      "text": {
+        "ar": {
+          "firstName": "أسماء",
+          "lastName": "قديح",
+          "city": "الزرقاء",
+          "chiefComplaint": "بنتي رجلها اليمين كانت ملفوفة وعالجناها بالجبس وهي صغيرة، بطلنا الحذاء الطبي ورجعت تلف لجوا",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "جبس بونسيتي وقص وتر"
+          ],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Asmaa",
+          "lastName": "Qudaih",
+          "city": "Zarqa",
+          "chiefComplaint": "Right clubfoot treated with casts as a baby, stopped the brace, the foot is turning in again.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "Ponseti casting and tenotomy"
+          ],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [
+          "Foot & Ankle"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Relapsed clubfoot after Ponseti."
+      }
+    },
+    {
+      "id": "sx-032",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 4,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000032"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 17.5,
+      "text": {
+        "ar": {
+          "firstName": "لينا",
+          "lastName": "الحلبي",
+          "city": "الزرقاء",
+          "chiefComplaint": "بنتي بتعرج من وقت ما بلشت تمشي، رجلها اليسار اقصر، وفي ثنيات جلد اعمق من جهة",
+          "diagnosis": "خلع الورك التطوري، الجهة اليسرى",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Lina",
+          "lastName": "Halabi",
+          "city": "Zarqa",
+          "chiefComplaint": "Limps since she started walking, left leg shorter, deep skin folds on one side.",
+          "diagnosis": "Left developmental dysplasia of the hip",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Late-presenting hip dysplasia."
+      }
+    },
+    {
+      "id": "sx-033",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 6,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000033"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 25.7,
+      "text": {
+        "ar": {
+          "firstName": "نور",
+          "lastName": "الأغا",
+          "city": "عمان",
+          "chiefComplaint": "رجلين بنتي مقوسين كتير وعم يزيدو، وركبها بعاد عن بعض لما توقف",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Nour",
+          "lastName": "Agha",
+          "city": "Amman",
+          "chiefComplaint": "Legs very bowed and getting worse, knees far apart when standing.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Progressive genu varum (Blount or rickets)."
+      }
+    },
+    {
+      "id": "sx-034",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 10,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000034"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Walker",
+      "weightKg": 32.6,
+      "text": {
+        "ar": {
+          "firstName": "زياد",
+          "lastName": "طه",
+          "city": "عمان",
+          "chiefComplaint": "ابني عنده شلل دماغي، بيمشي على رؤوس اصابعه وركبه مثنية ووركه مشدود، والعلاج الطبيعي مش كافي",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "شلل دماغي"
+          ],
+          "medications": [
+            "باكلوفين ٥ ملغ"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Ziad",
+          "lastName": "Taha",
+          "city": "Amman",
+          "chiefComplaint": "Cerebral palsy, walks on tiptoes with knees bent and tight hips, physiotherapy is not enough.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "Cerebral palsy"
+          ],
+          "medications": [
+            "Baclofen 5 mg"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [
+          "Foot & Ankle"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Spastic diplegia with contractures."
+      }
+    },
+    {
+      "id": "sx-035",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 7,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000035"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 24.7,
+      "text": {
+        "ar": {
+          "firstName": "وسيم",
+          "lastName": "عبيدات",
+          "city": "إربد",
+          "chiefComplaint": "ابني بيعرج وركبته بتوجعه من ٣ شهور بدون ضربة، والصورة بتبين انو راس الورك مفلطح",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Waseem",
+          "lastName": "Obeidat",
+          "city": "Irbid",
+          "chiefComplaint": "Limp and knee pain for 3 months, no injury, X-ray shows the ball of the hip is flattened.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Perthes disease."
+      }
+    },
+    {
+      "id": "sx-036",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 13,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000036"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 52.0,
+      "text": {
+        "ar": {
+          "firstName": "خالد",
+          "lastName": "الخطيب",
+          "city": "الزرقاء",
+          "chiefComplaint": "ابني وزنه زايد، صارله ٦ اسابيع بيوجعه ركبته اليسار واعلى فخده، وبيمشي ورجله لبرا",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Khaled",
+          "lastName": "Khatib",
+          "city": "Zarqa",
+          "chiefComplaint": "Overweight boy with left knee and groin pain for 6 weeks, walks with the foot turned out.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Urgent",
+        "rationale": "Slipped capital femoral epiphysis picture."
+      }
+    },
+    {
+      "id": "sx-037",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 8,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000037"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Crutches",
+      "weightKg": 26.9,
+      "text": {
+        "ar": {
+          "firstName": "أسماء",
+          "lastName": "جودة",
+          "city": "عمان",
+          "chiefComplaint": "بنتي انحرقت بغارة من سنة، والندبة ورا ركبتها اليمين شادة الركبة مثنية وما بتقدر تفردها",
+          "diagnosis": "تقفع انثنائي في الركبة اليمنى بعد حروق",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "ترقيع جلد بعد الحروق"
+          ],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Asmaa",
+          "lastName": "Jouda",
+          "city": "Amman",
+          "chiefComplaint": "Burns from an airstrike 1 year ago, the scar behind the right knee pulls it bent and she cannot straighten the leg.",
+          "diagnosis": "Post-burn flexion contracture right knee",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "Skin grafts after burns"
+          ],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Burn contracture of the knee in a child evacuated from Gaza."
+      }
+    },
+    {
+      "id": "sx-038",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 9,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000038"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 30.0,
+      "text": {
+        "ar": {
+          "firstName": "رغد",
+          "lastName": "الرواشدة",
+          "city": "إربد",
+          "chiefComplaint": "بنتي وقعت عن المرجيحة من سنة وانكسر كوعها، التحم بس هلأ ايدها بتميل لبرا",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Raghad",
+          "lastName": "Rawashdeh",
+          "city": "Irbid",
+          "chiefComplaint": "Fell from a swing 1 year ago, the elbow fracture healed but now the arm bends outward like a gunstock.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [
+          "Hand & Upper Extremity",
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Cubitus varus after a supracondylar fracture."
+      }
+    },
+    {
+      "id": "sx-039",
+      "firstWrittenIn": "ar",
+      "sex": "Male",
+      "age": 4,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000039"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 18.8,
+      "text": {
+        "ar": {
+          "firstName": "رامي",
+          "lastName": "الكحلوت",
+          "city": "الرمثا",
+          "chiefComplaint": "ابني رجلو اليسار اقصر من اليمين وبيعرج، من وقت ما اتولد",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Rami",
+          "lastName": "Kahlout",
+          "city": "Ramtha",
+          "chiefComplaint": "My son's left leg is shorter than the right and he limps. It's been like that since he was born.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Congenital leg length difference in a 4-year-old (Arabic, typed by the mother)."
+      }
+    },
+    {
+      "id": "sx-040",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 6,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000040"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 25.5,
+      "text": {
+        "ar": {
+          "firstName": "طارق",
+          "lastName": "الرفاعي",
+          "city": "مخيم الزعتري",
+          "chiefComplaint": "ابني قصبة رجله اليمين منفوخة وبتوجعه من شهرين، وفي فتحة صغيرة بتنز، وكانت تجيه سخونة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Tareq",
+          "lastName": "Rifai",
+          "city": "Zaatari camp",
+          "chiefComplaint": "Swollen painful right shin for 2 months with a small hole that drains, had fever before.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Urgent",
+        "rationale": "Chronic osteomyelitis in a child."
+      }
+    },
+    {
+      "id": "sx-041",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 12,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000041"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 38.5,
+      "text": {
+        "ar": {
+          "firstName": "منى",
+          "lastName": "الحوراني",
+          "city": "مادبا",
+          "chiefComplaint": "بنتي ركبها بيلزقو ببعض واجريها بعاد، وبتوجعها رجليها بعد ما تمشي للمدرسة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Mona",
+          "lastName": "Hourani",
+          "city": "Madaba",
+          "chiefComplaint": "Knees knock together, ankles far apart, pain after walking to school.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Genu valgum."
+      }
+    },
+    {
+      "id": "sx-042",
+      "firstWrittenIn": "ar",
+      "sex": "Male",
+      "age": 11,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000042"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 38.7,
+      "text": {
+        "ar": {
+          "firstName": "حازم",
+          "lastName": "عابد",
+          "city": "عمان",
+          "chiefComplaint": "ابني انصاب بالقصف رجلو اليمين انكسرت ووصلنا لعمان، العضمة التحمت معووجة وبيعرج",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Hazem",
+          "lastName": "Abed",
+          "city": "Amman",
+          "chiefComplaint": "My son was injured in the bombing, his right leg broke and we got to Amman. The bone healed crooked and he limps.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Malunited war fracture in a child (Arabic)."
+      }
+    },
+    {
+      "id": "sx-043",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 7,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000043"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 28.8,
+      "text": {
+        "ar": {
+          "firstName": "ختام",
+          "lastName": "حداد",
+          "city": "جرش",
+          "chiefComplaint": "بنتي رجليها مسطحين كتير وقاسيين، بيوجعوها بعد المشي، واصابعها لبرا",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Khitam",
+          "lastName": "Haddad",
+          "city": "Jerash",
+          "chiefComplaint": "Feet completely flat and stiff, painful after walking, toes turned out.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [
+          "Foot & Ankle"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Rigid flatfoot (tarsal coalition or vertical talus)."
+      }
+    },
+    {
+      "id": "sx-044",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 8,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000044"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Non-Ambulatory",
+      "weightKg": 27.5,
+      "text": {
+        "ar": {
+          "firstName": "حازم",
+          "lastName": "أبو شمالة",
+          "city": "عمان",
+          "chiefComplaint": "ابني عنده شوكة مشقوقة، رجليه التنتين مشوهين وفيهم تقرحات، وبيستعمل كرسي متحرك",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "شوكة مشقوقة"
+          ],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "عملية سكّر الظهر وهو صغير",
+            "صمام بالراس"
+          ],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Hazem",
+          "lastName": "Abu Shamala",
+          "city": "Amman",
+          "chiefComplaint": "Spina bifida, both feet deformed with pressure sores, uses a wheelchair.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "Spina bifida"
+          ],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "Back closure as a baby",
+            "Shunt"
+          ],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [
+          "Foot & Ankle",
+          "Spine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Neuromuscular foot deformities in spina bifida."
+      }
+    },
+    {
+      "id": "sx-045",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 2,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000045"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Non-Ambulatory",
+      "weightKg": 13.0,
+      "text": {
+        "ar": {
+          "firstName": "رنا",
+          "lastName": "عبيدات",
+          "city": "الزرقاء",
+          "chiefComplaint": "بنتي انولدت وركبها مثنية وقاسية ورجليها ملفوفين، وما بنقدر نفرد مفاصلها",
+          "diagnosis": "تقفع المفاصل الخلقي المتعدد",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Rana",
+          "lastName": "Obeidat",
+          "city": "Zarqa",
+          "chiefComplaint": "Baby born with stiff bent knees and turned feet, cannot straighten the joints.",
+          "diagnosis": "Arthrogryposis",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatric Orthopedics",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Arthrogryposis."
+      }
+    },
+    {
+      "id": "sx-046",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 24,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000046"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 74.0,
+      "text": {
+        "ar": {
+          "firstName": "رنا",
+          "lastName": "السقا",
+          "city": "عمان",
+          "chiefComplaint": "انحرقت ايدي اليمين من الغاز من سنتين، اصابعي مشدودة لورا وقاسية وما بقدر امسك اشي",
+          "diagnosis": "تقفع ظهري في اليد اليمنى بعد حروق",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": "فك التقفع وترقيع جلد"
+        },
+        "en": {
+          "firstName": "Rana",
+          "lastName": "Saqqa",
+          "city": "Amman",
+          "chiefComplaint": "Burns to the right hand from a stove 2 years ago, fingers pulled back and stiff, cannot grip.",
+          "diagnosis": "Post-burn dorsal contracture right hand",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": "Contracture release and skin graft"
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Hand & Upper Extremity",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Burn contracture of the hand."
+      }
+    },
+    {
+      "id": "sx-047",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 30,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000047"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 71.0,
+      "text": {
+        "ar": {
+          "firstName": "وليد",
+          "lastName": "درويش",
+          "city": "الزرقاء",
+          "chiefComplaint": "انجرح كفي بقزاز من ٣ شهور وقطبوه، هلأ ما بقدر اثني البنصر والخنصر",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Walid",
+          "lastName": "Darwish",
+          "city": "Zarqa",
+          "chiefComplaint": "Cut the palm on glass 3 months ago, it was stitched, now cannot bend the ring and little fingers.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Hand & Upper Extremity",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Missed flexor tendon injury."
+      }
+    },
+    {
+      "id": "sx-048",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 27,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000048"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 87.0,
+      "text": {
+        "ar": {
+          "firstName": "خالد",
+          "lastName": "خلف",
+          "city": "مخيم الزعتري",
+          "chiefComplaint": "شظية بساعدي اليسار من سنة، الخنصر مخدر وايدي صارت زي المخلب",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Khaled",
+          "lastName": "Khalaf",
+          "city": "Zaatari camp",
+          "chiefComplaint": "Shrapnel in the left forearm 1 year ago, numb little finger, the hand looks like a claw.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Hand & Upper Extremity",
+        "acceptableSpecialties": [
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Ulnar nerve injury with clawing."
+      }
+    },
+    {
+      "id": "sx-049",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 52,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000049"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 54.0,
+      "text": {
+        "ar": {
+          "firstName": "زينب",
+          "lastName": "الشاعر",
+          "city": "الزرقاء",
+          "chiefComplaint": "تنميل ونخز بالابهام واول اصابع بالايدين التنتين بالليل، وبيوقع مني الاشيا",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "غدة درقية خمولة"
+          ],
+          "medications": [
+            "التروكسين ٥٠ ميكروغرام"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Zainab",
+          "lastName": "Shaer",
+          "city": "Zarqa",
+          "chiefComplaint": "Numbness and tingling in the thumb and first fingers of both hands at night, drops things.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "Hypothyroidism"
+          ],
+          "medications": [
+            "Levothyroxine 50 mcg"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Hand & Upper Extremity",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Carpal tunnel syndrome."
+      }
+    },
+    {
+      "id": "sx-050",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 58,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000050"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 76.0,
+      "text": {
+        "ar": {
+          "firstName": "رغد",
+          "lastName": "جودة",
+          "city": "إربد",
+          "chiefComplaint": "اصبعي الوسط بيعلق وهو مثني وبيطقطق لما افرده، وبيوجع الصبح",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "سكري نوع تاني"
+          ],
+          "medications": [
+            "ميتفورمين"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Raghad",
+          "lastName": "Jouda",
+          "city": "Irbid",
+          "chiefComplaint": "Middle finger gets stuck bent and clicks when straightening, painful in the morning.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "Type 2 diabetes"
+          ],
+          "medications": [
+            "Metformin"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Hand & Upper Extremity",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Trigger finger."
+      }
+    },
+    {
+      "id": "sx-051",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 63,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000051"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 62.0,
+      "text": {
+        "ar": {
+          "firstName": "سعاد",
+          "lastName": "العطار",
+          "city": "إربد",
+          "chiefComplaint": "انكسر رسغي من ٨ شهور والتحم وفي نتوء، بيوجعني وما بقدر اقلب ايدي",
+          "diagnosis": "سوء التحام كسر نهاية عظم الكعبرة",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Suad",
+          "lastName": "Attar",
+          "city": "Irbid",
+          "chiefComplaint": "Wrist broken 8 months ago, healed with a bump, the wrist is painful and she cannot turn the hand.",
+          "diagnosis": "Malunited distal radius fracture",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Hand & Upper Extremity",
+        "acceptableSpecialties": [
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Distal radius malunion."
+      }
+    },
+    {
+      "id": "sx-052",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 3,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000052"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 18.2,
+      "text": {
+        "ar": {
+          "firstName": "وسيم",
+          "lastName": "حداد",
+          "city": "عمان",
+          "chiefComplaint": "ابني ايده اليمين ضعيفة من الولادة الصعبة، ما بيقدر يرفعها ولا يقلب كفه لفوق",
+          "diagnosis": "شلل الضفيرة العضدية الولادي",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Waseem",
+          "lastName": "Haddad",
+          "city": "Amman",
+          "chiefComplaint": "Right arm weak since a difficult birth, cannot lift the arm or turn the hand up.",
+          "diagnosis": "Obstetric brachial plexus palsy",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Hand & Upper Extremity",
+        "acceptableSpecialties": [
+          "Pediatric Orthopedics"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Birth brachial plexus palsy."
+      }
+    },
+    {
+      "id": "sx-053",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 2,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000053"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 12.6,
+      "text": {
+        "ar": {
+          "firstName": "تالا",
+          "lastName": "جابر",
+          "city": "المفرق",
+          "chiefComplaint": "بنتي عمرها سنتين، انولدت واصابعها الوسطى والبنصر ملزوقين ببعض بالايدين التنتين",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Tala",
+          "lastName": "Jaber",
+          "city": "Mafraq",
+          "chiefComplaint": "Baby born with the middle and ring fingers joined on both hands.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Hand & Upper Extremity",
+        "acceptableSpecialties": [
+          "Pediatric Orthopedics"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Syndactyly."
+      }
+    },
+    {
+      "id": "sx-054",
+      "firstWrittenIn": "ar",
+      "sex": "Male",
+      "age": 35,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000054"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 65.0,
+      "text": {
+        "ar": {
+          "firstName": "مصطفى",
+          "lastName": "طه",
+          "city": "الزرقاء",
+          "chiefComplaint": "انقطعو اصابعي التنين بماكنة بالشغل من ٤ شهور، وضل في وجع وما بقدر امسك اشي",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "بتر اصابع"
+          ],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Mustafa",
+          "lastName": "Taha",
+          "city": "Zarqa",
+          "chiefComplaint": "Lost two fingers in a machine at work 4 months ago. Still painful and I can't grip anything.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "Finger amputation"
+          ],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Hand & Upper Extremity",
+        "acceptableSpecialties": [
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Painful finger amputation stumps after a machine injury (Arabic)."
+      }
+    },
+    {
+      "id": "sx-055",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 19,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000055"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 58.0,
+      "text": {
+        "ar": {
+          "firstName": "هبة",
+          "lastName": "الحلبي",
+          "city": "عمان",
+          "chiefComplaint": "في ندبة حرق من تحت الابط لنزول الايد من وانا صغيرة، ما بقدر ارفع ايدي فوق كتفي",
+          "diagnosis": "تقفع الإبط بعد حروق",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Hiba",
+          "lastName": "Halabi",
+          "city": "Amman",
+          "chiefComplaint": "Burn scar from the armpit down the arm since childhood, cannot lift the arm above the shoulder.",
+          "diagnosis": "Post-burn axillary contracture",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Hand & Upper Extremity",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Axillary burn contracture."
+      }
+    },
+    {
+      "id": "sx-056",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 66,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000056"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 65.0,
+      "text": {
+        "ar": {
+          "firstName": "مؤمن",
+          "lastName": "الفرا",
+          "city": "السلط",
+          "chiefComplaint": "في حبال بكفي شادة البنصر والخنصر لجوا الكف، وعم تزيد من سنين",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Moamen",
+          "lastName": "Farra",
+          "city": "Salt",
+          "chiefComplaint": "Cords in the palm pulling the ring and little fingers into the palm, getting worse over years.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Hand & Upper Extremity",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Dupuytren contracture."
+      }
+    },
+    {
+      "id": "sx-057",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 25,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000057"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 75.0,
+      "text": {
+        "ar": {
+          "firstName": "غدير",
+          "lastName": "الغول",
+          "city": "عمان",
+          "chiefComplaint": "في كتلة على ظهر رسغي من سنة، مرات بتوجعني لما احمل اشي",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Ghadeer",
+          "lastName": "Ghoul",
+          "city": "Amman",
+          "chiefComplaint": "Lump on the back of the wrist for a year, sometimes painful when lifting.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Hand & Upper Extremity",
+        "acceptableSpecialties": [
+          "Orthopedic Oncology"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Dorsal wrist ganglion."
+      }
+    },
+    {
+      "id": "sx-058",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 32,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000058"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 65.0,
+      "text": {
+        "ar": {
+          "firstName": "وليد",
+          "lastName": "عاشور",
+          "city": "عمان",
+          "chiefComplaint": "انكسر كوعي بوقعة من سنة، هلأ علقان نص مثني وما بقدر اوصل ايدي لتمي",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Walid",
+          "lastName": "Ashour",
+          "city": "Amman",
+          "chiefComplaint": "Elbow broken in a fall 1 year ago, now stuck half-bent, cannot bring the hand to the mouth.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Hand & Upper Extremity",
+        "acceptableSpecialties": [
+          "Orthopedic Trauma",
+          "Sports Medicine & Arthroscopy"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Post-traumatic elbow stiffness."
+      }
+    },
+    {
+      "id": "sx-059",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 61,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000059"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": "M17.0",
+      "baselineAmbu": "Independent",
+      "weightKg": 59.0,
+      "text": {
+        "ar": {
+          "firstName": "أسماء",
+          "lastName": "سكيك",
+          "city": "عمان",
+          "chiefComplaint": "ركبي التنتين بيوجعوني من ١٠ سنين، هلأ ما بقدر امشي للسوق، وركبي صارو مقوسين",
+          "diagnosis": "خشونة الركبتين، الدرجة الرابعة",
+          "chronicDiseases": [
+            "ضغط",
+            "سكري نوع تاني"
+          ],
+          "medications": [
+            "املوديبين ٥ ملغ",
+            "ميتفورمين ٥٠٠ ملغ"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": "مفصل ركبة صناعي"
+        },
+        "en": {
+          "firstName": "Asmaa",
+          "lastName": "Skaik",
+          "city": "Amman",
+          "chiefComplaint": "Both knees painful for 10 years, now cannot walk to the market, knees bowed.",
+          "diagnosis": "Bilateral knee osteoarthritis, grade 4",
+          "chronicDiseases": [
+            "Hypertension",
+            "Type 2 diabetes"
+          ],
+          "medications": [
+            "Amlodipine 5 mg",
+            "Metformin 500 mg"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": "Total knee replacement"
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Total Joints & Arthroplasty",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "End-stage knee osteoarthritis."
+      }
+    },
+    {
+      "id": "sx-060",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 58,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000060"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 63.0,
+      "text": {
+        "ar": {
+          "firstName": "ريم",
+          "lastName": "مهنا",
+          "city": "الزرقاء",
+          "chiefComplaint": "وجع بأعلى فخدي اليمين لما امشي، وما بقدر البس الكلسات، وعم يزيد من ٣ سنين",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Reem",
+          "lastName": "Muhanna",
+          "city": "Zarqa",
+          "chiefComplaint": "Right groin pain when walking, cannot put on socks, getting worse for 3 years.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Total Joints & Arthroplasty",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Hip osteoarthritis."
+      }
+    },
+    {
+      "id": "sx-061",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 34,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000061"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Crutches",
+      "weightKg": 73.0,
+      "text": {
+        "ar": {
+          "firstName": "أحمد",
+          "lastName": "الزعانين",
+          "city": "إربد",
+          "chiefComplaint": "وركيني التنين بيوجعوني، اخدت كورتيزون شهور، والرنين بيقول عضمة الورك عم تموت",
+          "diagnosis": "نخر لاوعائي في رأسي عظمي الفخذ",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Ahmad",
+          "lastName": "Zaanin",
+          "city": "Irbid",
+          "chiefComplaint": "Both hips painful, took steroids for months, MRI says the hip bone is dying.",
+          "diagnosis": "Avascular necrosis of both femoral heads",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Total Joints & Arthroplasty",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Steroid-related avascular necrosis."
+      }
+    },
+    {
+      "id": "sx-062",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 47,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000062"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 82.0,
+      "text": {
+        "ar": {
+          "firstName": "إسماعيل",
+          "lastName": "أبو عودة",
+          "city": "عمان",
+          "chiefComplaint": "انخلع وركي بحادث سيارة من ٦ سنين، هلأ في وجع وتيبس على طول",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Ismail",
+          "lastName": "Abu Odeh",
+          "city": "Amman",
+          "chiefComplaint": "Hip dislocation in a car accident 6 years ago, now constant pain and stiffness.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Total Joints & Arthroplasty",
+        "acceptableSpecialties": [
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Post-traumatic hip arthritis."
+      }
+    },
+    {
+      "id": "sx-063",
+      "firstWrittenIn": "ar",
+      "sex": "Female",
+      "age": 70,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000063"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Walker",
+      "weightKg": 59.0,
+      "text": {
+        "ar": {
+          "firstName": "رهف",
+          "lastName": "النجار",
+          "city": "الزرقاء",
+          "chiefComplaint": "ركبي التنتين بيوجعوني كتير ومش قادرة امشي ولا اصلي واقفة، والدكتور قال لازم مفصل",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "ضغط"
+          ],
+          "medications": [
+            "كونكور"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Rahaf",
+          "lastName": "Najjar",
+          "city": "Zarqa",
+          "chiefComplaint": "Both my knees hurt a lot, I can't walk or stand to pray, and the doctor said I need a joint replacement.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "High blood pressure"
+          ],
+          "medications": [
+            "Concor"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Total Joints & Arthroplasty",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Severe knee osteoarthritis, told she needs a replacement (Arabic)."
+      }
+    },
+    {
+      "id": "sx-064",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 55,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000064"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Walker",
+      "weightKg": 56.0,
+      "text": {
+        "ar": {
+          "firstName": "لمى",
+          "lastName": "بركات",
+          "city": "السلط",
+          "chiefComplaint": "عندي روماتيزم من ٢٠ سنة، ركبتي اليسار راحت ومثنية وبالكاد بمشي",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "روماتيزم مفاصل"
+          ],
+          "medications": [
+            "ميثوتريكسات ١٥ ملغ بالاسبوع",
+            "فوليك اسيد"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Lama",
+          "lastName": "Barakat",
+          "city": "Salt",
+          "chiefComplaint": "Rheumatoid arthritis for 20 years, the left knee is destroyed and bent, she can barely walk.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "Rheumatoid arthritis"
+          ],
+          "medications": [
+            "Methotrexate 15 mg weekly",
+            "Folic acid"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Total Joints & Arthroplasty",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Rheumatoid knee destruction."
+      }
+    },
+    {
+      "id": "sx-065",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 68,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000065"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Crutches",
+      "weightKg": 74.0,
+      "text": {
+        "ar": {
+          "firstName": "أحمد",
+          "lastName": "مهنا",
+          "city": "عمان",
+          "chiefComplaint": "عملت مفصل ورك من ١٢ سنة، هلأ في وجع وحاسس الرجل رخوة وبتطقطق",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "مفصل ورك صناعي يمين"
+          ],
+          "plannedOperation": "تبديل مفصل الورك الصناعي"
+        },
+        "en": {
+          "firstName": "Ahmad",
+          "lastName": "Muhanna",
+          "city": "Amman",
+          "chiefComplaint": "Hip replaced 12 years ago, now pain and the leg feels loose, with clicking.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [
+            "Total hip replacement right"
+          ],
+          "plannedOperation": "Revision hip replacement"
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Total Joints & Arthroplasty",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Loosened hip replacement."
+      }
+    },
+    {
+      "id": "sx-066",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 72,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000066"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 58.0,
+      "text": {
+        "ar": {
+          "firstName": "فراس",
+          "lastName": "عوض",
+          "city": "إربد",
+          "chiefComplaint": "وجع وتيبس بكتفي اليمين من سنين، ما بقدر ارفع ايدي، والصورة بتبين خشونة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Firas",
+          "lastName": "Awad",
+          "city": "Irbid",
+          "chiefComplaint": "Right shoulder pain and stiffness for years, cannot lift the arm, X-ray shows arthritis.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Total Joints & Arthroplasty",
+        "acceptableSpecialties": [
+          "Sports Medicine & Arthroscopy",
+          "Hand & Upper Extremity"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Glenohumeral osteoarthritis."
+      }
+    },
+    {
+      "id": "sx-067",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 39,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000067"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 59.0,
+      "text": {
+        "ar": {
+          "firstName": "نور",
+          "lastName": "جودة",
+          "city": "الزرقاء",
+          "chiefComplaint": "عندي مشكلة بالورك من وانا صغيرة وطول عمري بعرج، هلأ وجع قوي بوركي اليسار",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Nour",
+          "lastName": "Jouda",
+          "city": "Zarqa",
+          "chiefComplaint": "Hip problem since childhood, limped all her life, now severe left hip pain.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Total Joints & Arthroplasty",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Arthritis from untreated childhood hip dysplasia."
+      }
+    },
+    {
+      "id": "sx-068",
+      "firstWrittenIn": "ar",
+      "sex": "Male",
+      "age": 63,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000068"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 63.0,
+      "text": {
+        "ar": {
+          "firstName": "هاني",
+          "lastName": "النجار",
+          "city": "المفرق",
+          "chiefComplaint": "وجع بوركي اليمين وما بقدر انام عليه، والصورة بتبين احتكاك شديد",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Hani",
+          "lastName": "Najjar",
+          "city": "Mafraq",
+          "chiefComplaint": "Pain in my right hip, I can't sleep on it, and the X-ray shows severe wear.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Total Joints & Arthroplasty",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Hip osteoarthritis on X-ray (Arabic)."
+      }
+    },
+    {
+      "id": "sx-069",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 66,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000069"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 79.0,
+      "text": {
+        "ar": {
+          "firstName": "رهف",
+          "lastName": "أبو ندى",
+          "city": "عمان",
+          "chiefComplaint": "ركبتي اليمين بتميل لجوا وبتوجعني كتير، وصرت امشي على عكازة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Rahaf",
+          "lastName": "Abu Nada",
+          "city": "Amman",
+          "chiefComplaint": "Right knee bends inward, painful, walks with a cane.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Total Joints & Arthroplasty",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Valgus knee osteoarthritis."
+      }
+    },
+    {
+      "id": "sx-070",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 57,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000070"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 105.0,
+      "text": {
+        "ar": {
+          "firstName": "ديما",
+          "lastName": "الكردي",
+          "city": "الزرقاء",
+          "chiefComplaint": "وجع قوي بركبتي اليسار، وزني ١٠٥ كيلو، والابر ما عادت تنفع",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "سمنة",
+            "ضغط"
+          ],
+          "medications": [
+            "لوسارتان ٥٠ ملغ"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Dima",
+          "lastName": "Kurdi",
+          "city": "Zarqa",
+          "chiefComplaint": "Severe left knee pain, weight 105 kg, injections no longer help.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "Obesity",
+            "Hypertension"
+          ],
+          "medications": [
+            "Losartan 50 mg"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Total Joints & Arthroplasty",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Knee osteoarthritis in obesity after failed injections."
+      }
+    },
+    {
+      "id": "sx-071",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 41,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000071"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 64.0,
+      "text": {
+        "ar": {
+          "firstName": "سامي",
+          "lastName": "مهنا",
+          "city": "عمان",
+          "chiefComplaint": "وركيني التنين متيبسين، ما بقدر اقعد منيح ولا انحني، وظهري كمان متيبس",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "التهاب الفقار اللاصق"
+          ],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Sami",
+          "lastName": "Muhanna",
+          "city": "Amman",
+          "chiefComplaint": "Both hips stiff, cannot sit properly or bend, back also stiff.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "Ankylosing spondylitis"
+          ],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Total Joints & Arthroplasty",
+        "acceptableSpecialties": [
+          "Spine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Ankylosing spondylitis with hip involvement."
+      }
+    },
+    {
+      "id": "sx-072",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 54,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000072"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 74.0,
+      "text": {
+        "ar": {
+          "firstName": "بيسان",
+          "lastName": "مهنا",
+          "city": "عمان",
+          "chiefComplaint": "عندي عظمة طالعة بأصبع رجلي الكبير بالرجلين وبتوجع، ما بقدر البس كندرة، والاصبع التاني راكب فوقه",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Bisan",
+          "lastName": "Muhanna",
+          "city": "Amman",
+          "chiefComplaint": "Painful bunions on both feet, cannot wear shoes, the second toe is crossing over.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Foot & Ankle",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Hallux valgus with a crossover toe."
+      }
+    },
+    {
+      "id": "sx-073",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 49,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000073"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 72.0,
+      "text": {
+        "ar": {
+          "firstName": "نضال",
+          "lastName": "الريس",
+          "city": "إربد",
+          "chiefComplaint": "كاحلي اليمين بيوجع ومتيبس من كسر قديم من ١٥ سنة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Nidal",
+          "lastName": "Rayyes",
+          "city": "Irbid",
+          "chiefComplaint": "Right ankle painful and stiff since an old fracture 15 years ago.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Foot & Ankle",
+        "acceptableSpecialties": [
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Post-traumatic ankle arthritis."
+      }
+    },
+    {
+      "id": "sx-074",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 44,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000074"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 65.0,
+      "text": {
+        "ar": {
+          "firstName": "نضال",
+          "lastName": "سعادة",
+          "city": "عمان",
+          "chiefComplaint": "حسيت بطقة ورا كاحلي وانا بلعب فوتبول من ٤ شهور، ما بقدر اوقف على رؤوس اصابعي",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Nidal",
+          "lastName": "Saadeh",
+          "city": "Amman",
+          "chiefComplaint": "Felt a snap at the back of the ankle playing football 4 months ago, cannot stand on tiptoe.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Foot & Ankle",
+        "acceptableSpecialties": [
+          "Sports Medicine & Arthroscopy"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Neglected Achilles tendon rupture."
+      }
+    },
+    {
+      "id": "sx-075",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 22,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000075"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 63.0,
+      "text": {
+        "ar": {
+          "firstName": "عبد الله",
+          "lastName": "جابر",
+          "city": "مخيم الزعتري",
+          "chiefComplaint": "رجلي اليمين ملفوفة من الولادة وما انصلحت كليا، بمشي على طرفها من برا وفيها مسامير لحم",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Abdullah",
+          "lastName": "Jaber",
+          "city": "Zaatari camp",
+          "chiefComplaint": "Clubfoot since birth never fully corrected, walks on the outside of the right foot with calluses.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Foot & Ankle",
+        "acceptableSpecialties": [
+          "Pediatric Orthopedics"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Residual clubfoot in an adult."
+      }
+    },
+    {
+      "id": "sx-076",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 60,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000076"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 65.0,
+      "text": {
+        "ar": {
+          "firstName": "معتز",
+          "lastName": "الفرا",
+          "city": "الزرقاء",
+          "chiefComplaint": "قدمي اليمين منفوخة ونازلة لتحت، وفي جرح تحت القدم، وما في وجع",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "سكري نوع تاني من ١٥ سنة",
+            "اعتلال اعصاب"
+          ],
+          "medications": [
+            "انسولين"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Moataz",
+          "lastName": "Farra",
+          "city": "Zarqa",
+          "chiefComplaint": "Right foot swollen and collapsed, ulcer under the foot, no pain.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "Type 2 diabetes for 15 years",
+            "Neuropathy"
+          ],
+          "medications": [
+            "Insulin"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Foot & Ankle",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Urgent",
+        "rationale": "Charcot foot with ulcer in a diabetic."
+      }
+    },
+    {
+      "id": "sx-077",
+      "firstWrittenIn": "ar",
+      "sex": "Female",
+      "age": 38,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000077"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 59.0,
+      "text": {
+        "ar": {
+          "firstName": "لمى",
+          "lastName": "السقا",
+          "city": "إربد",
+          "chiefComplaint": "وجع بكعب رجلي الصبح اول ما انزل عالارض، صارلو سنة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Lama",
+          "lastName": "Saqqa",
+          "city": "Irbid",
+          "chiefComplaint": "Pain in my heel in the morning when I first step on the floor, for a year now.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Foot & Ankle",
+        "acceptableSpecialties": [
+          "Sports Medicine & Arthroscopy"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Plantar heel pain (Arabic)."
+      }
+    },
+    {
+      "id": "sx-078",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 16,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000078"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 61.0,
+      "text": {
+        "ar": {
+          "firstName": "يزن",
+          "lastName": "سعادة",
+          "city": "عمان",
+          "chiefComplaint": "ندبة حرق على قدام الكاحل شادة القدم لفوق، والاصابع ملوية",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Yazan",
+          "lastName": "Saadeh",
+          "city": "Amman",
+          "chiefComplaint": "Burn scar on the front of the ankle pulls the foot up, toes curled.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Foot & Ankle",
+        "acceptableSpecialties": [
+          "Pediatric Orthopedics"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Burn contracture of the ankle."
+      }
+    },
+    {
+      "id": "sx-079",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 59,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000079"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 55.0,
+      "text": {
+        "ar": {
+          "firstName": "رغد",
+          "lastName": "الحلو",
+          "city": "السلط",
+          "chiefComplaint": "قدمي اليسار عم تصير مسطحة اكتر، ووجع على الجهة الداخلية للكاحل لما امشي",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Raghad",
+          "lastName": "Helou",
+          "city": "Salt",
+          "chiefComplaint": "Left foot getting flatter, pain on the inside of the ankle when walking.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Foot & Ankle",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Adult acquired flatfoot (tibialis posterior)."
+      }
+    },
+    {
+      "id": "sx-080",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 31,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000080"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 66.0,
+      "text": {
+        "ar": {
+          "firstName": "ليث",
+          "lastName": "عبيدات",
+          "city": "عمان",
+          "chiefComplaint": "قدمي بتسحب عالارض من بعد طلقة جنب ركبتي اليمين من سنتين، اصابعي بتجر وانا ماشي",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Laith",
+          "lastName": "Obeidat",
+          "city": "Amman",
+          "chiefComplaint": "Foot drop after a gunshot near the right knee 2 years ago, the toes drag when walking.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Foot & Ankle",
+        "acceptableSpecialties": [
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Peroneal nerve injury with foot drop (tendon transfer)."
+      }
+    },
+    {
+      "id": "sx-081",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 46,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000081"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 70.0,
+      "text": {
+        "ar": {
+          "firstName": "لمى",
+          "lastName": "النجار",
+          "city": "عمان",
+          "chiefComplaint": "وجع حارق بين الاصبع التالت والرابع بقدمي، وبيزيد بالكندرة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Lama",
+          "lastName": "Najjar",
+          "city": "Amman",
+          "chiefComplaint": "Burning pain between the third and fourth toes, worse in shoes.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Foot & Ankle",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Morton neuroma."
+      }
+    },
+    {
+      "id": "sx-082",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 24,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000082"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 71.0,
+      "text": {
+        "ar": {
+          "firstName": "فادي",
+          "lastName": "الزعبي",
+          "city": "عمان",
+          "chiefComplaint": "لويت ركبتي اليمين بالفوتبول من ٦ شهور، الركبة بتخونني لما ألف",
+          "diagnosis": "قطع الرباط الصليبي الأمامي بالرنين",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": "ترميم الرباط الصليبي الأمامي"
+        },
+        "en": {
+          "firstName": "Fadi",
+          "lastName": "Zoubi",
+          "city": "Amman",
+          "chiefComplaint": "Twisted the right knee playing football 6 months ago, the knee gives way when turning.",
+          "diagnosis": "ACL tear on MRI",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": "ACL reconstruction"
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Sports Medicine & Arthroscopy",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Anterior cruciate ligament tear."
+      }
+    },
+    {
+      "id": "sx-083",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 35,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000083"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 56.0,
+      "text": {
+        "ar": {
+          "firstName": "أسماء",
+          "lastName": "الغول",
+          "city": "الزرقاء",
+          "chiefComplaint": "ركبتي اليسار بتعلق وبتطقطق، ووجع من الجهة الداخلية من وقت ما قعدت قرفصاء وانصبت",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Asmaa",
+          "lastName": "Ghoul",
+          "city": "Zarqa",
+          "chiefComplaint": "Left knee locks and clicks, pain on the inner side since a squatting injury.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Sports Medicine & Arthroscopy",
+        "acceptableSpecialties": [
+          "Total Joints & Arthroplasty"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Meniscal tear."
+      }
+    },
+    {
+      "id": "sx-084",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 21,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000084"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 65.0,
+      "text": {
+        "ar": {
+          "firstName": "أنس",
+          "lastName": "البطش",
+          "city": "إربد",
+          "chiefComplaint": "كتفي اليمين طلع من مكانه ٥ مرات من بعد وقعة، اخر مرة الاسبوع الماضي",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Anas",
+          "lastName": "Batsh",
+          "city": "Irbid",
+          "chiefComplaint": "Right shoulder has come out 5 times since a fall, last time last week.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Sports Medicine & Arthroscopy",
+        "acceptableSpecialties": [
+          "Hand & Upper Extremity"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Recurrent shoulder dislocation."
+      }
+    },
+    {
+      "id": "sx-085",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 56,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000085"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 59.0,
+      "text": {
+        "ar": {
+          "firstName": "آمنة",
+          "lastName": "الحلو",
+          "city": "عمان",
+          "chiefComplaint": "وجع لما ارفع ايدي عالجنب وبالليل من ٦ شهور، والكتف ضعيف",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Amna",
+          "lastName": "Helou",
+          "city": "Amman",
+          "chiefComplaint": "Pain lifting the arm sideways and at night for 6 months, the shoulder is weak.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Sports Medicine & Arthroscopy",
+        "acceptableSpecialties": [
+          "Total Joints & Arthroplasty",
+          "Hand & Upper Extremity"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Rotator cuff tear."
+      }
+    },
+    {
+      "id": "sx-086",
+      "firstWrittenIn": "ar",
+      "sex": "Male",
+      "age": 27,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000086"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 88.0,
+      "text": {
+        "ar": {
+          "firstName": "طارق",
+          "lastName": "الرواشدة",
+          "city": "الزرقاء",
+          "chiefComplaint": "ركبتي بتطلع من محلها لما العب كورة وبتوجعني، صارلي سنة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Tareq",
+          "lastName": "Rawashdeh",
+          "city": "Zarqa",
+          "chiefComplaint": "My kneecap slips out of place when I play football and it hurts. It's been a year.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Sports Medicine & Arthroscopy",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Patellar instability (Arabic)."
+      }
+    },
+    {
+      "id": "sx-087",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 52,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000087"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 62.0,
+      "text": {
+        "ar": {
+          "firstName": "ربى",
+          "lastName": "الحوراني",
+          "city": "إربد",
+          "chiefComplaint": "كتفي اليسار متيبس كتير وبيوجع من ٤ شهور، ما بقدر اوصل ايدي لورا ظهري",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "سكري"
+          ],
+          "medications": [
+            "ميتفورمين"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Ruba",
+          "lastName": "Hourani",
+          "city": "Irbid",
+          "chiefComplaint": "Left shoulder very stiff and painful for 4 months, cannot reach behind the back.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "Diabetes"
+          ],
+          "medications": [
+            "Metformin"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Sports Medicine & Arthroscopy",
+        "acceptableSpecialties": [
+          "Total Joints & Arthroplasty",
+          "Hand & Upper Extremity"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Frozen shoulder in a diabetic."
+      }
+    },
+    {
+      "id": "sx-088",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 30,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000088"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 60.0,
+      "text": {
+        "ar": {
+          "firstName": "سعاد",
+          "lastName": "الحلبي",
+          "city": "عمان",
+          "chiefComplaint": "كاحلي اليسار بيلتوي كل شوي، وحاسته رخو عالارض الوعرة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Suad",
+          "lastName": "Halabi",
+          "city": "Amman",
+          "chiefComplaint": "Keeps spraining the left ankle, it feels loose on uneven ground.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Sports Medicine & Arthroscopy",
+        "acceptableSpecialties": [
+          "Foot & Ankle"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Chronic lateral ankle instability."
+      }
+    },
+    {
+      "id": "sx-089",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 44,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000089"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 60.0,
+      "text": {
+        "ar": {
+          "firstName": "نسرين",
+          "lastName": "المصري",
+          "city": "عمان",
+          "chiefComplaint": "وجع على برا الكوع لما امسك او احمل اشي من ٨ شهور، والابر ما نفعت",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Nisreen",
+          "lastName": "Masri",
+          "city": "Amman",
+          "chiefComplaint": "Pain on the outer elbow when gripping and lifting for 8 months, injections did not help.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Sports Medicine & Arthroscopy",
+        "acceptableSpecialties": [
+          "Hand & Upper Extremity"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Lateral epicondylitis."
+      }
+    },
+    {
+      "id": "sx-090",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 16,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000090"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 58.0,
+      "text": {
+        "ar": {
+          "firstName": "رائد",
+          "lastName": "درويش",
+          "city": "السلط",
+          "chiefComplaint": "وجع ونفخة بالركبة بعد الرياضة، ومرات بتعلق، والصورة بتبين قطعة سايبة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Raed",
+          "lastName": "Darwish",
+          "city": "Salt",
+          "chiefComplaint": "Knee pain and swelling after sport, sometimes catches, X-ray shows a loose piece.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Sports Medicine & Arthroscopy",
+        "acceptableSpecialties": [
+          "Pediatric Orthopedics"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Osteochondritis dissecans in a teenager."
+      }
+    },
+    {
+      "id": "sx-091",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 15,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000091"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 57.0,
+      "text": {
+        "ar": {
+          "firstName": "حسين",
+          "lastName": "عبيدات",
+          "city": "المفرق",
+          "chiefComplaint": "في نفخة بتوجع فوق ركبتي اليسار عم تكبر من شهرين، والوجع بيزيد بالليل",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Hussein",
+          "lastName": "Obeidat",
+          "city": "Mafraq",
+          "chiefComplaint": "Painful swelling above the left knee growing for 2 months, pain at night.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Oncology",
+        "acceptableSpecialties": [
+          "Pediatric Orthopedics"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Urgent",
+        "rationale": "Possible bone sarcoma in a teenager."
+      }
+    },
+    {
+      "id": "sx-092",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 12,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000092"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 41.1,
+      "text": {
+        "ar": {
+          "firstName": "زينب",
+          "lastName": "الكردي",
+          "city": "عمان",
+          "chiefComplaint": "في نتوء قاسي جنب ركبتي اليمين من سنين، بيوجع لما ينضرب",
+          "diagnosis": "ورم عظمي غضروفي في نهاية عظم الفخذ",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": "استئصال"
+        },
+        "en": {
+          "firstName": "Zainab",
+          "lastName": "Kurdi",
+          "city": "Amman",
+          "chiefComplaint": "Hard bump near the right knee for years, painful when knocked.",
+          "diagnosis": "Osteochondroma distal femur",
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": "Excision"
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Oncology",
+        "acceptableSpecialties": [
+          "Pediatric Orthopedics"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Osteochondroma."
+      }
+    },
+    {
+      "id": "sx-093",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 30,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000093"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": true,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 61.0,
+      "text": {
+        "ar": {
+          "firstName": "سوسن",
+          "lastName": "الهندي",
+          "city": "إربد",
+          "chiefComplaint": "نفخة ووجع حوالين ركبتي اليمين من ٥ شهور، والصورة بتبين اشي زي الفقاعات بطرف العضمة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Sawsan",
+          "lastName": "Hindi",
+          "city": "Irbid",
+          "chiefComplaint": "Swelling and pain around the right knee for 5 months, X-ray shows a bubbly lesion at the end of the bone.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Oncology",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Urgent",
+        "rationale": "Giant cell tumour picture."
+      }
+    },
+    {
+      "id": "sx-094",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 64,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000094"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Crutches",
+      "weightKg": 67.0,
+      "text": {
+        "ar": {
+          "firstName": "تامر",
+          "lastName": "الهندي",
+          "city": "عمان",
+          "chiefComplaint": "وجع قوي بفخدي اليمين وانا مرتاح، وعندي سرطان بروستاتا، والصورة بتبين فتحة بعضمة الفخد",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "سرطان البروستاتا"
+          ],
+          "medications": [
+            "جوسيريلين"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Tamer",
+          "lastName": "Hindi",
+          "city": "Amman",
+          "chiefComplaint": "Severe right thigh pain at rest, known prostate cancer, X-ray shows a hole in the femur.",
+          "diagnosis": null,
+          "chronicDiseases": [
+            "Prostate cancer"
+          ],
+          "medications": [
+            "Goserelin"
+          ],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Oncology",
+        "acceptableSpecialties": [
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Urgent",
+        "rationale": "Impending pathological fracture from metastasis."
+      }
+    },
+    {
+      "id": "sx-095",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 9,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000095"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 31.1,
+      "text": {
+        "ar": {
+          "firstName": "ناصر",
+          "lastName": "بركات",
+          "city": "الزرقاء",
+          "chiefComplaint": "ابني انكسرت ايده فوق من وقعة بسيطة، والصورة بتبين كيس بالعضمة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Nasser",
+          "lastName": "Barakat",
+          "city": "Zarqa",
+          "chiefComplaint": "Broke the upper arm in a minor fall, X-ray shows a cyst in the bone.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Oncology",
+        "acceptableSpecialties": [
+          "Pediatric Orthopedics",
+          "Orthopedic Trauma"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Moderate",
+        "rationale": "Unicameral bone cyst with a fracture."
+      }
+    },
+    {
+      "id": "sx-096",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 50,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000096"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 65.0,
+      "text": {
+        "ar": {
+          "firstName": "ربى",
+          "lastName": "شراب",
+          "city": "عمان",
+          "chiefComplaint": "في كتلة كبيرة ورا فخدي عم تكبر من سنة، وما بتوجع",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Ruba",
+          "lastName": "Sharab",
+          "city": "Amman",
+          "chiefComplaint": "Large lump in the back of the thigh, growing over a year, not painful.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Oncology",
+        "acceptableSpecialties": [],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Urgent",
+        "rationale": "Deep soft-tissue mass (possible sarcoma)."
+      }
+    },
+    {
+      "id": "sx-097",
+      "firstWrittenIn": "ar",
+      "sex": "Female",
+      "age": 18,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000097"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 67.0,
+      "text": {
+        "ar": {
+          "firstName": "سعاد",
+          "lastName": "درويش",
+          "city": "الرمثا",
+          "chiefComplaint": "في كتلة بعضمة رجلي تحت الركبة بتكبر وبتوجعني بالليل",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Suad",
+          "lastName": "Darwish",
+          "city": "Ramtha",
+          "chiefComplaint": "There's a lump on the bone below my knee that keeps growing and hurts at night.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Oncology",
+        "acceptableSpecialties": [
+          "Pediatric Orthopedics"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Urgent",
+        "rationale": "Growing painful bone mass below the knee (Arabic)."
+      }
+    },
+    {
+      "id": "sx-098",
+      "firstWrittenIn": "en",
+      "sex": "Female",
+      "age": 35,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000098"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 55.0,
+      "text": {
+        "ar": {
+          "firstName": "سهى",
+          "lastName": "عاشور",
+          "city": "الزرقاء",
+          "chiefComplaint": "اصبعي منفوخ وانكسر من خبطة بسيطة، والصورة بتبين اشي بالعضمة",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Suha",
+          "lastName": "Ashour",
+          "city": "Zarqa",
+          "chiefComplaint": "Swollen finger that broke with a minor knock, X-ray shows a lesion in the bone.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Oncology",
+        "acceptableSpecialties": [
+          "Hand & Upper Extremity"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Routine",
+        "rationale": "Enchondroma of a finger."
+      }
+    },
+    {
+      "id": "sx-099",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 7,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000099"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 24.5,
+      "text": {
+        "ar": {
+          "firstName": "باسل",
+          "lastName": "الريس",
+          "city": "مخيم الزعتري",
+          "chiefComplaint": "ابني قصبة رجله منفوخة مع سخونة بتروح وبتيجي ونزول وزن من ٦ اسابيع",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Basel",
+          "lastName": "Rayyes",
+          "city": "Zaatari camp",
+          "chiefComplaint": "Swelling of the shin with fever on and off and weight loss for 6 weeks.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Oncology",
+        "acceptableSpecialties": [
+          "Pediatric Orthopedics"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Urgent",
+        "rationale": "Ewing sarcoma or osteomyelitis picture."
+      }
+    },
+    {
+      "id": "sx-100",
+      "firstWrittenIn": "en",
+      "sex": "Male",
+      "age": 68,
+      "country": "Jordan",
+      "phone": {
+        "countryCode": "+962",
+        "phoneNumber": "000000100"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "noKnownAllergies": false,
+      "icd10": null,
+      "baselineAmbu": "Independent",
+      "weightKg": 86.0,
+      "text": {
+        "ar": {
+          "firstName": "فراس",
+          "lastName": "الحلو",
+          "city": "عمان",
+          "chiefComplaint": "وجع بالظهر والضلوع من شهور، وفقر دم، والصورة بتبين فتحات صغيرة كتير بالعضام",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        },
+        "en": {
+          "firstName": "Firas",
+          "lastName": "Helou",
+          "city": "Amman",
+          "chiefComplaint": "Back and rib pain for months, anaemia, X-ray shows many small holes in the bones.",
+          "diagnosis": null,
+          "chronicDiseases": [],
+          "medications": [],
+          "allergies": [],
+          "pastSurgicalHistory": [],
+          "plannedOperation": null
+        }
+      },
+      "labels": {
+        "expectedSpecialty": "Orthopedic Oncology",
+        "acceptableSpecialties": [
+          "Spine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "priorityHint": "Urgent",
+        "rationale": "Multiple myeloma picture."
+      }
+    }
+  ]
+}

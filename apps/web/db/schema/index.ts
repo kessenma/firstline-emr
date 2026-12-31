@@ -48,6 +48,7 @@ export * from "./patientListItems";
 export * from "./encounters";
 export * from "./demoState";
 export * from "./demoVisitors";
+export * from "./demoPatientPool";
 export * from "./anesthesia";
 export * from "./anesthesiaRound2";
 export * from "./myCases";

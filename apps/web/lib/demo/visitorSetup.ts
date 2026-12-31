@@ -1,7 +1,7 @@
 // apps/web/lib/demo/visitorSetup.ts
 //
 // A demo visitor's answer to "Surgical missions or telehealth?" (org-modules D14; decided
-// ORG24/ORG25 for the Gxza Health demo; the rules are in @firstline/shared/demo, setup.ts).
+// ORG24/ORG25 for the telehealth demo; the rules are in @firstline/shared/demo, setup.ts).
 // Stored on the visitor's rows (demo_visitors.setup, every row of the visitor: their admin and
 // doctor copies share one space) and read by the space a session or a patient belongs to. The
 // server's own switches never change: only that visitor's profile, status set and specialty

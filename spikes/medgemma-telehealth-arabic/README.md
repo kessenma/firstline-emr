@@ -69,10 +69,10 @@ Result: 26/26 red flags found, 1/20 false alarms (morning sickness), 46/46 valid
 
 So: it can tell us whether the model **reads Gaza Arabic at all** for these tasks, which answer
 shapes work, and where it fails in kind (off-list names, facts added or lost, dialect). It
-**can't** tell us how accurate it would be on Gxza's real cases.
+**can't** tell us how accurate it would be on a real client's cases.
 
 **The next checks:** (1) a native Arabic-speaking clinician reviews ~20 outputs (the briefs, the
-questions and a sample of suggestions) and the case labels; (2) Gxza's own de-identified history
+questions and a sample of suggestions) and the case labels; (2) the client's own de-identified history
 (complaint → the specialty their triage picked), run on their side or under a data agreement,
 never in this repo (telehealth.md, MGT4).
 

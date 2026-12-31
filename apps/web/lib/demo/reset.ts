@@ -52,6 +52,7 @@ import {
 } from "./resetPlan";
 import { SEED_VERSION, seedDemo, type SeedTx } from "./seed";
 import { putBackSpaces, setAsideSpaces, withChartAccessDeferred } from "./spaces";
+import { syncDemoPatientPool } from "./poolTable";
 import {
   addressKey,
   countExpiredVisitors,
@@ -161,6 +162,9 @@ async function seed(tx: SeedTx): Promise<void> {
     myCases: true,
     reviewerPassword: demoReviewerPassword(),
   });
+  // The pool "Add demo patients" draws from: kept by the reset, copied again only when a file
+  // changed (lib/demo/poolTable.ts).
+  await syncDemoPatientPool(tx);
 }
 
 /** Caches that describe the data just replaced. */

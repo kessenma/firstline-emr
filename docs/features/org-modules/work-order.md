@@ -22,7 +22,7 @@ ORG11 to ORG20 answers.
 | 4B | 4B | web/server | medium, no migration | No | Right after M1 (ORG19) |
 | 7A / 7B | 7 | web/server, then phone | medium each | 7A **yes** (migration) | After M1 (ORG18 answered) |
 | 8 | 8 | web/server + phone | small | No | Waits for Kyle's demo redesign |
-| 9 | 9 | web/server | medium | Yes (a setting column) | Waits for Kyle's talk with Gxza (ORG14) |
+| 9 | 9 | web/server | medium | Yes (a setting column) | Waits for Kyle's talk with the client (ORG14) |
 
 Dropped since the first version: the minimum-phone-build step and the "what released phone builds
 see" table. Phone and server ship together as 1.0 (ORG16).
