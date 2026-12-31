@@ -81,6 +81,8 @@ describe.skipIf(!url)("the demo and the kinds of care provider, on a scratch dat
     lina: "doctor in_training",
     nadia: "doctor student",
     omar: "doctor qualified",
+    // The anesthesia clinician the entry's Anesthesia field copies.
+    rana: "doctor qualified",
     sara: "doctor qualified",
     tom: "- -",
     youssef: "doctor qualified",

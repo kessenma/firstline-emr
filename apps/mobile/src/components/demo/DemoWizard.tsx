@@ -454,7 +454,7 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
           <Choice
             checked={answers.setup === 'surgical'}
             disabled={off}
-            onPick={() => change(pickSetup(answers, 'surgical'))}
+            onPick={() => change(pickSetup(answers, 'surgical', entry))}
             title={T.setupSurgical}
             note={T.setupSurgicalNote}
             testID="demo-setup-surgical"
@@ -462,7 +462,7 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
           <Choice
             checked={answers.setup === 'telehealth'}
             disabled={off}
-            onPick={() => change(pickSetup(answers, 'telehealth'))}
+            onPick={() => change(pickSetup(answers, 'telehealth', entry))}
             title={T.setupTelehealth}
             note={T.setupTelehealthNote}
             testID="demo-setup-telehealth"
@@ -545,8 +545,8 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
           <View style={styles.fastLine}>
             <Text style={styles.fastLabel}>{T.fastSetup}</Text>
             <View accessibilityRole="radiogroup" accessibilityLabel={T.setupTitle} style={styles.segments}>
-              <Segment checked={answers.setup === 'surgical'} disabled={off} onPick={() => change(pickSetup(answers, 'surgical'))} text={T.setupSurgical} testID="demo-fast-setup-surgical" />
-              <Segment checked={answers.setup === 'telehealth'} disabled={off} onPick={() => change(pickSetup(answers, 'telehealth'))} text={T.setupTelehealth} testID="demo-fast-setup-telehealth" />
+              <Segment checked={answers.setup === 'surgical'} disabled={off} onPick={() => change(pickSetup(answers, 'surgical', entry))} text={T.setupSurgical} testID="demo-fast-setup-surgical" />
+              <Segment checked={answers.setup === 'telehealth'} disabled={off} onPick={() => change(pickSetup(answers, 'telehealth', entry))} text={T.setupTelehealth} testID="demo-fast-setup-telehealth" />
             </View>
           </View>
         ) : null}

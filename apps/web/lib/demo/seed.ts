@@ -51,6 +51,7 @@ import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 import { builtinProviderKindId } from "@/lib/providerKinds/builtin";
 import { planRxItems } from "@/lib/rx/items";
 import { BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
+import { ANESTHESIA_SPECIALTY_NAME } from "@firstline/shared/anesthesia";
 import { switchedModules } from "@firstline/shared/modules";
 import {
   CODE_SYSTEMS,
@@ -83,6 +84,14 @@ export const DEMO_ADMIN_KEY = "amira";
  */
 export const DEMO_DOCTOR_KEY = "sara";
 
+/**
+ * The seeded anesthesia clinician a visitor becomes when they enter the demo as "anesthesia"
+ * (the entry's Anesthesia field, lib/demo/info.ts): an approved clinician who holds Anesthesia,
+ * leads the Amman mission's anesthesia, and is on the care team of the patient with the signed
+ * sample case and of the patient whose case is running, so both charts open without a question.
+ */
+export const DEMO_ANESTHESIA_KEY = "rana";
+
 /** The private account for app-store reviewers (see SeedDemoOptions.reviewerPassword). */
 export const DEMO_REVIEWER_EMAIL = `reviewer@${DEMO_DOMAIN}`;
 
@@ -104,7 +113,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-31.1";
+export const SEED_VERSION = "2026-12-31.2";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -342,6 +351,21 @@ export async function seedDemo(
         languages: ["Arabic", "English", "Pashto"],
         authorized: true,
         approvedDaysAgo: 30,
+      },
+      // The anesthesia clinician (DEMO_ANESTHESIA_KEY): the account the entry's Anesthesia field
+      // copies, and Amman's anesthesia lead (lib/demo/myCasesSample.ts). Holds the built-in
+      // specialty of the Anesthesia field (lib/specialties/builtin.ts).
+      {
+        key: "rana",
+        firstName: "Rana",
+        lastName: "Barakat",
+        accountType: CLINICIAN,
+        specialties: [ANESTHESIA_SPECIALTY_NAME],
+        kind: ["doctor", "qualified"],
+        gender: "Female",
+        languages: ["Arabic", "English"],
+        authorized: true,
+        approvedDaysAgo: 70,
       },
       // Admin queues: one waiting for approval, one denied.
       {
@@ -809,6 +833,10 @@ export async function seedDemo(
       { patient: "Mahmoud", user: "sara", role: "consulting", isLead: false, assignedBy: "omar" },
       { patient: "Gul", user: "huda", role: "triage", isLead: false, assignedBy: "huda" },
       { patient: "Samir", user: "omar", role: "surgeon", isLead: true, assignedBy: "omar" },
+      // The anesthesia clinician on the sample case's patient and on the patient whose case is
+      // running (Daniel, today's Amman list), so a visitor's anesthesia copy opens both records.
+      { patient: "Mahmoud", user: DEMO_ANESTHESIA_KEY, role: "consulting", isLead: false, assignedBy: "omar" },
+      { patient: "Daniel", user: DEMO_ANESTHESIA_KEY, role: "consulting", isLead: false, assignedBy: "sara" },
     ];
     const careTeamCopy = (p: PatientSeed) =>
       [
@@ -1303,7 +1331,7 @@ export async function seedDemo(
 
     // ── My cases: the two missions' case lists (lib/demo/myCasesSample.ts) ──────
     if (options.myCases) {
-      const person = (key: "amira" | "sara" | "omar" | "james" | "youssef" | "lina" | "huda") => ({
+      const person = (key: "amira" | "sara" | "omar" | "james" | "youssef" | "lina" | "huda" | "rana") => ({
         id: staff[key].id,
         name: name(key),
       });
@@ -1322,6 +1350,7 @@ export async function seedDemo(
           youssef: person("youssef"),
           lina: person("lina"),
           huda: person("huda"),
+          rana: person(DEMO_ANESTHESIA_KEY),
         },
         patients: {
           rania: byName("Rania"),
@@ -1400,6 +1429,8 @@ export async function seedDemo(
         ["james", [mission.id, irbidId]],
         ["youssef", [mission.id]],
         ["lina", [mission.id, irbidId]],
+        // The anesthesia clinician leads Amman's anesthesia: a member of that mission.
+        [DEMO_ANESTHESIA_KEY, [mission.id]],
       ] as const) {
         for (const missionId of missionIds) {
           await db.insert(t.teamMembers).values({
@@ -1450,7 +1481,7 @@ export async function seedDemo(
             id,
             now: new Date(),
             admin: person(DEMO_ADMIN_KEY),
-            lead: person("lina"),
+            lead: person(DEMO_ANESTHESIA_KEY),
             missionId: mission.id,
           }),
         );

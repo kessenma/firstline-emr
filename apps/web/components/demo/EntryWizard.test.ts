@@ -28,14 +28,13 @@ import { EnterDemoCard } from "./EnterDemoCard";
 import { EntryWizard, type WizardInitial } from "./EntryWizard";
 import { ACCOUNT_BOX_TEXT, NO_ANSWERS, SERVER_PROBLEM_SENTENCES, WIZARD_TEXT as T, type WizardAnswers } from "./demoEntry";
 
+/** What this server offers today: Triage, and Clinician in orthopedics or anesthesia (Beta). */
 const TODAY = demoEntryInfo();
-/** A server that has the two beta fields as well (the plan's example). */
+/** A server with one clinician field (as this one was before the anesthesia clinician). */
+const ORTHO_ONLY: DemoEntryInfo = { kinds: TODAY.kinds.filter((kind) => kind.role !== "anesthesia"), guides: TODAY.guides };
+/** A server that has the two beta fields (the plan's example): today's, and mental health. */
 const WITH_BETA: DemoEntryInfo = {
-  kinds: [
-    ...TODAY.kinds,
-    { role: "anesthesia", label: "Clinician", field: "Anesthesia", beta: true },
-    { role: "mental", label: "Clinician", field: "Mental health", beta: true },
-  ],
+  kinds: [...TODAY.kinds, { role: "mental", label: "Clinician", field: "Mental health", beta: true }],
   guides: TODAY.guides,
 };
 
@@ -214,8 +213,8 @@ describe("question 2, triage or clinician (S2)", () => {
     expect(buttons(html)).toEqual(["Back", "Next"]);
   });
 
-  test("a clinician today: the one field is said, not asked; a specialty is asked and none is picked", () => {
-    const html = wizard({ screen: "kind", answers: { ...NO_ANSWERS, adminRights: true, label: "Clinician", role: "doctor" } });
+  test("a clinician with one field: the field is said, not asked; a specialty is asked and none is picked", () => {
+    const html = wizard({ screen: "kind", answers: { ...NO_ANSWERS, adminRights: true, label: "Clinician", role: "doctor" } }, ORTHO_ONLY);
     expect(html).toContain("data-demo-one-field");
     expect(text(html)).toContain("Field · Orthopedics Specialty Hand & Upper Extremity");
     expect(radios(html)).toHaveLength(2 + 8);
@@ -223,13 +222,31 @@ describe("question 2, triage or clinician (S2)", () => {
     expect(spoken(html).slice(2)).toEqual(TODAY.kinds[1].specialties!);
     expect(buttons(html)).toEqual(["Back", "Next (off)"]);
     // With one picked the button works.
-    const picked = wizard({ screen: "kind", answers: SPINE });
+    const picked = wizard({ screen: "kind", answers: SPINE }, ORTHO_ONLY);
     expect(checked(picked)).toBe(2);
     expect(buttons(picked)).toEqual(["Back", "Next"]);
     // The first question lost its answer (a reload, then Forward): this one still goes on, and
     // the third does not let anyone in.
     expect(buttons(wizard({ screen: "kind", answers: { ...SPINE, adminRights: null } }))).toEqual(["Back", "Next"]);
     expect(buttons(wizard({ screen: "startHere", answers: { ...SPINE_YES, adminRights: null } }))).toEqual(["Back", "Enter the demo (off)"]);
+  });
+
+  test("today a clinician is asked the field: Orthopedics, or Anesthesia with Beta (no specialty)", () => {
+    const asked = wizard({ screen: "kind", answers: { ...NO_ANSWERS, adminRights: true, label: "Clinician" } });
+    expect(asked).not.toContain("data-demo-one-field");
+    expect(spoken(asked).slice(2)).toEqual(["Orthopedics", "Anesthesia Beta"]);
+    expect(text(asked)).toContain("Beta: no practitioner of this field has reviewed it yet.");
+    const anesthesia: WizardAnswers = { ...NO_ANSWERS, adminRights: false, label: "Clinician", role: "anesthesia" };
+    expect(wizard({ screen: "kind", answers: anesthesia })).not.toContain("data-demo-specialties");
+    expect(buttons(wizard({ screen: "kind", answers: anesthesia }))).toEqual(["Back", "Next"]);
+    expect(text(wizard({ screen: "startHere", answers: anesthesia }))).toContain("You come in as: Clinician · Anesthesia · without admin rights .");
+    // After Telehealth: no anesthesia (it needs surgery); the one field left is said, not asked.
+    const tele = wizard({ screen: "kind", answers: { ...NO_ANSWERS, adminRights: false, label: "Clinician", role: "doctor", setup: "telehealth" } });
+    expect(tele).toContain("data-demo-one-field");
+    expect(text(tele)).toContain("Field · Medicine");
+    expect(text(tele)).not.toContain("Anesthesia");
+    const fastTele = wizard({ screen: "fast", answers: { ...NO_ANSWERS, label: "Clinician", setup: "telehealth" } });
+    expect(text(fastTele)).not.toContain("Anesthesia");
   });
 
   test("no field the server does not list is drawn, on any screen", () => {
@@ -246,7 +263,8 @@ describe("question 2, triage or clinician (S2)", () => {
       { screen: "welcome", known: KNOWN },
     ];
     for (const initial of screens) {
-      expect(`${initial.screen}: ${/Anesthesia|Mental health|Beta/.test(text(wizard(initial)))}`).toBe(`${initial.screen}: false`);
+      expect(`${initial.screen}: ${/Anesthesia|Mental health|Beta/.test(text(wizard(initial, ORTHO_ONLY)))}`).toBe(`${initial.screen}: false`);
+      expect(`${initial.screen}: ${/Mental health/.test(text(wizard(initial)))}`).toBe(`${initial.screen}: false`);
     }
   });
 
@@ -345,10 +363,14 @@ describe("the fast path", () => {
   });
 
   test("a clinician picks field and specialty from one list that starts at \"choose\"", () => {
-    const html = wizard({ screen: "fast", answers: { ...NO_ANSWERS, label: "Clinician", role: "doctor" } });
+    const html = wizard({ screen: "fast", answers: { ...NO_ANSWERS, label: "Clinician", role: "doctor" } }, ORTHO_ONLY);
     expect(html).toMatch(/<option value="" disabled="" selected="">choose<\/option>/);
     expect(html).toContain('<optgroup label="Orthopedics">');
     expect(tags(html, "option")).toHaveLength(1 + 8);
+    // Today: the eight names under Orthopedics, then Anesthesia (Beta) as a choice of its own.
+    const today = wizard({ screen: "fast", answers: { ...NO_ANSWERS, label: "Clinician" } });
+    expect(tags(today, "option")).toHaveLength(1 + 8 + 1);
+    expect(text(today)).toContain("Anesthesia (Beta)");
     expect(buttons(html)).toEqual(["Enter the demo (off)", "Ask me step by step"]);
     const beta = wizard({ screen: "fast", answers: { ...NO_ANSWERS, adminRights: true, label: "Clinician" } }, WITH_BETA);
     // In the server's order: Orthopedics with its names first, then the two fields without.

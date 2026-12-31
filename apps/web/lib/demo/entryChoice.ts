@@ -23,7 +23,7 @@
 // Every value is compared with the server's own lists. Nothing in a request is an account: no
 // id, e-mail or free text chooses or changes one.
 
-import { isDemoSetup, kindForSetup, type DemoRole, type DemoSetup } from "@firstline/shared/demo";
+import { isDemoSetup, kindForSetup, kindOfferedAfter, type DemoRole, type DemoSetup } from "@firstline/shared/demo";
 import { DEMO_ROLES, demoKind } from "./info";
 import { type StoredAccountType } from "@firstline/shared/user";
 
@@ -103,7 +103,9 @@ function readChoiceWithoutSetup(
 
   if (typeof adminRights !== "boolean") return refused;
   const offered = demoKind(role);
-  if (!offered) return refused;
+  // A kind not offered after this answer (anesthesia after "Telehealth") is refused like one
+  // the server does not have.
+  if (!offered || !kindOfferedAfter(offered, setup)) return refused;
   // A telehealth answer offers the kind's telehealth names (a Medicine specialty) instead.
   const kind = kindForSetup(offered, setup);
   if (kind.specialties) {

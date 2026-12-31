@@ -62,10 +62,12 @@ const WEB = join(REPO, "apps", "web");
 /** An organization's server, with the anesthesia record off and on. */
 const ORG: StartHereServer = { demoRoles: null, anesthesiaOn: false };
 const ORG_ANESTHESIA_ON: StartHereServer = { demoRoles: null, anesthesiaOn: true };
-/** The demo as it is today: what its entry lists. */
+/** The demo as it is today: what its entry lists (triage, orthopedics, anesthesia). */
 const DEMO_TODAY = { demoRoles: demoEntryInfo().kinds.map((kind) => kind.role as string), anesthesiaOn: true, demoGuides: DEMO_GUIDES };
-/** A demo of a later day, that lists the two beta kinds as well. */
-const DEMO_LATER = { ...DEMO_TODAY, demoRoles: [...DEMO_TODAY.demoRoles, "anesthesia", "mental"] };
+/** The demo before its entry listed the anesthesia clinician. */
+const DEMO_BEFORE = { ...DEMO_TODAY, demoRoles: DEMO_TODAY.demoRoles.filter((role) => role !== "anesthesia") };
+/** A demo of a later day, that lists the two beta kinds (mental health as well). */
+const DEMO_LATER = { ...DEMO_TODAY, demoRoles: [...new Set([...DEMO_TODAY.demoRoles, "anesthesia", "mental"])] };
 
 const VISITOR = "doctor-0123456789ab@visitor.demo.firstline.local";
 /** A made-up id in the shape of a patient's or a person's (built from parts: no long literal). */
@@ -262,12 +264,14 @@ describe("which steps an account gets", () => {
 
   test("the demo's anesthesia steps name seeded cases: not shown until the demo lists that kind", () => {
     // What decides: the demo's own list of kinds (`demo.entry.kinds`), which a kind joins
-    // together with its seeded account and patients.
-    expect(DEMO_TODAY.demoRoles).not.toContain("anesthesia");
-    expect(startHereKind(ANESTHESIA_VIEWER, DEMO_TODAY)).toBe("clinician");
+    // together with its seeded account and patients. The anesthesia clinician has joined.
+    expect(DEMO_BEFORE.demoRoles).not.toContain("anesthesia");
+    expect(DEMO_TODAY.demoRoles).toContain("anesthesia");
+    expect(startHereKind(ANESTHESIA_VIEWER, DEMO_BEFORE)).toBe("clinician");
+    expect(startHereKind(ANESTHESIA_VIEWER, DEMO_TODAY)).toBe("anesthesia_demo");
     expect(startHereKind(ANESTHESIA_VIEWER, DEMO_LATER)).toBe("anesthesia_demo");
     // The organization's steps are never shown on a demo, and the demo's never on an organization's server.
-    for (const server of [DEMO_TODAY, DEMO_LATER]) expect(startHereKind(ANESTHESIA_VIEWER, server)).not.toBe("anesthesia");
+    for (const server of [DEMO_BEFORE, DEMO_TODAY, DEMO_LATER]) expect(startHereKind(ANESTHESIA_VIEWER, server)).not.toBe("anesthesia");
     for (const server of [ORG, ORG_ANESTHESIA_ON]) expect(startHereKind(ANESTHESIA_VIEWER, server)).not.toBe("anesthesia_demo");
     const shown = shownStartHere(ANESTHESIA_VIEWER, DEMO_LATER, PATIENTS)!;
     expect(shown.steps.map((step) => step.text)[0]).toBe("Open the signed sample case and read the page.");
@@ -294,23 +298,28 @@ describe("which steps an account gets", () => {
     // A specialty it holds decides first.
     expect(startHereKind(madeAs("anesthesia", ["Spine"]), DEMO_LATER)).toBe("clinician");
     // Not on a demo that does not list the kind, and never by an address on an organization's server.
-    expect(startHereKind(madeAs("anesthesia"), DEMO_TODAY)).toBe("clinician");
+    expect(startHereKind(madeAs("anesthesia"), DEMO_BEFORE)).toBe("clinician");
+    expect(startHereKind(madeAs("anesthesia"), DEMO_TODAY)).toBe("anesthesia_demo");
     expect(startHereKind(madeAs("anesthesia"), ORG_ANESTHESIA_ON)).toBe("clinician");
     expect(startHereKind(madeAs("doctor"), DEMO_LATER)).toBe("clinician");
   });
 
-  test("nobody can see the anesthesia or mental-health steps on a server as it is today", () => {
-    // The demo: every account its entry can make.
+  test("on a server as it is today only the demo's anesthesia clinician gets anesthesia steps, and nobody mental-health ones", () => {
+    // The demo: every account its entry can make. The anesthesia kind's copy holds Anesthesia,
+    // its seeded account's specialty (lib/demo/seed.ts), and reads by that kind without it too.
     for (const kind of demoEntryInfo().kinds) {
       for (const specialty of kind.specialties ?? [null]) {
         for (const isAdmin of [true, false]) {
-          const account = viewer({
-            accountType: kind.label === "Triage" ? TRIAGE : CLINICIAN,
-            specialties: specialty ? [specialty] : [],
-            isAdmin,
-            email: `${kind.role}-0123456789ab@visitor.demo.firstline.local`,
-          });
-          expect(["triage", "clinician"]).toContain(startHereKind(account, DEMO_TODAY)!);
+          for (const held of kind.role === "anesthesia" ? [["Anesthesia"], []] : [specialty ? [specialty] : []]) {
+            const account = viewer({
+              accountType: kind.label === "Triage" ? TRIAGE : CLINICIAN,
+              specialties: held,
+              isAdmin,
+              email: `${kind.role}-0123456789ab@visitor.demo.firstline.local`,
+            });
+            const expected = kind.role === "anesthesia" ? ["anesthesia_demo"] : ["triage", "clinician"];
+            expect(expected).toContain(startHereKind(account, DEMO_TODAY)!);
+          }
         }
       }
     }

@@ -32,7 +32,7 @@ import {
   userSettings,
   users,
 } from "@/db/schema";
-import { DEMO_ADMIN_KEY, DEMO_DOCTOR_KEY, DEMO_DOMAIN, seedId, type SeedTx } from "./seed";
+import { DEMO_ADMIN_KEY, DEMO_ANESTHESIA_KEY, DEMO_DOCTOR_KEY, DEMO_DOMAIN, seedId, type SeedTx } from "./seed";
 import type { LastCopyFacts } from "./visitorCheck";
 import {
   adoptAccountInSpace,
@@ -72,6 +72,9 @@ const ROLE_TEMPLATE: Partial<Record<DemoRole, string>> = {
   // The entry's "Triage" kind copies the same triage account as `admin`; whether the copy has
   // admin rights is the visitor's choice (./session).
   triage: DEMO_ADMIN_KEY,
+  // The entry's anesthesia clinician: a clinician who holds Anesthesia and leads the Amman
+  // mission's anesthesia (./seed). The kind takes no specialty: the copy keeps the template's.
+  anesthesia: DEMO_ANESTHESIA_KEY,
 };
 
 /** The e-mail of the seeded account a role's copies are made from. */

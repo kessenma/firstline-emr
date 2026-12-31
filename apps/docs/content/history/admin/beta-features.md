@@ -1,3 +1,4 @@
+- 2026-12-31: After Surgical missions, the demo entry lets a clinician pick the Anesthesia field and enter as the seeded anesthesia clinician. (f3529370)
 - 2026-12-31: The anesthesia record needs the Surgery and theatre module on; a module preset never moves its switch.
 - 2026-12-29: On the demo, the phone's Beta Features section shows the anesthesia record as on and locked, as the web does.
 - 2026-12-29: The anesthesia record's settings gain a switch for who may change its two lists; the Beta switch stays with admins.
