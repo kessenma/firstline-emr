@@ -16,6 +16,15 @@ The images have a transparent background with soft contact shadows, so one file 
 light and the dark theme (the theme toggle sets a class, so `prefers-color-scheme` in
 `<picture>` would not follow it).
 
+## Drafts
+
+`drafts/lofi.py` holds quick clay sketches for choosing an idea before polishing it: 16 samples,
+800 px, a few seconds each. `blender -b -P art/drafts/lofi.py -- --scene all` renders every
+scene to `art/.renders/lofi-<scene>.png` (the scene list is in the file's docstring). The two
+scenes with real text need `node art/drafts/textures.mjs` first: Blender can't shape Arabic, so
+the text is drawn into PNGs with sharp and shown on planes (`image_plane` in `_common.py`).
+Drafts are never committed as images.
+
 ## Rendering again
 
 From `apps/research`:

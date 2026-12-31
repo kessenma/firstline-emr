@@ -60,7 +60,8 @@ PALETTE = {
 
 # --------------------------------------------------------------------------- arguments
 
-def parse_args(default_samples=96):
+def parse_args(default_samples=96, extra=None):
+    """extra: {'--flag': argparse kwargs} for a script's own arguments."""
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     p = argparse.ArgumentParser()
     p.add_argument('--out')
@@ -68,6 +69,8 @@ def parse_args(default_samples=96):
     p.add_argument('--samples', type=int, default=default_samples)
     p.add_argument('--gpu', action='store_true',
                    help='render with Metal (first use compiles kernels for several minutes)')
+    for flag, kw in (extra or {}).items():
+        p.add_argument(flag, **kw)
     return p.parse_args(argv)
 
 
@@ -328,6 +331,34 @@ def tube(name, points, radius, mat=None, resolution=24, closed=False):
     if mat:
         cu.materials.append(mat)
     return obj
+
+
+def image_plane(name, path, width, loc=(0, 0, 0), rot=(0, 0, 0), emission=0.0):
+    """A flat plane showing a PNG (with alpha), `width` wide, height from the image's aspect.
+    Used for text, which Blender can't shape in Arabic: the PNG is drawn outside Blender."""
+    img = bpy.data.images.load(path)
+    w_px, h_px = img.size
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, 0))
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = (width, width * h_px / w_px, 1)
+    bpy.ops.object.transform_apply(scale=True)
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes['Principled BSDF']
+    tex = nt.nodes.new('ShaderNodeTexImage')
+    tex.image = img
+    nt.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
+    nt.links.new(tex.outputs['Alpha'], bsdf.inputs['Alpha'])
+    bsdf.inputs['Roughness'].default_value = 0.6
+    if emission:
+        nt.links.new(tex.outputs['Color'], bsdf.inputs['Emission Color'])
+        bsdf.inputs['Emission Strength'].default_value = emission
+    assign(o, m)
+    o.location = loc
+    o.rotation_euler = [math.radians(a) for a in rot]
+    return o
 
 
 def shadow_catcher(size=40, z=0.0):
