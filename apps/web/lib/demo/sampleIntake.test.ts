@@ -68,6 +68,30 @@ describe("who may send it", () => {
     expect(out.body).toMatchObject({ medgemmaAsked: false });
   });
 
+  test("the visitor's telehealth clinicians are made sure of first, and a failure there stops nothing", async () => {
+    const order: string[] = [];
+    const f = fakes();
+    const create = f.deps.create;
+    f.deps.create = async (...args) => {
+      order.push("create");
+      return create(...args);
+    };
+    f.deps.clinicians = async (space) => {
+      order.push(`clinicians ${space}`);
+    };
+    expect((await sendSampleIntake({ userId: VISITOR, deps: f.deps })).status).toBe(200);
+    expect(order[0]).toBe(`clinicians ${SPACE}`);
+    expect(order.filter((o) => o === "create")).toHaveLength(SAMPLE_INTAKE_CASES.length);
+
+    const g = fakes();
+    g.deps.clinicians = async () => {
+      throw new Error("no database");
+    };
+    const out = await sendSampleIntake({ userId: VISITOR, deps: g.deps });
+    expect(out.status).toBe(200);
+    expect(g.created).toHaveLength(SAMPLE_INTAKE_CASES.length);
+  });
+
   test("the reviewer or seeded staff: the demo's refusal, nothing created", async () => {
     const f = fakes();
     const out = await sendSampleIntake({ userId: SEEDED, deps: f.deps });

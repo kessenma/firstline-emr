@@ -332,7 +332,8 @@ people." with **Send sample Arabic intake**.
 - Five patients (`lib/demo/sampleIntakeCases.ts`, words from the spike's invented cases r1, c01,
   h10, v1, c20; names and towns invented) arrive as a Telegram intake brings a patient: created
   by `createPatient` with the visitor's status set (New for telehealth), the intake form's fields
-  (name, date of birth, town, complaint as typed, language Arabic), medicines and allergies as
+  (name, date of birth, town, country Palestine - Gaza, complaint as typed, language Arabic),
+  medicines and allergies as
   list rows by the patient, the active intake mission or program, a triage notification (to the
   space's own accounts). The chat id starts `demo-sample-`: no Telegram chat.
 - Then `requestRunNowFor(ids)` (`lib/medgemma/runNow.ts`): the runner reads just those patients
@@ -340,6 +341,47 @@ people." with **Send sample Arabic intake**.
   list and the MedGemma marks every 15 s for four minutes.
 - No CLI equivalent: command-line keys are not made on a demo (policy `cliKeys`), so a CLI
   cannot sign in there.
+
+## Telehealth clinicians (31 Dec 2026, Gxza Health demo)
+
+The seeded clinic's doctors are all orthopedic, so a telehealth visitor's **Use** on a Medicine
+suggestion opened "No Clinicians Available" and nobody was told. Now a telehealth visitor's space
+has clinicians of its own (`lib/demo/telehealthClinicians.ts`), made-up and approved, one per
+specialty:
+
+| Name | Specialty |
+| --- | --- |
+| Rania Awad | Family medicine |
+| Khaled Mansi | Internal medicine |
+| Samir Odeh | Cardiology |
+| Dalia Shaheen | Endocrinology and diabetes |
+| Yara Abed | Pediatrics |
+| Hiba Jaber | Psychotherapy |
+| Tariq Barakat | Psychiatry |
+
+- **Made** when the visitor answers or switches to telehealth (`writeVisitorSetup`), and before
+  the sample intake if missing. Ids come from the space and the name's key (`demo_copy_id`), so
+  making them again changes nothing. Switching back to surgical leaves them: they hold no
+  orthopedic specialty, so the surgical screens never show them.
+- **Like the visitor's patients, not like the seeded staff**: they are users of the visitor's
+  space with no `demo_visitor_id`. The seed is unchanged, so the seeded clinic, the reviewer and a
+  surgical visitor see what they saw before.
+- **Who sees them**: the visitor only. Lists and lookups leave out every account of another
+  space (`otherVisitorsCopies` in `lib/demo/visitorLists.ts`, so `notAnotherVisitor` and
+  `demoAccountFilter` too); by id they answer as missing to anyone else; the shared sync buckets
+  send accounts without a space only.
+- **Told**: they serve Palestine - Gaza (the sample intake's country) and Jordan (the seeded
+  patients'), and a notification about a patient reaches accounts of its space only
+  (`lib/demo/notificationSpace.ts`), so a Cardiology pick for the chest-pain patient tells Samir
+  Odeh of that space. Which specialties have a clinician (`/api/doctors/available-specialties`)
+  and who is told (`/api/user-settings/get-by-specialty`) now count the seeded clinic and the
+  visitor's own accounts on a demo (`demoAccountFilter`), not every visitor's.
+- **The No Clinicians modal** offers only names the patient may take (the visitor's specialty
+  list), so a surgical visitor never sees a Medicine name there and a telehealth visitor never
+  an orthopedic one.
+- **Reset**: kept with the space while the visitor uses the demo (`visitorAwareDeletes` keeps
+  the other accounts of live spaces), gone with it after.
+- Phones receive them through the `demo_space` bucket like the visitor's own accounts.
 
 ## What is left
 

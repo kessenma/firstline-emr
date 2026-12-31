@@ -11,6 +11,13 @@
 // nothing else: "needs a person"), and two common ones (c01 diabetes out of metformin, c20
 // heartburn with frequent ibuprofen and a penicillin allergy).
 
+/**
+ * The country the five write from, as the intake form's country field holds it
+ * (@firstline/shared/constants, countries.ts). A specialty picked for one of them is told to the
+ * clinicians who serve it (the demo's telehealth clinicians do: lib/demo/telehealthClinicians.ts).
+ */
+export const SAMPLE_INTAKE_COUNTRY = "Palestine - Gaza";
+
 export interface SampleIntakeCase {
   /** The spike case it comes from (cases.json), for tests and the docs. */
   spikeId: string;

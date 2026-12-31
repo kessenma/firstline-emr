@@ -23,7 +23,7 @@ import {
 } from "@firstline/shared/demo";
 import { validateCreateListItems } from "@firstline/shared/clinical";
 import { isDemo } from "./config";
-import { SAMPLE_INTAKE_CASES, type SampleIntakeCase } from "./sampleIntakeCases";
+import { SAMPLE_INTAKE_CASES, SAMPLE_INTAKE_COUNTRY, type SampleIntakeCase } from "./sampleIntakeCases";
 
 /** The chat id prefix of a sample patient: not a Telegram chat, never sent to. */
 export const SAMPLE_CHAT_PREFIX = "demo-sample-";
@@ -43,6 +43,12 @@ export interface SampleIntakeDeps {
   create: (c: SampleIntakeCase, creator: { userId: string; demoSpace: string }, now: Date) => Promise<string>;
   /** Asks MedGemma to read these patients now. */
   runNow: (ids: readonly string[]) => Promise<{ ok: boolean }>;
+  /**
+   * Makes sure a telehealth visitor's space has its telehealth clinicians
+   * (lib/demo/telehealthClinicians.ts) before the patients arrive, so a specialty picked for
+   * one has someone to tell. Never in the way of the intake.
+   */
+  clinicians?: (space: string) => Promise<void>;
 }
 
 export async function sendSampleIntake(params: {
@@ -59,6 +65,7 @@ export async function sendSampleIntake(params: {
     return { status: 409, body: { error: SAMPLE_INTAKE_TEXT.full } };
   }
   const now = params.now ?? new Date();
+  await params.deps.clinicians?.(me.demoSpace).catch(() => undefined);
   const ids: string[] = [];
   for (const c of SAMPLE_INTAKE_CASES) {
     ids.push(await params.deps.create(c, { userId: params.userId, demoSpace: me.demoSpace }, now));
@@ -126,6 +133,7 @@ export async function defaultSampleIntakeDeps(): Promise<SampleIntakeDeps> {
             lastName: c.lastName,
             dob: dobForAge(c.age, now),
             city: c.city,
+            country: SAMPLE_INTAKE_COUNTRY,
             chiefComplaint: c.chiefComplaint,
             language: "Arabic",
             isPatient: true,
@@ -169,5 +177,11 @@ export async function defaultSampleIntakeDeps(): Promise<SampleIntakeDeps> {
       return patient.id as string;
     },
     runNow: (ids) => requestRunNowFor(ids),
+    clinicians: async (space) => {
+      const { setupOfSpace } = await import("./visitorSetup");
+      if ((await setupOfSpace(space)) !== "telehealth") return;
+      const { giveTelehealthClinicians } = await import("./telehealthClinicians");
+      await giveTelehealthClinicians(db, space);
+    },
   };
 }

@@ -506,10 +506,14 @@ function liveVisitorIds(now: Date): SQL {
  */
 export function visitorAwareDeletes(now: Date): Record<string, SQL> {
   const live = liveVisitorIds(now);
-  const liveUsers = sql`select id from users where demo_visitor_id in (${live})`;
+  // The spaces of copies still in use, and the accounts kept: those copies, and the other
+  // accounts of their spaces (a telehealth visitor's clinicians, lib/demo/telehealthClinicians.ts).
+  const liveSpaces = sql`select demo_space from users where demo_visitor_id in (${live}) and demo_space is not null`;
+  const liveUsers = sql`select id from users
+    where demo_visitor_id in (${live}) or (demo_visitor_id is null and demo_space in (${liveSpaces}))`;
   return {
     demo_visitors: sql`delete from demo_visitors where id not in (${live})`,
-    users: sql`delete from users where demo_visitor_id is null or demo_visitor_id not in (${live})`,
+    users: sql`delete from users where id not in (${liveUsers})`,
     admins: sql`delete from admins where user_id not in (${liveUsers})`,
     user_settings: sql`delete from user_settings where user_id not in (${liveUsers})`,
     // Derived from the rows above by triggers (db/migrations/chart_sync_scope.sql): a kept copy
