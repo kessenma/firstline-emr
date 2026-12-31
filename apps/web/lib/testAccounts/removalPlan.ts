@@ -246,6 +246,8 @@ export const TABLE_DECISIONS: Readonly<Record<string, TableDecision>> = {
   cpt_codes: noLink("code list"),
   data_exchange_log: { how: "kept", note: "the record of admin actions; the account's name stays as text" },
   demo_state: noLink("demo servers only"),
+  demo_patient_pool: noLink("demo servers only"),
+  demo_pool_draws: noLink("demo servers only"),
   demo_visitors: noLink("demo servers only"),
   drug_list: setting(),
   external_identifiers: steps("links of removed patients and of jobs the accounts ran"),

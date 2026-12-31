@@ -527,6 +527,9 @@ export function visitorAwareDeletes(now: Date): Record<string, SQL> {
     patient_access: sql`delete from patient_access where user_id not in (${liveUsers})`,
     // A visitor still using their own account stays signed in through the reset.
     staff_sessions: sql`delete from staff_sessions where user_id not in (${liveUsers})`,
+    // A kept space keeps its patients, so it keeps the record of which pool cases it drew
+    // ("Add demo patients", lib/demo/addPatients.ts): no repeats across a nightly reset.
+    demo_pool_draws: sql`delete from demo_pool_draws where space not in (${liveSpaces})`,
   };
 }
 
