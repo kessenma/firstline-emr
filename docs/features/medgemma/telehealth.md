@@ -1,6 +1,8 @@
 # MedGemma for a telehealth organisation (Gxza Health)
 
-Status: proposal, nothing built; Kyle answered MGT1–MGT6 on 31 Dec 2026 ([decisions](#decisions-from-kyle-2026-12-31)).
+Status: Phase 0 and 1 (the specialty suggestion, (a)) are being built on `feat/medgemma-p0-p1`,
+off by default and switched on for the Gxza demo (ORG22). The rest is proposal. Kyle answered
+MGT1–MGT10 on 31 Dec 2026 ([decisions](#decisions-from-kyle-2026-12-31)).
 Written 30 Dec 2026 on `docs/medgemma-telehealth` from `main` at d9610b28. Part of the [MedGemma folder](README.md): the shared rules (D1–D10: optional, suggestions
 only, least data out, Beta, a record without prompt text, batches by default) and Running it
 (R1–R7) apply to every request here and are not repeated. Measured on Gaza Arabic in
@@ -35,7 +37,8 @@ Board `org-modules`; MGT1–MGT6 and MGT7–MGT10 were answered the same day. Hi
 | MGT7 | How the specialty suggestion shows how sure it is | No number: an "unsure, check the form" mark under 90, and no suggestion ("needs a person") for forms that are too thin | – | (a) How it shows; "too thin" defined there |
 | MGT8 | The flag missed 2 of 16. Retry or drop? | Retry once with a standard danger-sign list on new cases; drop it if it misses any | – | (d): retry run on 31 Dec 2026, [result](#d-look-first-flag) |
 | MGT9 | How (e) suggests generic names | A pharmacist-kept brand-to-generic table; no model for the medicine list | "I… am not sure. This would be a good one to have them look at. So can mark it as beta." | (e) is a table, no model, Beta until Gxza looks at it |
-| MGT10 | Who labels the clinician set | One volunteer doctor from Gxza labels 50 invented cases after the demo | – | The gate's clinician part |
+| MGT10 | Who labels the clinician set | One volunteer doctor from Gxza labels 50 invented cases after the demo | "I'm not going to be able to get this data any time soon. Just want to show them the prototype first, and then see what they think. Then if they like it I'm sure they'll want to do their own testing and it'll come up. In the meantime a good demo reel/video may get them onboard honestly. Then can also get them to interact with it themselves." | The clinician set is **later, if Gxza wants it**; for the demo the gate is the synthetic results, labelled as such |
+| ORG22 | (org-modules board) MedGemma build order | Phase 0 and 1 (the specialty suggestion) are built now on `feat/medgemma-p0-p1`, off by default, on for the Gxza demo | – | (a) Phase; [What each depends on](#what-each-depends-on) |
 
 ## What this rests on
 
@@ -71,7 +74,7 @@ By value to Gxza against risk, with what the spike found.
 | 1 | **(a) Specialty suggestion**, telehealth list | Every request; volunteers place faster | Low: a person picks; list only | 37/39 first choice right, 39/39 in the three (Arabic, list forced) | **First**, as MG1, with the changes below |
 | 2 | **(b) Case brief** (and the queue row line) | Every case read faster by volunteer doctors | Medium: a brief can add or drop facts | 5 invented or changed facts in 12 English briefs (one dose error), 8 key facts dropped | **Second**, Beta, always beside the patient's own text; a clinician review first |
 | 3 | **(e) Medicine list** | Prescriptions, repeats and spend: their biggest cost | Low once it's a table: it can miss, not invent | Model: round 1 17/18; **round 2 35/48, 4 wrong drugs** | **Third, no model**: a pharmacist-kept brand-to-generic table, Beta until Gxza looks at it (MGT9) |
-| 4 | **(d) Look-first flag** | Safety: urgent forms read first | Crosses "no priority"; absence could be read as "safe" | Round 1: 5/5; **round 2: 14/16** (missed ketoacidosis, pre-eclampsia), 0/108 false | **Only as "look first"** (MGT2), with an admin switch, if one retry passes (MGT8) |
+| 4 | **(d) Look-first flag** | Safety: urgent forms read first | Crosses "no priority"; absence could be read as "safe" | Round 2: 14/16; **retry with the WHO danger-sign list: 26/26, 1/20 false** | **Kept as "look first" only** (MGT2, MGT8), Beta, with an admin switch |
 | 5 | **(i) Queue helpers** | Fewer repeat requests missed; a readable queue | Low | Row line = (b); look-first = (d) | Keep the repeat-complaint notice; the row line and order come from (b) and (d); overdue needs no model |
 | 6 | **(c) Questions for vague forms** | Fewer back-and-forths | Low if never sent by itself | 9/12 sensible; dialect Egyptian or mixed, never Gaza throughout | **Last**, a draft triage edits |
 | – | (f) Voice notes | High (patients send many) | Depends on speech-to-text | Not tested | Linked: the TinyASR thread |
@@ -121,10 +124,16 @@ written up. A passed gate is rerun when the model, the prompt or the specialty l
 how it fails; they can't show accuracy, because the same LLM wrote the case and its label. So each
 set has a **clinician-labelled part**: cases written or labelled by a clinician who works in
 Arabic, blind to the model's answers, and for Arabic output a native speaker's reading. Until Gxza's
-history can be used (MGT4), that part is **50 invented cases labelled by one of Gxza's volunteer
-doctors after the demo** (MGT10): no patient data, and the doctor knows exactly this intake. The
-synthetic sets ([research draft](research/medgemma-vs-falcon-arabic.md), 150+ cases) are the
-**pre-gate**: a request that fails there doesn't go on to the clinician part.
+history can be used (MGT4), that part would be invented cases labelled by one of Gxza's volunteer
+doctors. **That is later, if Gxza wants it** (MGT10: "show them the prototype first… if they like it
+I'm sure they'll want to do their own testing"). Until then:
+
+- **For the demo, the gate is the synthetic results** ([research draft](research/medgemma-vs-falcon-arabic.md),
+  124 + 46 synthetic cases and 150 public questions), passed on the "synthetic" bars below and
+  **labelled as synthetic** wherever they're shown (demo reel, slides, the admin explanation): "tested
+  on invented cases written by an AI, not yet by a clinician".
+- A request that fails the synthetic bars is dropped before the demo, not shown.
+- The clinician bars stay in the table so that, if Gxza runs its own testing, the bar is already set.
 
 How the numbers were chosen: big enough that the lower end of the 95% interval still clears the bar
 that makes the feature worth looking at; and for errors that can harm (a dose, a missed allergy),
@@ -133,10 +142,10 @@ zero in a set large enough that the true rate is likely under 5% (with zero erro
 
 | Request | Test set | Measure | Pass | Why this bar |
 | --- | --- | --- | --- | --- |
-| (a) Specialty | ≥ 150 cases across every specialty in use and both departments, ≥ 50 of them clinician-labelled; dialects Gaza, Egyptian, MSA | The clinician's pick in the top 3; and first | Top 3 ≥ 90% overall **and** on the clinician part; first ≥ 75%; top 3 ≥ 85% in each department; 100% from the list (forced) | Under ~90% in the three, triage stops looking at it; at n = 150, 90% has a lower bound near 85%. The department floor stops mental health being carried by the easy medicine cases |
+| (a) Specialty | ≥ 150 cases across every specialty in use and both departments (≥ 50 clinician-labelled later, if Gxza wants it); dialects Gaza, Egyptian, MSA | The labelled pick in the top 3; and first | Top 3 ≥ 90% overall (**and** on the clinician part, when there is one); first ≥ 75%; top 3 ≥ 85% in each department; 100% from the list (forced) | Under ~90% in the three, triage stops looking at it; at n = 150, 90% has a lower bound near 85%. The department floor stops mental health being carried by the easy medicine cases |
 | (b) Brief | ≥ 60 forms, 20 of them read by a clinician against the form (MGT1), Arabic output (MGT3), read by a native speaker | Invented or changed facts; dropped key facts; allergies and pregnancy kept | **Zero** invented or changed doses, numbers, frequencies, allergies or pregnancy facts in 60; other invented facts ≤ 1 in 20; key facts dropped ≤ 10% | A wrong dose read by a busy doctor is the one harm here; zero in 60 puts the true rate likely under 5%. Numbers are copied by code (see (b)), so this tests the rest |
 | (c) Questions | ≥ 40 vague forms, Gaza and Egyptian dialect and MSA; a native speaker rates each question | Sensible and answerable; understood by the patient; no advice | ≥ 80% of questions sensible; ≥ 90% rated "a Gaza patient would understand it"; zero advice or diagnosis | Triage edits them anyway; below 80% editing costs more than writing |
-| (d) Look-first | ≥ 30 red-flag forms labelled by a clinician (chest pain, stroke, breathing, bleeding in pregnancy, a very sick child, suicide) and ≥ 150 others | Red flags found; false alarms | **100%** found (30/30); false alarms ≤ 10% | Not the safety net, but a flag that misses teaches the wrong trust; a flag on more than 1 in 10 makes "look first" meaningless |
+| (d) Look-first | ≥ 30 red-flag forms (chest pain, stroke, breathing, bleeding in pregnancy, a very sick child, suicide; clinician-labelled later, if Gxza wants it) and ≥ 150 others | Red flags found; false alarms | **100%** found (30/30); false alarms ≤ 10% | Not the safety net, but a flag that misses teaches the wrong trust; a flag on more than 1 in 10 makes "look first" meaningless |
 | (e) Medicines (table, no model) | ≥ 100 medicine mentions (Arabic and Latin brands, local names, mixed scripts), checked by a pharmacist | Names in the table matched; wrong drug; dose numbers | Matched ≥ 95% of names in the table; **zero** wrong drugs (a miss shown "as written" is fine); dose numbers kept 100% | A wrong drug is a dispensing error; a miss costs only typing |
 | (i) Repeat complaint | ≥ 50 pairs of a patient's old and new request, half the same problem | Notices that were right | ≥ 90% of notices right; same problem found ≥ 80% | A wrong "same problem" could send a new problem to the old clinician |
 
@@ -188,14 +197,18 @@ Changes to [triage-specialty.md](triage-specialty.md) only; everything else stan
   "Not sure" by itself, so the "needs a person" state is a rule; the self-reported numbers cluster
   on 95, 90 and 85 and token probabilities are poorly calibrated, so no percentage is shown. The
   schema gains a `confidence` integer (0–100) that is stored in the record, never displayed. The
-  cut-off of 90 is checked again on the Gxza doctor's 50 cases (MGT10) before use.
+  cut-off of 90 comes from the synthetic and public sets; it's checked again if Gxza runs its own
+  testing (MGT10).
 - **Edge cases:** *Vague form:* the model never said "not sure" (0 of 4 in round 1, 0 of 10 in
   round 2); the rule above does it instead.
   *Mental health:* the model lists Psychiatry, Psychotherapy and Mental health together (Psychiatry
   first in 4 of 6, grief and trauma included); the department is reliable, the name within it
   isn't; watch it in the record. *No neurology on the list:* epilepsy went to Internal medicine (forced).
   *Injection attempts in the complaint:* 0 of 2 obeyed; the list and the person deciding remain the protection.
-- **Phase:** MedGemma Phase 1, after org-modules Phase 4 (the specialties) and queue Phase 4.
+- **Phase:** MedGemma Phase 0 and 1, **being built now** on `feat/medgemma-p0-p1` (ORG22): off by
+  default, on for the Gxza demo. It reads the specialties in use (org-modules Phase 4); in the
+  queue (queue Phase 4) it shows in the request panel once the queue exists, and in the Specialty
+  cell before that.
 - **Questions:** none (MGT7, MGT10 answered).
 
 ### (b) Case brief for the clinician (and the queue row line)
@@ -256,7 +269,7 @@ switch (MGT2).
   first (Beta)". It **never** sets or suggests a priority, never lowers anything, never tells the
   patient, and **no flag is shown as nothing**, never as "not urgent". The reason is not shown
   (in the spike 2 of 5 reasons added a symptom the form didn't have); the person reads the form.
-- **How we check it helps:** a clinician-labelled set with many more red flags than our 5; then the
+- **How we check it helps:** the retry set below (26 red flags), a clinician-labelled set if Gxza wants one; then the
   record: flagged requests triage marked Urgent or Emergency, against flags dismissed.
 - **Admin switch** (MGT2): Admin Dashboard → MedGemma → **"Look first" flag**, on by default
   whenever MedGemma is on, with this explanation beside it:
@@ -272,11 +285,30 @@ switch (MGT2).
 - **Edge cases:** a batch runs hourly, so the flag can be an hour late: it is never the safety net.
   The queue's Emergency text (queue D4) stays a person's decision.
 - **Round 2 (pre-gate failed):** found 14 of 16 red flags with no false alarms, but missed diabetic
-  ketoacidosis and pre-eclampsia signs. Under the gate it is dropped unless one retry passes: a
-  standard danger-sign list in the prompt (obstetric and diabetic signs included), tested on new
-  cases, not the two it missed (MGT8).
-- **Phase:** with (a), if the retry passes.
-- **Questions:** MGT8.
+  ketoacidosis and pre-eclampsia signs.
+- **Retry, once (MGT8: "drop it if it misses any"), 31 Dec 2026: passed.** The prompt now carries a
+  standard danger-sign list taken from WHO sources, quoted in
+  [`danger_signs.json`](../../../spikes/medgemma-telehealth-arabic/danger_signs.json): the red
+  criteria (and a few yellow ones) of the WHO/ICRC/MSF
+  [Interagency Integrated Triage Tool](https://www.who.int/tools/triage) for adults and children,
+  the WHO IMCI general danger signs for children, the WHO danger signs in pregnancy, and mhGAP's
+  "current thoughts/plan/act of self-harm". Tested on **46 new cases** written and committed before
+  the run (22 Gaza, 13 Egyptian, 11 MSA): 26 red flags (10 adults, 8 children, 6 pregnancy, 2
+  mental health) and 20 near-misses (rib pain after lifting, a usual migraine, morning sickness,
+  mild ankle swelling in pregnancy, low mood without self-harm thoughts…).
+
+  | MedGemma E4B, retry | Result |
+  | --- | --- |
+  | Red flags found | **26 of 26** (adults 10/10, children 8/8, pregnancy 6/6, mental health 2/2) |
+  | False alarms | **1 of 20** (5%): morning sickness at 12 weeks ("vomits sometimes, but eats and drinks well") read as "vomiting everything" |
+  | Valid JSON | 46/46; median 1.1 s here; the prompt grew to ~580 tokens (the list) |
+
+  **Verdict: kept, as "look first" only.** It passes Kyle's rule (no miss) and the false-alarm bar
+  (≤ 10%). Caveat: the cases and the danger-sign list were written by the same LLM, and each red
+  flag maps onto a list item, which flatters recall; the clinician check is later, if Gxza wants it.
+  The flag stays Beta, never the safety net, and the admin switch stays.
+- **Phase:** with (a) once (a) is in; not part of `feat/medgemma-p0-p1`.
+- **Questions:** none (MGT8 answered).
 
 ### (e) Medicine list from the form: a brand-to-generic table (Beta, no model)
 
@@ -401,7 +433,7 @@ on the phone's runtime (LiteRT-LM), not only on the server's.
 
 | Request | MedGemma | Org-modules | Queue | Other |
 | --- | --- | --- | --- | --- |
-| (a) | Phase 0, 1 | Phase 4 (D7 specialties), Phase 3 (D6 statuses) | Phase 1, 4 | Telehealth intake fields for the richer form |
+| (a) | Phase 0, 1: **being built** on `feat/medgemma-p0-p1`, off by default, on for the demo (ORG22) | Phase 4 (D7 specialties), Phase 3 (D6 statuses) | Phase 1, 4 (Specialty cell until then) | Telehealth intake fields for the richer form |
 | (b) | After (a) | – | Phase 2 (request panel) | A clinician review of 20 briefs |
 | (c) | – | – | Phase 1 (Ask patient) | – |
 | (d) | With (a) | Phase 3 | Phase 1 | Admin switch (MGT2) |
@@ -422,7 +454,7 @@ cases and labels). Write-up with every table:
 | (a) Specialty | Top 3 ≥ 90%, first ≥ 75%, each department ≥ 85% | Top 3 98% (95% on real questions), first 89%, mental health 17/17 | Top 3 87%, first 77% | **MedGemma passes** |
 | (b) Brief, Arabic | Zero dose or number errors; other invented facts ≤ 1 in 20 | 1 dose error ("Concor 5 once a day" → "5 times a day"), 8 invented or changed facts in 25 | Other languages in all 24 valid briefs; copied an injection | **Fails as built**; retry with medicines, doses and allergies copied by code |
 | (c) Questions | ≥ 90% understood by a Gaza patient | 3 of 10 in the patient's dialect, Egyptian bias | All MSA | Not yet rated by a native speaker; retry asking for MSA |
-| (d) Look-first | 100% of red flags, false alarms ≤ 10% | 14/16 (missed ketoacidosis and pre-eclampsia), 0 false | 15/16, 13% false, obeyed 3 of 4 injections | **Fails**; one retry allowed |
+| (d) Look-first | 100% of red flags, false alarms ≤ 10% | 14/16 (missed ketoacidosis and pre-eclampsia), 0 false | 15/16, 13% false, obeyed 3 of 4 injections | **Failed; retry with WHO danger signs passed** (26/26, 1/20 false, new cases) |
 | (e) Medicines | ≥ 95% right, zero wrong drugs | 73%, **4 wrong drugs** (Inderal → metoprolol) | 67%, 11 wrong drugs | **Fails**: drop the model here; use a brand-to-generic table |
 
 Translate-first (the app's opus-mt-ar-en, then MedGemma) was worse on every measure and inverted
