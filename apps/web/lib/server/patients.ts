@@ -5,7 +5,8 @@
 
 import { db } from "@/db";
 import { patients, users } from "@/db/schema";
-import { and, eq, ne, type SQL } from "drizzle-orm";
+import { and, eq, type SQL } from "drizzle-orm";
+import { archivedPatient, notArchivedPatient } from "@/lib/patient/archive";
 import { verifySession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { getBatchUnreadCounts } from "@/lib/telegram-db-helpers";
@@ -97,14 +98,14 @@ async function fetchListWithMessages(where: SQL, label: string): Promise<ServerP
   }
 }
 
-/** Active (not discharged) patients with unread message counts. */
+/** Active (not discharged or closed) patients with unread message counts. */
 export function fetchActivePatientsWithMessages(): Promise<ServerPatient[]> {
-  return fetchListWithMessages(ne(patients.status, "Post-Op / Discharged"), "active");
+  return fetchListWithMessages(notArchivedPatient(), "active");
 }
 
-/** Discharged patients with unread message counts. */
+/** Discharged and closed patients with unread message counts. */
 export function fetchArchivedPatientsWithMessages(): Promise<ServerPatient[]> {
-  return fetchListWithMessages(eq(patients.status, "Post-Op / Discharged"), "archived");
+  return fetchListWithMessages(archivedPatient(), "archived");
 }
 
 /** Both lists, fetched in parallel. */

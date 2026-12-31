@@ -14,6 +14,8 @@ import { checkChartAccess, denySpecialtyChange } from "@/lib/patient/chartAccess
 import { recordChartUse } from "@/lib/patient/chartAccessRecord";
 import { patientRowWithSpecialties } from "@/lib/specialties/read";
 import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
+import { patientStatusSet, statusAfterPick } from "@/lib/patient/statusSet";
+import { isTriage } from "@firstline/shared/user";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -103,6 +105,23 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ message: held.message, code: held.code }, { status: 400 });
     }
     if (held) updateData.hasSpecialtyWithoutDoctors = false;
+
+    // Telehealth triage (lib/patient/statusSet.ts, org-modules D6): picking a specialty moves a
+    // New patient to In care in this same save. The surgical set keeps its status as it is.
+    if (held?.ok) {
+      const moved = statusAfterPick(await patientStatusSet(), existingPatient[0].status, held.value);
+      if (moved) {
+        updateData.status = moved;
+        // Like "Pre-Op / Cleared" in the surgical set, the move records who triaged the patient.
+        if (!triagedBy && isTriage(session.accountType)) {
+          updateData.triagedBy = {
+            firstName: session.firstName ?? "",
+            lastName: session.lastName ?? "",
+            email: session.email,
+          };
+        }
+      }
+    }
 
     // Handle hospital
     if (hospital !== undefined) {

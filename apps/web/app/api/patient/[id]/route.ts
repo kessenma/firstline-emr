@@ -30,6 +30,7 @@ import { parseGenderUpdate } from "@/lib/patients/patientGender";
 import { enumValueProblem } from "@/lib/enumField";
 import { recordChartAccess, recordChartUse, requestSource } from "@/lib/patient/chartAccessRecord";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
+import { patientStatusSet, statusAfterPick, statusUpdateProblem } from "@/lib/patient/statusSet";
 import { patientRowWithSpecialties, patientSpecialtyNames } from "@/lib/specialties/read";
 import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
 
@@ -417,6 +418,24 @@ export async function PATCH(
         if (patientUpdateData[field] === undefined) continue;
         const problem = enumValueProblem(field, patientUpdateData[field], patients[field]);
         if (problem) return NextResponse.json({ error: problem, field }, { status: 400 });
+      }
+
+      // The patient's status set (lib/patient/statusSet.ts, org-modules D5, D6): a status of
+      // the set, or the one the patient already has. In a telehealth organization a clinician
+      // can't set a patient back to New, and picking a specialty moves New to In care in the
+      // same save.
+      const storedStatus = existingPatient[0].status;
+      const statusSet =
+        patientUpdateData.status !== undefined || patientUpdateData.specialties !== undefined
+          ? await patientStatusSet()
+          : null;
+      if (statusSet && patientUpdateData.status !== undefined && patientUpdateData.status !== null) {
+        const problem = statusUpdateProblem(statusSet, patientUpdateData.status, storedStatus, session.accountType);
+        if (problem) return NextResponse.json({ error: problem, field: "status" }, { status: 400 });
+      }
+      if (statusSet && patientUpdateData.status === undefined && Array.isArray(patientUpdateData.specialties)) {
+        const moved = statusAfterPick(statusSet, storedStatus, patientUpdateData.specialties);
+        if (moved) patientUpdateData.status = moved;
       }
 
       // Map all possible fields from patientUpdateData

@@ -3,11 +3,15 @@
 // Writes an imported patient. Deliberately not `POST /api/patient`: that route notifies every
 // Triage user and fills in-app defaults (F10). Import is quiet (D8): one summary at the end,
 // sent by the job runner. The record number comes from the column default (patients_mrn_seq);
-// status and priority keep their defaults (Kyle).
+// priority keeps its default (Kyle). The status is the first value of the organization's status
+// set (lib/patient/statusSet.ts, org-modules D5): the column default in a surgical organization,
+// "New" in a telehealth one.
 
 import { eq } from "drizzle-orm";
 import { missions, patients } from "@/db/schema";
 import type { DbOrTx } from "@/lib/clinical/listItems";
+import { patientStatusSet } from "@/lib/patient/statusSet";
+import { defaultStatusFor, type PatientStatus } from "@firstline/shared/patient";
 import { isUuid } from "../ids";
 import { cutText } from "../text";
 import type { PatientFields } from "./plan";
@@ -15,12 +19,14 @@ import type { PatientFields } from "./plan";
 /** Where imported patients land. */
 export interface ImportPlacement {
   missionId: string | null;
+  /** The status a new imported patient starts with: the first value of the organization's set. */
+  status: PatientStatus;
 }
 
 /**
  * Where a run's patients land: the mission the admin picked for the run (`options.missionId`),
- * or none. Status and priority are never set here: the table's defaults apply. Keep every
- * placement rule in this one function.
+ * or none, and the status set's first value. Priority is never set here: the table's default
+ * applies. Keep every placement rule in this one function.
  */
 export async function importedPatientPlacement(
   handle: DbOrTx,
@@ -28,7 +34,8 @@ export async function importedPatientPlacement(
 ): Promise<{ placement: ImportPlacement; note: string | null }> {
   const raw = options?.missionId;
   const missionId = typeof raw === "string" && isUuid(raw) ? raw : null;
-  if (!missionId) return { placement: { missionId: null }, note: null };
+  const status = defaultStatusFor(await patientStatusSet());
+  if (!missionId) return { placement: { missionId: null, status }, note: null };
   const [mission] = await handle
     .select({ id: missions.id })
     .from(missions)
@@ -36,11 +43,11 @@ export async function importedPatientPlacement(
     .limit(1);
   if (!mission) {
     return {
-      placement: { missionId: null },
+      placement: { missionId: null, status },
       note: "The chosen mission no longer exists; patients were imported without a mission.",
     };
   }
-  return { placement: { missionId }, note: null };
+  return { placement: { missionId, status }, note: null };
 }
 
 function fit(value: string | null | undefined, max: number): string | null {
@@ -79,6 +86,7 @@ export async function insertImportedPatient(
       country: fit(fields.country, 255),
       language: fit(fields.language, 100),
       missionId: placement.missionId,
+      status: placement.status,
     })
     .onConflictDoNothing({ target: patients.id })
     .returning({ id: patients.id });

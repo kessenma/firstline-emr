@@ -27,6 +27,7 @@ import {
   type SeedTx,
 } from "./seed";
 import { CLINICIAN } from "@firstline/shared/user";
+import { SURGICAL_STATUSES } from "@firstline/shared/patient";
 import { orgModuleRowId } from "@/lib/orgModuleRowId";
 import { NOTICE_ROW_TYPES, noticeKind, noticeLink } from "@firstline/shared/notifications";
 
@@ -244,6 +245,17 @@ describe("seedDemo", () => {
     await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" } });
     expect(inserted.has("organization_profile")).toBe(false);
     expect(inserted.get("users")!.some((u) => u.email === DEMO_REVIEWER_EMAIL)).toBe(false);
+  });
+
+  test("seeded patients use the surgical status set, the set of a fresh server and of the demo", async () => {
+    // The seed is one of the create paths (org-modules F8). It writes no module switch on a
+    // fresh server (surgery reads as on) and switches every module on for the demo (D14), so
+    // its patients take values of the surgical set only, never the telehealth ones.
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" } });
+    const statuses = new Set(inserted.get("patients")!.map((p) => p.status as string));
+    for (const s of statuses) expect(SURGICAL_STATUSES).toContain(s as (typeof SURGICAL_STATUSES)[number]);
+    expect(statuses.size).toBeGreaterThan(1);
   });
 
   test("a demo server's seed names the made-up organization", async () => {

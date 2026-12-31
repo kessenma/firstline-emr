@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { dalStandIn } from "@/lib/testing/dalStandIn";
 import { routeDb } from "@/lib/testing/routeDb";
 import * as schemaModule from "@/db/schema";
+import { SURGICAL_STATUSES, TELEHEALTH_STATUSES } from "@firstline/shared/patient";
 
 const PATIENT = "11111111-1111-4111-8111-111111111111";
 const ROW = "55555555-5555-4555-8555-555555555551";
@@ -149,13 +150,25 @@ describe("patient priority, status and baseline ambulation", () => {
     });
 
     test(`every ${field} of the database's list is stored, and null clears it`, async () => {
-      for (const value of [...schemaModule.patients[field].enumValues, null]) {
+      // Status: the values of the organization's set (org-modules D5). This stand-in server
+      // has surgery on, so the surgical set; the telehealth values are refused below.
+      const values = field === "status" ? SURGICAL_STATUSES : schemaModule.patients[field].enumValues;
+      for (const value of [...values, null]) {
         const r = await patchPatient({ [field]: value });
         expect(r.status).toBe(200);
         expect(written(r.writes, "patients")[0][field]).toBe(value);
       }
     });
   }
+
+  test("a status of the other set: 400 naming the patient's set, nothing written", async () => {
+    for (const value of TELEHEALTH_STATUSES) {
+      const r = await patchPatient({ status: value });
+      expect(r.status).toBe(400);
+      expect(r.body).toEqual({ error: `status must be one of: ${SURGICAL_STATUSES.join(", ")}`, field: "status" });
+      expect(r.writes).toEqual([]);
+    }
+  });
 
   test("one bad field refuses the whole edit", async () => {
     const r = await patchPatient({ priority: "Urgent", status: "Cleared", dashboardNotes: "made-up note" });
