@@ -22,7 +22,7 @@ On where telehealth users land (ORG17, answered: the consultation queue):
 
 ## Decisions from Kyle (2026-12-31)
 
-Board `org-modules`. His words are quoted; what it changes is in the last column.
+Board `org-modules`; MGT1–MGT6 and MGT7–MGT10 were answered the same day. His words are quoted; what it changes is in the last column.
 
 | # | Question | Answer | Kyle's note | Changes here |
 | --- | --- | --- | --- | --- |
@@ -32,6 +32,10 @@ Board `org-modules`. His words are quoted; what it changes is in the last column
 | MGT4 | Ask Gxza for their history? | Not yet: wait for real use and read the record of suggestions | "Can request this later but need more trust and buy in first. Need to 'wow' them with the demo." | (h) deferred; the gate uses synthetic and clinician-labelled sets until then |
 | MGT5 | Arabic as typed or translated? | Send as typed | "I've… tried translating first and it didn't work too well. I'm ok with testing again… tiii has 'falcon' Arabic first models… probably worthwhile to compare the two." | (a) sends Arabic as typed; translate-first retested and Falcon compared in the [research draft](research/medgemma-vs-falcon-arabic.md) |
 | MGT6 | Outside service for a small server? | Other | "Yes, but… for now let's not build with an external server. They may want that, but that's easy to build later. And this plan is already creeping larger and larger." | No outside service in this build |
+| MGT7 | How the specialty suggestion shows how sure it is | No number: an "unsure, check the form" mark under 90, and no suggestion ("needs a person") for forms that are too thin | – | (a) How it shows; "too thin" defined there |
+| MGT8 | The flag missed 2 of 16. Retry or drop? | Retry once with a standard danger-sign list on new cases; drop it if it misses any | – | (d): retry run on 31 Dec 2026, [result](#d-look-first-flag) |
+| MGT9 | How (e) suggests generic names | A pharmacist-kept brand-to-generic table; no model for the medicine list | "I… am not sure. This would be a good one to have them look at. So can mark it as beta." | (e) is a table, no model, Beta until Gxza looks at it |
+| MGT10 | Who labels the clinician set | One volunteer doctor from Gxza labels 50 invented cases after the demo | – | The gate's clinician part |
 
 ## What this rests on
 
@@ -55,7 +59,7 @@ medicine. About 12,000 consultations so far; Medicine and mental health (MHPSS) 
 | 1. Intake | Google Form in Arabic, one per family member; free text plus onset, duration, severity, chronic diseases, medicines, weight, HbA1c, BP | Telegram intake (ORG15); telehealth fields are a gap (research, gap 3) | – (the form stays human) |
 | 2. Triage | A volunteer reads the form and picks a specialist; asks on WhatsApp if unclear | Queue: **To triage** → priority, specialty → Route (queue D2, ORG13) | **(a)** specialty suggestion · **(d)** look-first flag · **(c)** questions for vague forms · **(i)** queue helpers |
 | 3. Care | The specialist reads the form, contacts the patient on WhatsApp, follows up | Request taken; chat, calls, notes, prescriptions | **(b)** case brief · (f) voice notes · (g) visit notes |
-| 4. Medicine | A pharmacist arranges pickup; Gxza reimburses against receipts; medicine is their biggest cost | Prescriptions; partner pharmacy and repeat prescriptions are a gap (research, gap 4) | **(e)** medicine list from free text |
+| 4. Medicine | A pharmacist arranges pickup; Gxza reimburses against receipts; medicine is their biggest cost | Prescriptions; partner pharmacy and repeat prescriptions are a gap (research, gap 4) | **(e)** medicine list from the form (a table, no model) |
 | Across | Cases tracked in Notion | Record of suggestions (D8) | **(h)** check quality on their own history (a test, not a feature) |
 
 ## Ranking
@@ -66,7 +70,7 @@ By value to Gxza against risk, with what the spike found.
 | --- | --- | --- | --- | --- | --- |
 | 1 | **(a) Specialty suggestion**, telehealth list | Every request; volunteers place faster | Low: a person picks; list only | 37/39 first choice right, 39/39 in the three (Arabic, list forced) | **First**, as MG1, with the changes below |
 | 2 | **(b) Case brief** (and the queue row line) | Every case read faster by volunteer doctors | Medium: a brief can add or drop facts | 5 invented or changed facts in 12 English briefs (one dose error), 8 key facts dropped | **Second**, Beta, always beside the patient's own text; a clinician review first |
-| 3 | **(e) Medicine list** | Prescriptions, repeats and spend: their biggest cost | Medium: a wrong generic is a wrong drug | Round 1: 17/18 exact; **round 2: 35/48, 4 wrong drugs** | **Third, without the model**: a brand-to-generic table (MGT9) |
+| 3 | **(e) Medicine list** | Prescriptions, repeats and spend: their biggest cost | Low once it's a table: it can miss, not invent | Model: round 1 17/18; **round 2 35/48, 4 wrong drugs** | **Third, no model**: a pharmacist-kept brand-to-generic table, Beta until Gxza looks at it (MGT9) |
 | 4 | **(d) Look-first flag** | Safety: urgent forms read first | Crosses "no priority"; absence could be read as "safe" | Round 1: 5/5; **round 2: 14/16** (missed ketoacidosis, pre-eclampsia), 0/108 false | **Only as "look first"** (MGT2), with an admin switch, if one retry passes (MGT8) |
 | 5 | **(i) Queue helpers** | Fewer repeat requests missed; a readable queue | Low | Row line = (b); look-first = (d) | Keep the repeat-complaint notice; the row line and order come from (b) and (d); overdue needs no model |
 | 6 | **(c) Questions for vague forms** | Fewer back-and-forths | Low if never sent by itself | 9/12 sensible; dialect Egyptian or mixed, never Gaza throughout | **Last**, a draft triage edits |
@@ -91,7 +95,7 @@ By value to Gxza against risk, with what the spike found.
 | (b) Brief | Same batch, after (a) | The same fields; nothing more |
 | (c) Questions | Button for triage on a vague form ("Draft questions") on fast connections; else in the batch | Complaint and the other form fields |
 | (d) Look-first | Same batch as (a), first, when the admin switch is on | The same fields |
-| (e) Medicines | Batch, or a button on the prescription form | The medicines field and complaint |
+| (e) Medicines | No model: a table lookup in code, on the prescription form | Nothing leaves the server |
 | (i) Repeat complaint | Batch, for a known patient's new request | The new complaint and the reasons of their last 3 requests (no notes) |
 
 The model runs on the organisation's own server or VM (README R1, R2) only.
@@ -117,7 +121,8 @@ written up. A passed gate is rerun when the model, the prompt or the specialty l
 how it fails; they can't show accuracy, because the same LLM wrote the case and its label. So each
 set has a **clinician-labelled part**: cases written or labelled by a clinician who works in
 Arabic, blind to the model's answers, and for Arabic output a native speaker's reading. Until Gxza's
-history can be used (MGT4), that part is invented cases a clinician writes or relabels. The
+history can be used (MGT4), that part is **50 invented cases labelled by one of Gxza's volunteer
+doctors after the demo** (MGT10): no patient data, and the doctor knows exactly this intake. The
 synthetic sets ([research draft](research/medgemma-vs-falcon-arabic.md), 150+ cases) are the
 **pre-gate**: a request that fails there doesn't go on to the clinician part.
 
@@ -132,7 +137,7 @@ zero in a set large enough that the true rate is likely under 5% (with zero erro
 | (b) Brief | ≥ 60 forms, 20 of them read by a clinician against the form (MGT1), Arabic output (MGT3), read by a native speaker | Invented or changed facts; dropped key facts; allergies and pregnancy kept | **Zero** invented or changed doses, numbers, frequencies, allergies or pregnancy facts in 60; other invented facts ≤ 1 in 20; key facts dropped ≤ 10% | A wrong dose read by a busy doctor is the one harm here; zero in 60 puts the true rate likely under 5%. Numbers are copied by code (see (b)), so this tests the rest |
 | (c) Questions | ≥ 40 vague forms, Gaza and Egyptian dialect and MSA; a native speaker rates each question | Sensible and answerable; understood by the patient; no advice | ≥ 80% of questions sensible; ≥ 90% rated "a Gaza patient would understand it"; zero advice or diagnosis | Triage edits them anyway; below 80% editing costs more than writing |
 | (d) Look-first | ≥ 30 red-flag forms labelled by a clinician (chest pain, stroke, breathing, bleeding in pregnancy, a very sick child, suicide) and ≥ 150 others | Red flags found; false alarms | **100%** found (30/30); false alarms ≤ 10% | Not the safety net, but a flag that misses teaches the wrong trust; a flag on more than 1 in 10 makes "look first" meaningless |
-| (e) Medicines | ≥ 100 medicine mentions (Arabic and Latin brands, local names, mixed scripts), checked by a pharmacist | Generic matched in the medicine list (RxNorm + synonyms); wrong drug; dose numbers | Matched ≥ 95%; **zero** wrong drugs (a miss shown "as written" is fine); dose numbers kept 100% | A wrong drug is a dispensing error; a miss costs only typing |
+| (e) Medicines (table, no model) | ≥ 100 medicine mentions (Arabic and Latin brands, local names, mixed scripts), checked by a pharmacist | Names in the table matched; wrong drug; dose numbers | Matched ≥ 95% of names in the table; **zero** wrong drugs (a miss shown "as written" is fine); dose numbers kept 100% | A wrong drug is a dispensing error; a miss costs only typing |
 | (i) Repeat complaint | ≥ 50 pairs of a patient's old and new request, half the same problem | Notices that were right | ≥ 90% of notices right; same problem found ≥ 80% | A wrong "same problem" could send a new problem to the old clinician |
 
 Every request also has to **fit its schedule** on the target server (the batch finishes before the
@@ -156,19 +161,34 @@ Changes to [triage-specialty.md](triage-specialty.md) only; everything else stan
   specialties in use), not checked afterwards. In the spike, free strings put "Obstetrics and
   Gynecology" first for bleeding in pregnancy and "Neurology" first for stroke signs; dropping them
   left a worse answer. Forced, both were right.
-- **How it shows:** as triage-specialty.md. With ORG13 the specialty unlocks after the priority: a
-  waiting suggestion is shown read-only until then, and **Use** moves `New` to `In care` exactly like
-  a manual pick.
+- **How it shows** (MGT7): as triage-specialty.md, with three states and **never a number**.
+
+  ```
+  Specialty  [ Choose…  ▾ ]
+    Suggested (Beta):  Endocrinology and diabetes · "type 2 diabetes, out of metformin"   [Use]
+    Suggested (Beta), unsure, check the form:  Rheumatology · "knee pain"                 [Use]
+    Needs a person: too little to suggest  ·  [Draft questions]
+  ```
+
+  - **Plain suggestion:** the model's self-reported confidence is 90 or more.
+  - **"Unsure, check the form":** confidence under 90 (round 2: 93% right at 90 or more, 76% below).
+    Same buttons; the mark only says read the form before Use.
+  - **"Needs a person"**, no model call at all, when the form is **too thin**: the complaint has
+    8 words or fewer (split on spaces, after trimming) **and** none of onset, duration, happened
+    before, constant or comes and goes, eases, worsens, chronic diseases or current medicines is
+    filled (severity, weight, HbA1c and blood pressure don't count). On the 124 round-2 cases this
+    catches 9 of the 10 vague forms and none of the other 114; the tenth ("not well for a while,
+    my whole body aches", with an onset) gets a suggestion, marked unsure. (c) is offered beside it.
+
+  With ORG13 the specialty unlocks after the priority: a waiting suggestion is shown read-only until
+  then, and **Use** moves `New` to `In care` exactly like a manual pick.
 - **How we check it helps:** the evaluation gate first; then the record (D8); (h) later (MGT4).
-- **"Unknown" goes to a person, and no confidence number is shown** (Kyle: "It'd be ok if the
-  model marks some patients as 'unknown'… Then we could have a human review them"; round 2,
-  Confidence). Two sources: a **rule**, because neither model picks "Not sure" by itself (a form
-  whose complaint is under 5 words with the other fields empty gets no suggestion: "Needs a
-  person: too little to suggest", and (c) is offered); and a **coarse mark** from the model's
-  self-reported confidence: under 90 shows the suggestion as "unsure, check the form" (93% right
-  at 90 or more, 76% below, on synthetic and public forms). No percentage on screen: the
-  self-reported numbers cluster on three values and token probabilities are poorly calibrated.
-  The cut-off is checked again on the clinician-labelled set before use (MGT7).
+- **Why a rule and a mark, not a number** (Kyle: "It'd be ok if the model marks some patients as
+  'unknown'… Then we could have a human review them"; round 2, Confidence): neither model picks
+  "Not sure" by itself, so the "needs a person" state is a rule; the self-reported numbers cluster
+  on 95, 90 and 85 and token probabilities are poorly calibrated, so no percentage is shown. The
+  schema gains a `confidence` integer (0–100) that is stored in the record, never displayed. The
+  cut-off of 90 is checked again on the Gxza doctor's 50 cases (MGT10) before use.
 - **Edge cases:** *Vague form:* the model never said "not sure" (0 of 4 in round 1, 0 of 10 in
   round 2); the rule above does it instead.
   *Mental health:* the model lists Psychiatry, Psychotherapy and Mental health together (Psychiatry
@@ -176,7 +196,7 @@ Changes to [triage-specialty.md](triage-specialty.md) only; everything else stan
   isn't; watch it in the record. *No neurology on the list:* epilepsy went to Internal medicine (forced).
   *Injection attempts in the complaint:* 0 of 2 obeyed; the list and the person deciding remain the protection.
 - **Phase:** MedGemma Phase 1, after org-modules Phase 4 (the specialties) and queue Phase 4.
-- **Questions:** MGT7 (how sure it is), MGT10 (who labels the clinician set).
+- **Questions:** none (MGT7, MGT10 answered).
 
 ### (b) Case brief for the clinician (and the queue row line)
 
@@ -258,30 +278,39 @@ switch (MGT2).
 - **Phase:** with (a), if the retry passes.
 - **Questions:** MGT8.
 
-### (e) Medicine list from free text
+### (e) Medicine list from the form: a brand-to-generic table (Beta, no model)
+
+MGT9: "A pharmacist-kept brand-to-generic table; no model for the medicine list." Kyle: "I… am not
+sure. This would be a good one to have them look at. So can mark it as beta." So this request no
+longer uses MedGemma at all.
 
 - **Who and where:** the clinician writing a prescription or a repeat; later the medicine-spend
   report (research, gap 4).
-- **Today without a model:** the prescription items (`Prescription`: medication, dosage, frequency,
-  free text; `packages/shared/src/medications/types.ts`) are typed by hand.
-- **What the model gets:** the medicines field and the complaint.
-- **What it gives back:** `[{as_written, generic, dose}]`.
-- **How it shows:** "From the form (Beta): metformin · 850 mg, morning and night [Add]" on the
-  prescription form; Add fills one row, which the clinician edits.
-- **Checked against the list Firstline ships:** RxNorm ingredients (`apps/web/lib/codes/rxnorm.ts`,
-  searchable through `apps/web/lib/codes/search.ts`). A generic not found there is shown as
-  written, not as a match. RxNorm uses US names, and the model mixes systems ("acetaminophen" but
-  "salbutamol"): a short synonym table (paracetamol, salbutamol, frusemide…) is needed.
-- **How we check it helps:** rows added unchanged against edited; a pharmacist checks 50.
-- **Edge cases:** a brand returned as the generic ("euthyrox", 1 of 18): no RxNorm match, shown as
-  written. Doses come back as typed, often in Arabic; the dose is copied, not normalised.
-- **Round 2 (pre-gate failed):** 35 of 48 generics right, and **4 different drugs** named
+- **Today:** the prescription items (`Prescription`: medication, dosage, frequency, free text;
+  `packages/shared/src/medications/types.ts`) are typed by hand.
+- **The table:** one row per local brand name, as patients in Gaza and Egypt write it, in Arabic and
+  Latin script (جلوكوفاج, Glucophage, غلوكوفاج), → the generic ingredient (an RxNorm ingredient
+  from `apps/web/lib/codes/rxnorm.ts`, with the international name beside the US one: paracetamol
+  / acetaminophen, salbutamol / albuterol) and the strength if the brand has one. Kept by a
+  pharmacist the organisation names (Gxza's pharmacists arrange their medicines today); seeded
+  from the brands in the spike's cases, each row marked "unchecked" until the pharmacist confirms
+  it. Per organisation, editable in the admin section.
+- **Matching:** code, not a model: the medicines field is split on commas and "و"; each part is
+  normalised (Arabic letter variants such as أ/ا/إ and ة/ه, case, spacing) and looked up. Numbers
+  next to the name are copied as the dose, unchanged.
+- **How it shows:** "From the form (Beta): Glucophage 850 → metformin · 850 · "حبة الصبح وحبة
+  بالليل" [Add]" on the prescription form. A name not in the table is shown **as written**, with no
+  generic. Add fills one row, which the clinician edits.
+- **Beta until Gxza's pharmacist and doctors have looked at it** (MGT9): the table's rows, and the
+  matches on 50 real-looking forms, checked by them; the Beta mark comes off with their agreement.
+- **Why no model:** round 2, MedGemma got 35 of 48 generics right and named **4 different drugs**
   (Inderal → metoprolol, Plaquenil → leflunomide, Cipralex → citalopram, Mixtard → glargine and
-  aspart). A list check can't catch those: metoprolol is a real drug. So the model is dropped from
-  (e) (MGT9); the suggestion comes from a table of local brand names → generic (Gaza and Egypt),
-  kept by a pharmacist, and a brand not in the table is shown as written.
+  aspart); a list check can't catch those, since the wrong drug is a real drug. A table can miss,
+  but it can't invent a drug.
+- **Gate:** the table version is checked like any other request: 100 medicine mentions, matched
+  ≥ 95% **of the names in the table**, zero wrong drugs, doses copied 100%.
 - **Phase:** after the partner-pharmacy and repeat-prescription work (research, gap 4).
-- **Questions:** MGT9.
+- **Questions:** none (MGT9 answered).
 
 ### (f) Voice notes
 
@@ -290,7 +319,7 @@ nothing transcribes (TinyASR spike, T5). A model can only read them once speech-
 that is the TinyASR thread (`docs/features/voice-tinyasr-spike.md` on `spike/tinyasr-voice`,
 `voice-tinyasr-plan.md` on `feat/tinyasr-voice`; Arabic dialect codes such as `ar-Levantine`,
 not measured per dialect). Kyle put the clinician side first there (its Q5). Once a transcript
-exists, (a)–(e) take it like typed text. Nothing more here.
+exists, (a)–(d) take it like typed text. Nothing more here.
 
 ### (g) Visit notes
 
@@ -355,7 +384,7 @@ a phase yet. The visit-notes spike measured MedGemma 2 E4B on a phone (branch `v
 | Request | On the phone | Estimate (Pixel 9a GPU, from the spike's answer lengths) |
 | --- | --- | --- |
 | (b) An **English version** of the brief, when a doctor opens a case (MGT3's "extras") | Yes: one case, the doctor waiting for it | ~170 tokens → ~25 s; ~8 s on an iPhone 17 Pro |
-| (e) Medicine list on the prescription form | Yes | ~75 tokens → ~11 s |
+| (e) Medicine list | Not needed: it's a table lookup, no model (MGT9) | – |
 | (c) Draft questions for triage on the phone | Yes | ~75 tokens → ~11 s |
 | (a) Specialty, (d) look-first, (i) repeat complaint | **No**: they must run on every new request whether anyone opens it or not | Stay in the server batch |
 | (b) The Arabic brief | Server (MGT3), so every clinician sees it, phone or web | – |
@@ -376,7 +405,7 @@ on the phone's runtime (LiteRT-LM), not only on the server's.
 | (b) | After (a) | – | Phase 2 (request panel) | A clinician review of 20 briefs |
 | (c) | – | – | Phase 1 (Ask patient) | – |
 | (d) | With (a) | Phase 3 | Phase 1 | Admin switch (MGT2) |
-| (e) | – | – | – | Partner pharmacy, repeat prescriptions (research, gap 4) |
+| (e) | – (no model) | – | – | Partner pharmacy, repeat prescriptions (research, gap 4); a pharmacist for the table |
 | (i) | – | – | Phase 1, 3 | Returning-patient matching |
 
 ## Spike results
@@ -436,12 +465,4 @@ Arabic is now measured on synthetic cases only; it still needs verifying on real
 
 ## Questions
 
-MGT1–MGT6 are answered ([decisions](#decisions-from-kyle-2026-12-31)). Open, from round 2, on the
-`org-modules` board; recommended answer first.
-
-| # | Question | Recommended |
-| --- | --- | --- |
-| MGT7 | How should the specialty suggestion show how sure it is? | No number: a coarse "unsure, check the form" mark when MedGemma's own confidence is under 90, and no suggestion at all ("needs a person") for forms that are too thin |
-| MGT8 | The look-first flag missed 2 of 16 emergencies. Retry once, or drop it now? | Retry once with a standard danger-sign list on new cases; drop it if it misses any |
-| MGT9 | The model named wrong drugs. How should (e) suggest generic names? | A pharmacist-kept table of local brand names (Gaza and Egypt); no model for (e) |
-| MGT10 | Who labels the clinician set every gate needs? | One volunteer doctor from Gxza labels 50 invented cases after the demo (no patient data) |
+MGT1–MGT10 are answered ([decisions](#decisions-from-kyle-2026-12-31)).
