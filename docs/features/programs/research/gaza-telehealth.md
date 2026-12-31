@@ -1,71 +1,56 @@
-# Gxza Health (Amana Telehealth): what they do, and what Firstline would need
+# A telehealth NGO working in Gaza: what they do, and what Firstline would need
 
-Status: research only, nothing built. Written 30 Dec 2026 on `docs/gxza-research` from `main` at
-d9610b28. Read with the [programs plan](../README.md) and the
-[consultation queue plan](../../consultation-queue/README.md), which were written with this client in
-mind.
+Status: research only, nothing built. Written 30 Dec 2026 from `main` at d9610b28. Read with the
+[programs plan](../README.md) and the [consultation queue plan](../../consultation-queue/README.md),
+which were written with this kind of client in mind. The organisation isn't named here: this page
+keeps what a resource-constrained telehealth service working in Gaza needs from Firstline.
 
 ## Who they are
 
 - Free telehealth (medical and mental health) and medicines for people in Gaza and Gazans in Egypt.
-  US 501(c)(3), zakat-eligible, EIN 93-4666235
-  ([site](https://gxzahealth.org/), [donate](https://gxzahealth.org/donate/)).
-- Legal name changed in 2025 to **Amana Telehealth**; the site and socials still say Gxza Health
-  ([GuideStar, from the Form 990](https://www.guidestar.org/profile/93-4666235)).
-- Scale: "more than 12,000 medical and mental-health consultations", over 6,000 patients, medicine
-  bought for over 5,000
-  ([LaunchGood campaign](https://beta.launchgood.com/v4/campaign/provide_telehealth_for_gaza_and_beyond)).
-- Medicine spend is large and rising: they project a monthly medication need of roughly
-  $69,851–$94,819
-  ([LaunchGood, Keep Them Alive](https://www.launchgood.com/v4/campaign/keep_them_alive_daily_medicine__telehealth_for_gaza)).
-- Volunteers are worldwide (New Zealand, Jordan, Canada on the volunteer page) and Arabic-speaking;
-  three volunteer tracks: clinician/therapist, healthcare operations, other skills
-  ([volunteer](https://gxzahealth.org/volunteer/)).
-- Two departments work together on one family: **Medicine** and **MHPSS** (the "Mona" story: the
-  girl to a psychotherapist, her father to a rheumatologist) ([site](https://gxzahealth.org/)).
-- Their donate page already budgets for "Tech Development for Patient Care: hiring developers to
-  create automated software to match and aid more patients and utilize more of our provider
-  network" ([donate](https://gxzahealth.org/donate/)). That is the opening.
+  A small nonprofit that runs on donations.
+- Scale: thousands of medical and mental-health consultations and patients so far, and medicine
+  bought for thousands of them.
+- Medicine is their biggest cost and it keeps rising: tens of thousands of dollars a month.
+- Volunteers are worldwide and Arabic-speaking, in three tracks: clinician/therapist, healthcare
+  operations, other skills.
+- Two departments work together on one family: **Medicine** and **MHPSS** (a child to a
+  psychotherapist, a parent to a rheumatologist).
+- They already budget for software that matches more patients to more of their volunteer
+  clinicians. That is the opening.
 
 ## How a patient moves through today
 
-From the site's "How does our service work?" ([site](https://gxzahealth.org/)) and the Form 990
-([GuideStar](https://www.guidestar.org/profile/93-4666235)):
-
-1. **Google Form** (Arabic), one form per family member.
-2. **A volunteer triages** and assigns a doctor or specialist (the 990 says the triage team is
-   reached "via WhatsApp").
+1. **An online form** (Arabic), one form per family member.
+2. **A volunteer triages** and assigns a doctor or specialist (the triage team is reached on
+   WhatsApp).
 3. **The specialist is notified and contacts the patient on WhatsApp**; follow-up is on WhatsApp.
-   Video calls happen for some cases (the "Taysir" story).
-4. **A pharmacist contacts the patient** for guidance and pickup. The 990: the organisation pays for
-   medicines by **reimbursing Altakaful on presentation of pharmacy receipts**. The intake form lists
-   three pickup points, all in Cairo/Giza.
+   Video calls happen for some cases.
+4. **A pharmacist contacts the patient** for guidance and pickup. The organisation pays for
+   medicines by **reimbursing a partner pharmacy against receipts**. The pickup points are in Egypt.
 
-Beyond medicines, campaigns mention covering labs, imaging, procedures, dental care, hearing aids,
-glasses, breast cancer therapy, palliative care and hospital debt
-([LaunchGood](https://beta.launchgood.com/v4/campaign/provide_telehealth_for_gaza_and_beyond)).
+Beyond medicines, they also try to cover labs, imaging, procedures, dental care, hearing aids,
+glasses, cancer therapy, palliative care and hospital debt.
 
-Notion is not mentioned anywhere public. From Kyle's meeting, it is where cases are tracked.
+Cases are tracked in Notion, not in a medical record.
 
 ## Their intake form, field by field
 
-Read from the live form's page data (`FB_PUBLIC_LOAD_DATA_`), not submitted
-([form](https://docs.google.com/forms/d/e/1FAIpQLScRDB2bmjtz44PsZx-yThJiU1rXFXud0S5xERkPP-H9k1D8ww/viewform)).
 Sections branch on where the patient lives.
 
 | Section | Fields | Firstline intake today |
 | --- | --- | --- |
-| General | Full name; **applied before?** (no / same number / different number); sex; date of birth (MM-DD-YYYY); **national ID number**; **WhatsApp country code** (+970, +972, +20) and number; country (Palestine / Egypt) | Name, sex, DOB yes. No returning-patient question, no national ID, no phone/WhatsApp |
-| Inside Gaza | Area, from a list of ~20 (Gaza Port, Sheikh Zayed, Deir al-Balah, Mawasi…); **good internet?** | No location list, no connectivity flag |
-| eSIM request | Mobile networks at your location (Cellcom, Partner, Pelephone, Hot, Orange/Vodafone/Etisalat Egypt). Partner **Gaza Online** supplies eSIMs to keep patients reachable | No partner referrals |
-| Egypt | Governorate (Cairo / Giza / other) | — |
-| Medical | Complaint in detail; onset date; duration; happened before (how often); severity; constant or comes and goes; what eases it; what worsens it; chronic diseases; current medicines; **weight (kg)**; **last HbA1c**; **last blood pressure**; "done" | Complaint, medicines, allergies yes. No structured symptom questions, no weight/HbA1c/BP |
-| Hidden section | Which chronic medicines you get from government/**UNRWA** clinics; **can you afford your medicine?**; **nearest pickup point** (New Cairo; 6th October; Sheikh Zayed, Giza; none) | None of these |
-| Consent | Patient from Gaza since Oct 2023; agrees data is shared with Gxza Health and licensed clinicians, **and may be passed to other NGOs** that can help or supply medicine | Registration terms exist; no NGO-sharing clause |
+| General | Full name; **applied before?** (no / same number / different number); sex; date of birth; **national ID number**; **WhatsApp country code** (+970, +972, +20) and number; country (Palestine / Egypt) | Name, sex, DOB yes. No returning-patient question, no national ID, no phone/WhatsApp |
+| Inside Gaza | Area, from a list of ~20; **good internet?** | No location list, no connectivity flag |
+| eSIM request | Which mobile networks work where the patient is; a partner supplies eSIMs to keep patients reachable | No partner referrals |
+| Egypt | Governorate | — |
+| Medical | Complaint in detail; onset date; duration; happened before (how often); severity; constant or comes and goes; what eases it; what worsens it; chronic diseases; current medicines; **weight (kg)**; **last HbA1c**; **last blood pressure** | Complaint, medicines, allergies yes. No structured symptom questions, no weight/HbA1c/BP |
+| Hidden section | Which chronic medicines the patient gets from government or UN clinics; **can you afford your medicine?**; **nearest pickup point** | None of these |
+| Consent | Data is shared with the organisation and licensed clinicians, **and may be passed to other NGOs** that can help or supply medicine | Registration terms exist; no NGO-sharing clause |
 
-Two things to ask about: the form says no medicines are dispensed "except antibiotics depending on
-the complaint", while the site and campaigns talk about chronic medicines; and the Egypt pickup
-points suggest the pharmacy flow is mainly for Gazans in Egypt.
+Two things to ask about: the form suggests only antibiotics are dispensed, while their appeals talk
+about chronic medicines; and the pickup points suggest the pharmacy flow is mainly for Gazans in
+Egypt.
 
 ## What Firstline already covers
 
@@ -88,8 +73,8 @@ points suggest the pharmacy flow is mainly for Gazans in Egypt.
 Everything patient-facing in Firstline goes through Telegram
 (`apps/docs/content/docs/leadership/how-patients-reach-you.mdx`); WhatsApp is "Being explored" on
 the roadmap, and `packages/shared/src/messaging/channels.ts` was written so WhatsApp is one more
-entry. Their patients, numbers and habits are all WhatsApp. Asking 6,000 patients to install Telegram
-would likely lose many of them.
+entry. Their patients, numbers and habits are all WhatsApp. Asking thousands of patients to install
+Telegram would likely lose many of them.
 
 What the WhatsApp Business Platform (Cloud API) means in practice
 ([Meta pricing](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)):
@@ -125,30 +110,30 @@ What their flow adds:
 ### 3. Per-program intake questions
 
 Their form needs fields Firstline doesn't have: national ID, WhatsApp number, area lists, internet
-quality, structured symptom questions, weight/HbA1c/BP, affordability, pickup point, UNRWA
-medicines, and a consent clause for sharing with partner NGOs. Options:
+quality, structured symptom questions, weight/HbA1c/BP, affordability, pickup point, medicines from
+other clinics, and a consent clause for sharing with partner NGOs. Options:
 
 - **Smaller:** add a "telehealth" field set to the existing intake form, switched on per program.
 - **Larger:** admin-defined extra questions per program, translated, stored as answers on the
   intake. More flexible, more work (translations, export, sync).
 
-**Migration bridge:** they could keep the Google Form at first and post each response to Firstline
-(Apps Script webhook → new patient + request), so patients see no change while staff move over.
+**Migration bridge:** they could keep their online form at first and post each response to
+Firstline (a webhook → new patient + request), so patients see no change while staff move over.
 
 ### 4. Paying for and handing out medicines
 
 Firstline's prescription assumes the patient takes a QR code to any pharmacy. Theirs: the
-organisation pays a **partner pharmacy** (Altakaful) against receipts, at **fixed pickup points**.
-The programs plan lists "partner pharmacies, stock, delivery, billing" as non-goals; this client
-needs a thin slice of it:
+organisation pays a **partner pharmacy** against receipts, at **fixed pickup points**. The programs
+plan lists "partner pharmacies, stock, delivery, billing" as non-goals; this client needs a thin
+slice of it:
 
 - Partner pharmacies and pickup points as records; the prescription names the pickup point.
 - **Who pays** on a prescription (organisation / patient), from the "can you afford it?" answer.
 - Pharmacist records **cost and a receipt photo** when dispensing.
 - A **reimbursement list** per pharmacy per quarter, exportable (pairs with programs' quarters).
 - **Pharmacy status visible in the chart** (already on the roadmap).
-- **Repeat prescriptions** for chronic patients (epilepsy, diabetes, arthritis in their stories),
-  with a refill reminder before one runs out.
+- **Repeat prescriptions** for chronic patients (epilepsy, diabetes, arthritis), with a refill
+  reminder before one runs out.
 
 ### 5. Families and mental health
 
@@ -167,9 +152,9 @@ most of it; time zones per clinician matter more here than on a mission.
 
 ### 7. Numbers for donors
 
-Their site shows counters for prescriptions, medicines bought, patients consulted and active
-doctors, and campaigns report monthly medicine spend. That's [mission stats](../../mission-stats/README.md)
-by quarter, plus spend once item 4 exists.
+Donors see counts of prescriptions, medicines bought, patients consulted and active doctors, and
+monthly medicine spend. That's [mission stats](../../mission-stats/README.md) by quarter, plus
+spend once item 4 exists.
 
 ### 8. Getting off Notion
 
@@ -183,7 +168,7 @@ for a short period.
    questions below. Cheap, and it decides everything else.
 2. WhatsApp channel (replies + a few templates).
 3. Consultation queue with returning-patient matching.
-4. Telehealth intake fields, with the Google Form bridge during the move.
+4. Telehealth intake fields, with the online-form bridge during the move.
 5. Partner pharmacy, pickup point, receipts and reimbursement export; repeat prescriptions.
 6. Notion import, households, restricted MHPSS notes, donor stats.
 
@@ -196,9 +181,9 @@ for a short period.
 3. Do doctors use their personal WhatsApp or a shared business number? Would they accept a
    WhatsApp Business number run by the organisation (and its per-message cost)?
 4. Who would pay for and host the server (Firstline is self-hosted)?
-5. Medicines: is it antibiotics only (as the form says) or chronic medicines too? Inside Gaza, how
-   do medicines reach patients? Is Altakaful the only pharmacy partner?
+5. Medicines: is it antibiotics only or chronic medicines too? Inside Gaza, how do medicines reach
+   patients? Is there more than one pharmacy partner?
 6. What do they report to donors and how often (monthly, quarterly)?
 7. Do therapists need their notes hidden from other clinicians?
-8. Which other NGOs do they pass patients to (Gaza Online for eSIMs, others), and what do they send?
-9. Any rules they follow on patient data (US HIPAA as a US nonprofit, Egyptian or Palestinian law)?
+8. Which other NGOs do they pass patients to (eSIMs, medicines, others), and what do they send?
+9. Any rules they follow on patient data (US HIPAA for a US nonprofit, Egyptian or Palestinian law)?

@@ -293,7 +293,7 @@ PowerSync must be redeployed with the new file after the web deploy.
   and the sync stream: each visitor saw only their own 16 copies, the reviewer only the 16
   seeded patients, nobody another visitor's account.
 
-## Surgical missions or telehealth (31 Dec 2026, Gxza Health demo)
+## Surgical missions or telehealth (31 Dec 2026, telehealth demo)
 
 Decided ORG24/ORG25 (org-modules D14: the demo server stays Both; a visitor's choice narrows only
 their own screens). Kept small: the demo will be redesigned later.
@@ -337,7 +337,7 @@ their own screens). Kept small: the demo will be redesigned later.
   the other way round): `POST /api/demo/setup` (`lib/demo/ownSetup.ts`, policy `ownSetup`),
   account from the session only. A switch moves the visitor's own patient copies into the chosen
   status set (`SETUP_STATUS_MOVES`) so their list reads in it.
-- **The phone** (feat/gxza-demo-phone) reads the same narrowed profile: on a demo only, its
+- **The phone** (the demo phone branch) reads the same narrowed profile: on a demo only, its
   profile request carries the visitor's Bearer token (`orgProfileFetchHeaders`), and the signed-in
   frame reads it again once (`DemoFrame`). Its entry wizard asks the question first when the
   profile has `demo.setups` (`utils/demoWizard.ts`, held equal to the web's words and choices by
@@ -346,7 +346,7 @@ their own screens). Kept small: the demo will be redesigned later.
   (`services/demoSetup.ts`: the same route, then the profile again; the moved patients arrive by
   sync).
 
-## Send sample Arabic intake (31 Dec 2026, Gxza Health demo)
+## Send sample Arabic intake (31 Dec 2026, telehealth demo)
 
 Decided ORG24. A strip on the patient dashboard, for a visitor's own session only, says "Five
 made-up patients write in Gaza Arabic, as through the Telegram intake. They are not real
@@ -367,13 +367,13 @@ people." with **Send sample Arabic intake**.
   list and the MedGemma marks every 15 s for four minutes.
 - No CLI equivalent: command-line keys are not made on a demo (policy `cliKeys`), so a CLI
   cannot sign in there.
-- The phone (feat/gxza-demo-phone) has the same strip above its patient list, for a visitor's
+- The phone (the demo phone branch) has the same strip above its patient list, for a visitor's
   own session only (`components/demo/SampleIntakeStrip.tsx`, `services/demoSampleIntake.ts`): the
   same route with the Bearer token, the words from `SAMPLE_INTAKE_TEXT`. The patients arrive by
   sync; the strip reads the list and MedGemma's suggestions and "look first" marks again at once
   and every 15 s for four minutes.
 
-## Telehealth clinicians (31 Dec 2026, Gxza Health demo)
+## Telehealth clinicians (31 Dec 2026, telehealth demo)
 
 The seeded clinic's doctors are all orthopedic, so a telehealth visitor's **Use** on a Medicine
 suggestion opened "No Clinicians Available" and nobody was told. Now a telehealth visitor's space

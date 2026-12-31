@@ -642,7 +642,7 @@ the server already uses: "Too many tries. Wait a minute.", "Too many new demo vi
 network. Try again in an hour.", "The demo is busy. Try again in a few minutes.", "The demo is not
 ready. Try again in a minute.", "The demo could not be opened. Try again in a minute."
 
-**S1a. Surgical missions or telehealth?** Added 31 Dec 2026 for the Gxza Health demo
+**S1a. Surgical missions or telehealth?** Added 31 Dec 2026 for the telehealth demo
 (org-modules D14, ORG24/ORG25): a server that offers `demo.setups` asks it first, so S0 counts
 four questions ("Four short questions decide what you see.") and S1 to S3 move to Question 2 to 4.
 
