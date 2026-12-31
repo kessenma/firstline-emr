@@ -37,6 +37,12 @@ export interface DemoEntryKind {
    * `specialties` only, and the server takes those for a request without that answer.
    */
   forSetup?: Partial<Record<DemoSetup, DemoEntryKindForSetup>>;
+  /**
+   * The answers to "Surgical missions or telehealth?" after which the kind is not offered: the
+   * anesthesia clinician after "Telehealth" (the anesthesia record needs surgery). Read with
+   * `kindOfferedAfter` (entrySetup.ts); the server refuses such a choice. Absent: every answer.
+   */
+  notFor?: DemoSetup[];
 }
 
 /** A kind's field and names for one answer to "Surgical missions or telehealth?". */
@@ -145,6 +151,7 @@ export const DEMO_TEMPLATE_EMAILS: Readonly<Partial<Record<DemoRole, string>>> =
   admin: "amira@demo.firstline.local",
   doctor: "sara@demo.firstline.local",
   triage: "amira@demo.firstline.local",
+  anesthesia: "rana@demo.firstline.local",
 };
 
 /** The role a visitor's own account was made for (its e-mail starts with it), or null. */

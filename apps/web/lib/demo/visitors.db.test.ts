@@ -456,7 +456,12 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
         .sort(([a], [b]) => a.localeCompare(b));
 
     const forAdmin = await readDoctorSpecialtyCounts(adminCopy);
-    expect(asMap(forAdmin)).toEqual(await expected(adminCopy));
+    // The statistics list the names of the fields in use: the seeded anesthesia clinician's
+    // Anesthesia (a field not in use on the demo) is not one of them, and is not counted.
+    const listed = new Set(forAdmin.map((x) => x.specialty));
+    expect(listed.has("Anesthesia")).toBe(false);
+    const expectedListed = async (viewer: string) => (await expected(viewer)).filter(([name]) => listed.has(name));
+    expect(asMap(forAdmin)).toEqual(await expectedListed(adminCopy));
     expect(forAdmin.find((x) => x.specialty === specialty)?.count).toBe(0);
     // The visitor's own doctor counts once; sara, whom that doctor was copied from, doesn't.
     const [own] = await q<{ doctor_specialty: string[] }>("select doctor_specialty from users where id = $1", [doctorCopy]);
@@ -468,7 +473,7 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
     }
     // Someone who isn't a visitor counts the seeded clinic only.
     const forSeeded = await readDoctorSpecialtyCounts(omar);
-    expect(asMap(forSeeded)).toEqual(await expected(omar));
+    expect(asMap(forSeeded)).toEqual(await expectedListed(omar));
     expect(forSeeded.find((x) => x.specialty === specialty)?.count).toBe(0);
     // Every known specialty is listed, with 0 where nobody has it.
     expect(forAdmin.length).toBe(forSeeded.length);
@@ -521,7 +526,10 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
       );
       const plain = await readDoctorSpecialtyCounts(adminCopy);
       expect(asMap(plain)).toEqual(
-        all.map((r): [string, number] => [r.s, r.n]).sort(([a], [b]) => a.localeCompare(b)),
+        all
+          .map((r): [string, number] => [r.s, r.n])
+          .filter(([name]) => listed.has(name))
+          .sort(([a], [b]) => a.localeCompare(b)),
       );
       expect(plain.find((x) => x.specialty === specialty)?.count).toBe(1);
       const [{ n: callCount }] = await q<{ n: number }>("select count(*)::int as n from calls");

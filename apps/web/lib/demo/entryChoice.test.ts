@@ -129,8 +129,10 @@ describe("the entry's choices", () => {
       { adminRights: true },
       { role: "admin", adminRights: true },
       { role: "admin", adminRights: false },
-      { role: "anesthesia", adminRights: true },
       { role: "mental", adminRights: false },
+      // Anesthesia needs surgery: not offered after "Telehealth", and it takes no specialty.
+      { role: "anesthesia", adminRights: true, setup: "telehealth" },
+      { role: "anesthesia", adminRights: true, specialty: "Anesthesia" },
       { role: "Triage", adminRights: true },
       { role: CLINICIAN, adminRights: true, specialty: SPINE },
       { role: ["triage"], adminRights: true },
