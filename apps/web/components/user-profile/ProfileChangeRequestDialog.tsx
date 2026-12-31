@@ -20,7 +20,8 @@ import {
     type GatedChoice,
     type ProfileRequestSummary,
 } from "@firstline/shared/user"
-import { DoctorSpecialties } from "@/data/doctorSpecialty.enum"
+import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties"
+import { specialtyList } from "@firstline/shared/user"
 import { Button } from "@/components/ui/button"
 import { ToggleGroup } from "@/components/ui/toggle-group"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -73,6 +74,8 @@ export function ProfileChangeRequestDialog({
     const state = field ? choiceState(field, currentValue, pending, choice) : { canSend: false, hint: null }
     const waiting = pendingLine(pending)
     const picked = Array.isArray(choice) ? choice : []
+    // The organization's specialties (org-modules D7), with the ones held now kept in the list.
+    const specialtyOptions = useSpecialtyChoices("people", specialtyList(currentValue))
 
     const send = async () => {
         if (!field || !state.canSend || busy) return
@@ -127,7 +130,7 @@ export function ProfileChangeRequestDialog({
                         ) : (
                             <div className="space-y-2">
                                 <p className="text-sm text-muted-foreground">Choose up to {MAX_DOCTOR_SPECIALTIES}.</p>
-                                {DoctorSpecialties.map((specialty) => {
+                                {specialtyOptions.map((specialty) => {
                                     const checked = picked.includes(specialty)
                                     const full = !checked && picked.length >= MAX_DOCTOR_SPECIALTIES
                                     const id = `request-specialty-${specialty.replace(/\W+/g, "-")}`

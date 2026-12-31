@@ -14,7 +14,8 @@ import { DatePickerFormField } from "@/components/form/DatePickerFormField";
 import { PhoneFormField } from "@/components/form/PhoneFormField";
 import { RadioCard } from "@/components/ui/radio-card";
 import { useMissions } from "@/hooks/useMissions";
-import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
+import { useOfferedSpecialtyNames } from "@/hooks/useOfferedSpecialties";
+import { specialtyChoices } from "@firstline/shared/org";
 import { CountriesList } from "@/data/countries.enum";
 import { GENDER_VALUES } from "@firstline/shared/patient";
 import { ENTRY_MAX_LENGTH, KIND_COPY, MAX_ENTRIES, formListsDateError, hasListContent } from "@firstline/shared/clinical";
@@ -132,7 +133,8 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
   const { missions } = useMissions();
   const statusSet = usePatientStatusSet();
 
-  const specialtyOptions = DoctorSpecialties;
+  // The organization's specialties for patients (org-modules D7).
+  const specialtyOptions = useOfferedSpecialtyNames("patients");
 
   const form = useForm<CreatePatientFormValues>({
     defaultValues: {
@@ -696,7 +698,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
           </Label>
           <SelectFormField
             classNames="shadow-xl"
-            selectOptions={specialtyOptions}
+            selectOptions={specialtyChoices(specialtyOptions, [form.watch("specialty")])}
             form={form}
             fieldName="specialty"
             fieldLabel=""

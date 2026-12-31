@@ -9,7 +9,7 @@ import Box from "@/components/ui/box"
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select"
 import { Form, FormField, FormItem, FormLabel, FormControl } from "@/components/ui/form"
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import { DoctorSpecialties as DOCTOR_SPECIALTIES } from "@/data/doctorSpecialty.enum"
+import { useOfferedSpecialtyNames } from "@/hooks/useOfferedSpecialties"
 import {Loader2, MapPinPlusInside, NotebookPen, Users, UserPlus} from "lucide-react"
 import { Status } from "@/public/assets/icons/patient-dashboard/Status"
 import { Priority } from "@/public/assets/icons/patient-dashboard/Priority"
@@ -53,6 +53,8 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
         },
     })
 
+    // The Refer dialog offers the organization's specialties for patients (org-modules D7).
+    const referSpecialties = useOfferedSpecialtyNames("patients")
     const availableRoles = getRolesForAccountType(session?.user?.accountType || "")
     const leadSurgeon = careTeam?.find(m => m.isLead && m.role === "surgeon")
     const doctorInitials = leadSurgeon?.firstName && leadSurgeon?.lastName
@@ -199,7 +201,7 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
                                                     </SelectTrigger>
                                                 </FormControl>
                                                 <SelectContent>
-                                                    {DOCTOR_SPECIALTIES.map((specialty) => (
+                                                    {referSpecialties.map((specialty) => (
                                                         <SelectItem key={specialty} value={specialty}>
                                                             {specialty}
                                                         </SelectItem>

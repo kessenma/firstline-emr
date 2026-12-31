@@ -19,7 +19,7 @@ import { SpecialtyDropdown } from "./filters/SpecialtyDropdown";
 import { useState, useMemo, useEffect, useRef } from "react";
 import type { Patient } from "@/db/schema/patients";
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
-import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
+import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties";
 import { NotesCell } from "./cells/NotesCell";
 import {
   Drawer,
@@ -395,12 +395,15 @@ export function PatientMobileActions({
   const hasNotes =
     patient.dashboardNotes && patient.dashboardNotes.trim().length > 0;
 
+  // The organization's specialties for patients (org-modules D7), with the patient's own kept.
+  const specialtyChoices = useSpecialtyChoices("patients", patient.specialties as string[] | null | undefined) as DoctorSpecialtyList[];
+
   // Filtered specialties for search functionality
   const filteredSpecialties = useMemo(() => {
-    return DoctorSpecialties.filter((specialty) =>
+    return specialtyChoices.filter((specialty) =>
       specialty.toLowerCase().includes(specialtySearchQuery.toLowerCase()),
     );
-  }, [specialtySearchQuery]);
+  }, [specialtySearchQuery, specialtyChoices]);
 
   // Auto-scroll functionality for first specialty in the list
   const specialtyScrollRef = useRef<HTMLDivElement>(null);

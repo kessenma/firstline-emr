@@ -15,7 +15,7 @@ import { useToast } from "@/components/hooks/useToast";
 import { useMissions, type MissionOption } from "@/hooks/useMissions";
 import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 import { defaultStatusFor } from "@firstline/shared/patient";
-import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
+import { useOfferedSpecialtyNames } from "@/hooks/useOfferedSpecialties";
 import { LanguagesList } from "@/data/languages.enum";
 import { CountriesList, CountryCodesList } from "@/data/countries.enum";
 import { csvListCells } from "@firstline/shared/clinical";
@@ -524,7 +524,8 @@ export function BulkPatientUploadCSV() {
     }
   };
 
-  const specialtyOptions = DoctorSpecialties;
+  // The organization's specialties for patients (org-modules D7): what a row may name.
+  const specialtyOptions = useOfferedSpecialtyNames("patients");
 
   const downloadTemplate = () => {
     const blob = new Blob([TEMPLATE_DATA], { type: "text/csv" });

@@ -7,7 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button, IconButton } from "@/components/ui/button"
 import {Pencil, Settings2, User, X, FileText, Fingerprint, Globe, Clock, Loader2, MessageSquare, ShieldCheck, ChevronDown, ChevronUp, Bell, KeyRound} from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
-import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
+import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
+import { useOfferedSpecialtyNames } from "@/hooks/useOfferedSpecialties"
 import { useUserProfileViewModel, type UserProfileFormValues, type UserProfileViewModel } from "./UserProfileViewModel"
 import { useUserProfileAdminViewModel } from "@/components/adminDashboard/sections/userProfileAdminViewModel"
 import { UserProfileSkeleton } from "@/components/user-profile/userProfileSkeleton"
@@ -79,7 +80,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
     const [isPasswordExpanded, setIsPasswordExpanded] = useState(false)
     const [passwordChanged, setPasswordChanged] = useState<string | null>(null)
     const [isNotificationsExpanded, setIsNotificationsExpanded] = useState(false)
-    const specialties = vm.methods.watch("doctorSpecialty") || []
+    const specialties = (vm.methods.watch("doctorSpecialty") || []) as DoctorSpecialtyList[]
     // Account type and specialties (edge audit Phase 6): an admin edits them (here, or on
     // someone's profile from the admin area); anyone else asks with "Request a change".
     const { data: session } = useSession()
@@ -229,9 +230,12 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
         )
     }
 
+    const offeredSpecialties = useOfferedSpecialtyNames("people")
+    // A new slot starts on the first offered specialty not held yet (org-modules D7).
     const handleAddSpecialty = () => {
-        if (specialties.length < 2) {
-            vm.methods.setValue("doctorSpecialty", [...specialties, DoctorSpecialtyList.HAND])
+        const next = offeredSpecialties.find((name) => !specialties.includes(name as DoctorSpecialtyList))
+        if (specialties.length < 2 && next) {
+            vm.methods.setValue("doctorSpecialty", [...specialties, next as DoctorSpecialtyList])
         }
     }
 
