@@ -103,6 +103,8 @@ describe("proxy on a demo", () => {
       ["POST", "/api/demo/me"],
       ["POST", "/api/demo/setup"],
       ["POST", "/api/demo/sample-intake"],
+      ["GET", "/api/demo/patients/add"],
+      ["POST", "/api/demo/patients/add"],
       ["POST", "/api/demo/leave"],
       ["POST", "/api/demo/reset"],
       ["GET", "/api/org/profile"],

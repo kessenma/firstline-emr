@@ -4,7 +4,8 @@
 // copy it somewhere else (docs/features/demo-mode-plan.md, Data model):
 // phones never sync it, backups never carry it, and deleting patients or
 // users can't remove it. The same holds for demo_visitors, the visitors' own
-// accounts (docs/features/demo-per-visitor.md), checked at the end.
+// accounts (docs/features/demo-per-visitor.md), and for the patient pool and its draws
+// ("Add demo patients": the pool's test labels must never leave the server), checked at the end.
 import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -15,6 +16,7 @@ import {
 } from "@firstline/shared/admin";
 import { demoState } from "@/db/schema/demoState";
 import { demoVisitors } from "@/db/schema/demoVisitors";
+import { demoPatientPool, demoPoolDraws } from "@/db/schema/demoPatientPool";
 import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "@/lib/backup/columnMaps";
 
 const WEB = resolve(import.meta.dir, "../..");
@@ -103,5 +105,43 @@ describe("demo_visitors", () => {
     expect(rules).not.toContain(VISITORS);
     expect(rules).not.toContain("demo_visitor_id");
     expect(read("apps/mobile/src/db/powerSyncSchema.ts")).not.toContain(VISITORS);
+  });
+});
+
+describe("demo_patient_pool and demo_pool_draws", () => {
+  const TABLES = ["demo_patient_pool", "demo_pool_draws"];
+
+  test("the pool keeps its labels in a column of its own, and neither table has foreign keys", () => {
+    const pool = getTableConfig(demoPatientPool);
+    expect(pool.name).toBe("demo_patient_pool");
+    expect(pool.columns.map((c) => c.name).sort()).toEqual(
+      ["case_key", "data_version", "facts", "kind", "labels", "text", "updated_at"].sort(),
+    );
+    const draws = getTableConfig(demoPoolDraws);
+    expect(draws.name).toBe("demo_pool_draws");
+    expect(draws.columns.map((c) => c.name).sort()).toEqual(
+      ["case_key", "choice", "drawn_at", "id", "language", "patient_id", "space"].sort(),
+    );
+    expect(pool.foreignKeys).toEqual([]);
+    expect(draws.foreignKeys).toEqual([]);
+  });
+
+  test("are in no backup or restore list", () => {
+    for (const table of TABLES) {
+      expect([...CLINICAL_BACKUP_TABLES] as string[]).not.toContain(table);
+      expect([...FULL_MIGRATION_TABLES] as string[]).not.toContain(table);
+      expect(Object.keys(TABLE_COLUMN_MAPS)).not.toContain(table);
+      expect(TABLE_RESTORE_ORDER).not.toContain(table);
+      expect(read("packages/shared/src/admin/types.ts")).not.toContain(table);
+    }
+  });
+
+  test("are not synced to phones", () => {
+    const rules = read("apps/powersync-server/config/sync-rules.yaml");
+    const phone = read("apps/mobile/src/db/powerSyncSchema.ts");
+    for (const table of TABLES) {
+      expect(rules).not.toContain(table);
+      expect(phone).not.toContain(table);
+    }
   });
 });
