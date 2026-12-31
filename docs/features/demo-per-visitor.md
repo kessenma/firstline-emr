@@ -307,7 +307,10 @@ their own screens). Kept small: the demo will be redesigned later.
 - **Narrowed for that visitor only** (pure rules: `packages/shared/src/demo/setup.ts`, following
   the Telehealth preset): the profile their pages and phone read (`/api/org/profile` with their
   session, the root layout) drops surgery and what needs it from `modules`, marks medicine and
-  mental health in use and orthopedics not in `specialtyFields`, and says `demo.setup`. The
+  mental health in use and orthopedics not in `specialtyFields`, gives the preset's word for
+  "mission" as `missionWord` (Program: the admin dashboard's category, its menu and the mission
+  sections read Programs), and says `demo.setup`. The entry wizard's Clinician line leaves out
+  the anesthesia record for a telehealth answer. The
   server-side checks follow for their requests: `moduleOffRefusal`/`isModuleEnabled` with the
   session, `patientStatusSet`/`statusForCreate` with the session or the patient (telehealth set:
   a new patient gets New), the patient specialty check (Medicine names accepted), and MedGemma's

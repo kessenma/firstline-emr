@@ -40,11 +40,12 @@ import { AdminSessionEnded } from "./AdminSessionEnded";
 import {
   sections,
   getSectionsByCategory,
-  CATEGORY_LABELS,
   CATEGORY_ORDER,
   type SectionCategory,
   type SectionDefinition,
 } from "./sectionRegistry";
+import { adminCategoryLabel, adminSectionWords } from "@firstline/shared/admin";
+import { useOrg } from "@/components/org/OrgProvider";
 import { sectionMatchesSearch } from "./sectionSearch";
 import { refreshOnScreen } from "./refreshSection";
 
@@ -132,6 +133,7 @@ function SectionGrid({
   onSelectSection: (section: SectionDefinition) => void;
 }) {
   let totalVisible = 0;
+  const missionWordKey = useOrg().missionWord;
 
   return (
     <>
@@ -145,7 +147,7 @@ function SectionGrid({
           <div key={category} className="mt-8 first:mt-0">
             <div className="flex items-center gap-3 mb-4">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                {CATEGORY_LABELS[category]}
+                {adminCategoryLabel(category, missionWordKey)}
               </h2>
               <Separator className="flex-1" />
             </div>
@@ -246,6 +248,7 @@ function SectionAccordion({
   onToggleSection: (sectionId: string) => void;
 }) {
   let totalVisible = 0;
+  const missionWordKey = useOrg().missionWord;
 
   return (
     <>
@@ -259,7 +262,7 @@ function SectionAccordion({
           <div key={category} className="mt-8 first:mt-0">
             <div className="flex items-center gap-3 mb-4">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                {CATEGORY_LABELS[category]}
+                {adminCategoryLabel(category, missionWordKey)}
               </h2>
               <Separator className="flex-1" />
             </div>
@@ -310,11 +313,14 @@ const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSect
   const demo = useDemo();
 
   const fromServer = useMemo(() => (serverSections ?? []).map(asDefinition), [serverSections]);
+  // Sections about missions in the organisation's word (a telehealth demo visitor: Programs).
+  const missionWordKey = useOrg().missionWord;
   const sectionsByCategory = useMemo(() => {
     const grouped = getSectionsByCategory();
+    for (const [category, list] of grouped) grouped.set(category, list.map((s) => adminSectionWords(s, missionWordKey)));
     for (const section of fromServer) grouped.get(section.category)?.push(section);
     return grouped;
-  }, [fromServer]);
+  }, [fromServer, missionWordKey]);
 
   // A section the server asks to open (after one of its forms was sent), and a section that
   // was open when the server rendered it again.
@@ -331,7 +337,8 @@ const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSect
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("section");
     const section = id ? sections.find((s) => s.id === id) : undefined;
-    if (section) selectSection(section);
+    if (section) selectSection(adminSectionWords(section, missionWordKey));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectSection]);
 
   // Refresh reloads the open section (refreshSection.ts); with none open, the cards above

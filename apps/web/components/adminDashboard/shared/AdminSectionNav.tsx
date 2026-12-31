@@ -6,14 +6,16 @@ import { PanelRightOpen, ChevronRight, ArrowLeft } from "lucide-react";
 import { useAdminSectionNav } from "../context/AdminSectionNavContext";
 import {
   sections,
-  CATEGORY_LABELS,
   CATEGORY_ORDER,
   type SectionDefinition,
   type SectionCategory,
 } from "../sectionRegistry";
+import { adminCategoryLabel, adminSectionWords } from "@firstline/shared/admin";
+import { useOrg } from "@/components/org/OrgProvider";
 
 export function AdminSectionNav() {
   const ctx = useAdminSectionNav();
+  const missionWordKey = useOrg().missionWord;
   const [isOpen, setIsOpen] = useState(false);
   const [expandedCategory, setExpandedCategory] =
     useState<SectionCategory | null>(null);
@@ -44,11 +46,11 @@ export function AdminSectionNav() {
 
   const { activeSection, selectSection, goBack } = ctx;
 
-  // Group sections by category
+  // Group sections by category (those about missions in the organisation's word).
   const grouped = CATEGORY_ORDER.map((cat) => ({
     category: cat,
-    label: CATEGORY_LABELS[cat],
-    items: sections.filter((s) => s.category === cat),
+    label: adminCategoryLabel(cat, missionWordKey),
+    items: sections.filter((s) => s.category === cat).map((s) => adminSectionWords(s, missionWordKey)),
   })).filter((g) => g.items.length > 0);
 
   const handleSelect = (section: SectionDefinition) => {

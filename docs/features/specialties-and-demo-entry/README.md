@@ -654,7 +654,8 @@ four questions ("Four short questions decide what you see.") and S1 to S3 move t
 > [ Back ] [ **Next** ]
 
 On the fast path the same choice is one more line: The demo: [ Surgical missions ] [ Telehealth ].
-Telehealth narrows only that visitor's own demo (modules, specialty fields, statuses); the
+Telehealth narrows only that visitor's own demo (modules, specialty fields, statuses, and the
+word Program for Mission in the admin dashboard); the
 server stays Both. The banner then says **Showing telehealth.** with **Switch to surgical
 missions** (or the other way round).
 

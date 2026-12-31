@@ -188,6 +188,11 @@ describe("only what the server offers", () => {
     expect(groups[1].kinds[0].specialties).toHaveLength(8);
     expect(groupNote(groups[0])).toBe(T.kindNotes.triage);
     expect(groupNote(groups[1])).toBe(T.kindNotes.clinician);
+    // A telehealth visitor's clinician line leaves out the anesthesia record (no surgery).
+    expect(groupNote(groups[1], "surgical")).toBe(T.kindNotes.clinician);
+    expect(groupNote(groups[1], "telehealth")).toBe(T.kindNotes.clinicianTelehealth);
+    expect(T.kindNotes.clinicianTelehealth).not.toContain("anesthesia");
+    expect(groupNote(groups[0], "telehealth")).toBe(T.kindNotes.triage);
     // Nothing of a field the server does not list.
     expect(JSON.stringify(groups)).not.toMatch(/Anesthesia|Mental health|beta/);
     expect(fieldChoices(TODAY, "Triage")).toBeNull();

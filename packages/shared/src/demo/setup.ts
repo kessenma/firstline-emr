@@ -10,6 +10,7 @@
 
 import { MODULES, modulePreset, type ModuleKey, type OrgModule } from '../modules';
 import type { ProfileSpecialtyField } from '../org/specialtyFields';
+import type { MissionWordKey } from '../org/workStyle';
 import type { PatientStatus } from '../patient/enums';
 
 /** The answers a visitor can give. Stored on the visitor's row (demo_visitors.setup). */
@@ -43,6 +44,15 @@ function narrowingPreset(setup: DemoSetup | null | undefined) {
 
 /** True when the answer narrows anything (telehealth); surgical and no answer don't. */
 export const setupNarrows = (setup: DemoSetup | null | undefined): boolean => narrowingPreset(setup) !== null;
+
+/**
+ * The word for "mission" this visitor reads (programs D2): the preset's (Program for
+ * telehealth) when the answer narrows, else the organisation's own.
+ */
+export function narrowMissionWord(word: MissionWordKey, setup: DemoSetup | null | undefined): MissionWordKey {
+  const preset = narrowingPreset(setup);
+  return preset ? (preset.missionWord as MissionWordKey) : word;
+}
 
 /**
  * The modules this visitor sees: the server's, minus every switchable module the preset leaves

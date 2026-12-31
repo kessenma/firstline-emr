@@ -5,6 +5,7 @@ import "@/styles/globals.css";
 import ClientLayout from "./ClientLayout";
 import { cookies } from "next/headers";
 import { getOrgProfile, toPublicProfile, logoUrls } from "@/lib/org/profile";
+import { missionWordFor } from "@/lib/org";
 import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/bootTheme";
 import { demoProfileField } from "@/lib/demo/info";
@@ -53,16 +54,18 @@ export default async function RootLayout({
   // and the API agree on what is on; screens ask useModule() (components/modules).
   // `specialtyFields` (the specialty fields in use and their specialties) comes from the same
   // helper too (lib/specialties/offered.ts); every picker reads it, sign-up included.
-  // On a demo only, a visitor's answer to "Surgical missions or telehealth?" narrows the modules
-  // and specialty fields their pages read (org-modules D14, lib/demo/visitorSetup.ts); nothing is
-  // read for it anywhere else.
+  // On a demo only, a visitor's answer to "Surgical missions or telehealth?" narrows the modules,
+  // specialty fields and word for "mission" their pages read (org-modules D14,
+  // lib/demo/visitorSetup.ts); nothing is read for it anywhere else.
   const viewer = (await isDemo()) ? await verifySession({ noRedirect: true }).catch(() => null) : null;
   const [switches, specialtyFields] = await Promise.all([profileSwitches(viewer), specialtyFieldsProfileField(viewer)]);
+  const orgProfile = await getOrgProfile();
   const org = {
-    ...toPublicProfile(await getOrgProfile()),
+    ...toPublicProfile(orgProfile),
     ...(switches.betaFeatures.length > 0 ? { betaFeatures: switches.betaFeatures } : {}),
     modules: switches.modules,
     ...specialtyFields,
+    missionWord: await missionWordFor(orgProfile.work.missionWord, viewer),
     ...(await demoProfileField(viewer)),
   };
 
