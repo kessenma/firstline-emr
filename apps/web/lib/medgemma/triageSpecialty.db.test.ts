@@ -24,6 +24,8 @@ describe.skipIf(!url)("triage specialty suggestions (database)", () => {
 
   // The stand-in model: the first name of the forced list, with a confidence the complaint asks for.
   function answer(user: string, schema: any): string {
+    // The "look first" flag's schema: flagged when the form says DANGER.
+    if (schema?.properties?.flag) return JSON.stringify({ flag: user.includes("DANGER") });
     const list: string[] = schema.properties.specialties.items.enum;
     if (user.includes("EMPTYANSWER")) return "";
     if (user.includes("OFFLIST")) return JSON.stringify({ specialties: ["Neurology"], reason: "x", confidence: 95 });
@@ -160,7 +162,8 @@ describe.skipIf(!url)("triage specialty suggestions (database)", () => {
 
   test("the tick: Run now runs a batch once, and the settings say how it went", async () => {
     const { writeRunnerFields, readMedGemmaSettings } = await import("./settings");
-    await writeRunnerFields({ runRequestedAt: new Date(), nextRunAt: new Date(Date.now() + 3_600_000) });
+    // The "look first" flag has its own test below; here only the suggestion runs.
+    await writeRunnerFields({ lookFirstOn: false, runRequestedAt: new Date(), nextRunAt: new Date(Date.now() + 3_600_000) });
     expect(await runner.medgemmaTick()).toBe("ran");
     const s = await readMedGemmaSettings();
     expect(s.runRequestedAt).toBeNull();
@@ -168,6 +171,69 @@ describe.skipIf(!url)("triage specialty suggestions (database)", () => {
     expect(s.lastRunCount).toBe(0);
     expect(s.nextRunAt!.getTime()).toBeGreaterThan(Date.now() + 3_000_000);
     expect(await runner.medgemmaTick()).toBe("not_due");
+  });
+
+  describe("the \"look first\" flag", () => {
+    let lf: typeof import("./lookFirst");
+    const visible = async () => (await import("drizzle-orm")).sql`true`;
+
+    beforeAll(async () => {
+      lf = await import("./lookFirst");
+      // The seeded patients and those above are read first: only ours are left after.
+      await runner.runLookFirstBatch(conn(), { runsOn: "own_machine" }, deadline());
+      const old = "2000-01-02T00:00:00Z";
+      await addPatient("danger", { chief_complaint: "DANGER chest pain to the left arm with sweating since an hour", dob: "1970-01-01", created_at: old });
+      await addPatient("calm", { chief_complaint: "itchy rash on both hands for two weeks now and nothing helps", created_at: old });
+      await addPatient("prioritised", { chief_complaint: "DANGER heavy bleeding in pregnancy since this morning at seven months", priority: "Urgent", created_at: old });
+    });
+
+    test("a batch reads only patients not triaged yet, and records flagged or not, without a reason", async () => {
+      const before = (await pool.query("select priority, status from patients where id = $1", [ids.danger])).rows[0];
+      seen.length = 0;
+      const r = await runner.runLookFirstBatch(conn(), { runsOn: "own_machine" }, deadline());
+      expect(r).toEqual({ count: 2, error: null, unreachable: false });
+      // The danger-sign prompt and the {flag} schema, the form's text as typed.
+      expect(seen.every((s) => s.system.includes("danger signs") && s.system.includes("Mental health:"))).toBe(true);
+      expect(seen.every((s) => JSON.stringify(s.schema) === JSON.stringify({ type: "object", properties: { flag: { type: "boolean" } }, required: ["flag"] }))).toBe(true);
+      expect(seen.some((s) => s.user.includes("Testname"))).toBe(false);
+      const danger = await pool.query("select * from medgemma_suggestions where patient_id = $1 and request = 'look_first'", [ids.danger]);
+      expect(danger.rows.map((x) => [x.state, x.reason])).toEqual([["flagged", null]]);
+      const calm = await pool.query("select state from medgemma_suggestions where patient_id = $1 and request = 'look_first'", [ids.calm]);
+      expect(calm.rows.map((x) => x.state)).toEqual(["not_flagged"]);
+      // A patient with a priority is triaged already: not read at all.
+      const prio = await pool.query("select 1 from medgemma_suggestions where patient_id = $1 and request = 'look_first'", [ids.prioritised]);
+      expect(prio.rows).toEqual([]);
+      // Nothing on the patient changed.
+      expect((await pool.query("select priority, status from patients where id = $1", [ids.danger])).rows[0]).toEqual(before);
+      // A second batch reads nobody again.
+      expect((await runner.runLookFirstBatch(conn(), { runsOn: "own_machine" }, deadline())).count).toBe(0);
+    });
+
+    test("the mark: flagged and still not triaged, for the current form only", async () => {
+      expect(await lf.lookFirstPatientIds(await visible())).toContain(ids.danger);
+      expect(await lf.lookFirstPatientIds(await visible())).not.toContain(ids.calm);
+      // A changed form hides the mark until the next batch reads it again.
+      await pool.query("update patients set chief_complaint = chief_complaint || ' and now worse' where id = $1", [ids.danger]);
+      expect(await lf.lookFirstPatientIds(await visible())).not.toContain(ids.danger);
+      expect((await runner.runLookFirstBatch(conn(), { runsOn: "own_machine" }, deadline())).count).toBe(1);
+      expect(await lf.lookFirstPatientIds(await visible())).toContain(ids.danger);
+      // Triage sets a priority: the mark is gone, and the flag never wrote one itself.
+      await pool.query("update patients set priority = 'Emergency' where id = $1", [ids.danger]);
+      expect(await lf.lookFirstPatientIds(await visible())).not.toContain(ids.danger);
+    });
+
+    test("the tick runs the flag first while its switch is on, and none of it while off", async () => {
+      const { writeRunnerFields } = await import("./settings");
+      await addPatient("late", { chief_complaint: "DANGER a fit just now and he does not wake up properly", created_at: "2000-01-03T00:00:00Z" });
+      await writeRunnerFields({ lookFirstOn: false, triageSpecialtyOn: false, runRequestedAt: new Date() });
+      expect(await runner.medgemmaTick()).toBe("off");
+      await writeRunnerFields({ lookFirstOn: true, triageSpecialtyOn: false, runRequestedAt: new Date() });
+      expect(await runner.medgemmaTick()).toBe("ran");
+      expect(await lf.lookFirstPatientIds(await visible())).toContain(ids.late);
+      // The suggestion was off: no specialty row for it.
+      expect((await pool.query("select 1 from medgemma_suggestions where patient_id = $1 and request = 'triage_specialty'", [ids.late])).rows).toEqual([]);
+      await writeRunnerFields({ triageSpecialtyOn: true });
+    });
   });
 
   test("a patient's suggestions go with the patient", async () => {

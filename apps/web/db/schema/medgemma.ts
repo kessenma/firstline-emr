@@ -29,6 +29,9 @@ export const medgemmaSettings = pgTable("medgemma_settings", {
   suggestNowFast: boolean("suggest_now_fast").default(false).notNull(),
   // One switch per request. The triage specialty suggestion is on once a model is connected.
   triageSpecialtyOn: boolean("triage_specialty_on").default(true).notNull(),
+  // The "look first" flag (telehealth.md, request (d); Beta): on once a model is connected,
+  // and an admin may switch it off (MGT2).
+  lookFirstOn: boolean("look_first_on").default(true).notNull(),
   // Hides every MedGemma button and line (MG4).
   hideButtons: boolean("hide_buttons").default(false).notNull(),
 

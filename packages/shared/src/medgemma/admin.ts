@@ -45,6 +45,8 @@ export interface MedGemmaAdminOverview {
     scheduleHours: MedGemmaScheduleHours;
     suggestNowFast: boolean;
     triageSpecialtyOn: boolean;
+    /** The "look first" flag (Beta). */
+    lookFirstOn: boolean;
     hideButtons: boolean;
   };
   batch: {
@@ -64,6 +66,8 @@ export interface MedGemmaAdminOverview {
   /** Free memory on this server (GB), when the model runs here and the figure can be read. */
   freeMemoryGb: number | null;
   record: { counts: MedGemmaRecordCounts; recent: MedGemmaRecordRow[] };
+  /** The "look first" flag's record: patients flagged, and answers in all (no reason is kept). */
+  lookFirst: { flagged: number; answered: number };
 }
 
 export interface MedGemmaTestPromptAnswer {

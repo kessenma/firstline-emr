@@ -89,8 +89,9 @@ x86 servers are not measured yet. The hosted demo connects no model.
   **Run now**.
 - **Fast enough for Suggest now:** gives triage a button that asks for one patient at once. Turn it
   on only when the model answers in well under a minute.
-- **What MedGemma does:** one switch per idea, on once a model is connected. Today there is one:
-  the [triage specialty suggestion](/clinicians/triage/#medgemmas-specialty-suggestion).
+- **What MedGemma does:** one switch per idea, on once a model is connected: the
+  [triage specialty suggestion](/clinicians/triage/#medgemmas-specialty-suggestion) and the
+  [**"Look first" flag**](#the-look-first-flag-beta) (Beta).
 - **Hide MedGemma buttons:** hides every MedGemma button and line, greyed ones included.
 - **Test prompt**, the environment as hints (the key is never shown), and the **record of
   suggestions**: what was suggested and what triage did with it, without the text that was sent.
@@ -99,6 +100,28 @@ x86 servers are not measured yet. The hosted demo connects no model.
   Local stack with a model on another port, signed in as amira@demo.firstline.local. Admin
   Dashboard → System Tools → MedGemma.
 </Shot>
+
+## The "Look first" flag (Beta)
+
+A second switch under **What MedGemma does**, on by default once a model is connected, with this
+explanation beside it:
+
+- MedGemma reads the form of each new patient who has not been triaged yet and moves those that
+  might need emergency or in-person care to the top of the patients to triage, marked
+  **Look first** ([what triage sees](/clinicians/triage/#look-first-beta)).
+- It never sets or lowers a priority, never changes a status and never tells the patient. It shows
+  no reason: triage reads the form.
+- A patient without the mark is not checked as safe: triage reads every form as before. Batches run
+  on your schedule, so a mark can come late.
+- Tested on invented cases written by an AI, not yet by a clinician: with the prompt Firstline
+  sends, 26 of 26 danger signs found and 1 false alarm in 20 forms (Firstline team, 31 December
+  2026, MedGemma 2 E4B Q4_K_M). Turn it off if your triage team prefers the list's own order.
+
+The prompt carries a standard danger-sign list taken from WHO sources (the WHO/ICRC/MSF
+Interagency Integrated Triage Tool, WHO IMCI danger signs, WHO danger signs in pregnancy and
+mhGAP). Each batch reads the flag first, then makes the specialty suggestions. Off, no flag is
+asked for and the list keeps its own order. The section counts the patients flagged so far; no
+reason is ever stored.
 
 ## What is sent to the model
 

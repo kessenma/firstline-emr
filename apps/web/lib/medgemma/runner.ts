@@ -5,7 +5,9 @@
 // hours) or an admin asked with Run now. It claims the settings row first, so two server
 // processes never run one batch twice; on this server it checks free memory first (R5); then it
 // sends the waiting patients one after another, at most 50, and stops before the next batch is
-// due. Nothing runs while MEDGEMMA_URL is unset or every request is switched off.
+// due. The "look first" flag runs first (telehealth.md, (d): urgent forms are read first), then
+// the triage specialty suggestion, each only while its switch is on. Nothing runs while
+// MEDGEMMA_URL is unset or every request is switched off.
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { medgemmaSettings } from "@/db/schema";
@@ -15,7 +17,8 @@ import { defaultGateDeps, gateBeforeBatch } from "./batchGate";
 import { MedGemmaError } from "./client";
 import { medgemmaConnection, type MedGemmaConnection } from "./config";
 import { onRunNow } from "./runNow";
-import { readMedGemmaSettings, writeRunnerFields, type MedGemmaSettings } from "./settings";
+import { flagFor, lookFirstCandidates, LOOK_FIRST_BATCH_MAX } from "./lookFirst";
+import { anyRequestOn, readMedGemmaSettings, writeRunnerFields, type MedGemmaSettings } from "./settings";
 import { batchCandidates, suggestFor, triageService, triageSpecialtyList, TRIAGE_BATCH_MAX } from "./triageSpecialty";
 
 export const MEDGEMMA_TICK_MS = 60_000;
@@ -29,6 +32,8 @@ const HOUR = 3_600_000;
 export interface BatchResult {
   count: number;
   error: string | null;
+  /** The model could not be reached: the next request of the batch is not tried. */
+  unreachable?: boolean;
 }
 
 /** One batch of triage specialty suggestions. Stops at `deadline`. */
@@ -59,6 +64,55 @@ export async function runTriageBatch(
   return { count, error: lastError ? lastError.message : null };
 }
 
+/** One batch of "look first" flags (patients not triaged yet). Stops at `deadline`. */
+export async function runLookFirstBatch(
+  conn: MedGemmaConnection,
+  s: Pick<MedGemmaSettings, "runsOn">,
+  deadline: Date,
+  now: () => Date = () => new Date(),
+): Promise<BatchResult> {
+  const todo = await lookFirstCandidates(LOOK_FIRST_BATCH_MAX, now());
+  let count = 0;
+  let inARow = 0;
+  let lastError: MedGemmaError | null = null;
+  for (const c of todo) {
+    if (now().getTime() >= deadline.getTime()) break;
+    const r = await flagFor(c, { conn, runsOn: s.runsOn, source: "batch", timeoutMs: BATCH_CALL_TIMEOUT_MS });
+    count += 1;
+    if (r.error) {
+      lastError = r.error;
+      inARow += 1;
+      if (inARow >= ERRORS_IN_A_ROW || r.error.kind === "unreachable") break;
+    } else {
+      inARow = 0;
+    }
+  }
+  return { count, error: lastError ? lastError.message : null, unreachable: lastError?.kind === "unreachable" };
+}
+
+/** The requests that are on, one after another: the flag first, then the suggestion. */
+async function runRequests(
+  conn: MedGemmaConnection,
+  s: Pick<MedGemmaSettings, "runsOn" | "triageSpecialtyOn" | "lookFirstOn">,
+  deadline: Date,
+): Promise<BatchResult> {
+  let count = 0;
+  const errors: string[] = [];
+  let unreachable = false;
+  if (s.lookFirstOn) {
+    const r = await runLookFirstBatch(conn, s, deadline);
+    count += r.count;
+    if (r.error) errors.push(r.error);
+    unreachable = r.unreachable === true;
+  }
+  if (s.triageSpecialtyOn && !unreachable) {
+    const r = await runTriageBatch(conn, s, deadline);
+    count += r.count;
+    if (r.error) errors.push(r.error);
+  }
+  return { count, error: errors.length > 0 ? errors[errors.length - 1] : null };
+}
+
 /** Claims the batch: true when this process may run it now. Clears a Run now request. */
 async function claim(now: Date): Promise<boolean> {
   const stale = new Date(now.getTime() - RUN_STALE_MS);
@@ -80,7 +134,7 @@ export async function medgemmaTick(now: Date = new Date()): Promise<"off" | "not
   busy = true;
   try {
     const s = await readMedGemmaSettings();
-    if (!s.triageSpecialtyOn) return "off";
+    if (!anyRequestOn(s)) return "off";
     if (!s.runRequestedAt) {
       // First tick on a server: the first batch a minute from now.
       if (!s.nextRunAt) {
@@ -100,7 +154,7 @@ export async function medgemmaTick(now: Date = new Date()): Promise<"off" | "not
     const t0 = Date.now();
     let result: BatchResult;
     try {
-      result = await runTriageBatch(conn, s, new Date(now.getTime() + period - MEDGEMMA_TICK_MS));
+      result = await runRequests(conn, s, new Date(now.getTime() + period - MEDGEMMA_TICK_MS));
     } catch (error) {
       console.error("[medgemma] batch failed:", errorSummary(error));
       result = { count: 0, error: "The batch stopped on an error (see the server log)" };

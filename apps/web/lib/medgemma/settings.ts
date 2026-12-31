@@ -2,7 +2,8 @@
 //
 // The admin's MedGemma choices (medgemma_settings, one row id = 1) and what the server tells
 // clients (`medgemma` in /api/server-info, D3). A server with no row reads the defaults: own
-// machine, every hour, Suggest now off, the triage specialty suggestion on, buttons shown.
+// machine, every hour, Suggest now off, the triage specialty suggestion and the "look first"
+// flag on, buttons shown.
 import { eq, sql } from "drizzle-orm";
 import {
   MEDGEMMA_OFF,
@@ -22,6 +23,7 @@ export type MedGemmaSettings = Pick<
   | "scheduleHours"
   | "suggestNowFast"
   | "triageSpecialtyOn"
+  | "lookFirstOn"
   | "hideButtons"
   | "nextRunAt"
   | "runRequestedAt"
@@ -43,6 +45,7 @@ export const MEDGEMMA_DEFAULTS: MedGemmaSettings = {
   scheduleHours: 1,
   suggestNowFast: false,
   triageSpecialtyOn: true,
+  lookFirstOn: true,
   hideButtons: false,
   nextRunAt: null,
   runRequestedAt: null,
@@ -91,8 +94,16 @@ export async function writeRunnerFields(fields: Partial<MedgemmaSettingsRow>): P
 }
 
 /** Requests switched on, given a connection. */
-export function featuresOn(s: Pick<MedGemmaSettings, "triageSpecialtyOn">): MedGemmaFeature[] {
-  return s.triageSpecialtyOn ? ["triage_specialty"] : [];
+export function featuresOn(s: Pick<MedGemmaSettings, "triageSpecialtyOn" | "lookFirstOn">): MedGemmaFeature[] {
+  const out: MedGemmaFeature[] = [];
+  if (s.triageSpecialtyOn) out.push("triage_specialty");
+  if (s.lookFirstOn) out.push("look_first");
+  return out;
+}
+
+/** Any request switched on: a batch has something to do. */
+export function anyRequestOn(s: Pick<MedGemmaSettings, "triageSpecialtyOn" | "lookFirstOn">): boolean {
+  return s.triageSpecialtyOn || s.lookFirstOn;
 }
 
 /** `medgemma` of /api/server-info. Never throws: a read error answers "not connected". */

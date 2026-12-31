@@ -120,7 +120,7 @@ export function getTableColumns({
       key: "lastName",
       header: "Name",
       render: (_lastName: string, patient: PatientWithMessages) => (
-        <PatientNameCell firstName={patient.firstName ?? undefined} lastName={patient.lastName ?? undefined} />
+        <PatientNameCell firstName={patient.firstName ?? undefined} lastName={patient.lastName ?? undefined} patientId={patient.id ? String(patient.id) : undefined} />
       ),
       width: "100px",
     },

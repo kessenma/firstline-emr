@@ -4,8 +4,11 @@
 // line does with it (D4, MG4). `/api/server-info` carries `medgemma`; the web and the phone read
 // it. Pure.
 
-/** Requests a server may offer. Only the triage specialty suggestion is built (Phase 1). */
-export const MEDGEMMA_FEATURES = ['triage_specialty'] as const;
+/**
+ * Requests a server may offer: the triage specialty suggestion (Phase 1) and the "look first"
+ * flag (telehealth.md, request (d); Beta).
+ */
+export const MEDGEMMA_FEATURES = ['triage_specialty', 'look_first'] as const;
 export type MedGemmaFeature = (typeof MEDGEMMA_FEATURES)[number];
 
 /** Where the model runs (R1). An outside service is not in this version (MGT6). */
@@ -70,6 +73,8 @@ export interface MedGemmaSettingsPatch {
   scheduleHours?: MedGemmaScheduleHours;
   suggestNowFast?: boolean;
   triageSpecialtyOn?: boolean;
+  /** The "look first" flag (Beta, telehealth.md (d)). On by default once a model is connected. */
+  lookFirstOn?: boolean;
   hideButtons?: boolean;
 }
 
@@ -80,7 +85,7 @@ export function readMedGemmaSettingsPatch(
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, error: 'Send the settings as an object' };
   const b = body as Record<string, unknown>;
   const out: MedGemmaSettingsPatch = {};
-  const known = new Set(['runsOn', 'scheduleHours', 'suggestNowFast', 'triageSpecialtyOn', 'hideButtons']);
+  const known = new Set(['runsOn', 'scheduleHours', 'suggestNowFast', 'triageSpecialtyOn', 'lookFirstOn', 'hideButtons']);
   for (const k of Object.keys(b)) if (!known.has(k)) return { ok: false, error: `Unknown setting: ${k}` };
   if (b.runsOn !== undefined) {
     if (!MEDGEMMA_RUNS_ON.includes(b.runsOn as MedGemmaRunsOn)) return { ok: false, error: 'Where it runs: own machine or this server' };
@@ -92,7 +97,7 @@ export function readMedGemmaSettingsPatch(
     }
     out.scheduleHours = b.scheduleHours as MedGemmaScheduleHours;
   }
-  for (const k of ['suggestNowFast', 'triageSpecialtyOn', 'hideButtons'] as const) {
+  for (const k of ['suggestNowFast', 'triageSpecialtyOn', 'lookFirstOn', 'hideButtons'] as const) {
     if (b[k] === undefined) continue;
     if (typeof b[k] !== 'boolean') return { ok: false, error: `${k} is on or off` };
     out[k] = b[k] as boolean;

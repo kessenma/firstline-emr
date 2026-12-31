@@ -11,6 +11,8 @@ import { usePatientQueries } from "./viewModel/usePatientQueries";
 import { usePatientMutations } from "./viewModel/usePatientMutations";
 import { useFilteredPatients } from "./viewModel/useFilteredPatients";
 import { useConflictCount } from "@/hooks/useConflictCount";
+import { useLookFirst } from "@/components/medgemma/useLookFirst";
+import { isTriage } from "@firstline/shared/user";
 import type { PatientWithMessages } from "./viewModel/types";
 import type { ServerPatient } from "@/lib/server/patients";
 
@@ -129,11 +131,17 @@ export function useDashboardViewModel(
   // Conflict patient IDs for triage filtering
   const { conflictPatientIds } = useConflictCount(session?.user?.accountType);
 
+  // MedGemma's "look first" flag (Beta): triage and admins see flagged patients first.
+  const lookFirstIds = useLookFirst(
+    isTriage(session?.user?.accountType) || Boolean(session?.user?.isAdmin),
+  );
+
   // Get filtered patients
   const { sortedAndFilteredRows } = useFilteredPatients(
     patients,
     session,
     conflictPatientIds,
+    lookFirstIds,
   );
 
   // Get patient mutation handlers
@@ -150,6 +158,7 @@ export function useDashboardViewModel(
   );
 
   return {
+    lookFirstIds,
     session,
     status,
     rows: sortedAndFilteredRows,

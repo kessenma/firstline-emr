@@ -15,7 +15,8 @@ import { chat, checkHealth, MedGemmaError, MEDGEMMA_CALL_TIMEOUT_MS, testAnswerT
 import { connectionHint, medgemmaConnection } from "./config";
 import { asGb, readFreeMemoryBytes } from "./memory";
 import { readRecentRecord, readRecordCounts } from "./record";
-import { readMedGemmaSettings } from "./settings";
+import { readLookFirstCounts } from "./lookFirst";
+import { anyRequestOn, readMedGemmaSettings } from "./settings";
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
@@ -30,12 +31,13 @@ export interface OverviewExtras {
 export async function getMedGemmaAdminOverview(extras: OverviewExtras = {}): Promise<MedGemmaAdminOverview> {
   const c = medgemmaConnection();
   const s = await readMedGemmaSettings();
-  const [health, counts, recent, free, waiting] = await Promise.all([
+  const [health, counts, recent, free, waiting, lookFirst] = await Promise.all([
     c ? checkHealth(c) : Promise.resolve(null),
     readRecordCounts(),
     readRecentRecord(30),
     s.runsOn === "this_server" ? readFreeMemoryBytes() : Promise.resolve(null),
     c && extras.countWaiting ? extras.countWaiting().catch((e) => (console.error("[medgemma] count:", errorSummary(e)), null)) : Promise.resolve(null),
+    readLookFirstCounts(),
   ]);
   const running = Boolean(s.runningSince && Date.now() - s.runningSince.getTime() < RUN_STALE_MS);
   return {
@@ -47,6 +49,7 @@ export async function getMedGemmaAdminOverview(extras: OverviewExtras = {}): Pro
       scheduleHours: s.scheduleHours as MedGemmaScheduleHours,
       suggestNowFast: s.suggestNowFast,
       triageSpecialtyOn: s.triageSpecialtyOn,
+      lookFirstOn: s.lookFirstOn,
       hideButtons: s.hideButtons,
     },
     batch: {
@@ -55,7 +58,7 @@ export async function getMedGemmaAdminOverview(extras: OverviewExtras = {}): Pro
       lastRunFinishedAt: iso(s.lastRunFinishedAt),
       lastRunCount: s.lastRunCount,
       lastRunMs: s.lastRunMs,
-      nextRunAt: c && s.triageSpecialtyOn ? iso(s.nextRunAt) : null,
+      nextRunAt: c && anyRequestOn(s) ? iso(s.nextRunAt) : null,
       lastError: s.lastError,
       lastErrorAt: iso(s.lastErrorAt),
       lastPostponedAt: iso(s.lastPostponedAt),
@@ -64,6 +67,7 @@ export async function getMedGemmaAdminOverview(extras: OverviewExtras = {}): Pro
     },
     freeMemoryGb: free === null ? null : asGb(free),
     record: { counts, recent },
+    lookFirst,
   };
 }
 
