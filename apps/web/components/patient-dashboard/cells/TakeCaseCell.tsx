@@ -16,7 +16,8 @@ import { Priority } from "@/public/assets/icons/patient-dashboard/Priority"
 import type React from "react"
 import type { PatientWithMessages } from "../viewModel/types"
 import { useQueryClient } from "@tanstack/react-query"
-import { getRolesForAccountType, ROLE_LABELS, type CareTeamRole } from "@firstline/shared/care-team"
+import { careTeamRoleBadge, careTeamRolesOffered, careTeamRoleWord, type CareTeamRole } from "@firstline/shared/care-team"
+import { useOrg } from "@/components/org/OrgProvider"
 import { ROLE_BADGE_TAILWIND } from "@/lib/care-team-tailwind"
 import { updatePatient } from "@/lib/api"
 import { useToast } from "@/components/hooks/useToast"
@@ -55,7 +56,10 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
 
     // The Refer dialog offers the organization's specialties for patients (org-modules D7).
     const referSpecialties = useOfferedSpecialtyNames("patients")
-    const availableRoles = getRolesForAccountType(session?.user?.accountType || "")
+    // Words and roles follow the modules (org-modules D8): "Lead clinician" and no Assistant
+    // with surgery off; the stored key stays `surgeon`.
+    const org = useOrg()
+    const availableRoles = careTeamRolesOffered(session?.user?.accountType || "", org)
     const leadSurgeon = careTeam?.find(m => m.isLead && m.role === "surgeon")
     const doctorInitials = leadSurgeon?.firstName && leadSurgeon?.lastName
         ? getInitials(leadSurgeon.firstName, leadSurgeon.lastName)
@@ -119,9 +123,9 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
                             {availableRoles.map((role) => (
                                 <DropdownMenuItem key={role} onSelect={() => onTakeCase(role)}>
                                     <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium mr-2 ${ROLE_BADGE_TAILWIND[role]}`}>
-                                        {role}
+                                        {careTeamRoleBadge(role, org)}
                                     </span>
-                                    {ROLE_LABELS[role]}
+                                    {careTeamRoleWord(role, org)}
                                 </DropdownMenuItem>
                             ))}
                         </DropdownMenuContent>
@@ -156,9 +160,9 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
                         {availableRoles.map((role) => (
                             <DropdownMenuItem key={role} onSelect={() => onTakeCase(role)}>
                                 <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium mr-2 ${ROLE_BADGE_TAILWIND[role]}`}>
-                                    {role}
+                                    {careTeamRoleBadge(role, org)}
                                 </span>
-                                {ROLE_LABELS[role]}
+                                {careTeamRoleWord(role, org)}
                             </DropdownMenuItem>
                         ))}
                     </DropdownMenuContent>
