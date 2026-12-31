@@ -68,7 +68,7 @@ record; a surgical organisation sees exactly today's app. The end is a telehealt
   channel, not a module.
 - MedGemma help in the queue (ORG17 note): written separately in
   [docs/features/medgemma/telehealth.md](../medgemma/telehealth.md) on `docs/medgemma-telehealth`
-  (another worker; not on GitHub yet when this was written). Nothing is designed here.
+  (another worker; on that branch, not on `main` yet). Nothing is designed here.
 - Support for phone builds older than 1.0 (ORG16).
 - The consultation queue itself ([its plan](../consultation-queue/README.md)); this plan gives it
   a module key and a start screen.
