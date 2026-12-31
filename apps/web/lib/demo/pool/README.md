@@ -3,9 +3,28 @@
 200 made-up patients for the public demo (demo.firstline.care, web and phone): 100 telehealth
 forms in the shape of Gxza Health's Arabic intake (`telehealth.json`) and 100 surgical-mission
 screenings in the shape of the demo's Amman Orthopedic Mission (`surgical.json`). A visitor's
-"Add demo patients" will take 5 at random into their own demo space; the table, route and buttons
-come after Kyle's answers to DP1-DP7. The type, where each field lands, and what the model is given
-are in `pool.ts`; `pool.test.ts` checks the files.
+"Add demo patients" will take 5 at random into their own demo space, in Arabic, English or a mix;
+the table, route and buttons come after Kyle's answers to DP1-DP7. The type, where each field
+lands, and what the model is given are in `pool.ts`; `pool.test.ts` checks the files.
+
+## Every case in every language
+
+Each case is written in Arabic **and** English (Kyle's DP3): the same patient and story, natural in
+each language, not a word-for-word translation. What a person types (name, town, complaint,
+chronic diseases, medicines, allergies; for surgical cases also the referral's diagnosis, past
+operations and the planned operation) sits under `text.ar` and `text.en`. Everything that has no
+language (age, sex, country, area, phone, weight, vitals, labels) sits once, outside. Lists hold
+the same rows in each language. `firstWrittenIn` says which version the author wrote first.
+
+The files list their languages in `languages`. Adding one (say `fr`) means adding the key there
+and a `text.fr` to every case, plus its name in `POOL_LANGUAGE_NAMES`: no type or schema change.
+`checkPoolLanguages` (and the test, which adds a French copy to prove it) refuses a case missing a
+language, an extra one, lists of different lengths, or a field filled in one language only.
+
+One thing that differs by language: the shipped too-thin rule counts words (8 or fewer), and Arabic
+says the same in fewer words (pronouns and prepositions attach to the word). Two surgical Arabic
+complaints first came out at 7-8 words where the English had 9-12; they were written a little
+fuller so the rule treats both versions alike, and the check holds every case to that.
 
 ## These patients are synthetic
 
@@ -23,7 +42,9 @@ are in `pool.ts`; `pool.test.ts` checks the files.
 ## How the cases were written
 
 - **Telehealth (100).** Written as a patient or a family member would type into Gxza's Google
-  Form on a phone: short, Gaza-dialect Arabic with some spelling slips, 11 in English. Fields follow
+  Form on a phone: short, Gaza-dialect Arabic with some spelling slips (89 written first in
+  Arabic, 11 first in English); the English versions read as an English speaker would type the same
+  case. Fields follow
   the form's medical section (complaint, chronic diseases, current medicines, weight, last HbA1c,
   last blood pressure, severity, consent), read from the form's page data
   (`docs/features/programs/research/gxza-health.md`). Areas come from the form's list and are spread
@@ -51,8 +72,10 @@ are in `pool.ts`; `pool.test.ts` checks the files.
 - **Too-thin forms.** 4 telehealth forms are two or three words with nothing else filled; the
   shipped rule (`isFormTooThin`) answers "needs a person" without calling the model, and the test
   holds `labels.expectNeedsPerson` to that rule.
-- **Surgical (100).** Written as a mission's triage would see a screening: mostly English (typed by
-  staff), 12 complaints in Arabic (typed by the patient), a referral's diagnosis on about a fifth,
+- **Surgical (100).** Written as a mission's triage would see a screening: 88 first in English (as
+  staff type it), 12 first in Arabic (as the patient types it); each Arabic version reads as a
+  patient or parent would type it in Levantine Arabic, with a referral's diagnosis and planned
+  operation in plain medical Arabic. A referral's diagnosis on about a fifth,
   history, past operations, a planned operation on some and a priority hint. The mix follows what
   short orthopedic missions treat: congenital deformities such as clubfoot and hip dysplasia lead
   elective missions, with a smaller share of malunions and non-unions,[7] and paediatric trips add
@@ -83,8 +106,9 @@ The labels use the names a demo visitor is offered today, built from
 | Field | Why |
 | --- | --- |
 | `intake.hba1c`, `intake.bloodPressure` | No column; Gxza asks them (gxza-health.md lists them as a gap). Where a patient typed a reading into the complaint, the model sees it there. |
-| `intake.severity`, `intake.goodInternet`, `intake.consent` | Gxza form answers with no column. |
-| `region` | Derived (governorate of the area in `city`), for spread checks only. |
+| `intake.severity`, `intake.goodInternet`, `intake.consent` | Gxza form answers with no column (severity stored as `mild`/`moderate`/`severe`, the form's three choices). |
+| `region` | Derived (governorate of the area in `text.*.city`), for spread checks only. |
+| `firstWrittenIn` | Authoring note. `patients.language` comes from the language a visitor picks (`POOL_LANGUAGE_NAMES`). |
 | `sex` | `patients.gender` exists, but the Telegram intake form doesn't ask it: a seeder writes it directly. |
 | Gxza's national ID, onset date, duration, happened before, eases/worsens, UNRWA medicines, affordability, pickup point | Not in the pool at all. |
 
@@ -93,13 +117,15 @@ field.
 
 ## Limits
 
-- One author wrote the cases and the labels; the Arabic is a non-native rendering of Gaza dialect.
+- One author wrote the cases, both languages and the labels; the Arabic is a non-native rendering
+  of Gaza (telehealth) and Levantine (surgical) dialect, not checked by a native speaker.
 - Textbook-clear stories: real forms are longer, vaguer and mix several complaints.
 - Labels say what a careful triage person would likely pick, not what is clinically right for
   the patient; several cases have more than one fair answer (listed as acceptable).
 - Danger-sign labels follow the list's wording strictly. Some unflagged cases are still serious
   (missed dialysis sessions, heart failure off diuretics, an infected diabetic foot): see the
-  results write-up for the ones the author is unsure about.
+  results write-up (`docs/features/medgemma/research/demo-patient-pool.md`) for the ones the
+  author is unsure about.
 
 ## Sources
 
