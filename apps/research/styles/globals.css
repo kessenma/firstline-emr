@@ -1,0 +1,221 @@
+/* styles/globals.css: research.firstline.care */
+@import 'tailwindcss';
+
+/* Dark mode follows the `.dark` class on <html> (set before first paint in app/layout.tsx). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+}
+
+/* Palette (teal, blue, …) generated from @firstline/shared/theme, the same file as apps/site */
+@import './generated-palette.css';
+
+/* --font-sans (Inter), --font-mono (Geist Mono), generated */
+@import './fonts.generated.css';
+
+/* :root / .dark colour variables, generated from @firstline/shared/theme (the site's values).
+   Run: pnpm --filter @firstline/shared generate:css */
+@import './theme.generated.css';
+
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  a {
+    transition: color 150ms ease;
+  }
+
+  ::selection {
+    background: var(--color-teal-200);
+    color: var(--color-teal-950);
+  }
+}
+
+/* ---- Article body (MDX). Plain elements, styled here so content files stay plain Markdown. ---- */
+@layer components {
+  .article {
+    font-size: 1.0625rem;
+    line-height: 1.7;
+  }
+
+  .article > * + * {
+    margin-top: 1.1em;
+  }
+
+  .article h2 {
+    margin-top: 2.4em;
+    font-size: 1.5rem;
+    line-height: 1.25;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    scroll-margin-top: 1.5rem;
+  }
+
+  .article h3 {
+    margin-top: 1.9em;
+    font-size: 1.15rem;
+    line-height: 1.35;
+    font-weight: 600;
+    scroll-margin-top: 1.5rem;
+  }
+
+  .article h2 + *,
+  .article h3 + * {
+    margin-top: 0.6em;
+  }
+
+  .article a {
+    color: var(--color-teal-700);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .article a:hover {
+    color: var(--color-teal-900);
+  }
+
+  .dark .article a {
+    color: var(--color-teal-300);
+  }
+
+  .dark .article a:hover {
+    color: var(--color-teal-200);
+  }
+
+  .article strong {
+    font-weight: 620;
+  }
+
+  .article ul,
+  .article ol {
+    padding-left: 1.3em;
+  }
+
+  .article ul {
+    list-style: disc;
+  }
+
+  .article ol {
+    list-style: decimal;
+  }
+
+  .article li + li {
+    margin-top: 0.4em;
+  }
+
+  .article li::marker {
+    color: hsl(var(--muted-foreground));
+  }
+
+  .article blockquote {
+    border-left: 3px solid var(--color-teal-500);
+    padding-left: 1em;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .article code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: hsl(var(--muted));
+    border-radius: 4px;
+    padding: 0.1em 0.35em;
+  }
+
+  .article hr {
+    border: 0;
+    border-top: 1px solid hsl(var(--border));
+    margin: 2.5em 0;
+  }
+
+  /* Tables scroll sideways on a phone instead of squeezing the numbers. */
+  .article .table-wrap {
+    overflow-x: auto;
+    margin-left: -1rem;
+    margin-right: -1rem;
+    padding: 0 1rem;
+  }
+
+  .article table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .article th,
+  .article td {
+    text-align: left;
+    padding: 0.55em 0.75em;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  .article th:first-child,
+  .article td:first-child {
+    padding-left: 0;
+  }
+
+  .article th {
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .article td:not(:first-child) {
+    white-space: nowrap;
+  }
+
+  /* Phones: let the model names wrap so the row labels keep room to read. */
+  @media (max-width: 640px) {
+    .article table {
+      font-size: 0.85rem;
+    }
+
+    .article th,
+    .article td {
+      padding: 0.5em 0.5em;
+    }
+
+    .article th {
+      white-space: normal;
+    }
+
+    .article td:first-child {
+      min-width: 9.5rem;
+    }
+  }
+
+  .article .table-caption {
+    margin-top: 0.5em;
+    font-size: 0.85rem;
+    color: hsl(var(--muted-foreground));
+  }
+}
