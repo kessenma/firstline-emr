@@ -7,7 +7,12 @@
 // Hermes note: RN's URL polyfill lacks hostname/searchParams, so URLs are handled
 // with regexes.
 
-import { isPhoneCodeList, type PublicOrgProfile } from '@firstline/shared/org';
+import {
+  isPhoneCodeList,
+  type ProfileSpecialty,
+  type ProfileSpecialtyField,
+  type PublicOrgProfile,
+} from '@firstline/shared/org';
 import {
   DEMO_NOTICE,
   isDemoProfile,
@@ -177,12 +182,46 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
     ...(Array.isArray(o.modules)
       ? { modules: o.modules.filter((k): k is string => typeof k === 'string') }
       : {}),
+    // The specialty fields in use and their names (org-modules plan, D7): what every specialty
+    // picker offers, offline too (hooks/useSpecialtyChoices.ts). Absent on a server from before
+    // that work, which reads as the eight orthopedic names.
+    ...(parseSpecialtyFields(o.specialtyFields) ?? {}),
     // The server's data shape number (utils/dataShape.ts). Absent on a server from before the
     // number, which reads as 1; anything that is not a whole number of 1 or more is left out.
     ...(typeof o.dataShape === 'number' && Number.isSafeInteger(o.dataShape) && o.dataShape >= 1
       ? { dataShape: o.dataShape }
       : {}),
   };
+}
+
+/**
+ * The profile's `specialtyFields`, rebuilt field by field (`ProfileSpecialtyField` in
+ * @firstline/shared/org). Undefined when the server sent none or not a list: the pickers then
+ * offer the eight orthopedic names. A field without a key or name, and a specialty without a
+ * name, are left out; an empty list stays empty (nothing in use).
+ */
+export function parseSpecialtyFields(v: unknown): { specialtyFields: ProfileSpecialtyField[] } | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const fields: ProfileSpecialtyField[] = [];
+  for (const raw of v) {
+    if (!raw || typeof raw !== 'object') continue;
+    const f = raw as Record<string, unknown>;
+    if (typeof f.key !== 'string' || typeof f.name !== 'string' || !f.key || !f.name) continue;
+    const specialties: ProfileSpecialty[] = [];
+    for (const rs of Array.isArray(f.specialties) ? f.specialties : []) {
+      if (!rs || typeof rs !== 'object') continue;
+      const s = rs as Record<string, unknown>;
+      if (typeof s.name !== 'string' || s.name.trim() === '') continue;
+      specialties.push({
+        id: typeof s.id === 'string' ? s.id : '',
+        key: typeof s.key === 'string' ? s.key : '',
+        name: s.name,
+        onPatients: s.onPatients !== false,
+      });
+    }
+    fields.push({ key: f.key, name: f.name, beta: f.beta === true, specialties });
+  }
+  return { specialtyFields: fields };
 }
 
 const DEMO_ROLES: readonly DemoRole[] = ['admin', 'doctor', 'triage'];

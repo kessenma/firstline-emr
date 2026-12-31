@@ -1,10 +1,12 @@
 // apps/mobile/src/screens/user-profile/components/SpecialtyPickerSheet.tsx
-// Bottom sheet for selecting doctor specialties with availability indicators
+// Bottom sheet for selecting specialties with availability indicators. The names are the
+// organization's (cached profile `specialtyFields`, hooks/useSpecialtyChoices.ts, org-modules
+// D7), plus any name already selected that is no longer offered, so it can be taken off.
 
 import React, { useMemo } from 'react';
 import { MultiSelectSheet, MultiSelectOption } from '../../../components/form';
-import { DoctorSpecialties } from '../../../data';
 import { useAvailableSpecialties } from '../../../hooks/useAvailableSpecialties';
+import { useSpecialtyChoices, type SpecialtyHolder } from '../../../hooks/useSpecialtyChoices';
 
 interface SpecialtyPickerSheetProps {
   visible: boolean;
@@ -13,6 +15,8 @@ interface SpecialtyPickerSheetProps {
   onSelectionChange: (specialties: string[]) => void;
   /** Show green/red availability dots. Defaults to false for profile picker, true for patient triage. */
   showAvailability?: boolean;
+  /** Whose names: a patient's (triage) or a person's (profile). Defaults by showAvailability. */
+  holder?: SpecialtyHolder;
 }
 
 export const SpecialtyPickerSheet: React.FC<SpecialtyPickerSheetProps> = ({
@@ -21,17 +25,19 @@ export const SpecialtyPickerSheet: React.FC<SpecialtyPickerSheetProps> = ({
   selectedSpecialties,
   onSelectionChange,
   showAvailability = false,
+  holder,
 }) => {
   const { hasSpecialty } = useAvailableSpecialties();
+  const choices = useSpecialtyChoices(holder ?? (showAvailability ? 'patients' : 'people'), selectedSpecialties);
 
   const options: MultiSelectOption[] = useMemo(
     () =>
-      DoctorSpecialties.map(specialty => ({
+      choices.map(specialty => ({
         label: specialty,
         value: specialty,
         ...(showAvailability ? { available: hasSpecialty(specialty) } : {}),
       })),
-    [showAvailability, hasSpecialty]
+    [choices, showAvailability, hasSpecialty]
   );
 
   return (

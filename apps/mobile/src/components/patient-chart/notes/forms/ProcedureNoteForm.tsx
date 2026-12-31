@@ -7,6 +7,8 @@ import { Tooltip } from '../../../ui/Tooltip';
 import type { ProcedureNoteContent } from '../../../../types/notes';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { FillFromCase } from './FillFromCase';
+import { leadWord } from '@firstline/shared/care-team';
+import { useModules } from '../../../../hooks/useModule';
 
 interface ProcedureNoteFormProps {
   note: ProcedureNoteContent;
@@ -29,6 +31,8 @@ export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
   onPublish,
 }) => {
   const colors = useThemeColors();
+  // "lead surgeon" with surgery on, "lead clinician" with it off (org-modules D8).
+  const modules = useModules();
   const procedureNameRef = useRef<TextInput>(null);
   const diagnosisRef = useRef<TextInput>(null);
   const notesRef = useRef<TextInput>(null);
@@ -73,9 +77,9 @@ export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
 
   return (
     <View style={styles.container}>
-      {/* Read-only: resolved from care team lead surgeon */}
+      {/* Read-only: resolved from the care team's lead */}
       <Tooltip
-        tooltipText="Auto-filled from the care team's lead surgeon"
+        tooltipText={`Auto-filled from the care team's ${leadWord(modules)}`}
         position="bottom"
         maxWidth={240}
       >

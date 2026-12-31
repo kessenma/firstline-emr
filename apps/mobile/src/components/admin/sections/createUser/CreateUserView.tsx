@@ -28,6 +28,7 @@ import { dateFromIsoDay, isoDay } from '../../../../utils/admin/userSections';
 import { PendingAccountsCard } from './PendingAccountsCard';
 import { accountCreatedNotice } from '../../../../utils/admin/accountCreated';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { useSpecialtyChoices } from '../../../../hooks/useSpecialtyChoices';
 import {
   MAX_DOCTOR_SPECIALTIES,
   STORED_ACCOUNT_TYPES,
@@ -40,7 +41,6 @@ export const CreateUserView: React.FC = () => {
   const {
     formData,
     updateField,
-    specialtyOptions,
     languageOptions,
     countryOptions,
     toggleSpecialty,
@@ -56,6 +56,8 @@ export const CreateUserView: React.FC = () => {
     isCreating,
     error,
   } = useUserCreationViewModel();
+  // The organization's names for people (cached profile, org-modules D7), plus any picked.
+  const specialtyChoices = useSpecialtyChoices('people', formData.doctorSpecialty);
 
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [currentStep, setCurrentStep] = useState<'account' | 'basic' | 'specific'>('account');
@@ -367,7 +369,7 @@ export const CreateUserView: React.FC = () => {
             <Text style={[styles.label, { color: colors.textSecondary }]}>
               Specialties * (choose 1 or {MAX_DOCTOR_SPECIALTIES})
             </Text>
-            {renderChips(specialtyOptions, formData.doctorSpecialty, toggleSpecialty, canAddSpecialty)}
+            {renderChips(specialtyChoices, formData.doctorSpecialty, toggleSpecialty, canAddSpecialty)}
           </View>
         )}
 

@@ -8,6 +8,9 @@ import { Alert } from 'react-native';
 import { startTodaysCase } from '../../services/myCasesStart';
 import { IN_SURGERY, startedWords } from '../../utils/myCases/startChoice';
 import { SURGERY_MODULE, useModule } from '../../hooks/useModule';
+import { useStatusSet } from '../../hooks/useStatusSet';
+import { closedStatusFor } from '@firstline/shared/patient';
+import { specialtyPickFields } from '../../utils/patientStatusRules';
 import { usePatientsWithMessages } from '../../hooks/usePatients';
 import { useMissions } from '../../hooks/useMissions';
 import { useFollowUpPatientIds } from '../../hooks/useFollowUpPatientIds';
@@ -59,7 +62,10 @@ export interface UsePatientDashboardViewModelReturn {
   updatePatientHospital: (patientId: string, hospital: string | null) => Promise<void>;
   updatePatientPriority: (patientId: string, priority: string) => Promise<void>;
   updatePatientNotes: (patientId: string, notes: string) => Promise<void>;
-  /** Triage, coordinators and admins only (canChangePatientSpecialties); needs a connection. */
+  /**
+   * Triage, coordinators and admins only (canChangePatientSpecialties). Online it goes straight
+   * to the server; without a connection it is written here and uploads later.
+   */
   updatePatientSpecialties: (patientId: string, specialties: string[]) => Promise<void>;
   takeCaseOffline: (patientId: string, role?: CareTeamRole) => Promise<void>;
 }
@@ -76,6 +82,8 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
   const { user } = useAuth();
   // Starting a case is the surgery module's (org-modules seam): off, the status saves as any other.
   const surgeryOn = useModule(SURGERY_MODULE);
+  // The organization's status set (org-modules D5): the archive's value, specialty picks.
+  const statusSet = useStatusSet();
   const [filters, setFiltersState] = useState<DashboardFilters>(DEFAULT_DASHBOARD_FILTERS);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -93,10 +101,11 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
 
   // Build PowerSync query options from SQL-level filters
   const powerSyncOptions = useMemo(() => {
-    // Map viewMode to status filter: 'discharged' → only discharged, 'active' → exclude discharged
+    // Map viewMode to status filter: 'discharged' → only the set's closing value
+    // ('Post-Op / Discharged' or 'Closed'), 'active' → exclude closed patients
     const statusFilter =
       filters.viewMode === 'discharged'
-        ? 'Post-Op / Discharged'
+        ? closedStatusFor(statusSet)
         : filters.status || undefined;
 
     return {
@@ -112,6 +121,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
       limit: 200,
     };
   }, [
+    statusSet,
     filters.viewMode,
     filters.status,
     filters.priority,
@@ -253,18 +263,28 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
     [powerSyncRefresh],
   );
 
-  // Specialties go straight to PATCH /api/patient/{id} (not the offline
-  // queue): the server refuses the change for anyone but triage,
-  // coordinators and admins, and the phone should say so at once.
+  // Specialties go straight to PATCH /api/patient/{id} when the server can be
+  // reached: it refuses the change for anyone but triage, coordinators and
+  // admins, and the phone should say so at once (it also moves New to In care
+  // in a telehealth organization). Without a connection the pick is written to
+  // the patient's row here (with In care for a New patient, D6) and uploads as
+  // the same PATCH once the phone is online.
   const updatePatientSpecialties = useCallback(
     async (patientId: string, specialties: string[]) => {
+      const stored = rawPatients.find((p) => String(p.id) === String(patientId))?.status;
       await savePatientSpecialties(user, patientId, specialties, {
         apiUrl: getApiUrl,
         token: storageUtils.getToken(),
+        saveHere: async (names) => {
+          await updateDashboardRow(dashboardRowDeps, patientId, {
+            ...specialtyPickFields(statusSet, stored, names),
+            updated_at: new Date().toISOString(),
+          });
+        },
       });
       await powerSyncRefresh();
     },
-    [user, powerSyncRefresh],
+    [user, powerSyncRefresh, rawPatients, statusSet],
   );
 
   const takeCaseOffline = useCallback(
