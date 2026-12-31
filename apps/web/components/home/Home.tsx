@@ -12,12 +12,31 @@ import { Activity, ArrowRight, Bell, CalendarClock, ClipboardList, MessageSquare
 import { RoleIcon } from '@/components/ui/RoleIcon'
 import { isClinician, isTriage } from "@firstline/shared/user";
 import { useStartScreen } from '@/components/my-cases/useStartScreen'
+import { ModuleGate } from '@/components/modules/ModuleGate'
+import { SURGERY_MODULE, useModule } from '@/components/modules/useModule'
+
+// Start screen (D14): someone who chose My cases lands there once after signing in. My cases
+// belongs to the surgery module, so the hook lives behind its gate (org-modules seam).
+function StartScreen() {
+  useStartScreen()
+  return null
+}
 
 export default function Home() {
+  return (
+    <>
+      <ModuleGate module={SURGERY_MODULE}>
+        <StartScreen />
+      </ModuleGate>
+      <HomeContent />
+    </>
+  )
+}
+
+function HomeContent() {
   const { data: session, status } = useSession()
   const router = useRouter()
-  // Start screen (D14): someone who chose My cases lands there once after signing in.
-  useStartScreen()
+  const surgeryOn = useModule(SURGERY_MODULE)
 
   useEffect(() => {}, [status, session])
 
@@ -49,7 +68,9 @@ export default function Home() {
     const roleSpecific: Array<{ icon: any; title: string; description: string; href: string; color: string }> = []
     if (isClinician(accountType) || isTriage(accountType)) {
       roleSpecific.push({ icon: ClipboardList, title: 'Patient Dashboard', description: 'View and manage patient cases', href: '/patient-dashboard', color: 'bg-primary text-primary-foreground' })
-      roleSpecific.push({ icon: CalendarClock, title: 'My cases', description: 'The operations you are on, and the Theatre list', href: '/my-cases', color: 'bg-primary text-primary-foreground' })
+      if (surgeryOn) {
+        roleSpecific.push({ icon: CalendarClock, title: 'My cases', description: 'The operations you are on, and the Theatre list', href: '/my-cases', color: 'bg-primary text-primary-foreground' })
+      }
     }
     if (isAdmin) {
       roleSpecific.push({ icon: UserCog, title: 'Admin Dashboard', description: 'Manage users and system settings', href: '/admin', color: 'bg-secondary text-secondary-foreground' })

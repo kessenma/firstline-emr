@@ -32,8 +32,7 @@ import {
   type RequestAbout,
   type RequestAction,
 } from "@firstline/shared/anesthesia";
-import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
-import { useOrg } from "@/components/org/OrgProvider";
+import { ANESTHESIA_RECORD_MODULE, useModule } from "@/components/modules/useModule";
 import { BetaBadge } from "@/components/patient-chart/anesthesia/BetaBadge";
 import { fetchMissionRequests } from "@/components/patient-chart/anesthesia/anesthesiaApi";
 import { buttonVariants } from "@/components/ui/button";
@@ -139,7 +138,7 @@ const queueKey = (missionId: string | null) => ["anesthesia-requests", missionId
  * when the window is looked at again; nothing announces a new line.
  */
 export function useRequestsQueue(missionId: string | null, enabled = true): React.ReactNode | undefined {
-  const on = (useOrg().betaFeatures ?? []).includes(ANESTHESIA_RECORD_FEATURE);
+  const on = useModule(ANESTHESIA_RECORD_MODULE);
   const client = useQueryClient();
   const now = useNow();
   const query = useQuery<AnesthesiaRequestsResponse>({

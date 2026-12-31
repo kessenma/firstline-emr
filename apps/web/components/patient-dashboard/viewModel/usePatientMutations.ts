@@ -15,6 +15,7 @@ import { isTriage } from "@firstline/shared/user"
 import { addDays, dayInZone } from "@firstline/shared/my-cases"
 import * as casesApi from "@/components/my-cases/casesApi"
 import { caseToStart } from "@/components/my-cases/caseListView"
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule"
 
 const getPatientId = (patient: any) => {
     return patient.id?.toString() || ""
@@ -28,6 +29,7 @@ export function usePatientMutations(
 ) {
     const queryClient = useQueryClient()
     const { setToast } = useToast()
+    const surgeryOn = useModule(SURGERY_MODULE)
 
     // Mutation for updating patient specialty
     const specialtyMutation = useMutation({
@@ -117,42 +119,46 @@ export function usePatientMutations(
                     setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
                     return
                 }
-                // Since My cases (docs/features/my-cases D7) only starting a case moves the
-                // patient to Peri-Op / In Surgery: start the patient's case through the start
-                // route (the nearest planned one, today first).
-                try {
-                    const today = dayInZone(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)
-                    const list = await casesApi.listCases({
-                        missionId: row.missionId ?? null,
-                        from: addDays(today, -7),
-                        to: addDays(today, 7),
-                    })
-                    const toStart = caseToStart(list.cases, patientId, today)
-                    if (!toStart) {
-                        setToast({
-                            title: "No case to start",
-                            description: "Plan a case for this patient (chart, Cases) and start it there or on the Theatre list.",
-                            variant: "default",
+                // Starting a case is the surgery module's (org-modules seam, components/modules):
+                // with the module off the status is saved like any other, below.
+                if (surgeryOn) {
+                    // Since My cases (docs/features/my-cases D7) only starting a case moves the
+                    // patient to Peri-Op / In Surgery: start the patient's case through the start
+                    // route (the nearest planned one, today first).
+                    try {
+                        const today = dayInZone(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)
+                        const list = await casesApi.listCases({
+                            missionId: row.missionId ?? null,
+                            from: addDays(today, -7),
+                            to: addDays(today, 7),
                         })
-                        return
+                        const toStart = caseToStart(list.cases, patientId, today)
+                        if (!toStart) {
+                            setToast({
+                                title: "No case to start",
+                                description: "Plan a case for this patient (chart, Cases) and start it there or on the Theatre list.",
+                                variant: "default",
+                            })
+                            return
+                        }
+                        await casesApi.startCase(toStart.id)
+                        setToast({ title: "Case started", description: `${toStart.operation}: the patient is now Peri-Op / In Surgery.`, variant: "success" })
+                        await Promise.all([
+                            queryClient.invalidateQueries({ queryKey: ["patients", "active"] }),
+                            queryClient.invalidateQueries({ queryKey: ["case-list"] }),
+                        ])
+                    } catch (error) {
+                        setToast({
+                            title: "Case not started",
+                            description: error instanceof Error ? error.message : "Try again.",
+                            variant: "destructive",
+                        })
+                        console.error(error)
+                    } finally {
+                        setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
                     }
-                    await casesApi.startCase(toStart.id)
-                    setToast({ title: "Case started", description: `${toStart.operation}: the patient is now Peri-Op / In Surgery.`, variant: "success" })
-                    await Promise.all([
-                        queryClient.invalidateQueries({ queryKey: ["patients", "active"] }),
-                        queryClient.invalidateQueries({ queryKey: ["case-list"] }),
-                    ])
-                } catch (error) {
-                    setToast({
-                        title: "Case not started",
-                        description: error instanceof Error ? error.message : "Try again.",
-                        variant: "destructive",
-                    })
-                    console.error(error)
-                } finally {
-                    setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
+                    return
                 }
-                return
             }
 
             try {
@@ -170,7 +176,7 @@ export function usePatientMutations(
                 setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
             }
         },
-        [session, statusMutation, triggerToast, setToast, setLoadingStates, queryClient],
+        [session, statusMutation, triggerToast, setToast, setLoadingStates, queryClient, surgeryOn],
     )
 
     const handleTakeCase = useCallback(
