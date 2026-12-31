@@ -9,6 +9,7 @@ import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/bootTheme";
 import { demoProfileField } from "@/lib/demo/info";
 import { profileSwitches } from "@/lib/modules";
+import { specialtyFieldsProfileField } from "@/lib/specialties/offered";
 import { staffOrgThemeCss } from "@/components/org/OrgBrandStyle";
 import { testAccountsNotice } from "@/lib/testAccounts/dashboardSection";
 import { testAccountsOn } from "@/lib/testAccounts/switch";
@@ -48,11 +49,14 @@ export default async function RootLayout({
   // (the anesthesia record adds its section to the chart); `modules` is always present. Both come
   // from the same helper GET /api/org/profile uses (lib/modules.ts, profileSwitches), so the web
   // and the API agree on what is on; screens ask useModule() (components/modules).
-  const switches = await profileSwitches();
+  // `specialtyFields` (the specialty fields in use and their specialties) comes from the same
+  // helper too (lib/specialties/offered.ts); every picker reads it, sign-up included.
+  const [switches, specialtyFields] = await Promise.all([profileSwitches(), specialtyFieldsProfileField()]);
   const org = {
     ...toPublicProfile(await getOrgProfile()),
     ...(switches.betaFeatures.length > 0 ? { betaFeatures: switches.betaFeatures } : {}),
     modules: switches.modules,
+    ...specialtyFields,
     ...(await demoProfileField()),
   };
 
