@@ -46,6 +46,7 @@ import { useChartAccess } from '../../hooks/useChartAccess';
 import { RequestChartAccessSheet } from '../../components/patient-chart/RequestChartAccessSheet';
 import { DashboardHelpSheet } from './DashboardHelpSheet';
 import { CLEARED_STATUS, ClearingPlanSheet, canClear, type ClearingTarget } from '../../components/my-cases/ClearingPlanSheet';
+import { SURGERY_MODULE, useModule } from '../../hooks/useModule';
 import { initialsOf } from '@firstline/shared/my-cases';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { typeStyles, tabularNums } from '../../theme/typography';
@@ -101,12 +102,14 @@ export const PatientDashboardScreenView: React.FC = () => {
   const canChangeSpecialty = canChangePatientSpecialties(user);
 
   // My cases Q41: a triage account marking a patient Pre-Op / Cleared is asked for the planned
-  // operation and minutes (both optional), as on the web dashboard.
+  // operation and minutes (both optional), as on the web dashboard. The sheet is the surgery
+  // module's (org-modules seam).
+  const surgeryOn = useModule(SURGERY_MODULE);
   const [clearing, setClearing] = useState<ClearingTarget | null>(null);
   const changeStatus = async (patientId: string, status: string) => {
     const before = patients.find((p) => String(p.id) === String(patientId));
     await updatePatientStatus(patientId, status);
-    if (status === CLEARED_STATUS && before?.status !== CLEARED_STATUS && canClear(user?.accountType)) {
+    if (surgeryOn && status === CLEARED_STATUS && before?.status !== CLEARED_STATUS && canClear(user?.accountType)) {
       setClearing({ patientId: String(patientId), label: initialsOf(before?.firstName ?? '', before?.lastName ?? '') });
     }
   };
@@ -480,7 +483,7 @@ export const PatientDashboardScreenView: React.FC = () => {
           conflictCount={conflictCount}
         />
 
-        <ClearingPlanSheet target={clearing} onClose={() => setClearing(null)} />
+        {surgeryOn ? <ClearingPlanSheet target={clearing} onClose={() => setClearing(null)} /> : null}
 
         <DashboardHelpSheet
           visible={helpSheetVisible}

@@ -15,6 +15,7 @@ import { useChartOnPhone } from '../hooks/useChartOnPhone';
 import { ChartNotOnPhoneNotice } from '../components/patient-chart/ChartNotOnPhoneNotice';
 import { CHART_GONE_NOTICE_MS } from '../utils/chartOnPhone';
 import { useBackToNotifications, type BackNavigation } from '../hooks/useBackToNotifications';
+import { ANESTHESIA_RECORD_MODULE, useModule } from '../hooks/useModule';
 
 type RootStackParamList = {
   PatientChart: { patientId: string; initialTab?: string; returnTo?: string; fromNotification?: boolean };
@@ -32,6 +33,7 @@ export default function PatientChartScreen() {
   const navigationAny = navigation as any;
   const route = useRoute<PatientChartScreenRouteProp>();
   const { patientId, initialTab, returnTo, fromNotification } = route.params;
+  const anesthesiaOn = useModule(ANESTHESIA_RECORD_MODULE);
   // The record of chart access: this phone opened this chart (sent, or queued offline).
   useRecordChartOpen(patientId);
   const { hideTabBar, showTabBar } = useTabBarVisibility();
@@ -99,9 +101,9 @@ export default function PatientChartScreen() {
             navigationAny.navigate('Messages', { openThreadId: threadId })
           }
           // Anesthesia record (Beta): the chart shows its bar only while the organization has
-          // the feature on, and only here, where these screens can be reached.
-          onStartAnesthesiaCase={() => navigationAny.navigate('AnesthesiaStart', { patientId })}
-          onOpenAnesthesiaCases={() => navigationAny.navigate('AnesthesiaCases', { patientId })}
+          // the module on (org-modules seam), and only here, where these screens can be reached.
+          onStartAnesthesiaCase={anesthesiaOn ? () => navigationAny.navigate('AnesthesiaStart', { patientId }) : undefined}
+          onOpenAnesthesiaCases={anesthesiaOn ? () => navigationAny.navigate('AnesthesiaCases', { patientId }) : undefined}
         />
       </PatientChartProvider>
     </View>

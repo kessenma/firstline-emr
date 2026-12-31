@@ -36,6 +36,7 @@ import { SendPatientSheet } from './SendPatientSheet';
 import { PatientChartBottomBar } from './PatientChartBottomBar';
 import { chartBottomBarHeight } from '../../utils/tabBarLayout';
 import { AnesthesiaChartEntry } from './anesthesia/AnesthesiaChartEntry';
+import { ANESTHESIA_RECORD_MODULE, useModule } from '../../hooks/useModule';
 import { MedicationsView } from './medications';
 import {
   VideoCallContainer,
@@ -154,6 +155,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
   onOpenAnesthesiaCases,
 }) => {
   const colors = useThemeColors();
+  const anesthesiaOn = useModule(ANESTHESIA_RECORD_MODULE);
   // The active tab follows the theme (the organization's colour, design-system Phase 9).
   const activeColor = colors.primaryText;
   const { chartView, setChartView } = usePatientChartViewPreference();
@@ -339,8 +341,9 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
       {/* A chart opened through a 24-hour look says so while the look lasts. */}
       {patientInfo?.id ? <ChartLookBanner patientId={patientInfo.id} /> : null}
 
-      {/* Anesthesia record (Beta): renders nothing unless the organization switched it on. */}
-      {patientInfo?.id && onStartAnesthesiaCase && onOpenAnesthesiaCases ? (
+      {/* Anesthesia record (Beta): renders nothing unless the organization switched it on
+          (org-modules seam). */}
+      {anesthesiaOn && patientInfo?.id && onStartAnesthesiaCase && onOpenAnesthesiaCases ? (
         <AnesthesiaChartEntry
           patientId={patientInfo.id}
           onStartCase={onStartAnesthesiaCase}

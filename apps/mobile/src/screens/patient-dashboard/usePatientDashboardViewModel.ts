@@ -7,6 +7,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { Alert } from 'react-native';
 import { startTodaysCase } from '../../services/myCasesStart';
 import { IN_SURGERY, startedWords } from '../../utils/myCases/startChoice';
+import { SURGERY_MODULE, useModule } from '../../hooks/useModule';
 import { usePatientsWithMessages } from '../../hooks/usePatients';
 import { useMissions } from '../../hooks/useMissions';
 import { useFollowUpPatientIds } from '../../hooks/useFollowUpPatientIds';
@@ -73,6 +74,8 @@ const dashboardRowDeps = {
 
 export function usePatientDashboardViewModel(): UsePatientDashboardViewModelReturn {
   const { user } = useAuth();
+  // Starting a case is the surgery module's (org-modules seam): off, the status saves as any other.
+  const surgeryOn = useModule(SURGERY_MODULE);
   const [filters, setFiltersState] = useState<DashboardFilters>(DEFAULT_DASHBOARD_FILTERS);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -175,7 +178,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
       // D7, Q26 (docs/features/my-cases): only starting a case moves a patient to Peri-Op / In
       // Surgery. Picking it here starts the patient's case of today on the server, or makes one
       // and starts it; without a connection nothing changes, and the person is told why.
-      if (status === IN_SURGERY) {
+      if (surgeryOn && status === IN_SURGERY) {
         const outcome = await startTodaysCase(patientId);
         if (outcome.kind === 'started') {
           Alert.alert(...startedWords(outcome));
@@ -196,7 +199,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
         throw err;
       }
     },
-    [powerSyncRefresh],
+    [powerSyncRefresh, surgeryOn],
   );
 
   const updatePatientPriority = useCallback(
