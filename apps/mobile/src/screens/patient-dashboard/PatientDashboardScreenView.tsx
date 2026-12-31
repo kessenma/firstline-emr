@@ -30,7 +30,8 @@ import {
 } from '../../utils/theme';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { DemoHeaderMark } from '../../components/demo/DemoHeaderMark';
-import { SampleIntakeStrip } from '../../components/demo/SampleIntakeStrip';
+import { SampleIntakeStrip, useSampleIntake } from '../../components/demo/SampleIntakeStrip';
+import { sampleIntakePlace } from '../../utils/sampleIntakePlace';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
 import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../utils/textScale';
@@ -117,6 +118,8 @@ export const PatientDashboardScreenView: React.FC = () => {
     void refreshPatients();
     refreshMedGemma();
   };
+  // Held here, not in the strip: the strip moves into the card list once patients arrive.
+  const sampleIntake = useSampleIntake({ onSent: onSampleSent });
 
   // Only triage, coordinators and admins get the specialty picker; for
   // everyone else no handler is passed and the button stays hidden.
@@ -193,6 +196,10 @@ export const PatientDashboardScreenView: React.FC = () => {
   const handleSearchChange = (text: string) => {
     updateFilters({ search: text });
   };
+
+  // No patients at all: the empty state replaces the list (and with it the list's header).
+  const showsEmptyState = !error && !isLoading && patients.length === 0;
+  const stripPlace = sampleIntakePlace({ isTablet, showsEmptyState });
 
   // The header stays above the list, so its text is capped (Q69): at the largest sizes on an
   // iPhone SE it used to fill the screen and break "Dashboard" mid-word. The list keeps the
@@ -362,8 +369,9 @@ export const PatientDashboardScreenView: React.FC = () => {
         </View>
 
         {/* Demo visitors only: five made-up Arabic intake patients for MedGemma (ORG24). On the
-            phone it scrolls with the cards (the list's header), so it never takes the list's room. */}
-        {isTablet ? <SampleIntakeStrip onSent={onSampleSent} /> : null}
+            phone it scrolls with the cards (the list's header), so it never takes the list's room;
+            with no patients yet it stays above the empty state (utils/sampleIntakePlace.ts). */}
+        {stripPlace === 'aboveContent' ? <SampleIntakeStrip intake={sampleIntake} /> : null}
 
         {/* Sync Banner */}
         {(isSyncing || isConnecting) && (
@@ -398,7 +406,7 @@ export const PatientDashboardScreenView: React.FC = () => {
               </View>
             </TouchableOpacity>
           </View>
-        ) : !isLoading && patients.length === 0 ? (
+        ) : showsEmptyState ? (
           // Truly no patients synced — guide toward mission enrollment.
           // Filtered-to-zero keeps the tables' own "check your filters" empty states.
           <View style={styles.emptyMissionContainer}>
@@ -437,7 +445,11 @@ export const PatientDashboardScreenView: React.FC = () => {
             isLoading={isLoading}
             bottomInset={bottomInset}
             lookFirstIds={lookFirstIds}
-            listHeader={<SampleIntakeStrip onSent={onSampleSent} style={styles.stripInList} />}
+            listHeader={
+              stripPlace === 'listHeader' ? (
+                <SampleIntakeStrip intake={sampleIntake} style={styles.stripInList} />
+              ) : undefined
+            }
             renderActions={patient => (
               <PatientMobileActions
                 patient={patient}

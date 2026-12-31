@@ -6,7 +6,7 @@
 // After a send it refreshes the list at once and the list and MedGemma's marks every 15 s for four
 // minutes (`onSent`), so the suggestions and "Look first" show as they come. Route and rules:
 // services/demoSampleIntake.ts.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Languages } from 'lucide-react-native';
 import { SAMPLE_INTAKE_TEXT as T } from '@firstline/shared/demo';
@@ -19,21 +19,26 @@ import { SAMPLE_FOLLOW_FOR_MS, SAMPLE_FOLLOW_MS, sendSampleIntake, type SampleIn
 
 type State = { kind: 'idle' | 'sending' } | { kind: 'done' | 'error'; text: string };
 
-export interface SampleIntakeStripProps {
-  /** Read the list and MedGemma's answers again (at once after a send, then every 15 s). */
-  onSent?: () => void;
-  /** For tests: what sends it. */
-  send?: () => Promise<SampleIntakeResult>;
-  style?: StyleProp<ViewStyle>;
+/** The strip's state and its send, kept by whoever owns the dashboard (see `useSampleIntake`). */
+export interface SampleIntake {
+  state: State;
+  press: () => Promise<void>;
 }
 
-export const SampleIntakeStrip: React.FC<SampleIntakeStripProps> = ({ onSent, send = sendSampleIntake, style }) => {
-  const colors = useThemeColors();
-  const { demo } = useOrgProfile();
+/**
+ * The send and the follow-up reads, as a hook of their own. The phone dashboard holds it itself:
+ * the strip moves from above the empty state into the card list once the five patients arrive,
+ * and a strip that kept this inside would be drawn anew there, losing the server's line and
+ * stopping the 15 s reads that bring MedGemma's answers.
+ */
+export function useSampleIntake({ onSent, send = sendSampleIntake }: { onSent?: () => void; send?: () => Promise<SampleIntakeResult> } = {}): SampleIntake {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const follow = useRef<ReturnType<typeof setInterval> | null>(null);
+  const sending = useRef(false);
   const onSentRef = useRef(onSent);
   onSentRef.current = onSent;
+  const sendRef = useRef(send);
+  sendRef.current = send;
 
   useEffect(
     () => () => {
@@ -42,13 +47,12 @@ export const SampleIntakeStrip: React.FC<SampleIntakeStripProps> = ({ onSent, se
     [],
   );
 
-  // A visitor's own session only: `setup` is sent (null or an answer) for them alone.
-  if (!demo || demo.setup === undefined) return null;
-
-  const press = async () => {
-    if (state.kind === 'sending') return;
+  const press = useCallback(async () => {
+    if (sending.current) return;
+    sending.current = true;
     setState({ kind: 'sending' });
-    const result = await send();
+    const result = await sendRef.current();
+    sending.current = false;
     if (!result.ok) {
       setState({ kind: 'error', text: result.text });
       return;
@@ -64,7 +68,29 @@ export const SampleIntakeStrip: React.FC<SampleIntakeStripProps> = ({ onSent, se
         follow.current = null;
       }
     }, SAMPLE_FOLLOW_MS);
-  };
+  }, []);
+
+  return { state, press };
+}
+
+export interface SampleIntakeStripProps {
+  /** Read the list and MedGemma's answers again (at once after a send, then every 15 s). */
+  onSent?: () => void;
+  /** For tests: what sends it. */
+  send?: () => Promise<SampleIntakeResult>;
+  /** State held by the screen (`useSampleIntake`), so it outlives a move of the strip. */
+  intake?: SampleIntake;
+  style?: StyleProp<ViewStyle>;
+}
+
+export const SampleIntakeStrip: React.FC<SampleIntakeStripProps> = ({ onSent, send, intake, style }) => {
+  const colors = useThemeColors();
+  const { demo } = useOrgProfile();
+  const own = useSampleIntake({ onSent, send });
+  const { state, press } = intake ?? own;
+
+  // A visitor's own session only: `setup` is sent (null or an answer) for them alone.
+  if (!demo || demo.setup === undefined) return null;
 
   const line = state.kind === 'done' || state.kind === 'error' ? state.text : T.note;
   return (

@@ -13,7 +13,8 @@ jest.mock('../../../contexts/ThemeContext', () => ({
 }));
 jest.mock('lucide-react-native', () => ({ Languages: () => null }));
 
-import { SampleIntakeStrip } from '../SampleIntakeStrip';
+import { View } from 'react-native';
+import { SampleIntakeStrip, useSampleIntake } from '../SampleIntakeStrip';
 import { SAMPLE_INTAKE_PROBLEM, readSampleIntakeAnswer, sendSampleIntake, type SampleIntakeDeps } from '../../../services/demoSampleIntake';
 
 jest.setTimeout(30_000);
@@ -66,6 +67,42 @@ describe('the strip', () => {
       jest.advanceTimersByTime(60_000);
     });
     expect(onSent.mock.calls.length).toBe(after);
+  });
+
+  it('state held by the screen outlives the strip moving from the empty state into the list', async () => {
+    jest.useFakeTimers();
+    mockDemo = { roles: ['admin'], notice: 'Demo', setup: 'telehealth' };
+    const onSent = jest.fn();
+    const send = jest.fn(async () => ({
+      ok: true as const,
+      answer: { ok: true as const, patientIds: ['a', 'b', 'c', 'd', 'e'], medgemmaAsked: true, message: 'Five arrived.' },
+      text: 'Five arrived.',
+    }));
+    // The dashboard draws the strip above its empty state, then as the card list's header.
+    const Screen = ({ inList }: { inList: boolean }) => {
+      const intake = useSampleIntake({ onSent, send });
+      return inList ? (
+        <View testID="list">
+          <SampleIntakeStrip intake={intake} />
+        </View>
+      ) : (
+        <SampleIntakeStrip intake={intake} />
+      );
+    };
+    const view = render(<Screen inList={false} />);
+    await act(async () => {
+      fireEvent.press(view.getByTestId('demo-sample-intake-send'));
+    });
+    view.rerender(<Screen inList />);
+    expect(view.getByTestId('list')).toBeTruthy();
+    expect(view.getByText('Five arrived.')).toBeTruthy();
+    expect(onSent).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      jest.advanceTimersByTime(15_000);
+    });
+    expect(onSent).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenCalledTimes(1);
+    view.unmount();
   });
 
   it('a refusal shows the server\'s sentence and reads nothing again', async () => {
