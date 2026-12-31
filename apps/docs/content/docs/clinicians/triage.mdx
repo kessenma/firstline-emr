@@ -142,6 +142,35 @@ shorter list of statuses:
   it is; the status list offers the telehealth statuses plus that one. The server accepts only
   the organization's statuses or the one the patient already has.
 
+## MedGemma's specialty suggestion
+
+When an admin has connected [MedGemma](/admin/medgemma/), the Specialty cell of a patient with no
+specialty yet shows a suggestion once you can pick (in a telehealth organization, after the
+priority). It suggests; you decide.
+
+- **Suggested:** up to three specialties from your organization's list, with a short reason for
+  the first. **Use** picks one exactly as the dropdown does: the patient moves from **New** to
+  **In care** and the specialty's clinicians are notified, or **No Clinicians Available** opens.
+- **Suggested, unsure, check the form:** the model was not sure. Read the form before you use it.
+- **Needs a person:** the form is too thin to suggest from (a complaint of eight words or fewer
+  and nothing else filled in), or the model could not choose. Pick as usual.
+- **Nothing yet:** suggestions come in batches (the line says when the next one runs). If your
+  admin marked the model fast enough, **Suggest now** asks for this patient at once.
+- No number is shown. A suggestion made before the form changed is hidden until the next batch.
+- Only triage and admins see suggestions, and only for charts they can open. The model gets the
+  complaint, the diagnosis, age, sex, chronic diseases, medicines and allergies, never names or
+  contact details. Arabic is sent as the patient typed it.
+- Without a connected model the line is greyed with a link to the setup page; your admin can
+  hide MedGemma buttons altogether.
+
+Every suggestion and what triage did with it (used, changed, ignored) is kept in the
+[record of suggestions](/admin/medgemma/#the-admin-section).
+
+<Shot id="triage-medgemma-suggestion" where="web" alt="The Specialty cell of a telehealth patient with MedGemma's suggestion: two specialties, a short reason and a Use button for each">
+  Local stack with a model connected, Telehealth preset, signed in as huda@demo.firstline.local.
+  On an Arabic intake patient with a priority set and no specialty, after a batch.
+</Shot>
+
 ## What picking a specialty does
 
 - **If an approved clinician has that specialty**, it's saved and those clinicians are notified (web and

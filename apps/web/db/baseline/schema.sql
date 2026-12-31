@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0112_builtin_medicine_specialties
+-- covers-journal-through: 0113_medgemma
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1239,6 +1239,53 @@ CREATE TABLE "org_modules" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "org_modules_id_unique" UNIQUE("id"),
 	CONSTRAINT "org_modules_id_from_key" CHECK ("org_modules"."id" = md5('firstline:org_module:' || "org_modules"."key")::uuid)
+);
+
+CREATE TABLE "medgemma_settings" (
+	"id" integer PRIMARY KEY DEFAULT 1 NOT NULL,
+	"runs_on" varchar(20) DEFAULT 'own_machine' NOT NULL,
+	"schedule_hours" integer DEFAULT 1 NOT NULL,
+	"suggest_now_fast" boolean DEFAULT false NOT NULL,
+	"triage_specialty_on" boolean DEFAULT true NOT NULL,
+	"hide_buttons" boolean DEFAULT false NOT NULL,
+	"next_run_at" timestamp with time zone,
+	"run_requested_at" timestamp with time zone,
+	"running_since" timestamp with time zone,
+	"last_run_at" timestamp with time zone,
+	"last_run_finished_at" timestamp with time zone,
+	"last_run_count" integer,
+	"last_run_ms" integer,
+	"last_error" varchar(300),
+	"last_error_at" timestamp with time zone,
+	"last_postponed_at" timestamp with time zone,
+	"last_postponed_detail" varchar(200),
+	"waited_notice_on" varchar(10),
+	"updated_by" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "medgemma_suggestions" (
+	"demo_space" uuid,
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"request" varchar(40) NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"fingerprint" varchar(64) NOT NULL,
+	"state" varchar(20) NOT NULL,
+	"why" varchar(20),
+	"suggestions" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"reason" text,
+	"confidence" integer,
+	"model" varchar(200),
+	"runs_on" varchar(20),
+	"source" varchar(20) NOT NULL,
+	"attempts" integer DEFAULT 1 NOT NULL,
+	"duration_ms" integer,
+	"made_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"outcome" varchar(20),
+	"outcome_specialty" text,
+	"outcome_by" uuid,
+	"outcome_at" timestamp with time zone
 );
 
 CREATE TABLE "push_gateway_settings" (
@@ -2630,6 +2677,9 @@ ALTER TABLE "staff_bot_links" ADD CONSTRAINT "staff_bot_links_user_id_users_id_f
 ALTER TABLE "staff_bot_settings" ADD CONSTRAINT "staff_bot_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "staff_confirmations" ADD CONSTRAINT "staff_confirmations_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "org_modules" ADD CONSTRAINT "org_modules_changed_by_id_users_id_fk" FOREIGN KEY ("changed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "medgemma_settings" ADD CONSTRAINT "medgemma_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "medgemma_suggestions" ADD CONSTRAINT "medgemma_suggestions_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "medgemma_suggestions" ADD CONSTRAINT "medgemma_suggestions_outcome_by_users_id_fk" FOREIGN KEY ("outcome_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "push_gateway_settings" ADD CONSTRAINT "push_gateway_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "admin_setup_checklist" ADD CONSTRAINT "admin_setup_checklist_done_by_users_id_fk" FOREIGN KEY ("done_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "cli_assertions" ADD CONSTRAINT "cli_assertions_key_id_cli_keys_id_fk" FOREIGN KEY ("key_id") REFERENCES "public"."cli_keys"("id") ON DELETE cascade ON UPDATE no action;
@@ -3008,6 +3058,8 @@ CREATE INDEX "staff_bot_link_tokens_user_idx" ON "staff_bot_link_tokens" USING b
 CREATE INDEX "staff_bot_link_tokens_code_idx" ON "staff_bot_link_tokens" USING btree ("code_hash");
 CREATE INDEX "staff_bot_links_status_idx" ON "staff_bot_links" USING btree ("status");
 CREATE INDEX "staff_confirmations_user_idx" ON "staff_confirmations" USING btree ("user_id","created_at");
+CREATE INDEX "medgemma_suggestions_patient_idx" ON "medgemma_suggestions" USING btree ("patient_id","made_at");
+CREATE INDEX "medgemma_suggestions_request_outcome_idx" ON "medgemma_suggestions" USING btree ("request","outcome");
 CREATE INDEX "cli_assertions_expires_idx" ON "cli_assertions" USING btree ("expires_at");
 CREATE INDEX "cli_keys_user_idx" ON "cli_keys" USING btree ("user_id");
 CREATE UNIQUE INDEX "cli_keys_pair_handle_unique" ON "cli_keys" USING btree ("pair_handle");

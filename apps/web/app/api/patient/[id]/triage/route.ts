@@ -16,6 +16,7 @@ import { patientRowWithSpecialties } from "@/lib/specialties/read";
 import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
 import { patientStatusSet, statusAfterPick } from "@/lib/patient/statusSet";
 import { isTriage } from "@firstline/shared/user";
+import { recordTriagePick } from "@/lib/medgemma/triageSpecialty";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -149,6 +150,14 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       userId: session.userId,
       accountType: session.accountType,
     });
+
+    // MedGemma's waiting suggestion (lib/medgemma/triageSpecialty.ts): the pick takes it or
+    // changes it, in the record of suggestions. Never in the way of the save.
+    if (held?.ok && held.value && held.value.length > 0) {
+      await recordTriagePick(id, held.value[0], session.userId).catch((error) =>
+        console.error("[medgemma] could not record the pick:", error instanceof Error ? error.message : String(error)),
+      );
+    }
 
     return NextResponse.json(
       {

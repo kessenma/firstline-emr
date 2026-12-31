@@ -115,6 +115,9 @@ export const WIPE_TABLES = [
   "patient_observations",
   "rx_order_access",
   "rx_order_access_attempts",
+  // MedGemma's record of suggestions (patient data) and its settings: a demo connects no model.
+  "medgemma_suggestions",
+  "medgemma_settings",
   // Who opened which chart (and 24-hour looks): visitors' opens go with the reset.
   "chart_access_log",
   "chart_access_grants",

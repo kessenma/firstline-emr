@@ -70,6 +70,7 @@ export type AdminSectionId =
   | 'powersync-service'
   | 'phone-builds'
   | 'translation-service'
+  | 'medgemma'
   | 'image-storage'
   | 'clear-test-data'
   | 'user-feedback'
@@ -144,6 +145,8 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   { id: 'powersync-service', appId: 'powerSyncService', onPhone: 'section', title: 'PowerSync Service', subtitle: 'Offline sync functionality', category: 'systemTools' },
   { id: 'phone-builds', appId: 'phoneBuilds', onPhone: 'section', title: 'Phone Builds', subtitle: 'Which app build each phone runs', category: 'systemTools' },
   { id: 'translation-service', appId: 'translationService', onPhone: 'section', title: 'Translation Service', subtitle: 'Translation health and testing', category: 'systemTools' },
+  // MedGemma, an optional model (docs/features/medgemma, Admin): web only for now.
+  { id: 'medgemma', appId: 'medgemma', onPhone: 'none', title: 'MedGemma', subtitle: 'An optional model that suggests, never decides', category: 'systemTools' },
   // Section id stays 'image-storage' — it is a routing key (deep links,
   // persisted prefs); only the display strings say "media".
   { id: 'image-storage', appId: 'imageStorage', onPhone: 'section', title: 'Media Storage', subtitle: 'Browse stored media', category: 'systemTools' },

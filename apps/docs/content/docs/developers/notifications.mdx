@@ -179,6 +179,7 @@ module is always sent.
 | `admin.fhir_import_finished` | A FHIR file import finished | `system_notification` | `system_notification` | All admins | `screen:AdminSection` | `/admin` | — |
 | `admin.autosend_stuck` | Sending to OpenEMR has stopped working | `system_notification` | `system_notification` | All admins | `screen:AdminSection` | `/admin` | — |
 | `admin.push_problem` | iPhone push stopped working (in the app only) | `system_notification` | — | All admins | `screen:AdminSection` | `/admin` | — |
+| `admin.medgemma_waited` | A MedGemma batch on this server waited for free memory (once a day, in the app only) | `system_notification` | — | All admins | `screen:AdminSection` | `/admin?section=medgemma` | — |
 | `admin.custom` | An admin tool writes a notice by hand (any type, its own link) | `message` | — | The people named in the request | `list` | — | — |
 | `admin.announcement` | An admin sends an announcement, alert or reminder | announcement | `admin_notification` | Everyone of the roles the admin picked | `sheet:announcement` | `/messages/admin-notifications` | — |
 | `account.approved` | An admin approves a new account | `system_notification` | `account_approved` | The people approved | `sheet:onboarding` | — | — |

@@ -87,6 +87,9 @@ const POST_BASELINE_FILES = [
   // histories, and the trigger that closes a request when a case is made. Functions and
   // triggers only. After demo_spaces.sql (it uses demo_space_from_patient).
   "anesthesia_round2.sql",
+  // MedGemma: the record of suggestions takes its patient's demo space. One trigger. After
+  // demo_spaces.sql (it uses demo_space_from_patient).
+  "medgemma.sql",
 ];
 
 const APPLY = process.argv.includes("--apply");

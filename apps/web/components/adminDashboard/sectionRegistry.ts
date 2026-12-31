@@ -32,6 +32,7 @@ import {
   Palette,
   Smartphone,
   Blocks,
+  Sparkles,
 } from "lucide-react";
 import type { AdminSectionCategory, AdminSectionId } from "@firstline/shared/admin";
 import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER, adminSectionMeta } from "@firstline/shared/admin";
@@ -48,6 +49,7 @@ import { PatientIntakeView } from "@/components/adminDashboard/sections/patient-
 import AdminUserCreationView from "./sections/user-creation/AdminUserCreationView";
 import ProfileUpdateRequestsView from "./sections/profile-update-requests/ProfileUpdateRequestsView";
 import TranslationServiceView from "./sections/translation-service/TranslationServiceView";
+import MedGemmaAdminView from "./sections/medgemma/MedGemmaAdminView";
 import { PowerSyncView } from "./sections/powersync";
 import PhoneBuildsView from "./sections/phone-builds/PhoneBuildsView";
 import MissionsManagementView from "./sections/missions/MissionsManagementView";
@@ -262,6 +264,11 @@ const registry: RegistryEntry[] = [
     id: "translation-service",
     icon: Languages,
     component: TranslationServiceView,
+  },
+  {
+    id: "medgemma",
+    icon: Sparkles,
+    component: MedGemmaAdminView,
   },
   {
     id: "image-storage",

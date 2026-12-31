@@ -33,6 +33,7 @@ export const NOTICE_AUDIENCE: Readonly<Record<NoticeKindId, NoticeAudience>> = {
   'admin.fhir_import_finished': 'admins',
   'admin.autosend_stuck': 'admins',
   'admin.push_problem': 'admins',
+  'admin.medgemma_waited': 'admins',
   'admin.custom': 'everyone',
   'admin.announcement': 'everyone',
   'account.approved': 'everyone',

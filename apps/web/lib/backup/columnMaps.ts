@@ -988,6 +988,31 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
     },
     jsonColumns: [],
   },
+  // MedGemma's record of suggestions (db/schema/medgemma.ts). Who took or changed a suggestion
+  // (`outcome_by`) is not in the map: a clinical backup carries no accounts.
+  medgemma_suggestions: {
+    columns: {
+      id: "id",
+      request: "request",
+      patient_id: "patientId",
+      fingerprint: "fingerprint",
+      state: "state",
+      why: "why",
+      suggestions: "suggestions",
+      reason: "reason",
+      confidence: "confidence",
+      model: "model",
+      runs_on: "runsOn",
+      source: "source",
+      attempts: "attempts",
+      duration_ms: "durationMs",
+      made_at: "madeAt",
+      outcome: "outcome",
+      outcome_specialty: "outcomeSpecialty",
+      outcome_at: "outcomeAt",
+    },
+    jsonColumns: ["suggestions"],
+  },
   // Organization modules (db/schema/orgModules.ts): one switch per module an admin set, with
   // who and when (the name is a snapshot; an account not on this server is dropped from the row).
   org_modules: {
@@ -1820,6 +1845,8 @@ export const TABLE_RESTORE_ORDER: string[] = [
   "case_infusion_steps",
   "case_handoffs",
   "patient_clearances",
+  // MedGemma's record of suggestions, after its patients.
+  "medgemma_suggestions",
   // My cases (server-only): settings, markers and local staff after missions and users;
   // assignments and calls after their cases; drafts and publications last.
   "mission_case_settings",
