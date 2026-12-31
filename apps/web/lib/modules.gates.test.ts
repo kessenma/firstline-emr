@@ -26,7 +26,8 @@ mock.module("@/lib/dal", () => dal.module);
 afterAll(() => dal.handOver());
 
 const { moduleReaders } = await import("./modules");
-const { gate } = await import("./my-cases/http");
+const { gate, READ_ONLY_BODY_ROUTES, surgeryOffResponse } = await import("./my-cases/http");
+const importRoute = await import("@/app/api/my-cases/import/route");
 const { runMyCasesSweep } = await import("./my-cases/sweep");
 const { featureGate } = await import("./anesthesia/http");
 const { notificationService } = await import("./NotificationService");
@@ -190,5 +191,44 @@ describe("the reminder sweep (D12)", () => {
     expect(errors).toEqual([]);
     // Four steps, each asking the seam (three for surgery, one for the anesthesia record).
     expect(asked.length).toBe(4);
+  });
+});
+
+describe("POST routes that may only read (0A's open point)", () => {
+  const importReq = (body: unknown) =>
+    new Request("http://localhost/api/my-cases/import", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  test("the allow-list is the import route alone, each with its reason", () => {
+    expect(Object.keys(READ_ONLY_BODY_ROUTES)).toEqual(["/api/my-cases/import"]);
+    for (const why of Object.values(READ_ONLY_BODY_ROUTES)) expect(why.length).toBeGreaterThan(30);
+  });
+
+  test("surgery off: the gate lets the import route past (it decides after the body), no other POST", async () => {
+    given({ surgery: false, beta: false });
+    expect((await gate(importReq({}))).ok).toBe(true);
+    expect((await gate(new Request("http://localhost/api/my-cases/import/", { method: "POST" }))).ok).toBe(true);
+    expect((await gate(new Request("http://localhost/api/my-cases/import", { method: "PUT" }))).ok).toBe(false);
+    expect((await gate(new Request("http://localhost/api/my-cases/cases", { method: "POST" }))).ok).toBe(false);
+    expect((await gate(new Request("http://localhost/api/my-cases/importx", { method: "POST" }))).ok).toBe(false);
+  });
+
+  test("surgery off: a real import is refused with feature_off before anything is read", async () => {
+    given({ surgery: false, beta: false });
+    const res = await importRoute.POST(importReq({ missionId: null, rows: [{ mrn: "1" }], dryRun: false }) as never);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: moduleOffMessage("surgery"), code: "feature_off" });
+  });
+
+  test("surgeryOffResponse: null while surgery is on, the 403 body while it is off", async () => {
+    given({ surgery: true, beta: false });
+    expect(await surgeryOffResponse()).toBeNull();
+    given({ surgery: false, beta: false });
+    const off = await surgeryOffResponse();
+    expect(off?.status).toBe(403);
+    expect(await off?.json()).toEqual({ error: moduleOffMessage("surgery"), code: "feature_off" });
   });
 });
