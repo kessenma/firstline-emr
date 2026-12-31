@@ -20,7 +20,6 @@
 //     nothing itself. Beside it: only what a queue line may say of the patient (initials and
 //     record number), and whether the caller can open the chart by the rule as it is.
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
-import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import {
   ANESTHESIA_LEAD_MARKER,
   GIVE_TO_TARGET_MESSAGE,
@@ -45,6 +44,7 @@ import {
 import { LEAD_ROLES, ORG_SCOPE, callRecipients, initialsOf } from "@firstline/shared/my-cases";
 import { isClinician } from "@firstline/shared/user";
 import { db } from "@/db";
+import { ANESTHESIA_RECORD_MODULE, isModuleEnabled } from "@/lib/modules";
 import {
   anesthesiaRequestEvents,
   anesthesiaRequests,
@@ -56,7 +56,6 @@ import {
   users,
   type AnesthesiaRequestDb,
 } from "@/db/schema";
-import { isBetaFeatureEnabled } from "@/lib/betaFeatures";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { errorSummary } from "@/lib/errorSummary";
@@ -743,6 +742,6 @@ export async function sweepUntakenRequests(now: Date = new Date()): Promise<numb
 
 /** One pass of both, for the once-a-minute sweep. Nothing while the Beta feature is off. */
 export async function runAnesthesiaRequestSweep(now: Date = new Date()): Promise<number> {
-  if (!(await isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE))) return 0;
+  if (!(await isModuleEnabled(ANESTHESIA_RECORD_MODULE))) return 0;
   return (await sweepUntakenRequests(now)) + (await settleRequestsClosedByCase());
 }

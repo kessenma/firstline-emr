@@ -12,11 +12,6 @@
 // A case or patient the account may not open answers 404, the same as one that doesn't exist.
 import { NextResponse } from "next/server";
 import {
-  ANESTHESIA_RECORD_FEATURE,
-  FEATURE_OFF_CODE,
-  featureOffMessage,
-} from "@firstline/shared/beta-features";
-import {
   READ_ONLY_MESSAGE,
   canWriteAnesthesia,
   isUuid,
@@ -27,7 +22,7 @@ import {
 } from "@firstline/shared/anesthesia";
 import { db } from "@/db";
 import type { SurgicalCase } from "@/db/schema";
-import { isBetaFeatureEnabled } from "@/lib/betaFeatures";
+import { ANESTHESIA_RECORD_MODULE, moduleOffRefusal } from "@/lib/modules";
 import { verifySessionFromRequest, type UserSession } from "@/lib/dal";
 import { errorSummary } from "@/lib/errorSummary";
 import { checkChartAccess } from "@/lib/patient/chartAccessDb";
@@ -91,19 +86,16 @@ export async function readGate(request: Request): Promise<Gate> {
   return { ok: true, session, actor: actorOf(session) };
 }
 
-/** Signed in, and the feature switched on. For a write that is not a Doctor's and not an admin's alone. */
+/**
+ * Signed in, and the anesthesia record module on (its Beta switch on, and surgery on: the
+ * organization modules seam, lib/modules.ts). For a write that is not a Doctor's and not an
+ * admin's alone. Off: 403 `feature_off` with the sentence that names what to switch on.
+ */
 export async function featureGate(request: Request): Promise<Gate> {
   const gate = await readGate(request);
   if (!gate.ok) return gate;
-  if (!(await isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE))) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: featureOffMessage(ANESTHESIA_RECORD_FEATURE), code: FEATURE_OFF_CODE },
-        { status: 403 },
-      ),
-    };
-  }
+  const off = await moduleOffRefusal(ANESTHESIA_RECORD_MODULE);
+  if (off) return { ok: false, response: NextResponse.json(off, { status: 403 }) };
   return gate;
 }
 

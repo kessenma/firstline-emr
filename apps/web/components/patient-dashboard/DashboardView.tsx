@@ -40,6 +40,7 @@ import { AlertTriangle } from "lucide-react";
 import { isClinician, isKnownAccountType, isTriage } from "@firstline/shared/user";
 import { initialsOf } from "@firstline/shared/my-cases";
 import { CLEARED_STATUS, ClearingPlanDialog, canClear, type ClearingTarget } from "../my-cases/ClearingPlanDialog";
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
 
 interface Props {
   session: Session | null;
@@ -80,17 +81,19 @@ const DashboardView: React.FC<Props> = ({
     loadingStates,
     setLoadingStates,
   } = useDashboardViewModel(initialPatients);
-  // Q41 (My cases): marking a patient cleared asks for the planned operation and minutes.
+  // Q41 (My cases): marking a patient cleared asks for the planned operation and minutes. The
+  // dialog is the surgery module's (org-modules seam).
+  const surgeryOn = useModule(SURGERY_MODULE);
   const [clearing, setClearing] = React.useState<ClearingTarget | null>(null);
   const onStatusChange = React.useCallback(
     (newStatus: Parameters<typeof handleStatusChange>[0], patient: PatientWithMessages, index: number) => {
       void Promise.resolve(handleStatusChange(newStatus, patient, index)).then(() => {
-        if (newStatus === CLEARED_STATUS && patient.status !== CLEARED_STATUS && canClear(viewModelSession?.user?.accountType)) {
+        if (surgeryOn && newStatus === CLEARED_STATUS && patient.status !== CLEARED_STATUS && canClear(viewModelSession?.user?.accountType)) {
           setClearing({ patientId: String(patient.id), label: initialsOf(patient.firstName, patient.lastName) });
         }
       });
     },
-    [handleStatusChange, viewModelSession?.user?.accountType],
+    [handleStatusChange, viewModelSession?.user?.accountType, surgeryOn],
   );
 
   const { filters, updateFilters } = useDashboardStore();
@@ -374,7 +377,7 @@ const DashboardView: React.FC<Props> = ({
         </Toast.Root>
         <Toast.Viewport className="fixed bottom-5 left-1/2 transform -translate-x-1/2" />
       </Toast.Provider>
-      <ClearingPlanDialog target={clearing} onOpenChange={(o) => !o && setClearing(null)} />
+      {surgeryOn && <ClearingPlanDialog target={clearing} onOpenChange={(o) => !o && setClearing(null)} />}
     </ToastProvider>
   );
 };

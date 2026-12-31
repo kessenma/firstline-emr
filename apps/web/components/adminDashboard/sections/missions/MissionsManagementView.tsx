@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import { MissionCasesDialog } from "./cases/MissionCasesDialog";
 import { AnesthesiaSettingsLink } from "@/components/anesthesia-settings/AnesthesiaSettingsLink";
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -96,6 +97,8 @@ export default function MissionsManagementView() {
   const [editingMission, setEditingMission] = useState<MissionWithCount | null>(null);
   const [deletingMission, setDeletingMission] = useState<MissionWithCount | null>(null);
   const [casesMission, setCasesMission] = useState<MissionWithCount | null>(null);
+  // A mission's Cases settings are the surgery module's (org-modules seam).
+  const surgeryOn = useModule(SURGERY_MODULE);
   const [archiveChat, setArchiveChat] = useState(true);
   const [editConfirmChanges, setEditConfirmChanges] = useState<string[] | null>(null);
   const [selectedUsersToAdd, setSelectedUsersToAdd] = useState<Array<{ id: string; firstName: string | null; lastName: string | null; email: string; accountType: string | null }>>([]);
@@ -433,9 +436,11 @@ export default function MissionsManagementView() {
           <Button size="sm" variant="outline" onClick={() => openMembers(mission.id)}>
             <Users className="w-4 h-4" />
           </Button>
-          <Button intent="outline" size="sm" onClick={() => setCasesMission(mission)} aria-label={`Cases settings for ${mission.name}`} title="Cases">
-            <CalendarClock className="w-4 h-4" />
-          </Button>
+          {surgeryOn && (
+            <Button intent="outline" size="sm" onClick={() => setCasesMission(mission)} aria-label={`Cases settings for ${mission.name}`} title="Cases">
+              <CalendarClock className="w-4 h-4" />
+            </Button>
+          )}
           <AnesthesiaSettingsLink missionId={mission.id} show iconOnly missionName={mission.name} />
           <Button
             size="sm"
@@ -1200,12 +1205,14 @@ export default function MissionsManagementView() {
         </DialogContent>
       </Dialog>
 
-      {/* Cases settings (docs/features/my-cases: D2, D5, D9-D13, D17) */}
-      <MissionCasesDialog
-        mission={casesMission}
-        missions={missionsData.map((m) => ({ id: m.id, name: m.name, startDate: m.startDate }))}
-        onOpenChange={(open) => !open && setCasesMission(null)}
-      />
+      {/* Cases settings (docs/features/my-cases: D2, D5, D9-D13, D17); the surgery module's */}
+      {surgeryOn && (
+        <MissionCasesDialog
+          mission={casesMission}
+          missions={missionsData.map((m) => ({ id: m.id, name: m.name, startDate: m.startDate }))}
+          onOpenChange={(open) => !open && setCasesMission(null)}
+        />
+      )}
 
       {/* Mission Members Dialog */}
       <Dialog open={isMembersOpen} onOpenChange={setIsMembersOpen}>

@@ -17,6 +17,7 @@ import { type StoredAccountType, CLINICIAN } from "@firstline/shared/user";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 import { recipientsInPatientsSpace } from "@/lib/demo/notificationSpace";
 import { rowPushData } from "@/lib/notifications/pushData";
+import { isModuleEnabled, noticeModule } from "@/lib/modules";
 
 // Notification types from the schema
 export type NotificationType =
@@ -142,6 +143,12 @@ class NotificationService {
       pushData,
       external = true,
     } = options;
+    // A notice of a module that is switched off is not sent (org-modules plan, D12): one check
+    // here, asked of the modules seam (lib/modules.ts).
+    const module = noticeModule({ category });
+    if (module && !(await isModuleEnabled(module))) {
+      return { notification: {} as Notification, totalCount: 0, pushSentCount: 0 };
+    }
     // On a demo, a notification about a patient goes only to the accounts of that patient's
     // space (lib/demo/notificationSpace.ts). Any other server: the list as it was given.
     const recipientIds = await recipientsInPatientsSpace(options.recipientIds, patientId);

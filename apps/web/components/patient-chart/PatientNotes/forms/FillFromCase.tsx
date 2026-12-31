@@ -27,8 +27,7 @@ import {
   type NoteFillTarget,
   type SurgicalCaseRow,
 } from "@firstline/shared/anesthesia";
-import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
-import { useOrg } from "@/components/org/OrgProvider";
+import { ANESTHESIA_RECORD_MODULE, useModule } from "@/components/modules/useModule";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { fetchAssessments, fetchCaseRecord, fetchCases } from "@/components/patient-chart/anesthesia/anesthesiaApi";
@@ -136,7 +135,7 @@ export interface FillFromCaseProps {
 
 /** Mounted in the procedure note's form. Absent while the beta feature is off. */
 export function FillFromCase({ patientId, note, onChange }: FillFromCaseProps) {
-  const on = (useOrg().betaFeatures ?? []).includes(ANESTHESIA_RECORD_FEATURE);
+  const on = useModule(ANESTHESIA_RECORD_MODULE);
   const [cases, setCases] = useState<SurgicalCaseRow[]>([]);
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
