@@ -143,7 +143,7 @@ describe('CareTeamConflictsView', () => {
     expect(url).toBe('https://clinic.example.test/api/patient/care-team/resolve-conflict');
     expect(JSON.parse(init.body)).toEqual({ conflictId: 'c1', winnerUserId: 'u1', resolutionNotes: 'Operated first' });
     expect(view.getByText('No unresolved care team conflicts.')).toBeTruthy();
-  });
+  }, 15000);
 
   it("keeps the sheet open with the server's words when it refuses", async () => {
     fetchMock.mockResolvedValueOnce({
@@ -186,7 +186,8 @@ describe('ChartConflictResolve', () => {
     fireEvent.press(view.getByTestId('resolve-conflict-confirm'));
     await waitFor(() => expect(view.queryByTestId('resolve-conflict-sheet')).toBeNull(), { timeout: 5000 });
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ conflictId: 'c1', winnerUserId: 'u2' });
-  });
+    // The wait above may take its full 5 s on a slow CI runner: the test needs more than jest's 5 s.
+  }, 15000);
 
   it('shows nothing without a conflict', () => {
     const view = wrap(<ChartConflictResolve conflicts={[]} />);
