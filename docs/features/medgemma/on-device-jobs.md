@@ -4,7 +4,8 @@ Status: plan, round 1, nothing built. Written 31 Dec 2026 on `docs/medgemma-tele
 d9610b28, with the server side as it stands on `feat/medgemma-p0-p1` (f92cf04a) and the phone
 runtime as planned in [visit-notes.md](https://github.com/kessenma/firstline-emr/blob/visit-notes-spike/docs/features/medgemma/visit-notes.md)
 (branch `visit-notes-spike`, 0fc2f2b4). Part of the [MedGemma folder](README.md): D1–D10 and R1–R7
-apply and are not repeated.
+apply and are not repeated. The specialty and look-first prompts were measured on a Pixel 9a
+for this plan ([Measured on the Pixel 9a](#measured-on-the-pixel-9a)).
 
 ## Kyle's words
 
@@ -53,7 +54,7 @@ has no MedGemma model; its MedGemma buttons are greyed (`apps/mobile/src/compone
 | Telehealth MGT7 | No number shown; "unsure, check the form" under 90; "needs a person" for too-thin forms with no model call | Applied by the server to phone answers too |
 | Telehealth MGT8, gate | Look-first flag passed with the WHO danger-sign list; every request passes the gate on the build that ships | The phone build passes the gate on its own (J8) |
 | README R4, MG10 | Batches every 1–24 hours; no batch while the web image builds | Both are reasons a server is "behind" |
-| This spike | Pixel 9a GPU: ~8.7 s a specialty job, ~7.4 s a flag, answers agree with the server's | Phones are worth asking; about 2× the 8 GB ARM server per job |
+| This plan's Pixel run | Pixel 9a GPU: ~8.6 s a specialty job, ~7.4 s a flag, answers agree with the server's | Phones are worth asking; about 2× the 8 GB ARM server per job |
 
 ## Which jobs a phone may run
 
@@ -144,7 +145,8 @@ on and the request is on; the model is downloaded and **prepared** (visit notes 
 enough free memory now; **charging, or battery ≥ 50%**; on Wi-Fi or another unmetered network;
 thermal status nominal or light (`PowerManager.getCurrentThermalStatus()` < MODERATE on Android,
 `ProcessInfo.thermalState` nominal or fair on iOS); and either the app is open and idle (no call,
-no recording, no visit-notes draft running) or the OS gave a background window (J-phase 3). A
+no recording, no visit-notes draft running, screen on) or the OS gave a background window that
+keeps the CPU awake (Phase J3); on the Pixel a dozing phone ran jobs about 5× slower. A
 visit-notes draft or anything the person starts always comes first: the helper finishes its current
 job (≤ 10 s) and releases the rest.
 
@@ -284,6 +286,74 @@ the background on iOS. Until then: app open only.
 
 - [ ] (b) the Arabic brief, once it passes the gate on both builds
 - [ ] Visit-notes drafts registered as jobs (J10), with visit-notes Phase 5
+
+## Measured on the Pixel 9a
+
+31 Dec 2026, Kyle's Pixel 9a (Tensor G4, 8 GB, Android 16), on a USB charger. LiteRT-LM 0.21.0,
+Google's `medgemma-2-e4b-it.litertlm` (4.69 GB), GPU, context 8192, thinking off, greedy, **JSON
+schema forced** through LiteRT-LM's response format (`ResponseFormat.json`, LLGuidance), the same
+schema the server runs used (list as an enum). A throwaway app loads the model once and runs every
+job in a fresh conversation, built from the visit-notes spike's app. Same prompts as the server runs
+(`run.py`'s specialty prompt with the 11-name list; `run_flag_retry.py`'s WHO danger-sign flag).
+20 specialty cases from `cases.json` (9 common, 3 mental health, 4 red flags, 2 vague, 1 refill,
+1 injection) and 20 flag cases from `cases_flag_retry.json` (10 red flags, 10 near-misses). Raw
+answers, samples and scores:
+[`spikes/medgemma-telehealth-arabic/results/pixel/`](../../../spikes/medgemma-telehealth-arabic/results/pixel/README.md).
+
+**Speed** (GPU unless marked; LiteRT-LM's own counters):
+
+| | Specialty | Specialty + confidence (the shipped prompt, MGT7) | Look-first flag (WHO list) |
+| --- | --- | --- | --- |
+| Jobs | 20, run twice | 20 | 20, run twice |
+| **Time per job**, median (range) | **8.6 s** (7.4–9.9) | 10.3 s (9.2–11.9) | **7.4 s** (7.1–7.7) |
+| Tokens in / out, median | 299 / 47 | 328 / 56 | 581 / 26 |
+| Reading / writing, tokens/s | 234 / 7.4 | 245 / 7.4 | 230 / 7.3 |
+| CPU, phone awake (3 jobs each) | 13.9 s (13.4–15.4); 71 / 5.6 tokens/s | – | 14.1 s (14.0–14.2) |
+| Server, for comparison | 1.9 s (Mac mini, Metal); ~17 s (8 GB ARM server, estimate) | – | 1.1–1.4 s; ~13 s |
+
+**Agreement with the server's MedGemma** (same cases, same prompts, same schemas):
+
+| | Result |
+| --- | --- |
+| Specialty | **Same first choice 19/20** (c11: Family medicine before Internal medicine; the labels allow both). The same three in any order 14/20, same order 10/20; the phone's first was always in the server's three (20/20). Against the labels: first right 17/20 on both, in the three 20/20 on both |
+| Specialty + confidence | Same first 19/20. **"Unsure, check the form" (under 90) the same on 18/20**: the phone marked 8 unsure, the server 6 (c03: 85 against 90; p02: 85 against 90, where both put Psychiatry first for an epilepsy refill the labels give to Internal medicine). Its numbers cluster the same way (95, 90, 85) |
+| Look-first flag | **Same flag 20/20**: red flags 10/10, false alarms 0/10, as on the server. Reasons differ in wording only |
+| Invalid answers | **0 of 100** on the GPU (and 0 of 12 on the CPU) with the schema forced by LiteRT-LM; no fallback parsing needed |
+| Repeat | The cold and warm runs gave the same answer, character for character, 40/40 (greedy) |
+
+**Load, memory, battery, heat:**
+
+| | Measured |
+| --- | --- |
+| First load after install (GPU) | **43 s**, writing a 2.75 GB GPU cache (the visit-notes run took 221 s; the cause of the difference was not looked into) |
+| Later loads | **6.6 s** (GPU); CPU 86 s |
+| Memory | **4.3 GB** held (PSS peak), 3.7 GB of it graphics memory; same as visit notes |
+| Battery | No drop to measure: the phone sat at its 80 % charge limit on the charger ("Not charging"), so the charger carried the load: 80 → 80 %, battery counter −2.5 mAh over 40 jobs. Charger input: **4.8 W** while running against 0.8 W idle with the screen on. From that, **about 0.009 Wh a job**, so roughly 2 % of the 9a's ~19.7 Wh battery for 40 jobs, ~5 % for a 50-request batch (100 jobs, ~14 min) on battery (estimate, not measured unplugged) |
+| Heat | 40 warm jobs (5.5 min): skin 28.5 → 34.6 °C, SoC 37 → 45 °C, GPU sensor peak 71 °C, battery 27 → 32 °C; 20 more jobs: skin 35.5 °C. Thermal status 0 (no throttling) throughout; Android's first skin step is 39 °C |
+
+**What it changes in the plan:**
+
+- **A phone is worth asking.** One Pixel does a specialty + flag pair in ~16 s: ~225 requests an hour
+  if left running, about twice the 8 GB ARM server's estimate (~30 s), a fifth of the Mac mini's
+  speed. One triage phone on charger clears a 50-request backlog in ~14 minutes.
+- **Same answers, near enough, for these two jobs.** The differences were in the second and third
+  names and in the unsure mark on two forms, never in the department or the flag. That supports J5
+  (first valid answer wins, no second opinion), but 40 cases are a pre-check: the phone build still
+  passes the full gate on its own (J8).
+- **Heat and battery set J9's limits**: charging or ≥ 50 %, stop at moderate thermal status; skin
+  temperature rose about 1 °C a minute, so claims stay small (5) and a long session will reach the
+  first throttling step after roughly 10 minutes of continuous jobs (extrapolated, not reached).
+- **GPU first; the CPU is a usable fallback, if the phone stays awake.** Awake, the CPU path gave the
+  same picks with 0 invalid answers in 14 s a job (against 8 s) and drew more (~7 W at the charger
+  against ~4.8 W). A first CPU run while the screen had dozed off ran at 10 / 1.6 tokens/s (65–75 s
+  a job) and sped up the moment the phone was unlocked. So **a helper runs only with the screen on
+  (app open) or inside an OS background window that keeps the CPU awake** (J9, Phase J3). The
+  visit-notes run's slow CPU numbers (11 / 1.7 tokens/s, "cause not confirmed") may have the same
+  cause; not checked.
+- **The first load is short enough** (43 s here, up to 3.7 min in the visit-notes run) to do once on
+  charger right after download (visit notes V8); after that, 6.6 s.
+- **Not tested:** an iPhone; the drain unplugged; running in the background; the brief; more than
+  ~10 minutes of continuous jobs.
 
 ## Coordinating with
 
