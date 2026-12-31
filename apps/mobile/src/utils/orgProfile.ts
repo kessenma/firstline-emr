@@ -16,6 +16,7 @@ import {
 import {
   DEMO_NOTICE,
   isDemoProfile,
+  isDemoSetup,
   type DemoEntryInfo,
   type DemoEntryKind,
   type DemoInfo,
@@ -89,6 +90,17 @@ export const ORG_PROFILE_FETCH_HEADERS: Readonly<Record<string, string>> = {
   'Cache-Control': 'no-cache',
   Pragma: 'no-cache',
 };
+
+/**
+ * The headers of the profile request. On a demo server, a signed-in visitor's own session goes
+ * with it (Bearer): the server then sends that visitor's profile, narrowed by their answer to
+ * "Surgical missions or telehealth?" (`modules`, `specialtyFields`) and saying the answer
+ * (`demo.setup`, org-modules D14). Every other server gets the request as before, without a
+ * token: its answer is the same for everyone.
+ */
+export function orgProfileFetchHeaders(onDemo: boolean, token: string | null | undefined): Record<string, string> {
+  return onDemo && token ? { ...ORG_PROFILE_FETCH_HEADERS, Authorization: `Bearer ${token}` } : { ...ORG_PROFILE_FETCH_HEADERS };
+}
 
 /**
  * The profile with its list of beta features replaced by what the server has just answered to
@@ -237,11 +249,17 @@ export function parseDemoInfo(v: unknown): DemoInfo | undefined {
   const roles = o.roles;
   if (!Array.isArray(roles)) return undefined;
   const entry = parseDemoEntry(o.entry);
+  const setups = Array.isArray(o.setups) ? o.setups.filter(isDemoSetup) : [];
   return {
     roles: DEMO_ROLES.filter((role) => roles.includes(role)),
     notice: str(o.notice)?.trim() || DEMO_NOTICE,
     // The choices the entry asks about; older servers don't send them and get the two buttons.
     ...(entry ? { entry } : {}),
+    // "Surgical missions or telehealth?" (org-modules D14): the answers the entry may send, and
+    // (only in the profile a visitor's own session reads) their answer, null while not asked.
+    // A missing `setup` key means "not a visitor's session": the banner then shows no switch.
+    ...(setups.length > 0 ? { setups } : {}),
+    ...('setup' in o ? { setup: isDemoSetup(o.setup) ? o.setup : null } : {}),
   };
 }
 
