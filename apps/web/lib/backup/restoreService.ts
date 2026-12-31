@@ -525,6 +525,8 @@ const ANESTHESIA_LINKS: Record<string, Array<[field: string, table: string]>> = 
   drug_list: [["updatedById", "users"]],
   la_limit_tables: [["pickedById", "users"]],
   patient_clearances: [["markedById", "users"]],
+  // Organization modules: who switched a module (the name stays beside it).
+  org_modules: [["changedById", "users"]],
   // My cases: names sit beside the account links; a mission not on this server leaves the row
   // under its scope key. mission_roles.user_id is the row itself and is never dropped.
   case_assignments: [

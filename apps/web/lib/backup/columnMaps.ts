@@ -804,6 +804,7 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       time_zone: "timeZone",
       month_names: "monthNames",
       anesthesia_leads_edit_lists: "anesthesiaLeadsEditLists",
+      module_preset: "modulePreset",
       updated_by: "updatedBy",
       updated_at: "updatedAt",
     },
@@ -984,6 +985,20 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       marked_by_id: "markedById",
       marked_by_name: "markedByName",
       marked_at: "markedAt",
+    },
+    jsonColumns: [],
+  },
+  // Organization modules (db/schema/orgModules.ts): one switch per module an admin set, with
+  // who and when (the name is a snapshot; an account not on this server is dropped from the row).
+  org_modules: {
+    columns: {
+      id: "id",
+      key: "key",
+      enabled: "enabled",
+      changed_by_id: "changedById",
+      changed_by_name: "changedByName",
+      changed_at: "changedAt",
+      created_at: "createdAt",
     },
     jsonColumns: [],
   },
@@ -1762,6 +1777,8 @@ export const TABLE_RESTORE_ORDER: string[] = [
   "internal_message_threads",
   "missions",
   "organization_profile",
+  // Module switches point at the account that switched them (dropped when it is not here).
+  "org_modules",
   "legal_documents",
   "patients",
   "mission_attachments",
