@@ -58,8 +58,11 @@ x86 servers are not measured yet. The hosted demo connects no model.
      --reasoning-budget 0 --sleep-idle-seconds 120 --no-webui --host 0.0.0.0 --port 8080
    ```
 
-   `--sleep-idle-seconds` lets the model give its memory back between batches. With Ollama, pull
-   `medgemma2:e4b` and set `MEDGEMMA_MODEL` to that name.
+   `--sleep-idle-seconds` lets the model give its memory back between batches. A model that slept
+   takes longer for its first answer (about 30 seconds on the demo's server, about 10 once awake):
+   Firstline waits up to 90 seconds for each answer, and while the first answer is slow the status
+   says **Waking up**, not down. With Ollama, pull `medgemma2:e4b` and set `MEDGEMMA_MODEL` to
+   that name.
 3. Set these in the web app's environment and restart it:
 
    | Variable | What |
@@ -69,8 +72,9 @@ x86 servers are not measured yet. The hosted demo connects no model.
    | `MEDGEMMA_MODEL` | Only if your model server needs a model name (Ollama does) |
 
    Keep the model server on your own network: Firstline sends it patient details (below).
-4. Open **Admin Dashboard → System Tools → MedGemma**. It should say **Address reached** and name
-   the model. Send a **Test prompt** to see it answer.
+4. Open **Admin Dashboard → System Tools → MedGemma**. It should say **Address reached** (or
+   **Waking up**, which clears in a minute) and name the model. Send a **Test prompt** to see it
+   answer; while it waits it says the first answer after a sleep can take about 30 seconds.
 
 ## The admin section
 
@@ -79,12 +83,14 @@ x86 servers are not measured yet. The hosted demo connects no model.
 - **Status:** whether the address answers, the model's name, where it runs, the last batch (when,
   how many patients, how long), the next batch, the last error, and free memory when it runs on
   this server.
-- **Where the model runs:** your own machine or this server.
+- **Where the model runs:** your own machine or this server. An outside model service is not in
+  this version.
 - **Suggestions in batches:** every 1, 3, 6, 12 or 24 hours (every hour unless you change it), and
   **Run now**.
 - **Fast enough for Suggest now:** gives triage a button that asks for one patient at once. Turn it
   on only when the model answers in well under a minute.
-- **What MedGemma does:** one switch per idea, on once a model is connected.
+- **What MedGemma does:** one switch per idea, on once a model is connected. Today there is one:
+  the [triage specialty suggestion](/clinicians/triage/#medgemmas-specialty-suggestion).
 - **Hide MedGemma buttons:** hides every MedGemma button and line, greyed ones included.
 - **Test prompt**, the environment as hints (the key is never shown), and the **record of
   suggestions**: what was suggested and what triage did with it, without the text that was sent.
