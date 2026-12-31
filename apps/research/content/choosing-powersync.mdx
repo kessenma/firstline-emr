@@ -78,7 +78,7 @@ On 10 December 2025 it took me 13 commits to get the PowerSync container to star
 
 Networking was the next fight. Coolify sits behind a reverse proxy, and I had to get the domain, the WebSocket path and the internal Docker network right. The sync service also had to stay private while I could still read its health. I did all of that by hand, editing compose files and proxy labels. Today Coolify has a command-line tool and an MCP server, so an agent could do that debugging, and I'd let it.
 
-Then came replication locks. After some deploys the service logged `PSYNC_S1003`, "replication stream has been locked by another process". My fix was a step that dropped the replication slot before every start. It made the error go away. It also meant that every deploy made every phone download all its data again. PowerSync's error docs say this error is [normal during a rolling deploy](https://docs.powersync.com/debugging/error-codes), until the old container stops. Firstline [removed the cleanup step](https://github.com/kessenma/firstline-emr/commit/dbba38d5b). On the demo server a redeploy now picks up where it left off, and a returning phone has nothing to download.
+Then came replication locks. After some deploys the service logged `PSYNC_S1003`: another process held the replication lock. My fix was a step that dropped the replication slot before every start. It made the error go away. It also meant that every deploy made every phone download all its data again. PowerSync's error docs say this error is [normal during a rolling deploy](https://docs.powersync.com/debugging/error-codes), until the old container stops. Firstline [removed the cleanup step](https://github.com/kessenma/firstline-emr/commit/dbba38d5b). When I tested it against the real service, a second instance waited and took over 2 seconds after the first stopped (52 seconds after a hard kill). A restart resumed with nothing to download. Dropping the slot made a test phone download all 1,035 rows again.
 
 Two smaller ones:
 
@@ -94,9 +94,9 @@ The phone gets a short-lived token from the web app and shows it to PowerSync. G
 - `aud` must match the configured audience;
 - the token can live at most 24 hours.
 
-The 24 hours was confusing. In November 2025, PowerSync's docs said tokens must [expire within 60 minutes](http://web.archive.org/web/20251117131401/https://docs.powersync.com/installation/authentication-setup/custom). The service code has allowed [one day](https://github.com/powersync-ja/powersync-service/blob/934685d69037b0233620a1c1897692a94daa6006/packages/service-core/src/util/config/compound-config-collector.ts) since its first public version, and that's what it enforces. The current docs say 24 hours. When the docs and the code disagree, the code wins.
+The 24 hours was confusing. In November 2025, PowerSync's docs said tokens must [expire within 60 minutes](http://web.archive.org/web/20251117131401/https://docs.powersync.com/installation/authentication-setup/custom). The service code has allowed [one day](https://github.com/powersync-ja/powersync-service/blob/934685d69037b0233620a1c1897692a94daa6006/packages/service-core/src/util/config/compound-config-collector.ts) since its first public version, and that's what it enforces. The current docs say 24 hours, but still have a line saying tokens "older than 60 minutes are not accepted". I tested it: a token issued 23 hours earlier with 30 minutes left was accepted, and one with a lifetime of 24 hours and 1 second was refused (`PSYNC_S2104`). When the docs and the code disagree, the code wins.
 
-The shared secret took the rest of January. Commits flipped between "decode the secret from base64" and "don't". The rule is short: the key in the config (`k`) is base64url text, and you sign with the bytes it decodes to. PowerSync's own example encodes the secret twice, which is easy to get backwards. Their docs also say this kind of shared key is for development, and recommend a public key set (JWKS) in production.
+The shared secret took the rest of January. Commits flipped between "decode the secret from base64" and "don't". The rule is short: the key in the config (`k`) is base64url text, and you sign with the bytes it decodes to. Signing with the `k` text itself gets `PSYNC_S2101`, "signature verification failed". PowerSync's own example encodes the secret twice, which is easy to get backwards. Their docs also say this kind of shared key is for development, and recommend a public key set (JWKS) in production.
 
 The design that came out of it uses two tokens. A 30-day session token talks to the web app. A 24-hour sync token, refreshed in the background, talks to PowerSync. The refresh only works while the session is open and the account is approved.
 
@@ -108,11 +108,11 @@ The sync rules file decides which rows land on which phone. Whatever lands there
 
 The rules language looks like SQL but is [much narrower](https://docs.powersync.com/sync/rules/supported-sql): no JOINs, no subqueries, no ORDER BY or LIMIT. Sorting and paging happen on the phone. To say "the patients on my care team", you write one query that picks the patient ids from the linking table, and another that sends each patient's rows.
 
-Several mistakes failed silently:
+Several mistakes failed quietly:
 
 <Findings>
-  <Finding figure="0 rows">I used Postgres views to get around the missing JOINs. Views don't go through logical replication, so rules that read them synced nothing, with no error. Doctors who weren't admins got no orders and no conflict warnings. [Fixed](https://github.com/kessenma/firstline-emr/commit/8a9d23a91) by reading base tables only.</Finding>
-  <Finding figure="1 name">The service reads only a publication named `powersync`. Firstline's setup scripts made one called `powersync_publication`, and the setting for the name did nothing. A fresh server never replicated. [Fixed](https://github.com/kessenma/firstline-emr/commit/cdc72c49d) by creating and checking `powersync`.</Finding>
+  <Finding figure="0 rows">I used Postgres views to get around the missing JOINs. Views don't go through logical replication, so rules that read them synced nothing. The service only logs a warning that the table wasn't found. Doctors who weren't admins got no orders and no conflict warnings. [Fixed](https://github.com/kessenma/firstline-emr/commit/8a9d23a91) by reading base tables only.</Finding>
+  <Finding figure="1 name">The service reads only a publication named `powersync`. Firstline's setup scripts made one called `powersync_publication`, and the setting for the name did nothing. A fresh server never replicated; the service says why once, in its log, at start. [Fixed](https://github.com/kessenma/firstline-emr/commit/cdc72c49d) by creating and checking `powersync`.</Finding>
   <Finding figure="Newest wins">A row sent by two buckets isn't merged on the phone. The newest copy replaces the other whole, so admins lost columns that only one bucket sent. [Fixed](https://github.com/kessenma/firstline-emr/commit/3abbb9574) with one column list per table, checked by a test.</Finding>
 </Findings>
 
@@ -170,6 +170,20 @@ The first config was one. The debugging notes were the other. Fajr still has 33 
 
 What worked better: copy PowerSync's own examples, look up the service's error codes, read the service source when the docs are unclear, and put the real cause in the commit message or a code comment, not in a new note.
 
+## Checking the claims on the real service
+
+Most of this came from old commits and from notes I don't fully trust, so before publishing I [ran the main claims](https://github.com/kessenma/firstline-emr/tree/main/spikes/powersync-article-checks) against the PowerSync version Firstline uses (1.32.4), with Postgres 17, in Docker.
+
+| Claim | What the service did |
+| --- | --- |
+| Tokens may live 24 hours, not 60 minutes | 23 h and exactly 24 h accepted; 24 h + 1 s refused (`PSYNC_S2104`). A token issued 23 h earlier still worked. |
+| Sign with the decoded key | Decoded key accepted; the raw `k` text refused (`PSYNC_S2101`). Missing `aud`, `sub` or `kid` each refused. |
+| The publication must be named `powersync` | With another name: one log line at start, phones get "No sync config available". Creating `powersync` fixed it without a restart. |
+| Views sync nothing | Rules over a view deploy with a warning and sync 0 rows; the same query on the table syncs all 1,007. |
+| A second instance waits for the lock | It logs `PSYNC_S1003`, takes over 2 s after a clean stop, 52 s after a kill. A restart re-downloads nothing; dropping the slot re-downloads everything. |
+| Two buckets, two column lists | The bucket that arrives last replaces the whole row; the other columns come back empty. |
+| The bucket limit | Over the limit, that person's sync fails with `PSYNC_S2305`, "Too many buckets". |
+
 ## What I'd do from day one
 
 - Start from PowerSync's self-hosting guide and examples, not a generated config.
@@ -203,6 +217,7 @@ And the main thing: none of this has been used on a real mission yet. Firstline 
 - The phone side: [services/powersync](https://github.com/kessenma/firstline-emr/tree/main/apps/mobile/src/services/powersync)
 - Which charts each phone holds: [chart-access-sync.md](https://github.com/kessenma/firstline-emr/blob/main/docs/features/chart-access-sync.md)
 - The sync rig and its findings: [sync-rig.md](https://github.com/kessenma/firstline-emr/blob/main/docs/testing/sync-rig.md), [scripts/sync-rig](https://github.com/kessenma/firstline-emr/tree/main/scripts/sync-rig)
+- The checks against PowerSync 1.32.4, with logs: [spikes/powersync-article-checks](https://github.com/kessenma/firstline-emr/tree/main/spikes/powersync-article-checks)
 - The Sync Streams plan: [sync-rules-rewrite](https://github.com/kessenma/firstline-emr/blob/main/docs/features/sync-rules-rewrite/README.md)
 - For people running Firstline: [Offline sync in the Firstline docs](https://docs.firstline.care/services/offline-sync/)
 - PowerSync docs: [custom auth](https://docs.powersync.com/configuration/auth/custom), [supported SQL in Sync Rules](https://docs.powersync.com/sync/rules/supported-sql), [bucket limits](https://docs.powersync.com/sync/streams/bucket-count), [Postgres setup](https://docs.powersync.com/configuration/source-db/setup), [error codes](https://docs.powersync.com/debugging/error-codes), [write path](https://docs.powersync.com/handling-writes/write-path/concepts), [HIPAA](https://docs.powersync.com/resources/hipaa), [phasing out Sync Rules](https://releases.powersync.com/announcements/our-plan-for-phasing-out-sync-rules)
