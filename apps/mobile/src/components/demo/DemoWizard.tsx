@@ -512,7 +512,7 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
               disabled={off}
               onPick={() => change(pickGroup(entry, answers, g.label))}
               title={g.label}
-              note={groupNote(g)}
+              note={groupNote(g, answers.setup)}
               testID={`demo-kind-${g.label}`}
             />
           ))}

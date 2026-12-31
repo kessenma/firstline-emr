@@ -75,6 +75,7 @@ export const WIZARD_TEXT = {
   kindNotes: {
     triage: 'Registers new patients and sorts them: status, priority and specialty.',
     clinician: 'Treats patients: notes, prescriptions and the anesthesia record.',
+    clinicianTelehealth: 'Treats patients: notes, prescriptions and video calls.',
   },
   field: 'Field',
   specialty: 'Specialty',
@@ -240,11 +241,14 @@ export function entryGroups(entry: DemoEntryInfo | null | undefined): EntryGroup
   return groups;
 }
 
-/** The one line under an account type, when the plan has one for it. */
-export function groupNote(group: EntryGroup): string | null {
+/**
+ * The one line under an account type, when the plan has one for it. A visitor who answered
+ * "Telehealth" reads a clinician line without the anesthesia record (it needs surgery), as on the web.
+ */
+export function groupNote(group: EntryGroup, setup?: DemoSetup | null): string | null {
   if (group.kinds.some((kind) => kind.role === 'triage')) return WIZARD_TEXT.kindNotes.triage;
   if (group.kinds.some((kind) => kind.role === 'doctor' || kind.role === 'anesthesia' || kind.role === 'mental')) {
-    return WIZARD_TEXT.kindNotes.clinician;
+    return setup === 'telehealth' ? WIZARD_TEXT.kindNotes.clinicianTelehealth : WIZARD_TEXT.kindNotes.clinician;
   }
   return null;
 }
