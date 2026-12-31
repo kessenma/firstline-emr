@@ -77,6 +77,19 @@ In the iPhone app: **Admin** tab → **Modules**, the same presets and switches.
   iOS app in the simulator, local stack, signed in as an admin. Admin tab → Modules.
 </Shot>
 
+## When Surgery and theatre is off
+
+| Part | What happens |
+| --- | --- |
+| Home, menus, chart, settings, admin | My cases, the Theatre list, the chart's Cases and Anesthesia sections, Given in theatre, Fill from case, the clearing step on the dashboard, the Start screen and case-list settings and the mission's case settings are hidden |
+| Links to its pages (`/my-cases`, `/theatre-list`, `/anesthesia-settings`), old notices included | A short page: switched off for this organization, and where an admin switches it on |
+| Saving a case, a list or a request | Refused with that same sentence, in the app and from the [command line](/command-line/cases/). Reading still works, and an import's dry run still answers |
+| Case notices and reminders, anesthesia request notices | Not sent. Each notice kind's module is listed on the [notifications developer page](/developers/notifications/) |
+| What was recorded | Kept as it was. Exports and backups include it |
+
+The patient statuses and care-team words are still the surgical ones; a telehealth set comes in a
+later release.
+
 ## Backups
 
 The module switches are in every server backup, clinical or full migration, and a restore brings

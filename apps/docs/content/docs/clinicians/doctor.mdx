@@ -49,6 +49,11 @@ Dashboard**, **My cases**, messages, notifications and settings (also in the bot
 make My cases the page the app opens on (Profile → Settings → **Start screen**). The dashboard lists
 every patient, including other specialties and untriaged patients, with names as initials.
 
+If your organization has switched **Surgery and theatre** off (see [Modules](/admin/modules/)),
+Home and the menus have no **My cases** or **Theatre list**, Settings has no **Start screen**, and
+no case notices are sent. The patient statuses and care-team roles on this page are still the
+surgical ones there; a telehealth set comes in a later release.
+
 <Shot id="doctor-01-dashboard" where="web" alt="The patient dashboard for a clinician, with the care team toggle, filters, a Join Team button and the Clinician column"
   marks={[
     { title: 'Care Team', text: "My Cases, I'm Lead or All." },
@@ -119,6 +124,8 @@ Discharged** when they go home (they move to the **Discharged** view).
 **My cases** (bottom menu) lists the operations you're on, today first, with the room, order and
 who else is on each. How you get onto a case depends on the mission's style: put yourself on, ask
 the planner, or wait for the published list. See [My cases and the Theatre list](/clinicians/my-cases/).
+Only while **Surgery and theatre** is on; otherwise an old link to My cases opens a short page
+saying it is switched off.
 
 <Shot id="doctor-04-my-cases" where="web" alt="My cases with today's cases for a clinician and the My cases button in the bottom menu">
   Local demo seeded with --my-cases, signed in as james@demo.firstline.local. Open My cases from
