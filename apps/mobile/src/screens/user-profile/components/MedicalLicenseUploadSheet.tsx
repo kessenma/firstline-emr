@@ -17,7 +17,7 @@ import { BottomSheet } from '../../../components/BottomSheet';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { useProfileMedicalLicense } from '../hooks/useProfileMedicalLicense';
-import { DoctorSpecialties } from '../../../data';
+import { useOfferedSpecialtyNames } from '../../../hooks/useSpecialtyChoices';
 
 interface MedicalLicenseUploadSheetProps {
   visible: boolean;
@@ -39,6 +39,8 @@ export const MedicalLicenseUploadSheet: React.FC<MedicalLicenseUploadSheetProps>
     type: string;
   } | null>(null);
   const [selectedSpecialty, setSelectedSpecialty] = useState<string | null>(null);
+  // The organization's specialty names for people (cached profile, org-modules D7).
+  const specialtyNames = useOfferedSpecialtyNames('people');
 
   const handlePickDocument = async () => {
     try {
@@ -169,7 +171,7 @@ export const MedicalLicenseUploadSheet: React.FC<MedicalLicenseUploadSheetProps>
           Select Specialty
         </Text>
         <View style={styles.specialtiesContainer}>
-          {DoctorSpecialties.map(specialty => (
+          {specialtyNames.map(specialty => (
             <TouchableOpacity
               key={specialty}
               style={[

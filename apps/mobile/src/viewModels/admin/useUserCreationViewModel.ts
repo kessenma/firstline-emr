@@ -11,13 +11,13 @@ import {
   isTriage,
   type StoredAccountType,
 } from '@firstline/shared/user';
-import { CountriesList, DoctorSpecialties, LanguagesList } from '@firstline/shared/constants';
+import { CountriesList, LanguagesList } from '@firstline/shared/constants';
 import { errorForLog } from '../../utils/logSafe';
 
 // What the form offers, from the same lists the web admin's form and the phone's sign-up use.
-// The route checks each specialty against the server's catalogue (lib/specialties/assign.ts),
-// whose built-in names are DoctorSpecialties, and takes at most MAX_DOCTOR_SPECIALTIES.
-export const SPECIALTY_OPTIONS: readonly string[] = DoctorSpecialties;
+// Specialty names come from the organization's profile in the view (hooks/useSpecialtyChoices,
+// org-modules D7); the route checks each against the server's catalogue
+// (lib/specialties/assign.ts) and takes at most MAX_DOCTOR_SPECIALTIES.
 export const LANGUAGE_OPTIONS: readonly string[] = LanguagesList;
 export const COUNTRY_OPTIONS: readonly string[] = CountriesList;
 
@@ -42,7 +42,6 @@ interface UseUserCreationViewModelReturn {
   updateField: <K extends keyof FormData>(field: K, value: FormData[K]) => void;
 
   // Choices
-  specialtyOptions: readonly string[];
   languageOptions: readonly string[];
   countryOptions: readonly string[];
   /** Adds or removes a specialty; a third one is not added. */
@@ -323,7 +322,6 @@ export function useUserCreationViewModel(): UseUserCreationViewModelReturn {
   return {
     formData,
     updateField,
-    specialtyOptions: SPECIALTY_OPTIONS,
     languageOptions: LANGUAGE_OPTIONS,
     countryOptions: COUNTRY_OPTIONS,
     toggleSpecialty,

@@ -295,12 +295,19 @@ export function csvRowPayload(p: ParsedPatientRow): Record<string, unknown> {
   };
 }
 
+/** What the organization offers, from the cached profile (org-modules D7). */
+export interface CsvOrgChoices {
+  /** The specialty names a row may name (offeredSpecialtyNames). Default the eight orthopedic. */
+  specialtyNames?: readonly string[];
+}
+
 // Main CSV parser. Cells follow RFC 4180 (quoted cells may hold commas, "" and line
 // breaks); the shared reader is the same one the web upload uses.
 export function parseCSV(
   text: string,
+  { specialtyNames }: CsvOrgChoices = {},
 ): { rows: ParsedPatientRow[]; issues: ValidationIssue[] } {
-  const specialtyOptions = DoctorSpecialties as string[];
+  const specialtyOptions = [...(specialtyNames && specialtyNames.length > 0 ? specialtyNames : DoctorSpecialties)];
   const records = parseCsv(text).map((cells) => cells.map((c) => c.trim()));
 
   if (records.length < 2) {

@@ -25,6 +25,7 @@ import { CountriesList } from '../../data/countries';
 import { CountryCodesList } from '../../data/countries';
 import { LanguagesList } from '../../data/languages';
 import { DoctorSpecialties } from '../../data/doctorSpecialty';
+import { specialtyChoices } from '@firstline/shared/org';
 import { stacksAtFontScale } from '../../utils/textScale';
 import { MissionOption } from '../../hooks/useMissions';
 
@@ -43,6 +44,8 @@ interface BulkPatientCardProps {
     field: string,
   ) => ValidationIssue | undefined;
   missions: MissionOption[];
+  /** The organization's names for patients (useOfferedSpecialtyNames); default the eight. */
+  specialtyNames?: readonly string[];
 }
 
 // All select-type fields that get expandable sections
@@ -66,6 +69,7 @@ export function BulkPatientCard({
   onUpdate,
   getCellIssue,
   missions,
+  specialtyNames,
 }: BulkPatientCardProps) {
   const colors = useThemeColors();
   // At the largest text sizes a half-width cell ("Palestine - Gaza") no longer fits one line and
@@ -146,9 +150,11 @@ export function BulkPatientCard({
   const languageOptions: RadioOption[] = (LanguagesList as string[]).map(
     (l) => ({ label: l, value: l }),
   );
-  const specialtyOptions: RadioOption[] = (DoctorSpecialties as string[]).map(
-    (s) => ({ label: s, value: s }),
-  );
+  // The organization's names, plus the row's own when it is not one of them (org-modules D7).
+  const specialtyOptions: RadioOption[] = specialtyChoices(
+    specialtyNames ?? DoctorSpecialties,
+    [patient.specialty],
+  ).map((s) => ({ label: s, value: s }));
   const genderOptions: RadioOption[] = [
     { label: 'Male', value: 'Male' },
     { label: 'Female', value: 'Female' },

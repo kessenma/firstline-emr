@@ -35,9 +35,9 @@ import {
   useMessagePatientSearch,
   MessagePatientSearchFilters,
 } from '../../hooks/useMessagePatientSearch';
-import { DoctorSpecialties } from '../../data/doctorSpecialty';
 import { CountriesList } from '../../data/countries';
 import { PATIENT_STATUS_VALUES, PATIENT_PRIORITY_VALUES } from '../../types/enums';
+import { useSpecialtyChoices } from '../../hooks/useSpecialtyChoices';
 import type { PatientListItem as Patient } from '../../types/patient';
 import { PatientChartProvider } from '../patient-chart/PatientChartContext';
 import { PatientChartView } from '../patient-chart/PatientChartView';
@@ -64,6 +64,8 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<MessagePatientSearchFilters>({});
+  // The organization's specialty names (cached profile, org-modules D7).
+  const specialtyOptions = useSpecialtyChoices('patients', [filters.specialty]);
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [mode, setMode] = useState<ModalMode>('search');
   const [pageSize, setPageSize] = useState<number>(50);
@@ -549,7 +551,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
               {renderFilterPill(
                 'Specialty',
                 filters.specialty,
-                DoctorSpecialties,
+                specialtyOptions,
                 (val) => setFilters((f) => ({ ...f, specialty: val || undefined })),
               )}
 
