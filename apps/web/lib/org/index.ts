@@ -20,7 +20,7 @@ import { getOrgProfile, toPublicProfile } from "./profile";
 import { serverDataShape } from "@/lib/dataShape";
 import { serverVersion } from "@/lib/server-config/serverVersion";
 import { demoProfileField } from "@/lib/demo/info";
-import { enabledBetaFeatures } from "@/lib/betaFeatures";
+import { profileSwitches } from "@/lib/modules";
 import { surgeryClearanceProfileField } from "./surgeryClearance";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 
@@ -29,6 +29,8 @@ import type { PublicOrgProfile } from "@firstline/shared/org";
  * (docs/features/demo-mode-contract.md); everywhere else the field is absent.
  * `betaFeatures` lists the keys of the beta features an admin has switched on
  * (@firstline/shared/beta-features); it is always present, and empty when all are off.
+ * `modules` lists the organization modules that are on (@firstline/shared/modules); it is always
+ * present. Both come from lib/modules.ts (profileSwitches), which the root layout calls too.
  * While the anesthesia record is on it also carries `surgeryClearance`: which clearances a
  * patient needs before surgery (read it with `surgeryClearanceOf` from
  * @firstline/shared/anesthesia; a profile without the field means the default).
@@ -36,16 +38,17 @@ import type { PublicOrgProfile } from "@firstline/shared/org";
  * (lib/server-config/serverVersion.ts).
  */
 export async function getPublicOrgProfile(): Promise<PublicOrgProfile> {
-  const [profile, versions, demo, betaFeatures] = await Promise.all([
+  const [profile, versions, demo, switches] = await Promise.all([
     getOrgProfile(),
     getStaffDocumentVersionIds(),
     demoProfileField(),
-    enabledBetaFeatures(),
+    profileSwitches(),
   ]);
-  const clearance = await surgeryClearanceProfileField(betaFeatures);
+  const clearance = await surgeryClearanceProfileField(switches.modules);
   return {
     ...toPublicProfile(profile, versions),
-    betaFeatures,
+    betaFeatures: switches.betaFeatures,
+    modules: switches.modules,
     ...clearance,
     ...demo,
     dataShape: serverDataShape(),
