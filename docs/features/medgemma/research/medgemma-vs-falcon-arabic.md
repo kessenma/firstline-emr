@@ -315,7 +315,9 @@ I answered the open questions on 31 Dec 2026, and these are now the plan:
   first (a demo reel, then letting them try it), and if they like it they'll want to test it
   themselves. Until then every number here is from made-up cases, and I'll say so wherever I show
   them.
-- Later: MedGemma on the phone for an English version of the brief.
+- Later: MedGemma on the phone for an English version of the brief, and staff phones taking over
+  some of the server's work when it falls behind, each job done once
+  ([on-device-jobs.md](../on-device-jobs.md)). First numbers below.
 
 ### The flag's second chance
 
@@ -349,6 +351,26 @@ no thoughts of self-harm).
 So the flag stays, as "look at this first" and nothing more. I'm careful with that 26 of 26: the
 same AI wrote the danger-sign list and the cases, and each emergency lines up with something on
 the list. Real messages will be messier.
+
+### The same jobs on a phone
+
+The server that runs MedGemma is the scarce thing, so I tried the two jobs that passed on my own
+Pixel 9a: Google's LiteRT-LM build of MedGemma 2 E4B on the phone's GPU, the same prompts, the same
+forced answer shape, 20 forms each.
+
+| On a Pixel 9a | Specialty | "Look at this first" |
+| --- | --- | --- |
+| Time per form | 8.6 s | 7.4 s |
+| Same answer as MedGemma on the server | first choice 19 of 20 | 20 of 20 (10 of 10 emergencies, no false alarms) |
+| Broken answers | 0 | 0 |
+
+It loaded in 43 seconds the first time and 7 seconds after that, held 4.3 GB of the phone's 8 GB,
+drew about 4 W more than sitting idle and warmed by 6 °C over 40 forms, without slowing down. That's
+about twice as fast as the small 8 GB server I'd planned around. So a few triage phones on charger
+could clear a backlog while the server does something else. The plan only lets a phone take a job
+the server has handed it, for a patient already on that phone, and keeps the first valid answer
+(on-device-jobs.md). Forty forms isn't a test, though: the phone's build will go through the same
+gate as the server's before it helps with anything.
 
 ### Arabic models I'm watching
 
