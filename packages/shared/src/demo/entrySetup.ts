@@ -16,6 +16,17 @@ export interface KindWithSetups {
   field?: string;
   specialties?: readonly string[];
   forSetup?: Partial<Record<DemoSetup, { field?: string; specialties?: readonly string[] }>>;
+  notFor?: readonly DemoSetup[];
+}
+
+/**
+ * Is the kind offered after `setup`? Not after an answer it lists in `notFor` (the anesthesia
+ * clinician after "Telehealth": the anesthesia record needs surgery). Without an answer every
+ * kind is, as before the question existed.
+ */
+export function kindOfferedAfter(kind: KindWithSetups, setup: DemoSetup | null | undefined): boolean {
+  if (!isDemoSetup(setup)) return true;
+  return !(Array.isArray(kind.notFor) && kind.notFor.includes(setup));
 }
 
 /** The kind as offered after `setup`: its field and names for that answer when it lists them. */

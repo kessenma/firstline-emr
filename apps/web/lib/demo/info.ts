@@ -42,6 +42,8 @@ export interface DemoKind {
   beta?: boolean;
   /** Its field and names instead, for an answer to "Surgical missions or telehealth?". */
   forSetup?: Partial<Record<DemoSetup, { field: string; specialties: readonly string[] }>>;
+  /** The answers to "Surgical missions or telehealth?" after which this kind is not offered. */
+  notFor?: readonly DemoSetup[];
 }
 
 /**
@@ -52,11 +54,19 @@ export interface DemoKind {
 const TELEHEALTH_CLINICIAN_FIELD = BUILTIN_SPECIALTY_FIELDS.find((f) => f.key === "medicine")!;
 
 /**
+ * The anesthesia field (plan D5: a field with one specialty of its own name). Its kind takes no
+ * specialty: the visitor's copy holds Anesthesia because its seeded account does
+ * (DEMO_ANESTHESIA_KEY in ./seed), as the plan's entry shows it (D14, "What the server offers").
+ */
+const ANESTHESIA_FIELD = BUILTIN_SPECIALTY_FIELDS.find((f) => f.key === "anesthesia")!;
+
+/**
  * The kinds this server offers. This list, with DEMO_ROLES, is the whole choice: a request
  * names one of these words, admin rights yes or no, and for orthopedics one of the names here.
- * A kind joins the list together with its seeded account (lib/demo/visitors.ts), so anesthesia
- * and mental health are not here yet. A visitor who answered "Telehealth" picks a clinician's
- * specialty from `forSetup.telehealth` instead (@firstline/shared/demo, entrySetup.ts).
+ * A kind joins the list together with its seeded account (lib/demo/visitors.ts): anesthesia
+ * with the seeded anesthesia clinician; mental health is not here yet. A visitor who answered
+ * "Telehealth" picks a clinician's specialty from `forSetup.telehealth` instead (@firstline/
+ * shared/demo, entrySetup.ts), and is not offered anesthesia (`notFor`: it needs surgery).
  */
 export const DEMO_KINDS: readonly DemoKind[] = [
   { role: "triage", accountType: TRIAGE },
@@ -73,6 +83,13 @@ export const DEMO_KINDS: readonly DemoKind[] = [
       },
     },
   },
+  {
+    role: "anesthesia",
+    accountType: CLINICIAN,
+    field: ANESTHESIA_FIELD.name,
+    beta: ANESTHESIA_FIELD.beta,
+    notFor: ["telehealth"],
+  },
 ];
 
 /** The kind a role word names, or null when this server does not offer it. */
@@ -86,6 +103,7 @@ const DOCS = "https://docs.firstline.care";
 export const DEMO_GUIDES: DemoEntryInfo["guides"] = {
   triage: `${DOCS}/clinicians/triage/`,
   doctor: `${DOCS}/clinicians/doctor/`,
+  anesthesia: `${DOCS}/clinicians/anesthesia/`,
   admin: `${DOCS}/admin/`,
 };
 
@@ -105,6 +123,7 @@ export function demoEntryInfo(): DemoEntryInfo {
             ),
           }
         : {}),
+      ...(kind.notFor ? { notFor: [...kind.notFor] } : {}),
     })),
     guides: { ...DEMO_GUIDES },
   };

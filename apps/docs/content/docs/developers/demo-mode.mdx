@@ -62,6 +62,7 @@ Clients learn it from the `demo` field of `/api/org/profile`: `useDemo()` on the
 | An admin section whose routes are blocked | An entry in `adminSections.ts`, so the dashboard shows a note | `adminSections.test.ts` checks the routes it names are blocked |
 | A table | `WIPE_TABLES` or `KEEP_TABLES` in `resetPlan.ts` | `resetPlan.test.ts` |
 | Seed data | Ids from `id("<table>", "<key>")` in `seed.ts`, bump `SEED_VERSION` | |
+| A kind of account the entry offers | An entry in `DEMO_KINDS` (<Source path="apps/web/lib/demo/info.ts" />) together with its seeded account (`ROLE_TEMPLATE` in `visitors.ts`, `DEMO_TEMPLATE_EMAILS`), and `notFor` when an answer to "Surgical missions or telehealth?" rules it out (anesthesia after telehealth) | `session.test.ts`, `visitorLists.test.ts` |
 | A POST that only reads | `POSTS_THAT_ONLY_READ` in `resetPlan.ts`, or each visit forces a reset | |
 | Something that leaves the server | Send through the existing sender | <Source path="apps/web/lib/telegramBoundary.test.ts" /> (Telegram) |
 | A route that saves a message from JSON | Ask `messageCarriesMedia()` first (<Source path="apps/web/lib/demo/mediaMessages.ts" />) | |

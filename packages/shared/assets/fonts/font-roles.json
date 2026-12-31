@@ -12,7 +12,8 @@
   "appFolders": {
     "web": "apps/web/app/fonts",
     "site": "apps/site/app/fonts",
-    "docs": "apps/docs/app/fonts"
+    "docs": "apps/docs/app/fonts",
+    "research": "apps/research/app/fonts"
   },
   "phone": {
     "about": [
@@ -40,7 +41,7 @@
       "license": "inter.LICENSE.txt",
       "cssVariable": "--font-inter",
       "weights": "100 900",
-      "apps": ["web", "site", "docs"],
+      "apps": ["web", "site", "docs", "research"],
       "preload": true,
       "source": "rsms/inter v4.1 InterVariable.ttf, opsz pinned at 14, Latin subset, all layout features",
       "native": {
@@ -58,7 +59,7 @@
       "license": "geist-mono.LICENSE.txt",
       "cssVariable": "--font-geist-mono",
       "weights": "100 900",
-      "apps": ["web", "site", "docs"],
+      "apps": ["web", "site", "docs", "research"],
       "preload": false,
       "source": "Google Fonts Geist Mono, latin subset (the file the docs shipped before)",
       "native": {
@@ -75,7 +76,7 @@
       "cssVariable": "--font-noto-sans-arabic",
       "weights": "100 900",
       "unicodeRange": "U+0600-06FF, U+0750-077F, U+FDF0-FDFF, U+FE70-FEFF",
-      "apps": ["web", "site", "docs"],
+      "apps": ["web", "site", "docs", "research"],
       "preload": false,
       "source": "google/fonts NotoSansArabic[wdth,wght].ttf, wdth pinned at 100, subset to unicodeRange"
     }

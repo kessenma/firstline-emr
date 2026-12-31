@@ -362,14 +362,14 @@ export function EntryWizard({
           <Option
             name={`${name}-setup`}
             checked={answers.setup === "surgical"}
-            onPick={() => change(pickSetup(answers, "surgical"))}
+            onPick={() => change(pickSetup(answers, "surgical", entry))}
             title={T.setupSurgical}
             note={T.setupSurgicalNote}
           />
           <Option
             name={`${name}-setup`}
             checked={answers.setup === "telehealth"}
-            onPick={() => change(pickSetup(answers, "telehealth"))}
+            onPick={() => change(pickSetup(answers, "telehealth", entry))}
             title={T.setupTelehealth}
             note={T.setupTelehealthNote}
           />
@@ -561,8 +561,8 @@ export function EntryWizard({
             <span className="text-sm font-medium text-foreground" aria-hidden="true">
               {T.fastSetup}
             </span>
-            <Segment name={`${name}-fast-setup`} checked={answers.setup === "surgical"} onPick={() => change(pickSetup(answers, "surgical"))} text={T.setupSurgical} />
-            <Segment name={`${name}-fast-setup`} checked={answers.setup === "telehealth"} onPick={() => change(pickSetup(answers, "telehealth"))} text={T.setupTelehealth} />
+            <Segment name={`${name}-fast-setup`} checked={answers.setup === "surgical"} onPick={() => change(pickSetup(answers, "surgical", entry))} text={T.setupSurgical} />
+            <Segment name={`${name}-fast-setup`} checked={answers.setup === "telehealth"} onPick={() => change(pickSetup(answers, "telehealth", entry))} text={T.setupTelehealth} />
           </fieldset>
         )}
         <fieldset className="flex flex-wrap items-center gap-2" disabled={working}>

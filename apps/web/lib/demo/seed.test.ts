@@ -17,6 +17,7 @@ import { MY_CASES_SAMPLE_TIME_ZONE } from "./myCasesSample";
 import { WIPE_TABLES } from "./resetPlan";
 import {
   DEMO_ADMIN_KEY,
+  DEMO_ANESTHESIA_KEY,
   DEMO_DOCTOR_KEY,
   DEMO_ORGANIZATION,
   DEMO_REVIEWER_EMAIL,
@@ -198,12 +199,14 @@ describe("seedDemo", () => {
     }
     // Every care-team row is on some patient's copy: none was left out, none belongs nowhere.
     expect(copied).toBe(rows.length);
-    // The three members beside a lead are there, and the patient with two leads shows both.
+    // The members beside a lead are there, and the patient with two leads shows both. The
+    // anesthesia clinician is on the sample case's patient and on the one whose case runs.
     const copyOf = (first: string) =>
       (inserted.get("patients")!.find((p) => p.firstName === first)!.careTeam as Row[]).map(
         (m) => `${String(m.email).split("@")[0]} ${m.role}${m.isLead ? " lead" : ""}`,
       );
-    expect(copyOf("Mahmoud")).toEqual(["omar surgeon lead", "sara consulting"]);
+    expect(copyOf("Mahmoud")).toEqual(["omar surgeon lead", "sara consulting", "rana consulting"]);
+    expect(copyOf("Daniel")).toContain("rana consulting");
     expect(copyOf("Gul")).toEqual(["omar surgeon lead", "huda triage"]);
     expect(copyOf("Samir")).toEqual(["james surgeon lead", "omar surgeon lead"]);
   });
@@ -328,6 +331,19 @@ describe("seedDemo", () => {
     expect(first.inserted.get("team_members")!.some((m) => m.userId === anesthesiaLeads[0].userId && m.missionId === amman && !m.leftAt)).toBe(true);
     expect(first.inserted.get("case_assignments")!.some((a) => a.userId === anesthesiaLeads[0].userId && a.missionId === amman)).toBe(false);
     expect(second.inserted.get("mission_roles")!.find((r) => r.role === "anesthesia_lead")!.id).toBe(anesthesiaLeads[0].id);
+    // That lead is the seeded anesthesia clinician: the account the entry's Anesthesia field
+    // copies, an approved clinician (no admin) who holds the Anesthesia field's one specialty and
+    // is on the care team of the patient with the signed sample case.
+    expect(anesthesiaLeads[0].userId).toBe(seedId("users", DEMO_ANESTHESIA_KEY));
+    const rana = first.inserted.get("users")!.find((u) => u.id === seedId("users", DEMO_ANESTHESIA_KEY))!;
+    expect([rana.email, rana.accountType, rana.authorized, rana.doctorSpecialty]).toEqual([
+      `${DEMO_ANESTHESIA_KEY}@demo.firstline.local`,
+      CLINICIAN,
+      true,
+      ["Anesthesia"],
+    ]);
+    expect(first.inserted.get("admins")!.some((r) => r.userId === rana.id)).toBe(false);
+    expect(first.inserted.get("patient_care_team")!.some((m) => m.patientId === mahmoud.id && m.userId === rana.id)).toBe(true);
     // Every assignment points at a case and a local staff row the seed wrote.
     const caseIds = new Set(withDay.map((c) => c.id));
     const staffIds = new Set(first.inserted.get("mission_local_staff")!.map((r) => r.id));

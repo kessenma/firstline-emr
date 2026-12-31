@@ -108,9 +108,10 @@ describe("what is stored for an account's type until the cutover", () => {
   });
 
   test("the demo's entry gives a visitor one of the stored words", () => {
-    expect(DEMO_KINDS.map((k) => `${k.role} ${k.accountType}`)).toEqual(["triage Triage", "doctor Doctor"]);
+    expect(DEMO_KINDS.map((k) => `${k.role} ${k.accountType}`)).toEqual(["triage Triage", "doctor Doctor", "anesthesia Doctor"]);
     const clinician = readDemoChoice({ role: "doctor", adminRights: false, specialty: "Spine" });
     expect(clinician).toMatchObject({ ok: true, choice: { accountType: "Doctor" } });
+    expect(readDemoChoice({ role: "anesthesia", adminRights: false })).toMatchObject({ ok: true, choice: { accountType: "Doctor" } });
     const triage = readDemoChoice({ role: "triage", adminRights: true });
     expect(triage).toMatchObject({ ok: true, choice: { accountType: "Triage" } });
     // A request cannot name an account type of its own.

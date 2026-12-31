@@ -21,7 +21,7 @@ export interface DemoInfo {
   notice: string;
   /** The choices the entry may offer (since 22 Dec 2026). Optional. */
   entry?: {
-    kinds: Array<{ role: DemoRole; label: string; field?: string; specialties?: string[]; beta?: boolean }>;
+    kinds: Array<{ role: DemoRole; label: string; field?: string; specialties?: string[]; beta?: boolean; forSetup?: …; notFor?: DemoSetup[] }>;
     guides: Partial<Record<DemoRole, string>>;
   };
 }
@@ -44,8 +44,13 @@ demo?: DemoInfo | null;
 - `entry` ([specialties and demo entry](./specialties-and-demo-entry/README.md), D14): the kinds
   of account a visitor may ask for. `label` is the account type as people read it ("Triage",
   "Clinician"), `field` a clinician's field, and `specialties` the names one of which must be
-  sent with that kind; a kind without the list takes no specialty. Today: `triage`, and `doctor`
-  with the field "Orthopedics" and its eight specialties. A kind may carry `forSetup`: its field
+  sent with that kind; a kind without the list takes no specialty. Today: `triage`, `doctor`
+  with the field "Orthopedics" and its eight specialties, and (since 31 Dec 2026) `anesthesia`
+  with the field "Anesthesia", `beta: true` and no list: its copy holds Anesthesia because the
+  seeded anesthesia clinician it is made from does. A kind may carry `notFor`: the answers to
+  "Surgical missions or telehealth?" after which it is not offered (`anesthesia`: `telehealth`,
+  the anesthesia record needs surgery); clients leave it out after that answer
+  (`kindOfferedAfter`, `entrySetup.ts`) and the server refuses it with that `setup` (400). A kind may carry `forSetup`: its field
   and names for an answer to "Surgical missions or telehealth?" (`doctor` after `telehealth`:
   "Medicine" and the built-in Medicine names). A request with that `setup` must send one of
   those names instead (`kindForSetup`, `entrySetup.ts`); older clients never send them. `guides` holds a docs address per kind

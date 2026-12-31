@@ -3,7 +3,7 @@
  *
  * One file per app, generated next to its other theme CSS:
  *   apps/web/styles/fonts.generated.css, apps/site/styles/fonts.generated.css,
- *   apps/docs/app/fonts.generated.css
+ *   apps/docs/app/fonts.generated.css, apps/research/styles/fonts.generated.css
  *
  * Each holds an `@theme` block with `--font-sans` and `--font-mono`, built from
  * fontFamilyTokens (typography.ts) and the roles the app loads
@@ -24,6 +24,7 @@ export const fontCssPaths: Record<FontApp, string> = {
   web: 'apps/web/styles/fonts.generated.css',
   site: 'apps/site/styles/fonts.generated.css',
   docs: 'apps/docs/app/fonts.generated.css',
+  research: 'apps/research/styles/fonts.generated.css',
 };
 
 /** Which shared role gives each CSS family role its file. */

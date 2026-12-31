@@ -1,6 +1,6 @@
 // packages/shared/src/demo/entrySetup.test.ts
 import { describe, expect, test } from 'bun:test';
-import { kindForSetup, kindNamesForAnySetup } from './entrySetup';
+import { kindForSetup, kindNamesForAnySetup, kindOfferedAfter } from './entrySetup';
 
 const doctor = {
   role: 'doctor',
@@ -31,5 +31,14 @@ describe('a demo entry kind after "Surgical missions or telehealth?"', () => {
   test('every name a kind offers for any answer, its own first, once each', () => {
     expect(kindNamesForAnySetup(doctor)).toEqual(['Spine', 'Foot & Ankle', 'Family medicine', 'Cardiology']);
     expect(kindNamesForAnySetup({})).toEqual([]);
+  });
+
+  test('a kind is not offered after an answer it lists in notFor (anesthesia after telehealth)', () => {
+    const anesthesia = { role: 'anesthesia', label: 'Clinician', field: 'Anesthesia', notFor: ['telehealth' as const] };
+    expect(kindOfferedAfter(anesthesia, 'telehealth')).toBe(false);
+    for (const setup of ['surgical', null, undefined, 'pilot'] as const) expect(kindOfferedAfter(anesthesia, setup as never)).toBe(true);
+    // Every other kind is offered after every answer.
+    for (const setup of ['surgical', 'telehealth'] as const) expect(kindOfferedAfter(doctor, setup)).toBe(true);
+    expect(kindOfferedAfter({ notFor: 'telehealth' } as never, 'telehealth')).toBe(true);
   });
 });

@@ -21,6 +21,7 @@ import {
   isDemoVisitorEmail,
   kindForSetup,
   kindNamesForAnySetup,
+  kindOfferedAfter,
   type DemoEntryInfo,
   type DemoEntryKind,
   type DemoInfo,
@@ -193,7 +194,8 @@ const isKind = (kind: unknown): kind is DemoEntryKind =>
  */
 export function offeredKinds(entry: DemoEntryInfo | null | undefined, setup?: DemoSetup | null): DemoEntryKind[] {
   const kinds = Array.isArray(entry?.kinds) ? entry.kinds.filter(isKind) : [];
-  return isDemoSetup(setup) ? kinds.map((kind) => kindForSetup(kind, setup)) : kinds;
+  // A kind not offered after the answer (anesthesia after "Telehealth") is left out.
+  return isDemoSetup(setup) ? kinds.filter((kind) => kindOfferedAfter(kind, setup)).map((kind) => kindForSetup(kind, setup)) : kinds;
 }
 
 /** True when the profile has an `entry` the wizard can draw from; false keeps the two buttons. */
@@ -252,8 +254,16 @@ export interface WizardAnswers {
 
 export const NO_ANSWERS: WizardAnswers = { adminRights: null, label: null, role: null, specialty: null, startHere: null };
 
-export function pickSetup(answers: WizardAnswers, setup: DemoSetup): WizardAnswers {
-  return { ...answers, setup };
+/**
+ * Answer "Surgical missions or telehealth?". With the server's `entry`, a kind picked before
+ * that is not offered after the new answer (Anesthesia, then Telehealth) is let go: the account
+ * type stays, and its field is asked again (or is the one field it has left).
+ */
+export function pickSetup(answers: WizardAnswers, setup: DemoSetup, entry?: DemoEntryInfo | null): WizardAnswers {
+  const next = { ...answers, setup };
+  if (!entry || !next.label || !next.role || chosenKind(entry, next)) return next;
+  const group = entryGroups(entry, setup).find((g) => g.label === next.label);
+  return { ...next, role: group && group.kinds.length === 1 ? group.kinds[0].role : null, specialty: null };
 }
 
 /** The setup question is answered, or not asked by this server. */
@@ -269,7 +279,7 @@ export function pickStartHere(answers: WizardAnswers, startHere: boolean): Wizar
 
 /** Pick an account type. With one kind under it that kind is the answer; never a specialty. */
 export function pickGroup(entry: DemoEntryInfo, answers: WizardAnswers, label: string): WizardAnswers {
-  const group = entryGroups(entry).find((g) => g.label === label);
+  const group = entryGroups(entry, answers.setup).find((g) => g.label === label);
   if (!group) return answers;
   if (answers.label === label) return answers;
   return { ...answers, label, role: group.kinds.length === 1 ? group.kinds[0].role : null, specialty: null };
@@ -277,7 +287,7 @@ export function pickGroup(entry: DemoEntryInfo, answers: WizardAnswers, label: s
 
 /** Pick a field (a kind of the account type picked). */
 export function pickKind(entry: DemoEntryInfo, answers: WizardAnswers, role: string): WizardAnswers {
-  const kind = offeredKinds(entry).find((k) => k.role === role && k.label === answers.label);
+  const kind = offeredKinds(entry, answers.setup).find((k) => k.role === role && k.label === answers.label);
   if (!kind) return answers;
   if (answers.role === kind.role) return answers;
   return { ...answers, role: kind.role, specialty: null };
@@ -397,7 +407,8 @@ export function accountWords(account: {
   return [
     account.label,
     account.field || null,
-    account.specialty || null,
+    // A field whose one specialty has its own name (Anesthesia) is said once.
+    account.specialty && account.specialty !== account.field ? account.specialty : null,
     typeof account.adminRights === "boolean" ? rightsWords(account.adminRights) : null,
   ]
     .filter((part): part is string => !!part)
