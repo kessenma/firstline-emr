@@ -29,6 +29,14 @@ export function changedToast(request: ModulesPostRequest): { title: string; desc
       description: `${title}: the switches below are set for everyone. It can take a minute to reach other screens.`,
     }
   }
+  if ("field" in request) {
+    return {
+      title: request.inUse ? "Field in use" : "Field not in use",
+      description: request.inUse
+        ? "Its specialties are offered in every picker. It can take a minute to reach other screens."
+        : "Its names are no longer offered. People and patients keep the names they hold.",
+    }
+  }
   const name = orgModule(request.key)?.title ?? "The module"
   return {
     title: request.enabled ? "Switched on" : "Switched off",
@@ -78,9 +86,12 @@ export function useModulesViewModel() {
     data: query.data ?? null,
     /** The module being switched right now, so only its switch waits. */
     changingKey: pending && "key" in pending ? pending.key : null,
+    /** The specialty field being changed right now. */
+    changingField: pending && "field" in pending ? pending.field : null,
     /** The preset being applied right now. */
     applyingPreset: pending && "preset" in pending ? (pending.preset as ModulePresetKey) : null,
     setEnabled: (key: string, enabled: boolean) => change.mutate({ key, enabled }),
     applyPreset: (preset: ModulePresetKey) => change.mutate({ preset }),
+    setFieldInUse: (field: string, inUse: boolean) => change.mutate({ field, inUse }),
   }
 }
