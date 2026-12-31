@@ -36,7 +36,8 @@ import { noticeKind, type NoticeKindId } from "@firstline/shared/notifications";
 import bcrypt from "bcryptjs";
 import { and, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { createHash, randomBytes } from "crypto";
+import { randomBytes } from "crypto";
+import { seedId } from "./seedId";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
@@ -164,34 +165,8 @@ export interface SeedDemoResult {
   intakePath: string;
 }
 
-// Built from a phrase at load time, so no long constant sits in the source.
-const SEED_NAMESPACE = createHash("sha1")
-  .update("firstline-demo-seed")
-  .digest()
-  .subarray(0, 16);
-
-/**
- * The id of a seeded row: a UUID (version 5 layout) worked out from the table
- * and the row's key. The same key gives the same id on every server and after
- * every reset, so sessions, open charts, links and phone sync survive a reset.
- */
-export function seedId(table: string, key: string): string {
-  const bytes = createHash("sha1")
-    .update(SEED_NAMESPACE)
-    .update(`${table}:${key}`)
-    .digest()
-    .subarray(0, 16);
-  bytes[6] = (bytes[6] & 0x0f) | 0x50;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = bytes.toString("hex");
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    hex.slice(12, 16),
-    hex.slice(16, 20),
-    hex.slice(20, 32),
-  ].join("-");
-}
+// seedId lives in ./seedId.ts (no seed data there, so the profile and list routes can use it).
+export { seedId };
 
 /**
  * seedId() for one run of the seed. A key used twice in the same table gets

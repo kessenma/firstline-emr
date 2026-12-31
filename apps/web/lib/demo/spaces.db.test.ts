@@ -434,6 +434,51 @@ describe.skipIf(!url)("demo visitors' own patients, on a scratch database", () =
     clearSetupCache();
   });
 
+  test("telehealth: the visitor's mission lists leave out the seeded surgical missions; surgical keeps them", async () => {
+    const { db } = await import("@/db");
+    const { missions } = await import("@/db/schema/missions");
+    const { clearSetupCache } = await import("./visitorSetup");
+    const setupMod = await import("./visitorSetup");
+    const m = await import("./setupMissions");
+    clearSetupCache();
+    const seeded = m.surgicalSeedMissionIds();
+    // Every mission the seed wrote is one of them (and both are there).
+    const inDb = (await q<{ id: string }>("select id from missions order by id")).map((r) => r.id);
+    expect([...seeded].sort()).toEqual(inDb.filter((id) => seeded.includes(id)).sort());
+    expect(seeded.every((id) => inDb.includes(id))).toBe(true);
+    // A mission someone made on the demo stays on every list.
+    const made = (
+      await one<{ id: string }>(
+        `insert into missions (name, country, status) values ('Made-up Telehealth Program', 'Jordan', 'active') returning id`,
+      )
+    ).id;
+    const listed = async (space: string | null) =>
+      (await db.select({ id: missions.id }).from(missions).where(await m.setupMissionFilter({ demoSpace: space }))).map((r) => r.id);
+    const forC = await listed(spaceC);
+    for (const id of seeded) expect(forC).not.toContain(id);
+    expect(forC).toContain(made);
+    expect(await m.missionIdsForSetup([...seeded, made], { demoSpace: spaceC })).toEqual([made]);
+    expect(await m.rowsForSetup([{ missionId: seeded[0] }, { missionId: made }], { demoSpace: spaceC })).toEqual([{ missionId: made }]);
+    // The phone's half: the profile names the same ids.
+    const base = { roles: [], notice: "x" };
+    expect(m.withLeftOutMissions({ ...base, setup: "telehealth" }, { demoSpace: spaceC }).leftOutMissions).toEqual(seeded);
+    expect(m.withLeftOutMissions({ ...base, setup: "surgical" }, { demoSpace: spaceC }).leftOutMissions).toBeUndefined();
+    expect(m.withLeftOutMissions({ ...base, setup: "telehealth" }, { demoSpace: null }).leftOutMissions).toBeUndefined();
+    // A visitor who never answered telehealth (A) and the reviewer (no space) see every mission.
+    for (const space of [spaceA, null]) {
+      const all = await listed(space);
+      for (const id of [...seeded, made]) expect(all).toContain(id);
+      expect(await m.missionIdsForSetup(seeded, { demoSpace: space })).toEqual(seeded);
+    }
+    // Switched back to surgical: both are on C's list again.
+    expect((await setupMod.writeVisitorSetup(adminC, "surgical")).ok).toBe(true);
+    clearSetupCache();
+    for (const id of seeded) expect(await listed(spaceC)).toContain(id);
+    expect((await setupMod.writeVisitorSetup(adminC, "telehealth")).ok).toBe(true);
+    clearSetupCache();
+    await pool.query("delete from missions where id = $1", [made]);
+  });
+
   test("by id: a visitor opens their own copies only; others answer as missing", async () => {
     const asA = await sessionOf(adminA);
     const asB = await sessionOf(adminB);

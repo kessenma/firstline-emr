@@ -7,6 +7,7 @@ import { missions } from "@/db/schema/missions";
 import { users } from "@/db/schema/users";
 import { desc, sql } from "drizzle-orm";
 import { memberOfMissionSql } from "@/lib/missions/membership";
+import { setupMissionFilter } from "@/lib/demo/setupMissions";
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,6 +18,8 @@ export async function GET(request: NextRequest) {
     const allMissions = await db
       .select()
       .from(missions)
+      // A telehealth demo visitor's lists leave the seeded surgical missions out (lib/demo/setupMissions.ts).
+      .where(await setupMissionFilter(session))
       .orderBy(desc(missions.createdAt));
 
     // For each mission, count members (users whose missions array contains the mission ID)

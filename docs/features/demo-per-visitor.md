@@ -320,7 +320,12 @@ their own screens). Kept small: the demo will be redesigned later.
   (`@firstline/shared/demo`, `setupPatients.ts`). The phone's lists come from sync, which holds
   the copies: the profile the visitor's own session reads names them in `demo.leftOutPatients`,
   and the phone's dashboard, cards and patient search leave them out in their SQL
-  (`utils/setupListFilter.ts`); a chart opened by id still opens there too. The
+  (`utils/setupListFilter.ts`); a chart opened by id still opens there too. The seed's two
+  missions are surgical too (Amman Orthopedic Mission, the Irbid follow-up clinic): the same
+  answer leaves them out of that visitor's mission lists (`lib/demo/setupMissions.ts`: GET
+  `/api/missions`, the admin's list, their own join requests and the profile's mission ids; the
+  phone's `useMissions` from `demo.leftOutMissions`). Missions have no space, so nothing is
+  copied or removed; a mission a visitor makes stays listed. The
   server-side checks follow for their requests: `moduleOffRefusal`/`isModuleEnabled` with the
   session, `patientStatusSet`/`statusForCreate` with the session or the patient (telehealth set:
   a new patient gets New), the patient specialty check (Medicine names accepted), and MedGemma's

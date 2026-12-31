@@ -2,4 +2,5 @@
 export * from "./sampleIntake";
 export * from "./setup";
 export * from "./setupPatients";
+export * from "./setupMissions";
 export * from "./types";

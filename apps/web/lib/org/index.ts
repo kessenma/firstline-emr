@@ -28,6 +28,7 @@ import type { MissionWordKey } from "@firstline/shared/org";
 import { narrowMissionWord } from "@firstline/shared/demo";
 import { setupOfScope, type SetupScope } from "@/lib/demo/visitorSetup";
 import { withLeftOutPatients } from "@/lib/demo/setupPatients";
+import { withLeftOutMissions } from "@/lib/demo/setupMissions";
 
 /**
  * What GET /api/org/profile returns. On a demo server it also carries `demo`
@@ -46,8 +47,9 @@ import { withLeftOutPatients } from "@/lib/demo/setupPatients";
  * (lib/server-config/serverVersion.ts).
  * `viewer`: on a demo, the signed-in visitor (their space). Their answer to "Surgical missions or
  * telehealth?" narrows `modules`, `specialtyFields` and `missionWord` and is sent as `demo.setup`
- * (org-modules D14), and for telehealth `demo.leftOutPatients` lists the seed copies the phone's
- * lists leave out; everyone else gets the organization's profile.
+ * (org-modules D14), and for telehealth `demo.leftOutPatients` / `demo.leftOutMissions` list the
+ * seed copies and seeded missions the phone's lists leave out; everyone else gets the
+ * organization's profile.
  */
 export async function getPublicOrgProfile(viewer?: SetupScope | null): Promise<PublicOrgProfile> {
   const [profile, versions, demo, switches, specialtyFields] = await Promise.all([
@@ -60,7 +62,8 @@ export async function getPublicOrgProfile(viewer?: SetupScope | null): Promise<P
   const clearance = await surgeryClearanceProfileField(switches.modules);
   // A telehealth visitor's phone also gets the ids its lists leave out (lib/demo/setupPatients.ts);
   // only here, not in the root layout's `demo`, since the web filters its lists on the server.
-  const demoField = demo.demo ? { demo: await withLeftOutPatients(demo.demo, viewer) } : {};
+  // The same for the seeded surgical missions (lib/demo/setupMissions.ts).
+  const demoField = demo.demo ? { demo: withLeftOutMissions(await withLeftOutPatients(demo.demo, viewer), viewer) } : {};
   return {
     ...toPublicProfile(profile, versions),
     betaFeatures: switches.betaFeatures,

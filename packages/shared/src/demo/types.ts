@@ -82,6 +82,12 @@ export interface DemoInfo {
    * on the server). Absent otherwise. A chart opened by its id still opens.
    */
   leftOutPatients?: string[];
+  /**
+   * The mission ids this visitor's lists leave out (setupMissions.ts): the seeded surgical
+   * missions, while `setup` is telehealth. Only in the profile a visitor's own session reads,
+   * for the phone's synced lists (the web filters on the server). Absent otherwise.
+   */
+  leftOutMissions?: string[];
   /** The answers the entry may send as `setup` (servers from 31 Dec 2026 on). */
   setups?: readonly DemoSetup[];
 }

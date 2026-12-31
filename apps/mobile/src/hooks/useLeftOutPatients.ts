@@ -11,7 +11,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { demoInfoOf } from '../utils/orgProfile';
-import { leftOutPatientsKey } from '../utils/setupListFilter';
+import { leftOutMissionsKey, leftOutPatientsKey } from '../utils/setupListFilter';
 
 type Store = typeof import('../services/OrgProfileService').orgProfileStore;
 
@@ -34,4 +34,14 @@ export function useLeftOutPatientsKey(): string {
   const s = profileStore();
   const state = useSyncExternalStore(s?.subscribe ?? noSubscribe, s?.getSnapshot ?? noSnapshot);
   return leftOutPatientsKey(demoInfoOf(state?.profile ?? null));
+}
+
+/**
+ * The same for the seeded (surgical) missions a telehealth visitor's lists leave out
+ * (@firstline/shared/demo, setupMissions.ts): '' everywhere else.
+ */
+export function useLeftOutMissionsKey(): string {
+  const s = profileStore();
+  const state = useSyncExternalStore(s?.subscribe ?? noSubscribe, s?.getSnapshot ?? noSnapshot);
+  return leftOutMissionsKey(demoInfoOf(state?.profile ?? null));
 }

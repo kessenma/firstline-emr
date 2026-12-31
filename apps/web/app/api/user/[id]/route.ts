@@ -2,6 +2,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { sessionEndReason, verifySessionFromRequest } from "@/lib/dal";
 import { missionIdsExtra } from "@/lib/missions/membership";
+import { missionIdsForSetup } from "@/lib/demo/setupMissions";
 import { isSiteAsset } from "@/lib/profile/imageUrl";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -151,7 +152,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       safeUser[key] = (existingUser as Record<string, unknown>)[key] ?? null;
     }
     safeUser.isAdmin = !!(existingUser as { admin?: unknown }).admin;
-    safeUser.missions = (existingUser as { missions?: string[] | null }).missions ?? [];
+    // A telehealth demo visitor's lists leave the seeded surgical missions out (lib/demo/setupMissions.ts).
+    safeUser.missions = await missionIdsForSetup((existingUser as { missions?: string[] | null }).missions ?? [], session);
     // The kind of care provider and stage of training the person stated; all null: not stated.
     Object.assign(safeUser, providerKindFields(heldKindOfRow(existingUser)));
 
