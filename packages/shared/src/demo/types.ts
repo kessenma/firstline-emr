@@ -75,6 +75,13 @@ export interface DemoInfo {
    * `specialtyFields` and the patient status set are narrowed for this visitor only.
    */
   setup?: DemoSetup | null;
+  /**
+   * The patient ids this visitor's lists leave out (setupPatients.ts): their space's copies of
+   * the seeded (surgical) patients, while `setup` is telehealth. Only in the profile a visitor's
+   * own session reads from GET /api/org/profile, for the phone's synced lists (the web filters
+   * on the server). Absent otherwise. A chart opened by its id still opens.
+   */
+  leftOutPatients?: string[];
   /** The answers the entry may send as `setup` (servers from 31 Dec 2026 on). */
   setups?: readonly DemoSetup[];
 }

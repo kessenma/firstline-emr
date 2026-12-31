@@ -411,6 +411,15 @@ describe.skipIf(!url)("demo visitors' own patients, on a scratch database", () =
     const forC = await listed(spaceC);
     for (const id of seededCopiesC) expect(forC.has(id)).toBe(false);
     expect(forC.has(own)).toBe(true);
+    // The phone's half: the profile a telehealth visitor's session reads names the same copies
+    // (demo.leftOutPatients), and nothing the list keeps.
+    const { withLeftOutPatients } = await import("./setupPatients");
+    const base = { roles: [], notice: "x" };
+    const leftOut = (await withLeftOutPatients({ ...base, setup: "telehealth" }, { demoSpace: spaceC })).leftOutPatients ?? [];
+    for (const id of seededCopiesC) expect(leftOut).toContain(id);
+    for (const id of forC) expect(leftOut).not.toContain(id);
+    expect((await withLeftOutPatients({ ...base, setup: "surgical" }, { demoSpace: spaceC })).leftOutPatients).toBeUndefined();
+    expect((await withLeftOutPatients({ ...base, setup: "telehealth" }, { demoSpace: null })).leftOutPatients).toBeUndefined();
     // Switched back to surgical: every copy is on the list again, as it was left.
     expect((await setupMod.writeVisitorSetup(adminC, "surgical")).ok).toBe(true);
     clearSetupCache();
