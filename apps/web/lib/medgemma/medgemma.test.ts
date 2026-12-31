@@ -108,11 +108,20 @@ describe("the client", () => {
 
   test("health lists the models of /v1/models (llama.cpp and Ollama shapes)", async () => {
     const h = await checkHealth(c, fakeFetch(() => json({ data: [{ id: "medgemma-2-E4B-it-Q4_K_M.gguf" }] })).f);
-    expect(h).toMatchObject({ reached: true, models: ["medgemma-2-E4B-it-Q4_K_M.gguf"], problem: null });
+    expect(h).toMatchObject({ reached: true, waking: false, models: ["medgemma-2-E4B-it-Q4_K_M.gguf"], problem: null });
     const o = await checkHealth(c, fakeFetch(() => json({ models: [{ name: "medgemma2:e4b" }] })).f);
     expect(o.models).toEqual(["medgemma2:e4b"]);
     const bad = await checkHealth(c, fakeFetch(() => json({}, 401)).f);
-    expect(bad).toMatchObject({ reached: false, problem: "The model's server answered 401" });
+    expect(bad).toMatchObject({ reached: false, waking: false, problem: "The model's server answered 401" });
+  });
+
+  test("a slow first answer after the model's idle sleep is waking up, not down", async () => {
+    const slow = (_u: string, init?: RequestInit) =>
+      new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("aborted"))));
+    const h = await checkHealth(c, slow, 20);
+    expect(h.reached).toBe(false);
+    expect(h.waking).toBe(true);
+    expect(h.problem).toContain("Waking up");
   });
 });
 

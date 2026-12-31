@@ -4,3 +4,4 @@
 export * from './docsLinks';
 export * from './serverInfo';
 export * from './admin';
+export * from './triageSpecialty';

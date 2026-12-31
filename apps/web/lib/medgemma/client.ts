@@ -15,6 +15,13 @@ export class MedGemmaError extends Error {
   }
 }
 
+/**
+ * The shortest wait for one answer. A model that sleeps when idle (llama.cpp
+ * `--sleep-idle-seconds`) took about 30 s to wake and answer, a warm one about 10 s (measured
+ * from the demo server, December 2026): 90 s leaves room for a slow machine.
+ */
+export const MEDGEMMA_CALL_TIMEOUT_MS = 90_000;
+
 type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 function headers(c: MedGemmaConnection): Record<string, string> {
@@ -93,6 +100,8 @@ export async function chat(c: MedGemmaConnection, req: ChatRequest, f: FetchLike
 
 export interface HealthAnswer {
   reached: boolean;
+  /** No answer in time: the model may be waking up from its idle sleep (not down). */
+  waking: boolean;
   /** Models the server lists (`/v1/models`), at most five names. */
   models: string[];
   ms: number;
@@ -100,11 +109,11 @@ export interface HealthAnswer {
 }
 
 /** Is the address answering, and which model does it serve? Never throws. */
-export async function checkHealth(c: MedGemmaConnection, f: FetchLike = fetch, timeoutMs = 5000): Promise<HealthAnswer> {
+export async function checkHealth(c: MedGemmaConnection, f: FetchLike = fetch, timeoutMs = 8000): Promise<HealthAnswer> {
   const t0 = Date.now();
   try {
     const res = await call(f, `${c.url}/v1/models`, { method: "GET", headers: headers(c) }, timeoutMs);
-    if (!res.ok) return { reached: false, models: [], ms: Date.now() - t0, problem: `The model's server answered ${res.status}` };
+    if (!res.ok) return { reached: false, waking: false, models: [], ms: Date.now() - t0, problem: `The model's server answered ${res.status}` };
     const out: any = await res.json().catch(() => null);
     const list: unknown[] = Array.isArray(out?.data) ? out.data : Array.isArray(out?.models) ? out.models : [];
     const models = list
@@ -112,8 +121,12 @@ export async function checkHealth(c: MedGemmaConnection, f: FetchLike = fetch, t
       .filter((m): m is string => Boolean(m))
       .map((m) => m.slice(0, 120))
       .slice(0, 5);
-    return { reached: true, models, ms: Date.now() - t0, problem: null };
+    return { reached: true, waking: false, models, ms: Date.now() - t0, problem: null };
   } catch (error) {
-    return { reached: false, models: [], ms: Date.now() - t0, problem: error instanceof MedGemmaError ? error.message : "Could not check" };
+    // A slow first answer after the model's idle sleep is waking up, not down.
+    if (error instanceof MedGemmaError && error.kind === "timeout") {
+      return { reached: false, waking: true, models: [], ms: Date.now() - t0, problem: "Waking up: no answer yet (the first answer after a sleep can take about 30 s)" };
+    }
+    return { reached: false, waking: false, models: [], ms: Date.now() - t0, problem: error instanceof MedGemmaError ? error.message : "Could not check" };
   }
 }

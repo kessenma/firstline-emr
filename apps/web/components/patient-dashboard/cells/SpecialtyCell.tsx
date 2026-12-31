@@ -20,6 +20,7 @@ import {
 } from "@firstline/shared/patient-dashboard";
 import { isTelehealthSet } from "@firstline/shared/patient";
 import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
+import { TriageSuggestion } from "@/components/medgemma/TriageSuggestion";
 
 interface SpecialtyCellProps {
   specialty: DoctorSpecialtyList | "Not Selected";
@@ -334,6 +335,17 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
           isLoading={isLoading || isNotifying}
           availableSpecialties={cachedAvailableSpecialties}
           showAvailabilityIndicators={true}
+        />
+
+        {/* MedGemma's suggestion (docs/features/medgemma/triage-specialty.md): once the cell
+            is editable; Use picks it exactly like the dropdown does. */}
+        <TriageSuggestion
+          patientId={patientId}
+          editable={!isStatusOrPriorityMissing && canChangeSpecialty}
+          hasSpecialty={isSpecialtySelected(specialty)}
+          withClinicians={cachedAvailableSpecialties}
+          busy={isLoading || isNotifying || disabled}
+          onUse={(name) => void handleSpecialtyChange([name as DoctorSpecialtyList])}
         />
 
         <AnimatePresence>

@@ -11,7 +11,7 @@ import {
   type MedGemmaTestPromptAnswer,
 } from "@firstline/shared/medgemma";
 import { errorSummary } from "@/lib/errorSummary";
-import { chat, checkHealth, MedGemmaError } from "./client";
+import { chat, checkHealth, MedGemmaError, MEDGEMMA_CALL_TIMEOUT_MS } from "./client";
 import { connectionHint, medgemmaConnection } from "./config";
 import { asGb, readFreeMemoryBytes } from "./memory";
 import { readRecentRecord, readRecordCounts } from "./record";
@@ -68,8 +68,8 @@ export async function getMedGemmaAdminOverview(extras: OverviewExtras = {}): Pro
 }
 
 /**
- * The admin's test prompt: free text in, the model's first words out (one short answer, 60 s
- * at most). Not saved anywhere.
+ * The admin's test prompt: free text in, the model's first words out (one short answer, 90 s
+ * at most: a model that slept takes about 30 s to wake). Not saved anywhere.
  */
 export async function runTestPrompt(prompt: unknown): Promise<MedGemmaTestPromptAnswer> {
   const c = medgemmaConnection();
@@ -81,7 +81,7 @@ export async function runTestPrompt(prompt: unknown): Promise<MedGemmaTestPrompt
       system: "Answer in one or two short sentences.",
       user: text,
       maxTokens: 200,
-      timeoutMs: 60_000,
+      timeoutMs: MEDGEMMA_CALL_TIMEOUT_MS,
     });
     return { ok: true, text: a.content.trim().slice(0, 2000), model: a.model, ms: a.ms, error: a.content.trim() ? null : "The model gave an empty answer" };
   } catch (error) {

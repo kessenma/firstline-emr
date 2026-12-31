@@ -180,10 +180,12 @@ export default function MedGemmaAdminView() {
           </div>
         ) : (
           <ul className="space-y-1.5 text-sm">
-            <StatusLine state={o.health?.reached ? "ok" : "no"}>
+            <StatusLine state={o.health?.reached ? "ok" : o.health?.waking ? "none" : "no"}>
               {o.health?.reached
                 ? `Address reached in ${seconds(o.health.ms)}: ${o.env.url}`
-                : `Not reached: ${o.health?.problem ?? "no answer"} (${o.env.url})`}
+                : o.health?.waking
+                  ? `Waking up: no answer yet. A model that sleeps when idle takes about 30 s to wake (${o.env.url})`
+                  : `Not reached: ${o.health?.problem ?? "no answer"} (${o.env.url})`}
             </StatusLine>
             <StatusLine state={o.health?.models.length ? "ok" : "none"}>
               {o.health?.models.length ? `Model: ${o.health.models.join(", ")}` : "The model server lists no model name"}
@@ -312,7 +314,12 @@ export default function MedGemmaAdminView() {
             Send
           </Button>
         </div>
-        {vm.test && (
+        {vm.testing && (
+          <p className="text-sm text-muted-foreground" data-testid="medgemma-test-waiting">
+            Waiting for the model. If it was asleep, the first answer can take about 30 seconds.
+          </p>
+        )}
+        {vm.test && !vm.testing && (
           <div className="rounded-md border p-3 text-sm" data-testid="medgemma-test-answer">
             {vm.test.error && !vm.test.text ? (
               <p className="text-muted-foreground">{vm.test.error}</p>

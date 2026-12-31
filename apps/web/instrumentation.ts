@@ -3,7 +3,8 @@
 // Runs once when the server starts (Next.js instrumentation hook). Logs any sync or call address
 // a production server refuses (lib/org/serviceAddress.ts), starts the once-a-minute
 // sweep that takes charts off doctors' phones when a 24-hour look's time is up
-// (lib/patient/chartSyncSweep.ts) and the My cases reminders (lib/my-cases/sweep.ts), starts
+// (lib/patient/chartSyncSweep.ts), the My cases reminders (lib/my-cases/sweep.ts) and MedGemma's
+// batches (lib/medgemma/runner.ts), starts
 // the background job that encrypts files stored before encryption and moves files to a new
 // storage key (lib/storage/encryption/runner.ts), and registers with the push gateway when push
 // is on and no key is stored yet (lib/push/registration.ts).
@@ -25,6 +26,9 @@ export async function register(): Promise<void> {
     // the note 3 days before a mission starts.
     const { startMyCasesSweep } = await import("./lib/my-cases/sweep");
     startMyCasesSweep();
+    // MedGemma's batches (lib/medgemma/runner.ts): nothing runs while MEDGEMMA_URL is unset.
+    const { startMedgemmaRunner } = await import("./lib/medgemma/runner");
+    startMedgemmaRunner();
     const { startStorageEncryptionJob } = await import("./lib/storage/encryption/runner");
     startStorageEncryptionJob();
     // iPhone push switched on with no key yet: register with the push gateway once, a little

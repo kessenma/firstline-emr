@@ -38,7 +38,8 @@ export interface MedGemmaAdminOverview {
   /** The environment, as hints only. */
   env: { url: string | null; keySet: boolean; model: string | null };
   /** Null while not connected. */
-  health: { reached: boolean; models: string[]; ms: number; problem: string | null } | null;
+  /** `waking`: no answer in time, the model may be waking from its idle sleep (not down). */
+  health: { reached: boolean; waking: boolean; models: string[]; ms: number; problem: string | null } | null;
   settings: {
     runsOn: MedGemmaRunsOn;
     scheduleHours: MedGemmaScheduleHours;
