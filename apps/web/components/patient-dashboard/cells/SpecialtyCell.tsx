@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useAvailableSpecialties } from "@/hooks/useAvailableSpecialties";
 import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties";
+import { refreshLookFirst } from "@/components/medgemma/useLookFirst";
 import { SPECIALTY_CHANGE_DENIED_MESSAGE } from "@firstline/shared/care-team";
 import {
   hasStatusAndPriority,
@@ -178,6 +179,8 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
 
         // Update the UI
         onChange(newSpecialties);
+        // A specialty is triage: MedGemma's look-first mark clears now.
+        void refreshLookFirst(queryClient);
 
         // Trigger notification for the first specialty
         await sendSpecialtyNotification({
@@ -233,6 +236,8 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
 
       // Update the UI
       onChange([selectedSpecialtyForModal]);
+      // A specialty is triage: MedGemma's look-first mark clears now.
+      void refreshLookFirst(queryClient);
 
       // Send notification to triage team about specialty without doctors
       try {
@@ -287,6 +292,8 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
 
       // Update the UI
       onChange([specialty as DoctorSpecialtyList]);
+      // A specialty is triage: MedGemma's look-first mark clears now.
+      void refreshLookFirst(queryClient);
 
       // Send notifications
       await sendSpecialtyNotification({

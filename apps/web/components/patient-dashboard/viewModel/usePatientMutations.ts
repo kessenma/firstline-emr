@@ -18,6 +18,7 @@ import * as casesApi from "@/components/my-cases/casesApi"
 import { caseToStart } from "@/components/my-cases/caseListView"
 import { SURGERY_MODULE, useModule } from "@/components/modules/useModule"
 import { closedStatusFor, isClosedStatus, statusSetFor } from "@firstline/shared/patient"
+import { refreshLookFirst } from "@/components/medgemma/useLookFirst"
 
 const getPatientId = (patient: any) => {
     return patient.id?.toString() || ""
@@ -47,7 +48,11 @@ export function usePatientMutations(
             )
         },
         onSuccess: () => {
-            return queryClient.invalidateQueries({ queryKey: ["patients", "active"] })
+            return Promise.all([
+                queryClient.invalidateQueries({ queryKey: ["patients", "active"] }),
+                // A specialty is triage: MedGemma's look-first mark clears now.
+                refreshLookFirst(queryClient),
+            ])
         },
     })
 
@@ -57,6 +62,8 @@ export function usePatientMutations(
             return updatePatient(params.id, params.data)
         },
         onSuccess: (_, variables) => {
+            // A done status ends the look-first mark too.
+            void refreshLookFirst(queryClient)
             // A closing status (either set) moves the patient to the archive list.
             if (isClosedStatus(variables.data.status)) {
                 return Promise.all([
