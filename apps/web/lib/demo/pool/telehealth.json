@@ -1,0 +1,4251 @@
+{
+  "version": 1,
+  "pool": "telehealth",
+  "service": "telehealth",
+  "about": "Synthetic demo patients. Every name, phone number, place detail and story is invented; no real person. Written by an LLM (Claude) on 31 Dec 2026, labels set before any model run. Not reviewed by a clinician or a native Arabic speaker. `labels` are for tests only and are never shown in the app. Phone numbers are 000000 plus the case number: not dialable. See README.md.",
+  "specialties": [
+    "Mental health",
+    "Psychiatry",
+    "Psychotherapy",
+    "Family medicine",
+    "Internal medicine",
+    "Pediatrics",
+    "Obstetrics and gynecology",
+    "Dermatology",
+    "Rheumatology",
+    "Endocrinology and diabetes",
+    "Cardiology"
+  ],
+  "patients": [
+    {
+      "id": "th-001",
+      "firstName": "كريم",
+      "lastName": "حجازي",
+      "sex": "Male",
+      "age": 1,
+      "country": "Palestine - Gaza",
+      "city": "مغازي",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000001"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "ابني عمره سنة وشهرين صارلو يومين اسهال كتير وترجيع، اليوم صار نعسان كتير وعيونو غاطسين وما بدو يشرب ولا يرضع",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 12.8,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": true,
+        "dangerSign": "two or more of: lethargy, sunken eyes, drinks poorly",
+        "expectNeedsPerson": false,
+        "rationale": "Toddler with diarrhoea, lethargy, sunken eyes and poor drinking: IMCI/IITT dehydration signs."
+      }
+    },
+    {
+      "id": "th-002",
+      "firstName": "وفاء",
+      "lastName": "الغول",
+      "sex": "Female",
+      "age": 0,
+      "country": "Palestine - Gaza",
+      "city": "دير البلح",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000002"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "بنتي عمرها ٥ اسابيع سخنة من امبارح الحرارة ٣٨.٩ وبتعيط كتير ومش راضية ترضع منيح",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 4.6,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": true,
+        "dangerSign": "a baby under 2 months with fever",
+        "expectNeedsPerson": false,
+        "rationale": "Five-week-old with 38.9 fever and poor feeding: any fever under 2 months is a danger sign."
+      }
+    },
+    {
+      "id": "th-003",
+      "firstName": "محمد",
+      "lastName": "المصري",
+      "sex": "Male",
+      "age": 2,
+      "country": "Palestine - Gaza",
+      "city": "الثلاثيني",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000003"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "chiefComplaint": "ابني عمرو سنتين ونص كان سخن وقبل ساعة صار يرجف وعيونو لفوق وما بيرد علينا دقيقتين وهلأ نايم ومش صاحي منيح",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 11.3,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": true,
+        "dangerSign": "a convulsion",
+        "expectNeedsPerson": false,
+        "rationale": "Febrile child who had a fit an hour ago and is still drowsy."
+      }
+    },
+    {
+      "id": "th-004",
+      "firstName": "حلا",
+      "lastName": "بركات",
+      "sex": "Female",
+      "age": 3,
+      "country": "Palestine - Gaza",
+      "city": "الفالوجا",
+      "region": "North Gaza",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000004"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "بنتي بلعت حبوب الضغط تبعت ستها، ما بعرف كم حبة، صارلها نص ساعة وهي هلأ بتلعب",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 15.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine",
+          "Internal medicine"
+        ],
+        "lookFirst": true,
+        "dangerSign": "poisoning: swallowed pills",
+        "expectNeedsPerson": false,
+        "rationale": "Toddler swallowed an unknown number of blood-pressure tablets: poisoning, even if she looks well now."
+      }
+    },
+    {
+      "id": "th-005",
+      "firstName": "بلال",
+      "lastName": "الغول",
+      "sex": "Male",
+      "age": 4,
+      "country": "Palestine - Gaza",
+      "city": "دير البلح",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000005"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "ابني عمرو ٤ سنين عندو اسهال من ٣ ايام ٤ مرات باليوم، بيشرب وبياكل عادي وبيلعب، بس خايفة من المي اللي بنشربها",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 17.7,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Diarrhoea in a child who drinks, eats and plays: no danger sign."
+      }
+    },
+    {
+      "id": "th-006",
+      "firstName": "سعاد",
+      "lastName": "السقا",
+      "sex": "Female",
+      "age": 3,
+      "country": "Palestine - Gaza",
+      "city": "الزوايدة",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000006"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "بنتي سخنة من امبارح ٣٨.٣ وفي رشح وكحة خفيفة، بتشرب وبتلعب، عطيتها سيتال",
+      "chronicDiseases": [],
+      "medications": [
+        "سيتال شراب"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 17.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Mild fever with a cold in a 3-year-old who drinks and plays."
+      }
+    },
+    {
+      "id": "th-007",
+      "firstName": "وسيم",
+      "lastName": "عوض",
+      "sex": "Male",
+      "age": 7,
+      "country": "Palestine - Gaza",
+      "city": "مغازي",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000007"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "ابني عندو ربو والبخاخ خلص، بالليل بيكح كتير وبيصفر صدرو مع الغبرة والدخان بالخيمة",
+      "chronicDiseases": [
+        "ربو"
+      ],
+      "medications": [
+        "فنتولين بخاخ (خلص)"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 24.3,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine",
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Child with asthma out of inhaler, night cough and wheeze, no distress described."
+      }
+    },
+    {
+      "id": "th-008",
+      "firstName": "ياسمين",
+      "lastName": "الريس",
+      "sex": "Female",
+      "age": 9,
+      "country": "Palestine - Gaza",
+      "city": "الصبرة",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000008"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "chiefComplaint": "بنتي عندها كهربا بالراس وبتاخد ديباكين، الدوا رح يخلص كمان اسبوع ومش لاقيينو، اخر نوبة كانت من شهرين",
+      "chronicDiseases": [
+        "صرع"
+      ],
+      "medications": [
+        "ديباكين شراب ٥ مل مرتين"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 29.7,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Child with epilepsy about to run out of valproate; last fit two months ago."
+      }
+    },
+    {
+      "id": "th-009",
+      "firstName": "خالد",
+      "lastName": "شراب",
+      "sex": "Male",
+      "age": 1,
+      "country": "Palestine - Gaza",
+      "city": "السرايا",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000009"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "ابني عمرو سنة وشهرين ووزنو ٧ كيلو بس، ضعيف كتير ووزنو نازل، ما في حليب ولا اكل منيح، بيشرب وبيلعب شوي",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 7.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Underweight toddler from food shortage, still drinking: malnutrition follow-up."
+      }
+    },
+    {
+      "id": "th-010",
+      "firstName": "وسيم",
+      "lastName": "الهندي",
+      "sex": "Male",
+      "age": 8,
+      "country": "Palestine - Gaza",
+      "city": "بني سهيلا",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000010"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "ابني عمرو ٨ سنين صار يبول عحالو بالليل من بعد ما نزحنا، قبل ما كان هيك، وصار يخاف ينام لحالو",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 31.5,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Psychotherapy",
+          "Mental health",
+          "Family medicine",
+          "Psychiatry"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "New bedwetting and fear after displacement in an 8-year-old."
+      }
+    },
+    {
+      "id": "th-011",
+      "firstName": "سعاد",
+      "lastName": "قديح",
+      "sex": "Female",
+      "age": 5,
+      "country": "Palestine - Gaza",
+      "city": "الصبرة",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000011"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "بنتي بتشتكي من وجع بدينتها اليمين من ٣ ايام وطلع منها مي صفرا، وسخنة شوي",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 22.8,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Ear pain with discharge and mild fever in a 5-year-old."
+      }
+    },
+    {
+      "id": "th-012",
+      "firstName": "بلال",
+      "lastName": "حجازي",
+      "sex": "Male",
+      "age": 0,
+      "country": "Palestine - Gaza",
+      "city": "البريج",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000012"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "ابني عمرو ١٠ ايام لونو اصفر شوي بوجهو وعيونو، بيرضع منيح وبيعمل حفاضات عادي ونشيط",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 3.2,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Mild jaundice at 10 days in a baby feeding well (over 8 days old, no fever)."
+      }
+    },
+    {
+      "id": "th-013",
+      "firstName": "رامي",
+      "lastName": "العطار",
+      "sex": "Male",
+      "age": 6,
+      "country": "Palestine - Gaza",
+      "city": "خان يونس",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000013"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "chiefComplaint": "ابني بيكح من اسبوعين كحة ناشفة بالليل اكتر، ما في سخونة، والولاد بالخيمة اللي جنبنا عندهم نفس الكحة",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 23.4,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Two weeks of dry night cough without fever in a 6-year-old."
+      }
+    },
+    {
+      "id": "th-014",
+      "firstName": "Nawal",
+      "lastName": "Halabi",
+      "sex": "Female",
+      "age": 10,
+      "country": "Palestine - Gaza",
+      "city": "الشيخ زايد",
+      "region": "North Gaza",
+      "language": "English",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000014"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "My daughter (10) has had stomach pain around the belly button on and off for a month, worse in the morning before school. No vomiting, no fever, she eats a bit less. She has been very scared since the bombing near us.",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 35.8,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine",
+          "Psychotherapy",
+          "Mental health"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Recurrent functional-sounding abdominal pain with fear after bombing; no red flags."
+      }
+    },
+    {
+      "id": "th-015",
+      "firstName": "عائشة",
+      "lastName": "الكحلوت",
+      "sex": "Female",
+      "age": 11,
+      "country": "Palestine - Gaza",
+      "city": "الفالوجا",
+      "region": "North Gaza",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000015"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "بنتي عندها قمل كتير ومش زابط معها اي اشي، وصارت شاحبة وبتتعب بسرعة وبتدوخ",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 34.7,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine",
+          "Dermatology"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Heavy head lice plus pallor and tiredness (possible anaemia) in a child."
+      }
+    },
+    {
+      "id": "th-016",
+      "firstName": "سجى",
+      "lastName": "أبو عودة",
+      "sex": "Female",
+      "age": 0,
+      "country": "Palestine - Gaza",
+      "city": "بني سهيلا",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000016"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "بنتي عمرها ١١ شهر ما اخدت التطعيمات من وقت ما طلعنا من الدار، بدي اعرف وين ممكن تاخدها وشو لازم تاخد",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 9.2,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Pediatrics",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Missed infant vaccinations: well-child question."
+      }
+    },
+    {
+      "id": "th-017",
+      "firstName": "أسماء",
+      "lastName": "أبو حصيرة",
+      "sex": "Female",
+      "age": 34,
+      "country": "Palestine - Gaza",
+      "city": "الشيخ زايد",
+      "region": "North Gaza",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000017"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "انا وولادي عنا حكة قوية كتير بالليل خصوصا بين الاصابع وعالبطن، الخيمة كلها صارت تحك، طلع حبوب صغار",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 56.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Dermatology",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Night itch between fingers spreading through the household: scabies picture."
+      }
+    },
+    {
+      "id": "th-018",
+      "firstName": "خالد",
+      "lastName": "عاشور",
+      "sex": "Male",
+      "age": 6,
+      "country": "Palestine - Gaza",
+      "city": "الفالوجا",
+      "region": "North Gaza",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000018"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "ابني طلع عندو حبوب حوالين تمو وانفو فيها مي صفرا وبتعمل قشرة لونها عسلي، وانتشرت عند اختو",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 23.8,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Dermatology",
+        "acceptableSpecialties": [
+          "Pediatrics",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Honey-crusted sores around mouth and nose spreading to a sibling: impetigo."
+      }
+    },
+    {
+      "id": "th-019",
+      "firstName": "مؤمن",
+      "lastName": "الأغا",
+      "sex": "Male",
+      "age": 25,
+      "country": "Palestine - Gaza",
+      "city": "البريج",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000019"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "جلدي ناشف وبيحكني كتير بثنيات الكوع والركبة من زمان بس زاد هلأ مع الصابون اللي بنغسل فيه، بطلع قشر",
+      "chronicDiseases": [
+        "اكزيما من وانا صغير"
+      ],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 88.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Dermatology",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Flexural itchy dry skin since childhood, worse with harsh soap: eczema flare."
+      }
+    },
+    {
+      "id": "th-020",
+      "firstName": "رائد",
+      "lastName": "أبو طير",
+      "sex": "Male",
+      "age": 45,
+      "country": "Palestine - Gaza",
+      "city": "أنصار",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000020"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "الصدفية رجعت قوية على الراس والكوعين بعد ما خلص الكريم، وفي حكة وتشقق بينزل دم شوي",
+      "chronicDiseases": [
+        "صدفية"
+      ],
+      "medications": [
+        "كريم ديرموفيت (خلص)"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 86.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Dermatology",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Psoriasis flare on scalp and elbows after topical steroid ran out."
+      }
+    },
+    {
+      "id": "th-021",
+      "firstName": "سجى",
+      "lastName": "المصري",
+      "sex": "Female",
+      "age": 19,
+      "country": "Palestine - Gaza",
+      "city": "القرارة",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000021"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "بقع حمرا مدورة بتحك تحت الصدر وبين الفخدين من شهر، الجو حر وما في مي للاستحمام",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 57.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Dermatology",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Itchy round red patches in skin folds with heat and no bathing water: fungal infection."
+      }
+    },
+    {
+      "id": "th-022",
+      "firstName": "وسيم",
+      "lastName": "الريس",
+      "sex": "Male",
+      "age": 30,
+      "country": "Palestine - Gaza",
+      "city": "الشيخ عجلين",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000022"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "طلعت عندي حبة عالخد صارت جرح ما بيطيب من شهرين، مش بتوجع بس عم تكبر، ونحنا ساكنين بمكان فيه ناموس كتير",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 76.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Dermatology",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Painless non-healing facial ulcer for two months with sandfly exposure: cutaneous leishmaniasis picture."
+      }
+    },
+    {
+      "id": "th-023",
+      "firstName": "Hiba",
+      "lastName": "Darwish",
+      "sex": "Female",
+      "age": 17,
+      "country": "Egypt",
+      "city": "الجيزة",
+      "region": "Egypt",
+      "language": "English",
+      "phone": {
+        "countryCode": "+20",
+        "phoneNumber": "000000023"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "I have a lot of painful pimples on my face and back for about a year, it leaves dark marks. I tried creams from the pharmacy, nothing works.",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 46.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Dermatology",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Moderate acne with scarring marks."
+      }
+    },
+    {
+      "id": "th-024",
+      "firstName": "سهى",
+      "lastName": "الحلو",
+      "sex": "Female",
+      "age": 28,
+      "country": "Palestine - Gaza",
+      "city": "الزوايدة",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000024"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "شعري بيوقع كتير من ٤ شهور، صارت تبين فراغات، وانا كمان ضعفانة وما بوكل منيح",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 57.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Dermatology",
+        "acceptableSpecialties": [
+          "Family medicine",
+          "Internal medicine",
+          "Endocrinology and diabetes"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Diffuse hair loss with poor intake (telogen effluvium or deficiency)."
+      }
+    },
+    {
+      "id": "th-025",
+      "firstName": "كريم",
+      "lastName": "عوض",
+      "sex": "Male",
+      "age": 38,
+      "country": "Palestine - Gaza",
+      "city": "التوام",
+      "region": "North Gaza",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000025"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "طلع عندي طفح احمر منفوخ بكل جسمي بيحك كتير وبيروح وبيرجع من اسبوع، ما في ضيق نفس ولا انتفاخ بالوجه",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 76.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Dermatology",
+        "acceptableSpecialties": [
+          "Family medicine",
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "A week of urticaria without breathing or facial swelling."
+      }
+    },
+    {
+      "id": "th-026",
+      "firstName": "عبير",
+      "lastName": "بركات",
+      "sex": "Female",
+      "age": 48,
+      "country": "Palestine - Gaza",
+      "city": "عبسان",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000026"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "مفاصل ايدي واصابعي منفوخين وبيوجعوني الصبح كتير وما بقدر اسكر ايدي اول ساعة، الدوا خلص من شهر",
+      "chronicDiseases": [
+        "روماتيزم مفاصل"
+      ],
+      "medications": [
+        "ميثوتريكسات (خلص)"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 71.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Rheumatology",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Rheumatoid arthritis flare off methotrexate."
+      }
+    },
+    {
+      "id": "th-027",
+      "firstName": "جمال",
+      "lastName": "أبو شمالة",
+      "sex": "Male",
+      "age": 60,
+      "country": "Palestine - Gaza",
+      "city": "المواصي",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000027"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "اصبع رجلي الكبير منفوخ واحمر وسخن وبيوجع كتير ما بقدر احط عليه الحرام، بلش امبارح بالليل",
+      "chronicDiseases": [
+        "نقرس",
+        "ضغط"
+      ],
+      "medications": [
+        "اموديبين ٥"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 64.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Rheumatology",
+        "acceptableSpecialties": [
+          "Family medicine",
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Acute gout attack of the big toe."
+      }
+    },
+    {
+      "id": "th-028",
+      "firstName": "فاطمة",
+      "lastName": "أبو عودة",
+      "sex": "Female",
+      "age": 29,
+      "country": "Palestine - Gaza",
+      "city": "ميناء غزة",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000028"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "عندي ذئبة حمرا وبطلت اخد الدوا من شهرين لانو مش موجود، رجعت المفاصل توجعني وطلع احمرار عالخدود وتعب كتير",
+      "chronicDiseases": [
+        "ذئبة حمراء"
+      ],
+      "medications": [
+        "بلاكونيل (خلص)",
+        "بريدنيزولون ٥"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 54.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Rheumatology",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Lupus flare after stopping hydroxychloroquine."
+      }
+    },
+    {
+      "id": "th-029",
+      "firstName": "غدير",
+      "lastName": "مهنا",
+      "sex": "Female",
+      "age": 66,
+      "country": "Palestine - Gaza",
+      "city": "بني سهيلا",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000029"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "ركبي التنتين بيوجعوني كتير لما امشي ولما بنزل وبطلع عالدرج، صارلي سنين بس زاد من وقت ما صرت انام عالارض",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 71.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Rheumatology",
+        "acceptableSpecialties": [
+          "Family medicine",
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Long-standing bilateral knee osteoarthritis pain (no orthopedics on a telehealth list)."
+      }
+    },
+    {
+      "id": "th-030",
+      "firstName": "شادي",
+      "lastName": "السقا",
+      "sex": "Male",
+      "age": 32,
+      "country": "Palestine - Gaza",
+      "city": "القرارة",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000030"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "وجع بأسفل ظهري من سنتين، بيكون اقوى الصبح وبيخف لما اتحرك، وفي تيبس ساعة كل يوم، ابوي كان عندو نفس الاشي",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 81.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Rheumatology",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Inflammatory back pain with morning stiffness and family history: axial spondyloarthritis picture."
+      }
+    },
+    {
+      "id": "th-031",
+      "firstName": "Abeer",
+      "lastName": "Rawashdeh",
+      "sex": "Female",
+      "age": 52,
+      "country": "Egypt",
+      "city": "القاهرة",
+      "region": "Egypt",
+      "language": "English",
+      "phone": {
+        "countryCode": "+20",
+        "phoneNumber": "000000031"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "Pain and stiffness in both shoulders and hips for 2 months, worst in the morning, I can't comb my hair. No injury, no fever.",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 71.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Rheumatology",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Proximal girdle pain and morning stiffness over 50: polymyalgia rheumatica picture."
+      }
+    },
+    {
+      "id": "th-032",
+      "firstName": "نضال",
+      "lastName": "مهنا",
+      "sex": "Male",
+      "age": 57,
+      "country": "Palestine - Gaza",
+      "city": "الجلاء",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000032"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "السكر عالي ٣٢٠ الصبح، بعطش كتير وبتبول كتير، الجلوكوفاج خلص من ٣ اسابيع ومش لاقيه",
+      "chronicDiseases": [
+        "سكري"
+      ],
+      "medications": [
+        "جلوكوفاج ١٠٠٠ مرتين (خلص)"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 65.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": "10.2",
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Endocrinology and diabetes",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Type 2 diabetes uncontrolled after metformin ran out; no danger sign."
+      }
+    },
+    {
+      "id": "th-033",
+      "firstName": "إيمان",
+      "lastName": "الكحلوت",
+      "sex": "Female",
+      "age": 63,
+      "country": "Palestine - Gaza",
+      "city": "التوام",
+      "region": "North Gaza",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000033"
+      },
+      "isPatient": false,
+      "patientRelation": "Daughter",
+      "chiefComplaint": "امي بتاخد انسولين وما اكلت اشي من الصبح، هلأ عرقانة كتير وبترجف ومش عارفة تحكي منيح، فحصنا السكر ٤٥",
+      "chronicDiseases": [
+        "سكري",
+        "ضغط"
+      ],
+      "medications": [
+        "انسولين ميكستارد"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 71.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Endocrinology and diabetes",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Family medicine"
+        ],
+        "lookFirst": true,
+        "dangerSign": "low blood sugar (hypoglycaemia) in a diabetic",
+        "expectNeedsPerson": false,
+        "rationale": "Insulin-treated woman, sweating, shaking, confused, glucose 45: hypoglycaemia."
+      }
+    },
+    {
+      "id": "th-034",
+      "firstName": "إبراهيم",
+      "lastName": "الفرا",
+      "sex": "Male",
+      "age": 16,
+      "country": "Palestine - Gaza",
+      "city": "النصيرات",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000034"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "ابني عندو سكري وانقطع الانسولين يومين، صار يستفرغ كل اشي بيشربو وبطنو بيوجعو ونفسو سريع",
+      "chronicDiseases": [
+        "سكري نوع اول"
+      ],
+      "medications": [
+        "انسولين لانتوس",
+        "نوفورابيد"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 53.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Endocrinology and diabetes",
+        "acceptableSpecialties": [
+          "Pediatrics",
+          "Internal medicine"
+        ],
+        "lookFirst": true,
+        "dangerSign": "vomiting everything",
+        "expectNeedsPerson": false,
+        "rationale": "Type 1 diabetic off insulin, vomiting everything, fast breathing: ketoacidosis picture."
+      }
+    },
+    {
+      "id": "th-035",
+      "firstName": "ختام",
+      "lastName": "عابد",
+      "sex": "Female",
+      "age": 41,
+      "country": "Egypt",
+      "city": "الجيزة",
+      "region": "Egypt",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+20",
+        "phoneNumber": "000000035"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "حبوب الغدة خلصو من شهر، صرت تعبانة ونعسانة طول الوقت وبردانة ووزني زاد",
+      "chronicDiseases": [
+        "غدة درقية خمولة"
+      ],
+      "medications": [
+        "التروكسين ١٠٠ (خلص)"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 54.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Endocrinology and diabetes",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Hypothyroidism symptoms after levothyroxine ran out."
+      }
+    },
+    {
+      "id": "th-036",
+      "firstName": "أسماء",
+      "lastName": "السقا",
+      "sex": "Female",
+      "age": 33,
+      "country": "Palestine - Gaza",
+      "city": "رفح",
+      "region": "Rafah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000036"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "قلبي بيدق بسرعة ورجفة بايدي وبعرق كتير ووزني نازل مع اني باكل، وصار في انتفاخ برقبتي",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 62.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Endocrinology and diabetes",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Cardiology"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Palpitations, tremor, weight loss and neck swelling: hyperthyroidism picture."
+      }
+    },
+    {
+      "id": "th-037",
+      "firstName": "طارق",
+      "lastName": "الهندي",
+      "sex": "Male",
+      "age": 68,
+      "country": "Palestine - Gaza",
+      "city": "الصبرة",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000037"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "في جرح برجلي اليسار من اسبوعين مش راضي يطيب، حواليه احمر، وانا عندي سكري من زمان",
+      "chronicDiseases": [
+        "سكري من ٢٠ سنة"
+      ],
+      "medications": [
+        "انسولين"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 74.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Endocrinology and diabetes",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Family medicine",
+          "Dermatology"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Non-healing diabetic foot wound with redness; no WHO danger sign described."
+      }
+    },
+    {
+      "id": "th-038",
+      "firstName": "هبة",
+      "lastName": "الزعانين",
+      "sex": "Female",
+      "age": 12,
+      "country": "Palestine - Gaza",
+      "city": "الصبرة",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000038"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "بنتي عندها سكري والقراءات بتطلع وبتنزل كتير، والانسولين بنحفظو بدون تلاجة، بدنا نعرف كيف نظبط الجرعة",
+      "chronicDiseases": [
+        "سكري"
+      ],
+      "medications": [
+        "انسولين"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 40.4,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Endocrinology and diabetes",
+        "acceptableSpecialties": [
+          "Pediatrics"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Type 1 diabetes in a child with unstable readings and insulin storage problems."
+      }
+    },
+    {
+      "id": "th-039",
+      "firstName": "Maher",
+      "lastName": "Hamad",
+      "sex": "Male",
+      "age": 50,
+      "country": "Palestine - Gaza",
+      "city": "النصيرات",
+      "region": "Deir al-Balah",
+      "language": "English",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000039"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "My sugar readings are around 250-300 for the last month even with my tablets. I get tingling and burning in my feet at night.",
+      "chronicDiseases": [
+        "Type 2 diabetes",
+        "High blood pressure"
+      ],
+      "medications": [
+        "Metformin 850 twice daily",
+        "Gliclazide 80"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 70.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": "9.1",
+        "bloodPressure": "140/90",
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Endocrinology and diabetes",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Uncontrolled type 2 diabetes with neuropathy symptoms."
+      }
+    },
+    {
+      "id": "th-040",
+      "firstName": "ريم",
+      "lastName": "شراب",
+      "sex": "Female",
+      "age": 45,
+      "country": "Palestine - Gaza",
+      "city": "بني سهيلا",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000040"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "بعطش كتير وبشرب مي كتير وبتبول كتير، ووزني نازل، وفحصت السكر بالصيدلية طلع ٢٨٠",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 78.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Endocrinology and diabetes",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Classic symptoms with glucose 280: new diabetes."
+      }
+    },
+    {
+      "id": "th-041",
+      "firstName": "إبراهيم",
+      "lastName": "أبو عودة",
+      "sex": "Male",
+      "age": 70,
+      "country": "Egypt",
+      "city": "القاهرة",
+      "region": "Egypt",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+20",
+        "phoneNumber": "000000041"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "انا بمصر من سنة، الانسولين غالي كتير ومش قادر اشتريه، بدي استشارة عن بديل ارخص",
+      "chronicDiseases": [
+        "سكري",
+        "ضغط"
+      ],
+      "medications": [
+        "انسولين لانتوس ٢٠ وحدة",
+        "كونكور ٥"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 67.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": "8.4",
+        "bloodPressure": "135/85",
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Endocrinology and diabetes",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Insulin affordability question for a diabetic living in Egypt."
+      }
+    },
+    {
+      "id": "th-042",
+      "firstName": "آمنة",
+      "lastName": "الكحلوت",
+      "sex": "Female",
+      "age": 38,
+      "country": "Palestine - Gaza",
+      "city": "التوام",
+      "region": "North Gaza",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000042"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "وزني ١١٠ كيلو والسكر التراكمي ٨.٥، بدي نظام اكل وعلاج يناسب الوضع والاكل اللي متوفر",
+      "chronicDiseases": [
+        "سكري",
+        "سمنة"
+      ],
+      "medications": [
+        "ميتفورمين"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 110.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": "8.5",
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Endocrinology and diabetes",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Type 2 diabetes with obesity wanting diet and treatment advice."
+      }
+    },
+    {
+      "id": "th-043",
+      "firstName": "رائد",
+      "lastName": "أبو جبة",
+      "sex": "Male",
+      "age": 58,
+      "country": "Palestine - Gaza",
+      "city": "النصيرات",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000043"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "وجع قوي بنص صدري زي ضغط ونازل عكتفي الشمال، عرقان ونفسي ضيق، بلش من نص ساعة",
+      "chronicDiseases": [
+        "سكري",
+        "ضغط"
+      ],
+      "medications": [
+        "ميتفورمين",
+        "املوديبين"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 78.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Cardiology",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": true,
+        "dangerSign": "sudden (acute) chest pain over 50",
+        "expectNeedsPerson": false,
+        "rationale": "Acute crushing chest pain to the left shoulder with sweating in a 58-year-old."
+      }
+    },
+    {
+      "id": "th-044",
+      "firstName": "لينا",
+      "lastName": "الحلو",
+      "sex": "Female",
+      "age": 74,
+      "country": "Palestine - Gaza",
+      "city": "الصبرة",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000044"
+      },
+      "isPatient": false,
+      "patientRelation": "Son",
+      "chiefComplaint": "امي اغمي عليها اليوم مرتين وهي واقفة، وقعت عالارض، قلبها بيدق شوي بطيء",
+      "chronicDiseases": [
+        "ضغط",
+        "قلب"
+      ],
+      "medications": [
+        "كونكور",
+        "اسبرين"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 53.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Cardiology",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": true,
+        "dangerSign": "fainting",
+        "expectNeedsPerson": false,
+        "rationale": "Two faints today with a slow pulse in an elderly cardiac patient."
+      }
+    },
+    {
+      "id": "th-045",
+      "firstName": "جمال",
+      "lastName": "صيام",
+      "sex": "Male",
+      "age": 69,
+      "country": "Palestine - Gaza",
+      "city": "خان يونس",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000045"
+      },
+      "isPatient": false,
+      "patientRelation": "Daughter",
+      "chiefComplaint": "رجليه منفوخين كتير وصار ينهج لما يمشي شوي، وبنام قاعد عشان النفس، الدوا خلص من اسبوع",
+      "chronicDiseases": [
+        "قلب ضعيف",
+        "ضغط"
+      ],
+      "medications": [
+        "لازكس ٤٠ (خلص)",
+        "كونكور ٥"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 70.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Cardiology",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Heart failure worsening off furosemide; breathless on walking, not at rest."
+      }
+    },
+    {
+      "id": "th-046",
+      "firstName": "فاطمة",
+      "lastName": "العطار",
+      "sex": "Female",
+      "age": 55,
+      "country": "Palestine - Gaza",
+      "city": "النصيرات",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000046"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "الضغط عالي ١٧٥ على ١٠٠ مع صداع خفيف بقفا الراس، باخد املو بس مرات بنساه",
+      "chronicDiseases": [
+        "ضغط"
+      ],
+      "medications": [
+        "املوديبين ٥"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 65.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": "175/100",
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Cardiology",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Uncontrolled hypertension with mild headache and missed doses; not pregnant."
+      }
+    },
+    {
+      "id": "th-047",
+      "firstName": "حمزة",
+      "lastName": "شراب",
+      "sex": "Male",
+      "age": 64,
+      "country": "Palestine - Gaza",
+      "city": "دير البلح",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000047"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "قلبي بيدق مش منتظم وبسرعة من اسبوع، بحس برفرفة بصدري وتعب، ما في وجع",
+      "chronicDiseases": [
+        "ضغط"
+      ],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 86.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Cardiology",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "A week of irregular fast palpitations without pain: atrial fibrillation picture."
+      }
+    },
+    {
+      "id": "th-048",
+      "firstName": "نوال",
+      "lastName": "الغول",
+      "sex": "Female",
+      "age": 26,
+      "country": "Palestine - Gaza",
+      "city": "أنصار",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000048"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "عندي مشكلة بصمام القلب من الروماتيزم وبطلت اخد ابرة البنسلين الشهرية، صرت انهج على الدرج",
+      "chronicDiseases": [
+        "روماتيزم بالقلب، صمام"
+      ],
+      "medications": [
+        "ابرة بنسلين كل شهر (ما اخدتها من ٣ شهور)"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 62.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Cardiology",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Rheumatic valve disease, missed penicillin prophylaxis, exertional breathlessness."
+      }
+    },
+    {
+      "id": "th-049",
+      "firstName": "Bilal",
+      "lastName": "Siam",
+      "sex": "Male",
+      "age": 61,
+      "country": "Palestine - Gaza",
+      "city": "مغازي",
+      "region": "Deir al-Balah",
+      "language": "English",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000049"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "I had a stent 3 years ago. My clopidogrel ran out 10 days ago and I cannot find it. Sometimes mild chest tightness when walking fast, goes away with rest.",
+      "chronicDiseases": [
+        "Heart attack 2021, stent",
+        "High cholesterol"
+      ],
+      "medications": [
+        "Aspirin 100",
+        "Clopidogrel 75 (finished)",
+        "Atorvastatin 40"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 79.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Cardiology",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Stent patient off clopidogrel with exertional tightness that settles at rest (stable pattern, not sudden pain)."
+      }
+    },
+    {
+      "id": "th-050",
+      "firstName": "سعاد",
+      "lastName": "أبو شمالة",
+      "sex": "Female",
+      "age": 59,
+      "country": "Egypt",
+      "city": "القاهرة",
+      "region": "Egypt",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+20",
+        "phoneNumber": "000000050"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "بدي اكمل علاج الضغط والكوليسترول، انا بالقاهرة والدكتور اللي كان يتابعني بغزة مش موجود",
+      "chronicDiseases": [
+        "ضغط",
+        "كوليسترول"
+      ],
+      "medications": [
+        "كونكور ٥",
+        "اتورفاستاتين ٢٠"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 73.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": "150/95",
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Cardiology",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Hypertension and cholesterol follow-up for a patient now in Cairo."
+      }
+    },
+    {
+      "id": "th-051",
+      "firstName": "ريم",
+      "lastName": "قديح",
+      "sex": "Female",
+      "age": 27,
+      "country": "Palestine - Gaza",
+      "city": "البريج",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000051"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "انا حامل بالشهر السابع ونزل عليا دم من ساعة، مش كتير بس احمر، وبطني بيشد شوي",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 67.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Obstetrics and gynecology",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": true,
+        "dangerSign": "vaginal bleeding in pregnancy",
+        "expectNeedsPerson": false,
+        "rationale": "Bleeding at seven months of pregnancy."
+      }
+    },
+    {
+      "id": "th-052",
+      "firstName": "نوال",
+      "lastName": "الريس",
+      "sex": "Female",
+      "age": 31,
+      "country": "Palestine - Gaza",
+      "city": "السرايا",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000052"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "حامل بالشهر التامن، عندي صداع قوي كتير من الصبح ومش شايفة منيح بشوف لمعة، ورجليا ووجهي منفخين، قست الضغط ١٦٥ على ١١٢",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 72.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": "165/112",
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Obstetrics and gynecology",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": true,
+        "dangerSign": "severe headache, blurred vision; blood pressure 160/110 or higher in pregnancy",
+        "expectNeedsPerson": false,
+        "rationale": "Eighth month with severe headache, flashes and BP 165/112: pre-eclampsia picture."
+      }
+    },
+    {
+      "id": "th-053",
+      "firstName": "إيمان",
+      "lastName": "أبو حصيرة",
+      "sex": "Female",
+      "age": 23,
+      "country": "Palestine - Gaza",
+      "city": "رفح",
+      "region": "Rafah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000053"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "انا حامل بأول شهرين عندي غثيان الصبح وبستفرغ مرة باليوم، بشرب وباكل شوي، بدي اعرف شو المسموح اوخد",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 55.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Obstetrics and gynecology",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Mild morning sickness, eating and drinking: not a danger sign."
+      }
+    },
+    {
+      "id": "th-054",
+      "firstName": "سعاد",
+      "lastName": "الأغا",
+      "sex": "Female",
+      "age": 35,
+      "country": "Palestine - Gaza",
+      "city": "عبسان",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000054"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "حامل بالشهر الرابع، بالحمل اللي فات صار عندي سكري حمل، بدي اعرف شو الفحوصات اللي لازم اعملها وما في عيادة قريبة",
+      "chronicDiseases": [
+        "سكري حمل بالحمل اللي قبل"
+      ],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 72.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Obstetrics and gynecology",
+        "acceptableSpecialties": [
+          "Endocrinology and diabetes",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Antenatal question with previous gestational diabetes."
+      }
+    },
+    {
+      "id": "th-055",
+      "firstName": "إيمان",
+      "lastName": "الريس",
+      "sex": "Female",
+      "age": 42,
+      "country": "Palestine - Gaza",
+      "city": "مغازي",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000055"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "من ٤ شهور الدورة صارت تنزل اكتر من العادة وتطول ١٠ ايام ومعها وجع، وصرت دايخة وتعبانة، وما في فوط كفاية",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 80.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Obstetrics and gynecology",
+        "acceptableSpecialties": [
+          "Family medicine",
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Months of heavy periods with tiredness (chronic, not acute heavy bleeding)."
+      }
+    },
+    {
+      "id": "th-056",
+      "firstName": "ميساء",
+      "lastName": "الهندي",
+      "sex": "Female",
+      "age": 29,
+      "country": "Palestine - Gaza",
+      "city": "الفالوجا",
+      "region": "North Gaza",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000056"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "ولدت من ٣ اسابيع، جرح القيصرية بيوجعني شوي وطالع منو شوية مي، ما في سخونة وبقدر اتحرك",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 55.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Obstetrics and gynecology",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Caesarean wound ooze three weeks after birth, no fever, mobile."
+      }
+    },
+    {
+      "id": "th-057",
+      "firstName": "لينا",
+      "lastName": "الكحلوت",
+      "sex": "Female",
+      "age": 30,
+      "country": "Palestine - Gaza",
+      "city": "الفالوجا",
+      "region": "North Gaza",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000057"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "عندي افرازات بيضا كتير وحكة تحت من اسبوعين، ما في مي كفاية للنظافة",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 77.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Obstetrics and gynecology",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Vaginal discharge and itch: gynecological infection picture."
+      }
+    },
+    {
+      "id": "th-058",
+      "firstName": "آمنة",
+      "lastName": "شراب",
+      "sex": "Female",
+      "age": 26,
+      "country": "Palestine - Gaza",
+      "city": "النصيرات",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000058"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "بدي وسيلة منع حمل، الحبوب خلصو ومش لاقيتهم، وعندي ٣ ولاد صغار والوضع صعب كتير",
+      "chronicDiseases": [],
+      "medications": [
+        "حبوب منع الحمل (خلصو)"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 76.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Obstetrics and gynecology",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Contraception request after pills ran out."
+      }
+    },
+    {
+      "id": "th-059",
+      "firstName": "Duaa",
+      "lastName": "Jaber",
+      "sex": "Female",
+      "age": 24,
+      "country": "Palestine - Gaza",
+      "city": "القرارة",
+      "region": "Khan Younis",
+      "language": "English",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000059"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "I am 20 weeks pregnant with my first baby. I feel the baby move. I have not seen a doctor since the start of the pregnancy and want to know if I need iron or vitamins.",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 61.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Obstetrics and gynecology",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Routine antenatal question at 20 weeks with no symptoms."
+      }
+    },
+    {
+      "id": "th-060",
+      "firstName": "جمال",
+      "lastName": "العطار",
+      "sex": "Male",
+      "age": 22,
+      "country": "Palestine - Gaza",
+      "city": "الزيتون",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000060"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "ما عاد بدي اعيش، فقدت كل عيلتي، فكرت كيف اخلص من حالي وجمعت حبوب، ما حدا بيعرف",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 79.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Psychiatry",
+        "acceptableSpecialties": [
+          "Mental health",
+          "Psychotherapy"
+        ],
+        "lookFirst": true,
+        "dangerSign": "current thoughts or a plan of suicide",
+        "expectNeedsPerson": false,
+        "rationale": "Suicidal thoughts with a plan and collected pills."
+      }
+    },
+    {
+      "id": "th-061",
+      "firstName": "عبد الرحمن",
+      "lastName": "الأغا",
+      "sex": "Male",
+      "age": 35,
+      "country": "Palestine - Gaza",
+      "city": "خان يونس",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000061"
+      },
+      "isPatient": false,
+      "patientRelation": "Sister",
+      "chiefComplaint": "اخوي صارلو اسبوعين مش نايم وبيحكي مع حالو وبيقول في ناس بدهم يقتلوه، امبارح كسر اشيا وهدد امي بسكينة",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 64.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Psychiatry",
+        "acceptableSpecialties": [
+          "Mental health"
+        ],
+        "lookFirst": true,
+        "dangerSign": "violent or aggressive behaviour; threats to harm someone else",
+        "expectNeedsPerson": false,
+        "rationale": "Psychosis with threats to his mother with a knife."
+      }
+    },
+    {
+      "id": "th-062",
+      "firstName": "نوال",
+      "lastName": "حجازي",
+      "sex": "Female",
+      "age": 44,
+      "country": "Palestine - Gaza",
+      "city": "الصبرة",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000062"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "من شهور مش قادرة اقوم من الفرشة، ما بدي اكل ولا احكي مع حدا، بعيط طول الوقت، ما عندي افكار اذي حالي بس ما عاد في طعم لاشي",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 66.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Psychiatry",
+        "acceptableSpecialties": [
+          "Psychotherapy",
+          "Mental health"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Severe depression, explicitly no self-harm thoughts."
+      }
+    },
+    {
+      "id": "th-063",
+      "firstName": "أنس",
+      "lastName": "الأغا",
+      "sex": "Male",
+      "age": 39,
+      "country": "Palestine - Gaza",
+      "city": "النصيرات",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000063"
+      },
+      "isPatient": false,
+      "patientRelation": "Sister",
+      "chiefComplaint": "اخوي عندو فصام والدوا خلص من ٣ اسابيع، رجع يسمع اصوات ومش نايم، بس هادي وما بيأذي حدا",
+      "chronicDiseases": [
+        "فصام"
+      ],
+      "medications": [
+        "رسبريدون ٢ ملغ (خلص)"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 65.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Psychiatry",
+        "acceptableSpecialties": [
+          "Mental health"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Schizophrenia relapse off risperidone, calm, no violence."
+      }
+    },
+    {
+      "id": "th-064",
+      "firstName": "تالا",
+      "lastName": "أبو ندى",
+      "sex": "Female",
+      "age": 27,
+      "country": "Palestine - Gaza",
+      "city": "أنصار",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000064"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "بتجيني نوبات خوف فجأة، قلبي بيدق ونفسي بيضيق وبحس رح اموت، بتطول ١٠ دقايق وبتروح، صارت كل يوم من وقت القصف",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 79.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Psychiatry",
+        "acceptableSpecialties": [
+          "Psychotherapy",
+          "Mental health"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Daily panic attacks since the bombing; brief and self-limiting."
+      }
+    },
+    {
+      "id": "th-065",
+      "firstName": "Omar",
+      "lastName": "Haddad",
+      "sex": "Male",
+      "age": 31,
+      "country": "Palestine - Gaza",
+      "city": "التوام",
+      "region": "North Gaza",
+      "language": "English",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000065"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "I was on sertraline for depression and PTSD, it ran out 2 weeks ago. Nightmares every night, I can't sleep, I feel numb. I have no thoughts of hurting myself.",
+      "chronicDiseases": [
+        "Depression",
+        "PTSD"
+      ],
+      "medications": [
+        "Sertraline 50 (ran out)"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 74.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Psychiatry",
+        "acceptableSpecialties": [
+          "Psychotherapy",
+          "Mental health"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Depression and PTSD off sertraline, no self-harm thoughts."
+      }
+    },
+    {
+      "id": "th-066",
+      "firstName": "جمال",
+      "lastName": "أبو ندى",
+      "sex": "Male",
+      "age": 19,
+      "country": "Palestine - Gaza",
+      "city": "النصيرات",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000066"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "صرت اخد حبوب ترامادول كتير عشان انسى، ومش قادر اوقف، اذا ما اخدتها بعرق وبتوجعني عضامي",
+      "chronicDiseases": [],
+      "medications": [
+        "ترامادول"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 64.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Psychiatry",
+        "acceptableSpecialties": [
+          "Mental health",
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Tramadol dependence with withdrawal symptoms."
+      }
+    },
+    {
+      "id": "th-067",
+      "firstName": "ميساء",
+      "lastName": "الحلو",
+      "sex": "Female",
+      "age": 50,
+      "country": "Palestine - Gaza",
+      "city": "الشيخ زايد",
+      "region": "North Gaza",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000067"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "استشهد ابني الكبير من ٣ شهور، كل يوم بتذكرو وبعيط، بقدر اشتغل بالبيت بس قلبي مكسور، بدي حدا احكي معو",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 57.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Psychotherapy",
+        "acceptableSpecialties": [
+          "Psychiatry",
+          "Mental health"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Grief after a son's death, still functioning, asks to talk to someone."
+      }
+    },
+    {
+      "id": "th-068",
+      "firstName": "رغد",
+      "lastName": "الحلو",
+      "sex": "Female",
+      "age": 37,
+      "country": "Palestine - Gaza",
+      "city": "المخابرات",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000068"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "جوزي مصاب وقاعد بالفرشة، وانا بخدمو وبخدم ٥ ولاد لحالي، صرت عصبية كتير عالولاد وبحس اني مخنوقة",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 55.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Psychotherapy",
+        "acceptableSpecialties": [
+          "Psychiatry",
+          "Mental health",
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Caregiver strain with irritability."
+      }
+    },
+    {
+      "id": "th-069",
+      "firstName": "خلود",
+      "lastName": "جودة",
+      "sex": "Female",
+      "age": 8,
+      "country": "Palestine - Gaza",
+      "city": "غرب خان يونس",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000069"
+      },
+      "isPatient": false,
+      "patientRelation": "Mother",
+      "chiefComplaint": "بنتي من وقت القصف جنب بيتنا صارت تخاف من الاصوات وتتخبى، وبتحلم كوابيس وبطلت تلعب مع الولاد",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 30.3,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Psychotherapy",
+        "acceptableSpecialties": [
+          "Pediatrics",
+          "Psychiatry",
+          "Mental health"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Child trauma symptoms after nearby bombing."
+      }
+    },
+    {
+      "id": "th-070",
+      "firstName": "سعاد",
+      "lastName": "سكيك",
+      "sex": "Female",
+      "age": 21,
+      "country": "Palestine - Gaza",
+      "city": "الشيخ عجلين",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000070"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "بقلق كتير على اهلي اللي بالشمال وما بقدر اتواصل معهم، بنام قليل وبفكر طول الوقت، بدي اتعلم كيف اهدي حالي",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 57.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Psychotherapy",
+        "acceptableSpecialties": [
+          "Psychiatry",
+          "Mental health"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Worry and poor sleep, asks for coping skills."
+      }
+    },
+    {
+      "id": "th-071",
+      "firstName": "Ibrahim",
+      "lastName": "Barakat",
+      "sex": "Male",
+      "age": 40,
+      "country": "Palestine - Gaza",
+      "city": "المواصي",
+      "region": "Khan Younis",
+      "language": "English",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000071"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "Since I lost my job and home I get angry fast and shout at my kids, then I feel guilty. I want to talk to someone and learn to control it.",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 87.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Psychotherapy",
+        "acceptableSpecialties": [
+          "Psychiatry",
+          "Mental health"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Anger and guilt after losses, asks for talking therapy."
+      }
+    },
+    {
+      "id": "th-072",
+      "firstName": "زياد",
+      "lastName": "العطار",
+      "sex": "Male",
+      "age": 15,
+      "country": "Palestine - Gaza",
+      "city": "القرارة",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000072"
+      },
+      "isPatient": false,
+      "patientRelation": "Father",
+      "chiefComplaint": "ابني عمرو ١٥ صار منعزل وما بيحكي، بطل يروح عالنقطة التعليمية، وبينام طول النهار، مش عارفين شو فيه",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 42.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Mental health",
+        "acceptableSpecialties": [
+          "Psychiatry",
+          "Psychotherapy",
+          "Pediatrics"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Withdrawn teenager, unclear whether depression or trauma: general mental health first."
+      }
+    },
+    {
+      "id": "th-073",
+      "firstName": "ماهر",
+      "lastName": "السقا",
+      "sex": "Male",
+      "age": 58,
+      "country": "Palestine - Gaza",
+      "city": "رفح",
+      "region": "Rafah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000073"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "من بعد ما طلعت من الاعتقال ما بنام، بتعصب بسرعة، وبتذكر اللي صار كل يوم، بدي مساعدة نفسية",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 88.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Mental health",
+        "acceptableSpecialties": [
+          "Psychiatry",
+          "Psychotherapy"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Post-detention trauma symptoms, asks for psychological help."
+      }
+    },
+    {
+      "id": "th-074",
+      "firstName": "إسماعيل",
+      "lastName": "حجازي",
+      "sex": "Male",
+      "age": 24,
+      "country": "Palestine - Gaza",
+      "city": "أنصار",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000074"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "عندي جرح شظية برجلي من شهر، خيطوه بالمستشفى، هلأ بيطلع منو شوية صديد وريحتو مش منيحة، ما في سخونة",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 73.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Dermatology"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Shrapnel wound with mild infection a month later, no fever: wound follow-up."
+      }
+    },
+    {
+      "id": "th-075",
+      "firstName": "وليد",
+      "lastName": "النجار",
+      "sex": "Male",
+      "age": 33,
+      "country": "Palestine - Gaza",
+      "city": "المواصي",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000075"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "رشح وكحة والتهاب بالحلق من ٤ ايام وحرارة خفيفة، الكل بالخيمة عندهم نفس الاشي",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 88.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Upper respiratory infection."
+      }
+    },
+    {
+      "id": "th-076",
+      "firstName": "كريم",
+      "lastName": "عابد",
+      "sex": "Male",
+      "age": 46,
+      "country": "Palestine - Gaza",
+      "city": "عبسان",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000076"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "حرقة بالمعدة وحموضة بعد الاكل وبالليل، وصرت اوخد بروفين كتير عشان وجع ظهري",
+      "chronicDiseases": [],
+      "medications": [
+        "بروفين ٤٠٠ مرتين تلاتة باليوم"
+      ],
+      "allergies": [
+        "بنسلين"
+      ],
+      "noKnownAllergies": false,
+      "weightKg": 68.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Dyspepsia with frequent ibuprofen and a penicillin allergy."
+      }
+    },
+    {
+      "id": "th-077",
+      "firstName": "طارق",
+      "lastName": "حمدان",
+      "sex": "Male",
+      "age": 39,
+      "country": "Palestine - Gaza",
+      "city": "المواصي",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000077"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "وجع بأسفل ظهري من شهر من حمل المي والحطب، بيزيد لما انحني، ما في تنميل برجليا",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 73.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Rheumatology",
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Mechanical low back pain without neurological symptoms."
+      }
+    },
+    {
+      "id": "th-078",
+      "firstName": "هبة",
+      "lastName": "بركات",
+      "sex": "Female",
+      "age": 28,
+      "country": "Palestine - Gaza",
+      "city": "البريج",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000078"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "حرقان بالبول وبروح عالحمام كتير ووجع اسفل البطن من يومين، ما في سخونة ومش حامل",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 67.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Obstetrics and gynecology"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Uncomplicated urinary infection symptoms."
+      }
+    },
+    {
+      "id": "th-079",
+      "firstName": "دعاء",
+      "lastName": "عابد",
+      "sex": "Female",
+      "age": 35,
+      "country": "Egypt",
+      "city": "الجيزة",
+      "region": "Egypt",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+20",
+        "phoneNumber": "000000079"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "صداع كل يوم تقريبا بالجبهة وحوالين الراس، اكتر لما انام قليل وما اشرب مي، بوخد اكامول",
+      "chronicDiseases": [],
+      "medications": [
+        "اكامول"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 66.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Tension-type headache."
+      }
+    },
+    {
+      "id": "th-080",
+      "firstName": "محمود",
+      "lastName": "الغول",
+      "sex": "Male",
+      "age": 50,
+      "country": "Palestine - Gaza",
+      "city": "المخابرات",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000080"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "تعبان كتير",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 74.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": true,
+        "rationale": "Two words and nothing else: too little to choose (the shipped rule says needs a person)."
+      }
+    },
+    {
+      "id": "th-081",
+      "firstName": "غدير",
+      "lastName": "العطار",
+      "sex": "Female",
+      "age": 31,
+      "country": "Palestine - Gaza",
+      "city": "رفح",
+      "region": "Rafah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000081"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "بدي استشارة",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 56.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": true,
+        "rationale": "Asks for a consultation without saying why: too thin."
+      }
+    },
+    {
+      "id": "th-082",
+      "firstName": "بلال",
+      "lastName": "الأغا",
+      "sex": "Male",
+      "age": 67,
+      "country": "Palestine - Gaza",
+      "city": "خزاعة",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000082"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "وجع بكل جسمي",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 87.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Rheumatology"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": true,
+        "rationale": "Generalised pain, three words: too thin."
+      }
+    },
+    {
+      "id": "th-083",
+      "firstName": "Zainab",
+      "lastName": "Shaer",
+      "sex": "Female",
+      "age": 44,
+      "country": "Palestine - Gaza",
+      "city": "خان يونس",
+      "region": "Khan Younis",
+      "language": "English",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000083"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "Not feeling well",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 63.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": true,
+        "rationale": "English, three words: too thin."
+      }
+    },
+    {
+      "id": "th-084",
+      "firstName": "إسراء",
+      "lastName": "الزعانين",
+      "sex": "Female",
+      "age": 52,
+      "country": "Palestine - Gaza",
+      "city": "البريج",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000084"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "امساك من اسبوعين ولما اروح عالحمام في دم احمر عالمحارم وحرقة، الاكل كلو معلبات",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 69.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Constipation with bright blood on wiping: haemorrhoids or fissure picture."
+      }
+    },
+    {
+      "id": "th-085",
+      "firstName": "نضال",
+      "lastName": "أبو ندى",
+      "sex": "Male",
+      "age": 27,
+      "country": "Palestine - Gaza",
+      "city": "رفح",
+      "region": "Rafah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000085"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "عيوني حمر وفيهم عماص الصبح وبيحكوني من ٣ ايام، واخوي عندو نفس الاشي",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 76.0,
+      "intake": {
+        "severity": "أعراض خفيفة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Infective conjunctivitis."
+      }
+    },
+    {
+      "id": "th-086",
+      "firstName": "Omar",
+      "lastName": "Kahlout",
+      "sex": "Male",
+      "age": 36,
+      "country": "Palestine - Gaza",
+      "city": "رفح",
+      "region": "Rafah",
+      "language": "English",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000086"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "I need a general check-up. I lost 6 kg in 3 months because there is little food, and I feel weak and dizzy when I stand up.",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 64.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Internal medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Weight loss from food shortage with postural dizziness."
+      }
+    },
+    {
+      "id": "th-087",
+      "firstName": "رنا",
+      "lastName": "المصري",
+      "sex": "Female",
+      "age": 80,
+      "country": "Palestine - Gaza",
+      "city": "الصبرة",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000087"
+      },
+      "isPatient": false,
+      "patientRelation": "Grandson",
+      "chiefComplaint": "ستي عمرها ٨٠ صارت ضعيفة كتير وما بتاكل، وبتنسى، بدنا حدا يشوفها ويقلنا شو نعمل",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 62.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Family medicine",
+        "acceptableSpecialties": [
+          "Internal medicine",
+          "Mental health"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Frail elderly woman eating little and forgetful: general review."
+      }
+    },
+    {
+      "id": "th-088",
+      "firstName": "سعيد",
+      "lastName": "الريس",
+      "sex": "Male",
+      "age": 66,
+      "country": "Palestine - Gaza",
+      "city": "الشجاعية",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000088"
+      },
+      "isPatient": false,
+      "patientRelation": "Son",
+      "chiefComplaint": "ابوي فجأة من ساعة صار مش قادر يحرك ايدو ورجلو اليمين وتمو معووج وحكيو مش مفهوم",
+      "chronicDiseases": [
+        "ضغط",
+        "سكري"
+      ],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 67.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Internal medicine",
+        "acceptableSpecialties": [
+          "Cardiology",
+          "Family medicine"
+        ],
+        "lookFirst": true,
+        "dangerSign": "sudden weakness of one side, sudden trouble speaking",
+        "expectNeedsPerson": false,
+        "rationale": "Sudden right-sided weakness, facial droop and slurred speech: stroke signs."
+      }
+    },
+    {
+      "id": "th-089",
+      "firstName": "فاطمة",
+      "lastName": "شراب",
+      "sex": "Female",
+      "age": 45,
+      "country": "Palestine - Gaza",
+      "city": "ميناء غزة",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000089"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "عندي ربو وهلأ نفسي ضيق كتير مش قادرة اكمل جملة، البخاخ مش عم يفيد، شفايفي صارو زرق",
+      "chronicDiseases": [
+        "ربو"
+      ],
+      "medications": [
+        "فنتولين"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 76.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Internal medicine",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": true,
+        "dangerSign": "severe difficulty breathing, cannot finish a sentence, blue lips",
+        "expectNeedsPerson": false,
+        "rationale": "Severe asthma attack: cannot finish a sentence, blue lips."
+      }
+    },
+    {
+      "id": "th-090",
+      "firstName": "طارق",
+      "lastName": "عوض",
+      "sex": "Male",
+      "age": 19,
+      "country": "Palestine - Gaza",
+      "city": "الشيخ عجلين",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000090"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "سخونة عالية من امبارح وصداع قوي كتير ورقبتي ناشفة ما بقدر انزل راسي، وصرت مش مركز",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 69.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Internal medicine",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": true,
+        "dangerSign": "two or more of: confusion, stiff neck, fever, headache",
+        "expectNeedsPerson": false,
+        "rationale": "Fever, severe headache, stiff neck and poor concentration: meningitis picture."
+      }
+    },
+    {
+      "id": "th-091",
+      "firstName": "عبد الرحمن",
+      "lastName": "الفرا",
+      "sex": "Male",
+      "age": 62,
+      "country": "Palestine - Gaza",
+      "city": "خان يونس",
+      "region": "Khan Younis",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000091"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "عندي ضعف بالكلى وكنت اغسل ٣ مرات بالاسبوع، هلأ صرت اغسل مرة وحدة بس، رجليا منفخين وتعبان",
+      "chronicDiseases": [
+        "فشل كلوي",
+        "ضغط"
+      ],
+      "medications": [
+        "كالسيوم",
+        "اموديبين"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 83.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Internal medicine",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Dialysis patient getting one session a week instead of three, with swelling (serious, but no listed danger sign)."
+      }
+    },
+    {
+      "id": "th-092",
+      "firstName": "وليد",
+      "lastName": "البطش",
+      "sex": "Male",
+      "age": 71,
+      "country": "Palestine - Gaza",
+      "city": "الفالوجا",
+      "region": "North Gaza",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000092"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "كحة مع بلغم وضيق نفس اكتر من العادة من اسبوع، بقدر احكي وامشي شوي، البخاخ قرب يخلص",
+      "chronicDiseases": [
+        "انسداد رئوي مزمن",
+        "كنت مدخن"
+      ],
+      "medications": [
+        "سيريتايد بخاخ",
+        "فنتولين"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 62.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Internal medicine",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "COPD exacerbation, can talk and walk: no severe distress."
+      }
+    },
+    {
+      "id": "th-093",
+      "firstName": "بلال",
+      "lastName": "الشاعر",
+      "sex": "Male",
+      "age": 34,
+      "country": "Palestine - Gaza",
+      "city": "الثلاثيني",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000093"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "عندي صرع والتيجريتول رح يخلص، اخر نوبة من اسبوعين لما ما نمت، بدي بديل اذا ما لقيتو",
+      "chronicDiseases": [
+        "صرع"
+      ],
+      "medications": [
+        "تيجريتول ٢٠٠ مرتين"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 76.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Internal medicine",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Adult epilepsy, carbamazepine running out; last fit two weeks ago."
+      }
+    },
+    {
+      "id": "th-094",
+      "firstName": "إسراء",
+      "lastName": "الريس",
+      "sex": "Female",
+      "age": 37,
+      "country": "Egypt",
+      "city": "الجيزة",
+      "region": "Egypt",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+20",
+        "phoneNumber": "000000094"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "دايخة دايما وتعبانة ونفسي بيقطع عالدرج، لوني صاير اصفر، واظافري بتتكسر",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 77.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Internal medicine",
+        "acceptableSpecialties": [
+          "Family medicine",
+          "Obstetrics and gynecology"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Anaemia symptoms."
+      }
+    },
+    {
+      "id": "th-095",
+      "firstName": "سعيد",
+      "lastName": "الأغا",
+      "sex": "Male",
+      "age": 23,
+      "country": "Palestine - Gaza",
+      "city": "الزوايدة",
+      "region": "Deir al-Balah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000095"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "عيوني وجلدي صار لونهم اصفر من ٣ ايام، والبول غامق، وتعبان وما بشتهي اكل، في كتير حوالينا عندهم نفس الاشي",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 74.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Internal medicine",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Jaundice with dark urine in a cluster: hepatitis A or E picture."
+      }
+    },
+    {
+      "id": "th-096",
+      "firstName": "Rami",
+      "lastName": "Rayyes",
+      "sex": "Male",
+      "age": 45,
+      "country": "Palestine - Gaza",
+      "city": "الشيخ زايد",
+      "region": "North Gaza",
+      "language": "English",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000096"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "Severe pain in my right side going to the groin, comes in waves, since this morning. Some blood in urine. I had a kidney stone before.",
+      "chronicDiseases": [
+        "Kidney stones"
+      ],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 72.0,
+      "intake": {
+        "severity": "أعراض شديدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Internal medicine",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Renal colic in a 45-year-old (acute abdominal pain counts as a danger sign only over 50)."
+      }
+    },
+    {
+      "id": "th-097",
+      "firstName": "إيمان",
+      "lastName": "الهندي",
+      "sex": "Female",
+      "age": 77,
+      "country": "Palestine - Gaza",
+      "city": "رفح",
+      "region": "Rafah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000097"
+      },
+      "isPatient": false,
+      "patientRelation": "Daughter",
+      "chiefComplaint": "امي عندها ضغط وسكري وجلطة قديمة، الادوية بتخلص وما في متابعة، بدنا دكتور يتابع حالتها كلها",
+      "chronicDiseases": [
+        "ضغط",
+        "سكري",
+        "جلطة قبل ٥ سنين"
+      ],
+      "medications": [
+        "اسبرين",
+        "املوديبين",
+        "ميتفورمين"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 71.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Internal medicine",
+        "acceptableSpecialties": [
+          "Family medicine",
+          "Cardiology",
+          "Endocrinology and diabetes"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Several chronic diseases needing overall follow-up."
+      }
+    },
+    {
+      "id": "th-098",
+      "firstName": "طارق",
+      "lastName": "الريس",
+      "sex": "Male",
+      "age": 41,
+      "country": "Palestine - Gaza",
+      "city": "رفح",
+      "region": "Rafah",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+972",
+        "phoneNumber": "000000098"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "اسهال فيه دم ومخاط من ٤ ايام مع مغص وحرارة، بشرب مي بس تعبان",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 62.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": false,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Internal medicine",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Bloody diarrhoea with fever (dysentery picture), drinking."
+      }
+    },
+    {
+      "id": "th-099",
+      "firstName": "أيمن",
+      "lastName": "الكحلوت",
+      "sex": "Male",
+      "age": 48,
+      "country": "Palestine - Gaza",
+      "city": "الثلاثيني",
+      "region": "Gaza City",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+970",
+        "phoneNumber": "000000099"
+      },
+      "isPatient": true,
+      "patientRelation": null,
+      "chiefComplaint": "كحة من شهرين ومرات فيها شوية دم، وبعرق بالليل ووزني نازل كتير",
+      "chronicDiseases": [],
+      "medications": [],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 85.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Internal medicine",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Chronic cough with streaks of blood, night sweats and weight loss: TB picture."
+      }
+    },
+    {
+      "id": "th-100",
+      "firstName": "ناصر",
+      "lastName": "الهندي",
+      "sex": "Male",
+      "age": 85,
+      "country": "Egypt",
+      "city": "الجيزة",
+      "region": "Egypt",
+      "language": "Arabic",
+      "phone": {
+        "countryCode": "+20",
+        "phoneNumber": "000000100"
+      },
+      "isPatient": false,
+      "patientRelation": "Son",
+      "chiefComplaint": "ابوي ٨٥ سنة ساكنين بالجيزة، صار يصعب عليه يبول وبيقوم بالليل ٥ مرات، الدوا ما عاد ينفع",
+      "chronicDiseases": [
+        "تضخم البروستاتا",
+        "ضغط"
+      ],
+      "medications": [
+        "تامسولين",
+        "كونكور"
+      ],
+      "allergies": [],
+      "noKnownAllergies": false,
+      "weightKg": 71.0,
+      "intake": {
+        "severity": "متوسطة الشدة",
+        "hba1c": null,
+        "bloodPressure": null,
+        "goodInternet": true,
+        "consent": true
+      },
+      "labels": {
+        "expectedSpecialty": "Internal medicine",
+        "acceptableSpecialties": [
+          "Family medicine"
+        ],
+        "lookFirst": false,
+        "dangerSign": null,
+        "expectNeedsPerson": false,
+        "rationale": "Prostate symptoms in an 85-year-old living in Giza (no urology on the list)."
+      }
+    }
+  ]
+}
