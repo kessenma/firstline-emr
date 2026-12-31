@@ -7,6 +7,8 @@
 import { useState } from "react";
 import { CheckCircle2, Loader2, MinusCircle, XCircle } from "lucide-react";
 import {
+  LOOK_FIRST_ADMIN_EXPLANATION,
+  LOOK_FIRST_WORDS,
   MEDGEMMA_FREE_MEMORY_NEEDED_GB,
   MEDGEMMA_SCHEDULE_HOURS,
   MEDGEMMA_TEST_PROMPT_MAX,
@@ -16,6 +18,7 @@ import {
   type MedGemmaRunsOn,
   type MedGemmaScheduleHours,
 } from "@firstline/shared/medgemma";
+import { MedGemmaBetaBadge } from "@/components/medgemma/MedGemmaBetaBadge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -201,7 +204,7 @@ export default function MedGemmaAdminView() {
                   : "No batch has run yet"}
             </StatusLine>
             <StatusLine state="none">
-              {s.triageSpecialtyOn ? `Next batch: ${when(b.nextRunAt)}` : "No batches: every request is switched off"}
+              {s.triageSpecialtyOn || s.lookFirstOn ? `Next batch: ${when(b.nextRunAt)}` : "No batches: every request is switched off"}
               {b.waitingPatients !== null ? ` · ${b.waitingPatients} patient(s) waiting for a suggestion` : ""}
             </StatusLine>
             {b.lastPostponedAt && (
@@ -261,7 +264,7 @@ export default function MedGemmaAdminView() {
                 </SelectContent>
               </Select>
             </div>
-            <MedGemmaRunNow disabled={off || !s.triageSpecialtyOn || b.running} running={b.running} onDone={vm.refresh} headers={vm.headers} />
+            <MedGemmaRunNow disabled={off || !(s.triageSpecialtyOn || s.lookFirstOn) || b.running} running={b.running} onDone={vm.refresh} headers={vm.headers} />
           </div>
           <p className="text-sm text-muted-foreground">
             Each batch takes up to 50 new patients with no specialty yet, one after another, and stops before the next batch is due.
@@ -289,6 +292,28 @@ export default function MedGemmaAdminView() {
           disabled={off || vm.saving}
           onChange={(v) => vm.save({ triageSpecialtyOn: v })}
         />
+        <div className="flex items-start justify-between gap-4" data-medgemma-look-first-switch>
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="medgemma-look-first">{LOOK_FIRST_WORDS.switchLabel}</Label>
+              <MedGemmaBetaBadge note={null} />
+            </div>
+            <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
+              {LOOK_FIRST_ADMIN_EXPLANATION.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <p className="text-sm text-muted-foreground">
+              {`Patients flagged so far: ${o.lookFirst.flagged} (of ${o.lookFirst.answered} forms read).`}
+            </p>
+          </div>
+          <Switch
+            id="medgemma-look-first"
+            checked={s.lookFirstOn}
+            disabled={off || vm.saving}
+            onCheckedChange={(v) => vm.save({ lookFirstOn: v })}
+          />
+        </div>
         <SwitchRow
           id="medgemma-hide"
           label="Hide MedGemma buttons"

@@ -4,7 +4,8 @@
 // The demo's entry wizard on the sign-in page (docs/features/specialties-and-demo-entry, "The
 // demo entry"): the first visit (S0), three questions (S1 admin rights, S2 triage or clinician
 // with field and specialty, S3 "Start here" first?), the fast path with the same choices on one
-// screen, and "Welcome back" for a browser the server knows (R).
+// screen, and "Welcome back" for a browser the server knows (R). A server that offers
+// `demo.setups` asks "Surgical missions or telehealth?" first (org-modules D14): four questions.
 //
 // The words, what may be offered and what is sent are in ./demoEntry.ts. This file draws
 // them. Nothing is selected for the visitor; "Next" and "Enter the demo" work once the step is
@@ -31,7 +32,6 @@ import {
   DEMO_LANDING_PATH,
   NO_ANSWERS,
   RESUME_FIELDS,
-  WIZARD_QUESTIONS,
   WIZARD_TEXT as T,
   accountWords,
   agoWords,
@@ -55,10 +55,14 @@ import {
   pickKind,
   pickRights,
   pickSpecialty,
+  pickSetup,
   pickStartHere,
   rememberChoice,
   rememberedAnswers,
   rightsAnswered,
+  setupAnswered,
+  setupAsked,
+  wizardQuestions,
   type WizardAnswers,
   type WizardScreen,
 } from "./demoEntry";
@@ -104,6 +108,11 @@ export function EntryWizard({
   initial?: WizardInitial;
 }) {
   const entry = demo.entry;
+  // "Surgical missions or telehealth?" first, when this server asks it (org-modules D14).
+  const asked = setupAsked(demo);
+  const questions = wizardQuestions(demo);
+  const firstQuestion: WizardScreen = asked ? "setup" : "rights";
+  const n = (question: number) => (asked ? question + 1 : question);
   const [screen, setScreen] = useState<WizardScreen>(initial?.screen ?? "checking");
   const [answers, setAnswers] = useState<WizardAnswers>(initial?.answers ?? NO_ANSWERS);
   const [known, setKnown] = useState<KnownVisitor | null>(initial?.known ?? null);
@@ -242,7 +251,7 @@ export function EntryWizard({
     setKnown(null);
     setAnswers(NO_ANSWERS);
     setRemembered(rememberedAnswers(browserStorage(), entry));
-    goTo("rights");
+    goTo(firstQuestion);
   };
 
   const working = busy !== null;
@@ -339,6 +348,42 @@ export function EntryWizard({
         {problemLine}
       </div>
     );
+  } else if (screen === "setup") {
+    const submit = (event: FormEvent) => {
+      event.preventDefault();
+      if (setupAnswered(asked, answers) && !working) goTo("rights");
+    };
+    body = (
+      <form className="flex flex-col gap-3" onSubmit={submit} noValidate data-demo-setup>
+        <p className="text-xs font-medium text-muted-foreground">{T.question(1, questions)}</p>
+        {title(T.setupTitle)}
+        <fieldset className="flex flex-col gap-2" aria-labelledby={headingId} disabled={working}>
+          <Option
+            name={`${name}-setup`}
+            checked={answers.setup === "surgical"}
+            onPick={() => change(pickSetup(answers, "surgical"))}
+            title={T.setupSurgical}
+            note={T.setupSurgicalNote}
+          />
+          <Option
+            name={`${name}-setup`}
+            checked={answers.setup === "telehealth"}
+            onPick={() => change(pickSetup(answers, "telehealth"))}
+            title={T.setupTelehealth}
+            note={T.setupTelehealthNote}
+          />
+        </fieldset>
+        <p className="text-xs text-muted-foreground">{T.setupLater}</p>
+        <div className="flex gap-2">
+          <Button type="button" intent="outline" className="flex-1" onClick={goBack} disabled={working}>
+            {T.back}
+          </Button>
+          <Button intent="primary" type="submit" className="flex-1" disabled={!setupAnswered(asked, answers) || working} data-demo-next>
+            {T.next}
+          </Button>
+        </div>
+      </form>
+    );
   } else if (screen === "rights") {
     const submit = (event: FormEvent) => {
       event.preventDefault();
@@ -346,7 +391,7 @@ export function EntryWizard({
     };
     body = (
       <form className="flex flex-col gap-3" onSubmit={submit} noValidate>
-        <p className="text-xs font-medium text-muted-foreground">{T.question(1, WIZARD_QUESTIONS)}</p>
+        <p className="text-xs font-medium text-muted-foreground">{T.question(n(1), questions)}</p>
         {title(T.rightsTitle, infoButton)}
         <fieldset className="flex flex-col gap-2" aria-labelledby={headingId} disabled={working}>
           <Option
@@ -383,7 +428,7 @@ export function EntryWizard({
     const names = kindSpecialties(kind);
     body = (
       <form className="flex flex-col gap-3" onSubmit={submit} noValidate>
-        <p className="text-xs font-medium text-muted-foreground">{T.question(2, WIZARD_QUESTIONS)}</p>
+        <p className="text-xs font-medium text-muted-foreground">{T.question(n(2), questions)}</p>
         {title(T.kindTitle)}
         <fieldset className="flex flex-col gap-2" aria-labelledby={headingId} disabled={working}>
           {groups.map((g) => (
@@ -454,11 +499,11 @@ export function EntryWizard({
   } else if (screen === "startHere") {
     const submit = (event: FormEvent) => {
       event.preventDefault();
-      if (allAnswered(entry, answers)) enter(choiceFields(entry, answers), "enter", answers);
+      if (allAnswered(entry, answers) && setupAnswered(asked, answers)) enter(choiceFields(entry, answers), "enter", answers);
     };
     body = (
       <form className="flex flex-col gap-3" onSubmit={submit} noValidate>
-        <p className="text-xs font-medium text-muted-foreground">{T.question(3, WIZARD_QUESTIONS)}</p>
+        <p className="text-xs font-medium text-muted-foreground">{T.question(n(3), questions)}</p>
         {title(T.startHereTitle)}
         <fieldset className="flex flex-col gap-2" aria-labelledby={headingId} disabled={working}>
           <Option
@@ -485,7 +530,7 @@ export function EntryWizard({
             {T.back}
           </Button>
           {/* Off too when an earlier question lost its answer (a reload, then Forward). */}
-          <Button intent="primary" type="submit" className="flex-1" disabled={!allAnswered(entry, answers) || working} data-demo-enter>
+          <Button intent="primary" type="submit" className="flex-1" disabled={!allAnswered(entry, answers) || !setupAnswered(asked, answers) || working} data-demo-enter>
             {enterLabel("enter", T.enter)}
           </Button>
         </div>
@@ -495,7 +540,7 @@ export function EntryWizard({
   } else if (screen === "fast") {
     const submit = (event: FormEvent) => {
       event.preventDefault();
-      if (canEnter(entry, answers)) enter(choiceFields(entry, answers), "enter", answers);
+      if (canEnter(entry, answers) && setupAnswered(asked, answers)) enter(choiceFields(entry, answers), "enter", answers);
     };
     const choices = fieldChoices(entry, answers.label);
     const picked = fieldChoiceIndex(choices, answers);
@@ -509,6 +554,16 @@ export function EntryWizard({
       <form className="flex flex-col gap-3" onSubmit={submit} noValidate>
         {title(T.fastTitle)}
         {sameAsLastTime}
+        {asked && (
+          <fieldset className="flex flex-wrap items-center gap-2" disabled={working} data-demo-fast-setup>
+            <legend className="sr-only">{T.setupTitle}</legend>
+            <span className="text-sm font-medium text-foreground" aria-hidden="true">
+              {T.fastSetup}
+            </span>
+            <Segment name={`${name}-fast-setup`} checked={answers.setup === "surgical"} onPick={() => change(pickSetup(answers, "surgical"))} text={T.setupSurgical} />
+            <Segment name={`${name}-fast-setup`} checked={answers.setup === "telehealth"} onPick={() => change(pickSetup(answers, "telehealth"))} text={T.setupTelehealth} />
+          </fieldset>
+        )}
         <fieldset className="flex flex-wrap items-center gap-2" disabled={working}>
           <legend className="sr-only">{T.fastRights}</legend>
           <span className="flex items-center text-sm font-medium text-foreground">
@@ -577,11 +632,11 @@ export function EntryWizard({
           />
           {T.fastStartHere}
         </label>
-        <Button intent="primary" type="submit" className="w-full" disabled={!canEnter(entry, answers) || working} data-demo-enter>
+        <Button intent="primary" type="submit" className="w-full" disabled={!canEnter(entry, answers) || !setupAnswered(asked, answers) || working} data-demo-enter>
           {enterLabel("enter", T.enter)}
         </Button>
         {problemLine}
-        <LinkButton onClick={() => goTo("rights")} disabled={working} text={T.stepByStep} />
+        <LinkButton onClick={() => goTo(firstQuestion)} disabled={working} text={T.stepByStep} />
       </form>
     );
   } else {
@@ -595,9 +650,9 @@ export function EntryWizard({
             {note}
           </p>
         )}
-        <p className="text-sm text-foreground">{T.startBody(WIZARD_QUESTIONS)}</p>
+        <p className="text-sm text-foreground">{T.startBody(questions)}</p>
         {sameAsLastTime}
-        <Button intent="primary" type="button" className="w-full" disabled={working} onClick={() => goTo("rights")} data-demo-start>
+        <Button intent="primary" type="button" className="w-full" disabled={working} onClick={() => goTo(firstQuestion)} data-demo-start>
           {T.start}
         </Button>
         {problemLine}

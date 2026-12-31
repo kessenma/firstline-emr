@@ -9,6 +9,7 @@
 
 import {
   DEMO_NOTICE,
+  DEMO_SETUPS,
   type DemoEntryInfo,
   type DemoInfo,
   type DemoRole,
@@ -16,6 +17,7 @@ import {
 import { DoctorSpecialties } from "@firstline/shared/constants";
 import { accountTypeWord } from "@firstline/shared/patient";
 import { isDemo } from "./config";
+import { setupOfScope, type SetupScope } from "./visitorSetup";
 import { type StoredAccountType, CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
 /**
@@ -83,8 +85,12 @@ export function demoEntryInfo(): DemoEntryInfo {
   };
 }
 
-/** The `demo` field, or null when this server is not a demo. */
-export async function demoInfo(): Promise<DemoInfo | null> {
+/**
+ * The `demo` field, or null when this server is not a demo. With a visitor's session (`viewer`
+ * has a space) it also says what they answered to "Surgical missions or telehealth?"
+ * (`setup`, null while not asked; org-modules D14).
+ */
+export async function demoInfo(viewer?: SetupScope | null): Promise<DemoInfo | null> {
   if (!(await isDemo())) return null;
   return {
     roles: [...DEMO_ROLES],
@@ -92,6 +98,8 @@ export async function demoInfo(): Promise<DemoInfo | null> {
     // No `entryNote` any more: the notice says the same, and the entry shows it already.
     // Builds that read one show nothing without it.
     entry: demoEntryInfo(),
+    setups: [...DEMO_SETUPS],
+    ...(viewer?.demoSpace ? { setup: await setupOfScope(viewer).catch(() => null) } : {}),
   };
 }
 
@@ -100,7 +108,7 @@ export async function demoInfo(): Promise<DemoInfo | null> {
  * profile: the field is absent, not null, on an organization's server, so
  * its answer is the same as before the demo existed.
  */
-export async function demoProfileField(): Promise<{ demo?: DemoInfo }> {
-  const demo = await demoInfo();
+export async function demoProfileField(viewer?: SetupScope | null): Promise<{ demo?: DemoInfo }> {
+  const demo = await demoInfo(viewer);
   return demo ? { demo } : {};
 }

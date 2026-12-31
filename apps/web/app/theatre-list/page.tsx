@@ -12,7 +12,7 @@ import TheatreListView from "@/components/my-cases/TheatreListView";
 export default async function TheatreListPage() {
   const account = await verifySession();
   if (!account) redirect("/auth/login");
-  const off = await moduleOffRefusal(SURGERY_MODULE);
+  const off = await moduleOffRefusal(SURGERY_MODULE, account);
   if (off) return <ModuleOffPage message={off.error} />;
   return <TheatreListView />;
 }

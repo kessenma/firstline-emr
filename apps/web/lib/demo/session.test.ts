@@ -60,10 +60,13 @@ describe("the demo field of the public profile", () => {
       roles: ["admin", "doctor"],
       notice: DEMO_NOTICE,
       entry: demoEntryInfo(),
+      setups: ["surgical", "telehealth"],
     });
     // What clients from before `entry` read is where it was, in the same order. The second
-    // entry line (`entryNote`) is no longer sent: the notice says the same.
-    expect(Object.keys((await demoInfo())!)).toEqual(["roles", "notice", "entry"]);
+    // entry line (`entryNote`) is no longer sent: the notice says the same. `setups` (the
+    // entry's "Surgical missions or telehealth?", org-modules D14) comes after; `setup` only
+    // with a visitor's own session.
+    expect(Object.keys((await demoInfo())!)).toEqual(["roles", "notice", "entry", "setups"]);
     const field = await demoProfileField();
     expect(isDemoProfile(field)).toBe(true);
   });

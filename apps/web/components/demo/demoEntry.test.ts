@@ -325,7 +325,8 @@ describe("the third question", () => {
     for (const answer of [true, false, null]) {
       expect(choiceFields(TODAY, { ...triage, startHere: answer })).toEqual({ role: "triage", adminRights: "false" });
     }
-    expect(DEMO_CHOICE_FIELDS as readonly string[]).toEqual(["role", "adminRights", "specialty", "resume"]);
+    // `setup` is the answer to "Surgical missions or telehealth?" (org-modules D14), not this one.
+    expect(DEMO_CHOICE_FIELDS as readonly string[]).toEqual(["role", "adminRights", "specialty", "resume", "setup"]);
   });
 });
 

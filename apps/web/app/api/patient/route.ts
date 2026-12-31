@@ -160,8 +160,9 @@ export async function POST(request: NextRequest) {
 
     // The status follows the organization's status set (lib/patient/statusSet.ts, org-modules
     // D5): a missing status or the surgical default becomes the set's first value ("New" in a
-    // telehealth organization); a value of the other set is refused.
-    const createStatus = await statusForCreate(status);
+    // telehealth organization); a value of the other set is refused. A demo visitor who
+    // answered "telehealth" gets that set for their own patients (org-modules D14).
+    const createStatus = await statusForCreate(status, session);
     if (!createStatus.ok) {
       return NextResponse.json({ message: createStatus.error, field: "status" }, { status: 400 });
     }
@@ -226,6 +227,7 @@ export async function POST(request: NextRequest) {
             db,
             sentId,
             specialty ? [specialty] : specialtiesInput(specialties),
+            session,
           )
         : null;
     if (held && !held.ok) {

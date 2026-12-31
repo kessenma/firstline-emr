@@ -94,7 +94,7 @@ export async function readGate(request: Request): Promise<Gate> {
 export async function featureGate(request: Request): Promise<Gate> {
   const gate = await readGate(request);
   if (!gate.ok) return gate;
-  const off = await moduleOffRefusal(ANESTHESIA_RECORD_MODULE);
+  const off = await moduleOffRefusal(ANESTHESIA_RECORD_MODULE, gate.session);
   if (off) return { ok: false, response: NextResponse.json(off, { status: 403 }) };
   return gate;
 }

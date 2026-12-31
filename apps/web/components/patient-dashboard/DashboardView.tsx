@@ -41,6 +41,8 @@ import { isClinician, isKnownAccountType, isTriage } from "@firstline/shared/use
 import { initialsOf } from "@firstline/shared/my-cases";
 import { CLEARED_STATUS, ClearingPlanDialog, canClear, type ClearingTarget } from "../my-cases/ClearingPlanDialog";
 import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
+import { LookFirstContext } from "@/components/medgemma/useLookFirst";
+import { SampleIntakeStrip } from "@/components/demo/SampleIntakeStrip";
 
 interface Props {
   session: Session | null;
@@ -80,6 +82,7 @@ const DashboardView: React.FC<Props> = ({
     refetch,
     loadingStates,
     setLoadingStates,
+    lookFirstIds,
   } = useDashboardViewModel(initialPatients);
   // Q41 (My cases): marking a patient cleared asks for the planned operation and minutes. The
   // dialog is the surgery module's (org-modules seam).
@@ -309,6 +312,8 @@ const DashboardView: React.FC<Props> = ({
         {/* Preset chips + Filter bar + Result count */}
         {!showAlternativeView && (
           <>
+            {/* Demo visitors only: five made-up Arabic intake patients for MedGemma (ORG24). */}
+            <SampleIntakeStrip onSent={() => void refetch()} />
             <PresetChips />
             <FilterBar />
             <ResultCount
@@ -332,26 +337,28 @@ const DashboardView: React.FC<Props> = ({
             <EmptyPatientsState />
           ) : (
             <>
-              <PatientTable
-                rows={sortedAndFilteredRows}
-                allData={patients as PatientWithMessages[]}
-                session={viewModelSession}
-                handleStatusChange={onStatusChange}
-                handleTakeCase={handleTakeCase}
-                handleArchive={handleArchive}
-                updatePatient={updatePatient}
-                userType={
-                  isTriage(viewModelSession?.user?.accountType)
-                    ? "triage"
-                    : isClinician(viewModelSession?.user?.accountType)
-                      ? "doctor"
-                      : "triage"
-                }
-                handleSpecialtyChangeWithNotification={handleSpecialtyChange}
-                loadingStates={loadingStates}
-                setLoadingStates={setLoadingStates}
-                recentlyChangedIds={recentlyChangedIds}
-              />
+              <LookFirstContext.Provider value={lookFirstIds}>
+                <PatientTable
+                  rows={sortedAndFilteredRows}
+                  allData={patients as PatientWithMessages[]}
+                  session={viewModelSession}
+                  handleStatusChange={onStatusChange}
+                  handleTakeCase={handleTakeCase}
+                  handleArchive={handleArchive}
+                  updatePatient={updatePatient}
+                  userType={
+                    isTriage(viewModelSession?.user?.accountType)
+                      ? "triage"
+                      : isClinician(viewModelSession?.user?.accountType)
+                        ? "doctor"
+                        : "triage"
+                  }
+                  handleSpecialtyChangeWithNotification={handleSpecialtyChange}
+                  loadingStates={loadingStates}
+                  setLoadingStates={setLoadingStates}
+                  recentlyChangedIds={recentlyChangedIds}
+                />
+              </LookFirstContext.Provider>
               <div
                 ref={observerTarget}
                 className="h-10 flex items-center justify-center"

@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     if (!v.ok) throw invalid(v.details);
     // A dry run only reads, so it answers while surgery is off (D10); a real import is refused.
     if (!v.value.dryRun) {
-      const off = await surgeryOffResponse();
+      const off = await surgeryOffResponse(session);
       if (off) return off;
     }
     return ok(await importList(v.value, session));

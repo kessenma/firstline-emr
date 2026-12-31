@@ -15,17 +15,23 @@
 //   resume             `resume: true`: the account this visitor used last. The choices are not
 //                      read.
 //
+// Any of the three may also carry `setup`, the answer to "Surgical missions or telehealth?"
+// (org-modules D14; @firstline/shared/demo, setup.ts): it narrows only this visitor's own demo.
+// Absent, the visitor keeps what they answered before (or today's demo).
+//
 // Every value is compared with the server's own lists. Nothing in a request is an account: no
 // id, e-mail or free text chooses or changes one.
 
-import type { DemoRole } from "@firstline/shared/demo";
+import { isDemoSetup, type DemoRole, type DemoSetup } from "@firstline/shared/demo";
 import { DEMO_ROLES, demoKind } from "./info";
 import { type StoredAccountType } from "@firstline/shared/user";
 
 export type DemoChoice =
-  | { resume: true }
+  | { resume: true; setup?: DemoSetup }
   | {
       resume: false;
+      /** "Surgical missions or telehealth?", when the entry asked it. */
+      setup?: DemoSetup;
       /** Which seeded account the visitor's copy is made from, and how the copy is found again. */
       role: DemoRole;
       /** Whether the copy has admin rights after entering. */
@@ -42,7 +48,7 @@ export const DEMO_BODY_NOT_JSON = "The request body is not valid JSON";
 export const DEMO_BODY_REFUSED = "The request is not one the demo takes";
 
 /** The fields of an entry request. A JSON body may carry these and `visitor`, nothing else. */
-export const DEMO_CHOICE_FIELDS = ["role", "adminRights", "specialty", "resume"] as const;
+export const DEMO_CHOICE_FIELDS = ["role", "adminRights", "specialty", "resume", "setup"] as const;
 
 /** The role asked for with `role` alone: missing means the default, anything not offered is null. */
 export function parseDemoRole(value: unknown): DemoRole | null {
@@ -61,6 +67,20 @@ export type DemoChoiceResult = { ok: true; choice: DemoChoice } | { ok: false; e
 
 /** Read the choice out of a request's fields (see the three shapes above). */
 export function readDemoChoice(fields: {
+  role?: unknown;
+  adminRights?: unknown;
+  specialty?: unknown;
+  resume?: unknown;
+  setup?: unknown;
+}): DemoChoiceResult {
+  const refused: DemoChoiceResult = { ok: false, error: DEMO_CHOICE_REFUSED };
+  if (fields.setup !== undefined && !isDemoSetup(fields.setup)) return refused;
+  const read = readChoiceWithoutSetup(fields);
+  if (!read.ok || fields.setup === undefined) return read;
+  return { ok: true, choice: { ...read.choice, setup: fields.setup as DemoSetup } };
+}
+
+function readChoiceWithoutSetup(fields: {
   role?: unknown;
   adminRights?: unknown;
   specialty?: unknown;
@@ -111,6 +131,7 @@ export function choiceFieldsFromForm(form: unknown): Parameters<typeof readDemoC
     adminRights: flag(source.adminRights),
     specialty: text(source.specialty),
     resume: flag(source.resume),
+    setup: text(source.setup),
   };
 }
 

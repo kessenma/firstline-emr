@@ -24,6 +24,8 @@ import {
 } from "@firstline/shared/patient";
 import { maySetStartStatus } from "@firstline/shared/patient-dashboard";
 import { isModuleEnabled, SURGERY_MODULE } from "@/lib/modules";
+import { setupNarrows } from "@firstline/shared/demo";
+import { setupOfPatient, setupOfScope, type SetupScope } from "@/lib/demo/visitorSetup";
 
 export type { StatusSet } from "@firstline/shared/patient";
 
@@ -31,10 +33,27 @@ export type { StatusSet } from "@firstline/shared/patient";
 export const START_STATUS_REFUSED = "Only triage can set a patient back to New.";
 
 /**
+ * Whose set: a session (its demo space) or a patient (theirs). On a demo, a visitor who answered
+ * "telehealth" (org-modules D14) gets the telehealth set for their own patients and requests;
+ * everywhere else, and with no scope, the organization's set.
+ */
+export type StatusScope = SetupScope & { patientId?: string | null };
+
+/**
  * The status set the organization's patients follow. One small read of the module switches; a
  * database error reads as surgery on (today's app), so no write is refused for a read hiccup.
  */
-export async function patientStatusSet(): Promise<StatusSet> {
+export async function patientStatusSet(scope?: StatusScope | null): Promise<StatusSet> {
+  if (scope?.demoSpace || scope?.patientId) {
+    try {
+      const setup = scope.demoSpace ? await setupOfScope(scope) : await setupOfPatient(scope.patientId);
+      if (setupNarrows(setup)) return statusSetFor(false);
+    } catch (error) {
+      console.error("[statusSet] could not read the demo visitor's choice; using the organization's set", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
   try {
     return statusSetFor(await isModuleEnabled(SURGERY_MODULE));
   } catch (error) {
@@ -57,9 +76,9 @@ export function createStatusDecision(set: StatusSet, sent: unknown): StatusDecis
   return problem ? { ok: false, error: problem } : { ok: true, status };
 }
 
-/** Same, reading the organization's set. */
-export async function statusForCreate(sent: unknown): Promise<StatusDecision> {
-  return createStatusDecision(await patientStatusSet(), sent);
+/** Same, reading the organization's set (or a demo visitor's, with their scope). */
+export async function statusForCreate(sent: unknown, scope?: StatusScope | null): Promise<StatusDecision> {
+  return createStatusDecision(await patientStatusSet(scope), sent);
 }
 
 /**

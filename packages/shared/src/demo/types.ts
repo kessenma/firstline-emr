@@ -3,6 +3,8 @@
 // What the server, the web app and the phone app agree on for the demo.
 // The rules are in docs/features/demo-mode-contract.md.
 
+import type { DemoSetup } from './setup';
+
 /**
  * The word a visitor's demo account is made for. Each is one seeded account that is copied.
  * `admin` and `doctor` are what clients sent before the entry asked questions, and still mean
@@ -66,6 +68,15 @@ export interface DemoInfo {
    * entry saying the same; clients show nothing when it is absent.)
    */
   notice: string;
+  /**
+   * The signed-in visitor's answer to "Surgical missions or telehealth?" (setup.ts), in the
+   * profile a visitor's own session reads; null while not asked. Absent for anyone else (signed
+   * out, the reviewer, every organization's server). Telehealth means the profile's `modules`,
+   * `specialtyFields` and the patient status set are narrowed for this visitor only.
+   */
+  setup?: DemoSetup | null;
+  /** The answers the entry may send as `setup` (servers from 31 Dec 2026 on). */
+  setups?: readonly DemoSetup[];
 }
 
 /**

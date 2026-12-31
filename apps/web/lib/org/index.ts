@@ -24,6 +24,7 @@ import { profileSwitches } from "@/lib/modules";
 import { specialtyFieldsProfileField } from "@/lib/specialties/offered";
 import { surgeryClearanceProfileField } from "./surgeryClearance";
 import type { PublicOrgProfile } from "@firstline/shared/org";
+import type { SetupScope } from "@/lib/demo/visitorSetup";
 
 /**
  * What GET /api/org/profile returns. On a demo server it also carries `demo`
@@ -40,14 +41,17 @@ import type { PublicOrgProfile } from "@firstline/shared/org";
  * `offeredSpecialtyNames`. Left out when the catalogue could not be read.
  * `dataShape` is this server's data shape number (lib/dataShape.ts), `version` its version number
  * (lib/server-config/serverVersion.ts).
+ * `viewer`: on a demo, the signed-in visitor (their space). Their answer to "Surgical missions or
+ * telehealth?" narrows `modules` and `specialtyFields` and is sent as `demo.setup` (org-modules
+ * D14); everyone else gets the organization's profile.
  */
-export async function getPublicOrgProfile(): Promise<PublicOrgProfile> {
+export async function getPublicOrgProfile(viewer?: SetupScope | null): Promise<PublicOrgProfile> {
   const [profile, versions, demo, switches, specialtyFields] = await Promise.all([
     getOrgProfile(),
     getStaffDocumentVersionIds(),
-    demoProfileField(),
-    profileSwitches(),
-    specialtyFieldsProfileField(),
+    demoProfileField(viewer),
+    profileSwitches(viewer),
+    specialtyFieldsProfileField(viewer),
   ]);
   const clearance = await surgeryClearanceProfileField(switches.modules);
   return {

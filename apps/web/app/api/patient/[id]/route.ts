@@ -427,7 +427,7 @@ export async function PATCH(
       const storedStatus = existingPatient[0].status;
       const statusSet =
         patientUpdateData.status !== undefined || patientUpdateData.specialties !== undefined
-          ? await patientStatusSet()
+          ? await patientStatusSet({ patientId })
           : null;
       if (statusSet && patientUpdateData.status !== undefined && patientUpdateData.status !== null) {
         const problem = statusUpdateProblem(statusSet, patientUpdateData.status, storedStatus, session.accountType);

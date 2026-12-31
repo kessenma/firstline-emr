@@ -24,6 +24,7 @@ import { RoleIcon } from "@/components/ui/RoleIcon";
 import { dobToAge, formatLocation } from "@/utils/patientUtils";
 import type { PatientWithMessages } from "@/components/patient-dashboard/types/patient-table-types";
 import { CLINICIAN } from "@firstline/shared/user";
+import { LookFirstMark } from "@/components/medgemma/LookFirstMark";
 
 interface MobilePatientDashboardTableProps {
   data: PatientWithMessages[];
@@ -305,6 +306,7 @@ export function MobilePatientDashboardTable({
                       <h3 className="text-base sm:text-lg font-semibold text-foreground break-words">
                         Patient {lastName}
                       </h3>
+                      <LookFirstMark patientId={patient.id} className="mt-0.5" />
                       <p className="text-xs sm:text-sm text-muted-foreground truncate">
                         {age && `${age} years old`}{" "}
                         {location && `• ${location}`}

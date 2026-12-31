@@ -26,6 +26,8 @@ import { offeredSpecialtyNames } from "@firstline/shared/org";
 import { db } from "@/db";
 import { medgemmaSuggestions, patients, type MedgemmaSuggestionRow } from "@/db/schema";
 import { readSpecialtyFieldsInUse } from "@/lib/specialties/offered";
+import { narrowedFieldKeys } from "@firstline/shared/demo";
+import { setupOfScope, type SetupScope } from "@/lib/demo/visitorSetup";
 import { patientSpecialtyNames } from "@/lib/specialties/read";
 import { patientStatusSet } from "@/lib/patient/statusSet";
 import { chat, MedGemmaError } from "./client";
@@ -39,14 +41,33 @@ const DONE_STATUSES = ["Post-Op / Discharged", "Closed"] as const;
 /** A no-answer is tried once more in the next batch, then left (triage-specialty.md). */
 const NO_ANSWER_TRIES = 2;
 
-/** The organization's specialties a patient may get, in the catalogue's order (org-modules D7). */
-export async function triageSpecialtyList(): Promise<string[]> {
-  return offeredSpecialtyNames({ specialtyFields: await readSpecialtyFieldsInUse() }, "patients");
+/**
+ * The organization's specialties a patient may get, in the catalogue's order (org-modules D7).
+ * `scope`: a patient's demo space, whose visitor's answer may narrow the list (D14).
+ */
+export async function triageSpecialtyList(scope?: SetupScope | null): Promise<string[]> {
+  const setup = scope?.demoSpace ? await setupOfScope(scope) : null;
+  return offeredSpecialtyNames({ specialtyFields: await readSpecialtyFieldsInUse(db, narrowedFieldKeys(setup)) }, "patients");
 }
 
 /** Who the prompt says it helps: the spike's telehealth wording, or a surgical service. */
-export async function triageService(): Promise<TriageService> {
-  return isTelehealthSet(await patientStatusSet()) ? "telehealth" : "surgical";
+export async function triageService(scope?: SetupScope | null): Promise<TriageService> {
+  return isTelehealthSet(await patientStatusSet(scope?.demoSpace ? { demoSpace: scope.demoSpace } : null)) ? "telehealth" : "surgical";
+}
+
+/** The list and the wording for each space a batch meets, read once per space. */
+export function listsBySpace(): (space: string | null | undefined) => Promise<{ list: string[]; service: TriageService }> {
+  const seen = new Map<string, Promise<{ list: string[]; service: TriageService }>>();
+  return (space) => {
+    const key = space ?? "";
+    let hit = seen.get(key);
+    if (!hit) {
+      const scope = space ? { demoSpace: space } : null;
+      hit = Promise.all([triageSpecialtyList(scope), triageService(scope)]).then(([list, service]) => ({ list, service }));
+      seen.set(key, hit);
+    }
+    return hit;
+  };
 }
 
 const patientColumns = {
@@ -63,6 +84,7 @@ const patientColumns = {
   dashboardNotes: patients.dashboardNotes,
   status: patients.status,
   createdAt: patients.createdAt,
+  demoSpace: patients.demoSpace,
   specialtyNames: patientSpecialtyNames(),
 };
 export type TriagePatientRow = {
@@ -79,6 +101,8 @@ export type TriagePatientRow = {
   dashboardNotes: string | null;
   status: string | null;
   createdAt: Date;
+  /** The demo visitor's space the patient belongs to; null everywhere else. */
+  demoSpace?: string | null;
   specialtyNames: string[] | null;
 };
 
@@ -146,30 +170,39 @@ export interface BatchCandidate {
   fields: TriageSpecialtyFields;
   fingerprint: string;
   attempts: number;
+  /** The list and the wording for this patient (its demo space's, or the organization's). */
+  list: string[];
+  service: TriageService;
 }
 
 /**
  * Who the next batch takes (R4): new patients with no specialty, not done, with a complaint or a
  * diagnosis, and no answer for their current details yet (a no-answer gets one more try).
- * Oldest first, at most `limit`.
+ * Oldest first, at most `limit`. Each patient gets the list of its own space (a demo visitor's
+ * answer may narrow it, org-modules D14); a patient whose list is empty is left. `only` keeps
+ * it to those patients.
  */
 export async function batchCandidates(
-  list: readonly string[],
-  service: TriageService,
   limit = TRIAGE_BATCH_MAX,
   now: Date = new Date(),
+  only: readonly string[] | null = null,
 ): Promise<BatchCandidate[]> {
+  if (only && only.length === 0) return [];
+  const where = only ? and(noSpecialty, notDone, somethingToRead, inArray(patients.id, [...only])) : and(noSpecialty, notDone, somethingToRead);
   const rows = (await db
     .select(patientColumns)
     .from(patients)
-    .where(and(noSpecialty, notDone, somethingToRead))
+    .where(where)
     .orderBy(asc(patients.createdAt))
     .limit(1000)) as TriagePatientRow[];
   const latest = await latestRows(rows.map((r) => r.id));
+  const listsFor = listsBySpace();
   const out: BatchCandidate[] = [];
   for (const p of rows) {
     const fields = fieldsOf(p, now);
     if (!hasSomethingToRead(fields)) continue;
+    const { list, service } = await listsFor(p.demoSpace);
+    if (list.length === 0) continue;
     const fingerprint = fingerprintOf(fields, list, service);
     const last = latest.get(p.id);
     let attempts = 1;
@@ -177,7 +210,7 @@ export async function batchCandidates(
       if (last.state !== "no_answer" || last.attempts >= NO_ANSWER_TRIES) continue;
       attempts = last.attempts + 1;
     }
-    out.push({ patient: p, fields, fingerprint, attempts });
+    out.push({ patient: p, fields, fingerprint, attempts, list, service });
     if (out.length >= limit) break;
   }
   return out;
@@ -185,15 +218,11 @@ export async function batchCandidates(
 
 /** How many patients are waiting for a suggestion (the admin section's count). */
 export async function countWaitingForSuggestion(): Promise<number> {
-  const list = await triageSpecialtyList();
-  const service = await triageService();
-  return (await batchCandidates(list, service, 10_000)).length;
+  return (await batchCandidates(10_000)).length;
 }
 
 export interface SuggestOptions {
   conn: MedGemmaConnection;
-  list: readonly string[];
-  service: TriageService;
   runsOn: string;
   source: "batch" | "suggest_now";
   timeoutMs: number;
@@ -221,13 +250,13 @@ export async function suggestFor(c: BatchCandidate, o: SuggestOptions): Promise<
   const t0 = Date.now();
   try {
     const a = await chat(o.conn, {
-      system: triageSpecialtySystemPrompt(o.list, o.service),
+      system: triageSpecialtySystemPrompt(c.list, c.service),
       user: triageSpecialtyPatientBlock(c.fields),
-      schema: triageSpecialtySchema(o.list),
+      schema: triageSpecialtySchema(c.list),
       maxTokens: TRIAGE_SPECIALTY_MAX_TOKENS,
       timeoutMs: o.timeoutMs,
     });
-    const answer = readTriageSpecialtyAnswer(a.content, o.list);
+    const answer = readTriageSpecialtyAnswer(a.content, c.list);
     const common = { ...base, model: a.model ?? o.conn.model, durationMs: a.ms };
     if (answer.state === "suggested") {
       return {
@@ -325,8 +354,13 @@ export function viewOf(patientId: string, current: string, last: MedgemmaSuggest
 /** The cell's view for several patients at once (their current details). */
 export async function viewsFor(patientIds: readonly string[], now: Date = new Date()): Promise<TriageSpecialtySuggestionView[]> {
   if (patientIds.length === 0) return [];
-  const [list, service] = await Promise.all([triageSpecialtyList(), triageService()]);
   const rows = (await db.select(patientColumns).from(patients).where(inArray(patients.id, [...patientIds]))) as TriagePatientRow[];
   const latest = await latestRows(rows.map((r) => r.id));
-  return rows.map((p) => viewOf(p.id, fingerprintOf(fieldsOf(p, now), list, service), latest.get(p.id)));
+  const listsFor = listsBySpace();
+  const out: TriageSpecialtySuggestionView[] = [];
+  for (const p of rows) {
+    const { list, service } = await listsFor(p.demoSpace);
+    out.push(viewOf(p.id, fingerprintOf(fieldsOf(p, now), list, service), latest.get(p.id)));
+  }
+  return out;
 }

@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0113_medgemma
+-- covers-journal-through: 0115_demo_visitor_setup
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1247,6 +1247,7 @@ CREATE TABLE "medgemma_settings" (
 	"schedule_hours" integer DEFAULT 1 NOT NULL,
 	"suggest_now_fast" boolean DEFAULT false NOT NULL,
 	"triage_specialty_on" boolean DEFAULT true NOT NULL,
+	"look_first_on" boolean DEFAULT true NOT NULL,
 	"hide_buttons" boolean DEFAULT false NOT NULL,
 	"next_run_at" timestamp with time zone,
 	"run_requested_at" timestamp with time zone,
@@ -1717,7 +1718,8 @@ CREATE TABLE "demo_visitors" (
 	"ip_hash" varchar(32),
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"last_seen_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"left_at" timestamp with time zone
+	"left_at" timestamp with time zone,
+	"setup" varchar(16)
 );
 
 CREATE TABLE "anesthesia_assessments" (

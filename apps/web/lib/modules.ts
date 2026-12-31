@@ -25,6 +25,8 @@ import { noticeModuleOf, type NoticeKindId } from "@firstline/shared/notificatio
 import { db } from "@/db";
 import { orgModules } from "@/db/schema";
 import { enabledBetaFeatures, isBetaFeatureEnabled } from "@/lib/betaFeatures";
+import { narrowModules } from "@firstline/shared/demo";
+import { setupOfScope, type SetupScope } from "@/lib/demo/visitorSetup";
 
 export { ANESTHESIA_RECORD_MODULE, SURGERY_MODULE, type ModuleKey } from "@firstline/shared/modules";
 
@@ -67,17 +69,28 @@ export interface ProfileSwitches {
  * web and the API can't answer differently. Never throws: a database hiccup reads the Beta
  * switches as off and the module switches as their defaults.
  */
-export async function profileSwitches(): Promise<ProfileSwitches> {
-  const [betaFeatures, rows] = await Promise.all([
+export async function profileSwitches(viewer?: SetupScope | null): Promise<ProfileSwitches> {
+  const [betaFeatures, rows, setup] = await Promise.all([
     moduleReaders.betaFeatures().catch(() => [] as BetaFeatureKey[]),
     moduleReaders.switchRows().catch(() => [] as ModuleSwitchRow[]),
+    viewerSetup(viewer),
   ]);
-  return { betaFeatures, modules: modulesFromSwitches(rows, betaFeatures) };
+  return { betaFeatures, modules: narrowModules(modulesFromSwitches(rows, betaFeatures), setup) };
+}
+
+/**
+ * A demo visitor's answer to "Surgical missions or telehealth?" (org-modules D14): it narrows the
+ * modules that visitor sees and the checks of their own requests, never the server's switches.
+ * Null at once without a viewer with a space (every organization's server). Never throws.
+ */
+async function viewerSetup(viewer: SetupScope | null | undefined) {
+  if (!viewer?.demoSpace) return null;
+  return setupOfScope(viewer).catch(() => null);
 }
 
 /** The keys of the modules that are on, in list order. Never throws (see profileSwitches). */
-export async function enabledModules(): Promise<ModuleKey[]> {
-  return (await profileSwitches()).modules;
+export async function enabledModules(viewer?: SetupScope | null): Promise<ModuleKey[]> {
+  return (await profileSwitches(viewer)).modules;
 }
 
 /**
@@ -86,17 +99,26 @@ export async function enabledModules(): Promise<ModuleKey[]> {
  * have (one primary-key read; a database error throws, as before). A module with its own
  * switch reads the stored switches (one small read; a database error throws, like the Beta gate).
  */
-export async function isModuleEnabled(key: ModuleKey): Promise<boolean> {
-  return (await firstModuleOff(key)) === null;
+export async function isModuleEnabled(key: ModuleKey, viewer?: SetupScope | null): Promise<boolean> {
+  return (await firstModuleOff(key, viewer)) === null;
 }
 
 /**
  * The module that keeps `key` off: a required module that is off (checked first), or `key`
  * itself; null while it is on. Reads the stored switches at most once.
  */
-async function firstModuleOff(key: ModuleKey): Promise<ModuleKey | null> {
+async function firstModuleOff(key: ModuleKey, viewer?: SetupScope | null): Promise<ModuleKey | null> {
   const m = orgModule(key);
   if (!m) return key;
+  // A demo visitor's narrowing (D14): what it leaves out reads as off for their own requests.
+  if (viewer?.demoSpace) {
+    const setup = await viewerSetup(viewer);
+    if (setup) {
+      for (const k of [...m.requires, key]) {
+        if (narrowModules([k as ModuleKey], setup).length === 0) return k as ModuleKey;
+      }
+    }
+  }
   let rows: ModuleSwitchRow[] | null = null;
   const switchOn = async (mod: OrgModule): Promise<boolean> => {
     if (mod.beta) return moduleReaders.betaFeature(mod.key as BetaFeatureKey);
@@ -127,8 +149,9 @@ export function moduleOffBody(key: ModuleKey): { error: string; code: typeof MOD
  */
 export async function moduleOffRefusal(
   key: ModuleKey,
+  viewer?: SetupScope | null,
 ): Promise<{ error: string; code: typeof MODULE_OFF.code } | null> {
-  const off = await firstModuleOff(key);
+  const off = await firstModuleOff(key, viewer);
   return off ? moduleOffBody(off) : null;
 }
 

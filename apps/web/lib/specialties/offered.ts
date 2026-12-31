@@ -11,15 +11,29 @@
 // is not retired and its field is in use (and, for a patient, when it goes on patients). The
 // `unsorted` field is never in use, so its names are never offered.
 
-import { asc, eq, isNull, and } from "drizzle-orm";
+import { asc, eq, isNull, and, inArray, notInArray, or, type SQL } from "drizzle-orm";
 import type { ProfileSpecialtyField } from "@firstline/shared/org";
+import { narrowedFieldKeys } from "@firstline/shared/demo";
+import { setupOfScope, type SetupScope } from "@/lib/demo/visitorSetup";
 import { db } from "@/db";
 import { specialties, specialtyFields } from "@/db/schema";
 
 type Reader = Pick<typeof db, "select">;
 
-/** The fields in use with their specialties. A database error throws. */
-export async function readSpecialtyFieldsInUse(reader: Reader = db): Promise<ProfileSpecialtyField[]> {
+/**
+ * The fields in use with their specialties. A database error throws. `narrowing` changes which
+ * fields count as in use (a demo visitor's narrowing, org-modules D14): those it removes are left
+ * out, those it adds are in whatever their own switch says.
+ */
+export async function readSpecialtyFieldsInUse(
+  reader: Reader = db,
+  narrowing: { add: readonly string[]; remove: readonly string[] } | null = null,
+): Promise<ProfileSpecialtyField[]> {
+  let inUse: SQL = eq(specialtyFields.inUse, true);
+  if (narrowing) {
+    const kept = narrowing.remove.length > 0 ? and(inUse, notInArray(specialtyFields.key, [...narrowing.remove]))! : inUse;
+    inUse = narrowing.add.length > 0 ? or(kept, inArray(specialtyFields.key, [...narrowing.add]))! : kept;
+  }
   const rows = await reader
     .select({
       fieldKey: specialtyFields.key,
@@ -32,7 +46,7 @@ export async function readSpecialtyFieldsInUse(reader: Reader = db): Promise<Pro
     })
     .from(specialtyFields)
     .innerJoin(specialties, eq(specialties.fieldId, specialtyFields.id))
-    .where(and(eq(specialtyFields.inUse, true), isNull(specialties.retiredAt)))
+    .where(and(inUse, isNull(specialties.retiredAt)))
     .orderBy(asc(specialtyFields.sort), asc(specialtyFields.key), asc(specialties.sort), asc(specialties.name));
   const fields: ProfileSpecialtyField[] = [];
   for (const r of rows) {
@@ -49,11 +63,13 @@ export async function readSpecialtyFieldsInUse(reader: Reader = db): Promise<Pro
 /**
  * `specialtyFields` for the organization profile, as a spread: `{ specialtyFields }`, or nothing
  * when the catalogue could not be read (clients then offer the eight orthopedic names, as
- * before; the writer still decides what is stored). Never throws.
+ * before; the writer still decides what is stored). With a demo visitor's session, narrowed by
+ * their answer (org-modules D14). Never throws.
  */
-export async function specialtyFieldsProfileField(): Promise<{ specialtyFields?: ProfileSpecialtyField[] }> {
+export async function specialtyFieldsProfileField(viewer?: SetupScope | null): Promise<{ specialtyFields?: ProfileSpecialtyField[] }> {
   try {
-    return { specialtyFields: await readSpecialtyFieldsInUse() };
+    const setup = viewer?.demoSpace ? await setupOfScope(viewer).catch(() => null) : null;
+    return { specialtyFields: await readSpecialtyFieldsInUse(db, narrowedFieldKeys(setup)) };
   } catch (error) {
     console.error("[specialties] could not read the specialty fields in use:", error);
     return {};

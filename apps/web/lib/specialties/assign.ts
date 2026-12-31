@@ -41,6 +41,8 @@ import {
   type PersonSpecialtyCheck,
   type SpecialtyRefusal,
 } from "./rules";
+import { narrowedFieldKeys } from "@firstline/shared/demo";
+import { setupOfPatient, setupOfScope, type SetupScope } from "@/lib/demo/visitorSetup";
 
 export * from "./rules";
 
@@ -69,6 +71,7 @@ async function lookUp(
   handle: SpecialtyWriter,
   id: string | null,
   names: readonly string[],
+  fields: { add: readonly string[]; remove: readonly string[] } | null = null,
 ): Promise<Looked[]> {
   const held =
     id === null
@@ -76,10 +79,15 @@ async function lookUp(
       : kind === "person"
         ? sql`EXISTS (SELECT 1 FROM user_specialties h WHERE h.user_id = ${id}::uuid AND h.specialty_id = s.id)`
         : sql`EXISTS (SELECT 1 FROM patient_specialties h WHERE h.patient_id = ${id}::uuid AND h.specialty_id = s.id)`;
+  // A demo visitor's narrowing (org-modules D14, lib/demo/visitorSetup.ts) changes which fields
+  // count as in use for their own patients; everywhere else the field's own switch decides.
+  const inUse = fields
+    ? sql`((f.in_use AND NOT (f.key = ANY(${textArray(fields.remove)}))) OR f.key = ANY(${textArray(fields.add)}))`
+    : sql`f.in_use`;
   const offered =
     kind === "person"
       ? sql`(s.retired_at IS NULL AND f.in_use)`
-      : sql`(s.retired_at IS NULL AND f.in_use AND s.on_patients)`;
+      : sql`(s.retired_at IS NULL AND ${inUse} AND s.on_patients)`;
   return rowsOf<Looked>(
     await handle.execute(sql`
       SELECT n.name AS sent, s.name AS name,
@@ -97,13 +105,14 @@ async function check(
   handle: SpecialtyWriter,
   id: string | null,
   sent: unknown,
+  fields: { add: readonly string[]; remove: readonly string[] } | null = null,
 ): Promise<{ ok: true; value: string[] } | SpecialtyRefusal> {
   // What they hold now: their own rows, read through the reader.
   const heldNow =
     id === null
       ? []
       : ((kind === "person" ? await specialtyNamesOfPerson(handle, id) : await specialtyNamesOfPatient(handle, id)) ?? []);
-  const result = await decideSpecialties(kind, sent, heldNow, (names) => lookUp(kind, handle, id, names));
+  const result = await decideSpecialties(kind, sent, heldNow, (names) => lookUp(kind, handle, id, names, fields));
   if (result.ok) checkedLists.add(result.value);
   return result;
 }
@@ -128,9 +137,13 @@ export async function checkPatientSpecialties(
   handle: SpecialtyWriter,
   patientId: string | null,
   sent: unknown,
+  scope?: SetupScope | null,
 ): Promise<PatientSpecialtyCheck> {
   if (sent === null) return { ok: true, value: null };
-  return check("patient", handle, patientId, sent);
+  // On a demo, the visitor's answer (their session's space, or the patient's) decides which
+  // fields are in use for this patient; null at once everywhere else.
+  const setup = scope?.demoSpace ? await setupOfScope(scope) : await setupOfPatient(patientId);
+  return check("patient", handle, patientId, sent, narrowedFieldKeys(setup));
 }
 
 function checked(value: readonly string[]): string[] {
