@@ -1,0 +1,19 @@
+{
+ "tag": "sim-cpu",
+ "backend": "cpu",
+ "maxNumTokens": 4096,
+ "startedAt": "2026-12-31T19:13:11.398Z",
+ "memoryBefore": {
+  "hwmMb": 431.62770080566406,
+  "availableMb": 0,
+  "rssMb": 431.47145080566406
+ },
+ "loadJsMs": 10042,
+ "loadNativeMs": 10042.388875,
+ "finishedAt": "2026-12-31T19:13:55.319Z",
+ "memory": {
+  "hwmMb": 1116.164306640625,
+  "rssMb": 886.4143295288086,
+  "availableMb": 0
+ }
+}

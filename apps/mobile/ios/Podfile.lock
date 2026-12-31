@@ -74,6 +74,8 @@ PODS:
   - livekit-react-native-webrtc (144.1.2):
     - React-Core
     - WebRTC-SDK (= 144.7559.10)
+  - MgSpike (0.0.1):
+    - React-Core
   - MMKV (2.2.4):
     - MMKVCore (~> 2.2.4)
   - MMKVCore (2.2.4)
@@ -2613,6 +2615,7 @@ DEPENDENCIES:
   - HtmlToPdf (from `../node_modules/react-native-html-to-pdf`)
   - "livekit-react-native (from `../node_modules/@livekit/react-native`)"
   - "livekit-react-native-webrtc (from `../node_modules/@livekit/react-native-webrtc`)"
+  - MgSpike (from `./MgSpike`)
   - NitroMmkv (from `../node_modules/react-native-mmkv`)
   - NitroModules (from `../node_modules/react-native-nitro-modules`)
   - "op-sqlite (from `../node_modules/@op-engineering/op-sqlite`)"
@@ -2742,6 +2745,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@livekit/react-native"
   livekit-react-native-webrtc:
     :path: "../node_modules/@livekit/react-native-webrtc"
+  MgSpike:
+    :path: "./MgSpike"
   NitroMmkv:
     :path: "../node_modules/react-native-mmkv"
   NitroModules:
@@ -2943,13 +2948,14 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   callstack-repack: 1b8fac22513a1b86561a160ae68a4fb5e751ef16
-  CTranslate2: 9b463e521575d55eb3a4964caacbd35977ad8fb8
+  CTranslate2: c32181f7a4ee473bebb64e8879fe79152d5cbbb1
   FBLazyVector: 974207232af1c5372a56239516ccc450a6420bfd
-  hermes-engine: 0d1a363c435fb791b3525d1fc2bd3216617d12f0
+  hermes-engine: bcbb0f165b0d8de2a59ea3b947d29c69bf937f54
   HtmlToPdf: 93c2a419114011de8f23426d3d9416b1474a14d4
   JWTDecode: 2eed97c2fa46ccaf3049a787004eedf0be474a87
   livekit-react-native: b125b117ba272306308c5194357fc39b81f2ea92
   livekit-react-native-webrtc: 5ff3e8d229a3fcd34f99fe4cb1c2c93f92017b0c
+  MgSpike: bdb480ed71b3d3eea92ab57d65e7d1bf09c4c91b
   MMKV: 1a8e7dbce7f9cad02c52e1b1091d07bd843aefaf
   MMKVCore: f2dd4c9befea04277a55e84e7812f930537993df
   NitroMmkv: ddd11645b9c780817967b6665653f166f935473d
@@ -2997,7 +3003,7 @@ SPEC CHECKSUMS:
   react-native-background-downloader: e201814a08ebdedf9d35b15e5448a6878472b12d
   react-native-blob-util: fe8e285e15966b81c51a81e18f5ed3cd803abfc4
   react-native-document-picker: 598c549d1cbcc8c1f73abfbb5369d2faa10da242
-  react-native-executorch: c68c213095171e971818ea01a93f2debab6bee17
+  react-native-executorch: 8c4a4ee07b5724d03dc4e337c8c0495f0d0ff6a5
   react-native-get-random-values: b404868ac6bc3db8e51360ed38f0fa1566601013
   react-native-image-picker: 5b2b5c3c8dddce549228b35ba6a40d0916181ead
   react-native-netinfo: f30e1be3e6ceeba97a44c4c8530b441ca8cba2b4
@@ -3036,9 +3042,9 @@ SPEC CHECKSUMS:
   React-utils: d9660d29b23d446de68caa0e6cb9260c8052be3b
   React-webperformancenativemodule: cb75c8543846cf1d22662cd97f41d3d3231f8607
   ReactAppDependencyProvider: 6b7e8d8d974ed13fb66698d82c30c5e70c1f7d3a
-  ReactCodegen: 7daa027383ca9e148335430c6c8a1ec43501da60
+  ReactCodegen: 30f090738415f192e81021c71501a7a28f0b2702
   ReactCommon: 29d84e7853265c34c504a79f8670d0b18af74b27
-  ReactNativeDependencies: 407c8279fbd00682b8c0e2e118d5a89a0937460f
+  ReactNativeDependencies: 4d1a0d7fcc00530d17dda00bfa1c7b9d1200ea7d
   ReactNativeFs: 4ab4c167eb2185fdd87682691012174102a7da3b
   RNAudioAPI: e06e80056dc6a4dd85184d8a7c4f849631436eaa
   RNCClipboard: 67baa8005e30d7037e5704b90f1462f04775a6da
@@ -3048,16 +3054,16 @@ SPEC CHECKSUMS:
   RNGestureHandler: 7e24c85e99d3aa91bfcb05a3f2bede9678a407d5
   RNKeychain: 4530fe0da3b91041852ceeb935ceeffcce8b657a
   RNNotifee: 5e3b271e8ea7456a36eec994085543c9adca9168
-  RNReanimated: b4585d34128ca26d3a4152fae6b7b1b6d9daa460
+  RNReanimated: e129ee6834122166fc825ba2236b3f5c04f45816
   RNScreens: 7f1f01a81150bc24de98cb055dce5b518b323b87
   RNSVG: 9d0e9fd03a5adc8740380b497f1acf8cc973d057
-  RNWorklets: d3c353dcac5bf1c97600c410fbc04fe0e368d674
+  RNWorklets: 0ecec6bb7f22690227fe7eed573c99ebd6c0ec90
   RNZipArchive: 4304f5100eab004eeb7349adc51997b3a28deb76
   SSZipArchive: c69881e8ac5521f0e622291387add5f60f30f3c4
   SwiftyRSA: 8c6dd1ea7db1b8dc4fb517a202f88bb1354bc2c6
   WebRTC-SDK: 1d7fc2ae91da6edd63e25f3882ff24f86a8d9d8b
   Yoga: b8206e6746bd28c028572774cece66d5348240c1
 
-PODFILE CHECKSUM: 00c95370a21ec7f0bd98f2ea91ac0ebbbcfb6683
+PODFILE CHECKSUM: 079dd682e6df20887d460ef795da8a1383fe4804
 
-COCOAPODS: 1.15.2
+COCOAPODS: 1.17.0

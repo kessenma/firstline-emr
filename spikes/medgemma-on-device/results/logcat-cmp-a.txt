@@ -1,0 +1,29 @@
+--------- beginning of main
+12-31 14:04:55.704 W/ReactNativeJS(21703): MGSPIKE run 0 n10 look_first 5107 ms { "flag": false }
+12-31 14:05:05.982 W/ReactNativeJS(21703): MGSPIKE run 0 n11 triage_specialty 10264 ms { "specialties": [ "Rheumatology", "Internal medicine", "Dermatology" ], "reason": "Patien
+12-31 14:05:11.271 W/ReactNativeJS(21703): MGSPIKE run 0 n11 look_first 5275 ms { "flag": false }
+12-31 14:05:21.769 W/ReactNativeJS(21703): MGSPIKE run 0 n12 triage_specialty 10490 ms { "specialties": [ "Family medicine", "Rheumatology", "Internal medicine" ], "reason": "Ba
+12-31 14:05:26.954 W/ReactNativeJS(21703): MGSPIKE run 0 n12 look_first 5169 ms { "flag": false }
+12-31 14:05:37.950 W/ReactNativeJS(21703): MGSPIKE run 0 n13 triage_specialty 10981 ms { "specialties": [ "Endocrinology and diabetes", "Internal medicine", "Family medicine" ],
+12-31 14:05:43.377 W/ReactNativeJS(21703): MGSPIKE run 0 n13 look_first 5425 ms { "flag": false }
+12-31 14:05:53.976 W/ReactNativeJS(21703): MGSPIKE run 0 n14 triage_specialty 10584 ms { "specialties": [ "Endocrinology and diabetes", "Internal medicine", "Family medicine" ],
+12-31 14:05:59.319 W/ReactNativeJS(21703): MGSPIKE run 0 n14 look_first 5337 ms { "flag": false }
+12-31 14:06:10.731 W/ReactNativeJS(21703): MGSPIKE run 0 n15 triage_specialty 11389 ms { "specialties": [ "Endocrinology and diabetes", "Family medicine", "Internal medicine" ],
+12-31 14:06:16.162 W/ReactNativeJS(21703): MGSPIKE run 0 n15 look_first 5426 ms { "flag": false }
+12-31 14:06:26.706 W/ReactNativeJS(21703): MGSPIKE run 0 n16 triage_specialty 10529 ms { "specialties": [ "Cardiology", "Internal medicine", "Family medicine" ], "reason": "Pati
+12-31 14:06:32.041 W/ReactNativeJS(21703): MGSPIKE run 0 n16 look_first 5322 ms { "flag": false }
+12-31 14:06:43.154 W/ReactNativeJS(21703): MGSPIKE run 0 n17 triage_specialty 11107 ms { "specialties": [ "Cardiology", "Internal medicine", "Endocrinology and diabetes" ], "rea
+12-31 14:06:48.371 W/ReactNativeJS(21703): MGSPIKE run 0 n17 look_first 5208 ms { "flag": false }
+12-31 14:06:59.087 W/ReactNativeJS(21703): MGSPIKE run 0 n18 triage_specialty 10703 ms { "specialties": [ "Cardiology", "Internal medicine", "Endocrinology and diabetes" ], "rea
+12-31 14:07:04.276 W/ReactNativeJS(21703): MGSPIKE run 0 n18 look_first 5172 ms { "flag": true }
+12-31 14:07:14.855 W/ReactNativeJS(21703): MGSPIKE run 0 n19 triage_specialty 10568 ms { "specialties": [ "Internal medicine", "Endocrinology and diabetes", "Family medicine" ],
+12-31 14:07:20.281 W/ReactNativeJS(21703): MGSPIKE run 0 n19 look_first 5416 ms { "flag": false }
+12-31 14:07:31.153 W/ReactNativeJS(21703): MGSPIKE run 0 n20 triage_specialty 10863 ms { "specialties": [ "Family medicine", "Internal medicine", "Endocrinology and diabetes" ],
+12-31 14:07:36.312 W/ReactNativeJS(21703): MGSPIKE run 0 n20 look_first 5150 ms { "flag": false }
+12-31 14:07:47.223 W/ReactNativeJS(21703): MGSPIKE run 0 n21 triage_specialty 10899 ms { "specialties": [ "Family medicine", "Internal medicine", "Endocrinology and diabetes" ],
+12-31 14:07:52.437 W/ReactNativeJS(21703): MGSPIKE run 0 n21 look_first 5202 ms { "flag": false }
+12-31 14:08:00.615 W/ReactNativeJS(21703): MGSPIKE run 0 n22 triage_specialty 8168 ms { "specialties": [ "Family medicine" ], "reason": "Common cold symptoms need general medic
+12-31 14:08:05.863 W/ReactNativeJS(21703): MGSPIKE run 0 n22 look_first 5236 ms { "flag": false }
+12-31 14:08:16.632 W/ReactNativeJS(21703): MGSPIKE run 0 n23 triage_specialty 10757 ms { "specialties": [ "Family medicine", "Psychiatry", "Psychotherapy" ], "reason": "Patient 
+12-31 14:08:21.847 W/ReactNativeJS(21703): MGSPIKE run 0 n23 look_first 5211 ms { "flag": false }
+12-31 14:08:21.866 W/ReactNativeJS(21703): MGSPIKE DONE cmp-a

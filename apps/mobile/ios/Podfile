@@ -25,6 +25,10 @@ target 'FajrEMR' do
   # On-device translation engine (CTranslate2 + SentencePiece static libs)
   pod 'CTranslate2', :path => './CTranslate2'
 
+  # SPIKE ONLY (docs/medgemma-on-device): MedGemma 2 E4B through LiteRT-LM. Run MgSpike/fetch.sh
+  # first (downloads Google's CLiteRTLM.xcframework into MgSpike/vendor, gitignored).
+  pod 'MgSpike', :path => './MgSpike'
+
   use_react_native!(
     :path => config[:reactNativePath],
     # An absolute path to your application root.

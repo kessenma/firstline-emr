@@ -92,6 +92,76 @@ confidence; none is ever shown (MGT7).
 - Other cases than these 5 (the earlier run covered 20 + 20).
 - The CPU backend inside the app (the earlier bench measured it: 14 s a job awake).
 
+## Round 2 (31 Dec 2026): all 124 cases, both prompts, and the iPhone
+
+### Phone against server, 124 Arabic cases
+
+The screen now runs both shipped prompts (specialty suggestion, look-first flag) over a slice of the
+case file (`offset`, `limit` in the config). The JS change went onto the round-1 APK without Gradle
+(`js_apk_android.sh`: bundle, hermesc, zip over the old bundle, sign). Two runs of 62 cases on the
+Pixel's GPU (`cmp-a`, `cmp-b`), against llama.cpp on the Mac (`server-q4km-all-run2.jsonl`; run 1,
+made while Xcode was compiling, gave the identical text for all 248 answers but slower times).
+
+```
+python3 compare.py --phone results/results-cmp-a.jsonl results/results-cmp-b.jsonl \
+    --server results/server-q4km-all-run2.jsonl > results/compare.json
+```
+
+| | Phone (Pixel 9a, LiteRT-LM) | Server (Mac mini M6, GGUF Q4_K_M) | Agree |
+| --- | --- | --- | --- |
+| Same first specialty | | | 105/124 (85 %) |
+| Same three, any order | | | 80/124 (65 %) |
+| First pick one a reader expects | 108/124 | 110/124 | |
+| "Unsure" (confidence < 90) | 52/124 | 37/124 | 107/124 (86 %) |
+| Emergencies flagged | 16/16 | 16/16 | |
+| False alarms | 9/108 | 7/108 | |
+| Same flag | | | 118/124 (95 %) |
+| Median time: suggestion / flag | 10.3 s / 5.2 s | 1.9 s / 0.65 s | |
+| Writing / reading | 7.2 / 222 tokens/s | 36.5 / 660 tokens/s | |
+
+Phone runs: load 6.2 and 6.5 s (GPU cache from the smoke run), 16 min per 62 cases, PSS peak 4.26 GB
+(3.58 GB graphics), skin 26.0 → 38.4 °C, SoC up to 48.4 °C, GPU up to 77 °C, thermal status 0, awake
+throughout, charger 5.0 W on average. Write-up:
+[`docs/features/medgemma/research/phone-vs-server-medgemma.md`](../../docs/features/medgemma/research/phone-vs-server-medgemma.md).
+
+### The iPhone: Swift module in the iOS app, run in the simulator
+
+| File | What |
+| --- | --- |
+| `apps/mobile/ios/MgSpike/MgSpike.swift`, `MgSpike.m` | The Swift twin of `MgSpikeModule.kt` over Google's LiteRT-LM Swift API: `filesDir`, `load` (refuses under 5,000 MB from `os_proc_available_memory()` on a device), `run`, `memory` (footprint, peak, still available), `unload`, `exit`; exports `launchConfig` from the `-mgspike` launch argument |
+| `apps/mobile/ios/MgSpike/MgSpike.podspec`, `fetch.sh`, `.gitignore` | A local pod: Google's `CLiteRTLM.xcframework` (v0.21.0 release, sha-256 as in LiteRT-LM's `Package.swift`) and Google's `swift/*.swift` at v0.21.0, fetched into `vendor/` (gitignored); run `fetch.sh` before `pod install` |
+| `apps/mobile/ios/Podfile`, `Podfile.lock`, `FajrEMR.xcodeproj` | `pod 'MgSpike', :path => './MgSpike'` (pod install's own changes) |
+| `apps/mobile/ios/FajrEMR/FajrEMR.entitlements`, `FajrEMR.Release.entitlements` | `extended-virtual-addressing` and `increased-memory-limit`. **A signed build fails until both capabilities are on the `care.firstline` App ID and the profile is reissued**; this branch must not be archived for TestFlight as is |
+| `apps/mobile/index.js` | Registers the spike screen as the app's root when `launchConfig` is set (iOS) |
+
+Build: `fetch.sh`, `pod install`, then
+`xcodebuild -workspace FajrEMR.xcworkspace -scheme FajrEMR -configuration Release -sdk iphonesimulator -derivedDataPath <dd> ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- IPHONEOS_DEPLOYMENT_TARGET=16.0 build`
+(the last flag lifts a few resource-bundle pods whose 9.0–12.4 targets Xcode 27 refuses). Succeeded
+in 3 min 19 s. App: 179 MB on the simulator, of which `CLiteRTLM.framework` 46 MB (the device slice
+is 50 MB).
+
+Run: copy `mgspike-jobs.json`, a config and the model into the app's `Documents`, then
+`xcrun simctl launch <udid> care.firstline -mgspike cfg-sim-cpu.json`. Reading the model straight
+from the external drive hung in `open()`, so it was copied in and deleted afterwards.
+
+iPhone 18 Pro simulator, iOS 27.3, CPU backend, context 4096 (`results/ios-sim/`):
+
+| Case | Request | Time | First token | Out | Answer |
+| --- | --- | --- | --- | --- | --- |
+| c01 | specialty | 8.1 s | 3.0 s | 60 tok | Endocrinology, Family, Internal (server: Internal second) |
+| c01 | look-first | 4.0 s | 2.1 s | 10 tok | no flag (server: same) |
+| c02 | specialty | 7.2 s | 1.3 s | 55 tok | Cardiology, Internal, Family (server: same names, reason worded differently) |
+| c02 | look-first | 4.1 s | 2.1 s | 10 tok | flag (server: same) |
+| c03 | specialty | 6.5 s | 1.4 s | 52 tok | Dermatology, Family (server adds Internal) |
+| c03 | look-first | 4.0 s | 2.1 s | 10 tok | no flag (server: same) |
+
+**All six answers are the Pixel's, character for character**: the same file gives the same answer
+on the Pixel's GPU and the Mac's CPU, so the phone/server differences come from the file, not the
+hardware. Load 10.0 s; app footprint 0.43 GB before, 1.1 GB peak (the weights are memory-mapped, so most of the
+file doesn't count); the first load wrote a 2.75 GB XNNPACK cache to `Library/Caches`. These are the
+Mac's CPU speeds (about 13 tokens/s writing), not an iPhone's. The GPU backend wasn't tried in the
+simulator, and the entitlements and the memory check only matter on a device.
+
 ## Clean-up
 
 The spike build (`com.fajremr.mgspike`) was uninstalled and its files folder (model, jobs, results)
@@ -100,3 +170,11 @@ every other app were not touched; `/data/local/tmp` was not used. Screen timeout
 phone locked and dozing. On the Mac: the model was read from the external drive (no second copy);
 Gradle outputs and native build folders were deleted and the daemon stopped; the comparison
 llama-server ran on port 8197 only for the comparison and was stopped.
+
+Round 2, the same on the Pixel: the spike build installed, model pushed to its files folder, then
+uninstalled and the folder deleted; the package set matches the one from before (363 packages);
+nothing else touched; timeout back to 30 s; locked and dozing. No Gradle run (JS-only APK). The
+llama-server on 8197 ran for the two server runs only and was stopped. iOS: the simulator was taken
+with `sim-pick`; a leftover `care.firstline` from another thread was uninstalled first; the model
+copy and the 2.75 GB cache in the simulator app's folders were deleted after the run; the simulator
+build lives on the external drive.

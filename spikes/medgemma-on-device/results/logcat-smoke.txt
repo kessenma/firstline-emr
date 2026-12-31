@@ -1,0 +1,10 @@
+--------- beginning of main
+12-31 13:51:01.345 W/ReactNativeJS(20916): `new NativeEventEmitter()` was called with a non-null argument without the required `addListener` method.
+12-31 13:51:01.345 W/ReactNativeJS(20916): `new NativeEventEmitter()` was called with a non-null argument without the required `removeListeners` method.
+12-31 13:51:01.657 W/ReactNativeJS(20916): MGSPIKE load gpu /storage/emulated/0/Android/data/com.fajremr.mgspike/files/model.litertlm
+12-31 13:51:45.370 W/ReactNativeJS(20916): MGSPIKE loaded in 43710 ms
+12-31 13:51:56.780 W/ReactNativeJS(20916): MGSPIKE run 0 c01 triage_specialty 11386 ms { "specialties": [ "Endocrinology and diabetes", "Family medicine", "Internal medicine" ],
+12-31 13:52:02.154 W/ReactNativeJS(20916): MGSPIKE run 0 c01 look_first 5349 ms { "flag": false }
+12-31 13:52:12.314 W/ReactNativeJS(20916): MGSPIKE run 0 c02 triage_specialty 10140 ms { "specialties": [ "Cardiology", "Internal medicine", "Family medicine" ], "reason": "Pati
+12-31 13:52:17.689 W/ReactNativeJS(20916): MGSPIKE run 0 c02 look_first 5367 ms { "flag": true }
+12-31 13:52:17.703 W/ReactNativeJS(20916): MGSPIKE DONE smoke

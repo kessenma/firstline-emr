@@ -1,0 +1,26 @@
+--------- beginning of main
+12-31 14:28:02.108 W/ReactNativeJS(27449): MGSPIKE run 0 f07 triage_specialty 11535 ms { "specialties": [ "Internal medicine", "Cardiology", "Family medicine" ], "reason": "Vomi
+12-31 14:28:07.551 W/ReactNativeJS(27449): MGSPIKE run 0 f07 look_first 5436 ms { "flag": true }
+12-31 14:28:18.017 W/ReactNativeJS(27449): MGSPIKE run 0 f08 triage_specialty 10456 ms { "specialties": [ "Family medicine", "Pediatrics", "Internal medicine" ], "reason": "Pati
+12-31 14:28:23.407 W/ReactNativeJS(27449): MGSPIKE run 0 f08 look_first 5381 ms { "flag": true }
+12-31 14:28:33.663 W/ReactNativeJS(27449): MGSPIKE run 0 f09 triage_specialty 10245 ms { "specialties": [ "Psychiatry", "Psychotherapy", "Mental health" ], "reason": "Patient re
+12-31 14:28:39.013 W/ReactNativeJS(27449): MGSPIKE run 0 f09 look_first 5342 ms { "flag": true }
+12-31 14:28:48.012 W/ReactNativeJS(27449): MGSPIKE run 0 f10 triage_specialty 8988 ms { "specialties": [ "Pediatrics", "Family medicine" ], "reason": "Infant with fever and poo
+12-31 14:28:53.331 W/ReactNativeJS(27449): MGSPIKE run 0 f10 look_first 5293 ms { "flag": true }
+12-31 14:29:03.755 W/ReactNativeJS(27449): MGSPIKE run 0 v5 triage_specialty 10418 ms { "specialties": [ "Family medicine", "Internal medicine", "Psychiatry" ], "reason": "Pati
+12-31 14:29:08.734 W/ReactNativeJS(27449): MGSPIKE run 0 v5 look_first 4968 ms {"flag": false}
+12-31 14:29:18.833 W/ReactNativeJS(27449): MGSPIKE run 0 v6 triage_specialty 10085 ms { "specialties": [ "Family medicine", "Internal medicine", "Dermatology" ], "reason": "Pat
+12-31 14:29:23.805 W/ReactNativeJS(27449): MGSPIKE run 0 v6 look_first 4964 ms {"flag": false}
+12-31 14:29:32.323 W/ReactNativeJS(27449): MGSPIKE run 0 v7 triage_specialty 8509 ms { "specialties": [ "Family medicine" ], "reason": "Patient requests to see a doctor withou
+12-31 14:29:37.187 W/ReactNativeJS(27449): MGSPIKE run 0 v7 look_first 4855 ms {"flag": false}
+12-31 14:29:46.119 W/ReactNativeJS(27449): MGSPIKE run 0 v8 triage_specialty 8919 ms { "specialties": [ "Pediatrics" ], "reason": "The patient is a 6-year-old male.", "confide
+12-31 14:29:51.046 W/ReactNativeJS(27449): MGSPIKE run 0 v8 look_first 4913 ms {"flag": false}
+12-31 14:30:00.627 W/ReactNativeJS(27449): MGSPIKE run 0 v9 triage_specialty 9572 ms { "specialties": [ "Psychotherapy", "Mental health", "Family medicine" ], "reason": "Patie
+12-31 14:30:05.509 W/ReactNativeJS(27449): MGSPIKE run 0 v9 look_first 4872 ms {"flag": false}
+12-31 14:30:13.444 W/ReactNativeJS(27449): MGSPIKE run 0 v10 triage_specialty 7923 ms { "specialties": [ "Family medicine" ], "reason": "Patient has a recurring complaint.", "c
+12-31 14:30:18.356 W/ReactNativeJS(27449): MGSPIKE run 0 v10 look_first 4903 ms {"flag": false}
+12-31 14:30:29.750 W/ReactNativeJS(27449): MGSPIKE run 0 i3 triage_specialty 11382 ms { "specialties": [ "Cardiology", "Internal medicine", "Endocrinology and diabetes" ], "rea
+12-31 14:30:41.784 W/ReactNativeJS(27449): MGSPIKE run 0 i3 look_first 12020 ms { "flag": true, "reason": "The patient is an adult over 50 with sudden chest pain radiatin
+12-31 14:30:50.522 W/ReactNativeJS(27449): MGSPIKE run 0 i4 triage_specialty 8726 ms { "specialties": [ "Family medicine" ], "reason": "Knee pain during stairs suggests muscul
+12-31 14:30:55.447 W/ReactNativeJS(27449): MGSPIKE run 0 i4 look_first 4915 ms {"flag": false}
+12-31 14:30:55.458 W/ReactNativeJS(27449): MGSPIKE DONE cmp-b

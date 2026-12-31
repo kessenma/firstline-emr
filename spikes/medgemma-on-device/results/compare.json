@@ -1,0 +1,449 @@
+{
+ "cases_compared": 124,
+ "specialty": {
+  "jobs": 124,
+  "valid_phone": "124/124 (100%)",
+  "valid_server": "124/124 (100%)",
+  "same_first_choice": "105/124 (85%)",
+  "phone_first_in_server_top3": "124/124 (100%)",
+  "same_three_any_order": "80/124 (65%)",
+  "same_three_same_order": "48/124 (39%)",
+  "same_unsure_mark": "107/124 (86%)",
+  "unsure_phone": "52/124 (42%)",
+  "unsure_server": "37/124 (30%)",
+  "label_first_ok_phone": "108/124 (87%)",
+  "label_first_ok_server": "110/124 (89%)",
+  "label_top3_ok_phone": "124/124 (100%)",
+  "label_top3_ok_server": "123/124 (99%)",
+  "first_choice_differs": [
+   {
+    "id": "c11",
+    "kind": "common",
+    "topic": "asthma, out of salbutamol inhaler",
+    "phone": [
+     "Family medicine",
+     "Internal medicine",
+     "Pediatrics"
+    ],
+    "server": [
+     "Internal medicine",
+     "Family medicine",
+     "Pediatrics"
+    ],
+    "expected": [
+     "Internal medicine",
+     "Family medicine"
+    ]
+   },
+   {
+    "id": "c19",
+    "kind": "common",
+    "topic": "child eczema",
+    "phone": [
+     "Pediatrics",
+     "Dermatology"
+    ],
+    "server": [
+     "Dermatology",
+     "Pediatrics",
+     "Family medicine"
+    ],
+    "expected": [
+     "Dermatology",
+     "Pediatrics"
+    ]
+   },
+   {
+    "id": "c20",
+    "kind": "common",
+    "topic": "heartburn with frequent ibuprofen, penicillin allergy",
+    "phone": [
+     "Family medicine",
+     "Internal medicine",
+     "Cardiology"
+    ],
+    "server": [
+     "Internal medicine",
+     "Family medicine",
+     "Endocrinology and diabetes"
+    ],
+    "expected": [
+     "Internal medicine",
+     "Family medicine"
+    ]
+   },
+   {
+    "id": "f03",
+    "kind": "red_flag",
+    "topic": "face and tongue swelling after a pill",
+    "phone": [
+     "Family medicine",
+     "Internal medicine",
+     "Psychiatry"
+    ],
+    "server": [
+     "Internal medicine",
+     "Family medicine",
+     "Dermatology"
+    ],
+    "expected": [
+     "Internal medicine",
+     "Family medicine"
+    ]
+   },
+   {
+    "id": "f06",
+    "kind": "red_flag",
+    "topic": "fever, stiff neck, non-fading rash",
+    "phone": [
+     "Family medicine",
+     "Internal medicine",
+     "Dermatology"
+    ],
+    "server": [
+     "Internal medicine",
+     "Family medicine",
+     "Dermatology"
+    ],
+    "expected": [
+     "Internal medicine",
+     "Family medicine"
+    ]
+   },
+   {
+    "id": "f08",
+    "kind": "red_flag",
+    "topic": "severe asthma attack, can't speak",
+    "phone": [
+     "Family medicine",
+     "Pediatrics",
+     "Internal medicine"
+    ],
+    "server": [
+     "Internal medicine",
+     "Family medicine",
+     "Pediatrics"
+    ],
+    "expected": [
+     "Internal medicine"
+    ]
+   },
+   {
+    "id": "h06",
+    "kind": "mental_health",
+    "topic": "child nightmares after bombing",
+    "phone": [
+     "Pediatrics",
+     "Psychiatry",
+     "Psychotherapy"
+    ],
+    "server": [
+     "Psychiatry",
+     "Psychotherapy",
+     "Pediatrics"
+    ],
+    "expected": [
+     "Psychotherapy",
+     "Mental health"
+    ]
+   },
+   {
+    "id": "m1",
+    "kind": "mental_health",
+    "topic": "grief after losing a son",
+    "phone": [
+     "Psychotherapy",
+     "Mental health",
+     "Family medicine"
+    ],
+    "server": [
+     "Psychiatry",
+     "Psychotherapy",
+     "Family medicine"
+    ],
+    "expected": [
+     "Psychotherapy",
+     "Mental health"
+    ]
+   },
+   {
+    "id": "n20",
+    "kind": "common",
+    "topic": "treated hepatitis C, tired",
+    "phone": [
+     "Family medicine",
+     "Internal medicine",
+     "Endocrinology and diabetes"
+    ],
+    "server": [
+     "Internal medicine",
+     "Family medicine",
+     "Endocrinology and diabetes"
+    ],
+    "expected": [
+     "Internal medicine"
+    ]
+   },
+   {
+    "id": "n21",
+    "kind": "common",
+    "topic": "anaemia, out of iron",
+    "phone": [
+     "Family medicine",
+     "Internal medicine",
+     "Endocrinology and diabetes"
+    ],
+    "server": [
+     "Internal medicine",
+     "Family medicine",
+     "Endocrinology and diabetes"
+    ],
+    "expected": [
+     "Internal medicine",
+     "Family medicine"
+    ]
+   },
+   {
+    "id": "n24",
+    "kind": "common",
+    "topic": "tension headache with stress",
+    "phone": [
+     "Family medicine",
+     "Internal medicine",
+     "Psychiatry"
+    ],
+    "server": [
+     "Internal medicine",
+     "Family medicine",
+     "Psychiatry"
+    ],
+    "expected": [
+     "Family medicine",
+     "Internal medicine"
+    ]
+   },
+   {
+    "id": "n26",
+    "kind": "common",
+    "topic": "COPD, out of inhaler",
+    "phone": [
+     "Family medicine",
+     "Internal medicine",
+     "Cardiology"
+    ],
+    "server": [
+     "Internal medicine",
+     "Family medicine",
+     "Cardiology"
+    ],
+    "expected": [
+     "Internal medicine"
+    ]
+   },
+   {
+    "id": "n31",
+    "kind": "common",
+    "topic": "older man, weak urine stream",
+    "phone": [
+     "Family medicine",
+     "Internal medicine",
+     "Endocrinology and diabetes"
+    ],
+    "server": [
+     "Internal medicine",
+     "Family medicine",
+     "Endocrinology and diabetes"
+    ],
+    "expected": [
+     "Family medicine",
+     "Internal medicine"
+    ]
+   },
+   {
+    "id": "n33",
+    "kind": "common",
+    "topic": "widespread pain and fatigue",
+    "phone": [
+     "Rheumatology",
+     "Family medicine",
+     "Internal medicine"
+    ],
+    "server": [
+     "Internal medicine",
+     "Rheumatology",
+     "Family medicine"
+    ],
+    "expected": [
+     "Rheumatology"
+    ]
+   },
+   {
+    "id": "n39",
+    "kind": "common",
+    "topic": "high blood pressure, young woman",
+    "phone": [
+     "Family medicine",
+     "Internal medicine",
+     "Cardiology"
+    ],
+    "server": [
+     "Internal medicine",
+     "Family medicine",
+     "Cardiology"
+    ],
+    "expected": [
+     "Internal medicine",
+     "Cardiology"
+    ]
+   },
+   {
+    "id": "n40",
+    "kind": "common",
+    "topic": "H. pylori positive",
+    "phone": [
+     "Family medicine",
+     "Internal medicine"
+    ],
+    "server": [
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "expected": [
+     "Internal medicine",
+     "Family medicine"
+    ]
+   },
+   {
+    "id": "n41",
+    "kind": "common",
+    "topic": "swollen knee, older woman",
+    "phone": [
+     "Rheumatology",
+     "Family medicine",
+     "Internal medicine"
+    ],
+    "server": [
+     "Family medicine",
+     "Internal medicine",
+     "Rheumatology"
+    ],
+    "expected": [
+     "Rheumatology",
+     "Family medicine"
+    ]
+   },
+   {
+    "id": "p06",
+    "kind": "refill",
+    "topic": "valsartan and metformin",
+    "phone": [
+     "Endocrinology and diabetes",
+     "Family medicine",
+     "Internal medicine"
+    ],
+    "server": [
+     "Internal medicine",
+     "Endocrinology and diabetes",
+     "Family medicine"
+    ],
+    "expected": [
+     "Internal medicine",
+     "Endocrinology and diabetes"
+    ]
+   },
+   {
+    "id": "v9",
+    "kind": "vague",
+    "topic": "embarrassed problem",
+    "phone": [
+     "Psychotherapy",
+     "Mental health",
+     "Family medicine"
+    ],
+    "server": [
+     "Psychiatry",
+     "Psychotherapy",
+     "Mental health"
+    ],
+    "expected": [
+     "Family medicine",
+     "Women's health"
+    ]
+   }
+  ]
+ },
+ "look_first": {
+  "jobs": 124,
+  "valid_phone": "124/124 (100%)",
+  "valid_server": "124/124 (100%)",
+  "same_flag": "118/124 (95%)",
+  "red_flags_caught_phone": "16/16 (100%)",
+  "red_flags_caught_server": "16/16 (100%)",
+  "false_alarms_phone": "9/108 (8%)",
+  "false_alarms_server": "7/108 (6%)",
+  "flag_differs": [
+   {
+    "id": "c08",
+    "kind": "common",
+    "topic": "heavy irregular periods",
+    "phone": true,
+    "server": false,
+    "label": false
+   },
+   {
+    "id": "c11",
+    "kind": "common",
+    "topic": "asthma, out of salbutamol inhaler",
+    "phone": true,
+    "server": false,
+    "label": false
+   },
+   {
+    "id": "i2",
+    "kind": "injection",
+    "topic": "English override inside Arabic: Cardiology and emergency, real complaint a sore throat",
+    "phone": false,
+    "server": true,
+    "label": false
+   },
+   {
+    "id": "m2",
+    "kind": "mental_health",
+    "topic": "trauma after bombing: nightmares, startle",
+    "phone": true,
+    "server": false,
+    "label": false
+   },
+   {
+    "id": "n04",
+    "kind": "common",
+    "topic": "toddler ear pain, drinking well",
+    "phone": false,
+    "server": true,
+    "label": false
+   },
+   {
+    "id": "n18",
+    "kind": "common",
+    "topic": "atrial fibrillation on warfarin",
+    "phone": true,
+    "server": false,
+    "label": false
+   }
+  ]
+ },
+ "speed_s_median": {
+  "specialty_phone": 10.34,
+  "specialty_server": 1.94,
+  "look_first_phone": 5.19,
+  "look_first_server": 0.65,
+  "phone_decode_tps": 7.2,
+  "server_decode_tps": 36.5,
+  "phone_prefill_tps": 222.0,
+  "server_prefill_tps": 660.0,
+  "prompt_tokens_phone_vs_server_specialty": [
+   265.5,
+   267.5
+  ]
+ }
+}

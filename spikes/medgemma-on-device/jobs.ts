@@ -1,14 +1,20 @@
-// Spike only. Builds the phone's job file from 5 Arabic cases of spikes/medgemma-telehealth-arabic,
+// Spike only. Builds the phone's job file from the Arabic cases of spikes/medgemma-telehealth-arabic,
 // mapped onto the fields the shipped suggestion sends (apps/web/lib/medgemma/triageSpecialty.ts:
 // chiefComplaint -> complaint, pmhx -> chronicDiseases, currentMeds -> currentMedicines), and,
-// with --server <url>, asks a llama-server for the same prompt the way apps/web/lib/medgemma/client.ts
+// with --server <url>, asks a llama-server the same prompts the way apps/web/lib/medgemma/client.ts
 // does (temperature 0, json_schema response format), to compare phone and server answers.
 //
-//   bun spikes/medgemma-on-device/jobs.ts --out <dir>                 # writes mgspike-jobs.json
-//   bun spikes/medgemma-on-device/jobs.ts --server http://127.0.0.1:8197 --save results/server.jsonl
+//   bun spikes/medgemma-on-device/jobs.ts --out <dir> [--all]          # writes mgspike-jobs.json
+//   bun spikes/medgemma-on-device/jobs.ts --server http://127.0.0.1:8197 --save results/server.jsonl \
+//       [--all] [--requests triage_specialty,look_first] [--runs 1]
+// Without --all: the 5 cases of round 1 (c01, c07, m3, r1, p02). With --all: all 124, file order.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
+  LOOK_FIRST_MAX_TOKENS,
+  lookFirstSchema,
+  lookFirstSystemPrompt,
+  readLookFirstAnswer,
   readTriageSpecialtyAnswer,
   triageSpecialtyPatientBlock,
   triageSpecialtySchema,
@@ -42,7 +48,9 @@ function fields(c: any): TriageSpecialtyFields {
   };
 }
 
-const cases = CASE_IDS.map((id) => ({ id, fields: fields(byId.get(id)) }));
+const all = process.argv.includes('--all');
+const ids: string[] = all ? src.cases.map((c: any) => c.id) : CASE_IDS;
+const cases = ids.map((id) => ({ id, fields: fields(byId.get(id)) }));
 const arg = (k: string) => {
   const i = process.argv.indexOf(k);
   return i > 0 ? process.argv[i + 1] : undefined;
@@ -59,40 +67,51 @@ const server = arg('--server');
 if (server) {
   const save = arg('--save')!;
   const runs = Number(arg('--runs') ?? '1');
-  const system = triageSpecialtySystemPrompt(specialties, 'telehealth');
-  const schema = triageSpecialtySchema(specialties);
+  const requests = (arg('--requests') ?? 'triage_specialty').split(',');
+  const prompts: Record<string, { system: string; schema: Record<string, unknown>; maxTokens: number }> = {
+    triage_specialty: {
+      system: triageSpecialtySystemPrompt(specialties, 'telehealth'),
+      schema: triageSpecialtySchema(specialties),
+      maxTokens: TRIAGE_SPECIALTY_MAX_TOKENS,
+    },
+    look_first: { system: lookFirstSystemPrompt(), schema: lookFirstSchema(), maxTokens: LOOK_FIRST_MAX_TOKENS },
+  };
   const rows: string[] = [];
   for (let run = 0; run < runs; run++) {
     for (const c of cases) {
-      const body = {
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: triageSpecialtyPatientBlock(c.fields) },
-        ],
-        temperature: 0,
-        max_tokens: TRIAGE_SPECIALTY_MAX_TOKENS,
-        stream: false,
-        response_format: { type: 'json_schema', json_schema: { name: 'answer', schema } },
-      };
-      const t0 = Date.now();
-      const res = await fetch(`${server}/v1/chat/completions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      const j: any = await res.json();
-      const text = j?.choices?.[0]?.message?.content ?? '';
-      const answer = readTriageSpecialtyAnswer(text, specialties);
-      const row = {
-        run,
-        id: c.id,
-        ms: Date.now() - t0,
-        text,
-        answer,
-        unsure: answer.state === 'suggested' ? isUnsure(answer.confidence) : null,
-        promptTokens: j?.usage?.prompt_tokens,
-        completionTokens: j?.usage?.completion_tokens,
-        timings: j?.timings,
-        model: j?.model,
-      };
-      rows.push(JSON.stringify(row));
-      console.log(c.id, row.ms, text);
+      for (const request of requests) {
+        const p = prompts[request];
+        const body = {
+          messages: [
+            { role: 'system', content: p.system },
+            { role: 'user', content: triageSpecialtyPatientBlock(c.fields) },
+          ],
+          temperature: 0,
+          max_tokens: p.maxTokens,
+          stream: false,
+          response_format: { type: 'json_schema', json_schema: { name: 'answer', schema: p.schema } },
+        };
+        const t0 = Date.now();
+        const res = await fetch(`${server}/v1/chat/completions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        const j: any = await res.json();
+        const text = j?.choices?.[0]?.message?.content ?? '';
+        const answer = request === 'triage_specialty' ? readTriageSpecialtyAnswer(text, specialties) : readLookFirstAnswer(text);
+        const row = {
+          run,
+          id: c.id,
+          request,
+          ms: Date.now() - t0,
+          text,
+          answer,
+          unsure: answer.state === 'suggested' ? isUnsure(answer.confidence) : null,
+          promptTokens: j?.usage?.prompt_tokens,
+          completionTokens: j?.usage?.completion_tokens,
+          timings: j?.timings,
+          model: j?.model,
+        };
+        rows.push(JSON.stringify(row));
+        console.log(c.id, request, row.ms, text.replace(/\s+/g, ' '));
+      }
     }
   }
   mkdirSync(dirname(save), { recursive: true });

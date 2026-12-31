@@ -9,5 +9,12 @@
 		<string>webcredentials:firstline.care</string>
 		<string>applinks:firstline.care</string>
 	</array>
+	<!-- SPIKE ONLY (docs/medgemma-on-device): MedGemma's 4.7 GB file is memory-mapped and
+	     needs more than the default address space and memory limit. Both must also be enabled
+	     on the care.firstline App ID before a signed build. -->
+	<key>com.apple.developer.kernel.extended-virtual-addressing</key>
+	<true/>
+	<key>com.apple.developer.kernel.increased-memory-limit</key>
+	<true/>
 </dict>
 </plist>

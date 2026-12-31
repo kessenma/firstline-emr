@@ -14,7 +14,8 @@ import 'react-native-get-random-values';
 import 'fast-text-encoding';
 import 'react-native-gesture-handler';
 import { registerGlobals as registerLiveKitGlobals } from '@livekit/react-native';
-import { AppRegistry } from 'react-native';
+import React from 'react';
+import { AppRegistry, NativeModules } from 'react-native';
 import App from './App';
 import { installNoticeBackgroundHandler } from './src/services/noticeTaps';
 
@@ -37,8 +38,14 @@ if (__DEV__) {
 // pushes and foreground presses are heard from App (installNoticeTaps).
 installNoticeBackgroundHandler();
 
-AppRegistry.registerComponent('FajrEMR', () => App);
-
-// SPIKE ONLY (docs/medgemma-on-device): the dev-only MedGemma measurement screen, opened by
-// MgSpikeActivity over adb. Never shipped.
-AppRegistry.registerComponent('MgSpike', () => require('./src/mgspike/MgSpikeScreen').default);
+// SPIKE ONLY (docs/medgemma-on-device): the dev-only MedGemma measurement screen. Android opens it
+// through MgSpikeActivity over adb; iOS when the app is launched with `-mgspike <config file>`
+// (MgSpike.swift exports it as launchConfig). Never shipped.
+const mgspikeLaunch = NativeModules.MgSpike?.launchConfig;
+const MgSpikeEntry = () => require('./src/mgspike/MgSpikeScreen').default;
+AppRegistry.registerComponent('FajrEMR', () =>
+  mgspikeLaunch
+    ? () => React.createElement(MgSpikeEntry(), { config: mgspikeLaunch })
+    : App,
+);
+AppRegistry.registerComponent('MgSpike', MgSpikeEntry);

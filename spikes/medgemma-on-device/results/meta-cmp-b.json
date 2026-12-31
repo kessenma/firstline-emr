@@ -1,0 +1,17 @@
+{
+ "tag": "cmp-b",
+ "backend": "gpu",
+ "maxNumTokens": 8192,
+ "startedAt": "2026-12-31T19:14:47.299Z",
+ "memoryBefore": {
+  "rssMb": 337.58984375,
+  "hwmMb": 337.58984375
+ },
+ "loadJsMs": 6539,
+ "loadNativeMs": 6537,
+ "finishedAt": "2026-12-31T19:30:55.447Z",
+ "memory": {
+  "rssMb": 1378.0546875,
+  "hwmMb": 1492.5859375
+ }
+}
