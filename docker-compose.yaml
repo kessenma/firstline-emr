@@ -190,6 +190,10 @@ services:
       # Lowest phone app build allowed to sync, per platform (empty: no minimum)
       - PHONE_MIN_BUILD_IOS=${PHONE_MIN_BUILD_IOS:-}
       - PHONE_MIN_BUILD_ANDROID=${PHONE_MIN_BUILD_ANDROID:-}
+      # MedGemma, an optional model on your own machine (empty: its buttons show greyed)
+      - MEDGEMMA_URL=${MEDGEMMA_URL:-}
+      - MEDGEMMA_API_KEY=${MEDGEMMA_API_KEY:-}
+      - MEDGEMMA_MODEL=${MEDGEMMA_MODEL:-}
       # Admin dashboard: link to Coolify (set by the installer) and the update check
       - FIRSTLINE_COOLIFY_URL=${FIRSTLINE_COOLIFY_URL:-}
       - FIRSTLINE_COOLIFY_RESOURCE_PATH=${FIRSTLINE_COOLIFY_RESOURCE_PATH:-}

@@ -1,0 +1,90 @@
+// apps/web/lib/medgemma/admin.ts
+//
+// System Tools → MedGemma (docs/features/medgemma/README.md, Admin): status, where it runs, the
+// schedule, the switches, the record and the test prompt. Secrets stay in env: the section gets
+// the address without a key and whether a key is set.
+import {
+  MEDGEMMA_TEST_PROMPT_MAX,
+  type MedGemmaAdminOverview,
+  type MedGemmaRunsOn,
+  type MedGemmaScheduleHours,
+  type MedGemmaTestPromptAnswer,
+} from "@firstline/shared/medgemma";
+import { errorSummary } from "@/lib/errorSummary";
+import { chat, checkHealth, MedGemmaError } from "./client";
+import { connectionHint, medgemmaConnection } from "./config";
+import { asGb, readFreeMemoryBytes } from "./memory";
+import { readRecentRecord, readRecordCounts } from "./record";
+import { readMedGemmaSettings } from "./settings";
+
+const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
+
+/** A running batch older than this is taken as stopped (a server restart mid-batch). */
+export const RUN_STALE_MS = 2 * 3_600_000;
+
+export interface OverviewExtras {
+  /** Patients the next batch would take (Phase 1 fills it). */
+  countWaiting?: () => Promise<number>;
+}
+
+export async function getMedGemmaAdminOverview(extras: OverviewExtras = {}): Promise<MedGemmaAdminOverview> {
+  const c = medgemmaConnection();
+  const s = await readMedGemmaSettings();
+  const [health, counts, recent, free, waiting] = await Promise.all([
+    c ? checkHealth(c) : Promise.resolve(null),
+    readRecordCounts(),
+    readRecentRecord(30),
+    s.runsOn === "this_server" ? readFreeMemoryBytes() : Promise.resolve(null),
+    c && extras.countWaiting ? extras.countWaiting().catch((e) => (console.error("[medgemma] count:", errorSummary(e)), null)) : Promise.resolve(null),
+  ]);
+  const running = Boolean(s.runningSince && Date.now() - s.runningSince.getTime() < RUN_STALE_MS);
+  return {
+    connected: c !== null,
+    env: connectionHint(),
+    health,
+    settings: {
+      runsOn: s.runsOn as MedGemmaRunsOn,
+      scheduleHours: s.scheduleHours as MedGemmaScheduleHours,
+      suggestNowFast: s.suggestNowFast,
+      triageSpecialtyOn: s.triageSpecialtyOn,
+      hideButtons: s.hideButtons,
+    },
+    batch: {
+      running,
+      lastRunAt: iso(s.lastRunAt),
+      lastRunFinishedAt: iso(s.lastRunFinishedAt),
+      lastRunCount: s.lastRunCount,
+      lastRunMs: s.lastRunMs,
+      nextRunAt: c && s.triageSpecialtyOn ? iso(s.nextRunAt) : null,
+      lastError: s.lastError,
+      lastErrorAt: iso(s.lastErrorAt),
+      lastPostponedAt: iso(s.lastPostponedAt),
+      lastPostponedDetail: s.lastPostponedDetail,
+      waitingPatients: waiting,
+    },
+    freeMemoryGb: free === null ? null : asGb(free),
+    record: { counts, recent },
+  };
+}
+
+/**
+ * The admin's test prompt: free text in, the model's first words out (one short answer, 60 s
+ * at most). Not saved anywhere.
+ */
+export async function runTestPrompt(prompt: unknown): Promise<MedGemmaTestPromptAnswer> {
+  const c = medgemmaConnection();
+  if (!c) return { ok: false, text: "", model: null, ms: 0, error: "MedGemma is not connected (MEDGEMMA_URL is not set)" };
+  const text = typeof prompt === "string" ? prompt.trim().slice(0, MEDGEMMA_TEST_PROMPT_MAX) : "";
+  if (!text) return { ok: false, text: "", model: null, ms: 0, error: "Type a prompt first" };
+  try {
+    const a = await chat(c, {
+      system: "Answer in one or two short sentences.",
+      user: text,
+      maxTokens: 200,
+      timeoutMs: 60_000,
+    });
+    return { ok: true, text: a.content.trim().slice(0, 2000), model: a.model, ms: a.ms, error: a.content.trim() ? null : "The model gave an empty answer" };
+  } catch (error) {
+    return { ok: false, text: "", model: null, ms: 0, error: error instanceof MedGemmaError ? error.message : "The test did not run" };
+  }
+}

@@ -39,7 +39,8 @@ export type ConfigFeatureId =
   | "sign-in-policy"
   | "app-links"
   | "deploy-alerts"
-  | "openemr";
+  | "openemr"
+  | "medgemma";
 
 export interface ConfigFeature {
   id: ConfigFeatureId;
@@ -201,7 +202,16 @@ export const CONFIG_FEATURES: readonly ConfigFeature[] = [
     summary: "Connect an OpenEMR server to pull its patients and send patients to it.",
     whenOff: "Export and import by file still work; connecting to a server is off.",
     docs: "/openemr/",
+  },  {
+    id: "medgemma",
+    label: "MedGemma (optional model)",
+    level: "optional",
+    summary:
+      "Suggests a specialty at triage from your organization's list, from a model you run on your own machine. Suggestions only: a person picks.",
+    whenOff: "MedGemma buttons show greyed with a link to the docs; triage picks by hand.",
+    docs: "/admin/medgemma/",
   },
+
 ];
 
 const W: ConfigService[] = ["web"];
@@ -329,6 +339,11 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   // deploy alerts
   { name: "TELEGRAM_OPS_BOT_TOKEN", feature: "deploy-alerts", need: "required", source: "you", secret: true, services: ["migrate"], description: "Bot that posts deploy problems." },
   { name: "FHIR_CONNECTION_KEY", feature: "openemr", need: "required", source: "generated", secret: true, services: W, description: "Encrypts the connected server's key and sign-in. 64 hex characters, or any random string of 32+ characters.", fallback: "Connecting to another server is off." },
+
+  // MedGemma (docs/features/medgemma, D2): the one model connection. Where it runs, the schedule and the switches are admin settings.
+  { name: "MEDGEMMA_URL", feature: "medgemma", need: "required", source: "you", secret: false, services: W, description: "Address of an OpenAI-compatible model server running MedGemma (llama.cpp server or Ollama), without /v1.", example: "http://10.0.0.5:8080", fallback: "MedGemma is not connected: its buttons show greyed." },
+  { name: "MEDGEMMA_API_KEY", feature: "medgemma", need: "optional", source: "you", secret: true, services: W, description: "Key the model server asks for, sent as a Bearer token.", fallback: "No key is sent." },
+  { name: "MEDGEMMA_MODEL", feature: "medgemma", need: "optional", source: "you", secret: false, services: W, description: "Model name sent with each request (Ollama needs it; llama.cpp server ignores it).", example: "medgemma2:e4b", fallback: "The server's own model." },
   { name: "TELEGRAM_OPS_CHAT_ID", feature: "deploy-alerts", need: "required", source: "you", secret: false, services: ["migrate"], description: "Chat the deploy alerts go to." },
 ];
 

@@ -257,6 +257,10 @@ const ADMIN_RULES: DemoRule[] = [
   both("/api/admin/test-accounts/remove", "allow", "block", WHY.testAccounts),
   both("/api/admin/test-accounts/overview", "allow", "block", WHY.testAccounts),
   write("/api/admin/staff-bot/actions", "block", WHY.tokens),
+  // MedGemma (docs/features/medgemma): a demo connects no model; its settings are the server's.
+  both("/api/admin/medgemma", "block", "block", WHY.server),
+  write("/api/admin/medgemma/test-prompt", "block", WHY.server),
+  write("/api/admin/medgemma/run-now", "block", WHY.server),
 
   // ── OpenEMR compatibility: code lists and data exchange ──────────────────
   read("/api/admin/GET/code-list-notices", "allow", WHY.codeListNotice),

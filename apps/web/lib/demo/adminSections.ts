@@ -84,6 +84,9 @@ const SECTION_ROUTES: Record<DemoBlockedAdminSectionId, Routes> = {
   "translation-service": {
     blockedRoutes: ["/api/translation/cache/stats", "/api/translation/cache/clear"],
   },
+  medgemma: {
+    blockedRoutes: ["/api/admin/medgemma", "/api/admin/medgemma/test-prompt", "/api/admin/medgemma/run-now"],
+  },
   "database-backups": {
     blockedRoutes: [
       "/api/admin/GET/backups",

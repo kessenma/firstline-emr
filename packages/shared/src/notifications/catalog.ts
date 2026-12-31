@@ -254,6 +254,17 @@ export const NOTICE_KINDS = {
     'iPhone push is not working: the push gateway does not answer.',
     null,
   ),
+  'admin.medgemma_waited': kind({
+    about: 'A MedGemma batch on this server waited for free memory (once a day, in the app only)',
+    store: 'notifications',
+    rowType: 'system_notification',
+    pushDataType: null,
+    category: null,
+    recipients: 'All admins',
+    opens: 'screen:AdminSection',
+    link: () => noticeLinks.adminSection('medgemma'),
+    sample: { params: {}, message: 'MedGemma waited: 2 GB free, it needs 4.' },
+  }),
   'admin.custom': kind({
     about: 'An admin tool writes a notice by hand (any type, its own link)',
     store: 'notifications',

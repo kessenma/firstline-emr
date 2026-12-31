@@ -27,6 +27,8 @@ export const DEMO_ADMIN_SECTION_DESCRIPTIONS = {
     'Watch offline sync for the phone app: service health, synced tables and recent changes.',
   'translation-service':
     'Check the translation service that translates patient messages, and clear its cache.',
+  medgemma:
+    'Connect MedGemma, an optional model your organization runs, choose when it suggests, and read the record of its suggestions.',
   'database-backups':
     'Make a backup of the database, download it encrypted, and restore the server from one.',
   'verify-auth-migration': 'Check that staff accounts moved correctly to the separate sign-in service.',
