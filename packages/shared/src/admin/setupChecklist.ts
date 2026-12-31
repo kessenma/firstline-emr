@@ -9,6 +9,7 @@ export type ManualStepKey = (typeof MANUAL_STEPS)[number];
 
 export type SetupStepId =
   | 'org-name'
+  | 'modules'
   | 'patient-bot'
   | 'staff-bot'
   | 'push'
