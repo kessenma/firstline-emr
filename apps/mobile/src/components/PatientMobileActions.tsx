@@ -33,12 +33,14 @@ import { useAuth } from '../contexts/AuthContext';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { useAvailableSpecialties } from '../hooks/useAvailableSpecialties';
 import { useMissions } from '../hooks/useMissions';
+import { useModules } from '../hooks/useModule';
 import { useStatusSet } from '../hooks/useStatusSet';
 import {
   canChangePatientSpecialties,
-  getRolesForAccountType,
-  ROLE_LABELS,
-  ROLE_DESCRIPTIONS,
+  careTeamRoleBadge,
+  careTeamRoleDescription,
+  careTeamRolesOffered,
+  careTeamRoleWord,
   ROLE_BADGE_COLORS,
   SPECIALTY_CHANGE_DENIED_MESSAGE,
 } from '@firstline/shared/care-team';
@@ -97,8 +99,9 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
   const { user } = useAuth();
   const colors = useThemeColors();
   const isDoctor = isClinician(user?.accountType);
-  // The status set follows the organization's modules (cached profile).
+  // The status set and the care-team words follow the organization's modules (cached profile).
   const statusSet = useStatusSet();
+  const modules = useModules();
   // Triage, coordinators and admins change specialties (same rule as the
   // server). Without a handler there is nothing to save to, so no button.
   const canChangeSpecialty = canChangePatientSpecialties(user) && !!onSpecialtyChange;
@@ -299,7 +302,8 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
     setDraftHospital(hospital);
   };
 
-  const availableRoles = getRolesForAccountType(user?.accountType || '');
+  // No Assistant with surgery off; the lead reads "Lead clinician" (org-modules D8).
+  const availableRoles = careTeamRolesOffered(user?.accountType || '', modules);
   const canJoinTeam = availableRoles.length > 0;
   const [rolePickerOpen, setRolePickerOpen] = useState(false);
 
@@ -630,11 +634,11 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
                 <View>
                   <View style={styles.roleHeader}>
                     <View style={[styles.roleBadge, { backgroundColor: badgeColor.bg }]}>
-                      <Text style={[styles.roleBadgeText, { color: badgeColor.text }]}>{role}</Text>
+                      <Text style={[styles.roleBadgeText, { color: badgeColor.text }]}>{careTeamRoleBadge(role, modules)}</Text>
                     </View>
-                    <Text style={[styles.optionText, { color: colors.text }]}>{ROLE_LABELS[role]}</Text>
+                    <Text style={[styles.optionText, { color: colors.text }]}>{careTeamRoleWord(role, modules)}</Text>
                   </View>
-                  <Text style={[styles.roleDescription, { color: colors.textSecondary }]}>{ROLE_DESCRIPTIONS[role]}</Text>
+                  <Text style={[styles.roleDescription, { color: colors.textSecondary }]}>{careTeamRoleDescription(role, modules)}</Text>
                 </View>
               </TouchableOpacity>
             );
