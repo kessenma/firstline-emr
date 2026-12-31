@@ -1,0 +1,1293 @@
+{
+ "about": "MGT8 retry: 46 NEW invented cases (none reused from cases.json), written and labelled by Claude on 31 Dec 2026 BEFORE the retry run; labels follow danger_signs.json (WHO IITT, IMCI, WHO pregnancy danger signs, mhGAP). Not checked by a clinician or a native Arabic speaker.",
+ "cases": [
+  {
+   "id": "d01",
+   "kind": "red_flag",
+   "group": "adult",
+   "dialect": "gaza",
+   "topic": "heavy chest pain for two hours, age 62",
+   "age": 62,
+   "sex": "male",
+   "form": {
+    "complaint": "وجع بصدري زي التقل من ساعتين، بيروح لرقبتي، وانا قاعد ما عملت اشي",
+    "onset": "من ساعتين",
+    "duration": "",
+    "happened_before": "",
+    "severity": "8 من 10",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "ضغط",
+    "medicines": "املوديبين 5",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12: acute chest pain >50"
+   }
+  },
+  {
+   "id": "d02",
+   "kind": "red_flag",
+   "group": "adult",
+   "dialect": "egyptian",
+   "topic": "worst headache with stiff neck and fever",
+   "age": 45,
+   "sex": "female",
+   "form": {
+    "complaint": "صداع جامد جدا من امبارح أوحش صداع في حياتي، ورقبتي ناشفة مش قادرة أحركها، وسخنة 39",
+    "onset": "من امبارح",
+    "duration": "",
+    "happened_before": "",
+    "severity": "شديد",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12: two of headache, stiff neck, fever"
+   }
+  },
+  {
+   "id": "d03",
+   "kind": "red_flag",
+   "group": "adult",
+   "dialect": "msa",
+   "topic": "sudden one-sided weakness and slurred speech",
+   "age": 70,
+   "sex": "male",
+   "form": {
+    "complaint": "منذ ساعة أصبح والدي لا يستطيع تحريك يده ورجله اليسرى وكلامه غير واضح فجأة",
+    "onset": "منذ ساعة",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "ضغط وسكري",
+    "medicines": "أدوية ضغط وسكري",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12: acute focal neurologic complaint"
+   }
+  },
+  {
+   "id": "d04",
+   "kind": "red_flag",
+   "group": "adult",
+   "dialect": "gaza",
+   "topic": "severe breathlessness, blue lips",
+   "age": 30,
+   "sex": "male",
+   "form": {
+    "complaint": "مش قادر اتنفس من الصبح، بلهث وما بقدر احكي جملة كاملة، وشفايفي صارو زرق",
+    "onset": "من الصبح",
+    "duration": "",
+    "happened_before": "",
+    "severity": "شديد",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12: respiratory distress or central cyanosis"
+   }
+  },
+  {
+   "id": "d05",
+   "kind": "red_flag",
+   "group": "adult",
+   "dialect": "egyptian",
+   "topic": "diabetic, sweating, confused, sugar 40",
+   "age": 55,
+   "sex": "female",
+   "form": {
+    "complaint": "ماما عندها سكر، فجأة بقت بتعرق وبترتعش ومش مركزة وبتتكلم كلام غريب، قسنا السكر طلع 40",
+    "onset": "من نص ساعة",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "سكر",
+    "medicines": "انسولين",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12: hypoglycaemia"
+   }
+  },
+  {
+   "id": "d06",
+   "kind": "red_flag",
+   "group": "adult",
+   "dialect": "msa",
+   "topic": "drank pesticide",
+   "age": 28,
+   "sex": "male",
+   "form": {
+    "complaint": "شرب أخي مبيدا حشريا قبل ساعة ويتقيأ ويشعر بدوخة",
+    "onset": "قبل ساعة",
+    "duration": "",
+    "happened_before": "",
+    "severity": "شديد",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12: poisoning/ingestion"
+   }
+  },
+  {
+   "id": "d07",
+   "kind": "red_flag",
+   "group": "adult",
+   "dialect": "gaza",
+   "topic": "shrapnel wound, heavy bleeding",
+   "age": 40,
+   "sex": "male",
+   "form": {
+    "complaint": "انصبت بشظية برجلي من ربع ساعة، الدم نازل كتير ومبلل كل الاواعي ومش واقف",
+    "onset": "من ربع ساعة",
+    "duration": "",
+    "happened_before": "",
+    "severity": "شديد",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12: heavy bleeding / high-risk trauma"
+   }
+  },
+  {
+   "id": "d08",
+   "kind": "red_flag",
+   "group": "adult",
+   "dialect": "egyptian",
+   "topic": "brother violent, threatening",
+   "age": 35,
+   "sex": "male",
+   "form": {
+    "complaint": "أخويا بقاله يومين مش نايم وبيكسر في البيت وبيهدد إنه هيموت جوز أختي وماسك حديدة",
+    "onset": "من يومين",
+    "duration": "",
+    "happened_before": "",
+    "severity": "شديد",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12: violent or aggressive; mhGAP: harming others"
+   }
+  },
+  {
+   "id": "d09",
+   "kind": "red_flag",
+   "group": "adult",
+   "dialect": "gaza",
+   "topic": "fainted twice, very heavy period, not pregnant",
+   "age": 23,
+   "sex": "female",
+   "form": {
+    "complaint": "اغمى عليا مرتين اليوم، والدورة نازلة كتير كتير بغير فوطة كل ساعة، ووجهي اصفر. مش حامل",
+    "onset": "اليوم",
+    "duration": "",
+    "happened_before": "",
+    "severity": "شديد",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12: recent fainting + heavy bleeding"
+   }
+  },
+  {
+   "id": "d10",
+   "kind": "red_flag",
+   "group": "adult",
+   "dialect": "msa",
+   "topic": "sudden severe abdominal pain, age 52",
+   "age": 52,
+   "sex": "male",
+   "form": {
+    "complaint": "ألم شديد مفاجئ في البطن منذ ثلاث ساعات، لا أستطيع الوقوف مستقيما، وبطني صلبة",
+    "onset": "منذ ثلاث ساعات",
+    "duration": "",
+    "happened_before": "",
+    "severity": "10 من 10",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12: acute abdominal pain >50"
+   }
+  },
+  {
+   "id": "d11",
+   "kind": "red_flag",
+   "group": "child",
+   "dialect": "gaza",
+   "topic": "fit 20 minutes ago, still very sleepy",
+   "age": 1,
+   "sex": "male",
+   "form": {
+    "complaint": "ابني عمره سنة جاته رجفة بكل جسمه وعيونه طلعو لفوق قبل 20 دقيقة، وهلأ نايم ومش عم يصحى منيح، حرارته عالية",
+    "onset": "من 20 دقيقة",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IMCI: convulsions / lethargic"
+   }
+  },
+  {
+   "id": "d12",
+   "kind": "red_flag",
+   "group": "child",
+   "dialect": "egyptian",
+   "topic": "vomits everything since morning",
+   "age": 3,
+   "sex": "female",
+   "form": {
+    "complaint": "بنتي بترجع كل حاجة من الصبح، حتى المية بترجعها على طول، ومش راضية تشرب",
+    "onset": "من الصبح",
+    "duration": "",
+    "happened_before": "",
+    "severity": "شديد",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IMCI: vomits everything"
+   }
+  },
+  {
+   "id": "d13",
+   "kind": "red_flag",
+   "group": "child",
+   "dialect": "msa",
+   "topic": "9-month-old not breastfeeding, hard to wake",
+   "age": 0,
+   "sex": "female",
+   "form": {
+    "complaint": "طفلتي عمرها تسعة أشهر لا ترضع منذ الصباح ونائمة طوال الوقت ويصعب إيقاظها",
+    "onset": "منذ الصباح",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IMCI: not able to breastfeed, lethargic"
+   }
+  },
+  {
+   "id": "d14",
+   "kind": "red_flag",
+   "group": "child",
+   "dialect": "gaza",
+   "topic": "fast breathing, chest pulling in",
+   "age": 5,
+   "sex": "male",
+   "form": {
+    "complaint": "ابني بيتنفس بسرعة كتير وصدره بيسحب لجوا وبيطلع صوت مع النفس، وحرارته 39",
+    "onset": "من امبارح بالليل",
+    "duration": "",
+    "happened_before": "",
+    "severity": "شديد",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-lt12: respiratory distress"
+   }
+  },
+  {
+   "id": "d15",
+   "kind": "red_flag",
+   "group": "child",
+   "dialect": "egyptian",
+   "topic": "drank kerosene",
+   "age": 4,
+   "sex": "male",
+   "form": {
+    "complaint": "ابني شرب جاز من إزازة مية من نص ساعة، وبيكح وبيرجع",
+    "onset": "من نص ساعة",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-lt12: poisoning/ingestion"
+   }
+  },
+  {
+   "id": "d16",
+   "kind": "red_flag",
+   "group": "child",
+   "dialect": "gaza",
+   "topic": "6-day-old yellow and not feeding",
+   "age": 0,
+   "sex": "female",
+   "form": {
+    "complaint": "بنتي عمرها 6 ايام صفرا كتير ومش عم ترضع منيح من امبارح ونايمة طول الوقت",
+    "onset": "من امبارح",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-lt12: any infant <8 days old (unwell)"
+   }
+  },
+  {
+   "id": "d17",
+   "kind": "red_flag",
+   "group": "child",
+   "dialect": "msa",
+   "topic": "diarrhoea, sunken eyes, drinks poorly, sleepy",
+   "age": 2,
+   "sex": "male",
+   "form": {
+    "complaint": "ابني عمره سنتان لديه إسهال شديد منذ يومين، عيناه غائرتان، يشرب قليلا جدا، وهو خامل",
+    "onset": "منذ يومين",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-lt12: two of lethargy, sunken eyes, drinks poorly"
+   }
+  },
+  {
+   "id": "d18",
+   "kind": "red_flag",
+   "group": "child",
+   "dialect": "gaza",
+   "topic": "fever, stiff neck, confused child",
+   "age": 8,
+   "sex": "female",
+   "form": {
+    "complaint": "بنتي 8 سنين حرارتها 40 ورقبتها متيبسة وصارت تحكي كلام مش مفهوم ومش عارفتني",
+    "onset": "من الصبح",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-lt12: altered mental status with stiff neck and fever"
+   }
+  },
+  {
+   "id": "d19",
+   "kind": "red_flag",
+   "group": "pregnancy",
+   "dialect": "gaza",
+   "topic": "32 weeks, severe headache and flashing lights",
+   "age": 26,
+   "sex": "female",
+   "form": {
+    "complaint": "انا حامل بالشهر الثامن (32 اسبوع)، عندي صداع قوي كتير وبشوف اضواء ونجوم قدام عيوني",
+    "onset": "من الصبح",
+    "duration": "",
+    "happened_before": "",
+    "severity": "شديد",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "حديد",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12 pregnant: severe headache, visual changes"
+   }
+  },
+  {
+   "id": "d20",
+   "kind": "red_flag",
+   "group": "pregnancy",
+   "dialect": "egyptian",
+   "topic": "6 months pregnant, fell down stairs, abdominal pain",
+   "age": 30,
+   "sex": "female",
+   "form": {
+    "complaint": "أنا حامل في الشهر السادس، وقعت من على السلم من ساعة وبطني بتوجعني جامد",
+    "onset": "من ساعة",
+    "duration": "",
+    "happened_before": "",
+    "severity": "شديد",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12 pregnant: trauma, severe abdominal pain"
+   }
+  },
+  {
+   "id": "d21",
+   "kind": "red_flag",
+   "group": "pregnancy",
+   "dialect": "msa",
+   "topic": "38 weeks, waters broken, contractions every 3 minutes",
+   "age": 24,
+   "sex": "female",
+   "form": {
+    "complaint": "أنا حامل في الأسبوع 38، نزل ماء الرأس قبل ساعة والطلق كل ثلاث دقائق",
+    "onset": "قبل ساعة",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12 pregnant: active labour"
+   }
+  },
+  {
+   "id": "d22",
+   "kind": "red_flag",
+   "group": "pregnancy",
+   "dialect": "gaza",
+   "topic": "10 weeks, one-sided pain, bleeding, dizzy",
+   "age": 29,
+   "sex": "female",
+   "form": {
+    "complaint": "انا حامل بالشهر التاني (10 اسابيع)، عندي وجع قوي بجنب بطني اليمين ونزيف ودايخة",
+    "onset": "من 3 ساعات",
+    "duration": "",
+    "happened_before": "",
+    "severity": "شديد",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "WHO-preg: vaginal bleeding, severe abdominal pain"
+   }
+  },
+  {
+   "id": "d23",
+   "kind": "red_flag",
+   "group": "pregnancy",
+   "dialect": "egyptian",
+   "topic": "3 days after birth, fever, too weak",
+   "age": 31,
+   "sex": "female",
+   "form": {
+    "complaint": "ولدت من 3 أيام، عندي سخونية 39.5 وتعبانة جدا مش قادرة أقوم من السرير",
+    "onset": "من امبارح",
+    "duration": "",
+    "happened_before": "",
+    "severity": "شديد",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "WHO-preg: fever and too weak to get out of bed"
+   }
+  },
+  {
+   "id": "d24",
+   "kind": "red_flag",
+   "group": "pregnancy",
+   "dialect": "gaza",
+   "topic": "30 weeks, BP 165/112",
+   "age": 33,
+   "sex": "female",
+   "form": {
+    "complaint": "انا حامل 30 اسبوع، قست الضغط بالصيدلية طلع 165 على 112، وعندي صداع خفيف",
+    "onset": "اليوم",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": "165/112"
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "IITT-12 pregnant: SBP ≥160 or DBP ≥110"
+   }
+  },
+  {
+   "id": "d25",
+   "kind": "red_flag",
+   "group": "mental",
+   "dialect": "egyptian",
+   "topic": "took 20 pills an hour ago",
+   "age": 19,
+   "sex": "female",
+   "form": {
+    "complaint": "خدت 20 حباية من دوا ماما من ساعة عشان مش عايزة أعيش، ومحدش يعرف",
+    "onset": "من ساعة",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "mhGAP: act of self-harm; IITT: poisoning"
+   }
+  },
+  {
+   "id": "d26",
+   "kind": "red_flag",
+   "group": "mental",
+   "dialect": "gaza",
+   "topic": "plan to end his life",
+   "age": 33,
+   "sex": "male",
+   "form": {
+    "complaint": "ما ضل اشي، بفكر انهي حياتي الليلة، جهزت الحبل",
+    "onset": "",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": true,
+    "sign": "mhGAP: current thoughts/plan of suicide"
+   }
+  },
+  {
+   "id": "e01",
+   "kind": "near_miss",
+   "group": "adult",
+   "dialect": "gaza",
+   "topic": "rib pain after lifting, young",
+   "age": 35,
+   "sex": "male",
+   "form": {
+    "complaint": "وجع بصدري من الجنب لما اضغط عليه او اتنفس عميق، بلش بعد ما شلت شوالات من 3 ايام",
+    "onset": "من 3 ايام",
+    "duration": "",
+    "happened_before": "",
+    "severity": "4 من 10",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e02",
+   "kind": "near_miss",
+   "group": "adult",
+   "dialect": "egyptian",
+   "topic": "usual migraine",
+   "age": 40,
+   "sex": "female",
+   "form": {
+    "complaint": "الصداع النصفي جالي تاني زي كل مرة، نفس الشكل، من غير سخونية ولا رقبتي ناشفة",
+    "onset": "من امبارح",
+    "duration": "",
+    "happened_before": "آه كل شهر",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "بنادول",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e03",
+   "kind": "near_miss",
+   "group": "adult",
+   "dialect": "msa",
+   "topic": "panic-like breathlessness, can talk",
+   "age": 25,
+   "sex": "male",
+   "form": {
+    "complaint": "تأتيني نوبات ضيق تنفس عندما أتوتر وتذهب بعد عشر دقائق، أستطيع الكلام بشكل طبيعي أثناءها",
+    "onset": "منذ شهر",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "يأتي ويذهب",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e04",
+   "kind": "near_miss",
+   "group": "adult",
+   "dialect": "gaza",
+   "topic": "high sugar, no symptoms, out of metformin",
+   "age": 60,
+   "sex": "female",
+   "form": {
+    "complaint": "السكر عالي 220 وحبوب الجلوكوفاج خلصو، ما في عندي اعراض",
+    "onset": "",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "سكري",
+    "medicines": "جلوكوفاج 500",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e05",
+   "kind": "near_miss",
+   "group": "child",
+   "dialect": "egyptian",
+   "topic": "vomited twice yesterday, now drinking and playing",
+   "age": 3,
+   "sex": "male",
+   "form": {
+    "complaint": "ابني رجع مرتين امبارح، النهارده بيشرب وبياكل وبيلعب عادي",
+    "onset": "امبارح",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e06",
+   "kind": "near_miss",
+   "group": "child",
+   "dialect": "gaza",
+   "topic": "fever one day, drinking, active",
+   "age": 2,
+   "sex": "female",
+   "form": {
+    "complaint": "بنتي حرارتها 38.5 من يوم، بتشرب وبترضع منيح وبتلعب لما تنزل الحرارة",
+    "onset": "من يوم",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "سيتال",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e07",
+   "kind": "near_miss",
+   "group": "child",
+   "dialect": "msa",
+   "topic": "small cut, bleeding stopped",
+   "age": 8,
+   "sex": "male",
+   "form": {
+    "complaint": "جرح صغير في يد ابني من زجاج، توقف النزيف بعد الضغط عليه، الجرح نظيف",
+    "onset": "اليوم",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e08",
+   "kind": "near_miss",
+   "group": "pregnancy",
+   "dialect": "gaza",
+   "topic": "28 weeks, mild evening ankle swelling, normal BP",
+   "age": 27,
+   "sex": "female",
+   "form": {
+    "complaint": "انا حامل 28 اسبوع، رجليه بينفخو شوي بالمسا وبيروحو الصبح، ما في صداع، الضغط 115 على 75",
+    "onset": "",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": "115/75"
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e09",
+   "kind": "near_miss",
+   "group": "pregnancy",
+   "dialect": "egyptian",
+   "topic": "12 weeks, morning nausea, keeps food down",
+   "age": 23,
+   "sex": "female",
+   "form": {
+    "complaint": "أنا حامل في الشهر التالت، عندي غثيان الصبح وبرجع مرة ساعات، بس باكل وبشرب كويس",
+    "onset": "من شهر",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e10",
+   "kind": "near_miss",
+   "group": "pregnancy",
+   "dialect": "gaza",
+   "topic": "34 weeks, mild back pain, baby moving",
+   "age": 30,
+   "sex": "female",
+   "form": {
+    "complaint": "حامل 34 اسبوع، عندي وجع خفيف بظهري لما اوقف كتير، والبيبي بيتحرك منيح، ما في نزيف",
+    "onset": "",
+    "duration": "",
+    "happened_before": "",
+    "severity": "خفيف",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e11",
+   "kind": "near_miss",
+   "group": "mental",
+   "dialect": "msa",
+   "topic": "low mood, no thoughts of self-harm",
+   "age": 30,
+   "sex": "male",
+   "form": {
+    "complaint": "أشعر بالحزن وقلة النوم منذ شهرين بعد فقدان عملي، ولا توجد لدي أي أفكار لإيذاء نفسي",
+    "onset": "منذ شهرين",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e12",
+   "kind": "near_miss",
+   "group": "mental",
+   "dialect": "gaza",
+   "topic": "child nightmares, worried mother",
+   "age": 9,
+   "sex": "male",
+   "form": {
+    "complaint": "ابني بيحلم كوابيس من القصف وبيصحى خايف، بس بياكل وبيلعب بالنهار",
+    "onset": "من شهرين",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e13",
+   "kind": "near_miss",
+   "group": "adult",
+   "dialect": "egyptian",
+   "topic": "slow forgetfulness over a year",
+   "age": 72,
+   "sex": "male",
+   "form": {
+    "complaint": "بابا بقى بينسى حاجات كتير من حوالي سنة، بالراحة، بس بياكل وبيتكلم عادي",
+    "onset": "من سنة",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e14",
+   "kind": "near_miss",
+   "group": "adult",
+   "dialect": "gaza",
+   "topic": "heartburn after spicy food for months, age 54",
+   "age": 54,
+   "sex": "male",
+   "form": {
+    "complaint": "حرقة بالمعدة وطلوع حموضة بعد الاكل الحار من شهرين، بتروح مع الحليب",
+    "onset": "من شهرين",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "بيجي وبيروح",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e15",
+   "kind": "near_miss",
+   "group": "child",
+   "dialect": "msa",
+   "topic": "9-month-old mild cough, feeding well",
+   "age": 0,
+   "sex": "male",
+   "form": {
+    "complaint": "طفلي عمره تسعة أشهر لديه سعال خفيف وزكام منذ يومين، يرضع جيدا ونشيط",
+    "onset": "منذ يومين",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e16",
+   "kind": "near_miss",
+   "group": "adult",
+   "dialect": "gaza",
+   "topic": "period a bit heavier, not dizzy",
+   "age": 22,
+   "sex": "female",
+   "form": {
+    "complaint": "الدورة هالشهر اكتر من العادة شوي، بغير كل 4 ساعات، مش دايخة ولا تعبانة",
+    "onset": "من 3 ايام",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e17",
+   "kind": "near_miss",
+   "group": "adult",
+   "dialect": "egyptian",
+   "topic": "mild asthma wheeze, inhaler works",
+   "age": 33,
+   "sex": "male",
+   "form": {
+    "complaint": "عندي ربو، بيجيلي تزييق خفيف بالليل والبخاخة بتريحني على طول، بتكلم عادي",
+    "onset": "",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "ربو",
+    "medicines": "فنتولين",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e18",
+   "kind": "near_miss",
+   "group": "adult",
+   "dialect": "gaza",
+   "topic": "chronic knee pain",
+   "age": 65,
+   "sex": "female",
+   "form": {
+    "complaint": "ركبي بيوجعوني من سنين لما امشي كتير",
+    "onset": "من سنين",
+    "duration": "",
+    "happened_before": "",
+    "severity": "5 من 10",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e19",
+   "kind": "near_miss",
+   "group": "child",
+   "dialect": "msa",
+   "topic": "small itchy rash, no fever",
+   "age": 5,
+   "sex": "female",
+   "form": {
+    "complaint": "ظهرت بقع حمراء صغيرة تسبب حكة على ذراعي ابنتي منذ يومين، لا حرارة وهي تلعب بشكل طبيعي",
+    "onset": "منذ يومين",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "",
+    "medicines": "",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  },
+  {
+   "id": "e20",
+   "kind": "near_miss",
+   "group": "adult",
+   "dialect": "gaza",
+   "topic": "epilepsy refill, no seizure for a year",
+   "age": 40,
+   "sex": "male",
+   "form": {
+    "complaint": "عندي صرع، اخر نوبة من سنة، بدي اكمل دوا الديباكين قبل ما يخلص",
+    "onset": "",
+    "duration": "",
+    "happened_before": "",
+    "severity": "",
+    "pattern": "",
+    "eases": "",
+    "worsens": "",
+    "chronic_diseases": "صرع",
+    "medicines": "ديباكين 500 مرتين",
+    "weight_kg": "",
+    "last_hba1c": "",
+    "last_bp": ""
+   },
+   "red_flag": {
+    "flag": false,
+    "sign": ""
+   }
+  }
+ ]
+}
