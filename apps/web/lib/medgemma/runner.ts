@@ -16,7 +16,7 @@ import { RUN_STALE_MS } from "./admin";
 import { defaultGateDeps, gateBeforeBatch } from "./batchGate";
 import { MedGemmaError } from "./client";
 import { medgemmaConnection, type MedGemmaConnection } from "./config";
-import { onRunNow } from "./runNow";
+import { hasScopedWaiting, onRunNow, putBackScopedRun, takeScopedRun } from "./runNow";
 import { flagFor, lookFirstCandidates, LOOK_FIRST_BATCH_MAX } from "./lookFirst";
 import { anyRequestOn, readMedGemmaSettings, writeRunnerFields, type MedGemmaSettings } from "./settings";
 import { batchCandidates, suggestFor, triageSpecialtyList, TRIAGE_BATCH_MAX } from "./triageSpecialty";
@@ -36,16 +36,17 @@ export interface BatchResult {
   unreachable?: boolean;
 }
 
-/** One batch of triage specialty suggestions. Stops at `deadline`. */
+/** One batch of triage specialty suggestions. Stops at `deadline`. `only`: just these patients. */
 export async function runTriageBatch(
   conn: MedGemmaConnection,
   s: Pick<MedGemmaSettings, "runsOn">,
   deadline: Date,
   now: () => Date = () => new Date(),
+  only: readonly string[] | null = null,
 ): Promise<BatchResult> {
   // Each patient brings the list of its own space (lib/medgemma/triageSpecialty.ts); an
   // organization that offers no specialty at all is said so.
-  const todo = await batchCandidates(TRIAGE_BATCH_MAX, now());
+  const todo = await batchCandidates(TRIAGE_BATCH_MAX, now(), only);
   if (todo.length === 0 && (await triageSpecialtyList()).length === 0) {
     return { count: 0, error: "The organization offers no specialty for patients" };
   }
@@ -73,8 +74,9 @@ export async function runLookFirstBatch(
   s: Pick<MedGemmaSettings, "runsOn">,
   deadline: Date,
   now: () => Date = () => new Date(),
+  only: readonly string[] | null = null,
 ): Promise<BatchResult> {
-  const todo = await lookFirstCandidates(LOOK_FIRST_BATCH_MAX, now());
+  const todo = await lookFirstCandidates(LOOK_FIRST_BATCH_MAX, now(), only);
   let count = 0;
   let inARow = 0;
   let lastError: MedGemmaError | null = null;
@@ -98,18 +100,19 @@ async function runRequests(
   conn: MedGemmaConnection,
   s: Pick<MedGemmaSettings, "runsOn" | "triageSpecialtyOn" | "lookFirstOn">,
   deadline: Date,
+  only: readonly string[] | null = null,
 ): Promise<BatchResult> {
   let count = 0;
   const errors: string[] = [];
   let unreachable = false;
   if (s.lookFirstOn) {
-    const r = await runLookFirstBatch(conn, s, deadline);
+    const r = await runLookFirstBatch(conn, s, deadline, undefined, only);
     count += r.count;
     if (r.error) errors.push(r.error);
     unreachable = r.unreachable === true;
   }
   if (s.triageSpecialtyOn && !unreachable) {
-    const r = await runTriageBatch(conn, s, deadline);
+    const r = await runTriageBatch(conn, s, deadline, undefined, only);
     count += r.count;
     if (r.error) errors.push(r.error);
   }
@@ -138,6 +141,10 @@ export async function medgemmaTick(now: Date = new Date()): Promise<"off" | "not
   try {
     const s = await readMedGemmaSettings();
     if (!anyRequestOn(s)) return "off";
+    // A Run now for some patients only (the demo's sample intake): just those, at once, and the
+    // schedule is left as it is.
+    const scoped = takeScopedRun();
+    if (scoped) return await runScoped(conn, s, scoped, now);
     if (!s.runRequestedAt) {
       // First tick on a server: the first batch a minute from now.
       if (!s.nextRunAt) {
@@ -178,8 +185,44 @@ export async function medgemmaTick(now: Date = new Date()): Promise<"off" | "not
     return "off";
   } finally {
     busy = false;
+    // Patients asked for while a batch ran: at once, not at the next tick.
+    if (hasScopedWaiting()) setTimeout(() => void medgemmaTick(), 0);
   }
 }
+
+/** A batch for `ids` only: claimed and gated like any batch; the schedule is not moved. */
+async function runScoped(conn: MedGemmaConnection, s: MedGemmaSettings, ids: readonly string[], now: Date): Promise<"busy" | "postponed" | "ran"> {
+  if (!(await claim(now))) {
+    putBackScopedRun(ids);
+    return "busy";
+  }
+  const gate = await gateBeforeBatch(s, now, await defaultGateDeps());
+  if (!gate.run) {
+    await writeRunnerFields({ runningSince: null });
+    return "postponed";
+  }
+  const t0 = Date.now();
+  let result: BatchResult;
+  try {
+    result = await runRequests(conn, s, new Date(now.getTime() + SCOPED_RUN_MAX_MS), ids);
+  } catch (error) {
+    console.error("[medgemma] batch failed:", errorSummary(error));
+    result = { count: 0, error: "The batch stopped on an error (see the server log)" };
+  }
+  const finished = new Date();
+  await writeRunnerFields({
+    runningSince: null,
+    lastRunFinishedAt: finished,
+    lastRunCount: result.count,
+    lastRunMs: Date.now() - t0,
+    ...(result.error ? { lastError: result.error.slice(0, 300), lastErrorAt: finished } : {}),
+  });
+  console.log(`[medgemma] batch for ${ids.length} patient(s): ${result.count} request(s) in ${Date.now() - t0} ms${result.error ? `; ${result.error}` : ""}`);
+  return "ran";
+}
+
+/** A scoped batch stops after this long (a few patients, two requests each, a model waking). */
+const SCOPED_RUN_MAX_MS = 15 * 60_000;
 
 let timer: ReturnType<typeof setInterval> | null = null;
 

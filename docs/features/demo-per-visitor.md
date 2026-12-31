@@ -320,6 +320,27 @@ their own screens). Kept small: the demo will be redesigned later.
 - **The phone** reads the same narrowed profile with its Bearer token; it needs the question in
   its entry (send `setup`) and the banner's switch (the same route).
 
+## Send sample Arabic intake (31 Dec 2026, Gxza Health demo)
+
+Decided ORG24. A strip on the patient dashboard, for a visitor's own session only, says "Five
+made-up patients write in Gaza Arabic, as through the Telegram intake. They are not real
+people." with **Send sample Arabic intake**.
+
+- `POST /api/demo/sample-intake` (`lib/demo/sampleIntake.ts`, policy `sampleIntake`): the
+  account from the session; the reviewer and seeded staff get the demo's 403, off a demo 404, at
+  most three sends (15 patients) per space (409).
+- Five patients (`lib/demo/sampleIntakeCases.ts`, words from the spike's invented cases r1, c01,
+  h10, v1, c20; names and towns invented) arrive as a Telegram intake brings a patient: created
+  by `createPatient` with the visitor's status set (New for telehealth), the intake form's fields
+  (name, date of birth, town, complaint as typed, language Arabic), medicines and allergies as
+  list rows by the patient, the active intake mission or program, a triage notification (to the
+  space's own accounts). The chat id starts `demo-sample-`: no Telegram chat.
+- Then `requestRunNowFor(ids)` (`lib/medgemma/runNow.ts`): the runner reads just those patients
+  at once (look first, then the suggestion), without moving the schedule. The strip refreshes the
+  list and the MedGemma marks every 15 s for four minutes.
+- No CLI equivalent: command-line keys are not made on a demo (policy `cliKeys`), so a CLI
+  cannot sign in there.
+
 ## What is left
 
 - Statistics (doctor specialty counts) and the admin call log count the seeded clinic and the

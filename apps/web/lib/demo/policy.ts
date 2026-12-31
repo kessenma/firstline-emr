@@ -110,6 +110,8 @@ const WHY = {
     "A visitor's own demo account, found by the random id only they hold: whether it exists and what kind it is. Names no account",
   ownAdminRights:
     "A visitor gives or takes the admin rights of their own demo account. The route takes the account from the session and refuses a seeded one",
+  sampleIntake:
+    "A visitor gets five made-up Arabic intake patients in their own space and MedGemma reads them. The route takes the account from the session and refuses anyone who is not a visitor",
   ownSetup:
     "A visitor switches their own demo between surgical missions and telehealth. The route takes the account from the session, refuses anyone who is not a visitor, and touches only their own space",
   accessRecord: "The chart access record: visitors' own opens and looks, real, the reset empties it",
@@ -449,6 +451,7 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/demo/visitor", "allow", WHY.ownDemoAccount),
   write("/api/demo/me", "allow", WHY.ownAdminRights),
   write("/api/demo/setup", "allow", WHY.ownSetup),
+  write("/api/demo/sample-intake", "allow", WHY.sampleIntake),
 ];
 
 export const DEMO_RULES: readonly DemoRule[] = [...ADMIN_RULES, ...OTHER_RULES];

@@ -8,10 +8,52 @@ import { anyRequestOn, readMedGemmaSettings, writeRunnerFields } from "./setting
 
 export type RunNowAnswer = { ok: true; message: string } | { ok: false; message: string };
 
+/**
+ * Shared by every copy of this module in the process: Next bundles instrumentation.ts (which
+ * starts the runner) apart from the route handlers, so a module variable would not reach it.
+ */
+const shared = ((globalThis as { __firstlineMedgemmaRunNow?: { wake: (() => void) | null; scoped: Set<string> } }).__firstlineMedgemmaRunNow ??= {
+  wake: null,
+  scoped: new Set<string>(),
+});
+const wake = (): void => shared.wake?.();
+
 /** Hook for the runner: called after the mark is written (the runner sets it). */
-let wake: (() => void) | null = null;
 export function onRunNow(fn: () => void): void {
-  wake = fn;
+  shared.wake = fn;
+}
+
+/**
+ * Patients a Run now asked for by id (the demo's "Send sample Arabic intake"), waiting for the
+ * runner of this process. In memory: a restart forgets them, and the next scheduled batch takes
+ * them like any new patient.
+ */
+const scopedWaiting = shared.scoped;
+
+/** The runner takes the waiting ids (null when none). */
+export function takeScopedRun(): string[] | null {
+  if (scopedWaiting.size === 0) return null;
+  const ids = [...scopedWaiting];
+  scopedWaiting.clear();
+  return ids;
+}
+export function putBackScopedRun(ids: readonly string[]): void {
+  for (const id of ids) scopedWaiting.add(id);
+}
+export const hasScopedWaiting = (): boolean => scopedWaiting.size > 0;
+
+/**
+ * Run now for these patients only: the flag and the suggestion for them at once, while their
+ * switches are on; the schedule is not moved. Same refusals as Run now.
+ */
+export async function requestRunNowFor(patientIds: readonly string[]): Promise<RunNowAnswer> {
+  if (!medgemmaConnection()) return { ok: false, message: "MedGemma is not connected (MEDGEMMA_URL is not set)" };
+  const s = await readMedGemmaSettings();
+  if (!anyRequestOn(s)) return { ok: false, message: "Every request is switched off" };
+  if (patientIds.length === 0) return { ok: false, message: "No patient to read" };
+  putBackScopedRun(patientIds);
+  wake();
+  return { ok: true, message: "Asked for. The answers come within a minute or two." };
 }
 
 export async function requestRunNow(now: Date = new Date()): Promise<RunNowAnswer> {
@@ -19,6 +61,6 @@ export async function requestRunNow(now: Date = new Date()): Promise<RunNowAnswe
   const s = await readMedGemmaSettings();
   if (!anyRequestOn(s)) return { ok: false, message: "Every request is switched off" };
   await writeRunnerFields({ runRequestedAt: now });
-  wake?.();
+  wake();
   return { ok: true, message: "Batch asked for. It starts within a minute." };
 }
