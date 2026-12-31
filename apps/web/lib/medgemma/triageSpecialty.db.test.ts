@@ -160,6 +160,15 @@ describe.skipIf(!url)("triage specialty suggestions (database)", () => {
     expect(await ts.recordTriagePick(ids.thin, list[0], userId)).toBeNull();
   });
 
+  test("a save through either patient route records the pick (the phone's Use goes through PATCH /api/patient/[id])", async () => {
+    await pool.query("update medgemma_suggestions set outcome = null, outcome_specialty = null, outcome_by = null, outcome_at = null where patient_id = $1", [ids.plain]);
+    const list = await ts.triageSpecialtyList();
+    expect(await ts.recordPickAfterSave(ids.plain, [list[0], list[2]], userId)).toBe("taken");
+    expect((await rowsOf("plain"))[0]).toMatchObject({ outcome: "taken", outcome_specialty: list[0], outcome_by: userId });
+    // Nothing waiting any more: nothing written, no error.
+    expect(await ts.recordPickAfterSave(ids.plain, [list[0]], userId)).toBeNull();
+  });
+
   test("the tick: Run now runs a batch once, and the settings say how it went", async () => {
     const { writeRunnerFields, readMedGemmaSettings } = await import("./settings");
     // The "look first" flag has its own test below; here only the suggestion runs.
