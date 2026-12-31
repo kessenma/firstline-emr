@@ -81,6 +81,8 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
     const [passwordChanged, setPasswordChanged] = useState<string | null>(null)
     const [isNotificationsExpanded, setIsNotificationsExpanded] = useState(false)
     const specialties = (vm.methods.watch("doctorSpecialty") || []) as DoctorSpecialtyList[]
+    // Hooks stay above the early returns below.
+    const offeredSpecialties = useOfferedSpecialtyNames("people")
     // Account type and specialties (edge audit Phase 6): an admin edits them (here, or on
     // someone's profile from the admin area); anyone else asks with "Request a change".
     const { data: session } = useSession()
@@ -230,7 +232,6 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
         )
     }
 
-    const offeredSpecialties = useOfferedSpecialtyNames("people")
     // A new slot starts on the first offered specialty not held yet (org-modules D7).
     const handleAddSpecialty = () => {
         const next = offeredSpecialties.find((name) => !specialties.includes(name as DoctorSpecialtyList))
