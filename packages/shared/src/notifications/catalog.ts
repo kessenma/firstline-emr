@@ -262,6 +262,9 @@ export const NOTICE_KINDS = {
     category: null,
     recipients: 'All admins',
     opens: 'screen:AdminSection',
+    // The phone has no MedGemma admin section (ADMIN_SECTIONS onPhone 'none'): an admin's tap
+    // opens the sheet with Open on the web at the MedGemma section, where the admin can act.
+    opensForAdmins: 'web',
     link: () => noticeLinks.adminSection('medgemma'),
     sample: { params: {}, message: 'MedGemma waited: 2 GB free, it needs 4.' },
   }),
