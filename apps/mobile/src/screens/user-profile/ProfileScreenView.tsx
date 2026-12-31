@@ -75,6 +75,7 @@ import { useSyncStatus } from '../../hooks/powersync';
 import { FeatureFlags } from '../../config/featureFlags';
 import { formatDob } from '@firstline/shared/patient-utils';
 import { useIsDemo } from '../../hooks/useOrgProfile';
+import { useMissionPhrases } from '../../hooks/useMissionPhrases';
 import { DemoAccountBox } from '../../components/demo/DemoAccountBox';
 import { DemoHeaderMark } from '../../components/demo/DemoHeaderMark';
 import { DemoLeaveButton } from '../../components/demo/DemoLeaveButton';
@@ -164,6 +165,8 @@ export default function ProfileScreenView() {
   } = useProfileViewModel(user?.id || '');
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
+  // Missions in the organisation's word (a telehealth demo visitor reads Program).
+  const missionWords = useMissionPhrases();
   // Missions data from PowerSync (offline): the account's current team_members rows (PRG9).
   const { missionsOf, loading: membershipLoading } = useMissionMembers(!!user?.id);
   const userMissionIds: string[] | null = membershipLoading ? null : missionsOf(user?.id);
@@ -908,7 +911,7 @@ export default function ProfileScreenView() {
               }}
             >
               <View style={styles.sectionTitleRow}>
-                <Text style={styles.sectionTitle}>My Missions</Text>
+                <Text style={styles.sectionTitle}>{missionWords.myTitle}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                   {shouldUseMissionFallback && (
                     <View style={styles.syncBadge}>
@@ -919,7 +922,7 @@ export default function ProfileScreenView() {
                   <TouchableOpacity
                     onPress={() => setIsMissionEnrollmentOpen(true)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    accessibilityLabel="Edit missions"
+                    accessibilityLabel={missionWords.editLabel}
                   >
                     <Pencil size={18} color={theme.colors.primary} />
                   </TouchableOpacity>
@@ -928,11 +931,11 @@ export default function ProfileScreenView() {
               <View style={styles.sectionContent}>
                 {missionSectionLoading && missionsToRender.length === 0 ? (
                   <Text style={styles.menuItemSubtitle}>
-                    Loading missions from offline sync...
+                    {missionWords.syncLoading}
                   </Text>
                 ) : missionsToRender.length === 0 ? (
                   <Text style={styles.menuItemSubtitle}>
-                    You're not enrolled in any missions yet. Tap the pencil to request to join one.
+                    {missionWords.notEnrolledTapPencil}
                   </Text>
                 ) : missionsToRender.map((m) => (
                   <TouchableOpacity

@@ -50,6 +50,7 @@ import { DashboardHelpSheet } from './DashboardHelpSheet';
 import { CLEARED_STATUS, ClearingPlanSheet, canClear, type ClearingTarget } from '../../components/my-cases/ClearingPlanSheet';
 import { SURGERY_MODULE, useModule } from '../../hooks/useModule';
 import { useStatusSet } from '../../hooks/useStatusSet';
+import { useMissionPhrases } from '../../hooks/useMissionPhrases';
 import { useMedGemmaRefresh } from '../../hooks/useLookFirst';
 import { dashboardActiveCount } from '../../utils/patientStatusRules';
 import { initialsOf } from '@firstline/shared/my-cases';
@@ -130,6 +131,8 @@ export const PatientDashboardScreenView: React.FC = () => {
   // module's (org-modules seam).
   const surgeryOn = useModule(SURGERY_MODULE);
   const statusSet = useStatusSet();
+  // The empty state names missions in the organisation's word (Program for a telehealth visitor).
+  const missionWords = useMissionPhrases();
   const [clearing, setClearing] = useState<ClearingTarget | null>(null);
   const changeStatus = async (patientId: string, status: string) => {
     const before = patients.find((p) => String(p.id) === String(patientId));
@@ -417,8 +420,7 @@ export const PatientDashboardScreenView: React.FC = () => {
               No patients in your dashboard
             </Text>
             <Text style={[styles.emptyMissionText, { color: colors.textSecondary }]}>
-              Join a mission with active patients, or confirm with your admin
-              that your mission has active patients in it.
+              {missionWords.emptyDashboardBody}
             </Text>
             <TouchableOpacity
               style={[styles.emptyMissionButton, { backgroundColor: colors.primary }]}
@@ -426,7 +428,7 @@ export const PatientDashboardScreenView: React.FC = () => {
             >
               <Globe size={16} color={colors.primaryForeground} />
               <Text style={[styles.emptyMissionButtonText, { color: colors.primaryForeground }]}>
-                View Missions in Profile
+                {missionWords.emptyDashboardButtonPhone}
               </Text>
             </TouchableOpacity>
           </View>

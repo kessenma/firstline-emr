@@ -8,6 +8,7 @@
 // with regexes.
 
 import {
+  isMissionWordKey,
   isPhoneCodeList,
   type ProfileSpecialty,
   type ProfileSpecialtyField,
@@ -198,6 +199,9 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
     // picker offers, offline too (hooks/useSpecialtyChoices.ts). Absent on a server from before
     // that work, which reads as the eight orthopedic names.
     ...(parseSpecialtyFields(o.specialtyFields) ?? {}),
+    // The organisation's word for "mission" (programs D2; Program for a telehealth demo
+    // visitor), read through hooks/useMissionPhrases.ts. Absent or unknown reads as Mission.
+    ...(isMissionWordKey(o.missionWord) ? { missionWord: o.missionWord } : {}),
     // The server's data shape number (utils/dataShape.ts). Absent on a server from before the
     // number, which reads as 1; anything that is not a whole number of 1 or more is left out.
     ...(typeof o.dataShape === 'number' && Number.isSafeInteger(o.dataShape) && o.dataShape >= 1

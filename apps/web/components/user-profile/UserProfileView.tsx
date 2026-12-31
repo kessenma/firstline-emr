@@ -38,6 +38,8 @@ import { DemoAccountBox } from "@/components/demo/DemoAccountBox"
 import { StartHereProfile } from "@/components/start-here/StartHereProfile"
 import { describeGatedValue, isClinician, pendingRequestFor, pendingLine, type AdminGatedProfileField } from "@firstline/shared/user"
 import { useProfileUpdateRequests } from "./useProfileUpdateRequests"
+import { missionPhrases } from "@firstline/shared/org"
+import { useOrg } from "@/components/org/OrgProvider"
 import { ProfileChangeRequestDialog } from "./ProfileChangeRequestDialog"
 import { removeSpecialtyConfirm, withdrawConfirm } from "./ownProfileChanges"
 import { useOptionalUserProfile } from "./UserProfileContext"
@@ -98,6 +100,8 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
     // The profile history below reloads after either (outside the profile page there is none).
     const profileContext = useOptionalUserProfile()
     const profileMissions = (vm.profile as any)?.missions as string[] | null | undefined
+    // Missions in the organisation's word (a telehealth demo visitor reads Program).
+    const missionWords = missionPhrases(useOrg().missionWord)
 
     interface MissionData {
         id: string;
@@ -332,9 +336,9 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                             <div className="md:col-span-2">
                                 <div className="flex items-center gap-2 mb-2">
                                     <Globe className="h-5 w-5 text-primary" />
-                                    <h3 className="text-lg font-medium text-foreground">My Missions</h3>
+                                    <h3 className="text-lg font-medium text-foreground">{missionWords.myTitle}</h3>
                                 </div>
-                                <p className="text-xs text-muted-foreground mb-2">Click a mission to see team members</p>
+                                <p className="text-xs text-muted-foreground mb-2">{missionWords.myHint}</p>
                                 <div className="flex flex-wrap gap-2">
                                     {profileMissions.map((missionId) => {
                                         const m = missionsMap[missionId]
@@ -354,8 +358,8 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                                     type="button"
                                                     onClick={() => setMissionToLeave({ id: missionId, name: m?.name || missionId })}
                                                     className="pl-1 pr-2 py-1 rounded-r-full hover:text-destructive transition-colors"
-                                                    title="Leave mission"
-                                                    aria-label={`Leave ${m?.name || "mission"}`}
+                                                    title={missionWords.leaveTooltip}
+                                                    aria-label={missionWords.leaveLabel(m?.name)}
                                                 >
                                                     <X className="w-3 h-3" />
                                                 </button>
@@ -372,7 +376,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                 <div className="flex items-center justify-between mb-2">
                                     <div className="flex items-center gap-2">
                                         <Globe className="h-5 w-5 text-primary" />
-                                        <h3 className="text-lg font-medium text-foreground">Available Missions</h3>
+                                        <h3 className="text-lg font-medium text-foreground">{missionWords.availableTitle}</h3>
                                     </div>
                                     {joinRequests.availableMissions.length > 0 && (
                                         <Button
@@ -403,10 +407,10 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
 
                                 {joinRequests.isLoading ? (
                                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                        <Loader2 className="w-4 h-4 animate-spin" /> Loading missions...
+                                        <Loader2 className="w-4 h-4 animate-spin" /> {missionWords.availableLoading}
                                     </div>
                                 ) : joinRequests.availableMissions.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">No available missions to join at this time.</p>
+                                    <p className="text-sm text-muted-foreground">{missionWords.availableNoneWeb}</p>
                                 ) : (
                                     <div className="space-y-2">
                                         {joinRequests.availableMissions.map((mission) => (
@@ -759,9 +763,9 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
             <ConfirmModal
                 isOpen={!!missionToLeave}
                 onClose={() => setMissionToLeave(null)}
-                title="Leave Mission"
+                title={missionWords.leaveTitle}
                 message={`Leave "${missionToLeave?.name}"? You will be removed from its group chat. You can request to rejoin later.`}
-                confirmText="Leave Mission"
+                confirmText={missionWords.leaveTitle}
                 confirmIntent="destructive"
                 onConfirm={handleLeaveMission}
                 isLoading={isLeavingMission}

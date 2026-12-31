@@ -27,7 +27,7 @@ jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id
 jest.mock('../../../contexts/DownloadProgressContext', () => ({
   useDownloadProgress: () => ({ downloads: [], isAnyDownloading: false, totalProgress: 0, downloadCount: 0 }),
 }));
-jest.mock('../../../hooks/useOrgProfile', () => ({ useIsDemo: () => false }));
+jest.mock('../../../hooks/useOrgProfile', () => ({ useIsDemo: () => false, useOrgProfile: () => ({ profile: null }) }));
 jest.mock('../../../hooks/useMissions', () => ({
   useMissions: () => ({ missions: [], loading: false }),
   useMyMissions: () => ({ missions: [], loading: false }),

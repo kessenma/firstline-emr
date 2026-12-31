@@ -172,6 +172,20 @@ describe('the specialty fields in the profile (org-modules D7, Phase 5)', () => 
   });
 });
 
+describe("the organisation's word for mission (programs D2)", () => {
+  it('keeps a known word, so the dashboard and Profile read it (Program for a telehealth demo visitor)', () => {
+    const p = parseOrgProfile({ ...fullProfile, missionWord: 'program' });
+    expect(p?.missionWord).toBe('program');
+    expect(parseOrgProfile(JSON.parse(JSON.stringify(p)))?.missionWord).toBe('program');
+  });
+
+  it('leaves out a missing or unknown word (read as Mission)', () => {
+    expect(parseOrgProfile(fullProfile)).not.toHaveProperty('missionWord');
+    expect(parseOrgProfile({ ...fullProfile, missionWord: 'Program' })).not.toHaveProperty('missionWord');
+    expect(parseOrgProfile({ ...fullProfile, missionWord: 7 })).not.toHaveProperty('missionWord');
+  });
+});
+
 describe('parseOrgProfile', () => {
   it('keeps a full profile as is', () => {
     expect(parseOrgProfile(fullProfile)).toEqual(fullProfile);
