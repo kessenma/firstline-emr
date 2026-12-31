@@ -100,8 +100,8 @@ simulator look go one after the other.
 
 ## Questions that block the first wave
 
-None. The only open question, ORG21 ("Women's health" or "Obstetrics and gynecology" as the
-built-in name), affects one row of Phase 4's migration; Phase 4 builds on the default. One check for the lead before dispatch: item `mc-p2` (thread
+None. ORG21 is answered: the built-in name is "Obstetrics and gynecology"; organisations add
+"Women's health" themselves. One check for the lead before dispatch: item `mc-p2` (thread
 9206) still says "working" at step 1 although `feat/my-cases-p2`, `-p2b` and `-p2c` are on `main`.
 Ask that lead whether a phone My cases package is still running before 0B starts.
 

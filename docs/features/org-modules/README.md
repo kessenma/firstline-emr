@@ -216,7 +216,7 @@ from the catalogue.**
 - A new built-in field `medicine` ("Medicine", not in use on a new server, **no Beta mark**: the
   mark meant "not yet reviewed by a practitioner", and that review is no longer asked for names,
   ORG20) with the list Kyle approved (ORG12): Family medicine, Internal medicine, Pediatrics,
-  Obstetrics and gynecology (approved as "Women's health"; renamed on ORG21's default, see
+  Obstetrics and gynecology (approved as "Women's health"; renamed (ORG21), see
   [Built-in names and their source](#built-in-names-and-their-source)), Dermatology,
   Rheumatology, Endocrinology and diabetes, Cardiology. Mental health gains Psychiatry and
   Psychotherapy beside "Mental health". The anesthesia and mental health fields keep their Beta
@@ -404,7 +404,7 @@ make themselves (Phase 4B) need no source.
 | Family medicine | Medicine | "general practice" (the General Practitioner Register, articles 3 and 4; general practice is not in the Schedule) | No: the common international name for the same specialty |
 | Internal medicine | Medicine | "General (internal) medicine (formerly known as general medicine)" | No: qualifier dropped |
 | Pediatrics | Medicine | "Paediatrics" | US spelling |
-| Obstetrics and gynecology (approved as "Women's health") | Medicine | "Obstetrics and gynaecology" | US spelling. "Women's health" has no entry and is wider than the specialty, so it is renamed on ORG21's default |
+| Obstetrics and gynecology (approved as "Women's health") | Medicine | "Obstetrics and gynaecology" | US spelling. "Women's health" has no entry and is wider than the specialty, so it is renamed (ORG21) |
 | Dermatology | Medicine | "Dermatology" | Yes |
 | Rheumatology | Medicine | "Rheumatology" | Yes |
 | Endocrinology and diabetes | Medicine | "Endocrinology and diabetes mellitus (also known as endocrinology)" | No: "mellitus" dropped |
@@ -756,15 +756,11 @@ Board `org-modules`, answered 30 Dec 2026.
 | ORG18 | New program in a Both org | "Pre-tick by kind: programs without surgery, missions without telehealth modules" | D4, Phase 7 |
 | ORG19 | Organisations' own specialties | "Phase 4B here, right after the Gxza milestone: add fields and names, retire them, switch fields off; renaming waits for the specialties cutover" | Organisations' own specialties, Phase 4B |
 | ORG20 | Review of built-in names | "No review needed for department names like these". Note: "We can remove that rule. We don't need a clinician to review the names of every specialty added. Especially since they can remove and add their own. Just as long as we verify the specialties against a legitimate source then use that source in the credits of the app in the docs" | F24, D7, Built-in names and their source, Phase 4 |
+| ORG21 | "Women's health" has no entry in the source: what is the built-in name? | "'Obstetrics and gynecology' as the built-in name; organisations add 'Women's health' themselves if they want it" (31 Dec 2026) |
 
 ## Open questions
 
-On the board **org-modules** (https://questions.testing.firstline.care/b/org-modules), each with
-the recommended answer first. Work goes ahead on the defaults.
-
-| # | Question | Recommended default |
-| --- | --- | --- |
-| ORG21 | "Women's health" has no entry in the source: what is the built-in name? | "Obstetrics and gynecology" (the source's specialty, US spelling); an organisation that wants "Women's health" adds it itself in Phase 4B |
+None open. Every question on the board **org-modules** (https://questions.testing.firstline.care/b/org-modules) is answered; see [Decisions from Kyle](#decisions-from-kyle).
 
 ## Risks
 
@@ -826,10 +822,10 @@ the recommended answer first. Work goes ahead on the defaults.
 | 9 pharmacist accounts | Waits for Kyle's talk with Gxza |
 
 - 30 Dec 2026: plan written; ORG11 to ORG18 answered and folded in the same day; then ORG19 and
-  ORG20, and the source for built-in specialty names picked.
+  ORG20, and the source for built-in specialty names picked. 31 Dec 2026: ORG21 answered.
 
 Next task: the first wave in [work-order.md](work-order.md) (0-contract, then 0A, 0B and 6A side by
-side); ORG21 on the board.
+side). No open questions.
 
 ## Appendix: surface inventory
 
