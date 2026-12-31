@@ -28,3 +28,18 @@ rm ./.pool-run.ts && cd ../.. && python3 spikes/demo-patient-pool/score.py
 Run on 31 Dec 2026: MedGemma 2 E4B Q4_K_M, llama.cpp `fa9f928`, Mac mini (Metal), about 19 minutes.
 `run.ts` is copied into `apps/web` so `@/` and `@firstline/shared` resolve; never run it against
 the shared llama-server on port 8090.
+
+## Look-first retry (MGT8, 31 Dec 2026)
+
+Look-first only, on the pool in both languages and on the earlier spike's 124 round-2 and 46 retry
+cases (Arabic blocks as that spike sent them). `before/` is the shipped prompt, `after/` the prompt
+with `LOOK_FIRST_STRENGTH_RULE`; numbers in the write-up.
+
+```sh
+python3 spikes/demo-patient-pool/export_spike_blocks.py      # -> results/look-first-retry/spike-blocks.json
+cd apps/web && cp ../../spikes/demo-patient-pool/run_look_first.ts ./.lf-run.ts
+MEDGEMMA_URL=http://127.0.0.1:8097 bun --no-install ./.lf-run.ts ../../spikes/demo-patient-pool/results/look-first-retry/after pool,spike
+rm ./.lf-run.ts && cd ../.. && python3 spikes/demo-patient-pool/score_look_first.py spikes/demo-patient-pool/results/look-first-retry/{before,after}
+```
+
+Each run is about 11 minutes (570 calls). `run-info.json` holds the prompt and its sha256.

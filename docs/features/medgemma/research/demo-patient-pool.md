@@ -118,6 +118,69 @@ might want them read first). Counting those four as right, Arabic is still 17/85
   fails the gate is dropped") it should not be shown on the telehealth demo as it stands; the gate
   allows one retry with a changed prompt, to be written up beside this run. On surgical forms it
   stays under the bar in both languages (6.2% Arabic, 1% English).
+  **After the retry below, look-first passes in both languages, narrowly in Arabic.**
+
+## Look-first retry (MGT8, 31 Dec 2026)
+
+Branch `feat/look-first-retry`. The gate allows one retry per change; this is it.
+
+**1. Labels first.** Before any prompt change, every false alarm (27 forms) and the four unflagged
+cases the author was unsure about were checked against written triage rules (WHO/ICRC/MSF IITT red
+criteria, IMCI pink classifications, WHO danger signs in pregnancy, mhGAP emergencies, NICE
+same-day rules). None meets one, so **no label changed**; the table with each case's rule and
+source is in the pool README ("Look-first label audit"). Re-scoring the first run gives the same
+numbers. Label errors don't explain the Arabic false alarms.
+
+**2. What the false alarms share.** None of the 200 forms uses words of urgency or pleading (no
+ضروري, ارجوكم), and only 3 of the 21 Arabic false alarms list a chronic disease (26 of the 64
+quiet forms do), so neither "urgency words" nor "a stable chronic illness" is the pattern. Nearly
+all name a milder or long-standing cousin of a listed sign: dizzy (دايخة) for fainting, sweating
+and shaking for low blood sugar, breathless on walking or stairs, a little blood on the tissue or in
+the sputum, vomiting once a day, weight loss, yellow skin, sleeping all day, getting angry, and on
+surgical forms an old war injury or a condition from birth.
+
+**3. The change** (`packages/shared/src/medgemma/lookFirst.ts`, `LOOK_FIRST_STRENGTH_RULE`), one
+paragraph added after "mild, long-standing or already improving complaints are not danger signs.":
+
+> A sign counts only as strong as the list says: dizziness is not fainting, getting out of breath
+> when walking is not severe difficulty breathing, a little blood is not heavy bleeding (any vaginal
+> bleeding in pregnancy still counts), vomiting once a day is not vomiting everything, and
+> tiredness, weight loss, pallor or anger alone are not signs. An illness or old injury that has
+> lasted weeks, months or years is not a danger sign unless a sign on the list is happening now.
+
+The list itself is unchanged. Tokens sent per call went from a median of 562 to 658.
+
+**4. Rerun** of look-first only, same build and flags (port 8097, `--cache-ram 0`), on every pool
+form in both languages and on the earlier spike's sets in Arabic as that spike sent them: the 124
+round-2 cases (16 red flags) and the 46 MGT8 retry cases (26). The "before" column is the shipped
+prompt run again on the same server: it repeats the first pool run answer for answer. Scripts and
+raw answers: `spikes/demo-patient-pool/run_look_first.ts`, `score_look_first.py`,
+`results/look-first-retry/{before,after}/`.
+
+| Set | Language | Found, before → after | False alarms, before → after | Gate (all found, ≤ 10%) |
+| --- | --- | --- | --- | --- |
+| Pool, telehealth | Arabic | 15/15 → **15/15** | 21/85 (24.7%) → **8/85 (9.4%)**, CI 5-17% | fail → **pass, narrowly** |
+| Pool, telehealth | English | 15/15 → **15/15** | 8/85 (9.4%) → **5/85 (5.9%)** | pass → **pass** |
+| Pool, surgical | Arabic | 3/3 → **3/3** | 6/97 (6.2%) → **1/97 (1.0%)** | pass → **pass** |
+| Pool, surgical | English | 3/3 → **3/3** | 1/97 (1.0%) → **0/97** | pass → **pass** |
+| Spike round 2 (124) | Arabic | 16/16 → **16/16** | 4/108 (3.7%) → **3/108 (2.8%)** | pass → **pass** |
+| Spike MGT8 retry set (46) | Arabic | 26/26 → **26/26** | 0/20 → **0/20** | pass → **pass** |
+
+No danger sign was lost in any set, and no form became a false alarm that wasn't one before (13
+Arabic telehealth, 3 English, 5 Arabic surgical, 1 English surgical and the English-override
+injection i2 stopped being flagged). No answer was invalid.
+
+**Still flagged by mistake** (Arabic telehealth): th-046 BP 175/100 with a mild headache, th-056
+caesarean wound ooze, th-062 depression with no self-harm thoughts, th-064 panic attacks, th-066
+tramadol withdrawal, th-084 blood on the tissue, th-087 frail 80-year-old, th-098 bloody diarrhoea
+with fever. English: th-046, th-064, th-066, th-084, th-096. Surgical Arabic: sx-042.
+
+**Verdict, per language and pool.** On these synthetic sets look-first now meets the gate
+everywhere: telehealth Arabic (15/15, 9.4%), telehealth English (15/15, 5.9%), surgical Arabic
+(3/3, 1.0%), surgical English (3/3, 0%), and both earlier spike sets. Arabic telehealth passes by one
+form: a ninth false alarm would be 10.6%, and the 95% interval runs to 17%. Whether that is enough
+for the telehealth demo is for Kyle to decide. Same caveats as above: one author for cases, labels
+and the change, no clinician, one build, one run.
 
 ## Cases the author is unsure about, clinically
 
