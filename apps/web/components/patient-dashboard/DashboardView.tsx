@@ -42,7 +42,7 @@ import { initialsOf } from "@firstline/shared/my-cases";
 import { CLEARED_STATUS, ClearingPlanDialog, canClear, type ClearingTarget } from "../my-cases/ClearingPlanDialog";
 import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
 import { LookFirstContext } from "@/components/medgemma/useLookFirst";
-import { SampleIntakeStrip } from "@/components/demo/SampleIntakeStrip";
+import { AddDemoPatients } from "@/components/demo/AddDemoPatients";
 
 interface Props {
   session: Session | null;
@@ -312,8 +312,8 @@ const DashboardView: React.FC<Props> = ({
         {/* Preset chips + Filter bar + Result count */}
         {!showAlternativeView && (
           <>
-            {/* Demo visitors only: five made-up Arabic intake patients for MedGemma (ORG24). */}
-            <SampleIntakeStrip onSent={() => void refetch()} />
+            {/* Demo visitors only: 5 made-up patients from the pool, then MedGemma (DP1-DP5). */}
+            <AddDemoPatients onAdded={() => void refetch()} />
             <PresetChips />
             <FilterBar />
             <ResultCount

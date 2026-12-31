@@ -65,8 +65,9 @@ export const DEMO_PATIENTS_DEFAULT_LANGUAGE: Readonly<Record<DemoPoolKind, strin
 
 export const ADD_DEMO_PATIENTS_TEXT = {
   button: 'Add demo patients',
-  languageLabel: 'Language',
-  note: (total: number): string => `Adds ${ADD_DEMO_PATIENTS_COUNT} made-up patients at random from ${total}. They are not real people.`,
+  languageLabel: 'Language of the patients',
+  note: (total?: number): string =>
+    `Adds ${ADD_DEMO_PATIENTS_COUNT} made-up patients at random${total ? ` from ${total}` : ''}. They are not real people.`,
   left: (remaining: number, total: number): string => `${remaining} of ${total} left.`,
   adding: (n: number = ADD_DEMO_PATIENTS_COUNT): string => `Adding ${n} patients…`,
   added: (n: number, medgemma: boolean, kind: DemoPoolKind): string =>
@@ -78,3 +79,63 @@ export const ADD_DEMO_PATIENTS_TEXT = {
   usedUp: (total: number): string => `You have added all ${total} demo patients. Leave the demo to start again.`,
   problem: 'The demo patients could not be added',
 } as const;
+
+/** The GET answer read with care; null for anything else. */
+export function readDemoPatientsState(body: unknown): DemoPatientsState | null {
+  if (!body || typeof body !== 'object') return null;
+  const o = body as Record<string, unknown>;
+  if (o.kind !== 'telehealth' && o.kind !== 'surgical') return null;
+  const count = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null);
+  const remaining = count(o.remaining);
+  const total = count(o.total);
+  if (remaining === null || total === null) return null;
+  const language = isDemoPatientsChoice(o.language) ? o.language : DEMO_PATIENTS_DEFAULT_LANGUAGE[o.kind];
+  return { kind: o.kind, language, remaining, total };
+}
+
+/** The POST answer (200) read with care; null for anything else. */
+export function readAddDemoPatientsAnswer(body: unknown): AddDemoPatientsAnswer | null {
+  const state = readDemoPatientsState(body);
+  if (!state) return null;
+  const o = body as Record<string, unknown>;
+  if (o.ok !== true || !Array.isArray(o.patientIds)) return null;
+  return {
+    ...state,
+    ok: true,
+    patientIds: o.patientIds.filter((x): x is string => typeof x === 'string'),
+    medgemmaAsked: o.medgemmaAsked === true,
+    message: typeof o.message === 'string' && o.message.length <= 300 ? o.message : '',
+  };
+}
+
+/** Where a client's "Add demo patients" stands. */
+export type AddDemoPatientsPhase = { kind: 'idle' | 'adding' } | { kind: 'done' | 'error'; text: string };
+
+/** The one line the web and the phone show under the button. */
+export function demoPatientsLine(phase: AddDemoPatientsPhase, state: DemoPatientsState | null): string {
+  if (phase.kind === 'adding') return ADD_DEMO_PATIENTS_TEXT.adding();
+  if (phase.kind === 'done' || phase.kind === 'error') return phase.text;
+  if (!state) return ADD_DEMO_PATIENTS_TEXT.note();
+  if (state.remaining === 0) return ADD_DEMO_PATIENTS_TEXT.usedUp(state.total);
+  const note = ADD_DEMO_PATIENTS_TEXT.note(state.total);
+  return state.remaining < state.total ? `${note} ${ADD_DEMO_PATIENTS_TEXT.left(state.remaining, state.total)}` : note;
+}
+
+/** The button works while nothing is being added and the pool has cases left (or isn't known yet). */
+export function canAddDemoPatients(phase: AddDemoPatientsPhase, state: DemoPatientsState | null): boolean {
+  return phase.kind !== 'adding' && (state === null || state.remaining > 0);
+}
+
+/** The state after an answer: the POST's own numbers, or "used up" from a 409. */
+export function stateAfterAnswer(
+  before: DemoPatientsState | null,
+  status: number,
+  body: unknown,
+): DemoPatientsState | null {
+  const read = readDemoPatientsState(body);
+  if (read) return read;
+  if (status === 409 && before && body && typeof body === 'object' && (body as { remaining?: unknown }).remaining === 0) {
+    return { ...before, remaining: 0 };
+  }
+  return before;
+}
