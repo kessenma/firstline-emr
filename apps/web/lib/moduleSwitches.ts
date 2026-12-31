@@ -11,8 +11,12 @@
 // has), the work style and the suggested word for "mission", and remembers which preset it was
 // (`organization_profile.module_preset`). It never deletes anything, never touches what people
 // and patients hold, and leaves the anesthesia record's Beta switch to Beta features.
+//
+// Phase 4: the "Specialty fields in use" card (until the specialties plan's admin section, T2)
+// marks one built-in field in use or not (`specialty_fields.in_use`). Holders keep their names;
+// only what the pickers offer changes.
 
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import {
   MODULES,
   isModulePresetKey,
@@ -27,7 +31,7 @@ import {
 } from "@firstline/shared/modules";
 import { missionWordOr, workStyleOr } from "@firstline/shared/org";
 import { db } from "@/db";
-import { orgModules, organizationProfile, specialtyFields, users } from "@/db/schema";
+import { orgModules, organizationProfile, specialties, specialtyFields, users } from "@/db/schema";
 import { listBetaFeatures } from "@/lib/betaFeatures";
 import { orgModuleRowId } from "@/lib/orgModuleRowId";
 import { PROFILE_ID, invalidateOrgProfile } from "@/lib/org/profile";
@@ -47,14 +51,30 @@ async function nameOf(reader: Reader, userId: string): Promise<string | null> {
   return user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || user.email : null;
 }
 
-/** The specialty fields this server has, in their order, without `unsorted`. */
+/**
+ * The specialty fields this server has, in their order, without `unsorted`, each with its Beta
+ * mark and the names it has that are not retired.
+ */
 async function readSpecialtyFields(reader: Reader): Promise<ModulesSpecialtyField[]> {
-  const rows = await reader
-    .select({ key: specialtyFields.key, name: specialtyFields.name, inUse: specialtyFields.inUse, sort: specialtyFields.sort })
-    .from(specialtyFields)
-    .where(ne(specialtyFields.key, UNSORTED_FIELD_KEY))
-    .orderBy(specialtyFields.sort, specialtyFields.key);
-  return rows.map(({ key, name, inUse }) => ({ key, name, inUse }));
+  const [rows, names] = await Promise.all([
+    reader
+      .select({ id: specialtyFields.id, key: specialtyFields.key, name: specialtyFields.name, inUse: specialtyFields.inUse, beta: specialtyFields.beta })
+      .from(specialtyFields)
+      .where(ne(specialtyFields.key, UNSORTED_FIELD_KEY))
+      .orderBy(specialtyFields.sort, specialtyFields.key),
+    reader
+      .select({ fieldId: specialties.fieldId, name: specialties.name })
+      .from(specialties)
+      .where(isNull(specialties.retiredAt))
+      .orderBy(asc(specialties.sort), asc(specialties.name)),
+  ]);
+  return rows.map(({ id, key, name, inUse, beta }) => ({
+    key,
+    name,
+    inUse,
+    beta,
+    specialties: names.filter((n) => n.fieldId === id).map((n) => n.name),
+  }));
 }
 
 /** The module switches, the preset and the settings a preset fills in, for the admin section. */
@@ -140,6 +160,33 @@ export async function setModule(key: ModuleKey, enabled: boolean, userId: string
     const who = { id: userId, name: await nameOf(tx, userId) };
     await writeSwitch(tx, key, enabled, who, new Date(), { recordDefault: false });
   });
+  return listModules();
+}
+
+/** A field this server doesn't have (or `unsorted`, which is never offered). */
+export class UnknownSpecialtyFieldError extends Error {
+  constructor() {
+    super("This server does not know that specialty field.");
+  }
+}
+
+/**
+ * Marks one specialty field in use or not (the "Specialty fields in use" card). Names people and
+ * patients hold stay theirs; only what the pickers offer, and the names the writer accepts as
+ * new, change. The same state again writes nothing.
+ */
+export async function setSpecialtyFieldInUse(fieldKey: string, inUse: boolean): Promise<ModulesAdminResponse> {
+  if (fieldKey === UNSORTED_FIELD_KEY) throw new UnknownSpecialtyFieldError();
+  const [field] = await db
+    .select({ key: specialtyFields.key })
+    .from(specialtyFields)
+    .where(eq(specialtyFields.key, fieldKey))
+    .limit(1);
+  if (!field) throw new UnknownSpecialtyFieldError();
+  await db
+    .update(specialtyFields)
+    .set({ inUse })
+    .where(and(eq(specialtyFields.key, fieldKey), ne(specialtyFields.inUse, inUse)));
   return listModules();
 }
 

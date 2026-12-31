@@ -56,6 +56,10 @@ export interface ModulesSpecialtyField {
   key: string;
   name: string;
   inUse: boolean;
+  /** Carries the Beta mark (Anesthesia, Mental health). Absent from older servers. */
+  beta?: boolean;
+  /** Its specialties that are not retired, in order. Absent from older servers. */
+  specialties?: string[];
 }
 
 export interface ModulesAdminResponse {
@@ -68,19 +72,33 @@ export interface ModulesAdminResponse {
   specialtyFields: ModulesSpecialtyField[];
 }
 
-export type ModulesPostRequest = { key: string; enabled: boolean } | { preset: string };
+export type ModulesPostRequest =
+  | { key: string; enabled: boolean }
+  | { preset: string }
+  | { field: string; inUse: boolean };
 
 export type ModulesPost =
   | { kind: 'switch'; key: ModuleKey; enabled: boolean }
-  | { kind: 'preset'; preset: ModulePresetKey };
+  | { kind: 'preset'; preset: ModulePresetKey }
+  | { kind: 'field'; field: string; inUse: boolean };
 
-/** Reads a POST body: a switch of a module with its own switch, or a preset. */
+/**
+ * Reads a POST body: a switch of a module with its own switch, a preset, or a specialty field
+ * marked in use or not (the "Specialty fields in use" card; the server checks the field exists).
+ */
 export function validateModulesPost(body: unknown): { ok: true; value: ModulesPost } | { ok: false; error: string } {
-  const b = body as { key?: unknown; enabled?: unknown; preset?: unknown } | null;
+  const b = body as { key?: unknown; enabled?: unknown; preset?: unknown; field?: unknown; inUse?: unknown } | null;
   if (!b || typeof b !== 'object') return { ok: false, error: 'Send a module and on or off, or a preset.' };
   if ('preset' in b) {
     if (!isModulePresetKey(b.preset)) return { ok: false, error: 'This server does not know that preset.' };
     return { ok: true, value: { kind: 'preset', preset: b.preset } };
+  }
+  if ('field' in b) {
+    if (typeof b.field !== 'string' || b.field.trim() === '' || b.field.length > 64) {
+      return { ok: false, error: 'This server does not know that specialty field.' };
+    }
+    if (typeof b.inUse !== 'boolean') return { ok: false, error: 'Say whether the field is in use.' };
+    return { ok: true, value: { kind: 'field', field: b.field, inUse: b.inUse } };
   }
   if (!isModuleKey(b.key)) return { ok: false, error: 'This server does not know that module.' };
   if (orgModule(b.key)?.beta) {
@@ -229,4 +247,19 @@ export function moduleChangeLine(
  */
 export function switchedModules(): ModuleKey[] {
   return (MODULES as readonly OrgModule[]).filter((m) => !m.beta).map((m) => m.key as ModuleKey);
+}
+
+// ── Specialty fields in use (Phase 4, until the specialties plan's admin section, T2) ────────
+
+/** The card under the modules: which specialty fields the pickers offer. */
+export const SPECIALTY_FIELDS_CARD = {
+  title: 'Specialty fields in use',
+  description:
+    'The pickers offer the specialties of the fields in use. Switching a field off keeps the specialties people and patients already hold.',
+} as const;
+
+/** "Family medicine, Internal medicine, …", or the line for a field without names. */
+export function specialtyFieldNamesLine(field: Pick<ModulesSpecialtyField, 'specialties'>): string {
+  const names = field.specialties ?? [];
+  return names.length > 0 ? names.join(', ') : 'No specialties yet.';
 }

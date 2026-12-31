@@ -28,6 +28,9 @@ code:
   - apps/mobile/src/screens/patient-dashboard/
   - apps/mobile/src/components/dashboard-filters/
   - packages/shared/src/patient/enums.ts
+  - packages/shared/src/org/specialtyFields.ts
+  - apps/web/lib/specialties/offered.ts
+  - apps/web/hooks/useOfferedSpecialties.ts
   - apps/web/lib/patient/statusSet.ts
   - apps/web/lib/patient/archive.ts
   - apps/web/hooks/usePatientStatusSet.ts
@@ -154,9 +157,24 @@ shorter list of statuses:
   still pending approval). Capture the dialog with the alternative specialties listed.
 </Shot>
 
-The specialties today are all orthopedic:
+### Which specialties are offered
 
-<RepoValues path="packages/shared/src/constants/doctor-specialties.ts" name="DoctorSpecialtyList" quiet />
+Every specialty list (the dashboard's Specialty cell and filters, create patient, sign-up, the
+profile, admin user creation) offers the specialties of the **specialty fields in use**. An admin
+picks the fields in [Modules](/admin/modules/#specialty-fields-in-use), or with a preset.
+
+| Field | Specialties | In use |
+| --- | --- | --- |
+| Orthopedics | Hand & Upper Extremity, Foot & Ankle, Spine, Sports Medicine & Arthroscopy, Orthopedic Trauma, Pediatric Orthopedics, Orthopedic Oncology, Total Joints & Arthroplasty | On a new server, and with the Surgical missions and Both presets |
+| Medicine | Family medicine, Internal medicine, Pediatrics, Obstetrics and gynecology, Dermatology, Rheumatology, Endocrinology and diabetes, Cardiology | With the Telehealth and Both presets |
+| Mental health (Beta) | Mental health, Psychiatry, Psychotherapy | With the Telehealth and Both presets |
+| Anesthesia (Beta) | Anesthesia | When an admin switches it on |
+
+- A telehealth organization's lists show the Medicine and mental health names and no
+  orthopedic ones; a surgical organization's lists show the eight orthopedic names, as before.
+- A specialty a patient or clinician already has stays theirs, and stays in their list, even when
+  its field is switched off.
+- Where the names come from: [Sources and credits](/about/sources-and-credits/#specialty-names).
 
 ## The care team
 

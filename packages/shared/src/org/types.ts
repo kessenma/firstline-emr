@@ -7,6 +7,7 @@
 import type { LegalDocument } from "../legal-content/types";
 import type { DemoInfo } from "../demo/types";
 import type { MonthNameSettings } from "../patient-utils/monthNames";
+import type { ProfileSpecialtyField } from "./specialtyFields";
 
 /** The 8 languages the patient intake form offers. English is the base. */
 export const PATIENT_LANGUAGES = [
@@ -158,6 +159,13 @@ export interface PublicOrgProfile {
    * `modulesOn` / `isModuleOn`. Absent on older servers: the defaults (surgery on), today's app.
    */
   modules?: string[];
+  /**
+   * The specialty fields in use, each with the specialties it offers (not retired), in the
+   * catalogue's order (`ProfileSpecialtyField` in ./specialtyFields). Pickers read it with
+   * `offeredSpecialtyNames`. Absent on older servers (and when the catalogue could not be read):
+   * the eight orthopedic names, as before.
+   */
+  specialtyFields?: ProfileSpecialtyField[];
   /**
    * Present when this server is a public demo with made-up data. Absent or
    * null everywhere else, and on older servers: treat missing as "not a demo".

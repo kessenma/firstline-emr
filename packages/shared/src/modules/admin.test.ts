@@ -10,12 +10,14 @@ import {
   presetLine,
   presetMissionWord,
   presetPlan,
+  specialtyFieldNamesLine,
+  SPECIALTY_FIELDS_CARD,
   switchedModules,
   validateModulesPost,
   type ModulesAdminResponse,
 } from './index';
 
-/** A fresh server before Phase 4: no `medicine` field yet. */
+/** A server without the `medicine` field (before migration 0112): the preset skips it. */
 function fresh(over: Partial<ModulesAdminResponse> = {}): ModulesAdminResponse {
   return {
     modules: [
@@ -60,6 +62,19 @@ describe('the POST body', () => {
     });
   });
 
+  test('a specialty field marked in use or not (the server checks the field exists)', () => {
+    expect(validateModulesPost({ field: 'medicine', inUse: true })).toEqual({
+      ok: true,
+      value: { kind: 'field', field: 'medicine', inUse: true },
+    });
+    expect(validateModulesPost({ field: '', inUse: true })).toMatchObject({ ok: false });
+    expect(validateModulesPost({ field: 'x'.repeat(65), inUse: true })).toMatchObject({ ok: false });
+    expect(validateModulesPost({ field: 'medicine', inUse: 'yes' })).toEqual({
+      ok: false,
+      error: 'Say whether the field is in use.',
+    });
+  });
+
   test('refused: unknown keys and presets, Beta modules, a missing on or off, no body', () => {
     expect(validateModulesPost({ key: 'pharmacy', enabled: true })).toEqual({
       ok: false,
@@ -82,7 +97,7 @@ describe('what a preset fills in', () => {
   test('Telehealth: surgery off, fields the server has, programs, the word Program', () => {
     expect(presetPlan('telehealth', fresh())).toEqual({
       switches: [{ key: 'surgery', enabled: false }],
-      // `medicine` comes in Phase 4: skipped on a server that doesn't have it.
+      // A field this server doesn't have (here `medicine`) is skipped, never made.
       fieldsInUse: ['mental_health'],
       fieldsNotInUse: ['orthopedics'],
       workStyle: 'programs',
@@ -151,5 +166,13 @@ describe('how the effects read', () => {
     );
     expect(PRESET_NEVER_LINES.length).toBe(3);
     expect(Object.keys(WORK_STYLE_LABELS)).toEqual(['missions', 'programs', 'both']);
+  });
+});
+
+describe('the Specialty fields in use card', () => {
+  test('its words, and the names line of a field', () => {
+    expect(SPECIALTY_FIELDS_CARD.title).toBe('Specialty fields in use');
+    expect(specialtyFieldNamesLine({ specialties: ['Psychiatry', 'Psychotherapy'] })).toBe('Psychiatry, Psychotherapy');
+    expect(specialtyFieldNamesLine({})).toBe('No specialties yet.');
   });
 });

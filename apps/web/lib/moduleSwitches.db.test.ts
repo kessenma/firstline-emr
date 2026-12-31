@@ -99,7 +99,9 @@ describe.skipIf(!url)("module switches and presets on a scratch database", () =>
     const fields = Object.fromEntries((await q<{ key: string; in_use: boolean }>(`SELECT key, in_use FROM specialty_fields`)).map((f) => [f.key, f.in_use]));
     expect(fields.orthopedics).toBe(false);
     expect(fields.mental_health).toBe(true);
-    // A field this server doesn't have yet (Medicine, Phase 4) is skipped, not made.
+    // Medicine is a built-in field since migration 0112: the preset marks it in use. A field a
+    // server doesn't have would be skipped, never made: the preset adds no field.
+    expect(fields.medicine).toBe(true);
     expect(Object.keys(fields).sort()).toEqual(fieldsBefore.map((f) => f.key).sort());
     expect((await profileSwitches()).modules).toEqual([]);
     expect(await isModuleEnabled("surgery")).toBe(false);
@@ -149,6 +151,50 @@ describe.skipIf(!url)("module switches and presets on a scratch database", () =>
     const { applyPreset } = await import("./moduleSwitches");
     await q(`UPDATE organization_profile SET mission_word = 'project' WHERE id = 1`);
     expect((await applyPreset("telehealth", adminId)).missionWord).toBe("project");
+  });
+
+  test("the Specialty fields in use card: one field at a time, names listed, unknown fields refused", async () => {
+    const { listModules, setSpecialtyFieldInUse, UnknownSpecialtyFieldError } = await import("./moduleSwitches");
+    const medicine = (await listModules()).specialtyFields.find((f) => f.key === "medicine")!;
+    expect(medicine).toMatchObject({ name: "Medicine", beta: false });
+    expect(medicine.specialties).toEqual([
+      "Family medicine",
+      "Internal medicine",
+      "Pediatrics",
+      "Obstetrics and gynecology",
+      "Dermatology",
+      "Rheumatology",
+      "Endocrinology and diabetes",
+      "Cardiology",
+    ]);
+    const mental = (await listModules()).specialtyFields.find((f) => f.key === "mental_health")!;
+    expect(mental).toMatchObject({ beta: true, specialties: ["Mental health", "Psychiatry", "Psychotherapy"] });
+    const off = await setSpecialtyFieldInUse("medicine", false);
+    expect(off.specialtyFields.find((f) => f.key === "medicine")!.inUse).toBe(false);
+    const on = await setSpecialtyFieldInUse("medicine", true);
+    expect(on.specialtyFields.find((f) => f.key === "medicine")!.inUse).toBe(true);
+    await expect(setSpecialtyFieldInUse("unsorted", true)).rejects.toBeInstanceOf(UnknownSpecialtyFieldError);
+    await expect(setSpecialtyFieldInUse("made_up", true)).rejects.toBeInstanceOf(UnknownSpecialtyFieldError);
+    expect(on.specialtyFields.map((f) => f.key)).not.toContain("unsorted");
+  });
+
+  test("the organization profile carries the fields in use with their names (the pickers' list)", async () => {
+    const { setSpecialtyFieldInUse } = await import("./moduleSwitches");
+    const { readSpecialtyFieldsInUse } = await import("./specialties/offered");
+    await setSpecialtyFieldInUse("orthopedics", false);
+    await setSpecialtyFieldInUse("medicine", true);
+    await setSpecialtyFieldInUse("mental_health", true);
+    const fields = await readSpecialtyFieldsInUse();
+    expect(fields.map((f) => f.key)).toEqual(["mental_health", "medicine"]);
+    const psychotherapy = fields[0].specialties.find((s) => s.name === "Psychotherapy")!;
+    expect(psychotherapy).toMatchObject({ key: "mental_health_psychotherapy", onPatients: true });
+    const [row] = await q<{ id: string }>(`SELECT id FROM specialties WHERE key = 'mental_health_psychotherapy'`);
+    expect(psychotherapy.id).toBe(row.id);
+    // A retired name is not offered.
+    await q(`UPDATE specialties SET retired_at = now() WHERE key = 'medicine_cardiology'`);
+    expect((await readSpecialtyFieldsInUse())[1].specialties.map((s) => s.name)).not.toContain("Cardiology");
+    await q(`UPDATE specialties SET retired_at = NULL WHERE key = 'medicine_cardiology'`);
+    await setSpecialtyFieldInUse("orthopedics", true);
   });
 
   test("the database refuses a row whose id is not worked out from its key", async () => {

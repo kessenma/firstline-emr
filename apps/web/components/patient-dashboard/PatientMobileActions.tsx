@@ -19,7 +19,7 @@ import { SpecialtyDropdown } from "./filters/SpecialtyDropdown";
 import { useState, useMemo, useEffect, useRef } from "react";
 import type { Patient } from "@/db/schema/patients";
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
-import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
+import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties";
 import { NotesCell } from "./cells/NotesCell";
 import {
   Drawer,
@@ -42,14 +42,15 @@ import {
 } from "./utils/business-rules";
 import { ChatThreadModal } from "./ChatThreadModal";
 import {
-  getRolesForAccountType,
-  ROLE_LABELS,
-  ROLE_DESCRIPTIONS,
+  careTeamRoleDescription,
+  careTeamRolesOffered,
+  careTeamRoleWord,
   SPECIALTY_CHANGE_DENIED_MESSAGE,
   type CareTeamRole,
 } from "@firstline/shared/care-team";
 import { hasStatusAndPriority, isPriorityLockedForTriage } from "@firstline/shared/patient-dashboard";
 import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
+import { useOrg } from "@/components/org/OrgProvider";
 import { UserPlus } from "lucide-react";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
@@ -136,7 +137,9 @@ export function PatientMobileActions({
 
   // Care team role logic
   const accountType = isTriage ? TRIAGE : isDoctor ? CLINICIAN : "";
-  const availableRoles = getRolesForAccountType(accountType);
+  // Words and roles follow the modules (org-modules D8): no Assistant with surgery off.
+  const org = useOrg();
+  const availableRoles = careTeamRolesOffered(accountType, org);
   const canJoinTeam = availableRoles.length > 0;
 
   // Create session object for business rules
@@ -395,12 +398,15 @@ export function PatientMobileActions({
   const hasNotes =
     patient.dashboardNotes && patient.dashboardNotes.trim().length > 0;
 
+  // The organization's specialties for patients (org-modules D7), with the patient's own kept.
+  const specialtyChoices = useSpecialtyChoices("patients", patient.specialties as string[] | null | undefined) as DoctorSpecialtyList[];
+
   // Filtered specialties for search functionality
   const filteredSpecialties = useMemo(() => {
-    return DoctorSpecialties.filter((specialty) =>
+    return specialtyChoices.filter((specialty) =>
       specialty.toLowerCase().includes(specialtySearchQuery.toLowerCase()),
     );
-  }, [specialtySearchQuery]);
+  }, [specialtySearchQuery, specialtyChoices]);
 
   // Auto-scroll functionality for first specialty in the list
   const specialtyScrollRef = useRef<HTMLDivElement>(null);
@@ -939,9 +945,9 @@ export function PatientMobileActions({
                 {availableRoles.map((role) => (
                   <RadioCard.Item key={role} value={role} className="text-foreground">
                     <div className="p-4">
-                      <h3 className="font-medium">{ROLE_LABELS[role]}</h3>
+                      <h3 className="font-medium">{careTeamRoleWord(role, org)}</h3>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {ROLE_DESCRIPTIONS[role]}
+                        {careTeamRoleDescription(role, org)}
                       </p>
                     </div>
                   </RadioCard.Item>

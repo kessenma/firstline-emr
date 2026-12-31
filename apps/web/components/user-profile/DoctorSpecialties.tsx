@@ -4,7 +4,8 @@ import { Label } from "@/components/ui/label"
 import { Button, IconButton } from "@/components/ui/button"
 import { Plus, Trash2 } from "lucide-react"
 import { SingleChoiceFormField } from "@/components/form/SingleChoiceFormField"
-import { DoctorSpecialties as DoctorSpecialtiesList, type DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
+import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
+import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties"
 import ReadOnlyField from "@/components/form/ReadOnlyField"
 import { LAST_SPECIALTY_HINT, canRemoveSpecialty } from "@firstline/shared/user"
 
@@ -36,6 +37,8 @@ export function DoctorSpecialties({
                                       accountType = null,
                                   }: DoctorSpecialtiesProps) {
     const mayRemove = canRemoveSpecialty(accountType, specialties)
+    // The organization's specialties (org-modules D7), with the ones held kept in the list.
+    const choices = useSpecialtyChoices("people", specialties)
     return (
         <div className="mt-4">
             <Label>Specialties</Label>
@@ -46,7 +49,7 @@ export function DoctorSpecialties({
                             <SingleChoiceFormField
                                 fieldName={`doctorSpecialty[${index}]`}
                                 fieldLabel={`Specialty ${index + 1}`}
-                                choices={DoctorSpecialtiesList}
+                                choices={choices}
                                 value={specialty}
                                 onChange={(value: string) => handleSpecialtyChange(index, value as DoctorSpecialtyList)}
                                 className="w-full max-w-md"

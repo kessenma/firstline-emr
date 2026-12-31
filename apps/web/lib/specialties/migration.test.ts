@@ -27,6 +27,10 @@ const migration = readFileSync(join(MIGRATIONS, migrationName), "utf8");
 // The later migration that changed two of the file's functions (the chart rule on the tables).
 const laterName = readdirSync(MIGRATIONS).find((f) => /^\d{4}_chart_rule_on_tables\.sql$/.test(f))!;
 const later = readFileSync(join(MIGRATIONS, laterName), "utf8");
+// The later migration that added built-in rows (the Medicine field, org-modules D7): the two
+// INSERT statements of the file, word for word.
+const builtinsName = readdirSync(MIGRATIONS).find((f) => /^\d{4}_builtin_medicine_specialties\.sql$/.test(f))!;
+const builtins = readFileSync(join(MIGRATIONS, builtinsName), "utf8");
 
 const withoutComments = (sqlText: string) =>
   sqlText
@@ -38,7 +42,7 @@ const withoutComments = (sqlText: string) =>
 const ownStatements = (sqlText: string) => withoutComments(sqlText.replace(/\$\$[\s\S]*?\$\$/g, "'body'"));
 
 describe("the migration that adds the specialty tables", () => {
-  test("every statement of the SQL file is word for word in this migration, or in the later one that changed it", () => {
+  test("every statement of the SQL file is word for word in this migration, or in a later one that changed it", () => {
     const statements = (text: string) =>
       text
         .split("--> statement-breakpoint")
@@ -46,13 +50,18 @@ describe("the migration that adds the specialty tables", () => {
         .filter((s) => s !== "");
     const created = withoutComments(migration);
     const changed = statements(file).filter((s) => !created.includes(s));
-    // What the later migration changed: the two functions that write a person's and a
-    // patient's rows (new rows first, then the ones no longer named).
+    // What the later migrations changed: the two functions that write a person's and a
+    // patient's rows (new rows first, then the ones no longer named), then the built-in rows.
     expect(changed.map((s) => s.slice(0, s.indexOf("(")))).toEqual([
       'CREATE OR REPLACE FUNCTION "specialties_set_user_rows"',
       'CREATE OR REPLACE FUNCTION "specialties_set_patient_rows"',
+      'INSERT INTO "specialty_fields" ',
+      'INSERT INTO "specialties" ',
     ]);
-    for (const s of changed) expect(withoutComments(later).includes(s)).toBe(true);
+    for (const s of changed.slice(0, 2)) expect(withoutComments(later).includes(s)).toBe(true);
+    // The built-in rows' migration holds the two statements and nothing else.
+    expect(statements(builtins)).toEqual(changed.slice(2));
+    expect(builtinsName > laterName).toBe(true);
     expect(statements(file).length).toBe(statements(migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION "specialty_names"'))).length);
     // The later migration comes after this one.
     expect(laterName > migrationName).toBe(true);
@@ -185,7 +194,16 @@ describe("the built-in fields and specialties", () => {
     const valuesBlock = file.slice(file.indexOf("FROM (VALUES"), file.indexOf(") AS v(field, key, name, sort)"));
     const specialtyRows = valuesBlock.match(/^\s+\('/gm) ?? [];
     expect(specialtyRows.length).toBe(BUILTIN_SPECIALTY_FIELDS.flatMap((f) => f.specialties).length);
-    expect(BUILTIN_SPECIALTY_FIELDS.map((f) => f.key)).toEqual(["orthopedics", "anesthesia", "mental_health", "unsorted"]);
+    expect(BUILTIN_SPECIALTY_FIELDS.map((f) => f.key)).toEqual(["orthopedics", "anesthesia", "mental_health", "medicine", "unsorted"]);
+  });
+
+  test("the built-in rows' migration only adds rows, and leaves rows that exist alone", () => {
+    const own = ownStatements(builtins);
+    expect([...own.matchAll(/INSERT INTO "(\w+)"/g)].map((m) => m[1])).toEqual(["specialty_fields", "specialties"]);
+    expect(own.match(/ON CONFLICT DO NOTHING;/g)?.length).toBe(2);
+    expect(own).not.toMatch(/\b(update|delete|drop|truncate|rename|alter|create)\b/i);
+    // Its header cites the source of the names.
+    expect(builtins).toContain("SI 2010/473");
   });
 
   test("orthopedics is the eight names in use today, unchanged and in order", () => {
@@ -200,8 +218,34 @@ describe("the built-in fields and specialties", () => {
       const field = BUILTIN_SPECIALTY_FIELDS.find((f) => f.key === key)!;
       expect(field.inUse).toBe(false);
       expect(field.beta).toBe(true);
-      expect(field.specialties.length).toBe(1);
     }
+    const names = (key: string) => BUILTIN_SPECIALTY_FIELDS.find((f) => f.key === key)!.specialties.map((s) => s.name);
+    expect(names("anesthesia")).toEqual(["Anesthesia"]);
+    expect(names("mental_health")).toEqual(["Mental health", "Psychiatry", "Psychotherapy"]);
+  });
+
+  test("medicine arrives not in use and without the Beta mark, with the eight names Kyle approved (ORG12, ORG21)", () => {
+    const medicine = BUILTIN_SPECIALTY_FIELDS.find((f) => f.key === "medicine")!;
+    expect(medicine).toMatchObject({ name: "Medicine", inUse: false, beta: false });
+    expect(medicine.specialties.map((s) => s.name)).toEqual([
+      "Family medicine",
+      "Internal medicine",
+      "Pediatrics",
+      "Obstetrics and gynecology",
+      "Dermatology",
+      "Rheumatology",
+      "Endocrinology and diabetes",
+      "Cardiology",
+    ]);
+  });
+
+  test("keys added after the first built-ins carry their field (pediatrics is Pediatric Orthopedics)", () => {
+    for (const field of BUILTIN_SPECIALTY_FIELDS.filter((f) => f.key === "medicine" || f.key === "mental_health")) {
+      for (const s of field.specialties.filter((x) => x.key !== field.key)) expect(s.key.startsWith(`${field.key}_`)).toBe(true);
+    }
+    expect(BUILTIN_SPECIALTY_FIELDS.find((f) => f.key === "orthopedics")!.specialties.find((s) => s.key === "pediatrics")!.name).toBe(
+      "Pediatric Orthopedics",
+    );
   });
 
   test("`unsorted` is empty, not in use, and the file gives a name its specialty the way code works it out", () => {

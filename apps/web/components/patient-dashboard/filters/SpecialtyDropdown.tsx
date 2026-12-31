@@ -1,9 +1,7 @@
 // apps/web/components/patient-dashboard/filters/SpecialtyDropdown.tsx
 import React, { useState, useMemo } from "react";
-import {
-  DoctorSpecialties,
-  DoctorSpecialtyList,
-} from "@/data/doctorSpecialty.enum";
+import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
+import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties";
 import { CircleLoader } from "react-spinners";
 import {
   DropdownMenu,
@@ -73,15 +71,19 @@ export function SpecialtyDropdown({
   const hasAvailableDoctors = (specialty: string) =>
     availableSet.has(specialty);
 
+  // The organization's specialties for patients (fields in use, org-modules D7), with the
+  // names this patient (or the filter) already holds kept in the list.
+  const choices = useSpecialtyChoices("patients", isHeader ? [filters.specialty] : specialties) as DoctorSpecialtyList[];
+
   // Filter specialties based on search query
   const filteredSpecialties = useMemo(() => {
     if (!searchQuery.trim()) {
-      return DoctorSpecialties;
+      return choices;
     }
-    return DoctorSpecialties.filter((specialty) =>
+    return choices.filter((specialty) =>
       specialty.toLowerCase().includes(searchQuery.toLowerCase()),
     );
-  }, [searchQuery]);
+  }, [searchQuery, choices]);
 
   if (isLoading) {
     return <CircleLoader size={16} color="#888888" />;
@@ -107,7 +109,7 @@ export function SpecialtyDropdown({
             value={filters.specialty ?? ""}
             onValueChange={(value) => updateFilters({ specialty: value || undefined })}
           >
-            {DoctorSpecialties.map((s) => (
+            {choices.map((s) => (
               <DropdownMenuRadioItem key={s} value={s}>
                 {s}
               </DropdownMenuRadioItem>

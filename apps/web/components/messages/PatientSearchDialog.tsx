@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Search, Filter, Loader2, X, MessageSquare, UserPlus } from "lucide-react";
-import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
+import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties";
 import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 import { PRIORITIES } from "@/components/ui/Table/filters";
 
@@ -62,6 +62,8 @@ export function PatientSearchDialog({
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [idSearch, setIdSearch] = useState("");
+  // The organization's specialties for patients (org-modules D7), and the one searched for.
+  const specialtyOptions = useSpecialtyChoices("patients", [specialty]);
 
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -249,7 +251,7 @@ export function PatientSearchDialog({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Any</SelectItem>
-                    {DoctorSpecialties.map((s) => (
+                    {specialtyOptions.map((s) => (
                       <SelectItem key={s} value={s}>{s}</SelectItem>
                     ))}
                   </SelectContent>
