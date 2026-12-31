@@ -59,7 +59,9 @@ const ROOT_ROUTE = 'PatientDashboard';
 
 /**
  * The switched-off screen as a stack screen. Back returns to the Notifications tab when a
- * notice opened it (notification taps D7), otherwise to the screen underneath.
+ * notice opened it (notification taps D7), otherwise to the screen underneath. A link opened
+ * from another tab leaves it alone on the Patients stack: Back then puts the dashboard in its
+ * place, so the Patients tab doesn't open on the switched-off screen again.
  */
 export function ModuleOffRoute({ navigation, route, module }: StackScreenProps & { module?: ModuleKey }) {
   const params = (route.params ?? {}) as { module?: string; fromNotification?: boolean };
@@ -67,8 +69,8 @@ export function ModuleOffRoute({ navigation, route, module }: StackScreenProps &
   const backToNotices = useBackToNotifications(navigation, params.fromNotification, ROOT_ROUTE);
   const onBack = () => {
     if (params.fromNotification) backToNotices();
-    else if (navigation.canGoBack?.()) navigation.goBack();
-    else navigation.navigate(ROOT_ROUTE);
+    else if ((navigation.getState()?.index ?? 0) > 0) navigation.goBack();
+    else navigation.dispatch({ type: 'REPLACE', payload: { name: ROOT_ROUTE } });
   };
   return <ModuleOffScreen module={key} onBack={onBack} />;
 }

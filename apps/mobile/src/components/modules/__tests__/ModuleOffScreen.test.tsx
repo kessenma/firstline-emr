@@ -74,13 +74,25 @@ describe('moduleScreen', () => {
 });
 
 describe('ModuleOffRoute (a notice of a switched-off module)', () => {
-  it('names the module the anesthesia record needs, and Back with nothing under it goes to the dashboard', () => {
+  it('names the module the anesthesia record needs, and Back with nothing under it puts the dashboard in its place', () => {
     mockProfile = { displayName: 'Org', modules: [], betaFeatures: ['anesthesia_record'] };
-    const nav = navigation({ canGoBack: jest.fn(() => false) });
+    const nav = navigation({ getState: jest.fn(() => ({ index: 0 })) });
     const view = render(<ModuleOffRoute navigation={nav as any} route={{ params: { module: 'anesthesia_record' } }} />);
     expect(view.getByTestId('module-off-message').props.children).toBe(moduleOffMessage('surgery'));
     fireEvent.press(view.getByTestId('module-off-back'));
-    expect(nav.navigate).toHaveBeenCalledWith('PatientDashboard');
+    expect(nav.dispatch).toHaveBeenCalledWith({ type: 'REPLACE', payload: { name: 'PatientDashboard' } });
+    expect(nav.goBack).not.toHaveBeenCalled();
+  });
+
+  it('a link opened from another tab: the stack holds only this screen though the tabs can go back', () => {
+    // canGoBack() also counts the tab navigator, so it said yes here and Back went to the
+    // previous tab, leaving the switched-off screen on the Patients stack.
+    mockProfile = { displayName: 'Org', modules: [] };
+    const nav = navigation({ getState: jest.fn(() => ({ index: 0 })), canGoBack: jest.fn(() => true) });
+    const view = render(<ModuleOffRoute navigation={nav as any} route={{ params: {} }} />);
+    fireEvent.press(view.getByTestId('module-off-back'));
+    expect(nav.dispatch).toHaveBeenCalledWith({ type: 'REPLACE', payload: { name: 'PatientDashboard' } });
+    expect(nav.goBack).not.toHaveBeenCalled();
   });
 
   it('an unknown module in the params reads as surgery', () => {
