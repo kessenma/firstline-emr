@@ -272,3 +272,29 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
 | `DEMO_REVIEWER_PASSWORD` | Optional, demo only. When set, every reset also creates the admin account `reviewer@demo.firstline.local` with this password (plan Q5). Clients need to know nothing about it: it signs in through the ordinary password form. |
 
 `isDemo()` in `apps/web/lib/demo/config.ts` is the only place that reads them.
+
+## 9. Add demo patients
+
+A demo visitor's own account (the session's; `demo.setup` is in the profile for them alone) can
+add made-up patients to its own space from the demo's pool (Kyle's DP1-DP5). Types, words and
+answer readers: `@firstline/shared/demo` (`addPatients.ts`); server: `lib/demo/addPatients.ts`.
+
+| Request | Answer |
+| --- | --- |
+| `GET /api/demo/patients/add` | 200 `{ kind, language, remaining, total }`: `kind` is `telehealth` for a telehealth visitor, `surgical` otherwise; `language` the visitor's last choice (default `ar` for telehealth, `en` for surgical) |
+| `POST /api/demo/patients/add` `{ language?, count? }` | 200 `{ ok: true, patientIds, medgemmaAsked, message, kind, language, remaining, total }` |
+| | 400 `{ error }`: `language` not a pool language (`ar`, `en`) or `mix`; `count` not 1-5 |
+| | 401 nobody signed in; 403 the demo's refusal body for anyone who is not a visitor's own account; 404 off a demo |
+| | 409 `{ error, kind, remaining: 0, total }`: every case of the pool was drawn by this visitor |
+| `POST /api/demo/sample-intake` (old builds) | 200 `{ ok, patientIds, medgemmaAsked, message }`: the same with Arabic and 5 |
+
+- 5 cases a tap (`ADD_DEMO_PATIENTS_COUNT`), at random, never one this visitor's space already
+  drew; with fewer left, what is left. Mix gives the pool's languages in turn (3 and 2).
+- The patients reach the phone by sync like any other in the space. Clients refresh the list and
+  MedGemma's marks at once and every 15 s for four minutes after an add.
+- Nothing in an answer names a case's test labels (expected specialty, look first, reason): they
+  stay in the server's `demo_patient_pool` table, which is not synced or backed up.
+- Clients show one line under the button (`demoPatientsLine`): what the button does and how many
+  are left, "Adding 5 patients…", the server's `message` plus what is left, or "You have added
+  all 100 demo patients. Leave the demo to start again." with the button off.
+
