@@ -253,10 +253,14 @@ export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
 };
 
 const styles = StyleSheet.create({
+  // rawContent: the sheet adds no padding, so the content keeps its own (the list reaches the
+  // edges again through its negative margin).
   content: {
     flex: 1,
+    paddingHorizontal: spacing.lg,
   },
   header: {
+    paddingTop: spacing.sm,
     paddingBottom: spacing.md,
   },
   selectionInfo: {
