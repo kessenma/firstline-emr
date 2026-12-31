@@ -18,6 +18,8 @@ class MainApplication : Application(), ReactApplication {
           // add(MyReactNativePackage())
           add(SecureScreenPackage())
           add(SensitiveClipboardPackage())
+          // SPIKE ONLY (docs/medgemma-on-device): MedGemma through LiteRT-LM.
+          add(com.fajremr.mgspike.MgSpikePackage())
         },
     )
   }

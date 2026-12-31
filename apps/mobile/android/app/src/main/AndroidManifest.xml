@@ -34,6 +34,16 @@
       android:theme="@style/AppTheme"
       android:supportsRtl="true"
       android:usesCleartextTraffic="${usesCleartextTraffic}">
+      <!-- SPIKE ONLY (docs/medgemma-on-device): LiteRT-LM's GPU backend loads OpenCL at run time,
+           and a dev-only screen measures MedGemma inside the app. -->
+      <uses-native-library android:name="libOpenCL.so" android:required="false" />
+      <uses-native-library android:name="libvndksupport.so" android:required="false" />
+      <activity
+        android:name=".mgspike.MgSpikeActivity"
+        android:exported="true"
+        android:showWhenLocked="true"
+        android:turnScreenOn="true"
+        android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density|fontScale" />
       <!-- configChanges lists what the app follows by itself, so Android does not re-create
            the activity (and with it every open screen and form) when one of them changes.
            The first seven are React Native's own. Added for this app:

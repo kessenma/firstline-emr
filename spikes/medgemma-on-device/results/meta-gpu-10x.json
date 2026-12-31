@@ -1,0 +1,13 @@
+{
+ "tag": "gpu-10x",
+ "backend": "gpu",
+ "maxNumTokens": 8192,
+ "startedAt": "2026-12-31T17:50:25.684Z",
+ "loadJsMs": 6413,
+ "loadNativeMs": 6402,
+ "finishedAt": "2026-12-31T17:59:24.549Z",
+ "memory": {
+  "rssMb": 1304.796875,
+  "hwmMb": 1535.6328125
+ }
+}

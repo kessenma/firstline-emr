@@ -1,0 +1,13 @@
+{
+ "tag": "gpu-cold",
+ "backend": "gpu",
+ "maxNumTokens": 8192,
+ "startedAt": "2026-12-31T17:48:09.760Z",
+ "loadJsMs": 42980,
+ "loadNativeMs": 42957,
+ "finishedAt": "2026-12-31T17:49:47.372Z",
+ "memory": {
+  "rssMb": 1161,
+  "hwmMb": 1628.04296875
+ }
+}

@@ -86,8 +86,10 @@ android {
 
     namespace "com.fajremr"
     defaultConfig {
-        applicationId "com.fajremr"
-        minSdkVersion rootProject.ext.minSdkVersion
+        // SPIKE ONLY (docs/medgemma-on-device): a separate id, so the spike build installs beside
+        // a normal Firstline and never over it. LiteRT-LM needs API 26+ (the app's floor is 24).
+        applicationId "com.fajremr.mgspike"
+        minSdkVersion 26
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
@@ -129,9 +131,19 @@ dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
 
+    // SPIKE ONLY (docs/medgemma-on-device): Google's LiteRT-LM runtime for MedGemma 2 E4B.
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
+
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
     } else {
         implementation jscFlavor
     }
+}
+
+// SPIKE ONLY (docs/medgemma-on-device): LiteRT-LM 0.21.0 is compiled with Kotlin 2.4 and the app
+// still uses Kotlin 2.1.20, which refuses metadata two versions ahead. Skipping the check lets the
+// spike module call its API without moving the whole app to a newer Kotlin.
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    compilerOptions.freeCompilerArgs.add("-Xskip-metadata-version-check")
 }

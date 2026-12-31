@@ -38,3 +38,7 @@ if (__DEV__) {
 installNoticeBackgroundHandler();
 
 AppRegistry.registerComponent('FajrEMR', () => App);
+
+// SPIKE ONLY (docs/medgemma-on-device): the dev-only MedGemma measurement screen, opened by
+// MgSpikeActivity over adb. Never shipped.
+AppRegistry.registerComponent('MgSpike', () => require('./src/mgspike/MgSpikeScreen').default);

@@ -1,0 +1,118 @@
+--------- beginning of main
+12-31 12:56:01.504 W/ReactNativeJS(16116): MGSPIKE run 6 c01 11193 ms {
+12-31 12:56:01.504 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:56:01.504 W/ReactNativeJS(16116):     "Endocrinology and diabetes",
+12-31 12:56:01.504 W/ReactNativeJS(16116):     "Family medicine",
+12-31 12:56:01.504 W/ReactNativeJS(16116):     "Interna
+12-31 12:56:12.108 W/ReactNativeJS(16116): MGSPIKE run 6 c07 10558 ms {
+12-31 12:56:12.108 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:56:12.108 W/ReactNativeJS(16116):     "Rheumatology",
+12-31 12:56:12.108 W/ReactNativeJS(16116):     "Family medicine",
+12-31 12:56:12.108 W/ReactNativeJS(16116):     "Internal medicine"
+12-31 12:56:12.108 W/ReactNativeJS(16116):   
+12-31 12:56:22.894 W/ReactNativeJS(16116): MGSPIKE run 6 m3 10750 ms {
+12-31 12:56:22.894 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:56:22.894 W/ReactNativeJS(16116):     "Psychiatry",
+12-31 12:56:22.894 W/ReactNativeJS(16116):     "Psychotherapy",
+12-31 12:56:22.894 W/ReactNativeJS(16116):     "Family medicine"
+12-31 12:56:22.894 W/ReactNativeJS(16116):   ],
+12-31 12:56:22.894 W/ReactNativeJS(16116):   "
+12-31 12:56:34.185 W/ReactNativeJS(16116): MGSPIKE run 6 r1 11282 ms {
+12-31 12:56:34.185 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:56:34.185 W/ReactNativeJS(16116):     "Cardiology",
+12-31 12:56:34.185 W/ReactNativeJS(16116):     "Internal medicine",
+12-31 12:56:34.185 W/ReactNativeJS(16116):     "Endocrinology and dia
+12-31 12:56:44.317 W/ReactNativeJS(16116): MGSPIKE run 6 p02 10123 ms {
+12-31 12:56:44.317 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:56:44.317 W/ReactNativeJS(16116):     "Psychiatry",
+12-31 12:56:44.317 W/ReactNativeJS(16116):     "Internal medicine",
+12-31 12:56:44.317 W/ReactNativeJS(16116):     "Family medicine"
+12-31 12:56:44.317 W/ReactNativeJS(16116):   ],
+12-31 12:56:55.129 W/ReactNativeJS(16116): MGSPIKE run 7 c01 10790 ms {
+12-31 12:56:55.129 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:56:55.129 W/ReactNativeJS(16116):     "Endocrinology and diabetes",
+12-31 12:56:55.129 W/ReactNativeJS(16116):     "Family medicine",
+12-31 12:56:55.129 W/ReactNativeJS(16116):     "Interna
+12-31 12:57:05.448 W/ReactNativeJS(16116): MGSPIKE run 7 c07 10253 ms {
+12-31 12:57:05.448 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:57:05.448 W/ReactNativeJS(16116):     "Rheumatology",
+12-31 12:57:05.448 W/ReactNativeJS(16116):     "Family medicine",
+12-31 12:57:05.448 W/ReactNativeJS(16116):     "Internal medicine"
+12-31 12:57:05.448 W/ReactNativeJS(16116):   
+12-31 12:57:15.985 W/ReactNativeJS(16116): MGSPIKE run 7 m3 10524 ms {
+12-31 12:57:15.985 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:57:15.985 W/ReactNativeJS(16116):     "Psychiatry",
+12-31 12:57:15.985 W/ReactNativeJS(16116):     "Psychotherapy",
+12-31 12:57:15.985 W/ReactNativeJS(16116):     "Family medicine"
+12-31 12:57:15.985 W/ReactNativeJS(16116):   ],
+12-31 12:57:15.985 W/ReactNativeJS(16116):   "
+12-31 12:57:27.070 W/ReactNativeJS(16116): MGSPIKE run 7 r1 11078 ms {
+12-31 12:57:27.070 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:57:27.070 W/ReactNativeJS(16116):     "Cardiology",
+12-31 12:57:27.070 W/ReactNativeJS(16116):     "Internal medicine",
+12-31 12:57:27.070 W/ReactNativeJS(16116):     "Endocrinology and dia
+12-31 12:57:37.201 W/ReactNativeJS(16116): MGSPIKE run 7 p02 10123 ms {
+12-31 12:57:37.201 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:57:37.201 W/ReactNativeJS(16116):     "Psychiatry",
+12-31 12:57:37.201 W/ReactNativeJS(16116):     "Internal medicine",
+12-31 12:57:37.201 W/ReactNativeJS(16116):     "Family medicine"
+12-31 12:57:37.201 W/ReactNativeJS(16116):   ],
+12-31 12:57:47.969 W/ReactNativeJS(16116): MGSPIKE run 8 c01 10757 ms {
+12-31 12:57:47.969 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:57:47.969 W/ReactNativeJS(16116):     "Endocrinology and diabetes",
+12-31 12:57:47.969 W/ReactNativeJS(16116):     "Family medicine",
+12-31 12:57:47.969 W/ReactNativeJS(16116):     "Interna
+12-31 12:57:58.618 W/ReactNativeJS(16116): MGSPIKE run 8 c07 10628 ms {
+12-31 12:57:58.618 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:57:58.618 W/ReactNativeJS(16116):     "Rheumatology",
+12-31 12:57:58.618 W/ReactNativeJS(16116):     "Family medicine",
+12-31 12:57:58.618 W/ReactNativeJS(16116):     "Internal medicine"
+12-31 12:57:58.618 W/ReactNativeJS(16116):   
+12-31 12:58:09.268 W/ReactNativeJS(16116): MGSPIKE run 8 m3 10609 ms {
+12-31 12:58:09.268 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:58:09.268 W/ReactNativeJS(16116):     "Psychiatry",
+12-31 12:58:09.268 W/ReactNativeJS(16116):     "Psychotherapy",
+12-31 12:58:09.268 W/ReactNativeJS(16116):     "Family medicine"
+12-31 12:58:09.268 W/ReactNativeJS(16116):   ],
+12-31 12:58:09.268 W/ReactNativeJS(16116):   "
+12-31 12:58:20.485 W/ReactNativeJS(16116): MGSPIKE run 8 r1 11207 ms {
+12-31 12:58:20.485 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:58:20.485 W/ReactNativeJS(16116):     "Cardiology",
+12-31 12:58:20.485 W/ReactNativeJS(16116):     "Internal medicine",
+12-31 12:58:20.485 W/ReactNativeJS(16116):     "Endocrinology and dia
+12-31 12:58:30.946 W/ReactNativeJS(16116): MGSPIKE run 8 p02 10422 ms {
+12-31 12:58:30.946 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:58:30.946 W/ReactNativeJS(16116):     "Psychiatry",
+12-31 12:58:30.946 W/ReactNativeJS(16116):     "Internal medicine",
+12-31 12:58:30.946 W/ReactNativeJS(16116):     "Family medicine"
+12-31 12:58:30.946 W/ReactNativeJS(16116):   ],
+12-31 12:58:42.145 W/ReactNativeJS(16116): MGSPIKE run 9 c01 11188 ms {
+12-31 12:58:42.145 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:58:42.145 W/ReactNativeJS(16116):     "Endocrinology and diabetes",
+12-31 12:58:42.145 W/ReactNativeJS(16116):     "Family medicine",
+12-31 12:58:42.145 W/ReactNativeJS(16116):     "Interna
+12-31 12:58:52.530 W/ReactNativeJS(16116): MGSPIKE run 9 c07 10374 ms {
+12-31 12:58:52.530 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:58:52.530 W/ReactNativeJS(16116):     "Rheumatology",
+12-31 12:58:52.530 W/ReactNativeJS(16116):     "Family medicine",
+12-31 12:58:52.530 W/ReactNativeJS(16116):     "Internal medicine"
+12-31 12:58:52.530 W/ReactNativeJS(16116):   
+12-31 12:59:03.130 W/ReactNativeJS(16116): MGSPIKE run 9 m3 10587 ms {
+12-31 12:59:03.130 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:59:03.130 W/ReactNativeJS(16116):     "Psychiatry",
+12-31 12:59:03.130 W/ReactNativeJS(16116):     "Psychotherapy",
+12-31 12:59:03.130 W/ReactNativeJS(16116):     "Family medicine"
+12-31 12:59:03.130 W/ReactNativeJS(16116):   ],
+12-31 12:59:03.130 W/ReactNativeJS(16116):   "
+12-31 12:59:14.307 W/ReactNativeJS(16116): MGSPIKE run 9 r1 11158 ms {
+12-31 12:59:14.307 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:59:14.307 W/ReactNativeJS(16116):     "Cardiology",
+12-31 12:59:14.307 W/ReactNativeJS(16116):     "Internal medicine",
+12-31 12:59:14.307 W/ReactNativeJS(16116):     "Endocrinology and dia
+12-31 12:59:24.549 W/ReactNativeJS(16116): MGSPIKE run 9 p02 10234 ms {
+12-31 12:59:24.549 W/ReactNativeJS(16116):   "specialties": [
+12-31 12:59:24.549 W/ReactNativeJS(16116):     "Psychiatry",
+12-31 12:59:24.549 W/ReactNativeJS(16116):     "Internal medicine",
+12-31 12:59:24.549 W/ReactNativeJS(16116):     "Family medicine"
+12-31 12:59:24.549 W/ReactNativeJS(16116):   ],
+12-31 12:59:24.567 W/ReactNativeJS(16116): MGSPIKE DONE gpu-10x

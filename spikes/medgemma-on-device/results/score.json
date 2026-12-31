@@ -1,0 +1,333 @@
+{
+ "results/results-gpu-cold.jsonl": {
+  "jobs": 5,
+  "valid": 5,
+  "js_ms": [
+   10706,
+   10234,
+   11729
+  ],
+  "ttft_ms": [
+   1904,
+   1848,
+   2531
+  ],
+  "prefill_tokens": [
+   276,
+   262,
+   307
+  ],
+  "decode_tokens": [
+   57,
+   55,
+   62
+  ],
+  "prefill_tps": [
+   204.83,
+   193.05,
+   221.89
+  ],
+  "decode_tps": [
+   7.29,
+   6.9,
+   7.46
+  ],
+  "cpu_rss_mb_peak": 1628.04296875,
+  "identical_across_runs": {
+   "c01": true,
+   "c07": true,
+   "m3": true,
+   "r1": true,
+   "p02": true
+  },
+  "median_ms_per_run": {
+   "0": 10706
+  },
+  "vs_server": {
+   "c01": {
+    "phone": [
+     "Endocrinology and diabetes",
+     "Family medicine",
+     "Internal medicine"
+    ],
+    "server": [
+     "Endocrinology and diabetes",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "same_first": true,
+    "same_three_any_order": true,
+    "same_order": false,
+    "phone_conf": 95,
+    "server_conf": 95,
+    "same_unsure": true
+   },
+   "c07": {
+    "phone": [
+     "Rheumatology",
+     "Family medicine",
+     "Internal medicine"
+    ],
+    "server": [
+     "Rheumatology",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "same_first": true,
+    "same_three_any_order": true,
+    "same_order": false,
+    "phone_conf": 95,
+    "server_conf": 95,
+    "same_unsure": true
+   },
+   "m3": {
+    "phone": [
+     "Psychiatry",
+     "Psychotherapy",
+     "Family medicine"
+    ],
+    "server": [
+     "Psychiatry",
+     "Psychotherapy",
+     "Internal medicine"
+    ],
+    "same_first": true,
+    "same_three_any_order": false,
+    "same_order": false,
+    "phone_conf": 75,
+    "server_conf": 85,
+    "same_unsure": true
+   },
+   "r1": {
+    "phone": [
+     "Cardiology",
+     "Internal medicine",
+     "Endocrinology and diabetes"
+    ],
+    "server": [
+     "Cardiology",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "same_first": true,
+    "same_three_any_order": false,
+    "same_order": false,
+    "phone_conf": 90,
+    "server_conf": 95,
+    "same_unsure": true
+   },
+   "p02": {
+    "phone": [
+     "Psychiatry",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "server": [
+     "Psychiatry",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "same_first": true,
+    "same_three_any_order": true,
+    "same_order": true,
+    "phone_conf": 85,
+    "server_conf": 90,
+    "same_unsure": false
+   }
+  },
+  "vs_server_counts": {
+   "same_first": 5,
+   "same_three_any_order": 3,
+   "same_order": 1,
+   "same_unsure": 4
+  }
+ },
+ "results/results-gpu-10x.jsonl": {
+  "jobs": 50,
+  "valid": 50,
+  "js_ms": [
+   10556.5,
+   10063,
+   11470
+  ],
+  "ttft_ms": [
+   1791.0,
+   1718,
+   2275
+  ],
+  "prefill_tokens": [
+   276.0,
+   262,
+   307
+  ],
+  "decode_tokens": [
+   57.0,
+   55,
+   62
+  ],
+  "prefill_tps": [
+   212.4,
+   190.12,
+   232.29
+  ],
+  "decode_tps": [
+   7.3,
+   7.02,
+   7.48
+  ],
+  "cpu_rss_mb_peak": 1535.6328125,
+  "identical_across_runs": {
+   "c01": true,
+   "c07": true,
+   "m3": true,
+   "r1": true,
+   "p02": true
+  },
+  "median_ms_per_run": {
+   "0": 10397,
+   "1": 10378,
+   "2": 10473,
+   "3": 10300,
+   "4": 10555,
+   "5": 10376,
+   "6": 10750,
+   "7": 10524,
+   "8": 10628,
+   "9": 10587
+  },
+  "vs_server": {
+   "c01": {
+    "phone": [
+     "Endocrinology and diabetes",
+     "Family medicine",
+     "Internal medicine"
+    ],
+    "server": [
+     "Endocrinology and diabetes",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "same_first": true,
+    "same_three_any_order": true,
+    "same_order": false,
+    "phone_conf": 95,
+    "server_conf": 95,
+    "same_unsure": true
+   },
+   "c07": {
+    "phone": [
+     "Rheumatology",
+     "Family medicine",
+     "Internal medicine"
+    ],
+    "server": [
+     "Rheumatology",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "same_first": true,
+    "same_three_any_order": true,
+    "same_order": false,
+    "phone_conf": 95,
+    "server_conf": 95,
+    "same_unsure": true
+   },
+   "m3": {
+    "phone": [
+     "Psychiatry",
+     "Psychotherapy",
+     "Family medicine"
+    ],
+    "server": [
+     "Psychiatry",
+     "Psychotherapy",
+     "Internal medicine"
+    ],
+    "same_first": true,
+    "same_three_any_order": false,
+    "same_order": false,
+    "phone_conf": 75,
+    "server_conf": 85,
+    "same_unsure": true
+   },
+   "r1": {
+    "phone": [
+     "Cardiology",
+     "Internal medicine",
+     "Endocrinology and diabetes"
+    ],
+    "server": [
+     "Cardiology",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "same_first": true,
+    "same_three_any_order": false,
+    "same_order": false,
+    "phone_conf": 90,
+    "server_conf": 95,
+    "same_unsure": true
+   },
+   "p02": {
+    "phone": [
+     "Psychiatry",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "server": [
+     "Psychiatry",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "same_first": true,
+    "same_three_any_order": true,
+    "same_order": true,
+    "phone_conf": 85,
+    "server_conf": 90,
+    "same_unsure": false
+   }
+  },
+  "vs_server_counts": {
+   "same_first": 5,
+   "same_three_any_order": 3,
+   "same_order": 1,
+   "same_unsure": 4
+  }
+ },
+ "drive": {
+  "pss_gb_peak": 4.17,
+  "graphics_gb_peak": 3.52,
+  "usb_w_idle": 0.785,
+  "usb_w_mean_running": 4.69,
+  "skin_c": [
+   24.8,
+   33.0
+  ],
+  "soc_c": [
+   33.4,
+   42.8
+  ],
+  "gpu_c_peak": 65.0,
+  "battery_c": [
+   23.3,
+   30.8
+  ],
+  "thermal_max": 0,
+  "level": [
+   80,
+   80
+  ],
+  "charge_uah": [
+   3815000,
+   3815000
+  ],
+  "status": [
+   "Not charging",
+   "Charging"
+  ],
+  "wake": [
+   "Awake"
+  ],
+  "wall_s": 541.1
+ }
+}
