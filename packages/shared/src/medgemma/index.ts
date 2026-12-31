@@ -6,3 +6,4 @@ export * from './serverInfo';
 export * from './admin';
 export * from './triageSpecialty';
 export * from './lookFirst';
+export * from './onDevice';

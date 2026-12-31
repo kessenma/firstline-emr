@@ -4,6 +4,15 @@
 // documents (privacy-policy.ts, terms-of-service.ts) with the organization's
 // details as placeholders and no particular country's law in mind. A starting
 // point for each organization to have reviewed, not legal advice.
+//
+// The MedGemma sections carry what Google's Health AI Developer Foundations terms ask of anyone
+// who passes the model on (section 3.1: the section 3.2 use restrictions as an enforceable
+// provision, users told of them, the notice word for word), for organizations whose phones may
+// run it (docs/features/medgemma/on-device-d1.md, OD14). The words come from medgemma/onDevice.ts.
+
+import { HAI_DEF_NOTICE, HAI_DEF_PROHIBITED_USE_URL, HAI_DEF_TERMS_URL, HAI_DEF_USE_RESTRICTIONS } from "../../medgemma/onDevice";
+
+const haiDefRestrictions = HAI_DEF_USE_RESTRICTIONS.map((r) => "- " + r).join("\n");
 
 export const staffTermsTemplate = `# {{org.name}} Terms of Service
 
@@ -60,6 +69,16 @@ These terms are governed by the laws that apply where {{org.legal_name}} is esta
 This material contains content from LOINC (http://loinc.org). LOINC is copyright © Regenstrief Institute, Inc. and the Logical Observation Identifiers Names and Codes (LOINC) Committee and is available at no cost under the license at http://loinc.org/license. LOINC® is a registered United States trademark of Regenstrief Institute, Inc.
 
 This product uses publicly available data courtesy of the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product.
+
+## MedGemma (Health AI Developer Foundations)
+
+{{org.name}} may let the platform use MedGemma, a medical AI model from Google, on its own server or on staff phones. MedGemma only suggests: a person always decides. It is provided under and subject to Google's Health AI Developer Foundations Terms of Use (${HAI_DEF_TERMS_URL}), and its use is subject to the use restrictions in their section 3.2. By using MedGemma through the platform, or keeping a copy of it on your phone, you agree to them:
+
+${haiDefRestrictions}
+
+The restricted uses are listed in Google's prohibited use policy (${HAI_DEF_PROHIBITED_USE_URL}). A phone that downloads the model also receives these terms and a notice file:
+
+> ${HAI_DEF_NOTICE}
 `;
 
 export const staffPrivacyTemplate = `# {{org.name}} Privacy Policy for Staff
@@ -98,11 +117,15 @@ We keep your information for as long as you have an account and afterwards for a
 - **Correction:** ask us to correct information that is wrong or incomplete.
 - **Deletion:** ask us to delete your information, unless we must keep it for patient records or by law.
 
-## 7. Changes to this policy
+## 7. MedGemma on your phone
+
+If {{org.name}} lets phones run MedGemma, a medical AI model, and you turn it on, the model runs on your phone: the patient details it reads (the intake form, never names or contact details) stay on the phone, and only its suggestion reaches {{org.name}}'s servers. The model file (about 5.7 GB) is downloaded once and kept in the app's own storage until you remove it. It comes with Google's Health AI Developer Foundations Terms of Use (${HAI_DEF_TERMS_URL}).
+
+## 8. Changes to this policy
 
 We may update this policy. The new version will be shown here with a new date.
 
-## 8. Contact
+## 9. Contact
 
 {{org.legal_name}}
 {{org.address}}

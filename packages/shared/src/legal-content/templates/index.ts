@@ -9,7 +9,7 @@ import { BASE_LANGUAGE, isPatientDocument } from "../../org/types";
 import { PATIENT_TEMPLATES } from "./patient";
 import { staffPrivacyTemplate, staffTermsTemplate } from "./staff";
 
-export const LEGAL_TEMPLATE_VERSION = "2026-12c";
+export const LEGAL_TEMPLATE_VERSION = "2026-12d";
 
 export interface LegalTemplate {
   templateId: string;
