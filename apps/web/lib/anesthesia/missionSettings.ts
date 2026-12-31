@@ -23,13 +23,12 @@ import {
   type MissionAnesthesiaSettingsInput,
   type MissionAnesthesiaSettingsResponse,
 } from "@firstline/shared/anesthesia";
-import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { scopeKeyOf } from "@firstline/shared/my-cases";
 import { db } from "@/db";
+import { ANESTHESIA_RECORD_MODULE, isModuleEnabled } from "@/lib/modules";
 import { missionAnesthesiaSettings, patients, type SurgicalCase } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
-import { isBetaFeatureEnabled } from "@/lib/betaFeatures";
 import type { DbOrTx, MissionScope, MyCasesTx } from "@/lib/my-cases/scope";
 import { seenMission, type Caller } from "./leadStanding";
 import { toMissionSettingsRow } from "./round2Rows";
@@ -132,7 +131,7 @@ export async function copyMissionAnesthesiaSettings(
   session: Caller,
   byName: string,
 ): Promise<boolean> {
-  if (!(await isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE))) return false;
+  if (!(await isModuleEnabled(ANESTHESIA_RECORD_MODULE))) return false;
   const from = await seenMission(tx, fromMissionId, session);
   const to = await seenMission(tx, toMissionId, session);
   if (!from || !to || from.scope.scopeKey === to.scope.scopeKey || !mayChangeMissionAnesthesia(to.standing)) return false;

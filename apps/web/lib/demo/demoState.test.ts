@@ -82,7 +82,8 @@ describe("demo_visitors", () => {
     const config = getTableConfig(demoVisitors);
     expect(config.name).toBe(VISITORS);
     expect(config.columns.map((c) => c.name).sort()).toEqual(
-      ["created_at", "id", "ip_hash", "key_hash", "last_seen_at", "left_at", "role"].sort(),
+      // `setup`: "surgical" or "telehealth", the visitor's own answer (org-modules D14).
+      ["created_at", "id", "ip_hash", "key_hash", "last_seen_at", "left_at", "role", "setup"].sort(),
     );
     expect(config.foreignKeys).toEqual([]);
   });

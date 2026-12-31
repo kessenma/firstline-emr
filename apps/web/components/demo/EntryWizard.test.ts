@@ -188,6 +188,24 @@ describe("question 2, triage or clinician (S2)", () => {
     expect(buttons(html)).toEqual(["Back", "Next (off)"]);
   });
 
+  test("a visitor who answered Telehealth reads a clinician line without the anesthesia record", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(EntryWizard, {
+        demo: { roles: [...DEMO_ROLES], notice: DEMO_NOTICE, entry: TODAY, setups: ["surgical", "telehealth"] },
+        initial: { screen: "kind", answers: { ...rights(true), setup: "telehealth" } },
+      }),
+    );
+    expect(text(html)).toContain(`Clinician ${T.kindNotes.clinicianTelehealth}`);
+    expect(text(html)).not.toContain("anesthesia");
+    const surgical = renderToStaticMarkup(
+      React.createElement(EntryWizard, {
+        demo: { roles: [...DEMO_ROLES], notice: DEMO_NOTICE, entry: TODAY, setups: ["surgical", "telehealth"] },
+        initial: { screen: "kind", answers: { ...rights(true), setup: "surgical" } },
+      }),
+    );
+    expect(text(surgical)).toContain(`Clinician ${T.kindNotes.clinician}`);
+  });
+
   test("triage is the whole answer", () => {
     const html = wizard({ screen: "kind", answers: { ...NO_ANSWERS, adminRights: false, label: "Triage", role: "triage" } });
     expect(radios(html)).toHaveLength(2);

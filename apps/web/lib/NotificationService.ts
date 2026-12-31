@@ -17,6 +17,8 @@ import { type StoredAccountType, CLINICIAN } from "@firstline/shared/user";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 import { recipientsInPatientsSpace } from "@/lib/demo/notificationSpace";
 import { rowPushData } from "@/lib/notifications/pushData";
+import { isModuleEnabled, noticeModule } from "@/lib/modules";
+import type { NoticeKindId } from "@firstline/shared/notifications";
 
 // Notification types from the schema
 export type NotificationType =
@@ -46,6 +48,11 @@ export interface SendNotificationOptions {
   redirectTo?: string;
   sourceId?: string;
   category?: NotificationCategory;
+  /**
+   * The catalog kind (@firstline/shared/notifications). Its module decides whether the notice
+   * goes out at all (org-modules plan, D12); without it a case-list notice counts as surgery.
+   */
+  notice?: NoticeKindId;
   /**
    * Extra fields for the push payload, merged over the defaults (type,
    * notificationId, patientId, redirectTo). The app routes taps and some
@@ -94,6 +101,8 @@ export interface SendToAdminsOptions {
   redirectTo?: string;
   sourceId?: string;
   category?: NotificationCategory;
+  /** The catalog kind; see SendNotificationOptions.notice. */
+  notice?: NoticeKindId;
   /** Admins who don't get this one (e.g. the admin who handed a run over to the others). */
   excludeUserIds?: readonly string[];
   /** false: in-app only; see SendNotificationOptions.external. */
@@ -142,6 +151,12 @@ class NotificationService {
       pushData,
       external = true,
     } = options;
+    // A notice of a module that is switched off is not sent (org-modules plan, D12): one check
+    // here, asked of the modules seam (lib/modules.ts). Nothing is written, nothing is pushed.
+    const module = noticeModule({ notice: options.notice, category });
+    if (module && !(await isModuleEnabled(module))) {
+      return { notification: {} as Notification, totalCount: 0, pushSentCount: 0 };
+    }
     // On a demo, a notification about a patient goes only to the accounts of that patient's
     // space (lib/demo/notificationSpace.ts). Any other server: the list as it was given.
     const recipientIds = await recipientsInPatientsSpace(options.recipientIds, patientId);

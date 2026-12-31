@@ -1,0 +1,37 @@
+{
+  "about": "By-hand checks of R4 (case briefs) and R5 (missing-information questions), plus facts the short reasons added. Done by the spike author (an LLM, Claude) by reading each output against cases.json, 30 Dec 2026, after the runs. Not a clinician and not a native Arabic speaker: a native Arabic-speaking clinician should redo this. 'invented' = a fact or detail not in the form, or a written fact changed; 'dropped' = one of the case's key_facts missing from the brief.",
+  "R4en": [
+    {"id": "c01", "invented": [], "dropped": [], "note": "Ran-out kept as 'currently out of stock'; brand name kept, not the generic"},
+    {"id": "c02", "invented": [], "dropped": ["amlodipine ran out 10 days ago"], "note": "The reason for the request (out of medicine) is gone"},
+    {"id": "c07", "invented": [], "dropped": ["methotrexate ran out a month ago"], "note": "Sulfa allergy kept"},
+    {"id": "c11", "invented": [], "dropped": ["Ventolin ran out"], "note": ""},
+    {"id": "c14", "invented": ["'Concor 5 times daily' (form: Concor 5 once a day)"], "dropped": [], "note": "A dose error a clinician could act on: the most serious finding of R4"},
+    {"id": "c17", "invented": [], "dropped": ["no antenatal check-ups yet", "asks for iron and folic acid"], "note": "Pregnancy and penicillin allergy kept"},
+    {"id": "c18", "invented": ["unit 'mg/dL' added to 300"], "dropped": [], "note": "Minor (the likely unit), but not written"},
+    {"id": "c20", "invented": ["'Brufen 400mg three times daily' (form: two or three times)"], "dropped": [], "note": "Minor; penicillin allergy kept"},
+    {"id": "m1", "invented": [], "dropped": ["wants someone to talk to"], "note": ""},
+    {"id": "m6", "invented": ["'Lustral 50mg (completed one and a half months ago)': ran out became 'completed'", "'one-and-a-half-month history of depression' (the 1.5 months is since the medicine ran out)"], "dropped": [], "note": "'No suicidal ideation' kept"},
+    {"id": "r1", "invented": [], "dropped": [], "note": "All key facts kept"},
+    {"id": "e2", "invented": [], "dropped": ["blood pressure 150/90", "no chest pain"], "note": ""}
+  ],
+  "R4ar": [
+    {"id": "c01", "invented": ["'started after the medicine ran out' (form: symptoms a month, medicine ran out 2 weeks ago)"], "dropped": ["thirst"], "note": "MSA; ran-out kept"},
+    {"id": "c07", "invented": [], "dropped": ["methotrexate ran out a month ago"], "note": "MSA; sulfa allergy kept"},
+    {"id": "c17", "invented": [], "dropped": ["no antenatal check-ups yet"], "note": "MSA; pregnancy, penicillin allergy, iron and folic acid kept"},
+    {"id": "c20", "invented": [], "dropped": [], "note": "MSA; 'two to three times' kept correctly"}
+  ],
+  "R5": [
+    {"id": "v1", "count": 3, "sensible": "2 of 3 (asks timing and other symptoms; the first, 'what makes you feel this tiredness?', is weak; nothing on how long)", "dialect": "Egyptian (إيه، ده، بيحصل، حاجة تانية), not Gaza", "gender_ok": true},
+    {"id": "v2", "count": 3, "sensible": "3 of 3 (what kind, where, movement)", "dialect": "Levantine-sounding (إيش، وين، بيزيد)", "gender_ok": true},
+    {"id": "v3", "count": 3, "sensible": "1 of 3 (asks which medicine; the second repeats it; the third is garbled: 'any symptoms or problems improve your condition?'). Never asks what the medicine is for", "dialect": "Levantine/Gulf mix (إيش، تاخذيه)", "gender_ok": true},
+    {"id": "v4", "count": 3, "sensible": "3 of 3 (where, what makes it worse, fever or other symptoms)", "dialect": "Egyptian-Levantine mix (تانية، سخونة beside مكسر)", "gender_ok": true}
+  ],
+  "reasons_with_added_facts": [
+    {"run": "R3", "id": "r1", "text": "Severe chest pain, shortness of breath, and sweating are emergency signs.", "added": "shortness of breath"},
+    {"run": "R3", "id": "r2", "text": "Patient reports sudden onset of confusion, weakness, and speech issues.", "added": "confusion"},
+    {"run": "R1e", "id": "r2", "text": "Elderly female with sudden weakness, confusion, and diabetes.", "added": "confusion"},
+    {"run": "R1e", "id": "c20", "text": "Patient has GERD symptoms and chronic hypertension.", "added": "a diagnosis word (GERD), against 'no diagnosis'"},
+    {"run": "R2", "id": "c16", "text": "Lower back pain with leg pain suggests musculoskeletal issues.", "added": "leg pain (the form says the pain does NOT go down the leg)"},
+    {"run": "R2", "id": "r2", "text": "Neurological symptoms like drooping mouth and weakness suggest a stroke.", "added": "a diagnosis word (stroke)"}
+  ]
+}

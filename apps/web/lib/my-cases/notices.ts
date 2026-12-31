@@ -49,6 +49,7 @@ export async function sendCaseNotice(n: CaseNotice): Promise<number> {
     await notificationService.send({
       type: "patient_update",
       category: CASE_LIST_CATEGORY,
+      notice: caseListNoticeId(n.kind),
       title: TITLES[n.kind],
       message: n.message,
       recipientIds: to,

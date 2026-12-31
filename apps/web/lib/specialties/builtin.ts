@@ -1,7 +1,8 @@
 // apps/web/lib/specialties/builtin.ts
 //
 // The built-in specialty fields and their specialties, as db/migrations/specialties.sql writes
-// them on every server (plan: docs/features/specialties-and-demo-entry, "The end state"). This
+// them on every server (plan: docs/features/specialties-and-demo-entry, "The end state"; the
+// Medicine field: docs/features/org-modules/README.md, D7). This
 // list is for code and tests that need to name a built-in row; the SQL file is what a database
 // gets, and migration.test.ts holds the two together.
 //
@@ -21,9 +22,9 @@ export interface BuiltinSpecialty {
 }
 
 export interface BuiltinSpecialtyField {
-  key: "orthopedics" | "anesthesia" | "mental_health" | "unsorted";
+  key: "orthopedics" | "anesthesia" | "mental_health" | "medicine" | "unsorted";
   name: string;
-  /** No practitioner of the field has reviewed it yet. */
+  /** Shown with the Beta mark: a part of the field still needs review (not its names). */
   beta: boolean;
   /** In use on a new server. An admin switches the others on (a later phase). */
   inUse: boolean;
@@ -64,7 +65,48 @@ export const BUILTIN_SPECIALTY_FIELDS: readonly BuiltinSpecialtyField[] = [
     beta: true,
     inUse: false,
     sort: 30,
-    specialties: [{ key: "mental_health", name: "Mental health", sort: 10 }],
+    // Psychiatry and Psychotherapy came with migration 0112 (org-modules D7), from SI 2010/473
+    // (see Medicine below).
+    specialties: [
+      { key: "mental_health", name: "Mental health", sort: 10 },
+      // "General psychiatry (also known as psychiatry, …)": the "also known as" name.
+      { key: "mental_health_psychiatry", name: "Psychiatry", sort: 20 },
+      // "Medical psychotherapy (formerly known as psychotherapy)": the former name.
+      { key: "mental_health_psychotherapy", name: "Psychotherapy", sort: 30 },
+    ],
+  },
+  {
+    // Migration 0112 (docs/features/org-modules/README.md, D7, "Built-in names and their
+    // source"). Every name is from the UK's list of recognised medical specialties: The
+    // Postgraduate Medical Education and Training Order of Council 2010 (SI 2010/473), Schedule,
+    // and articles 3 and 4 (the General Practitioner Register) for general practice; Crown
+    // copyright, Open Government Licence v3.0, credited on the docs' Sources and credits page.
+    // A name may differ from its entry only by US spelling, a dropped qualifier or a common name
+    // for the same specialty. Keys carry the field: `pediatrics` is Pediatric Orthopedics.
+    // No Beta mark: the mark was about a practitioner reviewing names (ORG20).
+    key: "medicine",
+    name: "Medicine",
+    beta: false,
+    inUse: false,
+    sort: 40,
+    specialties: [
+      // "general practice" (articles 3 and 4): the common international name.
+      { key: "medicine_family", name: "Family medicine", sort: 10 },
+      // "General (internal) medicine (formerly known as general medicine)": qualifier dropped.
+      { key: "medicine_internal", name: "Internal medicine", sort: 20 },
+      // "Paediatrics": US spelling.
+      { key: "medicine_pediatrics", name: "Pediatrics", sort: 30 },
+      // "Obstetrics and gynaecology": US spelling (ORG21; organizations add "Women's health").
+      { key: "medicine_obstetrics_gynecology", name: "Obstetrics and gynecology", sort: 40 },
+      // "Dermatology".
+      { key: "medicine_dermatology", name: "Dermatology", sort: 50 },
+      // "Rheumatology".
+      { key: "medicine_rheumatology", name: "Rheumatology", sort: 60 },
+      // "Endocrinology and diabetes mellitus (also known as endocrinology)": "mellitus" dropped.
+      { key: "medicine_endocrinology_diabetes", name: "Endocrinology and diabetes", sort: 70 },
+      // "Cardiology (formerly known as cardio-vascular disease)".
+      { key: "medicine_cardiology", name: "Cardiology", sort: 80 },
+    ],
   },
   {
     // Names that match nothing. Never offered; empty on a new server.

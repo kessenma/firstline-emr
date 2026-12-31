@@ -27,6 +27,8 @@ export const DEMO_ADMIN_SECTION_DESCRIPTIONS = {
     'Watch offline sync for the phone app: service health, synced tables and recent changes.',
   'translation-service':
     'Check the translation service that translates patient messages, and clear its cache.',
+  medgemma:
+    'Connect MedGemma, an optional model your organization runs, choose when it suggests, and read the record of its suggestions.',
   'database-backups':
     'Make a backup of the database, download it encrypted, and restore the server from one.',
   'verify-auth-migration': 'Check that staff accounts moved correctly to the separate sign-in service.',
@@ -58,6 +60,10 @@ export const DEMO_ADMIN_PART_DESCRIPTIONS = {
   // The switch that lets a mission's lead change the two lists above is a field of the
   // organization's profile, which a demo never saves: the card shows its words and its state.
   'beta-features/leads-edit-lists': 'Switch this on or off for the whole organization.',
+  // Modules (docs/features/org-modules/README.md): the section shows on a demo with every
+  // switch locked; the preset choice is shown without its controls.
+  'modules/preset':
+    'Pick what kind of organization this is: Surgical missions, Telehealth or Both. The preset fills in the module switches, the specialty fields in use and the work style.',
   // Data exchange → Command-line keys. The list itself is blocked (no key is made on a demo), so
   // the panel shows this instead of loading it and failing with a 403.
   'data-exchange/cli-keys':

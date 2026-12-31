@@ -17,6 +17,7 @@ import {
 import { Avatar } from "@/components/ui/avatar";
 import { LeadLabel } from "@/components/ui/lead-label";
 import { getSettings } from "@/components/my-cases/casesApi";
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
 import {
   MessageSquare,
   Loader2,
@@ -225,10 +226,12 @@ export function MissionInfoSheet({
 
   // The mission's markers (an admin sets them in its Cases settings): a lead carries a label
   // after the name. The same read the case lists make; without it the names show as before.
+  // Case settings are the surgery module's (org-modules seam): off, the names show plain.
+  const surgeryOn = useModule(SURGERY_MODULE);
   const markers = useQuery({
     queryKey: ["case-settings", missionId],
     queryFn: () => getSettings(missionId),
-    enabled: isOpen && !!missionId,
+    enabled: isOpen && !!missionId && surgeryOn,
     staleTime: 30_000,
   }).data?.roles;
 

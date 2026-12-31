@@ -1,6 +1,6 @@
 ---
 title: Sources and credits
-description: Other people's work that Firstline ships or leans on, whose it is and the licence it comes under. The Stanford Emergency Manual, the local anesthetic limit tables, the WHO Surgical Safety Checklist and the code lists. Also the research we read and ship nothing of.
+description: Other people's work that Firstline ships or leans on, whose it is and the licence it comes under. The Stanford Emergency Manual, the local anesthetic limit tables, the WHO Surgical Safety Checklist, the code lists and the built-in specialty names. Also the research we read and ship nothing of.
 code:
   - apps/mobile/src/assets/stanford-emergency-manual/
   - packages/shared/src/anesthesia/localAnestheticLimits.ts
@@ -8,6 +8,9 @@ code:
   - packages/shared/src/legal-content/templates/staff.ts
   - apps/web/data/codes/
   - apps/web/scripts/load-codes.ts
+  - apps/web/lib/specialties/builtin.ts
+  - apps/web/db/migrations/specialties.sql
+  - apps/web/db/migrations/0112_builtin_medicine_specialties.sql
   - NOTICE
   - LICENSE
 ---
@@ -99,6 +102,41 @@ Where each file comes from and how it is built:
 
 The LOINC and RxNorm notices are also in the built-in staff terms
 ([Organization](/admin/organization/)).
+
+## Specialty names [#specialty-names]
+
+The built-in specialties of the **Medicine** field, and Psychiatry and Psychotherapy under
+**Mental health**, are named after the UK's statutory list of recognised medical specialties.
+Each name matches an entry of that list; where it differs, it is only by US spelling, a dropped
+qualifier, or the common name of the same specialty. Names an organization adds itself need no
+source.
+
+|  |  |
+| --- | --- |
+| What | The list of recognised medical specialties (the Schedule "Recognised specialities within the United Kingdom", as substituted 31 December 2020) and the General Practitioner Register (articles 3 and 4) of The Postgraduate Medical Education and Training Order of Council 2010 (SI 2010/473) |
+| Whose | UK legislation, Crown copyright |
+| Licence | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) |
+| Their site | [legislation.gov.uk/uksi/2010/473/schedule](https://www.legislation.gov.uk/uksi/2010/473/schedule) |
+| In Firstline | The built-in specialty lists (<Source path="apps/web/lib/specialties/builtin.ts" />, <Source path="apps/web/db/migrations/specialties.sql" />) |
+
+Contains public sector information licensed under the Open Government Licence v3.0.
+
+| Name in Firstline | Field | Entry in SI 2010/473 | Difference |
+| --- | --- | --- | --- |
+| Family medicine | Medicine | "general practice" (articles 3 and 4) | The common international name |
+| Internal medicine | Medicine | "General (internal) medicine (formerly known as general medicine)" | Qualifier dropped |
+| Pediatrics | Medicine | "Paediatrics" | US spelling |
+| Obstetrics and gynecology | Medicine | "Obstetrics and gynaecology" | US spelling |
+| Dermatology | Medicine | "Dermatology" | None |
+| Rheumatology | Medicine | "Rheumatology" | None |
+| Endocrinology and diabetes | Medicine | "Endocrinology and diabetes mellitus (also known as endocrinology)" | "mellitus" dropped |
+| Cardiology | Medicine | "Cardiology (formerly known as cardio-vascular disease)" | None |
+| Psychiatry | Mental health | "General psychiatry (also known as psychiatry, …)" | The "also known as" name |
+| Psychotherapy | Mental health | "Medical psychotherapy (formerly known as psychotherapy)" | The former name. In the UK it is a doctors' specialty; in Firstline it also holds therapists who are not doctors |
+
+The field names (Medicine, Mental health) are groupings, not specialties. Names that came before
+this rule keep their wording: Anesthesia, Mental health and the eight orthopedic names (the
+orthopedic field matches "Trauma and orthopaedic surgery"; the eight are areas within it).
 
 ## Research we read [#research-we-read]
 

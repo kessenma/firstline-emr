@@ -43,8 +43,7 @@ import { exportReadyToPrint, renderedExportOf, type PrintRequest } from './expor
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { buildPatientCardPayload, serializePatientCard, getPrimarySpecialty, type RecipientUser } from '@firstline/shared/patient-share';
 import { SendPatientRecipientPicker } from './SendPatientRecipientPicker';
-import { ANESTHESIA_RECORD_FEATURE } from '@firstline/shared/beta-features';
-import { useOrg } from '@/components/org/OrgProvider';
+import { ANESTHESIA_RECORD_MODULE, SURGERY_MODULE, useModule } from '@/components/modules/useModule';
 import AnesthesiaSectionView from './anesthesia/AnesthesiaSectionView';
 import PatientCasesSection from './cases/PatientCasesSection';
 import { ChartSectionBetaBadge } from './anesthesia/BetaBadge';
@@ -75,8 +74,10 @@ const PatientDashboardContent: React.FC = () => {
         chartLookEndsAt,
     } = usePatientDashboard();
     const { focus: visitFocus } = useVisits();
-    // The anesthesia record is a beta feature: without it the chart has no such section.
-    const anesthesiaOn = (useOrg().betaFeatures ?? []).includes(ANESTHESIA_RECORD_FEATURE);
+    // Organization modules (components/modules): the Cases section is the surgery module's, the
+    // anesthesia record (a Beta module, which needs surgery) adds its own section.
+    const surgeryOn = useModule(SURGERY_MODULE);
+    const anesthesiaOn = useModule(ANESTHESIA_RECORD_MODULE);
 
     const [openSections, setOpenSections] = useState<string[]>(['patient-dashboard', 'clinical-lists']);
     const printRef = useRef<HTMLDivElement>(null);
@@ -261,13 +262,17 @@ const PatientDashboardContent: React.FC = () => {
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
-        {
-            id: 'cases',
-            icon: CalendarClock,
-            label: 'Cases',
-            color: 'bg-card border border-border',
-            textColor: 'text-primary'
-        },
+        ...(surgeryOn
+            ? [
+                  {
+                      id: 'cases',
+                      icon: CalendarClock,
+                      label: 'Cases',
+                      color: 'bg-card border border-border',
+                      textColor: 'text-primary'
+                  },
+              ]
+            : []),
         {
             id: 'notes',
             icon: FileText,

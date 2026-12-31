@@ -36,6 +36,7 @@ import {
   type TwoFactorResetPolicy,
 } from "@firstline/shared/2fa";
 import { monthNameSettingsOr, type MonthNameSettings } from "@firstline/shared/patient-utils";
+import { isModulePresetKey, type ModulePresetKey } from "@firstline/shared/modules";
 import { db } from "@/db";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import { PROFILE_ID, writeOrgProfile, type OrgProfilePatch } from "./profileWrite";
@@ -85,6 +86,8 @@ export interface OrgProfile {
   work: OrgWorkSettings;
   /** Which month names each form's date field shows by default (PR-Q20), defaults filled in. */
   monthNames: MonthNameSettings;
+  /** The module preset last applied (org-modules D18); null: never chosen (works as Surgical missions). */
+  modulePreset: ModulePresetKey | null;
   updatedBy: string | null;
   updatedAt: Date | null;
 }
@@ -127,6 +130,7 @@ export function profileFromRow(row: OrganizationProfileRow | null | undefined): 
       timeZone: orgTimeZoneOr(row?.timeZone),
     },
     monthNames: monthNameSettingsOr(row?.monthNames),
+    modulePreset: isModulePresetKey(row?.modulePreset) ? row!.modulePreset : null,
     updatedBy: row?.updatedBy ?? null,
     updatedAt: row?.updatedAt ?? null,
   };

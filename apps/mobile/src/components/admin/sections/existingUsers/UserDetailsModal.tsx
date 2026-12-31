@@ -17,6 +17,8 @@ import {
 } from 'react-native';
 import { ChevronLeft, X } from 'lucide-react-native';
 import { CountriesList, DoctorSpecialties, LanguagesList } from '@firstline/shared/constants';
+import { specialtyChoices } from '@firstline/shared/org';
+import { useOfferedSpecialtyNames } from '../../../../hooks/useSpecialtyChoices';
 import { MAX_DOCTOR_SPECIALTIES } from '@firstline/shared/user';
 import { useKeyboardOverlap } from '../../../form/keyboard';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
@@ -55,6 +57,7 @@ type Page =
 const PICKERS: Record<PickerField, { title: string; options: readonly string[]; max?: number; search: string }> = {
   doctorSpecialty: {
     title: 'Specialties',
+    // Replaced by the organization's names when the page opens (offeredSpecialties).
     options: DoctorSpecialties,
     max: MAX_DOCTOR_SPECIALTIES,
     search: 'Search specialties',
@@ -82,6 +85,8 @@ function pageTitle(page: Page): string {
 
 export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, user, onClose }) => {
   const colors = useThemeColors();
+  // The organization's specialty names for people (cached profile, org-modules D7).
+  const offeredSpecialties = useOfferedSpecialtyNames('people');
   // The sheet sits on the keyboard while it is up, above the home indicator / navigation bar
   // while it is down, so its footer (Save) stays in reach (UI-14).
   const insets = useSafeAreaInsets();
@@ -186,9 +191,14 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, use
     switch (page.kind) {
       case 'pick': {
         const picker = PICKERS[page.field];
+        // Specialties: the organization's names, plus the ones this person holds now.
+        const options =
+          page.field === 'doctorSpecialty'
+            ? specialtyChoices(offeredSpecialties, form?.doctorSpecialty ?? [])
+            : picker.options;
         return (
           <OptionPickerPage
-            options={picker.options}
+            options={options}
             selected={form?.[page.field] ?? []}
             onChange={(next) => form && setForm({ ...form, [page.field]: next })}
             max={picker.max}

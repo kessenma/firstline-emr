@@ -15,11 +15,15 @@
 //   the first page (components/start-here).
 
 import {
+  DEMO_SETUP_TEXT,
   demoVisitorRole,
+  isDemoSetup,
   isDemoVisitorEmail,
   type DemoEntryInfo,
   type DemoEntryKind,
+  type DemoInfo,
   type DemoRole,
+  type DemoSetup,
   type DemoVisitorAnswer,
 } from "@firstline/shared/demo";
 import { accountTypeWord } from "@firstline/shared/patient";
@@ -67,6 +71,8 @@ export const WIZARD_TEXT = {
   kindNotes: {
     triage: "Registers new patients and sorts them: status, priority and specialty.",
     clinician: "Treats patients: notes, prescriptions and the anesthesia record.",
+    /** The same line for a visitor who answered "Telehealth" (no surgery, so no anesthesia record). */
+    clinicianTelehealth: "Treats patients: notes, prescriptions and video calls.",
   },
   field: "Field",
   specialty: "Specialty",
@@ -91,6 +97,15 @@ export const WIZARD_TEXT = {
   fastStartHere: "Show me where to start",
   stepByStep: "Ask me step by step",
 
+  // "Surgical missions or telehealth?" (org-modules D14), asked first when the server offers it.
+  setupTitle: DEMO_SETUP_TEXT.title,
+  setupSurgical: DEMO_SETUP_TEXT.surgical,
+  setupSurgicalNote: DEMO_SETUP_TEXT.surgicalNote,
+  setupTelehealth: DEMO_SETUP_TEXT.telehealth,
+  setupTelehealthNote: DEMO_SETUP_TEXT.telehealthNote,
+  setupLater: DEMO_SETUP_TEXT.later,
+  fastSetup: "The demo:",
+
   enter: "Enter the demo",
   entering: "Opening the demo",
 
@@ -106,10 +121,22 @@ export const WIZARD_TEXT = {
   problem: "The demo could not be opened. Try again in a minute.",
 } as const;
 
-const COUNT_WORDS: Record<number, string> = { 1: "One", 2: "Two", 3: "Three" };
+const COUNT_WORDS: Record<number, string> = { 1: "One", 2: "Two", 3: "Three", 4: "Four" };
 
 /** How many questions the wizard asks: admin rights, the kind of account, "Start here" first. */
 export const WIZARD_QUESTIONS = 3;
+
+/**
+ * Does this server ask "Surgical missions or telehealth?" (`demo.setups`, servers from
+ * 31 Dec 2026 on; org-modules D14)? Then it is the first question, and there are four.
+ */
+export function setupAsked(demo: Pick<DemoInfo, "setups"> | null | undefined): boolean {
+  return Array.isArray(demo?.setups) && demo.setups.some((s) => isDemoSetup(s));
+}
+
+/** The questions this server's wizard asks: three, or four with the setup question. */
+export const wizardQuestions = (demo: Pick<DemoInfo, "setups"> | null | undefined): number =>
+  setupAsked(demo) ? WIZARD_QUESTIONS + 1 : WIZARD_QUESTIONS;
 
 /**
  * Where these words differ from the plan's, and why. A test holds this list against the text
@@ -178,11 +205,14 @@ export function entryGroups(entry: DemoEntryInfo | null | undefined): EntryGroup
   return groups;
 }
 
-/** The one line under an account type, when the plan has one for it. */
-export function groupNote(group: EntryGroup): string | null {
+/**
+ * The one line under an account type, when the plan has one for it. A visitor who answered
+ * "Telehealth" reads a clinician line without the anesthesia record (it needs surgery).
+ */
+export function groupNote(group: EntryGroup, setup?: DemoSetup | null): string | null {
   if (group.kinds.some((kind) => kind.role === "triage")) return WIZARD_TEXT.kindNotes.triage;
   if (group.kinds.some((kind) => kind.role === "doctor" || kind.role === "anesthesia" || kind.role === "mental")) {
-    return WIZARD_TEXT.kindNotes.clinician;
+    return setup === "telehealth" ? WIZARD_TEXT.kindNotes.clinicianTelehealth : WIZARD_TEXT.kindNotes.clinician;
   }
   return null;
 }
@@ -209,9 +239,18 @@ export interface WizardAnswers {
    * tick box, where "not ticked" (null or false) means no.
    */
   startHere: boolean | null;
+  /** "Surgical missions or telehealth?", when the server asks it (sent as `setup`). */
+  setup?: DemoSetup | null;
 }
 
 export const NO_ANSWERS: WizardAnswers = { adminRights: null, label: null, role: null, specialty: null, startHere: null };
+
+export function pickSetup(answers: WizardAnswers, setup: DemoSetup): WizardAnswers {
+  return { ...answers, setup };
+}
+
+/** The setup question is answered, or not asked by this server. */
+export const setupAnswered = (asked: boolean, answers: WizardAnswers): boolean => !asked || isDemoSetup(answers.setup);
 
 export function pickRights(answers: WizardAnswers, adminRights: boolean): WizardAnswers {
   return { ...answers, adminRights };
@@ -321,7 +360,7 @@ export function pickFieldChoice(answers: WizardAnswers, choice: FieldChoice | un
 export function choiceFields(
   entry: DemoEntryInfo | null | undefined,
   answers: WizardAnswers,
-): { role: string; adminRights: "true" | "false"; specialty?: string } | null {
+): { role: string; adminRights: "true" | "false"; specialty?: string; setup?: DemoSetup } | null {
   const kind = chosenKind(entry, answers);
   if (!kind || answers.adminRights === null || !kindAnswered(entry, answers)) return null;
   return {
@@ -329,6 +368,8 @@ export function choiceFields(
     adminRights: answers.adminRights ? "true" : "false",
     // A kind without names takes no specialty: the server refuses one.
     ...(kindSpecialties(kind) ? { specialty: answers.specialty as string } : {}),
+    // Sent only when asked and answered (servers that don't ask never get it).
+    ...(isDemoSetup(answers.setup) ? { setup: answers.setup } : {}),
   };
 }
 
@@ -410,7 +451,12 @@ export function rememberChoice(storage: Storage | null | undefined, entry: DemoE
   try {
     storage.setItem(
       REMEMBERED_CHOICE_KEY,
-      JSON.stringify({ adminRights: fields.adminRights === "true", role: fields.role, specialty: fields.specialty ?? null }),
+      JSON.stringify({
+        adminRights: fields.adminRights === "true",
+        role: fields.role,
+        specialty: fields.specialty ?? null,
+        ...(fields.setup ? { setup: fields.setup } : {}),
+      }),
     );
   } catch {
     // Nothing to keep it in: the visitor just answers again next time.
@@ -429,7 +475,7 @@ export function rememberedAnswers(storage: Storage | null | undefined, entry: De
     return null;
   }
   if (!kept || typeof kept !== "object" || Array.isArray(kept)) return null;
-  const { adminRights, role, specialty } = kept as Record<string, unknown>;
+  const { adminRights, role, specialty, setup } = kept as Record<string, unknown>;
   if (typeof adminRights !== "boolean" || typeof role !== "string") return null;
   const kind = offeredKinds(entry).find((k) => k.role === role);
   if (!kind) return null;
@@ -440,6 +486,7 @@ export function rememberedAnswers(storage: Storage | null | undefined, entry: De
     specialty: typeof specialty === "string" ? specialty : null,
     // Not one of the remembered choices: "Same as last time" leaves the card as this browser has it.
     startHere: null,
+    ...(isDemoSetup(setup) ? { setup } : {}),
   };
   if (!kindSpecialties(kind) && answers.specialty !== null) return null;
   return canEnter(entry, answers) ? answers : null;
@@ -451,14 +498,15 @@ export function rememberedAnswers(storage: Storage | null | undefined, entry: De
  * checking  asking the server whether it knows this browser (nothing to choose yet)
  * welcome   R: it does
  * start     S0
+ * setup     "Surgical missions or telehealth?" (first, when the server asks it)
  * rights    S1
  * kind      S2
  * startHere S3
  * fast      the fast path
  */
-export type WizardScreen = "checking" | "welcome" | "start" | "rights" | "kind" | "startHere" | "fast";
+export type WizardScreen = "checking" | "welcome" | "start" | "setup" | "rights" | "kind" | "startHere" | "fast";
 
-const WIZARD_SCREENS: readonly WizardScreen[] = ["checking", "welcome", "start", "rights", "kind", "startHere", "fast"];
+const WIZARD_SCREENS: readonly WizardScreen[] = ["checking", "welcome", "start", "setup", "rights", "kind", "startHere", "fast"];
 
 export const isWizardScreen = (value: unknown): value is WizardScreen =>
   typeof value === "string" && (WIZARD_SCREENS as readonly string[]).includes(value);

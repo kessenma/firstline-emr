@@ -84,6 +84,9 @@ const SECTION_ROUTES: Record<DemoBlockedAdminSectionId, Routes> = {
   "translation-service": {
     blockedRoutes: ["/api/translation/cache/stats", "/api/translation/cache/clear"],
   },
+  medgemma: {
+    blockedRoutes: ["/api/admin/medgemma", "/api/admin/medgemma/test-prompt", "/api/admin/medgemma/run-now"],
+  },
   "database-backups": {
     blockedRoutes: [
       "/api/admin/GET/backups",
@@ -134,6 +137,9 @@ const PART_ROUTES: Record<DemoBlockedAdminPartKey, Routes> = {
   },
   "beta-features/leads-edit-lists": {
     blockedRoutes: ["/api/admin/POST/org-profile"],
+  },
+  "modules/preset": {
+    blockedRoutes: ["/api/admin/POST/modules"],
   },
   "data-exchange/cli-keys": {
     blockedRoutes: ["/api/admin/data-exchange/cli-keys", "/api/admin/data-exchange/cli-keys/[id]"],

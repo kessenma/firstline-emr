@@ -27,6 +27,12 @@ import {
   type SetupStep,
 } from "@firstline/shared/admin";
 import { coolifyLinks } from "@firstline/shared/server-config";
+import {
+  MODULE_PRESET_QUESTION,
+  isModulePresetKey,
+  modulePreset,
+  type ModulePresetKey,
+} from "@firstline/shared/modules";
 
 export type { ChecklistAction, ManualStepKey, SetupChecklist, SetupStep } from "@firstline/shared/admin";
 export { MANUAL_STEPS } from "@firstline/shared/admin";
@@ -39,6 +45,11 @@ export const SHOWN_KEY = "checklist-shown";
 export interface SetupFacts {
   env: Record<string, string | undefined>;
   orgName: string | null;
+  /**
+   * The module preset an admin applied (docs/features/org-modules/README.md, D18); null while
+   * none was chosen (the organization works as Surgical missions). Missing in older callers: null.
+   */
+  modulePreset?: ModulePresetKey | null;
   telegramBotsUp: boolean;
   staffBotOnline: boolean;
   /** iPhone push through the push gateway (lib/push): switched on, a key, the last check. */
@@ -89,6 +100,20 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
       manual: false,
       action: "Open",
       target: { kind: "section", section: "organization-profile" },
+    },
+    // Organization modules (D18): one question that fills the module switches, the specialty
+    // fields in use and the work style. It also answers the programs plan's "How does your
+    // organisation work?" (PRG8), so that plan adds no step of its own.
+    {
+      id: "modules",
+      title: MODULE_PRESET_QUESTION,
+      detail: f.modulePreset
+        ? `${modulePreset(f.modulePreset)?.title ?? f.modulePreset}. Change it, or any switch, under Modules.`
+        : "Surgical missions, Telehealth or Both. It decides which parts of the app staff see; nothing is deleted.",
+      done: !!f.modulePreset,
+      manual: false,
+      action: "Choose",
+      target: { kind: "section", section: "modules" },
     },
     {
       id: "patient-bot",
@@ -205,7 +230,10 @@ export async function loadSetupFacts(adminUserId: string): Promise<SetupFacts> {
   const adminIds = db.select({ id: admins.userId }).from(admins);
 
   const [org, staffBot, totp, passkey, staff, backup, rows, botsUp, push] = await Promise.all([
-    db.select({ name: organizationProfile.name }).from(organizationProfile).limit(1),
+    db
+      .select({ name: organizationProfile.name, modulePreset: organizationProfile.modulePreset })
+      .from(organizationProfile)
+      .limit(1),
     getStaffBotSettings(),
     db
       .select({ n: count() })
@@ -257,6 +285,7 @@ export async function loadSetupFacts(adminUserId: string): Promise<SetupFacts> {
   return {
     env: process.env,
     orgName: org[0]?.name ?? null,
+    modulePreset: isModulePresetKey(org[0]?.modulePreset) ? org[0]!.modulePreset : null,
     telegramBotsUp: botsUp,
     staffBotOnline: isStaffBotOnline(staffBot),
     push,

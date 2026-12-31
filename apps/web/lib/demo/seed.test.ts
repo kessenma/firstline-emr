@@ -27,6 +27,8 @@ import {
   type SeedTx,
 } from "./seed";
 import { CLINICIAN } from "@firstline/shared/user";
+import { SURGICAL_STATUSES } from "@firstline/shared/patient";
+import { orgModuleRowId } from "@/lib/orgModuleRowId";
 import { NOTICE_ROW_TYPES, noticeKind, noticeLink } from "@firstline/shared/notifications";
 
 type Row = Record<string, unknown>;
@@ -245,6 +247,17 @@ describe("seedDemo", () => {
     expect(inserted.get("users")!.some((u) => u.email === DEMO_REVIEWER_EMAIL)).toBe(false);
   });
 
+  test("seeded patients use the surgical status set, the set of a fresh server and of the demo", async () => {
+    // The seed is one of the create paths (org-modules F8). It writes no module switch on a
+    // fresh server (surgery reads as on) and switches every module on for the demo (D14), so
+    // its patients take values of the surgical set only, never the telehealth ones.
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" } });
+    const statuses = new Set(inserted.get("patients")!.map((p) => p.status as string));
+    for (const s of statuses) expect(SURGICAL_STATUSES).toContain(s as (typeof SURGICAL_STATUSES)[number]);
+    expect(statuses.size).toBeGreaterThan(1);
+  });
+
   test("a demo server's seed names the made-up organization", async () => {
     const { tx, inserted } = recordingTx();
     await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, organization: true });
@@ -322,6 +335,15 @@ describe("seedDemo", () => {
       expect(caseIds.has(a.caseId)).toBe(true);
       if (a.localStaffId) expect(staffIds.has(a.localStaffId)).toBe(true);
     }
+  });
+
+  test("a demo server's seed writes the module switches, every module on; the local script none", async () => {
+    const demo = recordingTx();
+    await seedDemo(demo.tx, { password: { mode: "shared", password: "a-test-password" }, organization: true });
+    expect(demo.inserted.get("org_modules")).toEqual([{ key: "surgery", id: orgModuleRowId("surgery"), enabled: true }]);
+    const local = recordingTx();
+    await seedDemo(local.tx, { password: { mode: "shared", password: "a-test-password" } });
+    expect(local.inserted.has("org_modules")).toBe(false);
   });
 
   test("a demo server's seed switches the anesthesia record on, for every visitor", async () => {

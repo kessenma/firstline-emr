@@ -188,6 +188,11 @@ describe("only what the server offers", () => {
     expect(groups[1].kinds[0].specialties).toHaveLength(8);
     expect(groupNote(groups[0])).toBe(T.kindNotes.triage);
     expect(groupNote(groups[1])).toBe(T.kindNotes.clinician);
+    // A telehealth visitor's clinician line leaves out the anesthesia record (no surgery).
+    expect(groupNote(groups[1], "surgical")).toBe(T.kindNotes.clinician);
+    expect(groupNote(groups[1], "telehealth")).toBe(T.kindNotes.clinicianTelehealth);
+    expect(T.kindNotes.clinicianTelehealth).not.toContain("anesthesia");
+    expect(groupNote(groups[0], "telehealth")).toBe(T.kindNotes.triage);
     // Nothing of a field the server does not list.
     expect(JSON.stringify(groups)).not.toMatch(/Anesthesia|Mental health|beta/);
     expect(fieldChoices(TODAY, "Triage")).toBeNull();
@@ -325,7 +330,8 @@ describe("the third question", () => {
     for (const answer of [true, false, null]) {
       expect(choiceFields(TODAY, { ...triage, startHere: answer })).toEqual({ role: "triage", adminRights: "false" });
     }
-    expect(DEMO_CHOICE_FIELDS as readonly string[]).toEqual(["role", "adminRights", "specialty", "resume"]);
+    // `setup` is the answer to "Surgical missions or telehealth?" (org-modules D14), not this one.
+    expect(DEMO_CHOICE_FIELDS as readonly string[]).toEqual(["role", "adminRights", "specialty", "resume", "setup"]);
   });
 });
 

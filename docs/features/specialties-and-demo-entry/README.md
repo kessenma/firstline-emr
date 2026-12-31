@@ -641,6 +641,24 @@ the server already uses: "Too many tries. Wait a minute.", "Too many new demo vi
 network. Try again in an hour.", "The demo is busy. Try again in a few minutes.", "The demo is not
 ready. Try again in a minute.", "The demo could not be opened. Try again in a minute."
 
+**S1a. Surgical missions or telehealth?** Added 31 Dec 2026 for the Gxza Health demo
+(org-modules D14, ORG24/ORG25): a server that offers `demo.setups` asks it first, so S0 counts
+four questions ("Four short questions decide what you see.") and S1 to S3 move to Question 2 to 4.
+
+> **Question 1 of 4**
+> **Surgical missions or telehealth?**
+> ( ) **Surgical missions** · Operations, theatre lists and the surgical statuses.
+> ( ) **Telehealth** · Consultations at a distance: no surgery, Medicine and mental health specialties.
+>
+> Only your own demo changes. You can switch in the demo banner.
+> [ Back ] [ **Next** ]
+
+On the fast path the same choice is one more line: The demo: [ Surgical missions ] [ Telehealth ].
+Telehealth narrows only that visitor's own demo (modules, specialty fields, statuses, and the
+word Program for Mission in the admin dashboard); the
+server stays Both. The banner then says **Showing telehealth.** with **Switch to surgical
+missions** (or the other way round).
+
 **Profile, on a demo**: a box above the account type, for a visitor's own account.
 
 > **Your demo account**

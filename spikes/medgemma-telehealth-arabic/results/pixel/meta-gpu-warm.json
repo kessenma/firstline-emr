@@ -1,0 +1,9 @@
+{
+ "tag": "gpu-warm",
+ "backend": "gpu",
+ "litertlm_version": "0.21.0",
+ "max_num_tokens": 8192,
+ "max_out": 256,
+ "init_wall_s": 6.579,
+ "vmhwm_mb": 1467.9140625
+}

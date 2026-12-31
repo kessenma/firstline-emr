@@ -29,7 +29,9 @@ export const KEEP_TABLES = [
   // wiping it would only make the next restart sign with a different key.
   "oidc_signing_keys",
   // The specialty catalogue: fields and the specialties under them, the same built-in rows
-  // on every server (db/migrations/specialties.sql). No route writes them. The database adds
+  // on every server (db/migrations/specialties.sql). Only an admin applying a module preset
+  // writes them (`in_use` of the fields, lib/moduleSwitches.ts), and the demo blocks that route,
+  // so a visitor can't change them. The database adds
   // an `unsorted` specialty for a name on a person or patient that matches nothing; the reset
   // forgets those nobody holds (reset.ts).
   "specialty_fields",
@@ -113,6 +115,9 @@ export const WIPE_TABLES = [
   "patient_observations",
   "rx_order_access",
   "rx_order_access_attempts",
+  // MedGemma's record of suggestions (patient data) and its settings: a demo connects no model.
+  "medgemma_suggestions",
+  "medgemma_settings",
   // Who opened which chart (and 24-hour looks): visitors' opens go with the reset.
   "chart_access_log",
   "chart_access_grants",
@@ -124,6 +129,9 @@ export const WIPE_TABLES = [
   // one sample case again after every reset; what visitors charted or picked goes, so a pretend
   // case leaves nothing for the next visitor.
   "org_feature_flags",
+  // Organization modules (docs/features/org-modules/README.md): the seed writes the demo's
+  // switches again (everything on); visitors can't switch them (the policy blocks the route).
+  "org_modules",
   "surgical_cases",
   "case_staff",
   "case_events",

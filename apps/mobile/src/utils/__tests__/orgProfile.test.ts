@@ -13,6 +13,7 @@ import {
   parseCachedOrgProfile,
   parseDemoInfo,
   parseOrgProfile,
+  parseSpecialtyFields,
   blocksScreenshots,
   parseServerServices,
   resolveServerUrl,
@@ -123,6 +124,51 @@ describe('isLogoFallbackUrl', () => {
     expect(isLogoFallbackUrl('https://a.org/api/org/logo/512?v=abc')).toBe(false);
     expect(isLogoFallbackUrl('')).toBe(false);
     expect(isLogoFallbackUrl(undefined)).toBe(false);
+  });
+});
+
+describe('the specialty fields in the profile (org-modules D7, Phase 5)', () => {
+  const medicine = {
+    key: 'medicine',
+    name: 'Medicine',
+    beta: false,
+    specialties: [
+      { id: 'a', key: 'medicine_family', name: 'Family medicine', onPatients: true },
+      { id: 'b', key: 'medicine_pediatrics', name: 'Pediatrics', onPatients: true },
+    ],
+  };
+
+  it('keeps the fields the server sent, so an offline phone offers them from the cache', () => {
+    const p = parseOrgProfile({ ...fullProfile, specialtyFields: [medicine] });
+    expect(p?.specialtyFields).toEqual([medicine]);
+    // The cache goes through the same parser.
+    expect(parseOrgProfile(JSON.parse(JSON.stringify(p)))?.specialtyFields).toEqual([medicine]);
+  });
+
+  it('leaves the field out when the server sent none (the eight orthopedic names)', () => {
+    expect(parseOrgProfile(fullProfile)).not.toHaveProperty('specialtyFields');
+    expect(parseSpecialtyFields(null)).toBeUndefined();
+    expect(parseSpecialtyFields('medicine')).toBeUndefined();
+  });
+
+  it('drops fields and names it cannot use, and keeps an empty list empty', () => {
+    expect(parseSpecialtyFields([])).toEqual({ specialtyFields: [] });
+    expect(
+      parseSpecialtyFields([
+        null,
+        { key: '', name: 'x', specialties: [] },
+        { key: 'mental_health', name: 'Mental health', beta: true, specialties: [{ name: ' ' }, { name: 'Psychiatry' }, 7] },
+      ]),
+    ).toEqual({
+      specialtyFields: [
+        {
+          key: 'mental_health',
+          name: 'Mental health',
+          beta: true,
+          specialties: [{ id: '', key: '', name: 'Psychiatry', onPatients: true }],
+        },
+      ],
+    });
   });
 });
 

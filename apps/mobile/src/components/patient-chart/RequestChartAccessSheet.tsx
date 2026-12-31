@@ -26,12 +26,13 @@ import {
   CHART_LOOK_EXPLANATION,
   CHART_LOOK_REASON_MAX,
   checkLookReason,
-  getRolesForAccountType,
+  careTeamRoleDescription,
+  careTeamRolesOffered,
+  careTeamRoleWord,
   isLeadRole,
-  ROLE_LABELS,
-  ROLE_DESCRIPTIONS,
   type CareTeamRole,
 } from '@firstline/shared/care-team';
+import { useModules } from '../../hooks/useModule';
 import { isClinician } from '@firstline/shared/user';
 
 interface RequestChartAccessSheetProps {
@@ -94,7 +95,10 @@ export const RequestChartAccessSheet: React.FC<RequestChartAccessSheetProps> = (
     }
   };
 
-  const availableRoles = getRolesForAccountType(user?.accountType || '');
+  // Care-team words follow the modules (org-modules D8): no Assistant with surgery off, and the
+  // lead reads "Lead clinician". The stored roles don't change.
+  const modules = useModules();
+  const availableRoles = careTeamRolesOffered(user?.accountType || '', modules);
 
   const handleJoin = async (role: CareTeamRole) => {
     setJoining(true);
@@ -164,12 +168,12 @@ export const RequestChartAccessSheet: React.FC<RequestChartAccessSheetProps> = (
                     <UserPlus size={16} color={colors.primary} />
                     <View style={styles.roleTextBlock}>
                       <Text style={[styles.roleLabel, { color: colors.primary }]}>
-                        {ROLE_LABELS[role]}
+                        {careTeamRoleWord(role, modules)}
                       </Text>
                       <Text
                         style={[styles.roleDescription, { color: colors.textSecondary }]}
                       >
-                        {ROLE_DESCRIPTIONS[role]}
+                        {careTeamRoleDescription(role, modules)}
                       </Text>
                     </View>
                   </>

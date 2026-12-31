@@ -48,6 +48,12 @@ demo?: DemoInfo | null;
   with the field "Orthopedics" and its eight specialties. `guides` holds a docs address per kind
   and one under `admin` for what admin rights add. A client draws its questions from `entry`
   and nothing else; an older server sends none, and the client offers `roles` as before.
+- `setup` / `setups` / `leftOutPatients` (org-modules D14, 31 Dec 2026): in the profile a
+  visitor's own session reads, `setup` is their answer to "Surgical missions or telehealth?"
+  (`types.ts` has the details). While it is `telehealth`, `leftOutPatients` lists the ids of the
+  space's copies of the seeded (surgical) patients: the phone's synced lists leave them out
+  (`patientIdsLeftOut`, `setupPatients.ts`), as the web's lists do on the server. Charts opened
+  by id are not affected. Absent for everyone else.
 
 ## 2. Entering
 

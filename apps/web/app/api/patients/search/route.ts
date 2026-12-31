@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { patients } from "@/db/schema";
 import { patientListSelect } from "@/lib/patient/listFields";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { setupPatientFilter } from "@/lib/demo/setupPatients";
 import { eq, ilike, desc, sql, and, or, gte, lte, isNotNull, isNull } from "drizzle-orm";
 import { patientHoldsSpecialty } from "@/lib/specialties/read";
 
@@ -26,8 +27,11 @@ export async function GET(request: NextRequest) {
     const dateFrom = searchParams.get("dateFrom");
     const dateTo = searchParams.get("dateTo");
 
-    // On a demo, a visitor finds their own copies only (lib/demo/spaceFilter.ts).
+    // On a demo, a visitor finds their own copies only (lib/demo/spaceFilter.ts), without the
+    // surgical seed copies for a telehealth visitor (lib/demo/setupPatients.ts).
     const conditions: any[] = [demoSpaceFilter(patients.demoSpace, session)];
+    const forSetup = await setupPatientFilter(session);
+    if (forSetup) conditions.push(forSetup);
 
     // ID search (exact match)
     if (id) {

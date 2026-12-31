@@ -103,6 +103,7 @@ const AUDIT_PRODUCERS: AuditProducer[] = [
 /** Kinds main sends that the audit (1dc37bee) did not list, with where they are. */
 const KINDS_NEWER_THAN_AUDIT: { kind: NoticeKindId; at: string }[] = [
   { kind: 'admin.push_problem', at: 'apps/web/lib/push/runtime.ts (push gateway, merged after the audit)' },
+  { kind: 'admin.medgemma_waited', at: 'apps/web/lib/medgemma/batchGate.ts (MedGemma, after the audit)' },
 ];
 
 describe('the audit senders and the catalog', () => {

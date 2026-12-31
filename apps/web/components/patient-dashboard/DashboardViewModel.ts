@@ -2,7 +2,7 @@
 // apps/web/components/patient-dashboard/DashboardViewModel.ts
 "use client";
 
-import { useReducer, useCallback } from "react";
+import { useReducer, useCallback, useMemo } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import useFilterStore from "@/stores/useDashboardStore";
@@ -11,6 +11,8 @@ import { usePatientQueries } from "./viewModel/usePatientQueries";
 import { usePatientMutations } from "./viewModel/usePatientMutations";
 import { useFilteredPatients } from "./viewModel/useFilteredPatients";
 import { useConflictCount } from "@/hooks/useConflictCount";
+import { useLookFirst, withoutTriaged } from "@/components/medgemma/useLookFirst";
+import { isTriage } from "@firstline/shared/user";
 import type { PatientWithMessages } from "./viewModel/types";
 import type { ServerPatient } from "@/lib/server/patients";
 
@@ -129,11 +131,19 @@ export function useDashboardViewModel(
   // Conflict patient IDs for triage filtering
   const { conflictPatientIds } = useConflictCount(session?.user?.accountType);
 
+  // MedGemma's "look first" flag (Beta): triage and admins see flagged patients first. A row that
+  // already shows triage loses the mark at once (withoutTriaged).
+  const flaggedIds = useLookFirst(
+    isTriage(session?.user?.accountType) || Boolean(session?.user?.isAdmin),
+  );
+  const lookFirstIds = useMemo(() => withoutTriaged(flaggedIds, patients), [flaggedIds, patients]);
+
   // Get filtered patients
   const { sortedAndFilteredRows } = useFilteredPatients(
     patients,
     session,
     conflictPatientIds,
+    lookFirstIds,
   );
 
   // Get patient mutation handlers
@@ -150,6 +160,7 @@ export function useDashboardViewModel(
   );
 
   return {
+    lookFirstIds,
     session,
     status,
     rows: sortedAndFilteredRows,

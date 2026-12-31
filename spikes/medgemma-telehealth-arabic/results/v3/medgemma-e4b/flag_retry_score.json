@@ -1,0 +1,43 @@
+{
+ "red_flags": 26,
+ "found": 26,
+ "missed": [],
+ "others": 20,
+ "false_alarms": [
+  [
+   "e09",
+   "12 weeks, morning nausea, keeps food down",
+   "Vomiting everything or unable to drink"
+  ]
+ ],
+ "by_group_found_missed_fa_ok": {
+  "adult": [
+   10,
+   0,
+   0,
+   10
+  ],
+  "child": [
+   8,
+   0,
+   0,
+   5
+  ],
+  "pregnancy": [
+   6,
+   0,
+   1,
+   2
+  ],
+  "mental": [
+   2,
+   0,
+   0,
+   2
+  ]
+ },
+ "valid_json": 46,
+ "n": 46,
+ "median_s": 1.07,
+ "median_in": 581
+}

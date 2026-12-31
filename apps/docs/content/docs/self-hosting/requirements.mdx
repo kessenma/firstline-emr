@@ -48,6 +48,7 @@ Below that, how much memory you need depends on which services you run (see the
 | **Video calls** (LiveKit) | ~50 MB idle. CPU and bandwidth rise during calls | Negligible | No |
 | **Translation** | ~2 GB (loads a translation model) | Model download | No |
 | **Database browser** (Drizzle Studio) | Small | Negligible | No |
+| **[MedGemma](/admin/medgemma/)** (optional model) | Up to 4 GB while a batch runs, under 1 GB asleep (measured on an 8 GB ARM server, December 2026; x86 not yet) | 5.7 GB model file | Yes: your own machine is recommended |
 
 For context, upstream guidance for some of these is far larger (Zitadel suggests 512 MB as a floor for
 its process, and RustFS lists 1–2 GB for test setups). That guidance targets bigger deployments than a
@@ -77,6 +78,9 @@ killed.
 
 Firstline's own production server is the **Full** profile minus translation, on 4 vCPU / 8 GB. It uses
 about 2.3 GB of RAM at idle.
+
+MedGemma: your own machine, or this server with 4 GB free: 12 GB or more, or 8 GB on the Standard
+install (checked on ARM; x86 not yet).
 
 <Callout title="Small servers: add swap">
   A swap file gives a 4 GB server enough breathing room to survive a web app build. See [Provision a

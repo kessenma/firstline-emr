@@ -159,79 +159,83 @@ every visitor gets the same samples, pointing at their own copies
 ## Every kind
 
 `sheet:` is a quick sheet on the Notifications tab, `screen:` a full screen, `web` a sheet with an
-**Open on the web** button, `list` the Notifications list.
+**Open on the web** button, `list` the Notifications list. **Module** is the
+[module](/admin/modules/) a kind belongs to: while that module is switched off the server doesn't
+send it (one check in `NotificationService.send`, which asks `lib/modules.ts`). A kind without a
+module is always sent.
 
 {/* notice-kinds:start (generated from packages/shared/src/notifications/catalog.ts by `pnpm --filter @firstline/shared docs:notices`; do not edit by hand) */}
 
-| Kind | Sent when | Stored | Push `data.type` | Who gets it | A tap opens | Link (sample) |
-| --- | --- | --- | --- | --- | --- | --- |
-| `admin.new_signup` | Someone signs up and waits for approval | `new_user_signup` | `new_user_signup` | All admins | `sheet:newSignups` | `/admin?section=new-signups` |
-| `admin.profile_update_request` | Someone asks to change a profile field | `profile_update_request` | — | All admins | `screen:AdminSection` | `/admin?section=profile-update-requests` |
-| `admin.feedback` | Someone sends feedback or a bug report | `alert` | `alert` | All admins | `sheet:feedback` | `/admin?section=user-feedback` |
-| `admin.two_factor_reset_request` | An admin asks for a two-factor reset that needs a second admin | `system_notification` | `two_factor_reset_request` | Other admins (not the asker, not the person) | `screen:AdminSection` | `/admin?section=password-reset&email=sara%40demo.firstline.local` |
-| `admin.two_factor_reset_decided` | A second admin approves or declines a two-factor reset | `system_notification` | `two_factor_reset_decided` | The admin who asked | `screen:AdminSection` | `/admin?section=password-reset&email=sara%40demo.firstline.local` |
-| `admin.two_factor_policy_changed` | An admin changes who may reset two-factor sign-in | `system_notification` | `system_notification` | Other admins | `screen:AdminSection` | `/admin?section=organization-profile` |
-| `admin.cli_key_expiry` | A command-line key expires soon or has expired | `system_notification` | `system_notification` | All admins | `screen:AdminSection` | `/admin` |
-| `admin.fhir_handover` | An import or pull waits for an admin to confirm it | `system_notification` | `system_notification` | All admins | `screen:AdminSection` | `/admin` |
-| `admin.fhir_import_finished` | A FHIR file import finished | `system_notification` | `system_notification` | All admins | `screen:AdminSection` | `/admin` |
-| `admin.autosend_stuck` | Sending to OpenEMR has stopped working | `system_notification` | `system_notification` | All admins | `screen:AdminSection` | `/admin` |
-| `admin.push_problem` | iPhone push stopped working (in the app only) | `system_notification` | — | All admins | `screen:AdminSection` | `/admin` |
-| `admin.custom` | An admin tool writes a notice by hand (any type, its own link) | `message` | — | The people named in the request | `list` | — |
-| `admin.announcement` | An admin sends an announcement, alert or reminder | announcement | `admin_notification` | Everyone of the roles the admin picked | `sheet:announcement` | `/messages/admin-notifications` |
-| `account.approved` | An admin approves a new account | `system_notification` | `account_approved` | The people approved | `sheet:onboarding` | — |
-| `account.profile_update_approved` | An admin approves a profile change | `profile_update_approved` | — | The person who asked | `sheet:account` | `/my-profile` |
-| `account.profile_update_denied` | An admin denies a profile change | `profile_update_denied` | — | The person who asked | `sheet:account` | `/my-profile` |
-| `account.two_factor_again` | The time to set up two-factor sign-in again is almost over | `system_notification` | `system_notification` | The person | `sheet:account` | `/my-profile?twoFactor=again` |
-| `account.telegram_remind` | An admin reminds people to connect Telegram (in the app only) | `system_notification` | — | People an admin picked who have no Telegram connected | `sheet:account` | `/my-profile` |
-| `account.telegram_connected` | Telegram is connected to the staff bot (in the app only) | `system_notification` | — | The person | `sheet:account` | `/my-profile` |
-| `account.telegram_disconnected` | /stop was sent to the staff bot (in the app only) | `system_notification` | — | The person | `sheet:account` | `/my-profile` |
-| `account.sign_in_denied` | A sign-in was denied in Telegram with "Not me" (in the app only) | `system_notification` | — | The person | `sheet:account` | `/my-profile` |
-| `mission.updated` | An admin changes a mission | `alert` | `mission_updated` | Everyone on the mission | `sheet:mission` | `/my-profile` |
-| `mission.member_added` | An admin adds people to a mission | `system_notification` | `mission_member_added` | The people added | `sheet:account` | `/my-profile` |
-| `mission.member_removed` | An admin takes people off a mission | `system_notification` | `mission_member_removed` | The people taken off | `sheet:account` | `/my-profile` |
-| `mission.deleted` | An admin deletes a mission | `system_notification` | `mission_deleted` | Everyone who was on it | `sheet:account` | `/my-profile` |
-| `mission.join_request_reviewed` | An admin approves or denies a request to join a mission | `system_notification` | `mission_request_review` | The person who asked | `sheet:account` | `/my-profile` |
-| `patient.created` | A patient is created on the web or a phone | `patient_update` | `patient_update` | Triage staff | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` |
-| `patient.intake_form` | A patient sends the Telegram intake form | `alert` | `alert` | Triage staff (clinicians when there are none) | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` |
-| `patient.telegram_linked` | A patient uses a link code to connect their Telegram | `message` | — | The person who made the code | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` |
-| `patient.specialty_case` | A patient is given a specialty: its clinicians are told | `alert` | `notification` | Clinicians of the specialty | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` |
-| `patient.specialty_no_doctors` | A patient is given a specialty that has no clinicians | `specialty_no_doctors` | `specialty_no_doctors` | Approved triage staff | `sheet:unassignedPatient` | `/patient/00000000-0000-4000-8000-00000000a001` |
-| `patient.prescription_cancelled` | A prescription is cancelled | `patient_update` | `patient_update` | The care team, not the person who cancelled | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001?section=medications` |
-| `patient.telegram_message` | A patient writes in Telegram (push and staff bot only) | no row | `patient_message` | The care team, else triage staff | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` |
-| `care_team.lead_conflict` | Two clinicians claim lead for the same patient | `alert` | `alert` | The clinicians who claimed lead | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` |
-| `care_team.lead_conflict_admin` | Two clinicians claim lead for the same patient (copy for admins) | `alert` | `alert` | All admins | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` |
-| `care_team.lead_conflict_resolved` | An admin settles who is lead | `alert` | `alert` | The clinicians who claimed lead | `screen:PatientChart` | — |
-| `care_team.lead_request_accepted` | A request to become lead is accepted | `alert` | `alert` | The person who asked | `screen:PatientChart` | — |
-| `care_team.lead_request_declined` | A request to become lead is declined | `alert` | `alert` | The person who asked | `screen:PatientChart` | — |
-| `messages.staff_message` | Someone writes in a staff chat | `message` | `message` | The others in the chat | `screen:Messages` | `/messages/00000000-0000-4000-8000-00000000a003` |
-| `call.missed` | A call ends before someone answered | `missed_call` | `missed_call` | The people it was still ringing for | `screen:Messages` | `/messages` |
-| `call.ringing` | A staff call rings (VoIP push, no row) | no row | — | The people called | `screen:Call` | — |
-| `call.stopped` | A call is answered elsewhere or ends: other phones stop ringing | no row | — | The phones still ringing | `none` | — |
-| `push.test` | An admin sends a test push to one device | no row | `test` | The device's owner | `list` | — |
-| `case_list.put_on` | Someone puts a person on a case or a room team, or a setting does | `patient_update` | `case_list` | The person put on | `screen:MyCases` | `/my-cases` |
-| `case_list.taken_off` | Someone takes a person off a case | `patient_update` | `case_list` | The person taken off | `screen:MyCases` | `/my-cases` |
-| `case_list.moved` | A case moves to another day or room | `patient_update` | `case_list` | The people on the case | `screen:MyCases` | `/my-cases` |
-| `case_list.cancelled` | A case is cancelled | `patient_update` | `case_list` | The people on the case | `screen:MyCases` | `/my-cases` |
-| `case_list.published` | A day list is published | `patient_update` | `case_list` | Each person on the list | `screen:MyCases` | `/my-cases` |
-| `case_list.asked` | Someone asks to be on a case, or answers a call for cover | `patient_update` | `case_list` | Planners (else admins) | `screen:MyCases` | `/my-cases` |
-| `case_list.left` | Someone takes themselves off a case | `patient_update` | `case_list` | Planners (else admins) | `screen:MyCases` | `/my-cases` |
-| `case_list.call` | A call for cover goes out | `patient_update` | `case_list` | The people called | `screen:MyCases` | `/my-cases` |
-| `case_list.call_taken` | Someone takes the place a call asked for | `patient_update` | `case_list` | The person who sent the call | `screen:MyCases` | `/my-cases` |
-| `case_list.care_team_added` | Someone adds a person to a patient's care team | `patient_update` | `case_list` | The person added | `screen:MyCases` | `/my-cases` |
-| `case_list.draft_unpublished` | A day list is still not published (sweep) | `patient_update` | `case_list` | The last person who edited it | `screen:MyCases` | `/my-cases` |
-| `case_list.no_list_tomorrow` | Tomorrow has no published list (sweep) | `patient_update` | `case_list` | Mission planners | `screen:MyCases` | `/my-cases` |
-| `case_list.before_arrival` | A mission starts soon with patients who have no case (sweep) | `patient_update` | `case_list` | Mission planners | `screen:MyCases` | `/my-cases` |
-| `case_list.call_already_taken` | An answer to a call arrives after the place was filled | `patient_update` | `case_list` | The person who answered | `screen:MyCases` | `/my-cases` |
-| `anesthesia.request_asked` | Someone asks for anesthesia now | `patient_update` | `case_list` | Anesthesia staff and leads of the mission | `screen:MyCases` | `/my-cases` |
-| `anesthesia.request_nobody_told` | A request for anesthesia now could reach nobody | `patient_update` | `case_list` | All admins, not the asker | `screen:MyCases` | `/my-cases` |
-| `anesthesia.request_told_again` | A request for anesthesia is still not taken (sweep) | `patient_update` | `case_list` | Mission roles that are told again | `screen:MyCases` | `/my-cases` |
-| `anesthesia.request_passed_up` | Nobody took a request yet (sweep) | `patient_update` | `case_list` | The person who asked | `screen:MyCases` | `/my-cases` |
-| `anesthesia.request_taken` | Someone takes a request for anesthesia | `patient_update` | `case_list` | The person who asked | `screen:MyCases` | `/my-cases` |
-| `anesthesia.request_given_back` | Someone gives a request back | `patient_update` | `case_list` | The person who asked | `screen:MyCases` | `/my-cases` |
-| `anesthesia.request_given_to` | Someone hands a request to a colleague | `patient_update` | `case_list` | The colleague | `screen:MyCases` | `/my-cases` |
-| `anesthesia.request_closed` | A request is closed, by a person or by a new case | `patient_update` | `case_list` | The person who asked | `screen:MyCases` | `/my-cases` |
-| `anesthesia.request_withdrawn` | A request is withdrawn | `patient_update` | `case_list` | The person holding it and the person who asked | `screen:MyCases` | `/my-cases` |
-| `anesthesia.lead_marked` | An admin marks someone to lead anesthesia on a mission | `patient_update` | `case_list` | The person marked | `web` (admins: `screen:AdminSection`) | `/anesthesia-settings/00000000-0000-4000-8000-00000000a002` |
-| `anesthesia.list_changed` | A lead changes the drug list or a case template | `system_notification` | `system_notification` | All admins, not the person who changed it | `screen:AdminSection` | `/admin?section=beta-features` |
+| Kind | Sent when | Stored | Push `data.type` | Who gets it | A tap opens | Link (sample) | Module |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `admin.new_signup` | Someone signs up and waits for approval | `new_user_signup` | `new_user_signup` | All admins | `sheet:newSignups` | `/admin?section=new-signups` | — |
+| `admin.profile_update_request` | Someone asks to change a profile field | `profile_update_request` | — | All admins | `screen:AdminSection` | `/admin?section=profile-update-requests` | — |
+| `admin.feedback` | Someone sends feedback or a bug report | `alert` | `alert` | All admins | `sheet:feedback` | `/admin?section=user-feedback` | — |
+| `admin.two_factor_reset_request` | An admin asks for a two-factor reset that needs a second admin | `system_notification` | `two_factor_reset_request` | Other admins (not the asker, not the person) | `screen:AdminSection` | `/admin?section=password-reset&email=sara%40demo.firstline.local` | — |
+| `admin.two_factor_reset_decided` | A second admin approves or declines a two-factor reset | `system_notification` | `two_factor_reset_decided` | The admin who asked | `screen:AdminSection` | `/admin?section=password-reset&email=sara%40demo.firstline.local` | — |
+| `admin.two_factor_policy_changed` | An admin changes who may reset two-factor sign-in | `system_notification` | `system_notification` | Other admins | `screen:AdminSection` | `/admin?section=organization-profile` | — |
+| `admin.cli_key_expiry` | A command-line key expires soon or has expired | `system_notification` | `system_notification` | All admins | `screen:AdminSection` | `/admin` | — |
+| `admin.fhir_handover` | An import or pull waits for an admin to confirm it | `system_notification` | `system_notification` | All admins | `screen:AdminSection` | `/admin` | — |
+| `admin.fhir_import_finished` | A FHIR file import finished | `system_notification` | `system_notification` | All admins | `screen:AdminSection` | `/admin` | — |
+| `admin.autosend_stuck` | Sending to OpenEMR has stopped working | `system_notification` | `system_notification` | All admins | `screen:AdminSection` | `/admin` | — |
+| `admin.push_problem` | iPhone push stopped working (in the app only) | `system_notification` | — | All admins | `screen:AdminSection` | `/admin` | — |
+| `admin.medgemma_waited` | A MedGemma batch on this server waited for free memory (once a day, in the app only) | `system_notification` | — | All admins | `screen:AdminSection` (admins: `web`) | `/admin?section=medgemma` | — |
+| `admin.custom` | An admin tool writes a notice by hand (any type, its own link) | `message` | — | The people named in the request | `list` | — | — |
+| `admin.announcement` | An admin sends an announcement, alert or reminder | announcement | `admin_notification` | Everyone of the roles the admin picked | `sheet:announcement` | `/messages/admin-notifications` | — |
+| `account.approved` | An admin approves a new account | `system_notification` | `account_approved` | The people approved | `sheet:onboarding` | — | — |
+| `account.profile_update_approved` | An admin approves a profile change | `profile_update_approved` | — | The person who asked | `sheet:account` | `/my-profile` | — |
+| `account.profile_update_denied` | An admin denies a profile change | `profile_update_denied` | — | The person who asked | `sheet:account` | `/my-profile` | — |
+| `account.two_factor_again` | The time to set up two-factor sign-in again is almost over | `system_notification` | `system_notification` | The person | `sheet:account` | `/my-profile?twoFactor=again` | — |
+| `account.telegram_remind` | An admin reminds people to connect Telegram (in the app only) | `system_notification` | — | People an admin picked who have no Telegram connected | `sheet:account` | `/my-profile` | — |
+| `account.telegram_connected` | Telegram is connected to the staff bot (in the app only) | `system_notification` | — | The person | `sheet:account` | `/my-profile` | — |
+| `account.telegram_disconnected` | /stop was sent to the staff bot (in the app only) | `system_notification` | — | The person | `sheet:account` | `/my-profile` | — |
+| `account.sign_in_denied` | A sign-in was denied in Telegram with "Not me" (in the app only) | `system_notification` | — | The person | `sheet:account` | `/my-profile` | — |
+| `mission.updated` | An admin changes a mission | `alert` | `mission_updated` | Everyone on the mission | `sheet:mission` | `/my-profile` | — |
+| `mission.member_added` | An admin adds people to a mission | `system_notification` | `mission_member_added` | The people added | `sheet:account` | `/my-profile` | — |
+| `mission.member_removed` | An admin takes people off a mission | `system_notification` | `mission_member_removed` | The people taken off | `sheet:account` | `/my-profile` | — |
+| `mission.deleted` | An admin deletes a mission | `system_notification` | `mission_deleted` | Everyone who was on it | `sheet:account` | `/my-profile` | — |
+| `mission.join_request_reviewed` | An admin approves or denies a request to join a mission | `system_notification` | `mission_request_review` | The person who asked | `sheet:account` | `/my-profile` | — |
+| `patient.created` | A patient is created on the web or a phone | `patient_update` | `patient_update` | Triage staff | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` | — |
+| `patient.intake_form` | A patient sends the Telegram intake form | `alert` | `alert` | Triage staff (clinicians when there are none) | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` | — |
+| `patient.telegram_linked` | A patient uses a link code to connect their Telegram | `message` | — | The person who made the code | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` | — |
+| `patient.specialty_case` | A patient is given a specialty: its clinicians are told | `alert` | `notification` | Clinicians of the specialty | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` | — |
+| `patient.specialty_no_doctors` | A patient is given a specialty that has no clinicians | `specialty_no_doctors` | `specialty_no_doctors` | Approved triage staff | `sheet:unassignedPatient` | `/patient/00000000-0000-4000-8000-00000000a001` | — |
+| `patient.prescription_cancelled` | A prescription is cancelled | `patient_update` | `patient_update` | The care team, not the person who cancelled | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001?section=medications` | — |
+| `patient.telegram_message` | A patient writes in Telegram (push and staff bot only) | no row | `patient_message` | The care team, else triage staff | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` | — |
+| `care_team.lead_conflict` | Two clinicians claim lead for the same patient | `alert` | `alert` | The clinicians who claimed lead | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` | — |
+| `care_team.lead_conflict_admin` | Two clinicians claim lead for the same patient (copy for admins) | `alert` | `alert` | All admins | `screen:PatientChart` | `/patient/00000000-0000-4000-8000-00000000a001` | — |
+| `care_team.lead_conflict_resolved` | An admin settles who is lead | `alert` | `alert` | The clinicians who claimed lead | `screen:PatientChart` | — | — |
+| `care_team.lead_request_accepted` | A request to become lead is accepted | `alert` | `alert` | The person who asked | `screen:PatientChart` | — | — |
+| `care_team.lead_request_declined` | A request to become lead is declined | `alert` | `alert` | The person who asked | `screen:PatientChart` | — | — |
+| `messages.staff_message` | Someone writes in a staff chat | `message` | `message` | The others in the chat | `screen:Messages` | `/messages/00000000-0000-4000-8000-00000000a003` | — |
+| `call.missed` | A call ends before someone answered | `missed_call` | `missed_call` | The people it was still ringing for | `screen:Messages` | `/messages` | — |
+| `call.ringing` | A staff call rings (VoIP push, no row) | no row | — | The people called | `screen:Call` | — | — |
+| `call.stopped` | A call is answered elsewhere or ends: other phones stop ringing | no row | — | The phones still ringing | `none` | — | — |
+| `push.test` | An admin sends a test push to one device | no row | `test` | The device's owner | `list` | — | — |
+| `case_list.put_on` | Someone puts a person on a case or a room team, or a setting does | `patient_update` | `case_list` | The person put on | `screen:MyCases` | `/my-cases` | `surgery` |
+| `case_list.taken_off` | Someone takes a person off a case | `patient_update` | `case_list` | The person taken off | `screen:MyCases` | `/my-cases` | `surgery` |
+| `case_list.moved` | A case moves to another day or room | `patient_update` | `case_list` | The people on the case | `screen:MyCases` | `/my-cases` | `surgery` |
+| `case_list.cancelled` | A case is cancelled | `patient_update` | `case_list` | The people on the case | `screen:MyCases` | `/my-cases` | `surgery` |
+| `case_list.published` | A day list is published | `patient_update` | `case_list` | Each person on the list | `screen:MyCases` | `/my-cases` | `surgery` |
+| `case_list.asked` | Someone asks to be on a case, or answers a call for cover | `patient_update` | `case_list` | Planners (else admins) | `screen:MyCases` | `/my-cases` | `surgery` |
+| `case_list.left` | Someone takes themselves off a case | `patient_update` | `case_list` | Planners (else admins) | `screen:MyCases` | `/my-cases` | `surgery` |
+| `case_list.call` | A call for cover goes out | `patient_update` | `case_list` | The people called | `screen:MyCases` | `/my-cases` | `surgery` |
+| `case_list.call_taken` | Someone takes the place a call asked for | `patient_update` | `case_list` | The person who sent the call | `screen:MyCases` | `/my-cases` | `surgery` |
+| `case_list.care_team_added` | Someone adds a person to a patient's care team | `patient_update` | `case_list` | The person added | `screen:MyCases` | `/my-cases` | `surgery` |
+| `case_list.draft_unpublished` | A day list is still not published (sweep) | `patient_update` | `case_list` | The last person who edited it | `screen:MyCases` | `/my-cases` | `surgery` |
+| `case_list.no_list_tomorrow` | Tomorrow has no published list (sweep) | `patient_update` | `case_list` | Mission planners | `screen:MyCases` | `/my-cases` | `surgery` |
+| `case_list.before_arrival` | A mission starts soon with patients who have no case (sweep) | `patient_update` | `case_list` | Mission planners | `screen:MyCases` | `/my-cases` | `surgery` |
+| `case_list.call_already_taken` | An answer to a call arrives after the place was filled | `patient_update` | `case_list` | The person who answered | `screen:MyCases` | `/my-cases` | `surgery` |
+| `anesthesia.request_asked` | Someone asks for anesthesia now | `patient_update` | `case_list` | Anesthesia staff and leads of the mission | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
+| `anesthesia.request_nobody_told` | A request for anesthesia now could reach nobody | `patient_update` | `case_list` | All admins, not the asker | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
+| `anesthesia.request_told_again` | A request for anesthesia is still not taken (sweep) | `patient_update` | `case_list` | Mission roles that are told again | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
+| `anesthesia.request_passed_up` | Nobody took a request yet (sweep) | `patient_update` | `case_list` | The person who asked | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
+| `anesthesia.request_taken` | Someone takes a request for anesthesia | `patient_update` | `case_list` | The person who asked | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
+| `anesthesia.request_given_back` | Someone gives a request back | `patient_update` | `case_list` | The person who asked | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
+| `anesthesia.request_given_to` | Someone hands a request to a colleague | `patient_update` | `case_list` | The colleague | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
+| `anesthesia.request_closed` | A request is closed, by a person or by a new case | `patient_update` | `case_list` | The person who asked | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
+| `anesthesia.request_withdrawn` | A request is withdrawn | `patient_update` | `case_list` | The person holding it and the person who asked | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
+| `anesthesia.lead_marked` | An admin marks someone to lead anesthesia on a mission | `patient_update` | `case_list` | The person marked | `web` (admins: `screen:AdminSection`) | `/anesthesia-settings/00000000-0000-4000-8000-00000000a002` | `anesthesia_record` |
+| `anesthesia.list_changed` | A lead changes the drug list or a case template | `system_notification` | `system_notification` | All admins, not the person who changed it | `screen:AdminSection` | `/admin?section=beta-features` | `anesthesia_record` |
 
 {/* notice-kinds:end */}

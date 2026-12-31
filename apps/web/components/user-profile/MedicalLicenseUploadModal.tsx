@@ -21,7 +21,7 @@ import {
 import { useDropzone } from "react-dropzone";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
+import { useOfferedSpecialtyNames } from "@/hooks/useOfferedSpecialties";
 import {
   Select,
   SelectContent,
@@ -45,6 +45,8 @@ export const MedicalLicenseUploadModal: React.FC<
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("");
   const [isUploading, setIsUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
+  // The organization's specialties (org-modules D7).
+  const licenseSpecialties = useOfferedSpecialtyNames("people");
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -195,7 +197,7 @@ export const MedicalLicenseUploadModal: React.FC<
                     <SelectValue placeholder="Choose a specialty" />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.values(DoctorSpecialtyList).map((specialty) => (
+                    {licenseSpecialties.map((specialty) => (
                       <SelectItem key={specialty} value={specialty}>
                         {specialty}
                       </SelectItem>

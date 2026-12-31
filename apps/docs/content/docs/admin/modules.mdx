@@ -1,0 +1,127 @@
+---
+title: Modules
+description: Switch whole parts of Firstline on or off for your organization, and pick what kind of organization it is (Surgical missions, Telehealth or Both).
+keyFiles:
+  - apps/web/components/adminDashboard/sections/modules/ModulesViewModel.ts
+  - apps/web/lib/moduleSwitches.ts
+code:
+  - apps/web/lib/specialties/offered.ts
+  - apps/web/components/adminDashboard/sections/modules/
+  - apps/web/app/api/admin/GET/modules/route.ts
+  - apps/web/app/api/admin/POST/modules/route.ts
+  - apps/web/lib/modules.ts
+  - apps/web/lib/orgModuleRowId.ts
+  - apps/web/db/schema/orgModules.ts
+  - apps/web/db/migrations/0110_org_modules.sql
+  - apps/web/lib/admin/setupChecklist.ts
+  - packages/shared/src/modules/
+  - apps/mobile/src/components/admin/sections/modules/
+  - apps/mobile/src/viewModels/admin/useModulesViewModel.ts
+  - apps/mobile/src/utils/admin/modulesApi.ts
+  - apps/mobile/src/hooks/useModule.ts
+  - docs/features/programs/README.md
+---
+
+A **module** is a part of Firstline that your organization switches on or off as a whole, for
+example **Surgery and theatre**. Switching a module off hides its screens, menus, notices and
+reminders for everyone. Nothing already recorded is removed, and switching it back on brings
+everything back.
+
+Who should use this: an admin, once at setup, and again when the organization's work changes.
+
+## What kind of organization is this?
+
+At the top of **Admin Dashboard → Modules** (in the **Organization** category) you pick one of
+three presets. Each choice lists what it would set beside it, and what it is now where that
+would change. You are asked once more before it is applied.
+
+| Preset | Surgery and theatre | Specialty fields in use | Work style | Word for a mission |
+| --- | --- | --- | --- | --- |
+| Surgical missions | On | Orthopedics | Missions (trips with dates) | Mission |
+| Telehealth | Off | Medicine and Mental health; Orthopedics off | Ongoing programs | Program |
+| Both | On | Orthopedics, Medicine and Mental health | Missions and programs | Mission |
+
+- A preset only fills things in. It never deletes anything, and specialties people and patients
+  already hold stay theirs.
+- A preset only marks the built-in specialty fields in use or not; it adds no field.
+- The word for a mission is a suggestion: a word you picked yourself (Project, Deployment,
+  Service) stays.
+- The anesthesia record stays as it is in [Beta features](/admin/beta-features/).
+- After a preset, any switch below can still be changed on its own.
+- Until a preset is chosen, the organization works as Surgical missions, as Firstline always has.
+
+The setup checklist on the dashboard has a step **What kind of organization is this?** that
+opens this section. It is done once a preset is applied.
+
+<Shot id="modules-01-web-section" where="web" alt="The Modules section of the web admin dashboard: the three presets side by side with what each changes, then the Surgery and theatre row switched off with who switched it, and the Anesthesia record row with its Beta badge pointing to Beta features">
+  Local stack, signed in as an admin, after applying Telehealth. Admin Dashboard → Modules.
+  Blur the admin's name.
+</Shot>
+
+## Switch one module
+
+Below the presets, one row per module: what it shows to staff, who switched it last and when,
+and its switch.
+
+| Module | What it is | Default |
+| --- | --- | --- |
+| Surgery and theatre | My cases, the Theatre list, case planning, surgical statuses and the clearing step, with their notices and reminders | On |
+| Anesthesia record <Beta /> | The record of the anesthetic of one operation | Off. Switched in [Beta features](/admin/beta-features/), and needs Surgery and theatre on |
+
+- The web page you are on follows at once. Other browsers follow at their next page load.
+- Phones ask the server when the app is opened or brought back to the front, at most once a
+  minute. The phone that made the change follows at once.
+
+In the iPhone app: **Admin** tab → **Modules**, the same presets and switches.
+
+<Shot id="modules-02-phone-section" where="ios-sim" alt="Modules in the iPhone app's Admin Dashboard: the preset in use, the three choices with what each changes, and the Surgery and theatre switch">
+  iOS app in the simulator, local stack, signed in as an admin. Admin tab → Modules.
+</Shot>
+
+
+## Specialty fields in use [#specialty-fields-in-use]
+
+Under the modules, the card **Specialty fields in use** lists the built-in specialty fields:
+Orthopedics, Anesthesia, Mental health and Medicine. Each shows its specialties and a switch.
+Every specialty list in the app (triage, filters, create patient, sign-up, the profile, admin user
+creation) offers the specialties of the fields in use.
+
+- A preset sets these too; the card changes one field at a time.
+- Switching a field off takes its specialties out of the lists. Patients and clinicians who
+  already have one keep it, and who may open which chart doesn't change.
+- Anesthesia and Mental health carry the Beta mark.
+- Where the Medicine and mental health names come from:
+  [Sources and credits](/about/sources-and-credits/#specialty-names).
+
+## When Surgery and theatre is off
+
+| Part | What happens |
+| --- | --- |
+| Home, menus, chart, settings, admin | My cases, the Theatre list, the chart's Cases and Anesthesia sections, Given in theatre, Fill from case, the clearing step on the dashboard, the Start screen and case-list settings and the mission's case settings are hidden |
+| Links to its pages (`/my-cases`, `/theatre-list`, `/anesthesia-settings`), old notices included | A short page: switched off for this organization, and where an admin switches it on |
+| Saving a case, a list or a request | Refused with that same sentence, in the app and from the [command line](/command-line/cases/). Reading still works, and an import's dry run still answers |
+| Case notices and reminders, anesthesia request notices | Not sent. Each notice kind's module is listed on the [notifications developer page](/developers/notifications/) |
+| What was recorded | Kept as it was. Exports and backups include it |
+
+Patients follow the telehealth statuses (New, In care, Follow-up, Closed), and the care team's
+lead reads **Lead clinician** with no **Assistant** to choose ([Roles](/leadership/roles/)).
+
+## Backups
+
+The module switches are in every server backup, clinical or full migration, and a restore brings
+them back with who switched them. The preset, like the rest of the organization profile, is in a
+full migration backup only. A backup made before modules existed has no switches: the restored
+server works as Surgical missions. The anesthesia record's Beta switch is not restored (an admin
+switches it again), as before.
+
+## On the public demo
+
+The demo has every module on. The section shows the switches locked, and the presets without
+their buttons.
+
+## Related
+
+- [Beta features](/admin/beta-features/)
+- [Organization and legal documents](/admin/organization/)
+- Code: <Source path="packages/shared/src/modules/" />,
+  <Source path="apps/web/components/adminDashboard/sections/modules/" />.

@@ -27,6 +27,7 @@ import {
   Server,
   Languages,
   FlaskConical,
+  Blocks,
   MessageSquare,
   MapPin,
   HardDriveDownload,
@@ -60,6 +61,7 @@ import { ClearTestDataView } from './sections/clearTestData';
 import { ProfileUpdateRequestsView } from './sections/profileUpdateRequests';
 import { TranslationServiceView } from './sections/translationService';
 import { BetaFeaturesView } from './sections/betaFeatures';
+import { ModulesView } from './sections/modules';
 import { OrganizationProfileView } from './sections/organizationProfile';
 import { ServerSetupView } from './sections/serverSetup';
 import { PowerSyncServiceView } from './sections/powerSyncService';
@@ -125,6 +127,8 @@ export const SECTION_VIEWS: Record<PhoneAdminSectionId, PhoneSectionView> = {
   privacySettings: { icon: EyeOff, render: ({ isDemo }) => <PrivacySettingsView demo={isDemo} /> },
   appearance: { icon: Palette, render: ({ isDemo }) => <AppearanceView demo={isDemo} /> },
   legalDocuments: { icon: ScrollText, render: ({ isDemo }) => <LegalDocumentsView demo={isDemo} /> },
+  // Organization modules and the preset; on a demo shown with every switch locked, as on the web.
+  modules: { icon: Blocks, render: ({ isDemo }) => <ModulesView demo={isDemo} /> },
   // On a demo the section shows what is on, with every switch locked.
   betaFeatures: { icon: FlaskConical, render: ({ isDemo }) => <BetaFeaturesView demo={isDemo} /> },
   userFeedback: { icon: MessageSquare, render: () => <UserFeedbackView /> },

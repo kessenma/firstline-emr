@@ -58,9 +58,8 @@ describe('useUserCreationViewModel', () => {
     (globalThis as { fetch: unknown }).fetch = fetchMock;
   });
 
-  it("offers the server catalogue's specialties, and the shared language and country lists", () => {
+  it('offers the shared language and country lists (specialties come from the profile, in the view)', () => {
     const { result } = renderHook(() => useUserCreationViewModel());
-    expect(result.current.specialtyOptions).toEqual(DoctorSpecialties);
     expect(result.current.languageOptions).toEqual(LanguagesList);
     expect(result.current.countryOptions).toEqual(CountriesList);
   });

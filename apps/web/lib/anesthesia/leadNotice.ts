@@ -9,11 +9,10 @@
 import { noticeLinks } from "@firstline/shared/notifications";
 import { and, eq } from "drizzle-orm";
 import { ANESTHESIA_LEAD_MARKER } from "@firstline/shared/anesthesia";
-import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { scopeKeyOf } from "@firstline/shared/my-cases";
 import { db } from "@/db";
+import { ANESTHESIA_RECORD_MODULE, isModuleEnabled } from "@/lib/modules";
 import { missionRoles, missions, notifications } from "@/db/schema";
-import { isBetaFeatureEnabled } from "@/lib/betaFeatures";
 import { publicBaseUrl } from "@/lib/delivery/staffBot";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
@@ -33,7 +32,7 @@ export async function tellLeadMarked(marked: MarkedRole, session: UserSession): 
   try {
     if (marked.role !== ANESTHESIA_LEAD_MARKER || !marked.on) return 0;
     // No Beta feature, no notice (plan D5).
-    if (!(await isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE))) return 0;
+    if (!(await isModuleEnabled(ANESTHESIA_RECORD_MODULE))) return 0;
     const [marker] = await db
       .select({ id: missionRoles.id })
       .from(missionRoles)

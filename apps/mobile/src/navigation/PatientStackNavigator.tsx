@@ -14,6 +14,20 @@ import AnesthesiaLimitsScreen from '../screens/anesthesia/AnesthesiaLimitsScreen
 import MyCasesScreen from '../screens/my-cases/MyCasesScreen';
 import TheatreListScreen from '../screens/my-cases/TheatreListScreen';
 import { typeStyles } from '../theme/typography';
+// The organization modules seam (docs/features/org-modules/README.md, D10): each screen of the
+// surgery module draws only while the module is on, and the "switched off" screen otherwise, so
+// a deep link, a notice or a tile left on screen can't open it. The anesthesia record needs
+// surgery: its screens are gated on surgery here and check their own Beta switch inside
+// (anesthesiaScreen.tsx), with the sentence they always had.
+import { ModuleOffRoute, moduleScreen } from '../components/modules/ModuleOffScreen';
+import { SURGERY_MODULE, type ModuleKey } from '../hooks/useModule';
+
+const AnesthesiaStartGated = moduleScreen(SURGERY_MODULE, AnesthesiaStartScreen);
+const AnesthesiaCaseGated = moduleScreen(SURGERY_MODULE, AnesthesiaCaseScreen);
+const AnesthesiaCasesGated = moduleScreen(SURGERY_MODULE, AnesthesiaCasesScreen);
+const AnesthesiaLimitsGated = moduleScreen(SURGERY_MODULE, AnesthesiaLimitsScreen);
+const MyCasesGated = moduleScreen(SURGERY_MODULE, MyCasesScreen);
+const TheatreListGated = moduleScreen(SURGERY_MODULE, TheatreListScreen);
 
 export type PatientStackParamList = {
   PatientDashboard: undefined;
@@ -31,6 +45,8 @@ export type PatientStackParamList = {
   MyCases: { day?: string; fromNotification?: boolean } | undefined;
   /** A mission's Theatre list on a day (default: today, or tomorrow from the evening reminder). */
   TheatreList: { missionId: string | null; day?: string; fromNotification?: boolean };
+  /** A notice of a switched-off module (utils/notifications/target.ts): the sentence and Back. */
+  ModuleOff: { module: ModuleKey; fromNotification?: boolean };
 };
 
 const Stack = createStackNavigator<PatientStackParamList>();
@@ -82,12 +98,13 @@ export function PatientStackNavigator({}: PatientStackNavigatorProps) {
         }}
       />
 
-      <Stack.Screen name="AnesthesiaStart" component={AnesthesiaStartScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="AnesthesiaCase" component={AnesthesiaCaseScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="AnesthesiaCases" component={AnesthesiaCasesScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="AnesthesiaLimits" component={AnesthesiaLimitsScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="MyCases" component={MyCasesScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="TheatreList" component={TheatreListScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="AnesthesiaStart" component={AnesthesiaStartGated} options={{ headerShown: false }} />
+      <Stack.Screen name="AnesthesiaCase" component={AnesthesiaCaseGated} options={{ headerShown: false }} />
+      <Stack.Screen name="AnesthesiaCases" component={AnesthesiaCasesGated} options={{ headerShown: false }} />
+      <Stack.Screen name="AnesthesiaLimits" component={AnesthesiaLimitsGated} options={{ headerShown: false }} />
+      <Stack.Screen name="MyCases" component={MyCasesGated} options={{ headerShown: false }} />
+      <Stack.Screen name="TheatreList" component={TheatreListGated} options={{ headerShown: false }} />
+      <Stack.Screen name="ModuleOff" component={ModuleOffRoute} options={{ headerShown: false }} />
     </Stack.Navigator>
   );
 }
