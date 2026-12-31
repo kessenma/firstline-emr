@@ -7,7 +7,7 @@
 // minutes (`onSent`), so the suggestions and "Look first" show as they come. Route and rules:
 // services/demoSampleIntake.ts.
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Languages } from 'lucide-react-native';
 import { SAMPLE_INTAKE_TEXT as T } from '@firstline/shared/demo';
 import { Button } from '../ui/Button';
@@ -24,9 +24,10 @@ export interface SampleIntakeStripProps {
   onSent?: () => void;
   /** For tests: what sends it. */
   send?: () => Promise<SampleIntakeResult>;
+  style?: StyleProp<ViewStyle>;
 }
 
-export const SampleIntakeStrip: React.FC<SampleIntakeStripProps> = ({ onSent, send = sendSampleIntake }) => {
+export const SampleIntakeStrip: React.FC<SampleIntakeStripProps> = ({ onSent, send = sendSampleIntake, style }) => {
   const colors = useThemeColors();
   const { demo } = useOrgProfile();
   const [state, setState] = useState<State>({ kind: 'idle' });
@@ -67,7 +68,7 @@ export const SampleIntakeStrip: React.FC<SampleIntakeStripProps> = ({ onSent, se
 
   const line = state.kind === 'done' || state.kind === 'error' ? state.text : T.note;
   return (
-    <View style={[styles.strip, { borderColor: colors.border, backgroundColor: colors.surfaceSecondary }]} testID="demo-sample-intake">
+    <View style={[styles.strip, { borderColor: colors.border, backgroundColor: colors.surfaceSecondary }, style]} testID="demo-sample-intake">
       <View style={styles.lineRow}>
         <Languages size={16} color={colors.textSecondary} />
         <Text style={[styles.line, { color: colors.textSecondary }]} accessibilityLiveRegion="polite" testID="demo-sample-intake-line">

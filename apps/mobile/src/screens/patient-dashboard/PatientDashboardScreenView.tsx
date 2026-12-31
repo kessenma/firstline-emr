@@ -113,6 +113,10 @@ export const PatientDashboardScreenView: React.FC = () => {
     await saveSpecialties(patientId, specialties);
     refreshMedGemma();
   };
+  const onSampleSent = () => {
+    void refreshPatients();
+    refreshMedGemma();
+  };
 
   // Only triage, coordinators and admins get the specialty picker; for
   // everyone else no handler is passed and the button stays hidden.
@@ -357,13 +361,9 @@ export const PatientDashboardScreenView: React.FC = () => {
           </View>
         </View>
 
-        {/* Demo visitors only: five made-up Arabic intake patients for MedGemma (ORG24). */}
-        <SampleIntakeStrip
-          onSent={() => {
-            void refreshPatients();
-            refreshMedGemma();
-          }}
-        />
+        {/* Demo visitors only: five made-up Arabic intake patients for MedGemma (ORG24). On the
+            phone it scrolls with the cards (the list's header), so it never takes the list's room. */}
+        {isTablet ? <SampleIntakeStrip onSent={onSampleSent} /> : null}
 
         {/* Sync Banner */}
         {(isSyncing || isConnecting) && (
@@ -437,6 +437,7 @@ export const PatientDashboardScreenView: React.FC = () => {
             isLoading={isLoading}
             bottomInset={bottomInset}
             lookFirstIds={lookFirstIds}
+            listHeader={<SampleIntakeStrip onSent={onSampleSent} style={styles.stripInList} />}
             renderActions={patient => (
               <PatientMobileActions
                 patient={patient}
@@ -550,6 +551,12 @@ export const PatientDashboardScreenView: React.FC = () => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+  },
+  // The list's own padding is around it already.
+  stripInList: {
+    marginHorizontal: 0,
+    marginTop: 0,
+    marginBottom: spacing.md,
   },
   container: {
     flex: 1,

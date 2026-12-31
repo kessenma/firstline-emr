@@ -46,6 +46,8 @@ interface MobilePatientDashboardTableProps {
   bottomInset?: number;
   /** Patients carrying MedGemma's "look first" mark (Beta): shown under the name. */
   lookFirstIds?: ReadonlySet<string>;
+  /** Drawn above the first card and scrolled with the list (the demo's sample intake strip). */
+  listHeader?: React.ReactElement | null;
 }
 
 /** The initial sits in a fixed 40 pt circle: past 1.5x (24 pt) it spills out of it. */
@@ -61,6 +63,7 @@ export const MobilePatientDashboardTable: React.FC<
   isLoading = false,
   bottomInset = 0,
   lookFirstIds,
+  listHeader,
 }) => {
   const colors = useThemeColors();
   // A row with no stored status shows the set's first value (org-modules D5).
@@ -364,6 +367,7 @@ export const MobilePatientDashboardTable: React.FC<
       renderItem={renderItem}
       // A new set of "look first" marks redraws the cards (the rows themselves may not change).
       extraData={lookFirstIds}
+      ListHeaderComponent={listHeader ?? null}
       ListEmptyComponent={renderEmptyState}
       // The last card's actions stay above the tab bar (UI-6).
       contentContainerStyle={{ ...styles.contentContainer, paddingBottom: bottomInset + spacing.lg }}
