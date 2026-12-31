@@ -14,6 +14,7 @@ import {
 } from "@firstline/shared/my-cases";
 import { verifySessionFromRequest, type UserSession } from "@/lib/dal";
 import { errorSummary } from "@/lib/errorSummary";
+import { SURGERY_MODULE, moduleOffRefusal } from "@/lib/modules";
 
 export class MyCasesError extends Error {
   constructor(
@@ -55,10 +56,21 @@ export async function readJson(request: Request): Promise<unknown> {
 
 export type Gate = { ok: true; session: UserSession } | { ok: false; response: NextResponse };
 
-/** A signed-in, approved account (verifySessionFromRequest refuses the rest). */
+/** Methods that only read: they still answer while the surgery module is off (D10). */
+const READS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * A signed-in, approved account (verifySessionFromRequest refuses the rest). A request that
+ * changes something also needs the surgery module on (organization modules seam,
+ * lib/modules.ts): off, 403 `feature_off` with the module's sentence (org-modules plan, D10).
+ */
 export async function gate(request: Request): Promise<Gate> {
   const session = await verifySessionFromRequest(request);
   if (!session) return { ok: false, response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+  if (!READS.has((request.method ?? "GET").toUpperCase())) {
+    const off = await moduleOffRefusal(SURGERY_MODULE);
+    if (off) return { ok: false, response: NextResponse.json(off, { status: 403 }) };
+  }
   return { ok: true, session };
 }
 

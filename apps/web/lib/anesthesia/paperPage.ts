@@ -12,10 +12,9 @@
 // The chart rule, the demo block, the size limit and the file check of the upload route all
 // still apply: this adds conditions and takes none away. A signed case takes a page too.
 import { NextResponse } from "next/server";
-import { ANESTHESIA_RECORD_FEATURE, featureOffMessage } from "@firstline/shared/beta-features";
 import { PAPER_PAGE_SOURCE, READ_ONLY_MESSAGE, canWriteAnesthesia, isUuid } from "@firstline/shared/anesthesia";
 import { db } from "@/db";
-import { isBetaFeatureEnabled } from "@/lib/betaFeatures";
+import { ANESTHESIA_RECORD_MODULE, moduleOffRefusal } from "@/lib/modules";
 import type { UserSession } from "@/lib/dal";
 import { NOT_FOUND, badRequest, mayOpen, refuse } from "./http";
 import { getCase } from "./service";
@@ -38,9 +37,8 @@ export async function paperPageOf(form: FormData, session: UserSession, patientI
   if (!caseId) return { ok: false, response: badRequest(["A paper page needs the caseId of its case."]) };
   if (!paper) return { ok: false, response: badRequest([`caseId goes only with the source ${PAPER_PAGE_SOURCE}.`]) };
 
-  if (!(await isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE))) {
-    return { ok: false, response: refuse("feature_off", featureOffMessage(ANESTHESIA_RECORD_FEATURE)) };
-  }
+  const off = await moduleOffRefusal(ANESTHESIA_RECORD_MODULE);
+  if (off) return { ok: false, response: refuse("feature_off", off.error) };
   if (!canWriteAnesthesia(session.accountType)) return { ok: false, response: refuse("not_allowed", READ_ONLY_MESSAGE) };
   const found = isUuid(caseId) ? await getCase(db, caseId) : null;
   if (!found || found.patientId !== patientId) return { ok: false, response: NOT_FOUND() };
