@@ -6,6 +6,40 @@ Nothing here is imported by the apps. Run on 30 Dec 2026, branch `docs/medgemma-
 **Question:** how does MedGemma 2 E4B, 4-bit (the build the docs recommend), handle telehealth
 intake typed in Gaza Arabic, for the requests telehealth.md proposes?
 
+## Round 2 (31 Dec 2026): MedGemma against Falcon-H1, 124 cases, confidence
+
+Write-up: [`docs/features/medgemma/research/medgemma-vs-falcon-arabic.md`](../../docs/features/medgemma/research/medgemma-vs-falcon-arabic.md).
+Same caveats as round 1 below (LLM-written cases and labels, no native-speaker or clinician check).
+
+- **Cases:** `cases.json` grew to 124 (85 added, ids `n`, `p`, `h`, `f`, `v5`–`v10`, `i3`, `i4`;
+  fields `dialect` and `must_keep`), committed before any round-2 run (`df695da38`).
+- **Public set:** 150 real questions from the Altibbi site with the site's category
+  ([dataset](https://huggingface.co/datasets/Youssefx64/Medical-Consultation-Questions-in-Arabic),
+  same source as [AHD](https://doi.org/10.17632/mgj29ndgrk.5), CC BY 4.0). **No question text is
+  committed**: `public_sample.json` holds row numbers, the site category and the accepted
+  specialties; `results/v2/*/pub_spec.jsonl` and `conf_*.jsonl` keep only the specialties and confidence for public rows (the models' reasons are removed, since a reason can paraphrase the question).
+- **Models** (on the external SSD, `/Volumes/Extra/ws-models/`): MedGemma 2 E4B Q4_K_M
+  (`medgemma-2-e4b/`), Falcon-H1 7B and 3B Instruct Q4_K_M (`falcon-h1/`, from TII's GGUF repos).
+- **Translate-first:** `translate_opus.py` runs the app's own translation model
+  (Helsinki-NLP/opus-mt-ar-en) on every form → `translations_opus.json`.
+
+```sh
+cd spikes/medgemma-telehealth-arabic
+PUBLIC_CSV=/Volumes/Extra/ws-models/eval-data/altibbi-questions/questions.csv python3 sample_public.py
+HF_HUB_CACHE=/Volumes/Extra/ws-models/hf-cache ~/ws/llama.cpp/.venv/bin/python translate_opus.py
+# per model: start llama-server on 8097 (as in Setup below, -m <model>), then
+python3 run2.py --model medgemma-e4b --runs spec,flag,brief_ar,brief_en,meds,questions,pub_spec,tr_spec,tr_flag
+python3 run2.py --model falcon-h1-7b
+python3 run2.py --model falcon-h1-3b
+python3 conf.py --model medgemma-e4b      # confidence passes: tok (logprobs), self, notsure
+python3 conf.py --model falcon-h1-7b
+python3 score2.py && python3 score_conf.py   # -> results/v2/summary.json, confidence.json
+```
+
+By-hand reading of briefs and questions: [`review_v2.json`](review_v2.json).
+
+# Round 1 (30 Dec 2026)
+
 ## Read this first: what these numbers can and can't tell us
 
 - **Synthetic cases, written by an LLM** (Claude, the spike author): 39 invented patients, no real
