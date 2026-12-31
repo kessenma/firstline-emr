@@ -38,6 +38,7 @@ export * from "./calls";
 export * from "./organization";
 export * from "./staffBot";
 export * from "./orgModules";
+export * from "./medgemma";
 export * from "./pushGateway";
 export * from "./adminSetupChecklist";
 export * from "./dataExchange";

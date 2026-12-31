@@ -87,6 +87,8 @@ export const SPACE_TABLES = [
   "mission_anesthesia_settings",
   "mission_drug_sheet_rows",
   "mission_drug_sheet_changes",
+  // MedGemma's record of suggestions (docs/features/medgemma, D8): belongs to its patient.
+  "medgemma_suggestions",
 ] as const;
 
 export type SpaceTable = (typeof SPACE_TABLES)[number];

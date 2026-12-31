@@ -148,6 +148,10 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   // Links to accounts (`updated_by`, `actor_user_id`) are not in the column maps: a clinical
   // backup carries no accounts, and `actor_name` keeps who made a change.
   ...PATIENT_PORTAL_BACKUP_TABLES,
+  // MedGemma's record of suggestions (docs/features/medgemma, D8): patient data, so it goes with
+  // its patient. `medgemma_settings` is left out on purpose: where a model runs belongs to one
+  // server, and a restore must not point batches at another.
+  "medgemma_suggestions",
 ] as const;
 
 /**

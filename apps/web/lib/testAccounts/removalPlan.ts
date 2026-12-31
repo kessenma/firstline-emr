@@ -267,6 +267,8 @@ export const TABLE_DECISIONS: Readonly<Record<string, TableDecision>> = {
   legal_document_versions: setting(),
   legal_documents: setting(),
   med_orders: { ...patient, note: "and orders the accounts wrote on other charts (steps)" },
+  medgemma_settings: setting(),
+  medgemma_suggestions: { ...patient, note: "on other patients, who took a suggestion is cleared" },
   mission_attachments: steps("files the accounts uploaded"),
   mission_requests: account,
   missions: steps("missions a test admin created"),
