@@ -42,12 +42,19 @@ export const priorityEnum = pgEnum("priority", [
   "Urgent",
   "Emergency",
 ]);
+// Two status sets share this enum (docs/features/org-modules/README.md, D5): the surgical five,
+// then the telehealth four (New, In care, Follow-up, Closed). Values are only ever added; the
+// lists in @firstline/shared/patient (SURGICAL_STATUSES, TELEHEALTH_STATUSES) match them.
 export const statusEnum = pgEnum("status", [
   "Pre-Op / Not Cleared",
   "Pre-Op / Cleared",
   "Peri-Op / In Surgery",
   "Post-Op / In-Patient",
   "Post-Op / Discharged",
+  "New",
+  "In care",
+  "Follow-up",
+  "Closed",
 ]);
 export const baselineAmbuEnum = pgEnum("baseline_ambu", [
   "Not Selected",

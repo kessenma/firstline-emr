@@ -1,3 +1,4 @@
+- 2026-12-31: In an organization without surgery, patients use the telehealth statuses (New, In care, Follow-up, Closed), and picking a specialty moves New to In care. (af2a7028)
 - 2026-12-28: Clearing a patient asks for the planned operation and minutes. (83e144f2)
 - 2026-12-28: The Theatre list shows cleared patients with no case, and a mission's planners build and publish the day's list. (bc0df738)
 - 2026-12-14: Triage staff, coordinators and admins change a patient's specialties from the dashboard, on the web and the phone. (a88458a7)

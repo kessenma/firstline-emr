@@ -41,7 +41,6 @@ import {
   getFilteredPriorityOptions,
 } from "./utils/business-rules";
 import { ChatThreadModal } from "./ChatThreadModal";
-import { PatientStatusList } from "@/data/patientStatus.enum";
 import {
   getRolesForAccountType,
   ROLE_LABELS,
@@ -49,7 +48,8 @@ import {
   SPECIALTY_CHANGE_DENIED_MESSAGE,
   type CareTeamRole,
 } from "@firstline/shared/care-team";
-import { hasStatusAndPriority } from "@firstline/shared/patient-dashboard";
+import { hasStatusAndPriority, isPriorityLockedForTriage } from "@firstline/shared/patient-dashboard";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 import { UserPlus } from "lucide-react";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
@@ -127,6 +127,8 @@ export function PatientMobileActions({
   const [isTakeCaseDrawerOpen, setIsTakeCaseDrawerOpen] = useState(false);
   const { setToast } = useToast();
   const { missions } = useMissions();
+  // The organization's status set (org-modules D5, D6): status options and the triage gate.
+  const statusSet = usePatientStatusSet();
 
   // Get hospitals from the patient's assigned mission
   const patientMission = missions.find((m) => m.id === patient.missionId);
@@ -147,9 +149,9 @@ export function PatientMobileActions({
   // Business rules using centralized logic
   const isSpecialtyDisabled =
     !canChangeSpecialty ||
-    !hasStatusAndPriority(patient.status, patient.priority);
-  const isPriorityDisabled = isTriage && patient.status === PatientStatusList.PRE_OP_NOT_CLEARED;
-  const filteredStatusOptions = getFilteredStatusOptions(session);
+    !hasStatusAndPriority(patient.status, patient.priority, statusSet);
+  const isPriorityDisabled = isTriage && isPriorityLockedForTriage(patient.status, statusSet);
+  const filteredStatusOptions = getFilteredStatusOptions(session, statusSet, patient.status);
   const filteredPriorityOptions = getFilteredPriorityOptions(session);
 
   const [isUpdatingNotes, setIsUpdatingNotes] = useState(false);
@@ -182,10 +184,10 @@ export function PatientMobileActions({
 
   // Auto-scroll functionality for selected status and priority
   const selectedStatusIndex = useMemo(() => {
-    return getFilteredStatusOptions(session).findIndex(
+    return filteredStatusOptions.findIndex(
       (s) => s === patient.status,
     );
-  }, [session, patient.status]);
+  }, [filteredStatusOptions, patient.status]);
 
   const selectedPriorityIndex = useMemo(() => {
     return getFilteredPriorityOptions(session).findIndex(
@@ -669,12 +671,12 @@ export function PatientMobileActions({
 
           {/* Status Options */}
           <RadioCard.Root
-            value={patient.status || PatientStatusList.PRE_OP_NOT_CLEARED}
+            value={patient.status || statusSet[0]}
             onValueChange={handleStatusSelect}
             className="flex flex-col gap-2"
             data-radio-container="status"
           >
-            {getFilteredStatusOptions(session).map((option, index) => (
+            {filteredStatusOptions.map((option, index) => (
               <RadioCard.Item
                 key={option}
                 value={option}

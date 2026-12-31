@@ -29,6 +29,8 @@ import {
   type CreatePatientListFields,
 } from "./listItemPayload";
 import { draftToFormValues } from "@/lib/patients/draftForm";
+import { defaultStatusFor } from "@firstline/shared/patient";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 
 
 const LANGUAGE_OPTIONS = ["English", "Arabic", "Farsi", "Pashto"];
@@ -128,6 +130,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isInitializedRef = useRef(false);
   const { missions } = useMissions();
+  const statusSet = usePatientStatusSet();
 
   const specialtyOptions = DoctorSpecialties;
 
@@ -155,7 +158,8 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
       },
       country: "",
       specialty: specialtyOptions[0],
-      status: "Pre-Op / Not Cleared",
+      // The start of the organization's status set (org-modules D5); the server decides again.
+      status: defaultStatusFor(statusSet),
       missionId: "",
       hospital: "",
     },

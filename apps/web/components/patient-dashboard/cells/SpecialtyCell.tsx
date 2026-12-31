@@ -13,6 +13,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useAvailableSpecialties } from "@/hooks/useAvailableSpecialties";
 import { SPECIALTY_CHANGE_DENIED_MESSAGE } from "@firstline/shared/care-team";
+import {
+  hasStatusAndPriority,
+  SPECIALTY_NEEDS_PRIORITY,
+  SPECIALTY_NEEDS_STATUS_AND_PRIORITY,
+} from "@firstline/shared/patient-dashboard";
+import { isTelehealthSet } from "@firstline/shared/patient";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 
 interface SpecialtyCellProps {
   specialty: DoctorSpecialtyList | "Not Selected";
@@ -44,12 +51,11 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
   patientCountry = "Unknown",
   patientLanguage = "English",
 }) => {
-  // Condition: Disable if status is "Pre-Op / Not Cleared" or priority is "Not Selected"
-  const isStatusOrPriorityMissing =
-    !status ||
-    status === "Pre-Op / Not Cleared" ||
-    !priority ||
-    priority === "Not Selected";
+  // The triage gate follows the organization's status set (org-modules D6). Surgical: a status
+  // past "Pre-Op / Not Cleared" and a priority. Telehealth: a priority; the server then moves
+  // New to In care in the same save as the specialty.
+  const statusSet = usePatientStatusSet();
+  const isStatusOrPriorityMissing = !hasStatusAndPriority(status, priority, statusSet);
   const isDisabled = isStatusOrPriorityMissing || !canChangeSpecialty || disabled;
 
   // Track hover state & mouse position
@@ -86,7 +92,9 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
   const tooltipMessage = !canChangeSpecialty
     ? SPECIALTY_CHANGE_DENIED_MESSAGE
     : isStatusOrPriorityMissing
-      ? "Select both Status and Priority before choosing a specialty."
+      ? isTelehealthSet(statusSet)
+        ? SPECIALTY_NEEDS_PRIORITY
+        : SPECIALTY_NEEDS_STATUS_AND_PRIORITY
       : disabled &&
           typeof loadingState === "string" &&
           loadingState !== "specialty"

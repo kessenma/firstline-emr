@@ -79,15 +79,19 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
         }
     }
 
-    if (status === "Pre-Op / Not Cleared") {
+    // Not triaged yet ("Pre-Op / Not Cleared", or "New" in the telehealth set): nothing to join.
+    if (status === "Pre-Op / Not Cleared" || status === "New") {
         return null
     }
 
-    // For surgical/post-op statuses: show doctor initials + care team count
+    // Care under way or ended (surgical: in surgery, in-patient, discharged; telehealth:
+    // follow-up, closed): show doctor initials + care team count
     if (
         status === "Peri-Op / In Surgery" ||
         status === "Post-Op / Discharged" ||
-        status === "Post-Op / In-Patient"
+        status === "Post-Op / In-Patient" ||
+        status === "Follow-up" ||
+        status === "Closed"
     ) {
         return (
             <span className="flex items-center gap-1.5">
@@ -125,8 +129,9 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
         )
     }
 
-    // Pre-Op / Cleared — show role picker for users with available roles
-    if (status === "Pre-Op / Cleared") {
+    // Pre-Op / Cleared, or In care in the telehealth set (a specialty is picked) — show role
+    // picker for users with available roles
+    if (status === "Pre-Op / Cleared" || status === "In care") {
         if (availableRoles.length > 0) {
             return (
                 <DropdownMenu>

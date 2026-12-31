@@ -1,6 +1,7 @@
 // @ts-nocheck
 "use client";
 import { motion } from "framer-motion";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
@@ -39,6 +40,8 @@ export function MobilePatientDashboardTable({
   className,
   activePatientDrawer,
 }: MobilePatientDashboardTableProps) {
+  // A patient with no stored status reads as the start of the organization's set (org-modules D5).
+  const statusSet = usePatientStatusSet();
   const [navigatingPatientId, setNavigatingPatientId] = useState<string | null>(
     null,
   );
@@ -225,7 +228,7 @@ export function MobilePatientDashboardTable({
         const language = patient.language || "";
         const chiefComplaint = patient.chiefComplaint || "";
         const patientId = patient.id?.toString() || "";
-        const status = patient.status || "Pre-Op / Not Cleared";
+        const status = patient.status || statusSet[0];
         const priority = patient.priority || "Not Selected";
         const specialty =
           patient.specialties && patient.specialties.length > 0

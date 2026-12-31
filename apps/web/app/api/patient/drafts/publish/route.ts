@@ -12,6 +12,7 @@ import { listItemUser } from "@/lib/clinical/access";
 import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
 import { enumValueProblem } from "@/lib/enumField";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
+import { statusForCreate } from "@/lib/patient/statusSet";
 import { patientRowWithSpecialties } from "@/lib/specialties/read";
 import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
 import { denyCreateOfExisting, patientExistsResponse, storedPatient } from "@/lib/patient/createExisting";
@@ -83,7 +84,7 @@ export async function POST(request: NextRequest) {
       hospital: overrideFields.hospital ?? draft.hospital,
       missionId: overrideFields.missionId ?? draft.missionId,
       createdById: session.userId,
-      status: overrideFields.status || "Pre-Op / Not Cleared",
+      status: overrideFields.status || "Pre-Op / Not Cleared", // set from the status set below
       priority: overrideFields.priority || "Not Selected",
       createdAt: draft.createdAt, // preserve original creation time
       updatedAt: new Date(),
@@ -104,6 +105,15 @@ export async function POST(request: NextRequest) {
       const problem = enumValueProblem(field, overrideFields[field], patients[field]);
       if (problem) return NextResponse.json({ error: problem, field }, { status: 400 });
     }
+
+    // The status follows the organization's status set (lib/patient/statusSet.ts, org-modules
+    // D5): a missing status or the surgical default becomes the set's first value ("New" in a
+    // telehealth organization); a value of the other set is refused.
+    const createStatus = await statusForCreate(overrideFields.status);
+    if (!createStatus.ok) {
+      return NextResponse.json({ error: createStatus.error, field: "status" }, { status: 400 });
+    }
+    patientData.status = createStatus.status;
 
     // A new patient has no clearance yet: where the organization asks for the anesthesia
     // assessment first (plan D16), it starts as not cleared. Nothing changes by default.

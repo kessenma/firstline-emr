@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Search, Filter, Loader2, X, MessageSquare, UserPlus } from "lucide-react";
 import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
-import { PatientStatuses } from "@/data/patientStatus.enum";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 import { PRIORITIES } from "@/components/ui/Table/filters";
 
 export interface PatientSearchResult {
@@ -56,6 +56,8 @@ export function PatientSearchDialog({
   const [source, setSource] = useState<string>("");
   const [specialty, setSpecialty] = useState<string>("");
   const [status, setStatus] = useState<string>("");
+  // The status filter offers the organization's status set (org-modules D5).
+  const statusSet = usePatientStatusSet();
   const [priority, setPriority] = useState<string>("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -140,10 +142,11 @@ export function PatientSearchDialog({
 
   const getStatusColor = (s: string | null) => {
     if (!s) return "secondary";
-    if (s.includes("Pre-Op / Not Cleared")) return "destructive";
+    if (s.includes("Pre-Op / Not Cleared") || s === "New") return "destructive";
     if (s.includes("Pre-Op / Cleared")) return "default";
     if (s.includes("Peri-Op")) return "default";
     if (s.includes("Post-Op / In-Patient")) return "default";
+    if (s === "In care" || s === "Follow-up") return "default";
     if (s.includes("Discharged")) return "secondary";
     return "secondary";
   };
@@ -260,7 +263,7 @@ export function PatientSearchDialog({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Any</SelectItem>
-                    {PatientStatuses.map((s) => (
+                    {statusSet.map((s) => (
                       <SelectItem key={s} value={s}>{s}</SelectItem>
                     ))}
                   </SelectContent>

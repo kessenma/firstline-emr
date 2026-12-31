@@ -1,6 +1,7 @@
 import type { DashboardFilters } from './types';
 import { DEFAULT_DASHBOARD_FILTERS } from './constants';
 import { isCareTeamMember } from '../care-team/chart-access';
+import { isClosedStatus } from '../patient/enums';
 
 /**
  * The one patient-dashboard filter predicate, shared by web and mobile.
@@ -24,7 +25,8 @@ export type DashboardFilterKey =
   | 'showConflictsOnly'
   | 'showTelegramOnly';
 
-const DISCHARGED = 'Post-Op / Discharged';
+// The archive holds both sets' closing values ('Post-Op / Discharged', 'Closed').
+const isArchived = (status: string | null | undefined) => isClosedStatus(status);
 
 export interface FilterablePatient {
   id: string;
@@ -84,9 +86,9 @@ export function applyDashboardFilters<T extends FilterablePatient>(
   // status filter is set — an explicit status always wins.
   if (!skip.has('viewMode')) {
     if (filters.viewMode === 'active' && !filters.status) {
-      result = result.filter((p) => p.status !== DISCHARGED);
+      result = result.filter((p) => !isArchived(p.status));
     } else if (filters.viewMode === 'discharged') {
-      result = result.filter((p) => p.status === DISCHARGED);
+      result = result.filter((p) => isArchived(p.status));
     }
   }
 
