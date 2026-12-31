@@ -30,8 +30,8 @@ import {
 } from '../../utils/theme';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { DemoHeaderMark } from '../../components/demo/DemoHeaderMark';
-import { SampleIntakeStrip, useSampleIntake } from '../../components/demo/SampleIntakeStrip';
-import { sampleIntakePlace } from '../../utils/sampleIntakePlace';
+import { AddDemoPatients, useAddDemoPatients } from '../../components/demo/AddDemoPatients';
+import { demoPatientsPlace } from '../../utils/demoPatientsPlace';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
 import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../utils/textScale';
@@ -115,12 +115,12 @@ export const PatientDashboardScreenView: React.FC = () => {
     await saveSpecialties(patientId, specialties);
     refreshMedGemma();
   };
-  const onSampleSent = () => {
+  const onDemoPatientsAdded = () => {
     void refreshPatients();
     refreshMedGemma();
   };
   // Held here, not in the strip: the strip moves into the card list once patients arrive.
-  const sampleIntake = useSampleIntake({ onSent: onSampleSent });
+  const demoPatients = useAddDemoPatients({ onAdded: onDemoPatientsAdded });
 
   // Only triage, coordinators and admins get the specialty picker; for
   // everyone else no handler is passed and the button stays hidden.
@@ -202,7 +202,7 @@ export const PatientDashboardScreenView: React.FC = () => {
 
   // No patients at all: the empty state replaces the list (and with it the list's header).
   const showsEmptyState = !error && !isLoading && patients.length === 0;
-  const stripPlace = sampleIntakePlace({ isTablet, showsEmptyState });
+  const stripPlace = demoPatientsPlace({ isTablet, showsEmptyState });
 
   // The header stays above the list, so its text is capped (Q69): at the largest sizes on an
   // iPhone SE it used to fill the screen and break "Dashboard" mid-word. The list keeps the
@@ -371,10 +371,10 @@ export const PatientDashboardScreenView: React.FC = () => {
           </View>
         </View>
 
-        {/* Demo visitors only: five made-up Arabic intake patients for MedGemma (ORG24). On the
+        {/* Demo visitors only: 5 made-up patients from the pool, then MedGemma (DP1-DP5). On the
             phone it scrolls with the cards (the list's header), so it never takes the list's room;
-            with no patients yet it stays above the empty state (utils/sampleIntakePlace.ts). */}
-        {stripPlace === 'aboveContent' ? <SampleIntakeStrip intake={sampleIntake} /> : null}
+            with no patients yet it stays above the empty state (utils/demoPatientsPlace.ts). */}
+        {stripPlace === 'aboveContent' ? <AddDemoPatients control={demoPatients} /> : null}
 
         {/* Sync Banner */}
         {(isSyncing || isConnecting) && (
@@ -449,7 +449,7 @@ export const PatientDashboardScreenView: React.FC = () => {
             lookFirstIds={lookFirstIds}
             listHeader={
               stripPlace === 'listHeader' ? (
-                <SampleIntakeStrip intake={sampleIntake} style={styles.stripInList} />
+                <AddDemoPatients control={demoPatients} style={styles.stripInList} />
               ) : undefined
             }
             renderActions={patient => (

@@ -11,12 +11,14 @@ code:
   - apps/web/proxy.ts
   - apps/web/db/schema/demoState.ts
   - apps/web/db/schema/demoVisitors.ts
+  - apps/web/db/schema/demoPatientPool.ts
   - apps/web/scripts/seed-demo.ts
   - apps/web/lib/telegramBoundary.test.ts
   - apps/mobile/src/services/DemoService.ts
   - apps/mobile/src/services/demoMedia.ts
   - apps/mobile/src/services/demoVisitor.ts
   - apps/mobile/src/services/demoUploads.ts
+  - apps/mobile/src/services/demoPatients.ts
 ---
 
 One public server runs as a demo with made-up patients, so anyone can tap **Try the demo** on the
@@ -84,6 +86,22 @@ the same ids, and keeps spaces still in use.
 Each visitor also gets one sample notice of every kind their role gets, pointing at their own
 copies, written straight into their list with no push
 (<Source path="apps/web/lib/demo/sampleNotices.ts" />).
+
+## Made-up patients a visitor adds
+
+**Add demo patients** on the patient list (web and phone) gives a visitor 5 made-up patients at
+random from the demo's pool (<Source path="apps/web/lib/demo/pool/" />): 100 telehealth forms and
+100 surgical-mission screenings, each written in Arabic and English. The visitor picks Arabic,
+English or a mix; a telehealth visitor gets telehealth cases, everyone else surgical ones, and no
+case twice until the pool is used up. MedGemma then reads them, surgical ones too.
+
+The cases are copied into the `demo_patient_pool` table (<Source path="apps/web/lib/demo/poolTable.ts" />)
+at each reset, and again when a file's `version` changes; `demo_pool_draws` keeps what each
+visitor's space took. The route is <Source path="apps/web/lib/demo/addPatients.ts" />; the words
+both clients show are in <Source path="packages/shared/src/demo/addPatients.ts" />. The pool's
+test labels stay in the table: no route answers them, and neither table is synced to phones or
+backed up. Adding a language means a new key in each case's `text` and a line in the language
+choices; the tests fail until both are there.
 
 ## Trying it locally
 

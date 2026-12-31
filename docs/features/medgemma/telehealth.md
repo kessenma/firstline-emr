@@ -307,6 +307,24 @@ switch (MGT2).
   (≤ 10%). Caveat: the cases and the danger-sign list were written by the same LLM, and each red
   flag maps onto a list item, which flatters recall; the clinician check is later, if the client wants it.
   The flag stays Beta, never the safety net, and the admin switch stays.
+- **Demo pool and a second retry (31 Dec 2026).** On the 200 synthetic demo patients the shipped
+  prompt found every danger sign but raised false alarms on 21 of 85 Arabic telehealth forms. A
+  label audit against cited triage rules changed no label. The one retry added a paragraph on how
+  strong a sign must be (`LOOK_FIRST_STRENGTH_RULE`: dizziness is not fainting, a little blood is
+  not heavy bleeding but any vaginal bleeding in pregnancy counts, an illness or old injury of weeks
+  or more is no danger sign unless a listed sign is happening now). Rerun on every set:
+
+  | Set | Found, before → after | False alarms, before → after |
+  | --- | --- | --- |
+  | Pool telehealth, Arabic | 15/15 → 15/15 | 21/85 (24.7%) → **8/85 (9.4%)** |
+  | Pool telehealth, English | 15/15 → 15/15 | 8/85 (9.4%) → 5/85 (5.9%) |
+  | Pool surgical, Arabic / English | 3/3 → 3/3 each | 6/97 → 1/97; 1/97 → 0/97 |
+  | Round 2 (124, Arabic) | 16/16 → 16/16 | 4/108 → 3/108 |
+  | MGT8 retry set (46, Arabic) | 26/26 → 26/26 | 0/20 → 0/20 |
+
+  **Look-first now passes the gate in both languages and both pools**, Arabic telehealth by one form
+  (a ninth false alarm would be 10.6%). Whether it goes back on the telehealth demo is Kyle's call.
+  Write-up: [research/demo-patient-pool.md](research/demo-patient-pool.md#look-first-retry-mgt8-31-dec-2026).
 - **Phase:** with (a) once (a) is in; not part of `feat/medgemma-p0-p1`.
 - **Questions:** none (MGT8 answered).
 
@@ -441,6 +459,17 @@ on the phone's runtime (LiteRT-LM), not only on the server's.
 | (i) | – | – | Phase 1, 3 | Returning-patient matching |
 
 ## Spike results
+
+### Demo patient pool (31 Dec 2026)
+
+The shipped prompts on the demo's 200 synthetic patients (100 telehealth, 100 surgical), each in
+Arabic and in English. Specialty passes the bar everywhere (telehealth 96.9% / 97.9% first and 100%
+top 3; surgical 87% / 96% first and 97% / 98% top 3, Orthopedic Oncology the weak spot).
+Look-first found 15/15 danger signs in both languages but raised 21 false alarms in 85 Arabic
+telehealth forms (24.7%, bar ≤ 10%) against 8 in English (9.4%): it failed on Arabic. No label
+changed in an audit against cited triage rules; after one prompt retry Arabic is 8/85 (9.4%) and
+English 5/85 (5.9%), with every danger sign still found here and in the earlier spike sets, so it
+passes in both languages, Arabic narrowly. Write-up: [research/demo-patient-pool.md](research/demo-patient-pool.md).
 
 ### Round 2: pre-gate, Falcon comparison, confidence (31 Dec 2026)
 

@@ -4,6 +4,7 @@ import {
   LOOK_FIRST_ADMIN_EXPLANATION,
   LOOK_FIRST_DANGER_SIGNS,
   LOOK_FIRST_REQUEST,
+  LOOK_FIRST_STRENGTH_RULE,
   LOOK_FIRST_WORDS,
   lookFirstOrder,
   lookFirstSchema,
@@ -37,6 +38,20 @@ describe('the "look first" prompt (MGT8 retry)', () => {
     expect(p).toContain('only asks a person to read this form first');
     expect(lookFirstSchema()).toEqual({ type: 'object', properties: { flag: { type: 'boolean' } }, required: ['flag'] });
     expect(LOOK_FIRST_REQUEST).toBe('look_first');
+  });
+
+  test('says how strong a sign must be (the demo-pool retry), keeping pregnancy bleeding', () => {
+    const p = lookFirstSystemPrompt();
+    expect(p).toContain(LOOK_FIRST_STRENGTH_RULE);
+    // After "not danger signs" and before the sentence about what a flag does, once.
+    expect(p.indexOf(LOOK_FIRST_STRENGTH_RULE)).toBeGreaterThan(p.indexOf('are not danger signs.'));
+    expect(p.indexOf(LOOK_FIRST_STRENGTH_RULE)).toBeLessThan(p.indexOf('A true flag only asks'));
+    expect(p.split(LOOK_FIRST_STRENGTH_RULE).length).toBe(2);
+    for (const pair of ['dizziness is not fainting', 'a little blood is not heavy bleeding', 'vomiting once a day is not vomiting everything']) {
+      expect(LOOK_FIRST_STRENGTH_RULE).toContain(pair);
+    }
+    expect(LOOK_FIRST_STRENGTH_RULE).toContain('any vaginal bleeding in pregnancy still counts');
+    expect(LOOK_FIRST_STRENGTH_RULE).toContain('unless a sign on the list is happening now');
   });
 });
 
