@@ -13,6 +13,8 @@ import { Table } from "@/components/ui/Table/Table";
 import type { TableColumn } from "@/components/ui/Table/types";
 import { useToast } from "@/components/hooks/useToast";
 import { useMissions, type MissionOption } from "@/hooks/useMissions";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
+import { defaultStatusFor } from "@firstline/shared/patient";
 import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
 import { LanguagesList } from "@/data/languages.enum";
 import { CountriesList, CountryCodesList } from "@/data/countries.enum";
@@ -483,6 +485,8 @@ export function BulkPatientUploadCSV() {
   const { setToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { missions } = useMissions();
+  // New rows start at the first value of the organization's status set (org-modules D5).
+  const statusSet = usePatientStatusSet();
 
   const [file, setFile] = useState<File | null>(null);
   const [patients, setPatients] = useState<PatientRow[]>([]);
@@ -633,7 +637,9 @@ export function BulkPatientUploadCSV() {
           phoneNumber: row.phoneNumber || "",
         },
         specialty: specialty || specialtyOptions[0],
-        status: "Pre-Op / Not Cleared",
+        // The start of the organization's status set (org-modules D5): "New" in a telehealth
+        // organization. The server turns a surgical default into it as well.
+        status: defaultStatusFor(statusSet),
         missionId: "",  // Will be set by batch assignment bar or per-row
         hospital: "",
       });
