@@ -156,10 +156,7 @@ export function PatientTable({
                   handlePriorityChange(patientId, newPriority ?? null)
                 }
                 onSpecialtyChange={(patientId, specialty) =>
-                  handleSpecialtyChangeWithNotification(
-                    patientId,
-                    specialty as DoctorSpecialtyList,
-                  )
+                  handleSpecialtyChangeWithNotification(patientId, specialty)
                 }
                 onOpenPatient={(patient: PatientWithMessages) => {
                   // Goes through the same gate as the desktop row click —

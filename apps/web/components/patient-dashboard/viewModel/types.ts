@@ -29,7 +29,8 @@ export type LoadingStates = Record<string, string | boolean>;
 
 export interface SpecialtyChangeParams {
   patientId: string;
-  specialty: DoctorSpecialtyList;
+  /** One name, or the patient's whole list (the narrow-screen drawer's Done). */
+  specialty: DoctorSpecialtyList | DoctorSpecialtyList[];
 }
 
 export interface StatusChangeParams {

@@ -37,12 +37,14 @@ export function usePatientMutations(
     // The organization's status set (org-modules D5): Archive stores its closing value.
     const statusSet = statusSetFor(surgeryOn)
 
-    // Mutation for updating patient specialty
+    // Mutation for updating patient specialty (one name, or the whole list: the narrow-screen
+    // drawer's Done saves up to two)
     const specialtyMutation = useMutation({
         mutationFn: async ({ patientId, specialty }: SpecialtyChangeParams) => {
-            return axios.patch(`/api/patient/${patientId}/triage`, {
-                specialty,
-            })
+            return axios.patch(
+                `/api/patient/${patientId}/triage`,
+                Array.isArray(specialty) ? { specialties: specialty } : { specialty },
+            )
         },
         onSuccess: () => {
             return queryClient.invalidateQueries({ queryKey: ["patients", "active"] })
@@ -69,7 +71,7 @@ export function usePatientMutations(
 
     // Simple specialty change function - just updates the specialty -- does NOT send notifications
     const handleSpecialtyChange = useCallback(
-        async (patientId: string, specialty: DoctorSpecialtyList) => {
+        async (patientId: string, specialty: DoctorSpecialtyList | DoctorSpecialtyList[]) => {
             setLoadingStates((prev) => ({ ...prev, [patientId]: "specialty" }))
 
             try {
