@@ -123,6 +123,34 @@ mhGAP). Each batch reads the flag first, then makes the specialty suggestions. O
 asked for and the list keeps its own order. The section counts the patients flagged so far; no
 reason is ever stored.
 
+## MedGemma on phones (coming)
+
+<Callout title="Not in this version yet">
+  This part is planned and only being tried in test builds. Nothing below is in the app you
+  install today.
+</Callout>
+
+Newer phones (8 GB of memory and up) will be able to run the same MedGemma themselves. A phone
+suggests a specialty and the "Look first" flag for patients its user can open, while the app is
+open and the phone is idle and charging. Each answer it sends back is one your server doesn't have
+to make, and no answer is made twice. Offline, on a mission with no network, a phone can suggest
+for the patients it registers; the answer reaches the server when the phone syncs.
+
+**Why the model isn't in the app.** It is a 5 GB file, more than an app may be (4 GB on the App
+Store and on Google Play), and most people who install Firstline will never use it. So nobody gets
+it unless they ask.
+
+**How it reaches a phone.** A person turns on **MedGemma on this phone** in Settings. The phone
+downloads the file on Wi-Fi through your Firstline server, checks it, and keeps it in the app's
+own storage. Your server only hands out the link: the file comes from a copy the Firstline project
+keeps, so your server doesn't send 5 GB to every phone. A phone that has it can also pass it to
+another nearby; the other phone checks it first.
+
+**What it asks of you.** MedGemma comes with Google's
+[Health AI Developer Foundations terms](https://developers.google.com/health-ai-developer-foundations/terms).
+An admin accepts them once for your organization before phones may download the file, and every
+phone shows the notice beside the switch.
+
 ## What is sent to the model
 
 Only the fields each idea needs: never names, contact details or record numbers. Text patients

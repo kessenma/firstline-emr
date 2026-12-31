@@ -5,7 +5,10 @@ runtime, file, phones, the Pixel 9a measured inside the app. Round 2 (31 Dec 202
 answers): the iPhone path made concrete (Swift module built into the iOS app, run in the simulator),
 what a TestFlight build behind a switch needs, phones-only organisations, and the phone's file
 against the server's GGUF on 124 Arabic cases
-([phone-vs-server-medgemma.md](phone-vs-server-medgemma.md)). Nothing shipped. Builds on
+([phone-vs-server-medgemma.md](phone-vs-server-medgemma.md)). Round 3 (31 Dec 2026, docs only, after
+Kyle's OD1–OD11 answers): how others run this model on iPhones without Expo (LiteRT-LM, llama.rn,
+MLX), where Firstline can host the file, and the D1 work order
+([on-device-d1.md](../on-device-d1.md)). Nothing shipped. Builds on
 [on-device-jobs.md](../on-device-jobs.md) (how phones help the server, J1–J12) and the visit-notes
 spike (branch `visit-notes-spike`, `docs/features/medgemma/visit-notes.md`, V1–V10). Spike code and
 every number: [`spikes/medgemma-on-device/`](../../../../spikes/medgemma-on-device/README.md).
@@ -24,13 +27,22 @@ iPhone. **ODJ1** and **ODJ3** as recommended. **ODJ2** start with "phones help w
 behind; admins may choose Always", but design so an organisation with no model server can run
 phones only later. **ODJ4** compare the phone's file with the server's 4-bit GGUF properly.
 
+Round 3, on the runtime (OD1): *"I've really been trying to dodge Expo as a dependency, but the
+LiteRT module sounds easier to use since someone else is maintaining it and building the edge
+cases. Can you do some more research about how folks are running this model on iPhones? Can't use
+MLX from Apple?"* On hosting (OD4): *"Would it be possible to put the model behind the same central
+site I'm using for docs and the push notification relay server?"* On OD8: *"should maybe explain
+this somewhere; it's nice to limit my server load though."*
+
 ## The answer in six lines
 
-1. Runtime: **LiteRT-LM**, Google's own runtime, with Google's own MedGemma 2 E4B file, through a
-   small module of our own: Kotlin (measured on the Pixel) and Swift (built into the iOS app, run in
-   the simulator).
+1. Runtime: **open (OD12), recommended llama.rn**, which runs the server's own GGUF file in bare
+   React Native, no Expo. A one-day check on Kyle's iPhone 15 Pro against `react-native-litert-lm`
+   (Google's LiteRT-LM, measured on the Pixel and in the iOS simulator) decides. MLX is out: no
+   Android, no React Native package, no simulator.
 2. Phones: **8 GB and up** (Pixel 9a class, iPhone 15 Pro and later); smaller phones use the server
-   only. The file (4.7 GB) never ships inside the app.
+   only. The file (4.7–5.7 GB) never ships inside the app: a private Cloudflare R2 bucket holds it
+   ($0 a month at this size, no egress fees), handed out by the push gateway.
 3. **Phase 1 is a TestFlight build behind a switch**: the Swift module, the two memory entitlements
    on the `care.firstline` App ID, the model imported from Files or fetched from the organisation's
    server, and a "Try on this phone" screen. No job sharing yet.
@@ -54,6 +66,22 @@ phones only later. **ODJ4** compare the phone's file with the server's 4-bit GGU
 
 OD1–OD7 are on the board; this round builds on their defaults.
 
+## Decisions (round 3, Kyle's OD answers)
+
+| # | Kyle's answer | Where it lands |
+| --- | --- | --- |
+| OD1 | Avoid Expo; a maintained package is welcome. Research how others run it on iPhones, MLX included | [Running it on an iPhone without Expo](#running-it-on-an-iphone-without-expo-round-3-od1); open as OD12 |
+| OD2 | 8 GB and up, with a free-memory check before each load | D1 |
+| OD3 | Server only for smaller phones. Gemma 4 E2B maybe later, after its own test; the beta stays MedGemma 2 E4B | D1 |
+| OD4 | Asked whether the central server could host the file | [Where the file is hosted](#where-the-file-is-hosted-round-3-od4); open as OD13 |
+| OD5 | Yes, offline suggestions for patients registered on the phone | D3 |
+| OD6 | "On this phone" only on the phone that made it, until sync; admins see it in the record | D3 |
+| OD7 | Kotlin 2.3+ in the first build phase | D1 |
+| OD8 | Not now: Import from Files for TestFlight, then a server download; explain why | [Why the model isn't in the app](#why-the-model-isnt-in-the-app-and-why-that-spares-your-server-od8); admin page draft |
+| OD9 | Phone to phone, checked against the approved fingerprint | D6 (and missions) |
+| OD10 | Yes, turn both capabilities on and reissue the profile | D1, **after** the runtime choice (not done this round) |
+| OD11 | An iPhone 15 Pro (8 GB, broken screen), to be plugged into the build Mac | D1 step 1. On 31 Dec `xcrun devicectl list devices` showed no iPhone (OD15) |
+
 ## Which model
 
 The MedGemma E4B of today is **MedGemma 2 E4B**, built on Gemma 4 E4B.[2] MedGemma 2 comes only
@@ -69,9 +97,9 @@ Arabic is covered by the base model.[22] Every Arabic form in both spikes came b
 
 | Runtime (React Native route) | MedGemma 2 E4B file | Android | iOS | Licence | Size in the app | Maintenance | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **LiteRT-LM** (own module, or `react-native-litert-lm`) | Google's own 4.69 GB `.litertlm`, ready-made[3] | Kotlin API, stable; GPU over OpenCL[1][16] | Swift API, early preview; GPU over Metal[1][15] | Apache 2.0[27]; module MIT[6] | Android 23 MB native libraries, iOS 50 MB framework (arm64, measured) | Google; v0.21.0; runs in Chrome and Pixel Watch[1] | **Chosen** |
+| **LiteRT-LM** (own module, or `react-native-litert-lm`) | Google's own 4.69 GB `.litertlm`, ready-made[3] | Kotlin API, stable; GPU over OpenCL[1][16] | Swift API, early preview; GPU over Metal[1][15] | Apache 2.0[27]; module MIT[6] | Android 23 MB native libraries, iOS 50 MB framework (arm64, measured) | Google; v0.21.0; runs in Chrome and Pixel Watch[1] | Round 2's pick; **close second** in round 3 |
 | MediaPipe LLM Inference | – | – | – | – | – | Its page now forwards to LiteRT-LM (checked 31 Dec 2026)[13] | Superseded |
-| llama.rn (llama.cpp, GGUF) | 5.65 GB GGUF, open download[14] | CPU; GPU (OpenCL) tested on Qualcomm Adreno 700+ only[8] | Metal[8] | MIT[28] | not measured | Active, 0.13.1[28] | **Fallback** for phones without a usable GPU |
+| llama.rn (llama.cpp, GGUF) | 5.65 GB GGUF, open download[14] | CPU; GPU (OpenCL) tested on Qualcomm Adreno 700+ only[8] | Metal[8] | MIT[28] | not measured | Active, 0.13.1[28] | **Recommended in round 3** (the server's file), pending the iPhone check |
 | react-native-executorch (in the app today) | None: no MedGemma 2 or E4B export; Gemma 4 E2B only[9]; MedGemma 1.5 community exports only[12] | XNNPACK, Vulkan[9] | Core ML, MLX[9] | MIT[29] | already in the app | Active, 1.0.0[29] | No: would need our own export of a model Google already ships |
 | MLC LLM | None official; community MedGemma 1 builds only[11] | OpenCL on Adreno and Mali[10] | Metal[10] | Apache 2.0[10] | not measured | – | No |
 
@@ -88,9 +116,94 @@ MedGemma only. What the app does reuse: the download progress context
 **Our own module or `react-native-litert-lm`.** The package (MIT) already has both platforms,
 memory checks before a load, and a download that resumes and checks a sha-256.[6] It needs
 React Native 0.81+, Nitro Modules 0.37 and Android API 26.[6] Firstline has Nitro Modules 0.31
-(react-native-mmkv uses it too), and the package lists Expo as a peer.[7] The spike's own modules are
-about 200 lines each (Kotlin, Swift), with the same four calls: `load`, `run(system, user, schema)`,
-`memory`, `unload`. Recommended: our own module (question OD1).
+(react-native-mmkv uses it too). Expo is only an optional peer:[7] bare React Native works. The
+spike's own modules are about 200 lines each (Kotlin, Swift), with the same four calls: `load`,
+`run(system, user, schema)`, `memory`, `unload`. Round 3 compares all of these with llama.rn and MLX
+below.
+
+## Running it on an iPhone without Expo (round 3, OD1)
+
+Kyle: *"I've really been trying to dodge Expo as a dependency, but the LiteRT module sounds easier
+to use since someone else is maintaining it and building the edge cases. Can you do some more
+research about how folks are running this model on iPhones? Can't use MLX from Apple?"*
+
+### The four ways
+
+| | **llama.rn** (llama.cpp) | **react-native-litert-lm** | Our own LiteRT-LM module | MLX Swift (mlx-swift-lm) |
+| --- | --- | --- | --- | --- |
+| Needs Expo? | No. Bare React Native, New Architecture only (the app has it)[8] | No. Expo is an optional peer dependency;[7] bare setup is `pod install` plus two Android build lines[6] | No | No, but there is no React Native package: a Swift module of our own |
+| Who maintains it | mybigday; 1,095 stars, 369k npm downloads in December, release 24 Dec[43][42] | One main author (162 of ~190 commits); 68 stars, 10k downloads in December, release 31 Dec[39][40][41] | Us (about 200 lines each in Kotlin and Swift; the engine is Google's) | Apple's ml-explore; 917 stars[47] |
+| MedGemma 2 E4B file | **The server's GGUF** (Q4_K_M, 5.65 GB);[14] it vendors llama.cpp b13679,[44] which has the `gemma4` architecture | Google's `.litertlm` (4.69 GB)[3] | Google's `.litertlm` | Community MLX conversions, 5.1–5.2 GB at 4-bit;[48][49] Google publishes none |
+| Same answers as the server | **Yes: the same file and the same engine family** | No: 85 % same first specialty ([phone-vs-server](phone-vs-server-medgemma.md)) | No (same file as the package) | No: a third file, scored on its own (one 4-bit conversion is much closer to the original than another[49]) |
+| iPhone GPU | Metal[8] | Metal | Metal[15] | Metal |
+| Android | Same package; on the Pixel 9a the CPU only (its GPU isn't an Adreno[8]) | Same package, GPU (OpenCL) | Same module, GPU (measured: 10.3 s a suggestion) | **None**: Apple only, so Android needs a second engine and file |
+| Memory on an 8 GB iPhone | Weights memory-mapped, so iOS doesn't count them against the app (191 MB for Gemma 4 E2B on an iPhone 17 Pro[50]); for E4B, 2.7 GB of embedding tables stay on the CPU side and 3.1 GB go to Metal (measured on the Mac) | Memory-mapped too (497 MB for E2B[50]; 1.1 GB peak for E4B in our simulator run) | Same as the package | **All weights count**: about 4.2 GB for an E4B in Die Kartei, "at the very edge" of an 8 GB iPad's 4.5–5.5 GB |
+| Speed (Gemma 4 E2B, iPhone 17 Pro, writing) | 38.8 tokens/s[50] | 61.1 tokens/s[50] | 61.1 | 49.1 tokens/s[50] |
+| Heat and power | The most: about twice the average power of the others, and it keeps the least of its speed under sustained load (bench, E2B)[51] | The least energy per token on the bench's later, audited measure (0.147 J against MLX's 0.182)[51] | Same | Between |
+| Extras | JSON schema → grammar, the same way the server's llama-server does it[8] | Memory check before load, pressure warnings, download with resume and sha-256[6] | What we write | What we write |
+| Runs in the iOS simulator | Yes, on the CPU (not tried here) | Yes (the author tests there[6]) | Yes (round 2, 3 cases) | **No**: MLX needs a Metal GPU family the simulator lacks[45] |
+| Upgrades it forces | `onlyBuiltDependencies` entry for its postinstall download (or build from source) | Nitro Modules 0.31 → 0.37[7] (and react-native-mmkv 4.1 → 4.3, which ships against Nitro 0.35); Kotlin 2.3 (OD7, already agreed) | Kotlin 2.3 | Swift Package in a CocoaPods app |
+
+No one has published MedGemma 2 E4B or Gemma 4 E4B speeds on an iPhone 15 Pro. Google's own numbers
+for the `.litertlm` are 1,433 / 21.7 tokens/s (reading / writing) on an iPhone 17 Pro.[3] The A17
+Pro's memory is slower than the A19 Pro's (LPDDR5 against LPDDR5X[20]), so expect roughly
+three-quarters of that: about 15 tokens/s with LiteRT-LM and about 10 with llama.cpp, so 5–8 s per
+specialty suggestion. These are estimates; D1's first step measures them.
+
+**Who runs it on iPhones today.** Google's AI Edge Gallery app (on the App Store, iOS 17+) has a
+MedGemma 2 E4B demo built on the `.litertlm` file and LiteRT-LM.[52][53] An independent benchmark
+(apple-silicon-llm-bench) compared MLX Swift, llama.cpp, LiteRT-LM and others on Gemma 4 E2B on an
+iPhone 17 Pro.[50] On a 10-minute run unplugged, LiteRT-LM fell from 57.1 to 35.4 tokens/s and MLX
+from 45.7 to 25.1.[50] An App Store search for "medgemma" (31 Dec 2026) found no app that runs
+it on the phone.
+
+**MLX, and how Die Kartei does it** (`~/ws/die-kartei`, read only). Die Kartei uses mlx-swift 0.31.6
+and mlx-swift-lm 3.31.4 through Swift Package Manager
+(`german-ai-flashcards/Services/MLXGenerationService.swift`, `LLMModelFactory.loadContainer`). Its
+models are Kyle's own 4-bit MLX fine-tunes; the Gemma 4 E4B one is 5.18 GB on Hugging Face and
+about 4.2 GB resident. It carries the increased-memory-limit entitlement and a memory governor
+(`MemorySaver`, `MemoryBudget` = `os_proc_available_memory()` + footprint). Its own notes say E4B is
+"at the very edge" of an 8 GB iPad (`docs/MEMORY.md`); its research notes put that iPad's budget at
+about 4.5–5.5 GB (`research_notes/On device MoE models for iOS/ios_runtimes_and_memory.md`).
+mlx-swift-lm now knows the Gemma 4 architecture,[46] and community MLX conversions of MedGemma 2
+E4B exist,[48] so MLX *could* run it. It doesn't fit Firstline: no React Native package, no
+Android, no simulator, a third file to check, and the whole model counted against an 8 GB
+iPhone's memory, where llama.cpp and LiteRT-LM map it from the file.
+
+### Recommendation: llama.rn, decided by a one-day check on Kyle's iPhone 15 Pro
+
+1. **It runs the server's own file.** The phone's answers would be the server's, not 85 % of them.
+   The gate the server's file passed then covers the phones (J8 becomes one check, not two),
+   Firstline hosts one file (5.65 GB), and the phone-vs-server question goes away.
+2. **No Expo, no Nitro upgrade.** Bare React Native on the New Architecture, which the app already
+   uses.
+3. **Maintained by others, at scale.** By far the most used of the options (369k downloads a
+   month), released every few weeks, tracking llama.cpp.
+4. **The memory works on 8 GB.** llama.cpp maps the file, as LiteRT-LM does, so the weights don't
+   count against the app; MLX's would.
+5. **What it costs:** speed and heat. On the iPhone roughly two-thirds of LiteRT-LM's speed and
+   about twice the power (from the E2B benchmark); on the Pixel 9a the CPU only, about 16 s a
+   suggestion instead of 10 (from the measured 40–43 / 6 tokens/s for llama.cpp on that phone).
+   For a helper that runs while the phone is idle and charging (ODJ3), that is acceptable. If it
+   isn't on Android later, LiteRT-LM can run there instead, at the price of a second file and gate.
+
+**react-native-litert-lm is the close second**, and the better pick if speed and battery matter more
+than identical answers: Google's own phone path, the fastest and leanest engine on the iPhone, and
+the memory checks and resumable download already written. Its risks are one main maintainer (MIT,
+so a fork stays possible) and the Nitro upgrade. Our own LiteRT-LM module stays as the plan B
+if the package path is blocked.
+
+**The deciding check (D1, step 1):** both packages in a dev build on the iPhone 15 Pro, the 124
+Arabic cases with both shipped prompts, measuring load time, seconds per suggestion, memory, heat
+over 10 minutes and agreement with the server. Pick llama.rn unless it is more than twice as slow
+per suggestion as react-native-litert-lm, gets killed for memory, or overheats (thermal state
+`serious`) within 10 minutes. This is the one open decision (OD12).
+
+**Not measured this round:** neither package was built into the app. MLX can't run in the
+simulator at all.[45] A llama.rn simulator run would only show what the Mac's llama.cpp already
+shows (the GGUF loads in llama.cpp with the `gemma4` architecture), and it needed 5.65 GB on the
+Mac's internal disk (the simulator couldn't read the external drive in round 2), which would have
+pushed it under the 25 GB floor.
 
 ## The iPhone path, built (round 2)
 
@@ -128,7 +241,11 @@ the phone needs about 7.5 GB free.
 ## A TestFlight build behind a switch: what it needs
 
 This is phase D1. It lets Kyle and internal testers run MedGemma on their own iPhones without
-any server change, and without touching anyone else's experience.
+any server change, and without touching anyone else's experience. Written in round 2 for our own
+LiteRT-LM module; with llama.rn or `react-native-litert-lm` (OD12), items 1 and 2 become "add the
+package" (llama.rn downloads its prebuilt framework in a postinstall step, which pnpm runs only for
+packages listed in `onlyBuiltDependencies`). The step-by-step version is the
+[D1 work order](../on-device-d1.md).
 
 1. **The module, as product code.** The Swift module above, renamed (`MedGemmaOnDevice`), with
    `load`, `run`, `unload`, `memory`; the Kotlin one beside it. One engine per phone, loaded on
@@ -150,13 +267,12 @@ any server change, and without touching anyone else's experience.
      from a Mac to the iPhone and picks it. No server work, so it can ship first. The app copies
      it into its own storage, checks the sha-256 the build knows, and deletes the copy on a
      mismatch.
-   - **From the organisation's Firstline server** (D0's `GET /api/medgemma/model`, streamed from
-     the object storage the server already has, resumable, with the sha-256): the normal path.
+   - **Through the organisation's Firstline server** (D0's `GET /api/medgemma/model`, a redirect to
+     the central copy, resumable, with the sha-256): the normal path after D1.
    - **Apple-hosted background assets**: TestFlight and App Store apps on iOS 26+ can have Apple
-     host large asset packs separately from the build, up to 200 GB in total.[31][32] Then Firstline
-     itself distributes the model, which brings the HAI-DEF duties: the terms to every user, the
-     notice file, and a Health Regulatory Authorization "when applicable".[5] A decision for Kyle
-     (question OD8), not a default.
+     host large asset packs separately from the build, up to 200 GB in total.[31][32] It would send
+     the model to every iPhone with Firstline, with the HAI-DEF duties for each.[5] Kyle: not now
+     (OD8).
 5. **The switch.** Settings → **MedGemma on this phone (Beta)**, shown only when the phone has 8 GB
    or more and the build has the feature flag on (a TestFlight-only flag first, then the admin's
    "Phones may help" switch). Inside: import or download, "Preparing… (about 1 minute)", and **Try
@@ -179,9 +295,11 @@ Kyle needs an iPhone 15 Pro or later to test it.
   Face.[3] Anyone who passes it on must give each recipient a copy of the terms and a notice file
   ("HAI-DEF is provided under and subject to the Health AI Developer Foundations Terms of
   Use").[5] Settings shows the notice beside the download.
-- **Where it comes from:** by default the organisation's admin downloads it once, accepting the
-  terms, and puts it on the organisation's own Firstline server; phones fetch it from there (visit
-  notes V9, question OD4). Without a server copy: see [Phones only](#phones-only-later-odj2).
+- **Where it comes from:** one central copy in a private Cloudflare R2 bucket; the phone asks its
+  organisation's server, which asks the push gateway for a link signed for an hour
+  ([Where the file is hosted](#where-the-file-is-hosted-round-3-od4), OD13). Until then, and for the
+  TestFlight test, Import from Files (OD8). Without any server: see
+  [Phones only](#phones-only-later-odj2).
 - **How it reaches the phone:** opt-in per person, on Wi-Fi only, with the background downloader the
   app already ships, which pauses and resumes on both platforms.[26] The sha-256 is checked before
   first use; a mismatch deletes the file.
@@ -190,6 +308,96 @@ Kyle needs an iPhone 15 Pro or later to test it.
 - **Where it lives:** the app's own private storage, never shared storage. Android backups are
   already off (`allowBackup="false"`). On iOS, mark it excluded from iCloud backup.
 - **Updates:** LiteRT-LM 0.21 can update only the changed parts of a `.litertlm` file.[1] Not tried.
+
+## Where the file is hosted (round 3, OD4)
+
+Kyle: *"Would it be possible to put the model behind the same central site I'm using for docs and the
+push notification relay server? I should have excess space there? If not each org's admin could set
+it up themselves, but that sounds like another step in a mountain of other steps for them."*
+
+**The central server can't hold it as it is.** `hetzner-new` (178.104.93.199, Nuremberg) is a 2-core
+ARM cloud server with 4 GB and a 38 GB disk (a CAX11[54]). It runs the docs, the site, the push
+relay, the demo and the object storage at `s3.firstline.care` (RustFS, on the same disk). On 31 Dec
+2026 the disk had **6.1 GB free** (83 % used); the GGUF is 5.65 GB, Google's `.litertlm` 4.69 GB. Its
+traffic would be fine: Hetzner includes at least 20 TB a month for EU cloud servers,[54] about 3,500
+downloads of the GGUF. Disk is the problem, and a 4.7–5.7 GB download competing with push delivery
+on two cores is the second one.
+
+| Option | Cost a month | Per 100 downloads (5.65 GB each) | Fits? |
+| --- | --- | --- | --- |
+| **Cloudflare R2**, private bucket, links signed for one hour | **$0**: 10 GB a month is free,[57] so one GGUF fits; both files (10.3 GB) cost under $0.01 | **$0**: no egress fees,[57] and 10 million reads a month free[57] | **Yes** |
+| Hetzner Object Storage | €6.49 base, with 1 TB storage and 1 TB egress included[55] | €0 up to about 177 downloads a month, then about €0.57 (€1 per TB[55]) | Yes |
+| `hetzner-new` itself (`s3.firstline.care` or a static folder) | €0 | €0 (within the 20 TB[54]) | **No**: 6.1 GB free |
+| Hetzner Storage Box (BX11) | €3.20, 1 TB, unlimited traffic[56] | €0 | Poor: built for logins (SFTP, WebDAV), 10 connections at once[56]; phones would need a password or a proxy |
+| Each organisation's own server (default until now) | €0 for Firstline | €0 | Yes, but one more setup step per organisation |
+| Hugging Face, each person's own account | €0 | €0 | Clumsy on a phone: the file is gated[3] |
+
+**Recommended: Cloudflare R2, handed out by the central push gateway.**
+
+1. One private R2 bucket holds the model file, its `NOTICE` and the HAI-DEF terms. Not public: a
+   public `r2.dev` address is for non-production traffic,[59] and an open link would hand the
+   model to anyone without the terms.
+2. The push gateway (`push.firstline.care`) already keeps a registry of Firstline installs with a
+   key each (`apps/push-gateway`). It gets one new route: an install that has accepted the terms
+   asks for the model and gets a link signed for one hour (R2 allows 1 second to 7 days[58]) plus
+   the file's sha-256.
+3. A phone asks its own organisation's server (`GET /api/medgemma/model`), which asks the gateway
+   and redirects the phone to the signed link. The phone downloads from Cloudflare on Wi-Fi,
+   resumes if cut off, and checks the sha-256.
+4. Neither the central server nor the organisation's server carries the 5 GB. Each serves a
+   one-line redirect.
+
+The DNS for `firstline.care` stays at Namecheap: signed links use R2's own address, so no domain
+has to move to Cloudflare. If Kyle prefers to stay with Hetzner, Hetzner Object Storage works the same way
+for €6.49 a month (OD13).
+
+### May Firstline host and pass on the file?
+
+Yes, under conditions. The HAI-DEF terms allow anyone to "reproduce or Distribute copies of HAI-DEF
+or Model Derivatives" if they meet all of these:[5]
+
+- the use restrictions of section 3.2 go into the agreement that governs the use (Firstline's terms
+  of use), as an enforceable provision, and users are told the model is subject to them;
+- every recipient gets a copy of the HAI-DEF terms;
+- "when applicable", a Health Regulatory Authorization is sought;
+- modified files say so (Firstline's copy is unmodified);
+- every copy comes with a `NOTICE` text file: "HAI-DEF is provided under and subject to the Health
+  AI Developer Foundations Terms of Use found at
+  https://developers.google.com/health-ai-developer-foundations/terms".
+
+Section 3.2 forbids the uses in Google's prohibited-use policy, any use that could make a health
+regulator deem Google a medical-device "manufacturer", and unlawful use.[5]
+
+What that means in Firstline:
+
+- **System Tools → MedGemma on phones** shows the terms, the restrictions and the notice once; an
+  admin accepts for the organisation. Only then does the organisation's server get links.
+- Firstline's own terms of use (and the organisation agreement, where there is one) carry the 3.2
+  restrictions.
+- The phone's Settings row shows the notice sentence and a link to the terms; the `NOTICE` file and
+  the terms travel with the download.
+- Whether Firstline needs a regulatory authorization anywhere is a question for Kyle's advisers,
+  not this doc. This doc is not legal advice.
+
+## Why the model isn't in the app, and why that spares your server (OD8)
+
+Kyle asked for this in plain words, for the doc and for the admin page.
+
+- **It's too big for the app.** Apple allows an iPhone app 4 GB in all;[30] MedGemma alone is
+  4.7–5.7 GB. Google Play's limit is 4 GB too, with 1.5 GB per model pack.[35]
+- **Apple could host it, but then Firstline would be giving Google's model to everyone who
+  installs the app.** Apple's hosted asset packs (iOS 26 and later) would send it to every iPhone
+  with Firstline on it,[31] most of which will never run MedGemma, and each would need the HAI-DEF
+  terms. Kyle chose not to (OD8).
+- **So it comes later, and only to phones that ask.** A person turns on **MedGemma on this phone**
+  in Settings. In the TestFlight test the file comes from **Files** (AirDrop it from a Mac). After
+  that, the phone downloads it on Wi-Fi from a link the organisation's server hands out (from
+  Firstline's central copy, above), checks it, and keeps it in the app's own storage. One phone can
+  also pass it to another nearby (OD9).
+- **Why that spares your server.** A phone with the model answers the specialty suggestion and the
+  look-first flag itself, for patients the person can open, while the phone is idle and charging.
+  Each answer it sends back is a job the server's batch skips, and none runs twice. The server's
+  part is a link, not the 5 GB file and not the model's work.
 
 ## Memory: which phones
 
@@ -229,7 +437,7 @@ same 5 ten times. Round 2: all 124 cases, both prompts. Full tables:
 
 For comparison, Google's own numbers for the same file: Galaxy S26 Ultra GPU 1,138 / 17.2 tokens/s,
 iPhone 17 Pro GPU 1,433 / 21.7.[3] Writing on the Pixel's GPU is less than half of those, which is
-why a suggestion takes 10 s, not 4. The server (Mac mini, llama.cpp) took 1.9 s a suggestion and 0.65 s a flag on the same 124 cases s.
+why a suggestion takes 10 s, not 4. The server (Mac mini, llama.cpp) took 1.9 s a suggestion and 0.65 s a flag on the same 124 cases.
 
 ## Nothing runs twice: how a phone takes a server job
 
@@ -299,9 +507,10 @@ allows it; what it needs:
   server-side run to compare against, so the gate result comes from Firstline's own published gate
   run for that exact file (the same sha-256).
 - **Someone has to hold the file, without a server copy.** In order of preference:
-  1. **The organisation's Firstline server as storage only.** Storing 4.7 GB in the object storage
-     it already runs needs disk, not memory, so even a small server can do it. This is the
-     default whenever there is a Firstline server at all.
+  1. **Firstline's central copy** (R2, [above](#where-the-file-is-hosted-round-3-od4)), through
+     the organisation's Firstline server, which only hands out the link. An organisation that
+     wants its own copy can keep the file in the object storage it already runs (disk, not
+     memory).
   2. **Phone to phone.** One phone that has the file offers it to others nearby: AirDrop or
      Nearby Share between iPhones and Androids, or a "Share MedGemma" screen that serves the file
      over the local Wi-Fi. The receiving phone checks the sha-256 from `org_reference`, so it can't
@@ -351,14 +560,17 @@ MedGemma on this phone  (Beta)                                       [ ○ ]
 ## Recommended path and phases
 
 **D0 – server seam** (= on-device-jobs J0, no phone change): `medgemma_jobs`, claim/result/release,
-`model_build`, `server-info` flag, `GET /api/medgemma/model` from object storage; `fingerprintOf`
-moves to shared with a plain sha-256. Can run beside D1.
+`model_build`, `server-info` flag, `GET /api/medgemma/model` (a redirect to a signed R2 link from
+the push gateway, or the organisation's own object storage); `fingerprintOf` moves to shared with a
+plain sha-256. Can run beside D1.
 
-**D1 – TestFlight build behind a switch (iPhone first).** Everything in [A TestFlight build behind
+**D1 – TestFlight build behind a switch (iPhone first).** Work order:
+[on-device-d1.md](../on-device-d1.md). Everything in [A TestFlight build behind
 a switch](#a-testflight-build-behind-a-switch-what-it-needs): the Swift module, the engine pod with
 its checksum script, the two capabilities on the App ID and a reissued profile, Import from Files
 (then download once D0 is in), the Settings row and **Try it**, behind a TestFlight-only flag. No
-job sharing. The Android module rides along behind the same flag (Kotlin 2.3+, API 26, OD7).
+job sharing. The Android side rides along behind the same flag (Kotlin 2.3+, API 26, OD7). The
+runtime (OD12) is decided in its first step.
 **Done when** Kyle runs the specialty suggestion and the look-first flag on his iPhone from Try it,
 and the 8 GB and 12 GB iPhone numbers are in this doc.
 
@@ -380,20 +592,16 @@ waiting count, phone-to-phone sharing, published gate results per file.
 
 ## Open questions
 
-Board **org-modules**, section "On-device MedGemma". OD1–OD7 are on the board; OD8–OD9 are new in
-round 2 (written to the lead's file, not pushed from this run). Defaults first; the spikes used them.
+Board **org-modules**, section "On-device MedGemma". OD1–OD11 are answered
+([Decisions, round 3](#decisions-round-3-kyles-od-answers)). New in round 3, written to the lead's
+file (`on-device-q3.json`), not pushed from this run:
 
 | # | Question | Recommended default |
 | --- | --- | --- |
-| OD1 | Own module or `react-native-litert-lm`? | Our own small module on both phones |
-| OD2 | Which phones? | 8 GB and up, free-memory check before each load |
-| OD3 | Phones too small? | Server only |
-| OD4 | Where does the file come from? | The organisation's Firstline server, on Wi-Fi, checksum |
-| OD5 | Offline suggestions for patients registered on the phone? | Yes; posted when back online; the server doesn't run them again |
-| OD6 | Does triage see where it ran? | Only on the phone that made it, until it syncs |
-| OD7 | Newer Kotlin for LiteRT-LM? | Move to Kotlin 2.3+ in D1 |
-| OD8 | Should Firstline itself distribute the model (Apple-hosted asset packs)? | Not now: Import from Files for the TestFlight build, the organisation's server after D0 |
-| OD9 | Phones-only organisations: may phones share the file with each other? | Yes, checked against the approved sha-256 |
+| OD12 | Which runtime on the phones? | llama.rn (the server's GGUF), unless the iPhone check shows it more than twice as slow as `react-native-litert-lm`, killed for memory, or overheating |
+| OD13 | Where does Firstline keep the central copy? | A private Cloudflare R2 bucket, links signed by the push gateway |
+| OD14 | The HAI-DEF conditions for passing the file on | Add the 3.2 use restrictions to Firstline's terms of use, an admin accepts the terms for the organisation, the notice travels with the file; regulatory question to Kyle's advisers |
+| OD15 | Getting the iPhone 15 Pro onto the build Mac | Kyle plugs it in, unlocks it, trusts the Mac and turns on Developer Mode once |
 
 ## Not verified
 
@@ -404,6 +612,10 @@ round 2 (written to the lead's file, not pushed from this run). Defaults first; 
 - llama.rn inside the app was not built; its Pixel numbers come from the visit-notes spike (llama.cpp
   CLI, CPU).
 - Phone-to-phone sharing and Apple-hosted asset packs were not tried.
+- Round 3 is reading, not building: neither llama.rn nor `react-native-litert-lm` was built into
+  the app, no iPhone speed of E4B was measured (the iPhone 15 Pro numbers are estimates from
+  Google's iPhone 17 Pro figures and an E2B benchmark), and MLX can't be tried in the simulator.
+- R2 and the gateway route are a design; nothing was uploaded.
 
 ## Sources
 
@@ -482,3 +694,45 @@ round 2 (written to the lead's file, not pushed from this run). Defaults first; 
 [37] https://github.com/google-ai-edge/LiteRT-LM/blob/v0.21.0/Package.swift — LiteRT-LM Package.swift (v0.21.0)
 
 [38] https://github.com/google-ai-edge/LiteRT-LM/blob/v0.21.0/swift/Config.swift — LiteRT-LM swift/Config.swift (v0.21.0)
+
+[39] https://api.github.com/repos/hung-yueh/react-native-litert-lm — GitHub API: react-native-litert-lm repository
+
+[40] https://api.github.com/repos/hung-yueh/react-native-litert-lm/contributors — GitHub API: react-native-litert-lm contributors
+
+[41] https://api.npmjs.org/downloads/point/last-month/react-native-litert-lm — npm downloads: react-native-litert-lm (Dec 2026)
+
+[42] https://api.npmjs.org/downloads/point/last-month/llama.rn — npm downloads: llama.rn (Dec 2026)
+
+[43] https://api.github.com/repos/mybigday/llama.rn — GitHub API: llama.rn repository
+
+[44] https://unpkg.com/llama.rn@0.13.1/vendor/VERSIONS — llama.rn 0.13.1 vendor/VERSIONS
+
+[45] https://github.com/ml-explore/mlx-swift/blob/main/Source/MLX/Documentation.docc/troubleshooting.md — mlx-swift troubleshooting
+
+[46] https://github.com/ml-explore/mlx-swift-lm/blob/main/Libraries/MLXLLM/LLMModelFactory.swift — mlx-swift-lm LLMModelFactory.swift
+
+[47] https://api.github.com/repos/ml-explore/mlx-swift-lm — GitHub API: mlx-swift-lm repository
+
+[48] https://huggingface.co/nativ-community/medgemma-2-E4B-it-4bit — nativ-community MedGemma 2 E4B MLX 4-bit
+
+[49] https://huggingface.co/Xylolabs/medgemma-2-E4B-it-MLX-4bit/blob/main/BENCHMARKS.md — Xylolabs MedGemma 2 E4B MLX benchmarks
+
+[50] https://github.com/john-rocky/apple-silicon-llm-bench — apple-silicon-llm-bench README
+
+[51] https://github.com/john-rocky/apple-silicon-llm-bench/blob/main/docs/results-iphone.md — apple-silicon-llm-bench iPhone 17 Pro results
+
+[52] https://developers.googleblog.com/bringing-health-ai-to-the-edge-with-medgemma-2 — Google: Bringing health AI to the edge with MedGemma 2
+
+[53] https://github.com/google-ai-edge/gallery — Google AI Edge Gallery README
+
+[54] https://www.hetzner.com/cloud/cost-optimized — Hetzner Cloud cost-optimized servers
+
+[55] https://www.hetzner.com/storage/object-storage — Hetzner Object Storage
+
+[56] https://www.hetzner.com/storage/storage-box — Hetzner Storage Box
+
+[57] https://developers.cloudflare.com/r2/pricing — Cloudflare R2 pricing
+
+[58] https://developers.cloudflare.com/r2/api/s3/presigned-urls — Cloudflare R2 presigned URLs
+
+[59] https://developers.cloudflare.com/r2/buckets/public-buckets — Cloudflare R2 public buckets
