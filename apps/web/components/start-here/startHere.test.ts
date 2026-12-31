@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { ANESTHESIA_BETA_NOTE } from "@firstline/shared/beta-features";
 import { evaluateChartAccess } from "@firstline/shared/care-team";
 import { DoctorSpecialties } from "@firstline/shared/constants";
+import { statusSetFor } from "@firstline/shared/patient";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 import { DEMO_GUIDES, demoEntryInfo } from "@/lib/demo/info";
 import { BUILTIN_SPECIALTY_FIELDS } from "@/lib/specialties/builtin";
@@ -403,6 +404,31 @@ describe("every link leads somewhere that exists and that this account may open"
       "Give a patient a specialty and a priority.",
     ]);
     expect(JSON.stringify(shown)).not.toMatch(/made-up/);
+  });
+
+  test("triage where patients follow the telehealth set: New, and the priority before the specialty", () => {
+    const shown = shownStartHere(TRIAGE_VIEWER, { ...ORG, statusSet: statusSetFor(false) }, null)!;
+    expect(shown.steps.map((step) => step.text)).toEqual([
+      "Open the Patient Dashboard and find a patient who is New.",
+      "Give a patient a specialty and a priority.",
+    ]);
+    expect(shown.steps.map((step) => step.where)).toEqual([
+      'A new patient has the status "New".',
+      "On the patient's row of the Patient Dashboard: Priority first, then Specialty. The status then moves to In care.",
+    ]);
+    expect(JSON.stringify(shown)).not.toMatch(/Pre-Op|Cleared|Status and Priority/);
+    expect(shown.steps[0].link).toEqual({ href: "/patient-dashboard", label: "Open the Patient Dashboard" });
+    // The surgical set says what it always said.
+    const surgical = shownStartHere(TRIAGE_VIEWER, { ...ORG, statusSet: statusSetFor(true) }, null)!;
+    expect(surgical).toEqual(shownStartHere(TRIAGE_VIEWER, ORG, null)!);
+    expect(surgical.steps[0].where).toBe('A new patient has the status "Pre-Op / Not Cleared".');
+  });
+
+  test("a clinician of Medicine or Psychotherapy gets the clinician row", () => {
+    expect(fieldOfSpecialties(["Family medicine"])).toBe("medicine");
+    expect(fieldOfSpecialties(["Psychotherapy"])).toBe("mental_health");
+    expect(shownStartHere(viewer({ specialties: ["Family medicine"] }), ORG, null)!.kind).toBe("clinician");
+    expect(shownStartHere(viewer({ specialties: ["Psychotherapy"] }), ORG, null)!.kind).toBe("clinician");
   });
 
   test("a clinician on a demo, without admin rights: a chart of their specialty, and one outside it that asks first", () => {
