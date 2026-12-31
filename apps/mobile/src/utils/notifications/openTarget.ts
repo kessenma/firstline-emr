@@ -70,6 +70,7 @@ export function openTarget(target: Target, deps: OpenTargetDeps, notice: NoticeF
       case 'PatientChart':
       case 'MyCases':
       case 'TheatreList':
+      case 'ModuleOff':
         deps.navigate('Dashboard', {
           screen: target.screen,
           params: { ...target.params, fromNotification: true },

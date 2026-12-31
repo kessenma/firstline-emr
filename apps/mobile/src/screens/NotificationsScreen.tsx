@@ -44,6 +44,7 @@ import {
   type NoticeSheetRequest,
 } from '../utils/notifications/openTarget';
 import { openServerLinkOrSay } from '../utils/serverLinks';
+import { useModules } from '../hooks/useModule';
 import { noticeEvents } from '../utils/notifications/noticeEvents';
 
 import {
@@ -167,7 +168,12 @@ export default function NotificationsScreen() {
   const closeSheet = useCallback(() => setOpenNotice(null), []);
 
   // What a tap opens: one router for the list, push taps and go-links (utils/notifications).
-  const targetContext = useMemo<TargetContext>(() => ({ isAdmin, serverBase: getBaseUrl() }), [isAdmin]);
+  // `modules`: notices of a switched-off module open the switched-off screen (org-modules D12).
+  const modules = useModules();
+  const targetContext = useMemo<TargetContext>(
+    () => ({ isAdmin, serverBase: getBaseUrl(), modules }),
+    [isAdmin, modules],
+  );
 
   const open = useCallback(
     (target: Target, notice?: NoticeForSheet) =>

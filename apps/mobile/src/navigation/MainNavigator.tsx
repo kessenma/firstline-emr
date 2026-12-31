@@ -45,6 +45,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { isClinician } from '@firstline/shared/user';
 import { draftReminder } from '../services/myCasesReminder';
 import { useOpenStartScreen } from '../hooks/useStartScreen';
+import { SURGERY_MODULE, useModule } from '../hooks/useModule';
 import { useThemeColors } from '../contexts/ThemeContext';
 
 const Tab = createBottomTabNavigator();
@@ -134,10 +135,13 @@ export const MainNavigator: React.FC = () => {
     return () => draftReminder.stop();
   }, []);
   const [navReady, setNavReady] = useState(false);
+  // My cases is the surgery module's (org-modules seam, D9): while it is off the app opens on
+  // the usual landing page, whatever the setting says.
+  const surgeryOn = useModule(SURGERY_MODULE);
   const openMyCases = useCallback(() => {
     const nav = navigationRef.current as unknown as { navigate: (name: string, params?: object) => void } | null;
-    nav?.navigate('Dashboard', { screen: 'MyCases', initial: false });
-  }, []);
+    if (surgeryOn) nav?.navigate('Dashboard', { screen: 'MyCases', initial: false });
+  }, [surgeryOn]);
   useOpenStartScreen(user?.id ? String(user.id) : null, navReady, openMyCases);
 
   // Guard must stay below every hook call: `user` goes falsy on logout, and an
@@ -193,6 +197,8 @@ export const MainNavigator: React.FC = () => {
                   screens: {
                     PatientDashboard: 'patients',
                     PatientChart: 'patient/:patientId',
+                    // Surgery module links: they stay, and open the gated screens, which show
+                    // the switched-off screen while the module is off (org-modules D10).
                     MyCases: 'my-cases',
                     TheatreList: 'theatre-list/:missionId',
                   },
