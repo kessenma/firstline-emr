@@ -418,7 +418,7 @@ a phase yet. The visit-notes spike measured MedGemma 2 E4B on a phone (branch `v
 | (b) An **English version** of the brief, when a doctor opens a case (MGT3's "extras") | Yes: one case, the doctor waiting for it | ~170 tokens → ~25 s; ~8 s on an iPhone 17 Pro |
 | (e) Medicine list | Not needed: it's a table lookup, no model (MGT9) | – |
 | (c) Draft questions for triage on the phone | Yes | ~75 tokens → ~11 s |
-| (a) Specialty, (d) look-first, (i) repeat complaint | **No**: they must run on every new request whether anyone opens it or not | Stay in the server batch |
+| (a) Specialty, (d) look-first, (i) repeat complaint | **No**: they must run on every new request whether anyone opens it or not | Stay in the server batch; phones may take some of (a) and (d) when the server is behind, each job once ([on-device-jobs.md](on-device-jobs.md)) |
 | (b) The Arabic brief | Server (MGT3), so every clinician sees it, phone or web | – |
 
 **What it costs:** a 4.7 GB download per phone (on Wi-Fi, from the organisation's server); only
