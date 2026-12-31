@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { AboutAuthor } from '@/components/AboutAuthor';
 import { ArticleHeader } from '@/components/ArticleHeader';
 import { articleBySlug, articles, topics } from '@/content/articles';
 import { isoDate } from '@/lib/dates';
@@ -48,6 +49,7 @@ export default async function ArticlePage({ params }: PageProps<'/[slug]'>) {
       <div className="article mt-8">
         <Body />
       </div>
+      <AboutAuthor author={article.author} />
     </article>
   );
 }
