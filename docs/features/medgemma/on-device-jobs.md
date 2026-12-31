@@ -372,18 +372,20 @@ answers, samples and scores:
 
 ## Open questions
 
-Board **org-modules**, section "On-device MedGemma", each with the recommended answer first.
+Board **org-modules**, section "On-device MedGemma". Kyle answered all four (31 Dec 2026).
 
-| # | Question | Recommended default |
+| # | Question | Decision |
 | --- | --- | --- |
-| ODJ1 | Which jobs may phones take? | The specialty suggestion and the look-first flag only; the brief once it passes the gate; visit notes registered later |
-| ODJ2 | When do phones help? | When the server is behind (and the admin can choose Always); no "phones only" mode yet |
-| ODJ3 | Which phones, under which conditions? | Opt-in per person, 8 GB+, app open and idle, charging or ≥ 50 %, Wi-Fi; background later |
-| ODJ4 | The phone runs a different build from the server. How do we trust it? | It passes the same gate on its own; answers only from approved builds; first valid wins; no second-opinion runs |
+| ODJ1 | Which jobs may phones take? | As recommended: the specialty suggestion and the look-first flag only; the brief once it passes the gate; visit notes registered later |
+| ODJ2 | When do phones help? | When the server is behind, and the admin can choose Always. Designed so an organisation with no model server can run phones only later ([research/on-device-e4b.md, Phones only](research/on-device-e4b.md#phones-only-later-odj2)) |
+| ODJ3 | Which phones, under which conditions? | As recommended: opt-in per person, 8 GB+, app open and idle, charging or ≥ 50 %, Wi-Fi; background later |
+| ODJ4 | The phone runs a different build from the server. How do we trust it? | Kyle thought the two files were basically the same model; compared on 124 Arabic cases in [research/phone-vs-server-medgemma.md](research/phone-vs-server-medgemma.md). The phone build still passes the gate on its own |
 
 ## Tracking
 
-Runtime, model file, phones, offline use and the in-app measurement: [research/on-device-e4b.md](research/on-device-e4b.md) (31 Dec 2026).
+Runtime, model file, phones, offline use, the in-app measurement, the iPhone build and the
+TestFlight-behind-a-switch phase: [research/on-device-e4b.md](research/on-device-e4b.md) (31 Dec 2026).
+Phone file against the server's GGUF: [research/phone-vs-server-medgemma.md](research/phone-vs-server-medgemma.md).
 
 | Phase | Status |
 | --- | --- |
@@ -391,4 +393,5 @@ Runtime, model file, phones, offline use and the in-app measurement: [research/o
 | J0 | Not started |
 | J1–J4 | Wait for visit notes |
 
-Next task: Kyle's answers to ODJ1–ODJ4, then J0 after `feat/medgemma-p0-p1` merges.
+Next task: J0 after `feat/medgemma-p0-p1` merges, beside the TestFlight build behind a switch
+(research/on-device-e4b.md, D1).
