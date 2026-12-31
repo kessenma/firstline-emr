@@ -287,12 +287,13 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
     setTrail(trailForward(trailStart(false), firstQuestion));
   };
 
-  const groups = entryGroups(entry);
+  // As offered after the setup answer: a telehealth clinician picks a Medicine specialty.
+  const groups = entryGroups(entry, answers.setup);
   const group = groups.find((g) => g.label === answers.label) ?? null;
   const kind = chosenKind(entry, answers);
   const comeInAs = answersWords(entry, answers);
   const rememberedWords = !known && remembered ? answersWords(entry, remembered) : null;
-  const needsField = fieldChoices(entry, answers.label) !== null;
+  const needsField = fieldChoices(entry, answers.label, answers.setup) !== null;
   const fieldWords = fieldChoiceWords(entry, answers);
 
   // ─── Pieces ──────────────────────────────────────────────────────────────────────────────

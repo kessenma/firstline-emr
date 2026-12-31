@@ -20,7 +20,7 @@
 
 import { and, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import type { DemoRole } from "@firstline/shared/demo";
+import type { DemoRole, DemoSetup } from "@firstline/shared/demo";
 import { db } from "@/db/connection";
 import {
   admins,
@@ -178,6 +178,8 @@ export interface CopyChoice {
   adminRights: boolean;
   accountType: StoredAccountType | null;
   specialty: string | null;
+  /** "Surgical missions or telehealth?", when the entry asked it: a telehealth answer offers Medicine names. */
+  setup?: DemoSetup;
 }
 
 /**
@@ -213,8 +215,11 @@ async function giveCopyOneSpecialty(
   userId: string,
   specialty: string,
   now: Date,
+  setup?: DemoSetup,
 ): Promise<void> {
-  const given = await assignPersonSpecialties(handle, userId, [specialty], now);
+  // The fields in use for the entry's answer: a telehealth clinician holds a Medicine name
+  // (./info.ts, forSetup), which the server's own fields need not have in use.
+  const given = await assignPersonSpecialties(handle, userId, [specialty], now, setup ? { setup } : {});
   if (!given.ok) throw new Error(`The demo entry offers a specialty this server does not take: ${given.message}`);
 }
 
@@ -242,7 +247,7 @@ export async function applyChoiceToCopy(userId: string, choice: CopyChoice, now:
     }
     const held = copy.doctorSpecialty ?? [];
     if (choice.specialty && !(held.length === 1 && held[0] === choice.specialty)) {
-      await giveCopyOneSpecialty(tx, userId, choice.specialty, now);
+      await giveCopyOneSpecialty(tx, userId, choice.specialty, now, choice.setup);
     }
     if (Object.keys(changes).length > 0) {
       await tx
@@ -359,7 +364,7 @@ export async function makeVisitorCopy(args: {
       lastLogin: now,
       updatedAt: now,
     });
-    if (choice?.specialty) await giveCopyOneSpecialty(tx, userId, choice.specialty, now);
+    if (choice?.specialty) await giveCopyOneSpecialty(tx, userId, choice.specialty, now, choice.setup);
 
     const [settings] = await tx
       .select()

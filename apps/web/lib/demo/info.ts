@@ -13,12 +13,14 @@ import {
   type DemoEntryInfo,
   type DemoInfo,
   type DemoRole,
+  type DemoSetup,
 } from "@firstline/shared/demo";
 import { DoctorSpecialties } from "@firstline/shared/constants";
 import { accountTypeWord } from "@firstline/shared/patient";
 import { isDemo } from "./config";
 import { setupOfScope, type SetupScope } from "./visitorSetup";
 import { type StoredAccountType, CLINICIAN, TRIAGE } from "@firstline/shared/user";
+import { BUILTIN_SPECIALTY_FIELDS } from "@/lib/specialties/builtin";
 
 /**
  * Roles a visitor may enter as with `role` alone, as clients did before the entry asked
@@ -38,13 +40,23 @@ export interface DemoKind {
   field?: string;
   specialties?: readonly string[];
   beta?: boolean;
+  /** Its field and names instead, for an answer to "Surgical missions or telehealth?". */
+  forSetup?: Partial<Record<DemoSetup, { field: string; specialties: readonly string[] }>>;
 }
+
+/**
+ * What a clinician who answered "Telehealth" picks from (org-modules D14): the built-in Medicine
+ * field and its names, as the Telehealth preset has it in use. The seeded clinician is the same
+ * account either way; only the one specialty the visitor's copy gets differs.
+ */
+const TELEHEALTH_CLINICIAN_FIELD = BUILTIN_SPECIALTY_FIELDS.find((f) => f.key === "medicine")!;
 
 /**
  * The kinds this server offers. This list, with DEMO_ROLES, is the whole choice: a request
  * names one of these words, admin rights yes or no, and for orthopedics one of the names here.
  * A kind joins the list together with its seeded account (lib/demo/visitors.ts), so anesthesia
- * and mental health are not here yet.
+ * and mental health are not here yet. A visitor who answered "Telehealth" picks a clinician's
+ * specialty from `forSetup.telehealth` instead (@firstline/shared/demo, entrySetup.ts).
  */
 export const DEMO_KINDS: readonly DemoKind[] = [
   { role: "triage", accountType: TRIAGE },
@@ -54,6 +66,12 @@ export const DEMO_KINDS: readonly DemoKind[] = [
     field: "Orthopedics",
     // Today's list of specialties. It comes from the specialty catalogue once that exists.
     specialties: DoctorSpecialties,
+    forSetup: {
+      telehealth: {
+        field: TELEHEALTH_CLINICIAN_FIELD.name,
+        specialties: TELEHEALTH_CLINICIAN_FIELD.specialties.map((s) => s.name),
+      },
+    },
   },
 ];
 
@@ -80,6 +98,13 @@ export function demoEntryInfo(): DemoEntryInfo {
       ...(kind.field ? { field: kind.field } : {}),
       ...(kind.specialties ? { specialties: [...kind.specialties] } : {}),
       ...(kind.beta ? { beta: true } : {}),
+      ...(kind.forSetup
+        ? {
+            forSetup: Object.fromEntries(
+              Object.entries(kind.forSetup).map(([setup, v]) => [setup, { field: v.field, specialties: [...v.specialties] }]),
+            ),
+          }
+        : {}),
     })),
     guides: { ...DEMO_GUIDES },
   };

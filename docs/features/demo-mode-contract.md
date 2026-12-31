@@ -45,7 +45,10 @@ demo?: DemoInfo | null;
   of account a visitor may ask for. `label` is the account type as people read it ("Triage",
   "Clinician"), `field` a clinician's field, and `specialties` the names one of which must be
   sent with that kind; a kind without the list takes no specialty. Today: `triage`, and `doctor`
-  with the field "Orthopedics" and its eight specialties. `guides` holds a docs address per kind
+  with the field "Orthopedics" and its eight specialties. A kind may carry `forSetup`: its field
+  and names for an answer to "Surgical missions or telehealth?" (`doctor` after `telehealth`:
+  "Medicine" and the built-in Medicine names). A request with that `setup` must send one of
+  those names instead (`kindForSetup`, `entrySetup.ts`); older clients never send them. `guides` holds a docs address per kind
   and one under `admin` for what admin rights add. A client draws its questions from `entry`
   and nothing else; an older server sends none, and the client offers `roles` as before.
 - `setup` / `setups` / `leftOutPatients` / `leftOutMissions` (org-modules D14, 31 Dec 2026): in the profile a

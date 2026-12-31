@@ -11,7 +11,8 @@
 //                      account with admin rights, a clinician without.
 //   the choices        `role` is a kind this server offers (DEMO_KINDS), `adminRights` is true
 //                      or false, and `specialty` is one of the kind's names when the kind has
-//                      names and absent when it has none.
+//                      names and absent when it has none. With `setup` the names are the
+//                      kind's for that answer (`forSetup`, a Medicine name for telehealth).
 //   resume             `resume: true`: the account this visitor used last. The choices are not
 //                      read.
 //
@@ -22,7 +23,7 @@
 // Every value is compared with the server's own lists. Nothing in a request is an account: no
 // id, e-mail or free text chooses or changes one.
 
-import { isDemoSetup, type DemoRole, type DemoSetup } from "@firstline/shared/demo";
+import { isDemoSetup, kindForSetup, type DemoRole, type DemoSetup } from "@firstline/shared/demo";
 import { DEMO_ROLES, demoKind } from "./info";
 import { type StoredAccountType } from "@firstline/shared/user";
 
@@ -75,17 +76,20 @@ export function readDemoChoice(fields: {
 }): DemoChoiceResult {
   const refused: DemoChoiceResult = { ok: false, error: DEMO_CHOICE_REFUSED };
   if (fields.setup !== undefined && !isDemoSetup(fields.setup)) return refused;
-  const read = readChoiceWithoutSetup(fields);
+  const read = readChoiceWithoutSetup(fields, fields.setup as DemoSetup | undefined);
   if (!read.ok || fields.setup === undefined) return read;
   return { ok: true, choice: { ...read.choice, setup: fields.setup as DemoSetup } };
 }
 
-function readChoiceWithoutSetup(fields: {
-  role?: unknown;
-  adminRights?: unknown;
-  specialty?: unknown;
-  resume?: unknown;
-}): DemoChoiceResult {
+function readChoiceWithoutSetup(
+  fields: {
+    role?: unknown;
+    adminRights?: unknown;
+    specialty?: unknown;
+    resume?: unknown;
+  },
+  setup: DemoSetup | undefined,
+): DemoChoiceResult {
   const refused: DemoChoiceResult = { ok: false, error: DEMO_CHOICE_REFUSED };
   const { role, adminRights, specialty, resume } = fields;
 
@@ -98,8 +102,10 @@ function readChoiceWithoutSetup(fields: {
   }
 
   if (typeof adminRights !== "boolean") return refused;
-  const kind = demoKind(role);
-  if (!kind) return refused;
+  const offered = demoKind(role);
+  if (!offered) return refused;
+  // A telehealth answer offers the kind's telehealth names (a Medicine specialty) instead.
+  const kind = kindForSetup(offered, setup);
   if (kind.specialties) {
     if (typeof specialty !== "string" || !kind.specialties.includes(specialty)) return refused;
   } else if (specialty !== undefined) {

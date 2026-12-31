@@ -88,8 +88,8 @@ export const WRITES_NOT_THROUGH_ASSIGN: readonly WriteNotThroughAssign[] = [
   },
   {
     file: "lib/demo/visitors.ts",
-    why: "A demo visitor's account starts as a copy of a seeded account's whole row, its list included (`...template`); the specialty chosen at the entry is then given through assign.ts.",
-    holds: ["...template,", "giveCopyOneSpecialty(tx, userId, choice.specialty, now)"],
+    why: "A demo visitor's account starts as a copy of a seeded account's whole row, its list included (`...template`); the specialty chosen at the entry is then given through assign.ts, with the fields of the entry's setup answer.",
+    holds: ["...template,", "giveCopyOneSpecialty(tx, userId, choice.specialty, now, choice.setup)"],
   },
   {
     file: "lib/demo/telehealthClinicians.ts",

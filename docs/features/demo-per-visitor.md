@@ -312,7 +312,9 @@ their own screens). Kept small: the demo will be redesigned later.
   sections read Programs; so do the empty patient dashboard and Profile's My Programs, on the web
   and the phone, from `missionPhrases` in `@firstline/shared/org`), and says `demo.setup`. The
   entry wizard's Clinician line leaves out
-  the anesthesia record for a telehealth answer. The seeded patients are a surgical mission, so
+  the anesthesia record for a telehealth answer, and its specialty list offers the Medicine names
+  instead of the orthopedic ones (`forSetup` on the kind, `kindForSetup` in
+  `@firstline/shared/demo`). The seeded patients are a surgical mission, so
   a telehealth visitor's patient lists (the dashboard, the list routes, patient search) leave out
   the space's copies of them (`lib/demo/setupPatients.ts`); the copies stay, and switching back to
   surgical shows them as they were left. Their own patients and the sample intake's stay listed;

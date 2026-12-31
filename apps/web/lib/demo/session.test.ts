@@ -23,6 +23,18 @@ import {
 } from "./session";
 import { CLINICIAN } from "@firstline/shared/user";
 
+/** The built-in Medicine names (lib/specialties/builtin.ts), written out: the telehealth list. */
+const MEDICINE_NAMES = [
+  "Family medicine",
+  "Internal medicine",
+  "Pediatrics",
+  "Obstetrics and gynecology",
+  "Dermatology",
+  "Rheumatology",
+  "Endocrinology and diabetes",
+  "Cardiology",
+];
+
 let savedMode: string | undefined;
 let lookups = 0;
 
@@ -136,11 +148,18 @@ describe("roles", () => {
     expect(demoAccountId("mental")).toBeNull();
   });
 
-  test("the entry's kinds: Triage, and Clinician in orthopedics with the eight names", () => {
+  test("the entry's kinds: Triage, and Clinician in orthopedics with the eight names (Medicine after Telehealth)", () => {
     expect(demoEntryInfo()).toEqual({
       kinds: [
         { role: "triage", label: "Triage" },
-        { role: "doctor", label: "Clinician", field: "Orthopedics", specialties: [...DoctorSpecialties] },
+        {
+          role: "doctor",
+          label: "Clinician",
+          field: "Orthopedics",
+          specialties: [...DoctorSpecialties],
+          // A visitor who answered "Telehealth" picks from the built-in Medicine field (org-modules D14).
+          forSetup: { telehealth: { field: "Medicine", specialties: MEDICINE_NAMES } },
+        },
       ],
       guides: DEMO_GUIDES,
     });

@@ -374,6 +374,26 @@ describe('demo (docs/features/demo-mode-contract.md, section 1)', () => {
     expect(demoInfoOf(cached?.profile)?.entry).toEqual(entry);
   });
 
+  it("keeps a kind's names for an answer to the setup question (a telehealth clinician's Medicine names)", () => {
+    const doctor = {
+      role: 'doctor',
+      label: 'Clinician',
+      field: 'Orthopedics',
+      specialties: ['Spine'],
+      forSetup: { telehealth: { field: 'Medicine', specialties: ['Family medicine', 'Cardiology'] } },
+    };
+    const entry = { kinds: [doctor], guides: {} };
+    expect(parseDemoEntry(entry)).toEqual(entry);
+    // Unknown answers, empty or broken lists and long texts are left out.
+    expect(
+      parseDemoEntry({
+        kinds: [{ ...doctor, forSetup: { pilot: { field: 'X' }, surgical: {}, telehealth: { field: 'x'.repeat(81), specialties: ['Cardiology', 'Cardiology', 7] } } }],
+        guides: {},
+      })?.kinds[0].forSetup,
+    ).toEqual({ telehealth: { specialties: ['Cardiology'] } });
+    expect(parseDemoEntry({ kinds: [{ ...doctor, forSetup: 'telehealth' }], guides: {} })?.kinds[0]).not.toHaveProperty('forSetup');
+  });
+
   it('a server from before the entry asked questions has no entry: the two buttons', () => {
     expect(parseDemoInfo(demo)).toEqual(demo);
     expect('entry' in (parseDemoInfo(demo) as object)).toBe(false);

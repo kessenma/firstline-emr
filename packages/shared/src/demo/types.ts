@@ -30,6 +30,19 @@ export interface DemoEntryKind {
   specialties?: string[];
   /** No practitioner of the field has reviewed it yet. */
   beta?: boolean;
+  /**
+   * What the kind offers instead for an answer to "Surgical missions or telehealth?" (org-modules
+   * D14; setup.ts): a telehealth clinician picks a Medicine specialty, not an orthopedic one.
+   * Read with `kindForSetup` (entrySetup.ts). Clients from before it read `field` and
+   * `specialties` only, and the server takes those for a request without that answer.
+   */
+  forSetup?: Partial<Record<DemoSetup, DemoEntryKindForSetup>>;
+}
+
+/** A kind's field and names for one answer to "Surgical missions or telehealth?". */
+export interface DemoEntryKindForSetup {
+  field?: string;
+  specialties?: string[];
 }
 
 /** What a demo's entry may ask: the kinds of account, and where each kind's guide is. */

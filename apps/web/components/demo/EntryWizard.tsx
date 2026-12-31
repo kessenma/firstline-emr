@@ -255,7 +255,8 @@ export function EntryWizard({
   };
 
   const working = busy !== null;
-  const groups = entryGroups(entry);
+  // As offered after the setup answer: a telehealth clinician picks a Medicine specialty.
+  const groups = entryGroups(entry, answers.setup);
   const group = groups.find((g) => g.label === answers.label) ?? null;
   const kind = chosenKind(entry, answers);
   const comeInAs = answersWords(entry, answers);
@@ -542,7 +543,7 @@ export function EntryWizard({
       event.preventDefault();
       if (canEnter(entry, answers) && setupAnswered(asked, answers)) enter(choiceFields(entry, answers), "enter", answers);
     };
-    const choices = fieldChoices(entry, answers.label);
+    const choices = fieldChoices(entry, answers.label, answers.setup);
     const picked = fieldChoiceIndex(choices, answers);
     const listed: Array<{ under: string | null; at: number[] }> = [];
     (choices ?? []).forEach((choice, at) => {

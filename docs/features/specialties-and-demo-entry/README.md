@@ -658,6 +658,9 @@ Telehealth narrows only that visitor's own demo (modules, specialty fields, stat
 word Program for Mission in the admin dashboard); the
 server stays Both. The banner then says **Showing telehealth.** with **Switch to surgical
 missions** (or the other way round).
+After Telehealth a clinician picks a specialty of the Medicine field (Family medicine, Internal
+medicine, ...) instead of the eight orthopedic ones, on S2 and on the fast path, web and phone: the
+server lists them in the kind's `forSetup.telehealth` and takes them with that answer.
 
 **Profile, on a demo**: a box above the account type, for a visitor's own account.
 

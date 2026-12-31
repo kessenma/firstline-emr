@@ -26,6 +26,8 @@ import {
   demoVisitorRole,
   isDemoSetup,
   isDemoVisitorEmail,
+  kindForSetup,
+  kindNamesForAnySetup,
   type DemoEntryInfo,
   type DemoEntryKind,
   type DemoInfo,
@@ -220,9 +222,14 @@ const isKind = (kind: unknown): kind is DemoEntryKind =>
   typeof (kind as DemoEntryKind).label === 'string' &&
   (kind as DemoEntryKind).label.trim() !== '';
 
-/** The kinds a server lists, with anything that is not a kind left out. */
-export function offeredKinds(entry: DemoEntryInfo | null | undefined): DemoEntryKind[] {
-  return Array.isArray(entry?.kinds) ? entry.kinds.filter(isKind) : [];
+/**
+ * The kinds a server lists, with anything that is not a kind left out. With the answer to
+ * "Surgical missions or telehealth?" each kind offers its field and names for that answer
+ * (a telehealth clinician: Medicine; @firstline/shared/demo, entrySetup.ts), as on the web.
+ */
+export function offeredKinds(entry: DemoEntryInfo | null | undefined, setup?: DemoSetup | null): DemoEntryKind[] {
+  const kinds = Array.isArray(entry?.kinds) ? entry.kinds.filter(isKind) : [];
+  return isDemoSetup(setup) ? kinds.map((kind) => kindForSetup(kind, setup)) : kinds;
 }
 
 /** True when the profile has an `entry` the wizard can draw from; false keeps the two buttons. */
@@ -230,10 +237,10 @@ export function hasEntryChoices(entry: DemoEntryInfo | null | undefined): entry 
   return offeredKinds(entry).length > 0;
 }
 
-/** The kinds by account type, in the server's order. */
-export function entryGroups(entry: DemoEntryInfo | null | undefined): EntryGroup[] {
+/** The kinds by account type, in the server's order (as offered after `setup`). */
+export function entryGroups(entry: DemoEntryInfo | null | undefined, setup?: DemoSetup | null): EntryGroup[] {
   const groups: EntryGroup[] = [];
-  for (const kind of offeredKinds(entry)) {
+  for (const kind of offeredKinds(entry, setup)) {
     const group = groups.find((g) => g.label === kind.label);
     if (group) group.kinds.push(kind);
     else groups.push({ label: kind.label, kinds: [kind] });
@@ -309,10 +316,10 @@ export function pickSpecialty(entry: DemoEntryInfo, answers: WizardAnswers, spec
   return names?.includes(specialty) ? { ...answers, specialty } : answers;
 }
 
-/** The kind the answers name, or null while there is none. */
+/** The kind the answers name (as offered after their setup answer), or null while there is none. */
 export function chosenKind(entry: DemoEntryInfo | null | undefined, answers: WizardAnswers): DemoEntryKind | null {
   if (!answers.label || !answers.role) return null;
-  return offeredKinds(entry).find((kind) => kind.label === answers.label && kind.role === answers.role) ?? null;
+  return offeredKinds(entry, answers.setup).find((kind) => kind.label === answers.label && kind.role === answers.role) ?? null;
 }
 
 /** The first question is answered. */
@@ -343,8 +350,8 @@ export interface FieldChoice {
   text: string;
 }
 
-export function fieldChoices(entry: DemoEntryInfo, label: string | null): FieldChoice[] | null {
-  const group = entryGroups(entry).find((g) => g.label === label);
+export function fieldChoices(entry: DemoEntryInfo, label: string | null, setup?: DemoSetup | null): FieldChoice[] | null {
+  const group = entryGroups(entry, setup).find((g) => g.label === label);
   if (!group) return null;
   if (group.kinds.length === 1 && !kindSpecialties(group.kinds[0])) return null;
   const choices: FieldChoice[] = [];
@@ -377,7 +384,7 @@ export function pickFieldChoice(answers: WizardAnswers, choice: FieldChoice | un
  * reads "choose".
  */
 export function fieldChoiceWords(entry: DemoEntryInfo, answers: WizardAnswers): string | null {
-  const choices = fieldChoices(entry, answers.label);
+  const choices = fieldChoices(entry, answers.label, answers.setup);
   const choice = choices?.[fieldChoiceIndex(choices, answers)];
   if (!choice) return null;
   return choice.under ? `${choice.under} · ${choice.text}` : choice.text;
@@ -526,7 +533,7 @@ export function rememberedAnswers(storage: ChoiceStore | null | undefined, entry
   if (!kept || typeof kept !== 'object' || Array.isArray(kept)) return null;
   const { adminRights, role, specialty, setup } = kept as Record<string, unknown>;
   if (typeof adminRights !== 'boolean' || typeof role !== 'string') return null;
-  const kind = offeredKinds(entry).find((k) => k.role === role);
+  const kind = offeredKinds(entry, isDemoSetup(setup) ? setup : null).find((k) => k.role === role);
   if (!kind) return null;
   const answers: WizardAnswers = {
     adminRights,
@@ -622,8 +629,14 @@ export function ownAccountWords(
   const label = accountTypeWord(account.accountType ?? '');
   const kinds = offeredKinds(entry).filter((kind) => kind.label === label);
   const held = account.specialties ?? [];
-  const byName = kinds.find((kind) => kindSpecialties(kind)?.some((name) => held.includes(name)));
+  // A kind's names for every answer count: a telehealth clinician holds a Medicine name.
+  const byName = kinds.find((kind) => kindNamesForAnySetup(kind).some((name) => held.includes(name)));
+  const field = byName
+    ? (kindSpecialties(byName)?.some((name) => held.includes(name))
+        ? byName.field
+        : Object.values(byName.forSetup ?? {}).find((v) => v?.specialties?.some((name) => held.includes(name)))?.field)
+    : undefined;
   const madeAs = demoVisitorRole(account.email);
   const made = kinds.find((kind) => kind.role === madeAs && !kindSpecialties(kind));
-  return accountWords({ label, field: byName?.field ?? made?.field ?? null });
+  return accountWords({ label, field: field ?? made?.field ?? null });
 }

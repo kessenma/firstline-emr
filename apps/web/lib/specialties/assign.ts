@@ -41,7 +41,7 @@ import {
   type PersonSpecialtyCheck,
   type SpecialtyRefusal,
 } from "./rules";
-import { narrowedFieldKeys } from "@firstline/shared/demo";
+import { narrowedFieldKeys, type DemoSetup } from "@firstline/shared/demo";
 import { setupOfPatient, setupOfPerson, setupOfScope, type SetupScope } from "@/lib/demo/visitorSetup";
 
 export * from "./rules";
@@ -125,17 +125,23 @@ async function check(
  * `ownSetup`: on a demo, the answer of the visitor whose space the account is in decides which
  * fields are in use, as for their patients (a telehealth visitor's profile offers the Medicine
  * fields, so a save of one must pass). Only for a change to an account that exists (the profile
- * and its change requests); the entry and new accounts keep the server's own fields. Off a demo,
- * and for accounts without a space, nothing changes and nothing more is read.
+ * and its change requests); new accounts keep the server's own fields. Off a demo, and for
+ * accounts without a space, nothing changes and nothing more is read.
+ *
+ * `setup`: the answer a demo entry came with (lib/demo/visitors.ts): the fields in use for that
+ * answer, as the entry offered them (a telehealth clinician's Medicine name). Not read from the
+ * database: the entry stores the answer after it gives the specialty.
  */
 export async function checkPersonSpecialties(
   handle: SpecialtyWriter,
   userId: string | null,
   sent: unknown,
-  options: { ownSetup?: boolean } = {},
+  options: { ownSetup?: boolean; setup?: DemoSetup | null } = {},
 ): Promise<PersonSpecialtyCheck> {
+  const list = typeof sent === "string" ? [sent] : sent;
+  if (options.setup !== undefined) return check("person", handle, userId, list, narrowedFieldKeys(options.setup));
   const fields = options.ownSetup && userId ? narrowedFieldKeys(await setupOfPerson(userId)) : null;
-  return check("person", handle, userId, typeof sent === "string" ? [sent] : sent, fields);
+  return check("person", handle, userId, list, fields);
 }
 
 /**
@@ -203,8 +209,9 @@ export async function assignPersonSpecialties(
   userId: string,
   sent: unknown,
   at?: Date,
+  options: { setup?: DemoSetup | null } = {},
 ): Promise<PersonSpecialtyCheck> {
-  const result = await checkPersonSpecialties(handle, userId, sent);
+  const result = await checkPersonSpecialties(handle, userId, sent, options);
   if (result.ok) await writePersonSpecialties(handle, userId, result.value, at);
   return result;
 }

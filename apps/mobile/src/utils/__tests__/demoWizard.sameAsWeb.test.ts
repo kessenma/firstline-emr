@@ -446,4 +446,73 @@ describe('the same answers for the same choices', () => {
     }
     expect(phone.ownAccountWords(TODAY, accounts[0])).toBe('Clinician · Orthopedics');
   });
+
+  it('after "Telehealth" both offer, decide and send the kind\'s telehealth names (Medicine) the same way', () => {
+    const MEDICINE = ['Family medicine', 'Internal medicine', 'Pediatrics'];
+    const WITH_TELEHEALTH: DemoEntryInfo = {
+      kinds: [
+        { role: 'triage', label: 'Triage' },
+        {
+          role: 'doctor',
+          label: 'Clinician',
+          field: 'Orthopedics',
+          specialties: NAMES,
+          forSetup: { telehealth: { field: 'Medicine', specialties: MEDICINE } },
+        },
+      ],
+      guides: {},
+    };
+    let compared = 0;
+    for (const setup of ['telehealth', 'surgical', null] as const) {
+      expect([setup, phone.offeredKinds(WITH_TELEHEALTH, setup)]).toEqual([setup, web.offeredKinds(WITH_TELEHEALTH, setup)]);
+      expect([setup, phone.entryGroups(WITH_TELEHEALTH, setup)]).toEqual([setup, web.entryGroups(WITH_TELEHEALTH, setup)]);
+      for (const label of ['Triage', 'Clinician', null]) {
+        expect([setup, label, phone.fieldChoices(WITH_TELEHEALTH, label, setup)]).toEqual([setup, label, web.fieldChoices(WITH_TELEHEALTH, label, setup)]);
+      }
+      for (const base of everyPath(WITH_TELEHEALTH)) {
+        const answers = setup ? phone.pickSetup(base, setup) : base;
+        const w = forWeb(answers);
+        const at = `${setup}: ${JSON.stringify(answers)}`;
+        for (const specialty of [...NAMES, ...MEDICINE]) {
+          expect([at, specialty, four(phone.pickSpecialty(WITH_TELEHEALTH, answers, specialty))]).toEqual([at, specialty, four(web.pickSpecialty(WITH_TELEHEALTH, w, specialty))]);
+          const picked = phone.pickSpecialty(WITH_TELEHEALTH, phone.pickKind(WITH_TELEHEALTH, phone.pickGroup(WITH_TELEHEALTH, answers, 'Clinician'), 'doctor'), specialty);
+          const pickedW = forWeb(picked);
+          expect([at, specialty, phone.canEnter(WITH_TELEHEALTH, picked)]).toEqual([at, specialty, web.canEnter(WITH_TELEHEALTH, pickedW)]);
+          expect([at, specialty, phone.choiceBody(WITH_TELEHEALTH, picked)]).toEqual([at, specialty, asJson(web.choiceFields(WITH_TELEHEALTH, pickedW))]);
+          expect([at, specialty, phone.answersWords(WITH_TELEHEALTH, picked)]).toEqual([at, specialty, web.answersWords(WITH_TELEHEALTH, pickedW)]);
+        }
+        expect([at, phone.chosenKind(WITH_TELEHEALTH, answers)]).toEqual([at, web.chosenKind(WITH_TELEHEALTH, w)]);
+        expect([at, phone.kindAnswered(WITH_TELEHEALTH, answers)]).toEqual([at, web.kindAnswered(WITH_TELEHEALTH, w)]);
+        expect([at, phone.choiceBody(WITH_TELEHEALTH, answers)]).toEqual([at, asJson(web.choiceFields(WITH_TELEHEALTH, w))]);
+        compared += 1;
+      }
+    }
+    expect(compared).toBeGreaterThan(100);
+    // What a telehealth clinician picks from, and sends.
+    const tele = phone.pickSetup({ adminRights: false, label: 'Clinician', role: 'doctor', specialty: null }, 'telehealth');
+    expect(phone.fieldChoices(WITH_TELEHEALTH, 'Clinician', 'telehealth')?.map((c) => `${c.under} · ${c.text}`)).toEqual(MEDICINE.map((n) => `Medicine · ${n}`));
+    expect(phone.choiceBody(WITH_TELEHEALTH, phone.pickSpecialty(WITH_TELEHEALTH, tele, 'Family medicine'))).toEqual({
+      role: 'doctor',
+      adminRights: false,
+      specialty: 'Family medicine',
+      setup: 'telehealth',
+    });
+    expect(phone.pickSpecialty(WITH_TELEHEALTH, tele, 'Spine').specialty).toBeNull();
+    // A surgical answer, or none, is as before: the orthopedic names.
+    expect(phone.fieldChoices(WITH_TELEHEALTH, 'Clinician', 'surgical')).toEqual(phone.fieldChoices(TODAY, 'Clinician'));
+    // "Same as last time" keeps a Medicine name with its answer, and offers it again.
+    const kept = new Map<string, string>();
+    const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+    const chosen = phone.pickSpecialty(WITH_TELEHEALTH, tele, 'Internal medicine');
+    phone.rememberChoice(store, WITH_TELEHEALTH, chosen);
+    expect(four(phone.rememberedAnswers(store, WITH_TELEHEALTH))).toEqual(four(web.rememberedAnswers(store, WITH_TELEHEALTH)));
+    expect(phone.rememberedAnswers(store, WITH_TELEHEALTH)?.specialty).toBe('Internal medicine');
+    // Profile's box reads a Medicine clinician's field the same way.
+    const visitor = 'doctor-0123456789abcdef@visitor.demo.firstline.local';
+    for (const specialties of [['Family medicine'], ['Spine'], []]) {
+      const account = { accountType: CLINICIAN, specialties, email: visitor };
+      expect(phone.ownAccountWords(WITH_TELEHEALTH, account)).toBe(web.ownAccountWords(WITH_TELEHEALTH, account));
+    }
+    expect(phone.ownAccountWords(WITH_TELEHEALTH, { accountType: CLINICIAN, specialties: ['Family medicine'], email: visitor })).toBe('Clinician · Medicine');
+  });
 });

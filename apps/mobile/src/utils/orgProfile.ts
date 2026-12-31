@@ -318,12 +318,14 @@ export function parseDemoEntry(v: unknown): DemoEntryInfo | undefined {
           new Set(kind.specialties.map(shortText).filter((name): name is string => !!name)),
         ).slice(0, MAX_KIND_SPECIALTIES)
       : [];
+    const forSetup = parseKindForSetup(kind.forSetup);
     kinds.push({
       role,
       label,
       ...(field ? { field } : {}),
       ...(names.length > 0 ? { specialties: names } : {}),
       ...(kind.beta === true ? { beta: true } : {}),
+      ...(forSetup ? { forSetup } : {}),
     });
   }
   if (kinds.length === 0) return undefined;
@@ -336,6 +338,32 @@ export function parseDemoEntry(v: unknown): DemoEntryInfo | undefined {
     }
   }
   return { kinds, guides };
+}
+
+/** The names of one list of specialties a server sends: short texts, each once, at most a few dozen. */
+function entryNames(v: unknown): string[] {
+  return Array.isArray(v)
+    ? Array.from(new Set(v.map(shortText).filter((name): name is string => !!name))).slice(0, MAX_KIND_SPECIALTIES)
+    : [];
+}
+
+/**
+ * A kind's `forSetup` (what it offers instead for an answer to "Surgical missions or
+ * telehealth?": a telehealth clinician's Medicine names). Kept per known answer with a field or
+ * names; undefined when nothing usable is there.
+ */
+function parseKindForSetup(v: unknown): DemoEntryKind['forSetup'] | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const out: NonNullable<DemoEntryKind['forSetup']> = {};
+  for (const [setup, raw] of Object.entries(v as Record<string, unknown>)) {
+    if (!isDemoSetup(setup) || !raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    const o = raw as Record<string, unknown>;
+    const field = shortText(o.field);
+    const names = entryNames(o.specialties);
+    if (!field && names.length === 0) continue;
+    out[setup] = { ...(field ? { field } : {}), ...(names.length > 0 ? { specialties: names } : {}) };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /**

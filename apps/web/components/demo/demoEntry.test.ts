@@ -382,6 +382,39 @@ describe("only the server's own fields are sent", () => {
     }
   });
 
+  test("after Telehealth a clinician picks a Medicine name, and the server's reader takes every one", () => {
+    const tele = (specialty: string | null): WizardAnswers => ({
+      adminRights: false,
+      label: "Clinician",
+      role: "doctor",
+      specialty,
+      startHere: null,
+      setup: "telehealth",
+    });
+    const kind = chosenKind(TODAY, tele(null))!;
+    expect(kind.field).toBe("Medicine");
+    expect(kind.specialties).toContain("Family medicine");
+    expect(kind.specialties).not.toContain("Spine");
+    // What the screens draw from: the group's kind and the fast path's chooser.
+    expect(entryGroups(TODAY, "telehealth").find((g) => g.label === "Clinician")!.kinds[0].specialties).toEqual(kind.specialties!);
+    expect(fieldChoices(TODAY, "Clinician", "telehealth")!.map((c) => c.under)).toEqual(kind.specialties!.map(() => "Medicine"));
+    expect(pickSpecialty(TODAY, tele(null), "Spine").specialty).toBeNull();
+    for (const specialty of kind.specialties!) {
+      expect(answersWords(TODAY, tele(specialty))).toBe(`Clinician · Medicine · ${specialty} · without admin rights`);
+      const fields = choiceFields(TODAY, tele(specialty))!;
+      expect(fields).toEqual({ role: "doctor", adminRights: "false", specialty, setup: "telehealth" });
+      expect(readDemoChoice(choiceFieldsFromForm(fields))).toMatchObject({ ok: true, choice: { specialty, setup: "telehealth" } });
+    }
+    // The surgical answer and no answer offer the eight orthopedic names, as before.
+    expect(fieldChoices(TODAY, "Clinician", "surgical")).toEqual(fieldChoices(TODAY, "Clinician"));
+    expect(entryGroups(TODAY, "surgical")).toEqual(entryGroups(TODAY));
+    expect(chosenKind(TODAY, { ...tele(null), setup: "surgical" })!.field).toBe("Orthopedics");
+    // Profile's box: a Medicine clinician reads "Clinician · Medicine".
+    const visitor = "doctor-0123456789abcdef@visitor.demo.firstline.local";
+    expect(ownAccountWords(TODAY, { accountType: CLINICIAN, specialties: ["Cardiology"], email: visitor })).toBe("Clinician · Medicine");
+    expect(ownAccountWords(TODAY, { accountType: CLINICIAN, specialties: ["Spine"], email: visitor })).toBe("Clinician · Orthopedics");
+  });
+
   test("picking up where one left off sends that and nothing else; no field is an id", () => {
     expect(RESUME_FIELDS).toEqual({ resume: "true" });
     expect(readDemoChoice(choiceFieldsFromForm(RESUME_FIELDS))).toEqual({ ok: true, choice: { resume: true } });
