@@ -3,7 +3,7 @@
 Companion to [the plan](README.md). Each package below is one worker run: code, tests, one browser
 or simulator look, docs in the same merge. Branch names are suggestions; every branch starts from
 `main` (0A, 0B and 6A from `main` after 0-contract is merged). Updated 30 Dec 2026 with Kyle's
-ORG11 to ORG18 answers.
+ORG11 to ORG20 answers.
 
 ## Packages
 
@@ -16,10 +16,10 @@ ORG11 to ORG18 answers.
 | 1 | 1 | web/server (+ phone admin section) | medium | **Yes**: a migration and a new admin route (demo policy) | After 0A |
 | 2 | 2 | web/server | medium (includes the `pharmacyMode()` switch point, ORG14) | No | After 1 |
 | 3 | 3 | web/server | medium | **Yes**: a migration that adds enum values | After 0A (ORG13 answered: no longer waits) |
-| 4 | 4 | web/server | medium | **Yes**: a migration that adds built-in specialty rows | After 3, once the specialties thread answers on T2/T3; merges as Beta on ORG20's default |
+| 4 | 4 | web/server | medium | **Yes**: a migration that adds built-in specialty rows | After 3, once the specialties thread answers on T2/T3; names from the picked source, cited and credited, no Beta mark (ORG20) |
 | 5 | 5 | phone | large; ends in the 1.0 App Store build | No (the build is the release) | After 2, 3, 4 (inside M1, ORG11) |
 | 6B | 6 | docs | medium (shared pages, screenshots, link check) | No | After 5 |
-| 4B | 4B | web/server | medium, no migration | No | After 4 and ORG19 (after M1 by default) |
+| 4B | 4B | web/server | medium, no migration | No | Right after M1 (ORG19) |
 | 7A / 7B | 7 | web/server, then phone | medium each | 7A **yes** (migration) | After M1 (ORG18 answered) |
 | 8 | 8 | web/server + phone | small | No | Waits for Kyle's demo redesign |
 | 9 | 9 | web/server | medium | Yes (a setting column) | Waits for Kyle's talk with Gxza (ORG14) |
@@ -100,8 +100,8 @@ simulator look go one after the other.
 
 ## Questions that block the first wave
 
-None. ORG19 (when organisations' own specialties come) and ORG20 (who reviews the new built-in
-names) affect Phases 4 and 4B only. One check for the lead before dispatch: item `mc-p2` (thread
+None. The only open question, ORG21 ("Women's health" or "Obstetrics and gynecology" as the
+built-in name), affects one row of Phase 4's migration; Phase 4 builds on the default. One check for the lead before dispatch: item `mc-p2` (thread
 9206) still says "working" at step 1 although `feat/my-cases-p2`, `-p2b` and `-p2c` are on `main`.
 Ask that lead whether a phone My cases package is still running before 0B starts.
 
@@ -118,8 +118,12 @@ Ask that lead whether a phone My cases package is still running before 0B starts
   taken (D7).
 - Patient channels are not modules; new code and words never name Telegram where a channel label or
   a neutral word works (D17).
-- Organisations' own specialties: adding, retiring and switching off come here as Phase 4B with no
-  migration; renaming waits for the specialties cutover in that plan's T6 (ORG19 asks when).
+- Organisations' own specialties: adding, retiring and switching off come here as Phase 4B, right
+  after M1, with no migration; renaming waits for the specialties cutover in that plan's T6 (ORG19).
+- Built-in specialty names come from the UK's statutory list of recognised specialties
+  (SI 2010/473, Open Government Licence), cited in the commit and credited on the docs' Sources and
+  credits page; the specialties plan's clinician rule is rewritten in Phase 4's own small commit
+  (ORG20). Organisation-made names need no source.
 - The pharmacist switch point (`pharmacyMode()`) lands in Phase 2 with no setting (D15, ORG14).
 - Sync rules don't change (D11); notices carry their module (D12); docs get a `modules:` field and
   a badge on 13 pages (D13); the demo server keeps everything on (D14); Medevac is not a module

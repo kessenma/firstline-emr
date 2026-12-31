@@ -2,8 +2,8 @@
 
 Status: plan only, nothing built. Written 30 Dec 2026 on `docs/org-modules-plan` from `main` at
 d9610b28 (plus the Gxza Health research commit); Kyle's second round (ORG11 to ORG18) folded in the
-same day. Paths are from the repository root. The work order for the first builds is in
-[work-order.md](work-order.md).
+same day, and ORG19, ORG20 after them. Paths are from the repository root. The work order for
+the first builds is in [work-order.md](work-order.md).
 
 Terms used here:
 
@@ -106,7 +106,7 @@ record; a surgical organisation sees exactly today's app. The end is a telehealt
 | F21 | Statistics count specialties against the eight orthopedic names | `apps/web/lib/admin/doctorSpecialtyCounts.ts`, `apps/web/app/api/admin/GET/statistics/patient-specialty-spread/route.ts` | Telehealth specialties would count as nothing; they read the catalogue in Phase 4 |
 | F22 | Patient messaging channels have one registry already: `MESSAGING_CHANNELS` (only `telegram`), `getPatientChannel()`, labels per channel. The setup checklist step still says "Connect the patient Telegram bot" | `packages/shared/src/messaging/channels.ts`, `apps/web/lib/admin/setupChecklist.ts` | Nothing here names Telegram where a channel word works; the preset never switches channels (D17) |
 | F23 | Built-in specialty rows are written with `ON CONFLICT DO NOTHING`, so an organisation's `in_use` and `retired_at` changes survive later runs. The built-in key `pediatrics` is taken (Pediatric Orthopedics). The demo reset keeps the catalogue ("No route writes them"). Unsorted rows use keys `unsorted:<name>` | `apps/web/db/migrations/specialties.sql`, `apps/web/lib/demo/resetPlan.ts` | New built-in keys get a field prefix (D7); organisation-made rows use a key prefix of their own (Organisations' own specialties); Phase 1 corrects the reset comment |
-| F24 | The specialties plan: "Every clinical name beyond these **needs a clinician** of that field, named in the commit." That rule is about built-in names | `docs/features/specialties-and-demo-entry/README.md` ("The end state") | The ten new built-in names in Phase 4 need a named clinician reviewer (ORG20); names an organisation makes itself are its own words and don't |
+| F24 | The specialties plan's rule for built-in names, as written: "Every clinical name beyond these **needs a clinician** of that field, named in the commit." Kyle replaced it (ORG20): "We can remove that rule. We don't need a clinician to review the names of every specialty added. Especially since they can remove and add their own. Just as long as we verify the specialties against a legitimate source then use that source in the credits of the app in the docs" | `docs/features/specialties-and-demo-entry/README.md` ("The end state") | New rule (D7): built-in specialty names come from a named public source, cited in the commit and credited on the docs site. Phase 4 rewrites that line in the specialties plan in its own small commit. Names an organisation makes itself (4B) need no source |
 | F25 | The chart rule doesn't read `in_use` or `retired_at`: switching a field off or retiring a specialty changes no one's chart access; holders keep their names | `apps/web/db/migrations/chart_sync_scope.sql`, `apps/web/lib/specialties/assign.ts` | Retiring and switching off are safe before the specialties cutover; renaming is not (Organisations' own specialties) |
 
 The rule this plan reverses (quoted from `docs/features/programs/README.md`, D5):
@@ -213,16 +213,22 @@ sets status and priority first"); in a telehealth org its button unlocks after t
 **D7. Telehealth specialties: a built-in Medicine field, more names under mental health, pickers
 from the catalogue.**
 
-- A new built-in field `medicine` ("Medicine", Beta, not in use on a new server) with the list
-  Kyle approved (ORG12): Family medicine, Internal medicine, Pediatrics, Women's health,
-  Dermatology, Rheumatology, Endocrinology and diabetes, Cardiology. Mental health gains
-  Psychiatry and Psychotherapy beside "Mental health". Seeded the way
+- A new built-in field `medicine` ("Medicine", not in use on a new server, **no Beta mark**: the
+  mark meant "not yet reviewed by a practitioner", and that review is no longer asked for names,
+  ORG20) with the list Kyle approved (ORG12): Family medicine, Internal medicine, Pediatrics,
+  Obstetrics and gynecology (approved as "Women's health"; renamed on ORG21's default, see
+  [Built-in names and their source](#built-in-names-and-their-source)), Dermatology,
+  Rheumatology, Endocrinology and diabetes, Cardiology. Mental health gains Psychiatry and
+  Psychotherapy beside "Mental health". The anesthesia and mental health fields keep their Beta
+  marks: they are about features that still need review, not about names. Seeded the way
   `apps/web/db/migrations/specialties.sql` and `apps/web/lib/specialties/builtin.ts` seed the
   others (fixed keys, fixed ids). Keys carry the field (`medicine_pediatrics`, and so on) because
   `pediatrics` is already Pediatric Orthopedics (F23).
-- These ten are built-in names, so the specialties plan's rule applies: a clinician of the field,
-  named in the commit (F24). Who reviews, and whether the field may ship marked Beta first, is
-  ORG20.
+- These ten are built-in names, so the new rule applies (F24, ORG20): each comes from a named
+  public source, the commit cites the source and the entry each name matches, and the docs'
+  Sources and credits page credits it. The source picked is the UK's statutory list of recognised
+  medical specialties (Open Government Licence); the mapping is in
+  [Built-in names and their source](#built-in-names-and-their-source).
 - The Telehealth preset sets `in_use`: Medicine and mental health on, orthopedics off. Names
   people and patients already hold stay (the writer keeps held names, F5).
 - Pickers read one list, `offeredSpecialtyNames(profile)` (new; the server-side twin of the private
@@ -357,17 +363,65 @@ switching fields and names off.
 | Backups | `specialty_fields` and `specialties` are in the backup | Organisation-made rows come back with it |
 | MedGemma's triage list | Takes the organisation's list with each field | Works with organisation-made names; a long list makes the request longer (that plan's business) |
 | Other languages, "Start here" | Names are free text (not translated); Start here has rows for built-in fields only | Organisation-made names show as typed in every language; their holders get the general Start here |
-| The clinician rule (F24) | About built-in names | Organisation-made names are the organisation's own words, shown without a Beta mark |
+| The source rule (F24, ORG20) | About built-in names | Organisation-made names are the organisation's own words: no source needed, no Beta mark |
 
-**Smallest slice (proposed Phase 4B, web and server, no migration):** add a field, add names under
+**Smallest slice (Phase 4B, web and server, no migration):** add a field, add names under
 any field (on patients or not), retire and bring back a name, switch a field off. No rename, no
 delete, no merging, no mapping of `unsorted` names. Grows Phase 4's "Specialty fields in use" card
 into the Specialties section of the specialties plan's T2, in its shape.
 
-**Where:** a lettered phase here (4B) rather than widening T6, because T6 waits for the cutover and
-adding, retiring and switching off don't. T6 then keeps renaming, mapping `unsorted` names and phone
-editing, after the cutover. The specialties thread is told before 4B starts. When: after M1 by
-default (the presets cover Gxza's first show with built-in names); question ORG19.
+**Where and when (decided, ORG19):** "Phase 4B here, right after the Gxza milestone: add fields and
+names, retire them, switch fields off; renaming waits for the specialties cutover". A lettered phase
+here rather than widening T6, because T6 waits for the cutover and adding, retiring and switching
+off don't. T6 keeps renaming, mapping `unsorted` names and phone editing, after the cutover. The
+specialties thread is told before 4B starts.
+
+## Built-in names and their source
+
+Rule (ORG20, replacing the clinician rule in F24): a **built-in** specialty name comes from a named
+public source. The commit that adds it cites the source and the entry it matches, and the docs'
+[Sources and credits](https://docs.firstline.care/about/sources-and-credits/) page credits the
+source. A name may differ from the entry only by US spelling, a dropped qualifier, or a common
+name for the same specialty; the commit and the credits page record the entry. Field names
+(Medicine, Mental health) are groupings, not specialties, and need no source. Names organisations
+make themselves (Phase 4B) need no source.
+
+**Candidates checked (30 Dec 2026):**
+
+| Source | Terms | Covers the ten? | Verdict |
+| --- | --- | --- | --- |
+| **UK: The Postgraduate Medical Education and Training Order of Council 2010 (SI 2010/473), Schedule "Recognised specialities within the United Kingdom" (as substituted 31 Dec 2020), and articles 3 and 4 (General Practitioner Register)**, [legislation.gov.uk/uksi/2010/473/schedule](https://www.legislation.gov.uk/uksi/2010/473/schedule) | Crown copyright, [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/): free to copy, adapt and use worldwide, commercial use included, with an attribution statement | All ten, with general practice from articles 3 and 4 and psychotherapy as "Medical psychotherapy (formerly known as psychotherapy)" | **Picked**: a statutory list, free to use and credit, and it names psychotherapy |
+| NUCC Health Care Provider Taxonomy (US), [nucc.org](https://nucc.org/index.php/21-provider-taxonomy/111-permission-to-use-and-distribute-the-health-care-provider-taxonomy-code-set) | AMA copyright; permission only for products in the United States, no changes or derivative works; a licence for commercial use | Most, and the orthopedic subspecialties | Unsuitable: US-only permission, no derivatives, and a self-hosted open-source app is used outside the US |
+| ABMS member boards' specialty and subspecialty certificates, [abms.org](https://abms.org/member-boards/specialty-subspecialty-certificates/) | [Website terms](https://www.abms.org/terms-of-use/): individual, non-commercial use only; other use needs written consent | Most; no psychotherapy | Unsuitable on terms |
+| UK GMC approved curricula, [gmc-uk.org](https://www.gmc-uk.org/education/standards-guidance-and-curricula/curricula) | GMC website content; not checked further | The same specialties as the statutory list (the GMC works from it) | Not needed: the statutory list is the primary source and has a clear licence |
+| ILO ISCO-08 occupation codes | Occupation groups (for example generalist and specialist medical practitioners), not specialties | No | Unsuitable on scope |
+| SNOMED CT | Licensed by SNOMED International; free only in member countries | Yes | Unsuitable: not free to use everywhere Firstline is installed |
+
+**The ten names (and today's built-ins) against the picked source:**
+
+| Built-in name | Field | Source entry (SI 2010/473) | Word for word? |
+| --- | --- | --- | --- |
+| Family medicine | Medicine | "general practice" (the General Practitioner Register, articles 3 and 4; general practice is not in the Schedule) | No: the common international name for the same specialty |
+| Internal medicine | Medicine | "General (internal) medicine (formerly known as general medicine)" | No: qualifier dropped |
+| Pediatrics | Medicine | "Paediatrics" | US spelling |
+| Obstetrics and gynecology (approved as "Women's health") | Medicine | "Obstetrics and gynaecology" | US spelling. "Women's health" has no entry and is wider than the specialty, so it is renamed on ORG21's default |
+| Dermatology | Medicine | "Dermatology" | Yes |
+| Rheumatology | Medicine | "Rheumatology" | Yes |
+| Endocrinology and diabetes | Medicine | "Endocrinology and diabetes mellitus (also known as endocrinology)" | No: "mellitus" dropped |
+| Cardiology | Medicine | "Cardiology (formerly known as cardio-vascular disease)" | Yes |
+| Psychiatry | Mental health | "General psychiatry (also known as psychiatry, as general adult psychiatry, and as mental illness)" | Yes, as the "also known as" name |
+| Psychotherapy | Mental health | "Medical psychotherapy (formerly known as psychotherapy)" | Yes, as the former name. In the UK it is a doctors' specialty; in Firstline it also holds therapists who are not doctors |
+| Anesthesia (today) | Anesthesia | "Anaesthetics" | No: spelling and form. Predates the rule; kept |
+| Mental health (today, the field's one name) | Mental health | Closest: "General psychiatry (… and as mental illness)" | No. Predates the rule; kept |
+| The eight orthopedic names (today): Hand & Upper Extremity, Foot & Ankle, Spine, Sports Medicine & Arthroscopy, Orthopedic Trauma, Pediatric Orthopedics, Orthopedic Oncology, Total Joints & Arthroplasty | Orthopedics | The field matches "Trauma and orthopaedic surgery (also known as orthopaedics …)"; the eight are areas within it with no entries of their own | No. They predate the rule and stay (renaming waits for the cutover anyway); a new built-in orthopedic name would need a source |
+
+**The credit** (Phase 4) goes in a new section "Specialty names" on
+`apps/docs/content/docs/about/sources-and-credits.mdx`, in that page's table form: what (the list of
+recognised specialties and the General Practitioner Register), whose (UK legislation, Crown
+copyright), licence (Open Government Licence v3.0, with its statement "Contains public sector
+information licensed under the Open Government Licence v3.0."), where in Firstline (the built-in
+specialty lists), and the table above in short. The page's `code:` list gains
+`apps/web/lib/specialties/builtin.ts` and `apps/web/db/migrations/specialties.sql`.
 
 ## Data model
 
@@ -590,10 +644,16 @@ surgical org's triage flow is unchanged (screenshots).
 
 ### Phase 4: telehealth specialties and care-team words (waits for the specialties thread's answer on T2/T3; migration pushes alone)
 
-- [ ] Built-in `medicine` field and names, mental health names (D7), migration and
-  `apps/web/lib/specialties/builtin.ts`; the preset sets `in_use`. On ORG20's default the field
-  merges marked Beta and the commit that later removes Beta names the reviewing clinician (F24).
-  If Kyle picks review-first, the commit names the reviewer and Phase 4 waits for them.
+- [ ] Built-in `medicine` field (`beta: false`) and names, mental health names (D7), migration and
+  `apps/web/lib/specialties/builtin.ts`; the preset sets `in_use`. The commit cites SI 2010/473
+  and the entry each name matches ([Built-in names and their source](#built-in-names-and-their-source)).
+- [ ] Credit: the "Specialty names" section on `apps/docs/content/docs/about/sources-and-credits.mdx`
+  with the Open Government Licence statement, and the two files in its `code:` list.
+- [ ] Its own small commit: rewrite the rule line in
+  `docs/features/specialties-and-demo-entry/README.md` ("Every clinical name beyond these needs a
+  clinician of that field, named in the commit.") to "Every built-in name beyond these comes from a
+  named public source, cited in the commit and credited on the docs site (Kyle, ORG20; see
+  docs/features/org-modules/README.md)." That file is the specialties thread's: tell it first.
 - [ ] `specialtyFields` in the profile; `offeredSpecialtyNames()`; web pickers on the show-ready path
   (dashboard specialty cell and dropdown, filters, create patient, sign-up and profile specialty
   picker, admin user creation) read it.
@@ -606,7 +666,7 @@ surgical org's triage flow is unchanged (screenshots).
 ones; a patient can be routed to Psychotherapy; a surgical org's pickers show the eight names as
 today.
 
-### Phase 4B: organisations' own specialties (proposed; waits for 4 and ORG19; no migration)
+### Phase 4B: organisations' own specialties (right after M1, decided ORG19; no migration)
 
 - [ ] Specialties section on the web (grows Phase 4's card, in the specialties plan's T2 shape):
   add field, add name, retire and bring back, switch a field off; route with its demo rule
@@ -615,7 +675,7 @@ today.
   sentence.
 - [ ] Phone: a "change this on the web" row; pickers already read the profile (Phase 5).
 - [ ] Tell the specialties thread: T6 keeps rename, `unsorted` mapping and phone editing.
-- [ ] Docs: the admin page for specialties.
+- [ ] Docs: the admin page for specialties. Organisation-made names need no source (ORG20).
 
 **Done when:** an admin adds a field "Physiotherapy" with "Back and spine", gives it to a
 clinician, triage routes a patient to it and that clinician is notified; retiring it keeps it on
@@ -661,7 +721,7 @@ nowhere on web or phone is there surgery.
 
 | Phase | What | Gate |
 | --- | --- | --- |
-| 4B | Organisations' own specialties | After M1 unless ORG19 says inside it |
+| 4B | Organisations' own specialties | Right after M1 (ORG19) |
 | 7A / 7B | Per-mission picks (D4), pre-ticked by kind (ORG18) | 7A after M1; 7B rides the next phone build after 1.0 |
 | 8 | Demo hook (D14) | Waits for Kyle's demo redesign |
 | 9 | Pharmacist accounts mode (D15) | Waits for Kyle's talk with Gxza (ORG14) |
@@ -694,6 +754,8 @@ Board `org-modules`, answered 30 Dec 2026.
 | ORG16 | Old phone builds | Other: "Still not on the AppStore so this will be on version 1.0 on the AppStore and server version. Not worried about 'older apps' right now." | D2, F14, Phase 5, Risks |
 | ORG17 | Telehealth landing once the queue exists | "The queue, unless the person picked otherwise". Note: "The queue, but I want to take into the possibility of using med Gemma to help with the queue." | D9; MedGemma telehealth doc |
 | ORG18 | New program in a Both org | "Pre-tick by kind: programs without surgery, missions without telehealth modules" | D4, Phase 7 |
+| ORG19 | Organisations' own specialties | "Phase 4B here, right after the Gxza milestone: add fields and names, retire them, switch fields off; renaming waits for the specialties cutover" | Organisations' own specialties, Phase 4B |
+| ORG20 | Review of built-in names | "No review needed for department names like these". Note: "We can remove that rule. We don't need a clinician to review the names of every specialty added. Especially since they can remove and add their own. Just as long as we verify the specialties against a legitimate source then use that source in the credits of the app in the docs" | F24, D7, Built-in names and their source, Phase 4 |
 
 ## Open questions
 
@@ -702,16 +764,15 @@ the recommended answer first. Work goes ahead on the defaults.
 
 | # | Question | Recommended default |
 | --- | --- | --- |
-| ORG19 | Organisations' own specialties: when, and where? | Phase 4B here, right after M1: add fields and names, retire them, switch fields off (web; the phone points to the web). Renaming and mapping old names stay in the specialties plan's T6, after its cutover |
-| ORG20 | Who reviews the ten new built-in specialty names? | Ship the Medicine field marked Beta (as Mental health is), and a clinician you name (for example Gxza's medical lead) reviews the names before Beta comes off; the commit that removes Beta names them |
+| ORG21 | "Women's health" has no entry in the source: what is the built-in name? | "Obstetrics and gynecology" (the source's specialty, US spelling); an organisation that wants "Women's health" adds it itself in Phase 4B |
 
 ## Risks
 
 - Mixed versions: phone and server ship together as 1.0 (ORG16), so nothing guards a phone build
   that predates modules; one that existed would show surgery to a telehealth org, and the server
   would refuse its surgical writes.
-- Phase 4 needs a named clinician for the new built-in names (F24); without one, Phase 4 can merge
-  only as Beta if ORG20 allows it, or not at all.
+- A specialty Gxza asks for later may have no entry in the picked source; it goes in as an
+  organisation-made name (Phase 4B) rather than a built-in one.
 - The specialties cutover is not scheduled; renaming specialties (T6) waits for it.
 
 ## Coordinating with
@@ -725,7 +786,7 @@ the recommended answer first. Work goes ahead on the defaults.
 | MedGemma in the telehealth queue (another worker, `docs/medgemma-telehealth`) | `docs/features/medgemma/telehealth.md` | Nothing designed here; the queue start screen (D9) stands | Independent |
 | Typography audit (thread 8985) | on `main` | Greyscale UI default: badges and switches neutral | Done |
 | What's new in the apps (`feat/whats-new-3a`, not on `main`) | `docs/features/versions-and-whats-new/` | A "What's new" line per phase that users see goes through it once it lands | Independent |
-| Specialties cutover (`plan/cutover`; T2, T3, T6, C1, C2 not built) | `docs/features/specialties-and-demo-entry/` | Use its `specialtyFields` shape and the catalogue; don't add another list of names; built-in names follow its clinician rule (F24) | Ask its lead before Phase 4 whether T2/T3 start there or here (D7), and before 4B that T6 shrinks to renaming, `unsorted` mapping and phone editing |
+| Specialties cutover (`plan/cutover`; T2, T3, T6, C1, C2 not built) | `docs/features/specialties-and-demo-entry/` | Use its `specialtyFields` shape and the catalogue; don't add another list of names; built-in names follow the source rule that replaces its clinician rule (F24, ORG20); Phase 4 edits that one line in its own commit | Ask its lead before Phase 4 whether T2/T3 start there or here (D7), and before 4B that T6 shrinks to renaming, `unsorted` mapping and phone editing |
 | Programs and consultation queue (same owner as this plan) | `docs/features/programs/`, `docs/features/consultation-queue/` | One setup step (D18); the queue adds `consult_queue` and `queue` start screen through this seam | This plan's Phase 1 before programs Phase 1 |
 | Kyle's WhatsApp channel (separate agent, not in the repo) | `packages/shared/src/messaging/channels.ts` | No channel names in new code or words; use the channel's label or a neutral word (D17) | Independent; it registers its channel there |
 
@@ -755,8 +816,8 @@ the recommended answer first. Work goes ahead on the defaults.
 | 1 switches, preset, setup step | Not started |
 | 2 surgery off (web, server) | Not started |
 | 3 telehealth statuses | Not started |
-| 4 telehealth specialties, care-team words | Not started; waits for the specialties thread (ORG20's default: Beta) |
-| 4B organisations' own specialties | Proposed; waits for ORG19 |
+| 4 telehealth specialties, care-team words | Not started; waits for the specialties thread's T2/T3 answer |
+| 4B organisations' own specialties | Not started; right after M1 (ORG19) |
 | 5 the phone, 1.0 store build | Not started |
 | 6A docs tags / 6B final docs | Not started |
 | ★ M1 show-ready | — |
@@ -764,10 +825,11 @@ the recommended answer first. Work goes ahead on the defaults.
 | 8 demo hook | Waits for Kyle's demo redesign |
 | 9 pharmacist accounts | Waits for Kyle's talk with Gxza |
 
-- 30 Dec 2026: plan written; ORG11 to ORG18 answered and folded in the same day.
+- 30 Dec 2026: plan written; ORG11 to ORG18 answered and folded in the same day; then ORG19 and
+  ORG20, and the source for built-in specialty names picked.
 
 Next task: the first wave in [work-order.md](work-order.md) (0-contract, then 0A, 0B and 6A side by
-side); ORG19 and ORG20 on the board.
+side); ORG21 on the board.
 
 ## Appendix: surface inventory
 
