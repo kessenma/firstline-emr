@@ -107,7 +107,7 @@ export function PresetCard({
                   <div className="mt-auto">
                     <Button
                       type="button"
-                      intent={current ? "secondary" : "outline"}
+                      intent="outline"
                       size="sm"
                       disabled={applying !== null}
                       loading={applying === p.key}
@@ -138,8 +138,10 @@ export function PresetCard({
               It changes what everyone in your organization sees, on the web and in the phone app.
             </DialogDescription>
           </DialogHeader>
-          {asking && <EffectList effects={presetEffects(asking, data)} preset={asking} />}
-          <p className="text-sm text-muted-foreground">{PRESET_NEVER_LINES[0]}</p>
+          <div className="flex flex-col gap-3 py-2">
+            {asking && <EffectList effects={presetEffects(asking, data)} preset={asking} />}
+            <p className="text-sm text-muted-foreground">{PRESET_NEVER_LINES[0]}</p>
+          </div>
           <DialogFooter className="gap-2">
             <Button type="button" intent="secondary" onClick={() => setAsking(null)}>
               Cancel
