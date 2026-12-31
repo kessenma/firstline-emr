@@ -310,7 +310,11 @@ their own screens). Kept small: the demo will be redesigned later.
   mental health in use and orthopedics not in `specialtyFields`, gives the preset's word for
   "mission" as `missionWord` (Program: the admin dashboard's category, its menu and the mission
   sections read Programs), and says `demo.setup`. The entry wizard's Clinician line leaves out
-  the anesthesia record for a telehealth answer. The
+  the anesthesia record for a telehealth answer. The seeded patients are a surgical mission, so
+  a telehealth visitor's patient lists (the dashboard, the list routes, patient search) leave out
+  the space's copies of them (`lib/demo/setupPatients.ts`); the copies stay, and switching back to
+  surgical shows them as they were left. Their own patients and the sample intake's stay listed;
+  a chart opened by its address still opens. The phone's lists (sync) still hold them. The
   server-side checks follow for their requests: `moduleOffRefusal`/`isModuleEnabled` with the
   session, `patientStatusSet`/`statusForCreate` with the session or the patient (telehealth set:
   a new patient gets New), the patient specialty check (Medicine names accepted), and MedGemma's

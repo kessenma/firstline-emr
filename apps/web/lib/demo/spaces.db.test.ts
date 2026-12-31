@@ -393,6 +393,38 @@ describe.skipIf(!url)("demo visitors' own patients, on a scratch database", () =
     expect(inB.filter((id) => expected.includes(id))).toEqual([]);
   });
 
+  test("telehealth: the visitor's lists leave out the surgical seed copies; surgical lists keep them", async () => {
+    const { patientListPage } = await import("@/lib/patient/listPage");
+    const { clearSetupCache } = await import("./visitorSetup");
+    const setupMod = await import("./visitorSetup");
+    clearSetupCache();
+    const listed = async (space: string) =>
+      new Set((await patientListPage({ demoSpace: space }, undefined, null, 500)).data.map((p: { id: string }) => p.id));
+    const seededCopiesC = templatePatients.map((id) => spaces.demoCopyId(spaceC, id));
+    // A patient of the visitor's own (not a copy) stays on the list.
+    const own = (
+      await one<{ id: string }>(
+        `insert into patients (first_name, last_name, demo_space) values ('Own', 'Patient', $1) returning id`,
+        [spaceC],
+      )
+    ).id;
+    const forC = await listed(spaceC);
+    for (const id of seededCopiesC) expect(forC.has(id)).toBe(false);
+    expect(forC.has(own)).toBe(true);
+    // Switched back to surgical: every copy is on the list again, as it was left.
+    expect((await setupMod.writeVisitorSetup(adminC, "surgical")).ok).toBe(true);
+    clearSetupCache();
+    const surgicalC = await listed(spaceC);
+    for (const id of seededCopiesC) expect(surgicalC.has(id)).toBe(true);
+    // A visitor who never answered telehealth (A) and the reviewer (no space) are unchanged.
+    const forA = await listed(spaceA);
+    for (const id of templatePatients.map((t) => spaces.demoCopyId(spaceA, t))) expect(forA.has(id)).toBe(true);
+    const noSpace = new Set((await patientListPage({ demoSpace: null }, undefined, null, 500)).data.map((p: { id: string }) => p.id));
+    for (const id of templatePatients) expect(noSpace.has(id)).toBe(true);
+    expect((await setupMod.writeVisitorSetup(adminC, "telehealth")).ok).toBe(true);
+    clearSetupCache();
+  });
+
   test("by id: a visitor opens their own copies only; others answer as missing", async () => {
     const asA = await sessionOf(adminA);
     const asB = await sessionOf(adminB);
