@@ -1,0 +1,137 @@
+{
+ "answers": 40,
+ "specialty": {
+  "cases": 20,
+  "same_first": "19/20",
+  "same_three_any_order": "14/20",
+  "same_three_same_order": "12/20",
+  "same_confidence": "15/20",
+  "median_s": 19.12,
+  "max_s": 21.75,
+  "median_write_tps": 4.7,
+  "median_read_tps": 40.7,
+  "median_first_token_s": 6.23
+ },
+ "look_first": {
+  "cases": 20,
+  "same_flag": "19/20",
+  "median_s": 20.43
+ },
+ "differs": [
+  {
+   "id": "c01",
+   "request": "triage_specialty",
+   "phone": [
+    "Endocrinology and diabetes",
+    "Internal medicine"
+   ],
+   "server": [
+    "Endocrinology and diabetes",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "c03",
+   "request": "triage_specialty",
+   "phone": [
+    "Dermatology",
+    "Family medicine"
+   ],
+   "server": [
+    "Dermatology",
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "c05",
+   "request": "triage_specialty",
+   "phone": [
+    "Pediatrics",
+    "Family medicine"
+   ],
+   "server": [
+    "Pediatrics",
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "c07",
+   "request": "triage_specialty",
+   "phone": [
+    "Rheumatology",
+    "Family medicine",
+    "Internal medicine"
+   ],
+   "server": [
+    "Rheumatology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "c11",
+   "request": "triage_specialty",
+   "phone": [
+    "Family medicine",
+    "Internal medicine",
+    "Pediatrics"
+   ],
+   "server": [
+    "Internal medicine",
+    "Family medicine",
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "r1",
+   "request": "triage_specialty",
+   "phone": [
+    "Cardiology",
+    "Internal medicine",
+    "Endocrinology and diabetes"
+   ],
+   "server": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "v4",
+   "request": "triage_specialty",
+   "phone": [
+    "Family medicine",
+    "Internal medicine"
+   ],
+   "server": [
+    "Family medicine",
+    "Internal medicine",
+    "Rheumatology"
+   ]
+  },
+  {
+   "id": "f01",
+   "request": "triage_specialty",
+   "phone": [
+    "Pediatrics",
+    "Internal medicine",
+    "Cardiology"
+   ],
+   "server": [
+    "Pediatrics",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "i2",
+   "request": "look_first",
+   "phone": "not_flagged",
+   "server": "flagged"
+  }
+ ],
+ "same_text": "22/40"
+}

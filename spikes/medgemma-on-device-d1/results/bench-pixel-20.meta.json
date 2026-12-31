@@ -1,0 +1,334 @@
+{
+ "label": "pixel-20",
+ "startedAt": "2026-12-31T23:24:20.702Z",
+ "samples": [
+  {
+   "at": "start",
+   "t": 61,
+   "availableBytes": 4332650496,
+   "appBytes": 486626304,
+   "thermal": "none"
+  },
+  {
+   "at": "loaded",
+   "t": 17612,
+   "availableBytes": 1722634240,
+   "appBytes": 5716553728,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c01:triage_specialty",
+   "t": 33681,
+   "availableBytes": 1445523456,
+   "appBytes": 5296216064,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c01:look_first",
+   "t": 50888,
+   "availableBytes": 1334984704,
+   "appBytes": 5071714304,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c03:triage_specialty",
+   "t": 66359,
+   "availableBytes": 1288458240,
+   "appBytes": 5081760768,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c03:look_first",
+   "t": 83201,
+   "availableBytes": 1279864832,
+   "appBytes": 4891898880,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c05:triage_specialty",
+   "t": 98308,
+   "availableBytes": 1297526784,
+   "appBytes": 4859563008,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c05:look_first",
+   "t": 115497,
+   "availableBytes": 1252093952,
+   "appBytes": 4875100160,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c07:triage_specialty",
+   "t": 132718,
+   "availableBytes": 1254055936,
+   "appBytes": 4859207680,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c07:look_first",
+   "t": 150605,
+   "availableBytes": 1279053824,
+   "appBytes": 4875784192,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c09:triage_specialty",
+   "t": 166566,
+   "availableBytes": 1236987904,
+   "appBytes": 4888526848,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c09:look_first",
+   "t": 183421,
+   "availableBytes": 1239945216,
+   "appBytes": 4875429888,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c11:triage_specialty",
+   "t": 200682,
+   "availableBytes": 1192026112,
+   "appBytes": 4699935744,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c11:look_first",
+   "t": 218250,
+   "availableBytes": 1237155840,
+   "appBytes": 4687902720,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c13:triage_specialty",
+   "t": 234935,
+   "availableBytes": 1211387904,
+   "appBytes": 4700446720,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c13:look_first",
+   "t": 252583,
+   "availableBytes": 1211068416,
+   "appBytes": 4693195776,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c15:triage_specialty",
+   "t": 271170,
+   "availableBytes": 1187311616,
+   "appBytes": 4682252288,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c15:look_first",
+   "t": 290669,
+   "availableBytes": 1180024832,
+   "appBytes": 4696109056,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c17:triage_specialty",
+   "t": 310571,
+   "availableBytes": 1202388992,
+   "appBytes": 4690183168,
+   "thermal": "none"
+  },
+  {
+   "at": "0:c17:look_first",
+   "t": 331674,
+   "availableBytes": 1151463424,
+   "appBytes": 4544592896,
+   "thermal": "none"
+  },
+  {
+   "at": "0:m1:triage_specialty",
+   "t": 352048,
+   "availableBytes": 1189756928,
+   "appBytes": 4531173376,
+   "thermal": "none"
+  },
+  {
+   "at": "0:m1:look_first",
+   "t": 374016,
+   "availableBytes": 1174884352,
+   "appBytes": 4546623488,
+   "thermal": "none"
+  },
+  {
+   "at": "0:m3:triage_specialty",
+   "t": 395372,
+   "availableBytes": 1205035008,
+   "appBytes": 4536300544,
+   "thermal": "none"
+  },
+  {
+   "at": "0:m3:look_first",
+   "t": 416359,
+   "availableBytes": 1173839872,
+   "appBytes": 4553352192,
+   "thermal": "none"
+  },
+  {
+   "at": "0:m5:triage_specialty",
+   "t": 437600,
+   "availableBytes": 1178021888,
+   "appBytes": 4538001408,
+   "thermal": "none"
+  },
+  {
+   "at": "0:m5:look_first",
+   "t": 459131,
+   "availableBytes": 1071304704,
+   "appBytes": 4285229056,
+   "thermal": "none"
+  },
+  {
+   "at": "0:r1:triage_specialty",
+   "t": 481090,
+   "availableBytes": 1095540736,
+   "appBytes": 4276127744,
+   "thermal": "none"
+  },
+  {
+   "at": "0:r1:look_first",
+   "t": 502257,
+   "availableBytes": 1084219392,
+   "appBytes": 4293466112,
+   "thermal": "none"
+  },
+  {
+   "at": "0:r3:triage_specialty",
+   "t": 523602,
+   "availableBytes": 1157341184,
+   "appBytes": 4278757376,
+   "thermal": "none"
+  },
+  {
+   "at": "0:r3:look_first",
+   "t": 545135,
+   "availableBytes": 1129082880,
+   "appBytes": 4295025664,
+   "thermal": "none"
+  },
+  {
+   "at": "0:r5:triage_specialty",
+   "t": 565286,
+   "availableBytes": 1139552256,
+   "appBytes": 4283782144,
+   "thermal": "none"
+  },
+  {
+   "at": "0:r5:look_first",
+   "t": 586252,
+   "availableBytes": 1135575040,
+   "appBytes": 4299234304,
+   "thermal": "none"
+  },
+  {
+   "at": "0:v2:triage_specialty",
+   "t": 604495,
+   "availableBytes": 1152528384,
+   "appBytes": 4284251136,
+   "thermal": "none"
+  },
+  {
+   "at": "0:v2:look_first",
+   "t": 624564,
+   "availableBytes": 1153990656,
+   "appBytes": 4277435392,
+   "thermal": "none"
+  },
+  {
+   "at": "0:v4:triage_specialty",
+   "t": 643403,
+   "availableBytes": 1048236032,
+   "appBytes": 4289484800,
+   "thermal": "none"
+  },
+  {
+   "at": "0:v4:look_first",
+   "t": 663727,
+   "availableBytes": 1109688320,
+   "appBytes": 4284573696,
+   "thermal": "none"
+  },
+  {
+   "at": "0:i2:triage_specialty",
+   "t": 683575,
+   "availableBytes": 1117032448,
+   "appBytes": 4280092672,
+   "thermal": "none"
+  },
+  {
+   "at": "0:i2:look_first",
+   "t": 705060,
+   "availableBytes": 1134735360,
+   "appBytes": 4294990848,
+   "thermal": "none"
+  },
+  {
+   "at": "0:p02:triage_specialty",
+   "t": 725356,
+   "availableBytes": 1130074112,
+   "appBytes": 4289321984,
+   "thermal": "none"
+  },
+  {
+   "at": "0:p02:look_first",
+   "t": 746783,
+   "availableBytes": 1141846016,
+   "appBytes": 4284169216,
+   "thermal": "none"
+  },
+  {
+   "at": "0:f01:triage_specialty",
+   "t": 766974,
+   "availableBytes": 1134309376,
+   "appBytes": 4282080256,
+   "thermal": "none"
+  },
+  {
+   "at": "0:f01:look_first",
+   "t": 788032,
+   "availableBytes": 1072893952,
+   "appBytes": 4296819712,
+   "thermal": "none"
+  },
+  {
+   "at": "unloaded",
+   "t": 789000,
+   "availableBytes": 4582555648,
+   "appBytes": 481645568,
+   "thermal": "none"
+  }
+ ],
+ "check": {
+  "ok": true,
+  "record": {
+   "sha256": "dd1faa93f7ad4c163101340870d38a33d16d1006701290d96fc515fe5341da6f",
+   "bytes": 5648984352,
+   "checkedAt": "2026-12-31T23:24:27.474Z",
+   "hashMs": 6704
+  }
+ },
+ "load": {
+  "ms": 10593,
+  "check": {
+   "ok": true,
+   "unknown": false
+  },
+  "gpu": false,
+  "memoryBefore": {
+   "appBytes": 478983168,
+   "availableBytes": 4320104448,
+   "thresholdBytes": 226492416,
+   "source": "activity_manager",
+   "lowMemory": false,
+   "totalBytes": 7938813952
+  }
+ },
+ "finishedAt": "2026-12-31T23:37:29.703Z",
+ "wallMs": 789007
+}

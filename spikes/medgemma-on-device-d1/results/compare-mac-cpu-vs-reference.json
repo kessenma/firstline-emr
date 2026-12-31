@@ -1,0 +1,22 @@
+{
+ "answers": 40,
+ "specialty": {
+  "cases": 20,
+  "same_first": "20/20",
+  "same_three_any_order": "20/20",
+  "same_three_same_order": "20/20",
+  "same_confidence": "20/20",
+  "median_s": 3.99,
+  "max_s": 7.63,
+  "median_write_tps": null,
+  "median_read_tps": null,
+  "median_first_token_s": null
+ },
+ "look_first": {
+  "cases": 20,
+  "same_flag": "20/20",
+  "median_s": 1.84
+ },
+ "differs": [],
+ "same_text": "35/40"
+}
