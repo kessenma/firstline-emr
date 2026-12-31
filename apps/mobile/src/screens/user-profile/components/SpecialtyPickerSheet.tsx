@@ -17,6 +17,8 @@ interface SpecialtyPickerSheetProps {
   showAvailability?: boolean;
   /** Whose names: a patient's (triage) or a person's (profile). Defaults by showAvailability. */
   holder?: SpecialtyHolder;
+  /** Drawn above the list (triage: MedGemma's suggestion). */
+  header?: React.ReactNode;
 }
 
 export const SpecialtyPickerSheet: React.FC<SpecialtyPickerSheetProps> = ({
@@ -26,6 +28,7 @@ export const SpecialtyPickerSheet: React.FC<SpecialtyPickerSheetProps> = ({
   onSelectionChange,
   showAvailability = false,
   holder,
+  header,
 }) => {
   const { hasSpecialty } = useAvailableSpecialties();
   const choices = useSpecialtyChoices(holder ?? (showAvailability ? 'patients' : 'people'), selectedSpecialties);
@@ -53,6 +56,7 @@ export const SpecialtyPickerSheet: React.FC<SpecialtyPickerSheetProps> = ({
       maxSelections={2}
       snapPoint={70}
       showAvailabilityIndicators={showAvailability}
+      header={header}
     />
   );
 };

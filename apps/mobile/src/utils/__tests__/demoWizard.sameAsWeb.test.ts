@@ -10,7 +10,9 @@
 //   - the phone would send other fields for a choice than the web does.
 // It does not compare how many questions are asked: the web asks the third ("Start here"
 // first?) from its phase B6 on and the phone not yet; what the phone leaves out is listed in
-// LEFT_OUT_UNTIL_START_HERE, and this file holds that list against the web too.
+// LEFT_OUT_UNTIL_START_HERE, and this file holds that list against the web too. Both ask
+// "Surgical missions or telehealth?" first when the server offers `demo.setups` (org-modules
+// D14), with the same words, and send the answer the same way.
 import type { DemoEntryInfo } from '@firstline/shared/demo';
 import { CLINICIAN, TRIAGE } from '@firstline/shared/user';
 import * as web from '../../../../web/components/demo/demoEntry';
@@ -140,7 +142,7 @@ describe("the words are the web's", () => {
     expect(LEFT_OUT[0]).toBe('Do you want a short "Start here" first?');
   });
 
-  it('the phone counts the questions it asks: two, the web two or three', () => {
+  it('the phone counts the questions it asks: two (three with the setup question), the web one more', () => {
     expect(phone.WIZARD_QUESTIONS).toBe(2);
     expect(phone.WIZARD_TEXT.startBody(phone.WIZARD_QUESTIONS)).toContain('Two short questions decide what you see.');
     expect([0, 1]).toContain(web.WIZARD_QUESTIONS - phone.WIZARD_QUESTIONS);
@@ -181,7 +183,14 @@ const forWeb = (answers: Four) => answers as unknown as web.WizardAnswers;
 
 /** The web's form fields as the JSON the phone sends ("true" and "false" as true and false). */
 const asJson = (fields: ReturnType<typeof web.choiceFields>) =>
-  fields ? { role: fields.role, adminRights: fields.adminRights === 'true', ...('specialty' in fields ? { specialty: fields.specialty } : {}) } : null;
+  fields
+    ? {
+        role: fields.role,
+        adminRights: fields.adminRights === 'true',
+        ...('specialty' in fields ? { specialty: fields.specialty } : {}),
+        ...('setup' in fields ? { setup: fields.setup } : {}),
+      }
+    : null;
 
 /** Every set of answers a visitor can reach, and some they cannot. */
 function everyPath(entry: DemoEntryInfo): Four[] {
@@ -272,6 +281,58 @@ describe('the same answers for the same choices', () => {
       }
     }
     expect(compared).toBeGreaterThan(300);
+  });
+
+  it('"Surgical missions or telehealth?" is asked by the same rule, decided and sent the same way', () => {
+    const servers = [
+      { setups: ['surgical', 'telehealth'] },
+      { setups: ['telehealth'] },
+      { setups: [] },
+      { setups: ['pilot'] },
+      { setups: 'telehealth' },
+      {},
+      null,
+      undefined,
+    ] as unknown as Array<Parameters<typeof web.setupAsked>[0]>;
+    for (const demo of servers) {
+      expect([demo, phone.setupAsked(demo)]).toEqual([demo, web.setupAsked(demo)]);
+      // The phone asks one question fewer than the web (no "Start here" yet), with or without it.
+      expect([demo, phone.wizardQuestions(demo)]).toEqual([demo, web.wizardQuestions(demo) - (web.WIZARD_QUESTIONS - phone.WIZARD_QUESTIONS)]);
+    }
+    expect(phone.setupAsked(servers[0])).toBe(true);
+    expect(phone.wizardQuestions(servers[0])).toBe(phone.WIZARD_QUESTIONS + 1);
+    expect(phone.WIZARD_TEXT.startBody(phone.wizardQuestions(servers[0]))).toContain('Three short questions');
+
+    for (const [name, entry] of [ENTRIES[0], ENTRIES[1]] as Array<[string, DemoEntryInfo]>) {
+      for (const answers of everyPath(entry)) {
+        for (const setup of ['surgical', 'telehealth'] as const) {
+          const withSetup = phone.pickSetup(answers, setup);
+          const onWeb = web.pickSetup(forWeb(answers), setup);
+          const at = `${name}: ${setup} ${JSON.stringify(answers)}`;
+          expect([at, withSetup.setup]).toEqual([at, onWeb.setup]);
+          for (const asked of [true, false]) {
+            expect([at, asked, phone.setupAnswered(asked, withSetup)]).toEqual([at, asked, web.setupAnswered(asked, onWeb)]);
+            expect([at, asked, phone.setupAnswered(asked, answers)]).toEqual([at, asked, web.setupAnswered(asked, forWeb(answers))]);
+          }
+          // What is sent: the answer travels with a full choice, never alone.
+          expect([at, phone.choiceBody(entry, withSetup)]).toEqual([at, asJson(web.choiceFields(entry, onWeb))]);
+          // And "same as last time" keeps it the same way.
+          const keep = () => {
+            const kept = new Map<string, string>();
+            return { kept, getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };
+          };
+          const p = keep();
+          const w = keep();
+          phone.rememberChoice(p, entry, withSetup);
+          web.rememberChoice(w, entry, onWeb);
+          expect([at, [...p.kept]]).toEqual([at, [...w.kept]]);
+          expect([at, phone.rememberedAnswers(p, entry)?.setup]).toEqual([at, web.rememberedAnswers(w, entry)?.setup]);
+        }
+      }
+    }
+    const full = phone.pickSetup({ adminRights: true, label: 'Triage', role: 'triage', specialty: null }, 'telehealth');
+    expect(phone.choiceBody(TODAY, full)).toEqual({ role: 'triage', adminRights: true, setup: 'telehealth' });
+    expect(phone.isWizardScreen('setup')).toBe(web.isWizardScreen('setup'));
   });
 
   it('picking up where one left off sends the same one field', () => {

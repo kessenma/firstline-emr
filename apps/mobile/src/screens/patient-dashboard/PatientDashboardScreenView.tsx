@@ -30,6 +30,7 @@ import {
 } from '../../utils/theme';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { DemoHeaderMark } from '../../components/demo/DemoHeaderMark';
+import { SampleIntakeStrip } from '../../components/demo/SampleIntakeStrip';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
 import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../utils/textScale';
@@ -48,6 +49,7 @@ import { DashboardHelpSheet } from './DashboardHelpSheet';
 import { CLEARED_STATUS, ClearingPlanSheet, canClear, type ClearingTarget } from '../../components/my-cases/ClearingPlanSheet';
 import { SURGERY_MODULE, useModule } from '../../hooks/useModule';
 import { useStatusSet } from '../../hooks/useStatusSet';
+import { useMedGemmaRefresh } from '../../hooks/useLookFirst';
 import { dashboardActiveCount } from '../../utils/patientStatusRules';
 import { initialsOf } from '@firstline/shared/my-cases';
 import { accountTypeWord } from '@firstline/shared/patient';
@@ -81,6 +83,7 @@ export const PatientDashboardScreenView: React.FC = () => {
   const {
     patients,
     filteredPatients,
+    lookFirstIds,
     isLoading,
     error,
     filters,
@@ -93,11 +96,27 @@ export const PatientDashboardScreenView: React.FC = () => {
     refreshPatients,
     updatePatientStatus,
     updatePatientHospital,
-    updatePatientPriority,
+    updatePatientPriority: savePriority,
     updatePatientNotes,
-    updatePatientSpecialties,
+    updatePatientSpecialties: saveSpecialties,
     takeCaseOffline,
   } = viewModel;
+
+  // After a triage save MedGemma's answers are read again (the look-first mark goes once a
+  // patient has a priority or a specialty; a suggestion once it has a specialty).
+  const refreshMedGemma = useMedGemmaRefresh();
+  const updatePatientPriority = async (patientId: string, priority: string) => {
+    await savePriority(patientId, priority);
+    refreshMedGemma();
+  };
+  const updatePatientSpecialties = async (patientId: string, specialties: string[]) => {
+    await saveSpecialties(patientId, specialties);
+    refreshMedGemma();
+  };
+  const onSampleSent = () => {
+    void refreshPatients();
+    refreshMedGemma();
+  };
 
   // Only triage, coordinators and admins get the specialty picker; for
   // everyone else no handler is passed and the button stays hidden.
@@ -342,6 +361,10 @@ export const PatientDashboardScreenView: React.FC = () => {
           </View>
         </View>
 
+        {/* Demo visitors only: five made-up Arabic intake patients for MedGemma (ORG24). On the
+            phone it scrolls with the cards (the list's header), so it never takes the list's room. */}
+        {isTablet ? <SampleIntakeStrip onSent={onSampleSent} /> : null}
+
         {/* Sync Banner */}
         {(isSyncing || isConnecting) && (
           <View style={[styles.syncBanner, { backgroundColor: colors.secondary, borderBottomColor: colors.border }]}>
@@ -413,6 +436,8 @@ export const PatientDashboardScreenView: React.FC = () => {
             activePatientId={activePatientId}
             isLoading={isLoading}
             bottomInset={bottomInset}
+            lookFirstIds={lookFirstIds}
+            listHeader={<SampleIntakeStrip onSent={onSampleSent} style={styles.stripInList} />}
             renderActions={patient => (
               <PatientMobileActions
                 patient={patient}
@@ -526,6 +551,12 @@ export const PatientDashboardScreenView: React.FC = () => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+  },
+  // The list's own padding is around it already.
+  stripInList: {
+    marginHorizontal: 0,
+    marginTop: 0,
+    marginBottom: spacing.md,
   },
   container: {
     flex: 1,

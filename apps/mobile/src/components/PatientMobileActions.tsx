@@ -27,6 +27,7 @@ import {
 import { BottomSheet, type BottomSheetHandle } from './BottomSheet';
 import { RadioCardSelector } from './form/RadioCardSelector';
 import { SpecialtyPickerSheet } from '../screens/user-profile/components/SpecialtyPickerSheet';
+import { TriageSuggestion } from './medgemma/TriageSuggestion';
 import type { PatientWithMessages, CareTeamRole } from '../types/patient';
 import { spacing, borderRadius, typography } from '../utils/theme';
 import { useAuth } from '../contexts/AuthContext';
@@ -157,6 +158,11 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
   );
   const isPriorityDisabled = rules.priorityLocked;
   const isSpecialtyDisabled = rules.specialtyLocked;
+  // MedGemma's suggestion (docs/features/medgemma/triage-specialty.md): once the specialty can be
+  // picked, while the patient has none. Use picks the name as the sheet does.
+  const suggestionEditable = canChangeSpecialty && !isSpecialtyDisabled;
+  const patientHasSpecialty = (patient.specialties?.length ?? 0) > 0;
+  const useSuggestion = (name: string) => handleSpecialtyChange([name]);
   const hasNotes =
     patient.dashboardNotes && patient.dashboardNotes.trim().length > 0;
 
@@ -318,6 +324,19 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
 
   return (
     <View style={styles.container}>
+      {/* MedGemma's suggestion on the card: only what someone can act on (the sheet has the rest). */}
+      {!hideButtons && suggestionEditable && !patientHasSpecialty && (
+        <View style={styles.suggestion}>
+          <TriageSuggestion
+            patientId={String(patient.id)}
+            editable={suggestionEditable}
+            hasSpecialty={patientHasSpecialty}
+            place="card"
+            busy={isLoading}
+            onUse={useSuggestion}
+          />
+        </View>
+      )}
       {/* Action Buttons Row — hidden on tablet where table cells are the entry point */}
       {!hideButtons && (
         <View style={styles.buttonsRow}>
@@ -611,6 +630,18 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
         selectedSpecialties={patient.specialties || []}
         onSelectionChange={handleSpecialtyChange}
         showAvailability={true}
+        header={
+          specialtySheetOpen && suggestionEditable && !patientHasSpecialty ? (
+            <TriageSuggestion
+              patientId={String(patient.id)}
+              editable={suggestionEditable}
+              hasSpecialty={patientHasSpecialty}
+              place="sheet"
+              busy={isLoading}
+              onUse={useSuggestion}
+            />
+          ) : null
+        }
       />
 
       {/* Role Picker Sheet */}
@@ -651,6 +682,9 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
 
 const styles = StyleSheet.create({
   container: {},
+  suggestion: {
+    marginBottom: spacing.sm,
+  },
   buttonsRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -317,8 +317,14 @@ their own screens). Kept small: the demo will be redesigned later.
   the other way round): `POST /api/demo/setup` (`lib/demo/ownSetup.ts`, policy `ownSetup`),
   account from the session only. A switch moves the visitor's own patient copies into the chosen
   status set (`SETUP_STATUS_MOVES`) so their list reads in it.
-- **The phone** reads the same narrowed profile with its Bearer token; it needs the question in
-  its entry (send `setup`) and the banner's switch (the same route).
+- **The phone** (feat/gxza-demo-phone) reads the same narrowed profile: on a demo only, its
+  profile request carries the visitor's Bearer token (`orgProfileFetchHeaders`), and the signed-in
+  frame reads it again once (`DemoFrame`). Its entry wizard asks the question first when the
+  profile has `demo.setups` (`utils/demoWizard.ts`, held equal to the web's words and choices by
+  `demoWizard.sameAsWeb.test.ts`; the phone asks two questions without it, three with it) and
+  sends `setup`. The banner's second line says what the visitor sees with the switch
+  (`services/demoSetup.ts`: the same route, then the profile again; the moved patients arrive by
+  sync).
 
 ## Send sample Arabic intake (31 Dec 2026, Gxza Health demo)
 
@@ -340,6 +346,11 @@ people." with **Send sample Arabic intake**.
   list and the MedGemma marks every 15 s for four minutes.
 - No CLI equivalent: command-line keys are not made on a demo (policy `cliKeys`), so a CLI
   cannot sign in there.
+- The phone (feat/gxza-demo-phone) has the same strip above its patient list, for a visitor's
+  own session only (`components/demo/SampleIntakeStrip.tsx`, `services/demoSampleIntake.ts`): the
+  same route with the Bearer token, the words from `SAMPLE_INTAKE_TEXT`. The patients arrive by
+  sync; the strip reads the list and MedGemma's suggestions and "look first" marks again at once
+  and every 15 s for four minutes.
 
 ## What is left
 

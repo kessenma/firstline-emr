@@ -17,15 +17,20 @@
 // - The wizard DRAWS only from `demo.entry` of the public profile. A kind the server does not
 //   list is never shown, and nothing is ever selected for the visitor.
 // - It SENDS only the fields the server's entry reads (apps/web/lib/demo/entryChoice.ts):
-//   `role`, `adminRights` and `specialty` for a choice, or `resume` alone. AuthService adds the
-//   visitor id this phone keeps and, to a server that states one, the data shape number.
+//   `role`, `adminRights` and `specialty` for a choice, or `resume` alone, and `setup` when the
+//   server asks "Surgical missions or telehealth?" (`demo.setups`, org-modules D14). AuthService
+//   adds the visitor id this phone keeps and, to a server that states one, the data shape number.
 
 import {
+  DEMO_SETUP_TEXT,
   demoVisitorRole,
+  isDemoSetup,
   isDemoVisitorEmail,
   type DemoEntryInfo,
   type DemoEntryKind,
+  type DemoInfo,
   type DemoRole,
+  type DemoSetup,
   type DemoVisitorAnswer,
 } from '@firstline/shared/demo';
 import { accountTypeWord } from '@firstline/shared/patient';
@@ -87,6 +92,15 @@ export const WIZARD_TEXT = {
   fastChoose: 'choose',
   stepByStep: 'Ask me step by step',
 
+  // "Surgical missions or telehealth?" (org-modules D14), asked first when the server offers it.
+  setupTitle: DEMO_SETUP_TEXT.title,
+  setupSurgical: DEMO_SETUP_TEXT.surgical,
+  setupSurgicalNote: DEMO_SETUP_TEXT.surgicalNote,
+  setupTelehealth: DEMO_SETUP_TEXT.telehealth,
+  setupTelehealthNote: DEMO_SETUP_TEXT.telehealthNote,
+  setupLater: DEMO_SETUP_TEXT.later,
+  fastSetup: 'The demo:',
+
   enter: 'Enter the demo',
   entering: 'Opening the demo',
 
@@ -102,7 +116,7 @@ export const WIZARD_TEXT = {
   problem: 'The demo could not be opened. Try again in a minute.',
 } as const;
 
-const COUNT_WORDS: Record<number, string> = { 1: 'One', 2: 'Two', 3: 'Three' };
+const COUNT_WORDS: Record<number, string> = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four' };
 
 /**
  * How many questions the phone asks: admin rights, and triage or clinician. The plan's third
@@ -112,6 +126,18 @@ const COUNT_WORDS: Record<number, string> = { 1: 'One', 2: 'Two', 3: 'Three' };
  * phone run, and the question with them. The web asks three since its own B6.
  */
 export const WIZARD_QUESTIONS = 2;
+
+/**
+ * Does this server ask "Surgical missions or telehealth?" (`demo.setups`, servers from
+ * 31 Dec 2026 on; org-modules D14)? Then it is the first question, as on the web.
+ */
+export function setupAsked(demo: Pick<DemoInfo, 'setups'> | null | undefined): boolean {
+  return Array.isArray(demo?.setups) && demo.setups.some((s) => isDemoSetup(s));
+}
+
+/** The questions this server's phone wizard asks: two, or three with the setup question. */
+export const wizardQuestions = (demo: Pick<DemoInfo, 'setups'> | null | undefined): number =>
+  setupAsked(demo) ? WIZARD_QUESTIONS + 1 : WIZARD_QUESTIONS;
 
 /**
  * Where the phone's words differ from the web's, and why. The test holds this list against
@@ -240,9 +266,18 @@ export interface WizardAnswers {
   /** The kind picked: at once for an account type with one kind, else with the field. */
   role: DemoRole | null;
   specialty: string | null;
+  /** "Surgical missions or telehealth?", when the server asks it (sent as `setup`). */
+  setup?: DemoSetup | null;
 }
 
 export const NO_ANSWERS: WizardAnswers = { adminRights: null, label: null, role: null, specialty: null };
+
+export function pickSetup(answers: WizardAnswers, setup: DemoSetup): WizardAnswers {
+  return { ...answers, setup };
+}
+
+/** The setup question is answered, or not asked by this server. */
+export const setupAnswered = (asked: boolean, answers: WizardAnswers): boolean => !asked || isDemoSetup(answers.setup);
 
 export function pickRights(answers: WizardAnswers, adminRights: boolean): WizardAnswers {
   return { ...answers, adminRights };
@@ -351,6 +386,8 @@ export interface DemoChoiceBody {
   role: DemoRole;
   adminRights: boolean;
   specialty?: string;
+  /** Only when the server asked it and the visitor answered. */
+  setup?: DemoSetup;
 }
 
 /** The fields of "Pick up where I left off": nothing else is read by the server. */
@@ -370,6 +407,8 @@ export function choiceBody(entry: DemoEntryInfo | null | undefined, answers: Wiz
     adminRights: answers.adminRights,
     // A kind without names takes no specialty: the server refuses one.
     ...(kindSpecialties(kind) ? { specialty: answers.specialty as string } : {}),
+    // Sent only when asked and answered (servers that don't ask never get it).
+    ...(isDemoSetup(answers.setup) ? { setup: answers.setup } : {}),
   };
 }
 
@@ -457,7 +496,12 @@ export function rememberChoice(storage: ChoiceStore | null | undefined, entry: D
   try {
     storage.setItem(
       REMEMBERED_CHOICE_KEY,
-      JSON.stringify({ adminRights: fields.adminRights, role: fields.role, specialty: fields.specialty ?? null }),
+      JSON.stringify({
+        adminRights: fields.adminRights,
+        role: fields.role,
+        specialty: fields.specialty ?? null,
+        ...(fields.setup ? { setup: fields.setup } : {}),
+      }),
     );
   } catch {
     // Nothing to keep it in: the visitor just answers again next time.
@@ -476,7 +520,7 @@ export function rememberedAnswers(storage: ChoiceStore | null | undefined, entry
     return null;
   }
   if (!kept || typeof kept !== 'object' || Array.isArray(kept)) return null;
-  const { adminRights, role, specialty } = kept as Record<string, unknown>;
+  const { adminRights, role, specialty, setup } = kept as Record<string, unknown>;
   if (typeof adminRights !== 'boolean' || typeof role !== 'string') return null;
   const kind = offeredKinds(entry).find((k) => k.role === role);
   if (!kind) return null;
@@ -485,6 +529,7 @@ export function rememberedAnswers(storage: ChoiceStore | null | undefined, entry
     label: kind.label,
     role: kind.role,
     specialty: typeof specialty === 'string' ? specialty : null,
+    ...(isDemoSetup(setup) ? { setup } : {}),
   };
   if (!kindSpecialties(kind) && answers.specialty !== null) return null;
   return canEnter(entry, answers) ? answers : null;
@@ -496,14 +541,17 @@ export function rememberedAnswers(storage: ChoiceStore | null | undefined, entry
  * checking  asking the server whether it knows this phone (nothing to choose yet)
  * welcome   R: it does
  * start     S0
+ * setup     "Surgical missions or telehealth?" (first, when the server asks it)
  * rights    S1
  * kind      S2
  * fast      the fast path
  */
-export type WizardScreen = 'checking' | 'welcome' | 'start' | 'rights' | 'kind' | 'fast';
+export type WizardScreen = 'checking' | 'welcome' | 'start' | 'setup' | 'rights' | 'kind' | 'fast';
+
+const WIZARD_SCREENS: readonly WizardScreen[] = ['checking', 'welcome', 'start', 'setup', 'rights', 'kind', 'fast'];
 
 export const isWizardScreen = (value: unknown): value is WizardScreen =>
-  value === 'checking' || value === 'welcome' || value === 'start' || value === 'rights' || value === 'kind' || value === 'fast';
+  typeof value === 'string' && (WIZARD_SCREENS as readonly string[]).includes(value);
 
 /** The screen a visitor starts from, and Back ends at. */
 export const firstScreen = (known: boolean): WizardScreen => (known ? 'welcome' : 'start');

@@ -44,6 +44,11 @@ code:
   - apps/web/components/medgemma/useLookFirst.ts
   - apps/web/app/api/medgemma/look-first/route.ts
   - apps/web/lib/medgemma/lookFirst.ts
+  - apps/mobile/src/components/medgemma/
+  - apps/mobile/src/utils/medgemma/
+  - apps/mobile/src/services/medgemma.ts
+  - apps/mobile/src/hooks/useMedGemma.ts
+  - apps/mobile/src/hooks/useTriageSuggestion.ts
 ---
 
 As triage staff you see new patients first: you clear them, set how urgent they are, and pick a
@@ -171,6 +176,9 @@ priority). It suggests; you decide.
   hide MedGemma buttons altogether.
 - On a narrow screen (the dashboard's cards), the suggestion is at the top of the **Specialty**
   drawer; **Use** saves it the same way and closes the drawer.
+- In the iPhone app, a patient's card shows the suggestion (or **Needs a person**) above its
+  buttons once you can pick, and the **Specialty** sheet shows it at the top with the other lines
+  (the next batch, **Suggest now**, the greyed line). **Use** picks the name as the sheet does.
 
 Every suggestion and what triage did with it (used, changed, ignored) is kept in the
 [record of suggestions](/admin/medgemma/#the-admin-section).
@@ -189,7 +197,8 @@ signs in pregnancy or in a small child, thoughts of self-harm and the like (a st
 WHO sources).
 
 - A flagged patient moves to the **top of the list** and shows a small **Look first** mark with a
-  **Beta** badge, on the table and on the cards of a narrow screen. Read that form first.
+  **Beta** badge, on the table and on the cards of a narrow screen, and on the iPhone app's cards
+  (tap **Beta** there for what the mark means). Read that form first.
 - The mark gives **no reason** and changes nothing: no priority, no status, nothing the patient
   sees. You set the priority as usual; once the patient has a priority or a specialty the mark is
   gone and the list keeps its usual order.

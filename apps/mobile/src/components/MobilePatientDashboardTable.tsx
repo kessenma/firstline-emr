@@ -34,6 +34,7 @@ import { useStatusSet } from '../hooks/useStatusSet';
 import { spacing, borderRadius, typography } from '../utils/theme';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { nameLines, stacksAtFontScale } from '../utils/textScale';
+import { LookFirstMark } from './medgemma/LookFirstMark';
 
 interface MobilePatientDashboardTableProps {
   data: PatientWithMessages[];
@@ -43,6 +44,10 @@ interface MobilePatientDashboardTableProps {
   isLoading?: boolean;
   /** Room under the last card for the bottom chrome (tab bar, a minimized sheet's pill). */
   bottomInset?: number;
+  /** Patients carrying MedGemma's "look first" mark (Beta): shown under the name. */
+  lookFirstIds?: ReadonlySet<string>;
+  /** Drawn above the first card and scrolled with the list (the demo's sample intake strip). */
+  listHeader?: React.ReactElement | null;
 }
 
 /** The initial sits in a fixed 40 pt circle: past 1.5x (24 pt) it spills out of it. */
@@ -57,6 +62,8 @@ export const MobilePatientDashboardTable: React.FC<
   activePatientId,
   isLoading = false,
   bottomInset = 0,
+  lookFirstIds,
+  listHeader,
 }) => {
   const colors = useThemeColors();
   // A row with no stored status shows the set's first value (org-modules D5).
@@ -207,6 +214,7 @@ export const MobilePatientDashboardTable: React.FC<
               )}
               <View style={styles.patientInfo}>
                 <Text style={[styles.patientName, { color: colors.text }]}>{getAnonymizedName(patient.firstName, patient.lastName)}</Text>
+                {lookFirstIds?.has(String(patientId)) ? <LookFirstMark testID={`look-first-${patientId}`} /> : null}
                 <Text style={[styles.patientMeta, { color: colors.textSecondary }]}>
                   {location}
                 </Text>
@@ -311,7 +319,7 @@ export const MobilePatientDashboardTable: React.FC<
         </TouchableOpacity>
       );
     },
-    [activePatientId, navigatingPatientId, handleCardPress, renderActions, colors, badgesBelowName, statusSet],
+    [activePatientId, navigatingPatientId, handleCardPress, renderActions, colors, badgesBelowName, statusSet, lookFirstIds],
   );
 
   if (isLoading) {
@@ -357,6 +365,9 @@ export const MobilePatientDashboardTable: React.FC<
       data={data}
       keyExtractor={item => item.id}
       renderItem={renderItem}
+      // A new set of "look first" marks redraws the cards (the rows themselves may not change).
+      extraData={lookFirstIds}
+      ListHeaderComponent={listHeader ?? null}
       ListEmptyComponent={renderEmptyState}
       // The last card's actions stay above the tab bar (UI-6).
       contentContainerStyle={{ ...styles.contentContainer, paddingBottom: bottomInset + spacing.lg }}
