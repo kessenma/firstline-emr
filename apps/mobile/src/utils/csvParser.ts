@@ -5,6 +5,7 @@ import { CountriesList, CountryCodesList } from '@firstline/shared/constants';
 import { parseCsv } from '@firstline/shared/csv';
 import { LanguagesList } from '../data/languages';
 import { DoctorSpecialties } from '../data/doctorSpecialty';
+import { defaultStatusFor, SURGICAL_STATUSES, type StatusSet } from '@firstline/shared/patient';
 import {
   CSV_LIST_COLUMNS,
   CSV_OPTIONAL_LIST_COLUMNS,
@@ -295,8 +296,10 @@ export function csvRowPayload(p: ParsedPatientRow): Record<string, unknown> {
   };
 }
 
-/** What the organization offers, from the cached profile (org-modules D7). */
+/** What the organization offers, from the cached profile (org-modules D5, D7). */
 export interface CsvOrgChoices {
+  /** The organization's status set: every row starts at its first value. Default surgical. */
+  statusSet?: StatusSet;
   /** The specialty names a row may name (offeredSpecialtyNames). Default the eight orthopedic. */
   specialtyNames?: readonly string[];
 }
@@ -305,9 +308,10 @@ export interface CsvOrgChoices {
 // breaks); the shared reader is the same one the web upload uses.
 export function parseCSV(
   text: string,
-  { specialtyNames }: CsvOrgChoices = {},
+  { statusSet = SURGICAL_STATUSES, specialtyNames }: CsvOrgChoices = {},
 ): { rows: ParsedPatientRow[]; issues: ValidationIssue[] } {
   const specialtyOptions = [...(specialtyNames && specialtyNames.length > 0 ? specialtyNames : DoctorSpecialties)];
+  const startStatus = defaultStatusFor(statusSet);
   const records = parseCsv(text).map((cells) => cells.map((c) => c.trim()));
 
   if (records.length < 2) {
@@ -415,7 +419,7 @@ export function parseCSV(
         phoneNumber: row.phoneNumber || '',
       },
       specialty: specialty || specialtyOptions[0],
-      status: 'Pre-Op / Not Cleared',
+      status: startStatus,
       missionId: '',
       hospital: '',
     });

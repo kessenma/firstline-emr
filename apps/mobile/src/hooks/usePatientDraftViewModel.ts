@@ -25,6 +25,8 @@ import {
 } from '../utils/patientFormListItems';
 import { dobToLocalDate, localDateToDateOnly } from '@firstline/shared/patient-utils';
 import { newPatientSpecialtyColumns } from '../db/specialtySql';
+import { defaultStatusFor } from '@firstline/shared/patient';
+import { useStatusSet } from './useStatusSet';
 
 export type { AllergyAnswer, MedicationAnswer };
 
@@ -80,6 +82,7 @@ const LIST_ITEM_INSERT_SQL = `INSERT INTO ${TABLES.PATIENT_LIST_ITEMS}
 export function usePatientDraftViewModel() {
   const { user } = useAuth();
   const { service, isInitialized } = usePowerSync();
+  const statusSet = useStatusSet();
 
   const [form, setForm] = useState<PatientFormData>(emptyForm);
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
@@ -268,7 +271,9 @@ export function usePatientDraftViewModel() {
           `INSERT INTO ${TABLES.PATIENTS}
            (id, ${Object.keys(data).join(', ')}, status, priority, created_at)
            VALUES (?, ${Object.keys(data).map(() => '?').join(', ')}, ?, ?, ?)`,
-          [patientId, ...Object.values(data), 'Pre-Op / Not Cleared', 'Not Selected', now],
+          // A new patient starts at the set's first value ('Pre-Op / Not Cleared', or New in a
+          // telehealth organization), as the server stores it (org-modules D5).
+          [patientId, ...Object.values(data), defaultStatusFor(statusSet), 'Not Selected', now],
         );
         for (const item of items) {
           const row = syncRowFromInput(item, patientId, nowIso, generateId);
@@ -292,7 +297,7 @@ export function usePatientDraftViewModel() {
     } finally {
       setPublishing(false);
     }
-  }, [isValid, form, service, isInitialized, buildPatientData, editingDraftId, resetForm]);
+  }, [isValid, form, service, isInitialized, buildPatientData, editingDraftId, resetForm, statusSet]);
 
   /** Load an existing draft into the form */
   const loadDraft = useCallback(async (draftId: string) => {

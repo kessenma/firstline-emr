@@ -8,6 +8,8 @@ import { Alert } from 'react-native';
 import { startTodaysCase } from '../../services/myCasesStart';
 import { IN_SURGERY, startedWords } from '../../utils/myCases/startChoice';
 import { SURGERY_MODULE, useModule } from '../../hooks/useModule';
+import { useStatusSet } from '../../hooks/useStatusSet';
+import { closedStatusFor } from '@firstline/shared/patient';
 import { usePatientsWithMessages } from '../../hooks/usePatients';
 import { useMissions } from '../../hooks/useMissions';
 import { useFollowUpPatientIds } from '../../hooks/useFollowUpPatientIds';
@@ -76,6 +78,8 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
   const { user } = useAuth();
   // Starting a case is the surgery module's (org-modules seam): off, the status saves as any other.
   const surgeryOn = useModule(SURGERY_MODULE);
+  // The organization's status set (org-modules D5): the archive's value.
+  const statusSet = useStatusSet();
   const [filters, setFiltersState] = useState<DashboardFilters>(DEFAULT_DASHBOARD_FILTERS);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -93,10 +97,11 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
 
   // Build PowerSync query options from SQL-level filters
   const powerSyncOptions = useMemo(() => {
-    // Map viewMode to status filter: 'discharged' → only discharged, 'active' → exclude discharged
+    // Map viewMode to status filter: 'discharged' → only the set's closing value
+    // ('Post-Op / Discharged' or 'Closed'), 'active' → exclude closed patients
     const statusFilter =
       filters.viewMode === 'discharged'
-        ? 'Post-Op / Discharged'
+        ? closedStatusFor(statusSet)
         : filters.status || undefined;
 
     return {
@@ -112,6 +117,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
       limit: 200,
     };
   }, [
+    statusSet,
     filters.viewMode,
     filters.status,
     filters.priority,

@@ -33,6 +33,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { useAvailableSpecialties } from '../hooks/useAvailableSpecialties';
 import { useMissions } from '../hooks/useMissions';
+import { useStatusSet } from '../hooks/useStatusSet';
 import {
   canChangePatientSpecialties,
   getRolesForAccountType,
@@ -41,17 +42,14 @@ import {
   ROLE_BADGE_COLORS,
   SPECIALTY_CHANGE_DENIED_MESSAGE,
 } from '@firstline/shared/care-team';
-import { isClinician, isTriage as isTriageAccount } from '@firstline/shared/user';
+import { isClinician } from '@firstline/shared/user';
+import {
+  dashboardActionRules,
+  PRIORITY_NEEDS_STATUS_MESSAGE,
+} from '../utils/patientStatusRules';
 
-// Match web status/priority values
-const STATUS_OPTIONS = [
-  'Pre-Op / Not Cleared',
-  'Pre-Op / Cleared',
-  'Peri-Op / In Surgery',
-  'Post-Op / In-Patient',
-  'Post-Op / Discharged',
-];
-
+// Statuses come from the organization's status set (hooks/useStatusSet.ts, org-modules D5, D6);
+// the rules are utils/patientStatusRules.ts. Priorities match the web's values.
 const PRIORITY_OPTIONS = [
   'Not Selected',
   'Routine',
@@ -98,8 +96,9 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
 }) => {
   const { user } = useAuth();
   const colors = useThemeColors();
-  const isTriage = isTriageAccount(user?.accountType);
   const isDoctor = isClinician(user?.accountType);
+  // The status set follows the organization's modules (cached profile).
+  const statusSet = useStatusSet();
   // Triage, coordinators and admins change specialties (same rule as the
   // server). Without a handler there is nothing to save to, so no button.
   const canChangeSpecialty = canChangePatientSpecialties(user) && !!onSpecialtyChange;
@@ -115,7 +114,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
   const [specialtySheetOpen, setSpecialtySheetOpen] = useState(false);
   const [notesText, setNotesText] = useState(patient.dashboardNotes || '');
   const [savingNotes, setSavingNotes] = useState(false);
-  const [draftStatus, setDraftStatus] = useState(patient.status || STATUS_OPTIONS[0]);
+  const [draftStatus, setDraftStatus] = useState<string>(patient.status || statusSet[0]);
   const [draftHospital, setDraftHospital] = useState(patient.hospital || 'not-assigned');
   const [savingStatusChanges, setSavingStatusChanges] = useState(false);
   const notesSheetRef = useRef<BottomSheetHandle>(null);
@@ -139,18 +138,27 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
     }
   }, [initialSheet]);
 
-  // Business rules matching web
-  const isPriorityDisabled = isTriage && patient.status === 'Pre-Op / Not Cleared';
-  const isSpecialtyDisabled = !canChangeSpecialty
-    || !patient.status || patient.status === 'Pre-Op / Not Cleared'
-    || !patient.priority || patient.priority === 'Not Selected';
+  // Business rules matching web, by the patient's status set. The surgical set keeps the
+  // phone's stricter order (triage sets the status before the priority); telehealth is
+  // priority first.
+  const rules = useMemo(
+    () =>
+      dashboardActionRules({
+        set: statusSet,
+        accountType: user?.accountType,
+        status: patient.status,
+        priority: patient.priority,
+        canChangeSpecialty,
+      }),
+    [statusSet, user?.accountType, patient.status, patient.priority, canChangeSpecialty],
+  );
+  const isPriorityDisabled = rules.priorityLocked;
+  const isSpecialtyDisabled = rules.specialtyLocked;
   const hasNotes =
     patient.dashboardNotes && patient.dashboardNotes.trim().length > 0;
 
   // Filter options based on role (matching web business rules)
-  const filteredStatuses = isDoctor
-    ? STATUS_OPTIONS.filter(s => s !== 'Pre-Op / Not Cleared')
-    : STATUS_OPTIONS;
+  const filteredStatuses = rules.statusOptions;
   const filteredPriorities = isDoctor
     ? PRIORITY_OPTIONS.filter(p => p !== 'Not Selected')
     : PRIORITY_OPTIONS;
@@ -209,10 +217,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
 
   const handlePriorityPress = () => {
     if (isPriorityDisabled) {
-      Alert.alert(
-        'Cannot Change Priority',
-        "Please select a status other than 'Pre-Op / Not Cleared' before changing priority.",
-      );
+      Alert.alert('Cannot Change Priority', PRIORITY_NEEDS_STATUS_MESSAGE);
       return;
     }
     setPrioritySheetOpen(true);
@@ -244,10 +249,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
       if (!canChangeSpecialty) {
         Alert.alert('Access Denied', SPECIALTY_CHANGE_DENIED_MESSAGE);
       } else {
-        Alert.alert(
-          'Cannot Change Specialty',
-          'Please select status and priority before changing specialty.',
-        );
+        Alert.alert('Cannot Change Specialty', rules.specialtyGateMessage);
       }
       return;
     }

@@ -30,6 +30,7 @@ import {
   formatSpecialties,
 } from '../utils/patientUtils';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
+import { useStatusSet } from '../hooks/useStatusSet';
 import { spacing, borderRadius, typography } from '../utils/theme';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { nameLines, stacksAtFontScale } from '../utils/textScale';
@@ -58,6 +59,8 @@ export const MobilePatientDashboardTable: React.FC<
   bottomInset = 0,
 }) => {
   const colors = useThemeColors();
+  // A row with no stored status shows the set's first value (org-modules D5).
+  const statusSet = useStatusSet();
   // At the accessibility text sizes the badges no longer fit beside the name: next to it they
   // covered the avatar and pushed the initials and age off the card. They move below it then.
   const { fontScale } = useWindowDimensions();
@@ -104,7 +107,7 @@ export const MobilePatientDashboardTable: React.FC<
       const language = patient.language || '';
       const chiefComplaint = patient.chiefComplaint || '';
       const patientId = patient.id || '';
-      const status = patient.status || 'Pre-Op / Not Cleared';
+      const status = patient.status || statusSet[0];
       const priority = patient.priority || 'Not Selected';
       const specialty = formatSpecialties(patient.specialties);
       const notes = patient.dashboardNotes || '';
@@ -308,7 +311,7 @@ export const MobilePatientDashboardTable: React.FC<
         </TouchableOpacity>
       );
     },
-    [activePatientId, navigatingPatientId, handleCardPress, renderActions, colors, badgesBelowName],
+    [activePatientId, navigatingPatientId, handleCardPress, renderActions, colors, badgesBelowName, statusSet],
   );
 
   if (isLoading) {

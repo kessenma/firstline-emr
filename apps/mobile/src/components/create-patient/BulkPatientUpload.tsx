@@ -24,6 +24,7 @@ import { spacing, borderRadius, typography } from '../../utils/theme';
 import { Button, buttonContentColor } from '../ui/Button';
 import { SingleSelectField, SelectOption } from '../form/SelectField';
 import { useMissions } from '../../hooks/useMissions';
+import { useStatusSet } from '../../hooks/useStatusSet';
 import { useOfferedSpecialtyNames } from '../../hooks/useSpecialtyChoices';
 import { getApiUrl } from '../../config';
 import { TokenStorage } from '../../services/TokenStorage';
@@ -66,7 +67,9 @@ async function postPatient(body: Record<string, unknown>): Promise<void> {
 export function BulkPatientUpload({ onSuccess }: BulkPatientUploadProps) {
   const colors = useThemeColors();
   const { missions } = useMissions();
-  // The organization's specialty names (cached profile, org-modules D7): what a row may name.
+  // The organization's status set and specialty names (cached profile, org-modules D5, D7):
+  // where every row starts, and what a row may name.
+  const statusSet = useStatusSet();
   const specialtyNames = useOfferedSpecialtyNames('patients');
 
   const [fileName, setFileName] = useState<string | null>(null);
@@ -122,7 +125,7 @@ export function BulkPatientUpload({ onSuccess }: BulkPatientUploadProps) {
         filePath,
         'utf8',
       );
-      const { rows, issues } = parseCSV(content, { specialtyNames });
+      const { rows, issues } = parseCSV(content, { statusSet, specialtyNames });
 
       // Auto-assign active intake mission
       const activeIntake = missions.find((m) => m.isActiveIntake);

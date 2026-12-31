@@ -13,7 +13,8 @@ import { FilterPillGrid } from './FilterPillGrid';
 import { MissionFilterSection } from './MissionFilterSection';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, typography } from '../../utils/theme';
-import { PATIENT_STATUS_VALUES, PATIENT_PRIORITY_VALUES } from '../../types/enums';
+import { PATIENT_PRIORITY_VALUES } from '../../types/enums';
+import { useStatusSet } from '../../hooks/useStatusSet';
 import { useSpecialtyChoices } from '../../hooks/useSpecialtyChoices';
 import {
   VIEW_MODES,
@@ -56,8 +57,9 @@ export function FilterSheet({
 }: FilterSheetProps) {
   const colors = useThemeColors();
   const [advancedExpanded, setAdvancedExpanded] = useState(false);
-  // The organization's specialty names, from the cached profile (org-modules D7): a filter
-  // already set to a name no longer offered stays visible.
+  // The organization's status set and specialty names, from the cached profile (org-modules
+  // D5, D7): a filter already set to a name no longer offered stays visible.
+  const statusSet = useStatusSet();
   const specialtyOptions = useSpecialtyChoices('patients', [filters.specialty]);
 
   const showCareTeamSection = shouldShowCareTeamScope(accountType);
@@ -198,7 +200,7 @@ export function FilterSheet({
 
           <FilterPillGrid
             label="Status"
-            options={PATIENT_STATUS_VALUES}
+            options={statusSet}
             value={filters.status}
             onChange={v => onUpdateFilters({ status: v })}
           />
