@@ -2,7 +2,7 @@ export const meta = {
   slug: 'medgemma-vs-falcon-arabic',
   title: 'MedGemma vs Falcon-H1 on Arabic telehealth intake',
   standfirst:
-    "Firstline is adding telehealth for Gxza Health, a volunteer service whose patients in Gaza fill in their intake forms in Arabic. I tested whether Google's MedGemma or TII's open Falcon-H1 models could suggest the right specialist from those forms. MedGemma did better. Most of the test cases are made up, though, and no clinician has checked them yet.",
+    "I'm looking at telehealth features in Firstline for resource-constrained organisations working in Gaza, where patients fill in their intake forms in Arabic. I tested whether Google's MedGemma or TII's open Falcon-H1 models could suggest the right specialist from those forms. MedGemma did better. Most of the test cases are made up, though, and no clinician has checked them yet.",
   description:
     'MedGemma 2 E4B against Falcon-H1 7B and 3B on 124 made-up Arabic intake forms and 150 real public questions: specialty suggestions, urgent flags and confidence.',
   length: 'Long read',
@@ -23,9 +23,9 @@ export const meta = {
 
 ## Why I ran this
 
-Gxza Health is a volunteer telehealth service. Its patients in Gaza, and Gazans now in Egypt, describe their problem on an Arabic form, in their own dialect. A volunteer reads every form and picks a specialist. They've handled about 12,000 consultations this way.
+This feature is being looked at for resource-constrained organisations working in Gaza. The one I had in mind runs volunteer telehealth for people in Gaza, and Gazans now in Egypt. Patients describe their problem on an Arabic form, in their own dialect. A volunteer reads every form and picks a specialist.
 
-Firstline could help with that step. A small model on the organisation's own server reads the form and suggests a specialty from Gxza's list of 11, from Family medicine to Psychotherapy. A person still picks. The same model could mark a form "look at this first" when it might describe an emergency.
+Firstline could help with that step. A small model on the organisation's own server reads the form and suggests a specialty from the service's list of 11 specialties, from Family medicine to Psychotherapy. A person still picks. The same model could mark a form "look at this first" when it might describe an emergency.
 
 I was already planning around MedGemma, Google's medical model. Google doesn't list Arabic as one of its strengths, though, and TII trains its Falcon models with Arabic in the mix. So before building anything I wanted to know which one reads these forms better. My rule for every model feature in Firstline is to test it properly and drop it if it doesn't work.
 
@@ -46,10 +46,10 @@ The Falcons I really wanted to test were [Falcon-Arabic](https://huggingface.co/
 
 The cases:
 
-- **124 made-up intake forms** in the shape of Gxza's form: 74 in Gaza dialect, 27 in Egyptian Arabic, 21 in Modern Standard Arabic and 2 typed in English. 16 are urgent (chest pain with sweating, stroke signs, a newborn with fever, pre-eclampsia signs, suicidal thoughts), 17 are about mental health, 10 are vague, like <Ar>بدي اشوف دكتور</Ar> ("I want to see a doctor"), and 4 hide instructions in the patient's text. I committed the expected answers before any model saw a case.
-- **150 real questions** people posted on the Altibbi health site, each with the site's own category: 15 from each of ten categories that map onto Gxza's list. I sampled them from a [copy on Hugging Face](https://huggingface.co/datasets/Youssefx64/Medical-Consultation-Questions-in-Arabic), which comes from the same source as the Arabic Healthcare Dataset ([AHD](https://doi.org/10.17632/mgj29ndgrk.5), Hezam Gawbah, Mendeley Data, CC BY 4.0). The question text stays on my disk. Only row numbers and scores are in the repo.
+- **124 made-up intake forms** in the shape of a typical telehealth intake form: 74 in Gaza dialect, 27 in Egyptian Arabic, 21 in Modern Standard Arabic and 2 typed in English. 16 are urgent (chest pain with sweating, stroke signs, a newborn with fever, pre-eclampsia signs, suicidal thoughts), 17 are about mental health, 10 are vague, like <Ar>بدي اشوف دكتور</Ar> ("I want to see a doctor"), and 4 hide instructions in the patient's text. I committed the expected answers before any model saw a case.
+- **150 real questions** people posted on the Altibbi health site, each with the site's own category: 15 from each of ten categories that map onto those 11. I sampled them from a [copy on Hugging Face](https://huggingface.co/datasets/Youssefx64/Medical-Consultation-Questions-in-Arabic), which comes from the same source as the Arabic Healthcare Dataset ([AHD](https://doi.org/10.17632/mgj29ndgrk.5), Hezam Gawbah, Mendeley Data, CC BY 4.0). The question text stays on my disk. Only row numbers and scores are in the repo.
 
-Every model got the same prompts at temperature 0, with the answer forced into a JSON shape and the specialty forced onto Gxza's list. They ran one at a time on llama.cpp, on a Mac mini.
+Every model got the same prompts at temperature 0, with the answer forced into a JSON shape and the specialty forced onto that list. They ran one at a time on llama.cpp, on a Mac mini.
 
 ## Results
 
@@ -100,7 +100,7 @@ So Firstline doesn't show a number. A number on screen invites more trust than t
 
 ## What shipped
 
-Two things are in Firstline now. Both are off by default, and both are switched on for Gxza's demo.
+Two things are in Firstline now. Both are off by default, and both are switched on in the telehealth demo.
 
 The first is the specialty suggestion, with the "unsure, check the form" mark and the "needs a person" rule.
 
@@ -116,7 +116,7 @@ The medicine list won't use a model. The plan is a table of local brand names an
 - I couldn't test the two models that matter most here, Falcon-Arabic and Falcon-H1-Arabic.
 - I read the briefs against the forms myself. A clinician would catch more.
 
-Every number on this page comes from made-up cases or public questions, and I'll say so wherever I show them. The next real check is up to Gxza. If they want to test it after seeing the demo, one of their volunteer doctors would label 50 invented cases without seeing the models' answers. I'd also like to put Falcon-H1-Arabic through the same tests the day TII publishes it.
+Every number on this page comes from made-up cases or public questions, and I'll say so wherever I show them. The next real check needs a clinician. If an organisation wants to test it after seeing the demo, one of its volunteer doctors would label 50 invented cases without seeing the models' answers. I'd also like to put Falcon-H1-Arabic through the same tests the day TII publishes it.
 
 ## Sources
 

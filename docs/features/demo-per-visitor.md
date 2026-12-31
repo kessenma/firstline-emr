@@ -293,7 +293,7 @@ PowerSync must be redeployed with the new file after the web deploy.
   and the sync stream: each visitor saw only their own 16 copies, the reviewer only the 16
   seeded patients, nobody another visitor's account.
 
-## Surgical missions or telehealth (31 Dec 2026, Gxza Health demo)
+## Surgical missions or telehealth (31 Dec 2026, telehealth demo)
 
 Decided ORG24/ORG25 (org-modules D14: the demo server stays Both; a visitor's choice narrows only
 their own screens). Kept small: the demo will be redesigned later.
@@ -337,7 +337,7 @@ their own screens). Kept small: the demo will be redesigned later.
   the other way round): `POST /api/demo/setup` (`lib/demo/ownSetup.ts`, policy `ownSetup`),
   account from the session only. A switch moves the visitor's own patient copies into the chosen
   status set (`SETUP_STATUS_MOVES`) so their list reads in it.
-- **The phone** (feat/gxza-demo-phone) reads the same narrowed profile: on a demo only, its
+- **The phone** (the telehealth demo phone branch) reads the same narrowed profile: on a demo only, its
   profile request carries the visitor's Bearer token (`orgProfileFetchHeaders`), and the signed-in
   frame reads it again once (`DemoFrame`). Its entry wizard asks the question first when the
   profile has `demo.setups` (`utils/demoWizard.ts`, held equal to the web's words and choices by
@@ -346,34 +346,42 @@ their own screens). Kept small: the demo will be redesigned later.
   (`services/demoSetup.ts`: the same route, then the profile again; the moved patients arrive by
   sync).
 
-## Send sample Arabic intake (31 Dec 2026, Gxza Health demo)
+## Add demo patients (31 Dec 2026; replaced "Send sample Arabic intake")
 
-Decided ORG24. A strip on the patient dashboard, for a visitor's own session only, says "Five
-made-up patients write in Gaza Arabic, as through the Telegram intake. They are not real
-people." with **Send sample Arabic intake**.
+Kyle's DP1-DP5. The patient list of a visitor's own session (web and phone, surgical and
+telehealth) has **Add demo patients** with a language choice (Arabic, English, Mix) where the
+sample-intake strip was. Contract: [demo-mode-contract.md](demo-mode-contract.md), section 9.
 
-- `POST /api/demo/sample-intake` (`lib/demo/sampleIntake.ts`, policy `sampleIntake`): the
-  account from the session; the reviewer and seeded staff get the demo's 403, off a demo 404, at
-  most three sends (15 patients) per space (409).
-- Five patients (`lib/demo/sampleIntakeCases.ts`, words from the spike's invented cases r1, c01,
-  h10, v1, c20; names and towns invented) arrive as a Telegram intake brings a patient: created
-  by `createPatient` with the visitor's status set (New for telehealth), the intake form's fields
-  (name, date of birth, town, country Palestine - Gaza, complaint as typed, language Arabic),
-  medicines and allergies as
-  list rows by the patient, the active intake mission or program, a triage notification (to the
-  space's own accounts). The chat id starts `demo-sample-`: no Telegram chat.
-- Then `requestRunNowFor(ids)` (`lib/medgemma/runNow.ts`): the runner reads just those patients
-  at once (look first, then the suggestion), without moving the schedule. The strip refreshes the
-  list and the MedGemma marks every 15 s for four minutes.
-- No CLI equivalent: command-line keys are not made on a demo (policy `cliKeys`), so a CLI
-  cannot sign in there.
-- The phone (feat/gxza-demo-phone) has the same strip above its patient list, for a visitor's
-  own session only (`components/demo/SampleIntakeStrip.tsx`, `services/demoSampleIntake.ts`): the
-  same route with the Bearer token, the words from `SAMPLE_INTAKE_TEXT`. The patients arrive by
-  sync; the strip reads the list and MedGemma's suggestions and "look first" marks again at once
-  and every 15 s for four minutes.
+- The pool: 200 made-up cases in `apps/web/lib/demo/pool/` (100 telehealth forms of a Gaza
+  telehealth NGO's shape, 100 surgical-mission screenings), each written in Arabic and English,
+  copied into `demo_patient_pool` (migration 0116) by `lib/demo/poolTable.ts` at each reset and
+  at the first add after a file's `version` changed. The reset keeps the pool.
+- `GET`/`POST /api/demo/patients/add` (`lib/demo/addPatients.ts`, policy `addPatients`): the
+  account from the session; the reviewer and seeded staff get the demo's 403, off a demo 404.
+  5 cases at random a tap: telehealth cases for a telehealth visitor, surgical ones otherwise,
+  in the chosen language or, for Mix, the pool's languages in turn. `demo_pool_draws` keeps
+  which case each space took: no repeats until the pool is used up (409 "You have added all 100
+  demo patients"). The reset keeps the draws of spaces still in use.
+- The patients arrive as a Telegram intake brings one in (`createPatient`, the visitor's status
+  set, the form's fields, medicines, allergies and chronic diseases as list rows by the patient,
+  the active intake mission, a triage notification to the space's own accounts; chat id
+  `demo-sample-`). Telehealth patients get no gender (the intake form doesn't ask it); surgical
+  screenings get gender, diagnosis, ICD-10, planned operation, walking aid and past operations.
+  Answers the form has no column for (HbA1c, blood pressure, severity, consent) stay in the pool.
+- Then `requestRunNowFor(ids)`: MedGemma reads them at once, surgical ones too (DP4). The
+  suggestion shows when the Specialty cell opens (telehealth: after a priority; surgical: after
+  a status and a priority); the answer's line says which.
+- The test labels (expected specialty, look first, reason) stay in `demo_patient_pool.labels`:
+  no route answers them and no patient row gets them; neither table is synced or backed up.
+- The old `POST /api/demo/sample-intake` stays for phone builds released with the old strip: 5
+  Arabic patients from the pool, in the old answer shape.
+- Words and answer readers for both clients: `packages/shared/src/demo/addPatients.ts`. Web:
+  `components/demo/AddDemoPatients.tsx`; phone: `components/demo/AddDemoPatients.tsx`,
+  `services/demoPatients.ts`, `utils/demoPatientsPlace.ts` (above the empty state when the list
+  is empty, the list's header otherwise). Both read the list and MedGemma's marks again at once
+  and every 15 s for four minutes after an add.
 
-## Telehealth clinicians (31 Dec 2026, Gxza Health demo)
+## Telehealth clinicians (31 Dec 2026, telehealth demo)
 
 The seeded clinic's doctors are all orthopedic, so a telehealth visitor's **Use** on a Medicine
 suggestion opened "No Clinicians Available" and nobody was told. Now a telehealth visitor's space

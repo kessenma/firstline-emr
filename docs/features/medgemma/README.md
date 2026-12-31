@@ -65,7 +65,7 @@ request.
 | [triage-specialty.md](triage-specialty.md) | Triage staff picking a patient's specialty | Triage picks by hand, as today | First (MG1) |
 | [diagnosis-to-operation.md](diagnosis-to-operation.md) | Planners and clearing clinicians: free-text diagnosis → planned operation and minutes | Typed by hand; minutes from learned durations | Proposed |
 | [explain-plan.md](explain-plan.md) | Planners reading a suggested plan | The one-line plan Suggest a plan writes | Proposed, last |
-| [telehealth.md](telehealth.md) | A telehealth organisation (Gxza Health): triage, clinicians, the queue, medicines; Arabic intake measured | Triage and clinicians read the form by hand | Proposed (ranked requests, Arabic spike) |
+| [telehealth.md](telehealth.md) | A telehealth organisation working in Gaza: triage, clinicians, the queue, medicines; Arabic intake measured | Triage and clinicians read the form by hand | Proposed (ranked requests, Arabic spike) |
 | [on-device-jobs.md](on-device-jobs.md) | An organisation whose MedGemma server falls behind: staff phones run the same batch jobs, each job once | The server batch runs every job | Proposed (plan; Pixel 9a pre-check) |
 
 A new request is a new file with the same headings (see [Writing a request](#writing-a-request)).

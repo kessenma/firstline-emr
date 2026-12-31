@@ -1,1 +1,2 @@
 - 2026-12-30: Each demo visitor gets one sample notice of every kind their role gets, pointing at their own copies. (b4710e77)
+- 2026-12-31: Visitors add made-up patients from the demo's pool (Arabic, English or a mix) instead of the fixed Arabic sample; the pool lives in its own table.

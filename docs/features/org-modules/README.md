@@ -1,7 +1,7 @@
 # Organisation modules: each organisation sees only what it uses
 
 Status: plan only, nothing built. Written 30 Dec 2026 on `docs/org-modules-plan` from `main` at
-d9610b28 (plus the Gxza Health research commit); Kyle's second round (ORG11 to ORG18) folded in the
+d9610b28 (plus the telehealth client research commit); Kyle's second round (ORG11 to ORG18) folded in the
 same day, and ORG19, ORG20 after them. Paths are from the repository root. The work order for
 the first builds is in [work-order.md](work-order.md).
 
@@ -23,9 +23,9 @@ Terms used here:
 ## Goal
 
 Kyle (board `org-modules`, ORG1 to ORG10): each organisation sees only what it uses. A telehealth
-organisation such as Gxza Health sees no theatre lists, no Pre-Op statuses and no anesthesia
-record; a surgical organisation sees exactly today's app. The end is a telehealth organisation on
-`main`, show-ready for Gxza Health:
+organisation (such as a Gaza telehealth NGO) sees no theatre lists, no Pre-Op statuses and no
+anesthesia record; a surgical organisation sees exactly today's app. The end is a telehealth organisation on
+`main`, show-ready for the telehealth client:
 
 > My goal is to merge to main yes. And then have this be a part of the app. Since it's all still
 > in prototype phase still putting it in main still means it's a prototype, but I want it to be
@@ -39,7 +39,7 @@ record; a surgical organisation sees exactly today's app. The end is a telehealt
   specialties in every picker.
 - A second kind of customer is coming: telehealth services with Medicine and mental health
   departments, no surgery, a queue, partner pharmacies and WhatsApp
-  ([Gxza research](../programs/research/gxza-health.md)).
+  ([client research](../programs/research/gaza-telehealth.md)).
 - Today surgery has **no switch at all**: its home tile, menu entries, phone screens, reminders,
   notices, statuses and chart sections show for every organisation. The only switch that exists is
   the Beta switch of the anesthesia record.
@@ -307,9 +307,9 @@ reads the narrowing. Waits for Kyle's demo redesign.
 | Pharmacist accounts | Sign in, see "Prescriptions to fill" for their pharmacy or pickup point, record what was given, cost and a receipt photo, no chart beyond the prescription | A rights decision (a Clinician account with the Pharmacist kind, or a narrower one), a list screen, pickup points (`pharmacy_pickup`), a reimbursement export |
 
 Decided (ORG14): "Keep today's link and code; plan only the switch point; decide after talking to
-Gxza". The switch point: one function, `pharmacyMode()` (new, in Phase 2), returning `link`; the two
+the client". The switch point: one function, `pharmacyMode()` (new, in Phase 2), returning `link`; the two
 pharmacy page routes ask it. No setting, no screen. Phase 9 stays a placeholder until Kyle has
-talked to Gxza.
+talked to the client.
 
 **D16. Medevac leftovers go.** The search filter value stays answered (old screens), the badge and
 the "Med-evac" wording in two component comments go, in Phase 2. Nothing else.
@@ -370,7 +370,7 @@ any field (on patients or not), retire and bring back a name, switch a field off
 delete, no merging, no mapping of `unsorted` names. Grows Phase 4's "Specialty fields in use" card
 into the Specialties section of the specialties plan's T2, in its shape.
 
-**Where and when (decided, ORG19):** "Phase 4B here, right after the Gxza milestone: add fields and
+**Where and when (decided, ORG19):** "Phase 4B here, right after the telehealth milestone: add fields and
 names, retire them, switch fields off; renaming waits for the specialties cutover". A lettered phase
 here rather than widening T6, because T6 waits for the cutover and adding, retiring and switching
 off don't. T6 keeps renaming, mapping `unsorted` names and phone editing, after the cutover. The
@@ -708,7 +708,7 @@ screens match Phase 0's.
 **Done when:** the docs build passes `node apps/docs/scripts/code-refs.mjs`, every tagged page shows
 its badge, and the getting-started page says how a telehealth organisation starts.
 
-### ★ Milestone M1: show-ready for Gxza Health (after Phases 0 to 6, with the 1.0 store build)
+### ★ Milestone M1: show-ready for the telehealth client (after Phases 0 to 6, with the 1.0 store build)
 
 Decided (ORG11): "Web and phone: the milestone includes one store build". An admin creates an
 organisation with the Telehealth preset; a patient registers through the intake form in Arabic
@@ -724,7 +724,7 @@ nowhere on web or phone is there surgery.
 | 4B | Organisations' own specialties | Right after M1 (ORG19) |
 | 7A / 7B | Per-mission picks (D4), pre-ticked by kind (ORG18) | 7A after M1; 7B rides the next phone build after 1.0 |
 | 8 | Demo hook (D14) | Waits for Kyle's demo redesign |
-| 9 | Pharmacist accounts mode (D15) | Waits for Kyle's talk with Gxza (ORG14) |
+| 9 | Pharmacist accounts mode (D15) | Waits for Kyle's talk with the client (ORG14) |
 | Queue | `consult_queue` key, Queue start screen (D9) | The consultation queue plan's Phase 1 |
 | WhatsApp | A channel in `channels.ts`, not a module; revisit whether channels need a switch (ORG15) | Kyle's separate agent |
 | Pharmacy and pickup | `pharmacy_pickup` key; partner pharmacies, pickup points, receipts, reimbursement | Needs its own plan |
@@ -746,15 +746,15 @@ Board `org-modules`, answered 30 Dec 2026.
 | ORG8 | Landing | "Start screen follows the modules: the queue for telehealth, My cases for surgery" | D9 |
 | ORG9 | Demo and docs | "Demo entry asks 'surgical missions or telehealth?' and docs mark pages by module". Notes: demo UX redesign coming; a docs tag "is a good approach" | D13, D14 |
 | ORG10 | Next | "A full phased plan doc first, then build" | This doc |
-| ORG11 | Phone in the Gxza demo | "Web and phone: the milestone includes one store build" | M1, Phase 5 |
+| ORG11 | Phone in the telehealth demo | "Web and phone: the milestone includes one store build" | M1, Phase 5 |
 | ORG12 | Built-in telehealth specialties | The short list as proposed (Family medicine, Internal medicine, Pediatrics, Women's health, Dermatology, Rheumatology, Endocrinology and diabetes, Cardiology; Psychiatry and Psychotherapy under Mental health). Note: "That all sounds good, but I am wondering about the complexity of enabling orgs to set their own 'speciality' like orthopedics and then sub specialties like orthopedics back / spine in the admin dashboard? So they can make up their own names and then also disable the ones they don't need." | D7, Organisations' own specialties, Phase 4B, ORG19, ORG20 |
 | ORG13 | Telehealth triage gate | "Yes: priority first, the specialty moves New to In care" | D6, Phase 3 |
-| ORG14 | Pharmacists | "Keep today's link and code; plan only the switch point; decide after talking to Gxza" | D15, Phase 2, Phase 9 |
+| ORG14 | Pharmacists | "Keep today's link and code; plan only the switch point; decide after talking to the client" | D15, Phase 2, Phase 9 |
 | ORG15 | Telegram a module? | "Core for now; revisit when WhatsApp lands". Note: "Just build off telegram for now. I'll add in WhatsApp support on a different agent. It'll be a similar UX just different channel" | D1, D17 |
 | ORG16 | Old phone builds | Other: "Still not on the AppStore so this will be on version 1.0 on the AppStore and server version. Not worried about 'older apps' right now." | D2, F14, Phase 5, Risks |
 | ORG17 | Telehealth landing once the queue exists | "The queue, unless the person picked otherwise". Note: "The queue, but I want to take into the possibility of using med Gemma to help with the queue." | D9; MedGemma telehealth doc |
 | ORG18 | New program in a Both org | "Pre-tick by kind: programs without surgery, missions without telehealth modules" | D4, Phase 7 |
-| ORG19 | Organisations' own specialties | "Phase 4B here, right after the Gxza milestone: add fields and names, retire them, switch fields off; renaming waits for the specialties cutover" | Organisations' own specialties, Phase 4B |
+| ORG19 | Organisations' own specialties | "Phase 4B here, right after the telehealth milestone: add fields and names, retire them, switch fields off; renaming waits for the specialties cutover" | Organisations' own specialties, Phase 4B |
 | ORG20 | Review of built-in names | "No review needed for department names like these". Note: "We can remove that rule. We don't need a clinician to review the names of every specialty added. Especially since they can remove and add their own. Just as long as we verify the specialties against a legitimate source then use that source in the credits of the app in the docs" | F24, D7, Built-in names and their source, Phase 4 |
 | ORG21 | "Women's health" has no entry in the source: what is the built-in name? | "'Obstetrics and gynecology' as the built-in name; organisations add 'Women's health' themselves if they want it" (31 Dec 2026) |
 
@@ -767,7 +767,7 @@ None open. Every question on the board **org-modules** (https://questions.testin
 - Mixed versions: phone and server ship together as 1.0 (ORG16), so nothing guards a phone build
   that predates modules; one that existed would show surgery to a telehealth org, and the server
   would refuse its surgical writes.
-- A specialty Gxza asks for later may have no entry in the picked source; it goes in as an
+- A specialty the client asks for later may have no entry in the picked source; it goes in as an
   organisation-made name (Phase 4B) rather than a built-in one.
 - The specialties cutover is not scheduled; renaming specialties (T6) waits for it.
 
@@ -819,7 +819,7 @@ None open. Every question on the board **org-modules** (https://questions.testin
 | ★ M1 show-ready | — |
 | 7A, 7B per-mission picks | Not started |
 | 8 demo hook | Waits for Kyle's demo redesign |
-| 9 pharmacist accounts | Waits for Kyle's talk with Gxza |
+| 9 pharmacist accounts | Waits for Kyle's talk with the client |
 
 - 30 Dec 2026: plan written; ORG11 to ORG18 answered and folded in the same day; then ORG19 and
   ORG20, and the source for built-in specialty names picked. 31 Dec 2026: ORG21 answered.

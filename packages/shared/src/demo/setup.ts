@@ -1,7 +1,7 @@
 // packages/shared/src/demo/setup.ts
 //
 // "Surgical missions or telehealth?" on the demo (org-modules D14, decided ORG24/ORG25 for the
-// Gxza Health demo): the demo server stays "Both", and a visitor's answer narrows only what that
+// telehealth demo): the demo server stays "Both", and a visitor's answer narrows only what that
 // visitor's web pages and phone show. Telehealth narrows like an organization that picked the
 // Telehealth preset (modules/index.ts, MODULE_PRESETS): no surgery (nor what needs it), Medicine
 // and mental health specialties in use, orthopedics not, the telehealth statuses. Surgical

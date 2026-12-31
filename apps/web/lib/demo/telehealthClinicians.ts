@@ -1,6 +1,6 @@
 // apps/web/lib/demo/telehealthClinicians.ts
 //
-// Made-up telehealth clinicians for the demo (Gxza Health demo, org-modules D14;
+// Made-up telehealth clinicians for the demo (telehealth demo, org-modules D14;
 // docs/features/demo-per-visitor.md, "Telehealth clinicians"). The seeded clinic's doctors are
 // all orthopedic, so a visitor who answered "Telehealth" found nobody for a Medicine or mental
 // health specialty: the specialty cell's "No Clinicians Available", and nobody told.
@@ -30,16 +30,19 @@ import { db } from "@/db/connection";
 import { users, userSettings } from "@/db/schema";
 import { DEMO_DOMAIN, seedId, type SeedTx } from "./seed";
 import { demoCopyId } from "./spaces";
-import { SAMPLE_INTAKE_COUNTRY } from "./sampleIntakeCases";
+import { TELEHEALTH_POOL } from "./pool/pool";
 
 type Handle = SeedTx | typeof db;
 
 /**
- * Countries they serve: the sample intake's patients write from Gaza (./sampleIntakeCases.ts)
- * and the seeded patients from Jordan. A specialty's notification goes to the clinicians who
- * serve the patient's country (/api/user-settings/get-by-specialty).
+ * Countries they serve: the telehealth demo patients write from Gaza or Egypt (the pool,
+ * ./pool/telehealth.json, added by "Add demo patients") and the seeded patients from Jordan. A
+ * specialty's notification goes to the clinicians who serve the patient's country
+ * (/api/user-settings/get-by-specialty).
  */
-export const TELEHEALTH_CLINICIAN_COUNTRIES: readonly string[] = [SAMPLE_INTAKE_COUNTRY, "Jordan"];
+export const TELEHEALTH_CLINICIAN_COUNTRIES: readonly string[] = [
+  ...new Set([...TELEHEALTH_POOL.patients.map((p) => p.country), "Jordan"]),
+];
 
 export interface TelehealthClinician {
   key: string;

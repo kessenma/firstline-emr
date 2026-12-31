@@ -39,6 +39,10 @@ export const KEEP_TABLES = [
   // The kinds of care provider: built-in rows too (db/migrations/provider_kinds.sql), written
   // by no route. Seeded staff point at them.
   "provider_kinds",
+  // The pool "Add demo patients" draws from (db/schema/demoPatientPool.ts): copied from the
+  // files in lib/demo/pool by lib/demo/poolTable.ts, the same 200 cases whatever visitors do.
+  // A visitor only reads it (by draws); the copy is written again when a file's version changes.
+  "demo_patient_pool",
 ] as const;
 
 /**
@@ -55,6 +59,9 @@ export const WIPE_TABLES = [
   // visitors' own accounts still in use, and demo_visitors those visitors
   // (visitorAwareDeletes in lib/demo/visitors.ts); everything else in them goes.
   "demo_visitors",
+  // Which pool cases each visitor's space has drawn: the draws of spaces still in use stay with
+  // their patients (visitorAwareDeletes in lib/demo/visitors.ts), the rest go.
+  "demo_pool_draws",
   // Temporary test accounts' rows (lib/testAccounts). Never written on a demo server, which
   // refuses test accounts; listed so a reset would empty it all the same.
   "test_accounts",

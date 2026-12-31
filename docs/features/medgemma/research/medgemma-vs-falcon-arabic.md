@@ -4,9 +4,9 @@
 [`spikes/medgemma-telehealth-arabic/`](../../../../spikes/medgemma-telehealth-arabic/README.md).
 Every patient in it is made up.*
 
-Firstline is adding telehealth for Gxza Health, a volunteer service whose patients in Gaza (and
-Gazans in Egypt) describe their problem in Arabic, in their own dialect. I wanted to know whether
-TII's Arabic-first Falcon models would understand those forms better than Google's MedGemma, the
+This feature is being looked at for resource-constrained organisations working in Gaza. The one I
+had in mind runs volunteer telehealth for people in Gaza (and Gazans in Egypt), who describe
+their problem in Arabic, in their own dialect. I wanted to know whether TII's Arabic-first Falcon models would understand those forms better than Google's MedGemma, the
 medical model I'm already planning around. **The two Arabic Falcons aren't downloadable, so I
 couldn't test them. The open Falcon-H1 models I could test lost to MedGemma on every task, and
 the smaller one wasn't usable at all.**
@@ -23,7 +23,7 @@ model running on the organisation's own server would help, never decide:
 - **Suggest a specialty** from the organisation's list (11 names, from Family medicine to
   Psychotherapy). The person picks.
 - **Flag "look at this first"** when the form might describe an emergency.
-- **Write a short brief** for the doctor, in Arabic, since that's what Gxza works in today.
+- **Write a short brief** for the doctor, in Arabic, since that's what the service works in today.
 - **List the medicines** the patient wrote, as generic names.
 - **Draft questions** for a form that's too vague, in the patient's dialect.
 
@@ -63,13 +63,13 @@ TII says Falcon-H1-Arabic covers Levantine and Egyptian dialects and leads the O
 Leaderboard at every size. Neither has public weights. TII's Hugging Face organisation has no
 Arabic model repositories ([API search](https://huggingface.co/api/models?author=tiiuae&search=arabic),
 checked 31 Dec 2026), and under the Falcon-Arabic post the author answered a reader: "the model is
-closed source and only available on https://chat.falconllm.tii.ae/". I wouldn't send Gxza's patient
+closed source and only available on https://chat.falconllm.tii.ae/". I wouldn't send a patient's
 text to a chat site, so the Arabic Falcons are out until TII publishes them. I left out Falcon-H1R
 7B too: it's a reasoning model, and these answers are a few dozen tokens of JSON.
 
 ## The test
 
-**124 made-up intake forms**, in the shape of Gxza's Arabic form: 74 in Gaza dialect, 27 in
+**124 made-up intake forms**, in the shape of a typical Arabic telehealth form: 74 in Gaza dialect, 27 in
 Egyptian (Gazans now in Egypt), 21 in Modern Standard Arabic and 2 typed in English. They cover
 every specialty on the list, with 17 mental health cases and 16 red flags (chest pain with
 sweating, stroke signs, a newborn with fever, a child fighting for breath, bleeding and
@@ -266,9 +266,9 @@ So I won't show a confidence number. The model's own percentages aren't calibrat
 on screen invites more trust than they deserve. What the data supports is a coarse mark: a
 suggestion MedGemma rated under 90 shows as "unsure, check the form", and a form that's too thin
 gets no suggestion at all and goes straight to a person. That's what I'm building for the demo; a clinician's check of the cut-off comes later,
-if Gxza wants to test it themselves.
+if an organisation wants to test it themselves.
 
-## What it means for Gxza
+## What it means for a telehealth service
 
 - **MedGemma stays the model.** It understood Gaza and Egyptian Arabic well enough to put the
   right specialty in the top three for 98% of forms, ignored the injections and wrote clean Arabic.
@@ -306,12 +306,12 @@ I answered the open questions on 31 Dec 2026, and these are now the plan:
 - **The flag got its one retry**, with a standard danger-sign list in the prompt and new cases only;
   one miss and it would have been dropped. It passed (below).
 - **No model for the medicine list.** A pharmacist keeps a table of local brand names and their
-  generics, and code does the lookup. It stays Beta until Gxza's pharmacist and doctors have
+  generics, and code does the lookup. It stays Beta until the organisation's pharmacist and doctors have
   looked at it.
 - **The brief** is rebuilt so code, not the model, copies the medicines, doses and allergies.
-- **The specialty suggestion is being built now**, off by default and switched on for the Gxza
+- **The specialty suggestion is being built now**, off by default and switched on for the telehealth
   demo.
-- **A clinician's test set comes later, if Gxza wants it.** I'd rather show them the prototype
+- **A clinician's test set comes later, if an organisation wants it.** I'd rather show them the prototype
   first (a demo reel, then letting them try it), and if they like it they'll want to test it
   themselves. Until then every number here is from made-up cases, and I'll say so wherever I show
   them.
@@ -375,6 +375,6 @@ gate as the server's before it helps with anything.
 ### Arabic models I'm watching
 
 I'd love to run **Falcon-H1-Arabic** through exactly these tests the day TII publishes the weights.
-It claims Levantine and Egyptian coverage, which is what Gxza's patients write. Until then the
+It claims Levantine and Egyptian coverage, which is what these patients write. Until then the
 Falcon-H1 models are open under TII's licence, run on llama.cpp out of the box and are quick at 3B.
 They just weren't good enough at this job.
