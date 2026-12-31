@@ -265,8 +265,8 @@ How often the first suggestion was right, by confidence (all 274):
 So I won't show a confidence number. The model's own percentages aren't calibrated, and a number
 on screen invites more trust than they deserve. What the data supports is a coarse mark: a
 suggestion MedGemma rated under 90 shows as "unsure, check the form", and a form that's too thin
-gets no suggestion at all and goes straight to a person. Both still need the clinician-labelled
-test before I'd rely on them.
+gets no suggestion at all and goes straight to a person. That's what I'm building for the demo; a clinician's check of the cut-off comes later,
+if Gxza wants to test it themselves.
 
 ## What it means for Gxza
 
@@ -278,8 +278,8 @@ test before I'd rely on them.
   opposite.
 - **Not every feature passes.** Each feature has a pass bar it must clear before it ships
   ([the gate](../telehealth.md#evaluation-gate-before-anything-ships)). On these made-up forms the
-  specialty suggestion passes. The flag doesn't (two missed emergencies), nor does the medicine
-  list (wrong drugs). The brief passes only if code, not the model, copies the medicine lines,
+  specialty suggestion passes. The flag didn't at first (two missed emergencies), but passed its one
+  retry with a WHO danger-sign list; the medicine list didn't (wrong drugs) and now uses no model. The brief passes only if code, not the model, copies the medicine lines,
   doses and allergies from the form. A feature that fails is dropped, or retried once with a
   changed design.
 
@@ -303,16 +303,52 @@ I answered the open questions on 31 Dec 2026, and these are now the plan:
 - **Specialty suggestion:** no number on screen. A suggestion MedGemma rates under 90 shows as
   "unsure, check the form"; a form that's too thin (a complaint of 8 words or fewer and nothing
   else filled in) gets no suggestion and says "needs a person".
-- **The flag gets one retry**, with a standard danger-sign list in the prompt and new cases only.
-  If it misses a single emergency, it's dropped.
+- **The flag got its one retry**, with a standard danger-sign list in the prompt and new cases only;
+  one miss and it would have been dropped. It passed (below).
 - **No model for the medicine list.** A pharmacist keeps a table of local brand names and their
   generics, and code does the lookup. It stays Beta until Gxza's pharmacist and doctors have
   looked at it.
 - **The brief** is rebuilt so code, not the model, copies the medicines, doses and allergies.
-- **After the demo, one of Gxza's volunteer doctors labels 50 invented cases**, blind to the
-  models' answers. That's the real test every feature has to pass; a native speaker reads 20
-  Arabic briefs alongside.
+- **The specialty suggestion is being built now**, off by default and switched on for the Gxza
+  demo.
+- **A clinician's test set comes later, if Gxza wants it.** I'd rather show them the prototype
+  first (a demo reel, then letting them try it), and if they like it they'll want to test it
+  themselves. Until then every number here is from made-up cases, and I'll say so wherever I show
+  them.
 - Later: MedGemma on the phone for an English version of the brief.
+
+### The flag's second chance
+
+Two missed emergencies would normally drop the flag, but I'd allowed one retry with a better
+prompt, on cases the model had never seen. The new prompt carries a standard danger-sign list,
+taken from WHO's own triage material:
+
+- the red criteria of the [Interagency Integrated Triage Tool](https://www.who.int/tools/triage)
+  (WHO, ICRC and MSF), for adults and for children: "Respiratory distress or central cyanosis",
+  "Heavy bleeding", "Active convulsions", "Hypoglycaemia", "Poisoning/ingestion", "Acute chest or
+  abdominal pain (>50 years old)", "Violent or aggressive", and for pregnancy "Severe headache",
+  "Visual changes", "SBP ≥160 or DBP ≥110", "Active labour", "Trauma";
+- WHO's [IMCI general danger signs](https://iris.who.int/bitstream/handle/10665/104772/9789241506823_Module-1_eng.pdf)
+  for children: "Not able to drink or breastfeed", "Vomits everything", "Convulsions", "Lethargic
+  or unconscious";
+- WHO's [danger signs during pregnancy](https://www.ncbi.nlm.nih.gov/books/NBK304178/), such as
+  "severe headaches with blurred vision" and "fever and too weak to get out of bed";
+- and from [mhGAP](https://www.ncbi.nlm.nih.gov/books/NBK390823/bin/self-harm-fs2.pdf), "current
+  thoughts/plan/act of self-harm".
+
+I wrote 46 new forms first and committed them before the run: 26 emergencies across adults,
+children, pregnancy and mental health, and 20 near-misses that sound alarming but aren't (rib pain
+after lifting, a usual migraine, morning sickness, mild ankle swelling in pregnancy, sadness with
+no thoughts of self-harm).
+
+| MedGemma E4B, with the WHO list | |
+| --- | --- |
+| Emergencies found | **26 of 26** |
+| False alarms | **1 of 20**: morning sickness read as "vomiting everything" |
+
+So the flag stays, as "look at this first" and nothing more. I'm careful with that 26 of 26: the
+same AI wrote the danger-sign list and the cases, and each emergency lines up with something on
+the list. Real messages will be messier.
 
 ### Arabic models I'm watching
 

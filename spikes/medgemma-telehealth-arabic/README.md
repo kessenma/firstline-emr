@@ -38,6 +38,18 @@ python3 score2.py && python3 score_conf.py   # -> results/v2/summary.json, confi
 
 By-hand reading of briefs and questions: [`review_v2.json`](review_v2.json).
 
+### Flag retry (MGT8, 31 Dec 2026)
+
+`danger_signs.json` (WHO IITT, IMCI, WHO pregnancy danger signs, mhGAP; quoted with URLs) goes into
+the flag prompt; `make_flag_retry_cases.py` wrote 46 new cases (`cases_flag_retry.json`, committed
+before the run in `e1fa73d83`). MedGemma E4B on llama-server with `--cache-ram 0` (4.9 GB RSS):
+
+```sh
+python3 run_flag_retry.py --model medgemma-e4b   # -> results/v3/medgemma-e4b/flag_retry.jsonl, flag_retry_score.json
+```
+
+Result: 26/26 red flags found, 1/20 false alarms (morning sickness), 46/46 valid JSON.
+
 # Round 1 (30 Dec 2026)
 
 ## Read this first: what these numbers can and can't tell us
