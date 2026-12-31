@@ -90,7 +90,7 @@ export async function chat(c: MedGemmaConnection, req: ChatRequest, f: FetchLike
   const content = typeof choice?.message?.content === "string" ? choice.message.content : "";
   return {
     content,
-    model: typeof out?.model === "string" ? out.model.slice(0, 200) : null,
+    model: typeof out?.model === "string" ? modelName(out.model) : null,
     finishReason: typeof choice?.finish_reason === "string" ? choice.finish_reason : null,
     promptTokens: typeof out?.usage?.prompt_tokens === "number" ? out.usage.prompt_tokens : null,
     completionTokens: typeof out?.usage?.completion_tokens === "number" ? out.usage.completion_tokens : null,
@@ -108,6 +108,14 @@ export interface HealthAnswer {
   problem: string | null;
 }
 
+/**
+ * A model's name as the admin reads it: llama.cpp started without an alias names the model by its
+ * file path, so only the file name is kept (no folder of the model's machine is shown).
+ */
+export function modelName(raw: string): string {
+  return (raw.split(/[\\/]/).pop() || raw).slice(0, 120);
+}
+
 /** Is the address answering, and which model does it serve? Never throws. */
 export async function checkHealth(c: MedGemmaConnection, f: FetchLike = fetch, timeoutMs = 8000): Promise<HealthAnswer> {
   const t0 = Date.now();
@@ -119,7 +127,7 @@ export async function checkHealth(c: MedGemmaConnection, f: FetchLike = fetch, t
     const models = list
       .map((m: any) => (typeof m?.id === "string" ? m.id : typeof m?.name === "string" ? m.name : null))
       .filter((m): m is string => Boolean(m))
-      .map((m) => m.slice(0, 120))
+      .map(modelName)
       .slice(0, 5);
     return { reached: true, waking: false, models, ms: Date.now() - t0, problem: null };
   } catch (error) {
@@ -129,4 +137,16 @@ export async function checkHealth(c: MedGemmaConnection, f: FetchLike = fetch, t
     }
     return { reached: false, waking: false, models: [], ms: Date.now() - t0, problem: error instanceof MedGemmaError ? error.message : "Could not check" };
   }
+}
+
+/** The test answer's text: the JSON's `answer`, or the raw text when a server ignored the schema. */
+export function testAnswerText(content: string): string {
+  const raw = content.trim();
+  try {
+    const v = JSON.parse(raw) as { answer?: unknown };
+    if (v && typeof v.answer === "string") return v.answer.trim();
+  } catch {
+    // not JSON
+  }
+  return raw;
 }

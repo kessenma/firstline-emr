@@ -187,9 +187,11 @@ export default function MedGemmaAdminView() {
                   ? `Waking up: no answer yet. A model that sleeps when idle takes about 30 s to wake (${o.env.url})`
                   : `Not reached: ${o.health?.problem ?? "no answer"} (${o.env.url})`}
             </StatusLine>
-            <StatusLine state={o.health?.models.length ? "ok" : "none"}>
-              {o.health?.models.length ? `Model: ${o.health.models.join(", ")}` : "The model server lists no model name"}
-            </StatusLine>
+            {o.health?.reached && (
+              <StatusLine state={o.health.models.length ? "ok" : "none"}>
+                {o.health.models.length ? `Model: ${o.health.models.join(", ")}` : "The model server lists no model name"}
+              </StatusLine>
+            )}
             <StatusLine state="none">{`Where it runs: ${RUNS_ON_TEXT[s.runsOn].label}`}</StatusLine>
             <StatusLine state={b.lastRunAt ? "ok" : "none"}>
               {b.running

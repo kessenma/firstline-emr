@@ -2,7 +2,7 @@
 // (docs/features/medgemma, R1, R5, D2, D10). No database, no model: a stand-in fetch.
 import { afterEach, describe, expect, test } from "bun:test";
 import { baseAddress, connectionHint, medgemmaConnection } from "./config";
-import { chat, checkHealth, MedGemmaError } from "./client";
+import { chat, checkHealth, MedGemmaError, modelName, testAnswerText } from "./client";
 import { asGb, decideOnMemory, parseMemAvailable, readFreeMemoryBytes } from "./memory";
 import { gateBeforeBatch, type GateDeps } from "./batchGate";
 
@@ -122,6 +122,22 @@ describe("the client", () => {
     expect(h.reached).toBe(false);
     expect(h.waking).toBe(true);
     expect(h.problem).toContain("Waking up");
+  });
+});
+
+describe("model names", () => {
+  test("a file path keeps only the file name; an alias stays", () => {
+    expect(modelName("/Volumes/Extra/ws-models/medgemma-2-E4B-it-Q4_K_M.gguf")).toBe("medgemma-2-E4B-it-Q4_K_M.gguf");
+    expect(modelName("medgemma-2-e4b-it")).toBe("medgemma-2-e4b-it");
+    expect(modelName("medgemma2:e4b")).toBe("medgemma2:e4b");
+  });
+});
+
+describe("the test prompt's answer", () => {
+  test("the JSON's answer, or the raw text from a server that ignored the schema", () => {
+    expect(testAnswerText('{"answer":" A pediatrician. "}')).toBe("A pediatrician.");
+    expect(testAnswerText("Pediatrics.")).toBe("Pediatrics.");
+    expect(testAnswerText('{"other":1}')).toBe('{"other":1}');
   });
 });
 

@@ -11,7 +11,7 @@ import {
   type MedGemmaTestPromptAnswer,
 } from "@firstline/shared/medgemma";
 import { errorSummary } from "@/lib/errorSummary";
-import { chat, checkHealth, MedGemmaError, MEDGEMMA_CALL_TIMEOUT_MS } from "./client";
+import { chat, checkHealth, MedGemmaError, MEDGEMMA_CALL_TIMEOUT_MS, testAnswerText } from "./client";
 import { connectionHint, medgemmaConnection } from "./config";
 import { asGb, readFreeMemoryBytes } from "./memory";
 import { readRecentRecord, readRecordCounts } from "./record";
@@ -71,19 +71,30 @@ export async function getMedGemmaAdminOverview(extras: OverviewExtras = {}): Pro
  * The admin's test prompt: free text in, the model's first words out (one short answer, 90 s
  * at most: a model that slept takes about 30 s to wake). Not saved anywhere.
  */
+const TEST_ANSWER_SCHEMA = {
+  type: "object",
+  properties: { answer: { type: "string", maxLength: 600 } },
+  required: ["answer"],
+  additionalProperties: false,
+} as const;
+
 export async function runTestPrompt(prompt: unknown): Promise<MedGemmaTestPromptAnswer> {
   const c = medgemmaConnection();
   if (!c) return { ok: false, text: "", model: null, ms: 0, error: "MedGemma is not connected (MEDGEMMA_URL is not set)" };
   const text = typeof prompt === "string" ? prompt.trim().slice(0, MEDGEMMA_TEST_PROMPT_MAX) : "";
   if (!text) return { ok: false, text: "", model: null, ms: 0, error: "Type a prompt first" };
   try {
+    // The answer is asked as JSON: MedGemma 2 otherwise writes its plan and drafts before the
+    // answer, even with reasoning off (seen with llama.cpp, December 2026).
     const a = await chat(c, {
       system: "Answer in one or two short sentences.",
       user: text,
-      maxTokens: 200,
+      schema: TEST_ANSWER_SCHEMA,
+      maxTokens: 300,
       timeoutMs: MEDGEMMA_CALL_TIMEOUT_MS,
     });
-    return { ok: true, text: a.content.trim().slice(0, 2000), model: a.model, ms: a.ms, error: a.content.trim() ? null : "The model gave an empty answer" };
+    const answer = testAnswerText(a.content);
+    return { ok: true, text: answer.slice(0, 2000), model: a.model, ms: a.ms, error: answer ? null : "The model gave an empty answer" };
   } catch (error) {
     return { ok: false, text: "", model: null, ms: 0, error: error instanceof MedGemmaError ? error.message : "The test did not run" };
   }
