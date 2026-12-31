@@ -12,6 +12,10 @@ export const meta = {
   updated: '2026-12-31',
 };
 
+<Abstract>
+Firstline's telehealth features are being looked at for resource-constrained organisations working in Gaza, where patients describe their problem on an Arabic form. I tested whether a small model on the organisation's own server could read those forms, suggest the right specialist, and flag the ones that might be emergencies. I ran Google's MedGemma 2 E4B and TII's Falcon-H1 7B and 3B on 124 made-up forms in Gaza, Egyptian and Modern Standard Arabic, and on 150 real health questions people posted online. MedGemma did best: the right specialty was in its top three for 98% of the forms and 95% of the questions, it raised no false alarms, and it ignored all four instructions hidden in the forms. Two features shipped, both off by default: the specialty suggestion, and a Beta "look at this first" flag that passed on its one retry. An AI wrote the forms and their answers, and no clinician or native speaker has checked them yet, so treat these numbers as a first look.
+</Abstract>
+
 <KeyNumbers
   items={[
     ['3', 'models'],
@@ -23,11 +27,23 @@ export const meta = {
 
 ## Why I ran this
 
-This feature is being looked at for resource-constrained organisations working in Gaza. The one I had in mind runs volunteer telehealth for people in Gaza, and Gazans now in Egypt. Patients describe their problem on an Arabic form, in their own dialect. A volunteer reads every form and picks a specialist.
+This feature is being looked at for resource-constrained organisations working in Gaza. The one I had in mind runs volunteer telehealth for people in Gaza. Patients describe their problem on an Arabic form, in their own dialect. A volunteer reads every form and picks a specialist.
 
 Firstline could help with that step. A small model on the organisation's own server reads the form and suggests a specialty from the service's list of 11 specialties, from Family medicine to Psychotherapy. A person still picks. The same model could mark a form "look at this first" when it might describe an emergency.
 
 I was already planning around MedGemma, Google's medical model. Google doesn't list Arabic as one of its strengths, though, and TII trains its Falcon models with Arabic in the mix. So before building anything I wanted to know which one reads these forms better. My rule for every model feature in Firstline is to test it properly and drop it if it doesn't work.
+
+{/* Figure spot: the article's first image goes here (feat/research-imagery). */}
+
+## Why these models
+
+Both are small, and for this job that matters most. A small model runs on a modest server the organisation already has, and some run on a phone. It keeps working when the internet doesn't, and it costs nothing per form. The patient's words also never leave the organisation's own machines.
+
+<ModelCards />
+
+MedGemma is Google's family of open models trained for medical text and images, part of its [Health AI Developer Foundations](https://developers.google.com/health-ai-developer-foundations/medgemma). E4B is the small one, about 4.5 billion effective parameters, and Google publishes a 4-bit build of it for phones and tablets. It isn't the only small medical model. [Meditron](https://huggingface.co/epfl-llm/meditron-7b), [BioMistral](https://huggingface.co/BioMistral/BioMistral-7B) and [OpenBioLLM](https://huggingface.co/aaditya/Llama3-OpenBioLLM-8B) are 7 to 8 billion parameter models tuned for medicine too. MedGemma is newer, though, and Google ships a version of it built for phones.
+
+Falcon comes from TII, the [Technology Innovation Institute](https://www.tii.ae/about-us) in Abu Dhabi: a government research centre, part of Abu Dhabi's Advanced Technology Research Council, rather than a university. TII trains Arabic into its Falcon models and has built Arabic-focused ones, which is why I wanted Falcon in the test. The two Arabic-focused models aren't downloadable, so I tested the open Falcon-H1 7B and 3B instead (more on that below).
 
 ## What I tested
 
@@ -120,3 +136,4 @@ Every number on this page comes from made-up cases or public questions, and I'll
 - How it looks for admins and triage: [MedGemma in the Firstline docs](https://docs.firstline.care/admin/medgemma/)
 - Model files: [MedGemma 2 E4B GGUF](https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF), [Falcon-H1 7B GGUF](https://huggingface.co/tiiuae/Falcon-H1-7B-Instruct-GGUF), [Falcon-H1 3B GGUF](https://huggingface.co/tiiuae/Falcon-H1-3B-Instruct-GGUF), all Q4_K_M, run with [llama.cpp](https://github.com/ggml-org/llama.cpp)
 - Public questions: [Medical Consultation Questions in Arabic](https://huggingface.co/datasets/Youssefx64/Medical-Consultation-Questions-in-Arabic) on Hugging Face; [AHD: Arabic Healthcare Dataset](https://doi.org/10.17632/mgj29ndgrk.5) (CC BY 4.0)
+- Why these models: [MedGemma](https://developers.google.com/health-ai-developer-foundations/medgemma) and the [MedGemma 2 E4B model card](https://huggingface.co/google/medgemma-2-E4B-it) (Google); [About TII](https://www.tii.ae/about-us); the [Falcon-H1 technical report](https://arxiv.org/abs/2507.22448); other small medical models: [Meditron-7B](https://huggingface.co/epfl-llm/meditron-7b), [BioMistral-7B](https://huggingface.co/BioMistral/BioMistral-7B), [OpenBioLLM-8B](https://huggingface.co/aaditya/Llama3-OpenBioLLM-8B)
