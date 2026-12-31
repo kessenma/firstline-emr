@@ -9,6 +9,7 @@
 // and their push type from the entry; the developer page's kind table is generated from this
 // list (scripts/notice-kinds-doc.ts) and a test fails when the page is behind.
 import type { CaseNoticeKind } from '../my-cases/api';
+import type { ModuleKey } from '../modules';
 import { noticeLinks } from './links';
 
 /** `notifications.type` (apps/web/db/schema/notifications.ts; a web test keeps the two equal). */
@@ -74,6 +75,11 @@ export interface NoticeKind<P extends object = NoParams> {
   /** Push `data.type`; null when it is never pushed. */
   pushDataType: string | null;
   category: NoticeCategory | null;
+  /**
+   * The organization module the notice belongs to (docs/features/org-modules/README.md, D12):
+   * while that module is off the server doesn't send it. Missing: core, always sent.
+   */
+  module?: ModuleKey;
   /** Who gets it, in short text. */
   recipients: string;
   opens: NoticeOpens;
@@ -101,13 +107,14 @@ const patientParams = { patientId: SAMPLE_IDS.patient };
 const patientLink = (p: { patientId: string }) => noticeLinks.patient(p.patientId);
 
 /** My cases notices: one kind per `pushData.kind` (CASE_NOTICE_KINDS), all opening My cases. */
-function caseList(about: string, recipients: string, message: string): NoticeKind {
+function caseList(about: string, recipients: string, message: string, module: ModuleKey = 'surgery'): NoticeKind {
   return kind({
     about,
     store: 'notifications',
     rowType: 'patient_update',
     pushDataType: 'case_list',
     category: 'case_list',
+    module,
     recipients,
     opens: 'screen:MyCases',
     link: () => noticeLinks.myCases(),
@@ -115,9 +122,12 @@ function caseList(about: string, recipients: string, message: string): NoticeKin
   });
 }
 
-/** Anesthesia request notices (round 2): case-list notices too, opening My cases. */
+/**
+ * Anesthesia request notices (round 2): case-list notices too, opening My cases, in the
+ * anesthesia record's module (which needs surgery).
+ */
 function anesthesia(about: string, recipients: string, message: string): NoticeKind {
-  return caseList(about, recipients, message);
+  return caseList(about, recipients, message, 'anesthesia_record');
 }
 
 /** Notices about the person's own account, shown in the phone's account sheet. */
@@ -666,6 +676,7 @@ export const NOTICE_KINDS = {
     rowType: 'patient_update',
     pushDataType: 'case_list',
     category: 'case_list',
+    module: 'anesthesia_record',
     recipients: 'The person marked',
     opens: 'web',
     opensForAdmins: 'screen:AdminSection',
@@ -678,6 +689,7 @@ export const NOTICE_KINDS = {
     rowType: 'system_notification',
     pushDataType: 'system_notification',
     category: null,
+    module: 'anesthesia_record',
     recipients: 'All admins, not the person who changed it',
     opens: 'screen:AdminSection',
     link: () => noticeLinks.adminSection('beta-features'),
@@ -712,6 +724,11 @@ export function noticeKind(id: NoticeKindId): NoticeKind<Record<string, unknown>
 export function noticeLink<K extends NoticeKindId>(id: K, ...params: NoticeLinkArgs<K>): string | undefined {
   const entry = noticeKind(id);
   return entry.link ? entry.link((params[0] ?? {}) as Record<string, unknown>) : undefined;
+}
+
+/** The module a kind belongs to (D12), or null for a core notice that is always sent. */
+export function noticeModuleOf(id: NoticeKindId): ModuleKey | null {
+  return noticeKind(id).module ?? null;
 }
 
 /** The push `data.type` for this kind (undefined when it is never pushed). */

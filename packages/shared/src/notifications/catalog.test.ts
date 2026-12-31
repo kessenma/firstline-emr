@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import { ADMIN_SECTIONS } from '../admin/constants';
 import { CASE_NOTICE_KINDS } from '../my-cases/api';
+import { ANESTHESIA_RECORD_MODULE, MODULES, SURGERY_MODULE } from '../modules';
 import {
   NOTICE_CATEGORIES,
   NOTICE_KIND_IDS,
@@ -10,6 +11,7 @@ import {
   caseListNoticeId,
   noticeKind,
   noticeLink,
+  noticeModuleOf,
   noticePushType,
 } from './catalog';
 import { LEGACY_NOTICE_LINKS, legacyNoticeRedirect, noticeLinks } from './links';
@@ -78,6 +80,31 @@ describe('notice catalog', () => {
     expect(noticeLink('anesthesia.lead_marked', { missionId: null })).toBe('/anesthesia-settings/org');
     expect(noticePushType('mission.updated')).toBe('mission_updated');
     expect(noticePushType('admin.profile_update_request')).toBeUndefined();
+  });
+});
+
+describe('the module of each kind (org-modules plan, D12)', () => {
+  // One check per kind, named in the test output, so a new kind has to say where it belongs.
+  for (const id of NOTICE_KIND_IDS) {
+    const want = id.startsWith('case_list.') ? SURGERY_MODULE : id.startsWith('anesthesia.') ? ANESTHESIA_RECORD_MODULE : null;
+    test(`${id} → ${want ?? 'core (always sent)'}`, () => {
+      expect(noticeModuleOf(id)).toBe(want);
+    });
+  }
+
+  test('25 kinds belong to a module (14 My cases, 11 anesthesia), the rest are core', () => {
+    const counts = new Map<string | null, number>();
+    for (const id of NOTICE_KIND_IDS) counts.set(noticeModuleOf(id), (counts.get(noticeModuleOf(id)) ?? 0) + 1);
+    expect(counts.get(SURGERY_MODULE)).toBe(14);
+    expect(counts.get(ANESTHESIA_RECORD_MODULE)).toBe(11);
+  });
+
+  test('every module named is a known module', () => {
+    const keys = MODULES.map((m) => m.key as string);
+    for (const id of NOTICE_KIND_IDS) {
+      const m = noticeModuleOf(id);
+      if (m) expect(keys).toContain(m);
+    }
   });
 });
 

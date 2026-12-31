@@ -60,18 +60,49 @@ export type Gate = { ok: true; session: UserSession } | { ok: false; response: N
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
+ * POST routes whose body can ask for a read only (a dry run): the gate lets them past with
+ * surgery off and the route asks `surgeryOffResponse()` once it knows the request writes.
+ * Path → why. lib/modules.gates.test.ts checks each one still refuses a real write.
+ */
+export const READ_ONLY_BODY_ROUTES: Record<string, string> = {
+  "/api/my-cases/import": "a dry run (dryRun: true) only matches rows and writes nothing",
+};
+
+/**
+ * Null while surgery is on; otherwise the 403 `feature_off` answer with the module's sentence
+ * (org-modules plan, D10). For the routes that decide after reading the body, and the command
+ * line's case routes, which have their own key check instead of `gate()`.
+ */
+export async function surgeryOffResponse(): Promise<NextResponse | null> {
+  const off = await moduleOffRefusal(SURGERY_MODULE);
+  return off ? NextResponse.json(off, { status: 403 }) : null;
+}
+
+/**
  * A signed-in, approved account (verifySessionFromRequest refuses the rest). A request that
  * changes something also needs the surgery module on (organization modules seam,
  * lib/modules.ts): off, 403 `feature_off` with the module's sentence (org-modules plan, D10).
+ * The routes in READ_ONLY_BODY_ROUTES are let past here and ask after reading their body.
  */
 export async function gate(request: Request): Promise<Gate> {
   const session = await verifySessionFromRequest(request);
   if (!session) return { ok: false, response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  if (!READS.has((request.method ?? "GET").toUpperCase())) {
+  if (!READS.has((request.method ?? "GET").toUpperCase()) && !readOnlyBody(request)) {
     const off = await moduleOffRefusal(SURGERY_MODULE);
     if (off) return { ok: false, response: NextResponse.json(off, { status: 403 }) };
   }
   return { ok: true, session };
+}
+
+function readOnlyBody(request: Request): boolean {
+  if ((request.method ?? "").toUpperCase() !== "POST") return false;
+  let path: string;
+  try {
+    path = new URL(request.url).pathname.replace(/\/+$/, "");
+  } catch {
+    return false;
+  }
+  return Object.prototype.hasOwnProperty.call(READ_ONLY_BODY_ROUTES, path);
 }
 
 /** The account's name as it is written onto rows (assignments, drafts, publications). */

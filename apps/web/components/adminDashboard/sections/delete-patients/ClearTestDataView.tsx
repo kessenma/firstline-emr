@@ -80,18 +80,6 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
       ),
     },
     {
-      key: "type",
-      header: "Type",
-      render: (value, patient) => (
-        <Badge
-          variant={patient?.type === "medevac" ? "default" : "secondary"}
-          className="text-xs"
-        >
-          {patient?.type === "medevac" ? "MedEvac" : "Regular"}
-        </Badge>
-      ),
-    },
-    {
       key: "phone",
       header: "Phone",
       render: (value, patient) => (

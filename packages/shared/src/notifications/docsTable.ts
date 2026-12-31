@@ -17,15 +17,15 @@ const STORE_WORDS = { notifications: 'row', admin_notifications: 'announcement',
 /** The table, as Markdown lines (header first). */
 export function noticeKindsTable(): string {
   const lines = [
-    '| Kind | Sent when | Stored | Push `data.type` | Who gets it | A tap opens | Link (sample) |',
-    '| --- | --- | --- | --- | --- | --- | --- |',
+    '| Kind | Sent when | Stored | Push `data.type` | Who gets it | A tap opens | Link (sample) | Module |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
   ];
   for (const id of NOTICE_KIND_IDS) {
     const k = noticeKind(id);
     const stored = k.store === 'notifications' ? code(k.rowType) : STORE_WORDS[k.store];
     const opens = k.opensForAdmins ? `${code(k.opens)} (admins: ${code(k.opensForAdmins)})` : code(k.opens);
     const link = k.link ? code(k.link(k.sample.params)) : '—';
-    lines.push(`| ${code(id)} | ${cell(k.about)} | ${stored} | ${code(k.pushDataType)} | ${cell(k.recipients)} | ${opens} | ${link} |`);
+    lines.push(`| ${code(id)} | ${cell(k.about)} | ${stored} | ${code(k.pushDataType)} | ${cell(k.recipients)} | ${opens} | ${link} | ${code(k.module)} |`);
   }
   return lines.join('\n');
 }
