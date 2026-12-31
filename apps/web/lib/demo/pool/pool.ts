@@ -2,8 +2,8 @@
 //
 // The demo's pool of made-up patients (200: 100 telehealth in the shape of Gxza Health's intake
 // form, 100 surgical-mission screenings in the shape of the demo's Amman Orthopedic Mission).
-// A demo visitor's "Add demo patients" will later take 5 at random into their own space, in
-// Arabic, English or a mix (the table, route and buttons wait for Kyle's answers to DP1-DP7).
+// A demo visitor's "Add demo patients" takes 5 at random into their own space, in Arabic,
+// English or a mix (table: poolTable.ts; route and rules: ../addPatients.ts).
 //
 // Every case is written in each language of the file's `languages` (Kyle's DP3): what people
 // type lives under `text.<language>`, everything else (age, sex, area, vitals, labels) once,
@@ -79,7 +79,7 @@ export interface PoolPatientBase<T extends PoolText = PoolText> {
   firstWrittenIn: PoolLanguage;
   /** patients.gender. The Telegram intake form doesn't ask it today; a seeder writes it. */
   sex: "Male" | "Female";
-  /** patients.dob, worked out with dobForAge (lib/demo/sampleIntake.ts). */
+  /** patients.dob, worked out with dobForAge (lib/demo/addPatients.ts). */
   age: number;
   /** patients.country (@firstline/shared/constants countries). */
   country: string;

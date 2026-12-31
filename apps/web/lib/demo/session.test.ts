@@ -422,8 +422,18 @@ describe("POST /api/demo/session (enterDemoFromBody)", () => {
 describe("the demo's own routes", () => {
   test("each answers 404 first on a server that isn't a demo", () => {
     const folder = join(import.meta.dir, "..", "..", "app", "api", "demo");
-    const routes = readdirSync(folder);
+    // Every route.ts under the folder, at any depth ("patients/add" too).
+    const routes: string[] = [];
+    const walk = (rel: string) => {
+      for (const entry of readdirSync(join(folder, rel), { withFileTypes: true })) {
+        const path = rel ? `${rel}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) walk(path);
+        else if (entry.name === "route.ts") routes.push(rel);
+      }
+    };
+    walk("");
     expect(routes).toContain("session");
+    expect(routes).toContain("patients/add");
     for (const name of routes) {
       const source = readFileSync(join(folder, name, "route.ts"), "utf8");
       const handlers = source.split(/^export async function (?:GET|POST|PUT|PATCH|DELETE)\b.*$/m).slice(1);
