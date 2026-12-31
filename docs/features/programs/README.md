@@ -160,6 +160,11 @@ the specialty fields in use, the work style and the suggested word in one step; 
 changed on its own. (Before 31 Dec 2026 this decision read "Work style sets defaults, never hides
 data"; Kyle's ORG3 answer moved hiding to the module switch.)
 
+> Note (30 Dec 2026): Kyle's ORG3 answer ("Hide screens and menus, keep the data, can switch back
+> on") means organisation **modules** hide screens; see the
+> [org modules plan](../org-modules/README.md) (D3, D10, D18). Work style itself still only sets
+> defaults; the setup preset writes it. This decision is rewritten in that plan's Phase 1.
+
 **D6. The consultation queue is planned now, separately** (PRG4):
 [consultation-queue](../consultation-queue/README.md). It keys on the program (a mission row).
 
