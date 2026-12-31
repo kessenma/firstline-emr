@@ -9,6 +9,7 @@
 // Pure: no React Native imports. Opening a target is `openTarget.ts`.
 
 import { ADMIN_SECTIONS, type AdminSectionMeta } from '@firstline/shared/admin';
+import { SURGERY_MODULE, isModuleOn, type ModuleKey } from '@firstline/shared/modules';
 import type { AdminWebOnlyPart } from '../admin/webOnlyParts';
 import { caseNoticeTarget } from '../myCases/noticeTarget';
 import { parseNoticeLink, presentString, type NoticeLink } from './linkParse';
@@ -70,6 +71,11 @@ export interface TargetContext {
   adminSectionsOnPhone?: ReadonlyArray<AdminSectionOnPhoneRow>;
   /** The signed-in server's address: absolute links to its own pages route like their path. */
   serverBase?: string | null;
+  /**
+   * The modules that are on (hooks/useModule.ts: useModules, modulesOnNow). Missing: the
+   * defaults (surgery on), as before the seam.
+   */
+  modules?: readonly ModuleKey[];
 }
 
 /** The chart's tabs (PatientChartView). */
@@ -79,6 +85,8 @@ export type ScreenTarget =
   | { screen: 'PatientChart'; params: { patientId: string; initialTab?: ChartTab } }
   | { screen: 'MyCases'; params: { day?: string } }
   | { screen: 'TheatreList'; params: { missionId: string | null; day?: string } }
+  /** A notice of a module that is switched off: the "switched off" screen (org-modules D12). */
+  | { screen: 'ModuleOff'; params: { module: ModuleKey } }
   | { screen: 'Messages'; params: { openThreadId?: string } }
   /** The admin dashboard; `section` is the phone's id (the shared list's appId). Admins only. */
   | { screen: 'AdminSection'; params: { section?: string; email?: string } }
@@ -196,6 +204,19 @@ function adminSectionTarget(
   return screen;
 }
 
+/** A case-list notice: the Theatre list or My cases, or the switched-off screen (org-modules D12). */
+function caseTarget(n: NormalizedInput, ctx: TargetContext): ScreenTarget {
+  if (isModuleOn({ modules: ctx.modules }, SURGERY_MODULE)) {
+    const t = caseNoticeTarget({ kind: n.kind, missionId: n.missionId, day: n.day });
+    return t.screen === 'TheatreList'
+      ? { screen: 'TheatreList', params: t.params }
+      : { screen: 'MyCases', params: t.params ?? {} };
+  }
+  return SURGERY_OFF;
+}
+
+const SURGERY_OFF: ScreenTarget = { screen: 'ModuleOff', params: { module: SURGERY_MODULE } };
+
 /** Where a link opens, without the notice's kind (an admin notice's own button, a sheet's). */
 function linkTarget(
   link: NoticeLink,
@@ -211,13 +232,8 @@ function linkTarget(
       return LIST;
     case 'myCases':
       // Planners' case-list pushes carry kind/missionId/day: the Theatre list on that day.
-      if (input.kind) {
-        const t = caseNoticeTarget({ kind: input.kind, missionId: input.missionId, day: input.day });
-        return t.screen === 'TheatreList'
-          ? { screen: 'TheatreList', params: t.params }
-          : { screen: 'MyCases', params: t.params ?? {} };
-      }
-      return { screen: 'MyCases', params: {} };
+      if (input.kind) return caseTarget(input, ctx);
+      return isModuleOn({ modules: ctx.modules }, SURGERY_MODULE) ? { screen: 'MyCases', params: {} } : SURGERY_OFF;
     case 'profile':
       return {
         sheet: 'account',
@@ -391,12 +407,8 @@ function typeFallback(n: NormalizedInput, ctx: TargetContext): Target {
       return n.category === 'internal_message' ? { screen: 'Messages', params: {} } : LIST;
     case 'missed_call':
       return { screen: 'Messages', params: {} };
-    case 'case_list': {
-      const t = caseNoticeTarget({ kind: n.kind, missionId: n.missionId, day: n.day });
-      return t.screen === 'TheatreList'
-        ? { screen: 'TheatreList', params: t.params }
-        : { screen: 'MyCases', params: t.params ?? {} };
-    }
+    case 'case_list':
+      return caseTarget(n, ctx);
     case 'alert':
       if (n.patientId) return chartTarget(n.patientId);
       // An admin alert with no patient and no link: the feedback alert (rows before links). A
@@ -453,6 +465,8 @@ export function targetActionText(target: Target, input?: NoticeInput): string | 
         return 'Open My cases';
       case 'TheatreList':
         return 'Open the Theatre list';
+      case 'ModuleOff':
+        return null;
       case 'Messages':
         if (target.params.openThreadId) return 'Open the chat';
         return presentString(input?.type) === 'missed_call' ? 'Call back' : 'View messages';
