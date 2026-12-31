@@ -8,6 +8,7 @@
     "build": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../scripts/release/changelog.ts build && node scripts/code-refs.mjs && next build",
     "refs": "node scripts/code-refs.mjs",
     "shots": "node scripts/shots.mjs",
+    "test": "~/.bun/bin/bun test lib",
     "illustrations": "node illustrations/build.mjs",
     "start": "serve out -l 3100",
     "check-types": "next typegen && tsc --noEmit"
