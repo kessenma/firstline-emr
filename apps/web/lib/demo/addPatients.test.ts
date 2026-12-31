@@ -345,7 +345,7 @@ describe("what each patient is made of", () => {
     });
     expect("gender" in plan.columns).toBe(false);
     expect(patientPlan(tele, "ar", now).columns).toMatchObject({ firstName: tele.text.ar.firstName, language: "Arabic" });
-    // The Gxza answers with no column are not written.
+    // The telehealth form's answers with no column are not written.
     for (const k of ["severity", "hba1c", "bloodPressure", "consent", "goodInternet", "region", "intake"]) expect(k in plan.columns).toBe(false);
   });
 

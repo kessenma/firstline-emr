@@ -1,6 +1,6 @@
 // apps/web/lib/demo/pool/pool.ts
 //
-// The demo's pool of made-up patients (200: 100 telehealth in the shape of Gxza Health's intake
+// The demo's pool of made-up patients (200: 100 telehealth in the shape of a Gaza telehealth NGO's intake
 // form, 100 surgical-mission screenings in the shape of the demo's Amman Orthopedic Mission).
 // A demo visitor's "Add demo patients" takes 5 at random into their own space, in Arabic,
 // English or a mix (table: poolTable.ts; route and rules: ../addPatients.ts).
@@ -98,10 +98,10 @@ export interface PoolPatientBase<T extends PoolText = PoolText> {
 }
 
 /**
- * The Gxza form's answers Firstline has no column for yet (gxza-health.md, "Their intake form"):
+ * The telehealth form's answers Firstline has no column for yet (client research notes, "Their intake form"):
  * kept so a later telehealth field set can use them; nothing writes or sends them today.
  */
-export interface GxzaIntakeExtras {
+export interface TelehealthIntakeExtras {
   /** The form's three choices (أعراض خفيفة / متوسطة الشدة / أعراض شديدة). */
   severity: "mild" | "moderate" | "severe";
   /** Last HbA1c and blood pressure as typed, when the form had them. */
@@ -116,7 +116,7 @@ export interface GxzaIntakeExtras {
 export interface TelehealthPoolPatient extends PoolPatientBase<PoolText> {
   /** Gaza governorate of the area (from the form's area list), or Egypt. Not a column. */
   region: "North Gaza" | "Gaza City" | "Deir al-Balah" | "Khan Younis" | "Rafah" | "Egypt";
-  intake: GxzaIntakeExtras;
+  intake: TelehealthIntakeExtras;
 }
 
 export interface SurgicalPoolPatient extends PoolPatientBase<SurgicalPoolText> {

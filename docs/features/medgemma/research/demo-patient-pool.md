@@ -113,7 +113,7 @@ might want them read first). Counting those four as right, Arabic is still 17/85
   (85, 90 and 95 make up most answers).
 - **Look-first: fails in Arabic, passes narrowly in English.** All 15 telehealth danger signs found
   in both (round 2: 14/16; MGT8 retry: 26/26), but false alarms are 24.7% in Arabic against a bar
-  of ≤ 10%; English is 9.4%, just under. Gxza's patients write Arabic, so on this set the shipped
+  of ≤ 10%; English is 9.4%, just under. Patients of the telehealth demo write Arabic, so on this set the shipped
   look-first fails the gate for the case it is meant for. By telehealth.md's rule ("a request that
   fails the gate is dropped") it should not be shown on the telehealth demo as it stands; the gate
   allows one retry with a changed prompt, to be written up beside this run. On surgical forms it
@@ -121,7 +121,7 @@ might want them read first). Counting those four as right, Arabic is still 17/85
 
 ## Cases the author is unsure about, clinically
 
-Labels were set by a non-clinician. These are the ones a Gxza doctor should look at first:
+Labels were set by a non-clinician. These are the ones a doctor of the telehealth NGO should look at first:
 
 - **Unflagged but serious** (look-first false by the list's wording): th-045 heart failure off
   furosemide sleeping sitting up; th-091 dialysis cut from three sessions to one with swelling;

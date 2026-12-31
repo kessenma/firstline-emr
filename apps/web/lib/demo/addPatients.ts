@@ -14,7 +14,7 @@
 // tagged with the active intake mission, and triage told. Then MedGemma is asked to read just
 // these patients at once (lib/medgemma/runNow.ts), surgical ones included (DP4).
 //
-// What lands where (pool.ts names each column): the intake form's fields always; the Gxza form's
+// What lands where (pool.ts names each column): the intake form's fields always; the Gaza telehealth form's
 // answers Firstline has no column for (HbA1c, blood pressure, severity, internet, consent) stay
 // in the pool's `facts` and reach the patient only where the patient typed them into the
 // complaint. Sex: the Telegram intake form doesn't ask it, so a telehealth patient arrives with

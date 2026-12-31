@@ -1,6 +1,6 @@
 // app/api/demo/sample-intake/route.ts
 //
-// POST: the old "Send sample Arabic intake" on the demo (Gxza Health demo, ORG24), kept for phone
+// POST: the old "Send sample Arabic intake" on the demo (the telehealth demo, ORG24), kept for phone
 // builds released with that strip. Today's clients use "Add demo patients"
 // (/api/demo/patients/add); this route does the same with Arabic and 5 patients, and answers in
 // the old shape. Signed in (cookie or Bearer); the body is ignored: the account is the session's.

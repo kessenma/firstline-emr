@@ -449,7 +449,7 @@ Arabic and in English. Specialty passes the bar everywhere (telehealth 96.9% / 9
 top 3; surgical 87% / 96% first and 97% / 98% top 3, Orthopedic Oncology the weak spot).
 Look-first found 15/15 danger signs in both languages but raised 21 false alarms in 85 Arabic
 telehealth forms (24.7%, bar ≤ 10%) against 8 in English (9.4%): it fails on Arabic, the language
-Gxza's patients write. Write-up: [research/demo-patient-pool.md](research/demo-patient-pool.md).
+the telehealth demo's patients write. Write-up: [research/demo-patient-pool.md](research/demo-patient-pool.md).
 
 ### Round 2: pre-gate, Falcon comparison, confidence (31 Dec 2026)
 

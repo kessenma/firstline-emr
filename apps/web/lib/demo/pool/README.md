@@ -1,7 +1,7 @@
 # Demo patient pool
 
 200 made-up patients for the public demo (demo.firstline.care, web and phone): 100 telehealth
-forms in the shape of Gxza Health's Arabic intake (`telehealth.json`) and 100 surgical-mission
+forms in the shape of a Gaza telehealth NGO's Arabic intake (`telehealth.json`) and 100 surgical-mission
 screenings in the shape of the demo's Amman Orthopedic Mission (`surgical.json`). A visitor's
 "Add demo patients" will take 5 at random into their own demo space, in Arabic, English or a mix;
 the table, route and buttons come after Kyle's answers to DP1-DP7. The type, where each field
@@ -32,22 +32,22 @@ fuller so the rule treats both versions alike, and the check holds every case to
   (Claude) on 31 Dec 2026. Names are common Arabic first names and family names drawn at random
   and paired by a seeded script, so a pairing that matches a real person would be chance.
 - **Phone numbers are not dialable**: `000000` plus the case number, behind the country codes the
-  Gxza form offers (+970, +972, +20) or Jordan's (+962).
+  telehealth form offers (+970, +972, +20) or Jordan's (+962).
 - **No addresses**: a Gaza area from the form's own list, an Egyptian governorate, or a Jordanian
   town or camp.
-- **Not reviewed by a clinician or by a native Arabic speaker.** A Gxza volunteer doctor may review
+- **Not reviewed by a clinician or by a native Arabic speaker.** A volunteer doctor of the telehealth NGO may review
   the cases and labels later. Until then, treat the labels as one careful non-clinician's reading.
 - **`labels` are for tests only** and must never be shown in the app or sent to a model.
 
 ## How the cases were written
 
-- **Telehealth (100).** Written as a patient or a family member would type into Gxza's Google
+- **Telehealth (100).** Written as a patient or a family member would type into the telehealth NGO's Google
   Form on a phone: short, Gaza-dialect Arabic with some spelling slips (89 written first in
   Arabic, 11 first in English); the English versions read as an English speaker would type the same
   case. Fields follow
   the form's medical section (complaint, chronic diseases, current medicines, weight, last HbA1c,
   last blood pressure, severity, consent), read from the form's page data
-  (`docs/features/programs/research/gxza-health.md`). Areas come from the form's list and are spread
+  (the client research notes in `docs/features/programs/research/`). Areas come from the form's list and are spread
   over North Gaza (14), Gaza City (26), Deir al-Balah (22), Khan Younis (22), Rafah (8) and Egypt
   (8). Ages run from a 10-day-old to 85, 50 women and 50 men.
 - **Case mix, telehealth.** Weighted to the chronic diseases reported most in Gaza: raised blood
@@ -105,12 +105,12 @@ The labels use the names a demo visitor is offered today, built from
 
 | Field | Why |
 | --- | --- |
-| `intake.hba1c`, `intake.bloodPressure` | No column; Gxza asks them (gxza-health.md lists them as a gap). Where a patient typed a reading into the complaint, the model sees it there. |
-| `intake.severity`, `intake.goodInternet`, `intake.consent` | Gxza form answers with no column (severity stored as `mild`/`moderate`/`severe`, the form's three choices). |
+| `intake.hba1c`, `intake.bloodPressure` | No column; the telehealth form asks them (the client research notes list them as a gap). Where a patient typed a reading into the complaint, the model sees it there. |
+| `intake.severity`, `intake.goodInternet`, `intake.consent` | Telehealth form answers with no column (severity stored as `mild`/`moderate`/`severe`, the form's three choices). |
 | `region` | Derived (governorate of the area in `text.*.city`), for spread checks only. |
 | `firstWrittenIn` | Authoring note. `patients.language` comes from the language a visitor picks (`POOL_LANGUAGE_NAMES`). |
 | `sex` | `patients.gender` exists, but the Telegram intake form doesn't ask it: a seeder writes it directly. |
-| Gxza's national ID, onset date, duration, happened before, eases/worsens, UNRWA medicines, affordability, pickup point | Not in the pool at all. |
+| The telehealth form's national ID, onset date, duration, happened before, eases/worsens, UNRWA medicines, affordability, pickup point | Not in the pool at all. |
 
 Everything else lands on `patients` columns or `patient_list_items` rows, as `pool.ts` notes per
 field.
