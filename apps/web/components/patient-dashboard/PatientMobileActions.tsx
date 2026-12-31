@@ -785,9 +785,10 @@ export function PatientMobileActions({
         >
           <div className="p-4 space-y-4">
             {/* MedGemma's suggestion (docs/features/medgemma/triage-specialty.md): Use saves it
-                as the desktop cell's Use does, and closes the drawer. */}
+                as the desktop cell's Use does, and closes the drawer. Kept clear of the drawer's
+                close button (top right), which otherwise covers the first Use. */}
             {isSpecialtyDrawerOpen && onSpecialtyChange && (
-              <div data-medgemma-drawer>
+              <div data-medgemma-drawer className="pr-12">
                 <TriageSuggestion
                   patientId={patient.id.toString()}
                   editable={!isSpecialtyDisabled}
