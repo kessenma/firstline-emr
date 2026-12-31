@@ -238,6 +238,11 @@ export function parseSpecialtyFields(v: unknown): { specialtyFields: ProfileSpec
 
 const DEMO_ROLES: readonly DemoRole[] = ['admin', 'doctor', 'triage'];
 
+/** A patient id as the server writes one (a uuid). */
+const PATIENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isPatientId = (v: unknown): v is string => typeof v === 'string' && PATIENT_ID.test(v);
+const MAX_LEFT_OUT_PATIENTS = 5000;
+
 /**
  * The `demo` block of a profile (docs/features/demo-mode-contract.md, section 1). Undefined
  * when the server isn't a demo: the field is absent (every older server), null, or not the
@@ -260,6 +265,11 @@ export function parseDemoInfo(v: unknown): DemoInfo | undefined {
     // A missing `setup` key means "not a visitor's session": the banner then shows no switch.
     ...(setups.length > 0 ? { setups } : {}),
     ...('setup' in o ? { setup: isDemoSetup(o.setup) ? o.setup : null } : {}),
+    // The seed copies a telehealth visitor's lists leave out (@firstline/shared/demo,
+    // setupPatients.ts); only in that visitor's own profile. Ids only, at most a few thousand.
+    ...(Array.isArray(o.leftOutPatients)
+      ? { leftOutPatients: o.leftOutPatients.filter(isPatientId).slice(0, MAX_LEFT_OUT_PATIENTS) }
+      : {}),
   };
 }
 

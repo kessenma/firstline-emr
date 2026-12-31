@@ -314,7 +314,11 @@ their own screens). Kept small: the demo will be redesigned later.
   a telehealth visitor's patient lists (the dashboard, the list routes, patient search) leave out
   the space's copies of them (`lib/demo/setupPatients.ts`); the copies stay, and switching back to
   surgical shows them as they were left. Their own patients and the sample intake's stay listed;
-  a chart opened by its address still opens. The phone's lists (sync) still hold them. The
+  a chart opened by its address still opens. Which answer does this is shared
+  (`@firstline/shared/demo`, `setupPatients.ts`). The phone's lists come from sync, which holds
+  the copies: the profile the visitor's own session reads names them in `demo.leftOutPatients`,
+  and the phone's dashboard, cards and patient search leave them out in their SQL
+  (`utils/setupListFilter.ts`); a chart opened by id still opens there too. The
   server-side checks follow for their requests: `moduleOffRefusal`/`isModuleEnabled` with the
   session, `patientStatusSet`/`statusForCreate` with the session or the patient (telehealth set:
   a new patient gets New), the patient specialty check (Medicine names accepted), and MedGemma's
