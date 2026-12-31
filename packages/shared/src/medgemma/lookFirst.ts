@@ -158,7 +158,7 @@ export const LOOK_FIRST_WORDS = {
  */
 export const LOOK_FIRST_ADMIN_EXPLANATION: readonly string[] = [
   'MedGemma reads the form of each new patient who has not been triaged yet and moves those that ' +
-    'might need emergency or in-person care to the top of the patients to triage, marked "Look first".',
+    'might need emergency or in-person care to the top of the patient list, marked "Look first".',
   'It never sets or lowers a priority, never changes a status and never tells the patient. It shows ' +
     'no reason: triage reads the form.',
   'A patient without the mark is not checked as safe: triage reads every form as before. Batches run ' +

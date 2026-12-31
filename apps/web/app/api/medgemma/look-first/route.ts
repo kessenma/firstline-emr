@@ -3,7 +3,7 @@
 // The "look first" flag (docs/features/medgemma/telehealth.md, request (d); Beta):
 //   GET  the ids of the patients that carry the mark now: flagged by MedGemma for their current
 //        details and still not triaged (no specialty, no priority). The web dashboard and the
-//        phone move them to the top of the patients to triage and show "Look first". No reason
+//        phone move them to the top of the patient list and show "Look first". No reason
 //        is kept or sent, and nothing about the patient changes.
 // Triage and admins only (the people who triage), and only patients the caller may list (the
 // demo space rule; every patient on an organization's server). Empty while MedGemma is not
