@@ -34,6 +34,9 @@ code:
   - apps/mobile/src/hooks/useAnesthesiaListFacts.ts
   - apps/mobile/src/utils/anesthesia/listFacts.ts
   - apps/mobile/src/services/anesthesiaListFacts.ts
+  - apps/mobile/src/hooks/useStatusSet.ts
+  - apps/mobile/src/hooks/useSpecialtyChoices.ts
+  - apps/mobile/src/utils/patientStatusRules.ts
 ---
 
 The iPhone app (it also runs on iPad) keeps a copy of the patient records on your phone, so you can
@@ -89,7 +92,8 @@ After the first sync:
 - the dashboard, and the charts on your phone (above)
 - history, allergies and medicines: add, edit, stop and remove
 - vitals: add, edit and remove (lab results are read-only on the phone)
-- status, priority, specialty and care teams
+- status, priority, specialty and care teams (a specialty picked offline waits on the phone and
+  goes out when you're back online)
 - adding patients (with drafts), notes and Telegram link codes
 - My cases, the Theatre list, and a planner's draft of the day
 - with the anesthesia record on <Beta />, on a chart your phone holds: the assessment's key
@@ -138,6 +142,29 @@ icon in **Profile**: **Data Sync** shows pending changes, and **Reconnect** whil
     Data encrypted on device, the local data counts and Reconnect.
   </Shot>
 </Shots>
+
+## In a telehealth organization
+
+When an admin switches **Surgery and theatre** off (the **Telehealth** preset in
+[Modules](/admin/modules/)), the phone follows it, also offline:
+
+- **Home** has no **My cases**, **Settings** has no **Start screen**, **Time display** or case
+  list notices, and the chart has no **Cases** block or anesthesia record. A link or a notice
+  that opens one of those screens says it is switched off.
+- Patients use the telehealth statuses (**New**, **In care**, **Follow-up**, **Closed**) on the
+  dashboard, in its filters and in the message search. A patient added on the phone, offline
+  too, or from a CSV file starts as **New**. The dashboard counts patients **In care** instead
+  of **In Surgery**.
+- **Priority first**: the specialty button opens once the patient has a priority. Picking the
+  specialty moves a **New** patient to **In care**; offline, the phone shows it at once and the
+  server takes it when the phone syncs. See [Triage](/clinicians/triage/#in-a-telehealth-organization).
+- Specialty lists (triage, filters, adding patients, sign-up, your profile, admin) show your
+  organization's specialties, for example Medicine and mental health, and no orthopedic ones.
+  Names a patient or person already has stay in their list.
+- On the care team, the lead reads **Lead clinician**, and **Assistant** isn't offered.
+
+The phone reads these settings from your organization's profile when it opens and when it comes
+back to the front. Offline, it keeps the last settings it saw until it can ask again.
 
 ## My cases on the phone
 
