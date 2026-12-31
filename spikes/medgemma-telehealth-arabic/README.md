@@ -220,3 +220,6 @@ whole, not the 4 GB capped container of the README). Whole run (8 runs, 188 requ
 - `run.py`: sends the runs (Python 3.9 stdlib), writes `results/<run>.jsonl`
 - `score.py`: scores them, writes `results/summary.json`
 - `review.json`: the by-hand checks of R4, R5 and of facts added in reasons
+- `make_pixel_jobs.py`, `pixel/` (throwaway LiteRT-LM app and `drive.py`), `score_pixel.py`: the
+  specialty and look-first prompts on a Pixel 9a, compared with the server's answers;
+  results and numbers in `results/pixel/README.md` (31 Dec 2026)
