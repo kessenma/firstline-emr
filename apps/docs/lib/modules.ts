@@ -18,11 +18,8 @@ export const DOCS_MODULES = [
 
 export type DocsModuleKey = (typeof DOCS_MODULES)[number]["key"];
 
-/**
- * Where a module tag links. The Beta features page for now; Phase 1 of the org-modules plan adds
- * /admin/modules/ (the page that explains the switches) and changes this line.
- */
-export const MODULES_PATH = "/admin/beta-features/";
+/** Where a module tag links: the page that explains the switches and the presets. */
+export const MODULES_PATH = "/admin/modules/";
 
 export function isDocsModuleKey(value: unknown): value is DocsModuleKey {
   return typeof value === "string" && DOCS_MODULES.some((m) => m.key === value);
