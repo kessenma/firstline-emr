@@ -89,8 +89,16 @@ describe("admin sections a demo shows without running", () => {
     const dataExchangeParts = parts.filter(([k]) => k.startsWith("data-exchange/"));
     expect(dataExchangeParts.map(([k]) => k)).toEqual(["data-exchange/cli-keys"]);
     for (const [key] of dataExchangeParts) expect(cliKeys).toContain(`demoBlockedPart("${key}")`);
+    // Modules → the preset choice: the card asks before it draws its buttons.
+    const presetCard = readFileSync(
+      join(webRoot, "components/adminDashboard/sections/modules/PresetCard.tsx"),
+      "utf8",
+    );
+    const modulesParts = parts.filter(([k]) => k.startsWith("modules/"));
+    expect(modulesParts.map(([k]) => k)).toEqual(["modules/preset"]);
+    for (const [key] of modulesParts) expect(presetCard).toContain(`demoBlockedPart("${key}")`);
     // Every part is shown by some screen: none is listed for a section nobody wrote the check for.
-    expect(parts.filter(([k]) => !/^(notifications|beta-features|data-exchange)\//.test(k))).toEqual([]);
+    expect(parts.filter(([k]) => !/^(notifications|beta-features|data-exchange|modules)\//.test(k))).toEqual([]);
     expect(demoBlockedPart("notifications/nothing")).toBeNull();
   });
 

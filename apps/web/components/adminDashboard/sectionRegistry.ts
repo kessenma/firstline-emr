@@ -31,6 +31,7 @@ import {
   ScrollText,
   Palette,
   Smartphone,
+  Blocks,
 } from "lucide-react";
 import type { AdminSectionCategory, AdminSectionId } from "@firstline/shared/admin";
 import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER, adminSectionMeta } from "@firstline/shared/admin";
@@ -67,6 +68,7 @@ import AppearanceView from "./sections/organization/AppearanceView";
 import ServerSetupView from "./sections/server-setup/ServerSetupView";
 import LegalDocumentsView from "./sections/organization/LegalDocumentsView";
 import BetaFeaturesView from "./sections/beta-features/BetaFeaturesView";
+import ModulesView from "./sections/modules/ModulesView";
 import PrivacySettingsView from "./sections/privacy-settings/PrivacySettingsView";
 
 /** @deprecated Use AdminSectionCategory from @firstline/shared/admin */
@@ -198,6 +200,12 @@ const registry: RegistryEntry[] = [
     id: "legal-documents",
     icon: Scale,
     component: LegalDocumentsView,
+    reload: "queries",
+  },
+  {
+    id: "modules",
+    icon: Blocks,
+    component: ModulesView,
     reload: "queries",
   },
   {

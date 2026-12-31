@@ -61,6 +61,7 @@ export type AdminSectionId =
   | 'appearance'
   | 'privacy-settings'
   | 'legal-documents'
+  | 'modules'
   | 'beta-features'
   | 'missions-management'
   | 'mission-join-requests'
@@ -127,6 +128,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   { id: 'appearance', appId: 'appearance', onPhone: 'section', title: 'Appearance', subtitle: 'Logo and colors, with a preview', category: 'organization' },
   { id: 'privacy-settings', appId: 'privacySettings', onPhone: 'section', title: 'Privacy Settings', subtitle: 'Push detail, screenshots, deleting patients', category: 'organization' },
   { id: 'legal-documents', appId: 'legalDocuments', onPhone: 'section', title: 'Legal Documents', subtitle: 'Terms, privacy and patient agreement', category: 'organization' },
+  { id: 'modules', appId: 'modules', onPhone: 'section', title: 'Modules', subtitle: 'What kind of organization this is, and the parts of the app it uses', category: 'organization' },
   { id: 'beta-features', appId: 'betaFeatures', onPhone: 'section', title: 'Beta Features', subtitle: 'Switch on features that are still being tried', category: 'organization' },
 
   // Missions
