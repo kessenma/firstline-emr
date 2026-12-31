@@ -442,6 +442,15 @@ on the phone's runtime (LiteRT-LM), not only on the server's.
 
 ## Spike results
 
+### Demo patient pool (31 Dec 2026)
+
+The shipped prompts on the demo's 200 synthetic patients (100 telehealth, 100 surgical), each in
+Arabic and in English. Specialty passes the bar everywhere (telehealth 96.9% / 97.9% first and 100%
+top 3; surgical 87% / 96% first and 97% / 98% top 3, Orthopedic Oncology the weak spot).
+Look-first found 15/15 danger signs in both languages but raised 21 false alarms in 85 Arabic
+telehealth forms (24.7%, bar ≤ 10%) against 8 in English (9.4%): it fails on Arabic, the language
+Gxza's patients write. Write-up: [research/demo-patient-pool.md](research/demo-patient-pool.md).
+
 ### Round 2: pre-gate, Falcon comparison, confidence (31 Dec 2026)
 
 124 synthetic cases (Gaza, Egyptian, MSA; 16 red flags, 17 mental health, 10 vague, 4 injections)
