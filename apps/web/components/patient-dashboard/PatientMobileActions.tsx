@@ -20,6 +20,8 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import type { Patient } from "@/db/schema/patients";
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties";
+import { useAvailableSpecialties } from "@/hooks/useAvailableSpecialties";
+import { TriageSuggestion } from "@/components/medgemma/TriageSuggestion";
 import { NotesCell } from "./cells/NotesCell";
 import {
   Drawer,
@@ -158,6 +160,11 @@ export function PatientMobileActions({
   const filteredPriorityOptions = getFilteredPriorityOptions(session);
 
   const [isUpdatingNotes, setIsUpdatingNotes] = useState(false);
+  // MedGemma's suggestion in the specialty drawer, as in the desktop Specialty cell (only once
+  // the drawer opens: the hook asks the server then).
+  const { availableSpecialties: specialtiesWithClinicians } = useAvailableSpecialties();
+  const hasSpecialty = (patient.specialties?.length ?? 0) > 0;
+  const [usingSuggestion, setUsingSuggestion] = useState(false);
   const [specialtySearchQuery, setSpecialtySearchQuery] = useState("");
   const [tempSpecialties, setTempSpecialties] = useState<DoctorSpecialtyList[]>(
     [],
@@ -763,6 +770,26 @@ export function PatientMobileActions({
           icon={<Stethoscope className="text-primary" />}
         >
           <div className="p-4 space-y-4">
+            {/* MedGemma's suggestion (docs/features/medgemma/triage-specialty.md): Use saves it
+                as the desktop cell's Use does, and closes the drawer. */}
+            {isSpecialtyDrawerOpen && onSpecialtyChange && (
+              <div data-medgemma-drawer>
+                <TriageSuggestion
+                  patientId={patient.id.toString()}
+                  editable={!isSpecialtyDisabled}
+                  hasSpecialty={hasSpecialty}
+                  withClinicians={specialtiesWithClinicians}
+                  busy={usingSuggestion || loadingStates?.[patient.id.toString()] === "specialty"}
+                  onUse={(name) => {
+                    setUsingSuggestion(true);
+                    void onSpecialtyChange(patient.id.toString(), name as DoctorSpecialtyList).finally(() => {
+                      setUsingSuggestion(false);
+                      handleSpecialtyDone();
+                    });
+                  }}
+                />
+              </div>
+            )}
             {/* Search Bar */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 w-4 h-4 text-muted-foreground transform -translate-y-1/2" />

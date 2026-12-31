@@ -38,6 +38,8 @@ code:
   - packages/shared/src/csv/parse.ts
   - apps/web/components/patient-dashboard/CLAUDE.md
   - apps/web/components/medgemma/LookFirstMark.tsx
+  - apps/web/components/medgemma/TriageSuggestion.tsx
+  - apps/web/components/patient-dashboard/PatientMobileActions.tsx
   - apps/web/components/medgemma/MedGemmaBetaBadge.tsx
   - apps/web/components/medgemma/useLookFirst.ts
   - apps/web/app/api/medgemma/look-first/route.ts
@@ -167,6 +169,8 @@ priority). It suggests; you decide.
   contact details. Arabic is sent as the patient typed it.
 - Without a connected model the line is greyed with a link to the setup page; your admin can
   hide MedGemma buttons altogether.
+- On a narrow screen (the dashboard's cards), the suggestion is at the top of the **Specialty**
+  drawer; **Use** saves it the same way and closes the drawer.
 
 Every suggestion and what triage did with it (used, changed, ignored) is kept in the
 [record of suggestions](/admin/medgemma/#the-admin-section).
