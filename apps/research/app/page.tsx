@@ -1,4 +1,5 @@
 import { ArticleCard } from '@/components/ArticleCard';
+import { Picture } from '@/components/Picture';
 import { topicsWithArticles } from '@/content/articles';
 
 export default function ResearchIndex() {
@@ -10,6 +11,8 @@ export default function ResearchIndex() {
         <p className="mt-3 text-lg text-muted-foreground">
           What we test before Firstline ships a feature, how we test it, and what we found.
         </p>
+        {/* Decorative: a phone with an intake form, a pill bottle and a stethoscope (art/hero-clay.py). */}
+        <Picture name="hero-clay" alt="" priority className="mt-6 sm:mt-8" />
       </section>
 
       {topics.map((topic) => (
