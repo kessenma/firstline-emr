@@ -37,6 +37,8 @@ interface MultiSelectSheetProps {
   snapPoint?: number;
   /** Show green/red availability dots when options have the `available` field set */
   showAvailabilityIndicators?: boolean;
+  /** Drawn above the selection count (e.g. MedGemma's suggestion in the triage sheet). */
+  header?: React.ReactNode;
 }
 
 export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
@@ -51,6 +53,7 @@ export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
   maxSelections,
   snapPoint = 70,
   showAvailabilityIndicators = false,
+  header,
 }) => {
   const colors = useThemeColors();
   const [searchQuery, setSearchQuery] = useState('');
@@ -167,6 +170,7 @@ export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
       rawContent
     >
       <View style={styles.content}>
+        {header ? <View style={styles.header}>{header}</View> : null}
         {/* Selection count */}
         <View style={styles.selectionInfo}>
           <Text style={[styles.selectionCount, { color: colors.textSecondary }]}>
@@ -251,6 +255,9 @@ export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
 const styles = StyleSheet.create({
   content: {
     flex: 1,
+  },
+  header: {
+    paddingBottom: spacing.md,
   },
   selectionInfo: {
     paddingBottom: spacing.sm,
