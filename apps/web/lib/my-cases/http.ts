@@ -88,7 +88,7 @@ export async function gate(request: Request): Promise<Gate> {
   const session = await verifySessionFromRequest(request);
   if (!session) return { ok: false, response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   if (!READS.has((request.method ?? "GET").toUpperCase()) && !readOnlyBody(request)) {
-    const off = await moduleOffRefusal(SURGERY_MODULE);
+    const off = await moduleOffRefusal(SURGERY_MODULE, session);
     if (off) return { ok: false, response: NextResponse.json(off, { status: 403 }) };
   }
   return { ok: true, session };

@@ -110,7 +110,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     // Telehealth triage (lib/patient/statusSet.ts, org-modules D6): picking a specialty moves a
     // New patient to In care in this same save. The surgical set keeps its status as it is.
     if (held?.ok) {
-      const moved = statusAfterPick(await patientStatusSet(), existingPatient[0].status, held.value);
+      const moved = statusAfterPick(await patientStatusSet({ patientId: id }), existingPatient[0].status, held.value);
       if (moved) {
         updateData.status = moved;
         // Like "Pre-Op / Cleared" in the surgical set, the move records who triaged the patient.

@@ -19,7 +19,7 @@ import { medgemmaConnection, type MedGemmaConnection } from "./config";
 import { onRunNow } from "./runNow";
 import { flagFor, lookFirstCandidates, LOOK_FIRST_BATCH_MAX } from "./lookFirst";
 import { anyRequestOn, readMedGemmaSettings, writeRunnerFields, type MedGemmaSettings } from "./settings";
-import { batchCandidates, suggestFor, triageService, triageSpecialtyList, TRIAGE_BATCH_MAX } from "./triageSpecialty";
+import { batchCandidates, suggestFor, triageSpecialtyList, TRIAGE_BATCH_MAX } from "./triageSpecialty";
 
 export const MEDGEMMA_TICK_MS = 60_000;
 /** One patient in a batch: generous for a small CPU server (R2: about 28 s for the first). */
@@ -43,15 +43,18 @@ export async function runTriageBatch(
   deadline: Date,
   now: () => Date = () => new Date(),
 ): Promise<BatchResult> {
-  const [list, service] = await Promise.all([triageSpecialtyList(), triageService()]);
-  if (list.length === 0) return { count: 0, error: "The organization offers no specialty for patients" };
-  const todo = await batchCandidates(list, service, TRIAGE_BATCH_MAX, now());
+  // Each patient brings the list of its own space (lib/medgemma/triageSpecialty.ts); an
+  // organization that offers no specialty at all is said so.
+  const todo = await batchCandidates(TRIAGE_BATCH_MAX, now());
+  if (todo.length === 0 && (await triageSpecialtyList()).length === 0) {
+    return { count: 0, error: "The organization offers no specialty for patients" };
+  }
   let count = 0;
   let inARow = 0;
   let lastError: MedGemmaError | null = null;
   for (const c of todo) {
     if (now().getTime() >= deadline.getTime()) break;
-    const r = await suggestFor(c, { conn, list, service, runsOn: s.runsOn, source: "batch", timeoutMs: BATCH_CALL_TIMEOUT_MS });
+    const r = await suggestFor(c, { conn, runsOn: s.runsOn, source: "batch", timeoutMs: BATCH_CALL_TIMEOUT_MS });
     count += 1;
     if (r.error) {
       lastError = r.error;

@@ -37,7 +37,7 @@ export async function paperPageOf(form: FormData, session: UserSession, patientI
   if (!caseId) return { ok: false, response: badRequest(["A paper page needs the caseId of its case."]) };
   if (!paper) return { ok: false, response: badRequest([`caseId goes only with the source ${PAPER_PAGE_SOURCE}.`]) };
 
-  const off = await moduleOffRefusal(ANESTHESIA_RECORD_MODULE);
+  const off = await moduleOffRefusal(ANESTHESIA_RECORD_MODULE, session);
   if (off) return { ok: false, response: refuse("feature_off", off.error) };
   if (!canWriteAnesthesia(session.accountType)) return { ok: false, response: refuse("not_allowed", READ_ONLY_MESSAGE) };
   const found = isUuid(caseId) ? await getCase(db, caseId) : null;

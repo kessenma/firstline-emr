@@ -89,14 +89,16 @@ export async function POST(request: NextRequest) {
     const patient = await readTriagePatient(patientId);
     if (!patient) return json({ error: "Patient Not Found" }, 404);
     if ((patient.specialtyNames ?? []).length > 0) return json({ error: "The patient has a specialty already" }, 409);
-    const [list, service] = await Promise.all([triageSpecialtyList(), triageService()]);
+    // The list of the patient's own space (a demo visitor's answer may narrow it, org-modules D14).
+    const scope = patient.demoSpace ? { demoSpace: patient.demoSpace } : null;
+    const [list, service] = await Promise.all([triageSpecialtyList(scope), triageService(scope)]);
     if (list.length === 0) return json({ error: "Your organization offers no specialty for patients" }, 409);
     const fields = fieldsOf(patient);
     if (!(fields.complaint?.trim() || fields.diagnosis?.trim())) return json({ error: "Nothing to read yet: no complaint or diagnosis" }, 409);
     const fingerprint = fingerprintOf(fields, list, service);
     const { row, error } = await suggestFor(
-      { patient, fields, fingerprint, attempts: 1 },
-      { conn: on.conn, list, service, runsOn: on.s.runsOn, source: "suggest_now", timeoutMs: SUGGEST_NOW_TIMEOUT_MS },
+      { patient, fields, fingerprint, attempts: 1, list, service },
+      { conn: on.conn, runsOn: on.s.runsOn, source: "suggest_now", timeoutMs: SUGGEST_NOW_TIMEOUT_MS },
     );
     if (error) return json({ error: error.message, suggestion: viewOf(patientId, fingerprint, row) }, 502);
     return json({ suggestion: viewOf(patientId, fingerprint, row) });

@@ -25,7 +25,7 @@ export const metadata = { title: "Anesthesia settings" };
 export default async function AnesthesiaSettingsRoute({ params }: { params: Promise<{ missionId: string }> }) {
   const session = await verifySession();
   if (!session?.isAuth) redirect("/auth/login");
-  const surgeryOff = await moduleOffRefusal(SURGERY_MODULE);
+  const surgeryOff = await moduleOffRefusal(SURGERY_MODULE, session);
   if (surgeryOff) return <ModuleOffPage message={surgeryOff.error} />;
   const { missionId } = await params;
   const opened = await openSettingsPage(missionId, session);

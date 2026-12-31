@@ -293,6 +293,33 @@ PowerSync must be redeployed with the new file after the web deploy.
   and the sync stream: each visitor saw only their own 16 copies, the reviewer only the 16
   seeded patients, nobody another visitor's account.
 
+## Surgical missions or telehealth (31 Dec 2026, Gxza Health demo)
+
+Decided ORG24/ORG25 (org-modules D14: the demo server stays Both; a visitor's choice narrows only
+their own screens). Kept small: the demo will be redesigned later.
+
+- **Asked**: a server that offers `demo.setups` asks "Surgical missions or telehealth?" first in
+  the entry wizard (and as one more line on the fast path); the answer goes with the demo
+  sign-in as `setup` (`lib/demo/entryChoice.ts`). Absent, the visitor keeps their earlier answer.
+- **Stored**: `demo_visitors.setup` (migration 0115), on every visitor row of the space
+  (`lib/demo/visitorSetup.ts`). Read by space, cached 5 s. Off a demo, or without a space, nothing
+  is read.
+- **Narrowed for that visitor only** (pure rules: `packages/shared/src/demo/setup.ts`, following
+  the Telehealth preset): the profile their pages and phone read (`/api/org/profile` with their
+  session, the root layout) drops surgery and what needs it from `modules`, marks medicine and
+  mental health in use and orthopedics not in `specialtyFields`, and says `demo.setup`. The
+  server-side checks follow for their requests: `moduleOffRefusal`/`isModuleEnabled` with the
+  session, `patientStatusSet`/`statusForCreate` with the session or the patient (telehealth set:
+  a new patient gets New), the patient specialty check (Medicine names accepted), and MedGemma's
+  list and wording per patient space. The server's switches never change; a visitor without an
+  answer or with surgical missions sees today's demo.
+- **Changed later**: the banner says "Showing telehealth." with "Switch to surgical missions" (or
+  the other way round): `POST /api/demo/setup` (`lib/demo/ownSetup.ts`, policy `ownSetup`),
+  account from the session only. A switch moves the visitor's own patient copies into the chosen
+  status set (`SETUP_STATUS_MOVES`) so their list reads in it.
+- **The phone** reads the same narrowed profile with its Bearer token; it needs the question in
+  its entry (send `setup`) and the banner's switch (the same route).
+
 ## What is left
 
 - Statistics (doctor specialty counts) and the admin call log count the seeded clinic and the
