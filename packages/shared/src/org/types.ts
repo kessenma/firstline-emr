@@ -8,6 +8,7 @@ import type { LegalDocument } from "../legal-content/types";
 import type { DemoInfo } from "../demo/types";
 import type { MonthNameSettings } from "../patient-utils/monthNames";
 import type { ProfileSpecialtyField } from "./specialtyFields";
+import type { MissionWordKey } from "./workStyle";
 
 /** The 8 languages the patient intake form offers. English is the base. */
 export const PATIENT_LANGUAGES = [
@@ -166,6 +167,12 @@ export interface PublicOrgProfile {
    * the eight orthopedic names, as before.
    */
   specialtyFields?: ProfileSpecialtyField[];
+  /**
+   * The organisation's word for "mission" (programs D2), a key of `MISSION_WORD_KEYS`; show it with
+   * `missionWord(key, { plural })`. On a demo, a visitor who answered "Telehealth" gets the
+   * Telehealth preset's word (org-modules D14). Absent on older servers: Mission.
+   */
+  missionWord?: MissionWordKey;
   /**
    * Present when this server is a public demo with made-up data. Absent or
    * null everywhere else, and on older servers: treat missing as "not a demo".

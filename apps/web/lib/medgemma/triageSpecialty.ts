@@ -331,6 +331,27 @@ export async function recordTriagePick(patientId: string, picked: string, userId
   return outcome;
 }
 
+/**
+ * After a save that wrote the patient's specialty list (PATCH /api/patient/[id]/triage, and
+ * PATCH /api/patient/[id], which the phone's Use goes through): record the first name as the
+ * pick, when a list with a name was written. Never in the way of the save: a failure is logged.
+ */
+export async function recordPickAfterSave(
+  patientId: string,
+  written: readonly string[] | null | undefined,
+  userId: string,
+  record: (patientId: string, picked: string, userId: string) => Promise<"taken" | "changed" | null> = recordTriagePick,
+): Promise<"taken" | "changed" | null> {
+  const first = written?.[0];
+  if (!first) return null;
+  try {
+    return await record(patientId, first, userId);
+  } catch (error) {
+    console.error("[medgemma] could not record the pick:", error instanceof Error ? error.message : String(error));
+    return null;
+  }
+}
+
 /** What the Specialty cell shows for one patient's current details. */
 export function viewOf(patientId: string, current: string, last: MedgemmaSuggestionRow | undefined): TriageSpecialtySuggestionView {
   if (!last || last.fingerprint !== current) return { patientId, state: "none" };

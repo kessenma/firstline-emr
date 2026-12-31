@@ -438,7 +438,7 @@ export function EntryWizard({
               checked={answers.label === g.label}
               onPick={() => change(pickGroup(entry, answers, g.label))}
               title={g.label}
-              note={groupNote(g)}
+              note={groupNote(g, asked ? answers.setup : null)}
             />
           ))}
         </fieldset>

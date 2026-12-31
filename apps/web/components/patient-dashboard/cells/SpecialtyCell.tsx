@@ -12,6 +12,8 @@ import { NoSpecialtyDoctorsModal } from "../modals/NoSpecialtyDoctorsModal";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useAvailableSpecialties } from "@/hooks/useAvailableSpecialties";
+import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties";
+import { refreshLookFirst } from "@/components/medgemma/useLookFirst";
 import { SPECIALTY_CHANGE_DENIED_MESSAGE } from "@firstline/shared/care-team";
 import {
   hasStatusAndPriority,
@@ -114,6 +116,8 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
   )
     ? [specialty as DoctorSpecialtyList]
     : [];
+  // The names a patient may take here (org-modules D7; narrowed for a telehealth demo visitor).
+  const offeredForPatients = useSpecialtyChoices("patients", currentSpecialties);
 
   // Handle specialty change with notification
   const handleSpecialtyChange = useCallback(
@@ -175,6 +179,8 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
 
         // Update the UI
         onChange(newSpecialties);
+        // A specialty is triage: MedGemma's look-first mark clears now.
+        void refreshLookFirst(queryClient);
 
         // Trigger notification for the first specialty
         await sendSpecialtyNotification({
@@ -230,6 +236,8 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
 
       // Update the UI
       onChange([selectedSpecialtyForModal]);
+      // A specialty is triage: MedGemma's look-first mark clears now.
+      void refreshLookFirst(queryClient);
 
       // Send notification to triage team about specialty without doctors
       try {
@@ -284,6 +292,8 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
 
       // Update the UI
       onChange([specialty as DoctorSpecialtyList]);
+      // A specialty is triage: MedGemma's look-first mark clears now.
+      void refreshLookFirst(queryClient);
 
       // Send notifications
       await sendSpecialtyNotification({
@@ -381,7 +391,10 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
         onProceedAnyway={handleProceedAnyway}
         onSelectAlternative={handleSelectAlternative}
         isLoadingAlternatives={isLoadingAlternatives}
-        availableSpecialties={availableSpecialties}
+        // Only names this patient may take (the organization's specialties for patients; on a
+        // demo, the visitor's own list): a clinician's specialty of a field not in use for
+        // patients would be refused on save.
+        availableSpecialties={availableSpecialties.filter((name) => offeredForPatients.includes(name))}
       />
     </>
   );

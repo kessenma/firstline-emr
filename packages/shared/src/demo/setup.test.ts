@@ -6,6 +6,7 @@ import {
   DEMO_SETUPS,
   isDemoSetup,
   narrowedFieldKeys,
+  narrowMissionWord,
   narrowModules,
   narrowSpecialtyFields,
   otherSetup,
@@ -34,8 +35,17 @@ describe('surgical missions and no answer change nothing', () => {
       expect(narrowedFieldKeys(setup)).toBeNull();
       const inUse = [field('orthopedics')];
       expect(narrowSpecialtyFields(inUse, [field('orthopedics'), field('medicine')], setup)).toEqual(inUse);
+      expect(narrowMissionWord('mission', setup)).toBe('mission');
+      expect(narrowMissionWord('project', setup)).toBe('project');
     });
   }
+});
+
+describe('telehealth reads the Telehealth preset\'s word', () => {
+  test('Program, whatever the organisation picked', () => {
+    expect(narrowMissionWord('mission', 'telehealth')).toBe('program');
+    expect(narrowMissionWord('project', 'telehealth')).toBe('program');
+  });
 });
 
 describe('telehealth narrows like the Telehealth preset', () => {

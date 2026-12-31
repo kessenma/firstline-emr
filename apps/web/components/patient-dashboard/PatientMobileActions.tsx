@@ -21,6 +21,7 @@ import type { Patient } from "@/db/schema/patients";
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties";
 import { useAvailableSpecialties } from "@/hooks/useAvailableSpecialties";
+import { drawerDoneSave, drawerStartPicks } from "./specialtyDrawer";
 import { TriageSuggestion } from "@/components/medgemma/TriageSuggestion";
 import { NotesCell } from "./cells/NotesCell";
 import {
@@ -69,9 +70,10 @@ interface PatientMobileActionsProps {
     patientId: string,
     newPriority: Patient["priority"],
   ) => Promise<void>;
+  /** Saves one name (MedGemma's Use) or the patient's whole list (the drawer's Done). */
   onSpecialtyChange?: (
     patientId: string,
-    specialty: DoctorSpecialtyList,
+    specialty: DoctorSpecialtyList | DoctorSpecialtyList[],
   ) => Promise<void>;
   onOpenPatient: (patient: PatientWithMessages) => void;
   onTakeCase: (index: number, role?: string) => void;
@@ -277,6 +279,8 @@ export function PatientMobileActions({
       return;
     }
     setIsSpecialtyDrawerOpen(true);
+    // The patient's specialties start ticked, so Done keeps them unless changed.
+    setTempSpecialties(drawerStartPicks((patient.specialties ?? []) as DoctorSpecialtyList[]));
     onDrawerOpen?.();
   };
 
@@ -340,13 +344,28 @@ export function PatientMobileActions({
     // Drawer will be closed by the useEffect when loading finishes
   };
 
-  const handleSpecialtyDone = () => {
-    // For now, we'll just close the drawer since the parent component needs to be updated
-    // to handle specialty arrays instead of single specialty
+  const closeSpecialtyDrawer = () => {
     setIsSpecialtyDrawerOpen(false);
     setSpecialtySearchQuery(""); // Clear search when closing
     setTempSpecialties([]); // Clear temp selections
     onDrawerClose?.();
+  };
+
+  // Done saves the ticked specialties (when they changed), as Use saves MedGemma's, then closes.
+  const [savingSpecialties, setSavingSpecialties] = useState(false);
+  const handleSpecialtyDone = () => {
+    const toSave = onSpecialtyChange
+      ? drawerDoneSave((patient.specialties ?? []) as DoctorSpecialtyList[], tempSpecialties)
+      : null;
+    if (!toSave) {
+      closeSpecialtyDrawer();
+      return;
+    }
+    setSavingSpecialties(true);
+    void onSpecialtyChange!(patient.id.toString(), toSave).finally(() => {
+      setSavingSpecialties(false);
+      closeSpecialtyDrawer();
+    });
   };
 
   const handleSpecialtyToggle = (
@@ -755,12 +774,7 @@ export function PatientMobileActions({
       {/* Specialty Drawer */}
       <Drawer
         isOpen={isSpecialtyDrawerOpen}
-        onClose={() => {
-          setIsSpecialtyDrawerOpen(false);
-          setSpecialtySearchQuery("");
-          setTempSpecialties([]);
-          onDrawerClose?.();
-        }}
+        onClose={closeSpecialtyDrawer}
         modal={true}
         dismissible={true}
       >
@@ -771,9 +785,10 @@ export function PatientMobileActions({
         >
           <div className="p-4 space-y-4">
             {/* MedGemma's suggestion (docs/features/medgemma/triage-specialty.md): Use saves it
-                as the desktop cell's Use does, and closes the drawer. */}
+                as the desktop cell's Use does, and closes the drawer. Kept clear of the drawer's
+                close button (top right), which otherwise covers the first Use. */}
             {isSpecialtyDrawerOpen && onSpecialtyChange && (
-              <div data-medgemma-drawer>
+              <div data-medgemma-drawer className="pr-12">
                 <TriageSuggestion
                   patientId={patient.id.toString()}
                   editable={!isSpecialtyDisabled}
@@ -784,7 +799,7 @@ export function PatientMobileActions({
                     setUsingSuggestion(true);
                     void onSpecialtyChange(patient.id.toString(), name as DoctorSpecialtyList).finally(() => {
                       setUsingSuggestion(false);
-                      handleSpecialtyDone();
+                      closeSpecialtyDrawer();
                     });
                   }}
                 />
@@ -816,7 +831,12 @@ export function PatientMobileActions({
                   {tempSpecialties.length}/2 specialties selected
                 </span>
               </div>
-              <Button intent="primary" onClick={handleSpecialtyDone}>
+              <Button
+                intent="primary"
+                onClick={handleSpecialtyDone}
+                disabled={savingSpecialties || usingSuggestion}
+                data-specialty-done
+              >
                 <Check className="h-4 w-4" />
                 Done
               </Button>

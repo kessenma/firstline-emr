@@ -18,6 +18,7 @@ import * as casesApi from "@/components/my-cases/casesApi"
 import { caseToStart } from "@/components/my-cases/caseListView"
 import { SURGERY_MODULE, useModule } from "@/components/modules/useModule"
 import { closedStatusFor, isClosedStatus, statusSetFor } from "@firstline/shared/patient"
+import { refreshLookFirst } from "@/components/medgemma/useLookFirst"
 
 const getPatientId = (patient: any) => {
     return patient.id?.toString() || ""
@@ -37,15 +38,21 @@ export function usePatientMutations(
     // The organization's status set (org-modules D5): Archive stores its closing value.
     const statusSet = statusSetFor(surgeryOn)
 
-    // Mutation for updating patient specialty
+    // Mutation for updating patient specialty (one name, or the whole list: the narrow-screen
+    // drawer's Done saves up to two)
     const specialtyMutation = useMutation({
         mutationFn: async ({ patientId, specialty }: SpecialtyChangeParams) => {
-            return axios.patch(`/api/patient/${patientId}/triage`, {
-                specialty,
-            })
+            return axios.patch(
+                `/api/patient/${patientId}/triage`,
+                Array.isArray(specialty) ? { specialties: specialty } : { specialty },
+            )
         },
         onSuccess: () => {
-            return queryClient.invalidateQueries({ queryKey: ["patients", "active"] })
+            return Promise.all([
+                queryClient.invalidateQueries({ queryKey: ["patients", "active"] }),
+                // A specialty is triage: MedGemma's look-first mark clears now.
+                refreshLookFirst(queryClient),
+            ])
         },
     })
 
@@ -55,6 +62,8 @@ export function usePatientMutations(
             return updatePatient(params.id, params.data)
         },
         onSuccess: (_, variables) => {
+            // A done status ends the look-first mark too.
+            void refreshLookFirst(queryClient)
             // A closing status (either set) moves the patient to the archive list.
             if (isClosedStatus(variables.data.status)) {
                 return Promise.all([
@@ -69,7 +78,7 @@ export function usePatientMutations(
 
     // Simple specialty change function - just updates the specialty -- does NOT send notifications
     const handleSpecialtyChange = useCallback(
-        async (patientId: string, specialty: DoctorSpecialtyList) => {
+        async (patientId: string, specialty: DoctorSpecialtyList | DoctorSpecialtyList[]) => {
             setLoadingStates((prev) => ({ ...prev, [patientId]: "specialty" }))
 
             try {

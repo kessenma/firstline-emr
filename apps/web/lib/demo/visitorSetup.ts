@@ -85,6 +85,13 @@ export async function writeVisitorSetup(userId: string, setup: DemoSetup): Promi
          WHERE demo_space = ${space}::uuid AND status = ${from}::status`);
       count += (r as { rowCount?: number }).rowCount ?? 0;
     }
+    // A telehealth visitor's clinic gets its telehealth clinicians (lib/demo/telehealthClinicians.ts):
+    // copies already there stay, and switching back to surgical leaves them (they hold no
+    // orthopedic specialty, so the surgical screens never show them).
+    if (setup === "telehealth") {
+      const { giveTelehealthClinicians } = await import("./telehealthClinicians");
+      await giveTelehealthClinicians(tx, space);
+    }
     return count;
   });
   cache.delete(space);

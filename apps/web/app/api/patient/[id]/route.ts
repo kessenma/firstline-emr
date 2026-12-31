@@ -33,6 +33,7 @@ import { guardClearedMove } from "@/lib/anesthesia/clearance";
 import { patientStatusSet, statusAfterPick, statusUpdateProblem } from "@/lib/patient/statusSet";
 import { patientRowWithSpecialties, patientSpecialtyNames } from "@/lib/specialties/read";
 import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
+import { recordPickAfterSave } from "@/lib/medgemma/triageSpecialty";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -555,6 +556,10 @@ export async function PATCH(
         userId: session.userId,
         accountType: session.accountType,
       });
+
+      // A specialty written here (the phone's Use and the phone's specialty picker save through
+      // this route) takes or changes MedGemma's waiting suggestion, as the triage route does.
+      if (held?.ok) await recordPickAfterSave(patientId, held.value, session.userId);
 
       return NextResponse.json(
         {
