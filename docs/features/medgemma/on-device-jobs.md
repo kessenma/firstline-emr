@@ -383,6 +383,8 @@ Board **org-modules**, section "On-device MedGemma", each with the recommended a
 
 ## Tracking
 
+Runtime, model file, phones, offline use and the in-app measurement: [research/on-device-e4b.md](research/on-device-e4b.md) (31 Dec 2026).
+
 | Phase | Status |
 | --- | --- |
 | Pixel pre-check | Done (31 Dec 2026) |
