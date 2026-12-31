@@ -28,6 +28,9 @@ code:
   - apps/mobile/src/screens/patient-dashboard/
   - apps/mobile/src/components/dashboard-filters/
   - packages/shared/src/patient/enums.ts
+  - apps/web/lib/patient/statusSet.ts
+  - apps/web/lib/patient/archive.ts
+  - apps/web/hooks/usePatientStatusSet.ts
   - packages/shared/src/patient-dashboard/
   - packages/shared/src/csv/parse.ts
   - apps/web/components/patient-dashboard/CLAUDE.md
@@ -112,12 +115,29 @@ Priorities:
 
 Statuses:
 
-<RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_STATUS_VALUES" quiet />
+<RepoValues path="packages/shared/src/patient/enums.ts" name="SURGICAL_STATUSES" quiet />
 
 A patient moves to **Peri-Op / In Surgery** when their case starts on the Theatre list or in the
 anesthesia record. A clinician choosing it here starts the patient's nearest planned case; with no
 case planned, nothing changes. Joining a care team no longer moves them.
 **Post-Op / Discharged** patients move to the **Discharged** view.
+
+## In a telehealth organization
+
+An organization without surgery (the **Telehealth** preset in [Modules](/admin/modules/)) uses a
+shorter list of statuses:
+
+<RepoValues path="packages/shared/src/patient/enums.ts" name="TELEHEALTH_STATUSES" quiet />
+
+- A new patient, from the intake form, **+** or a CSV file, starts as **New**.
+- **Priority first.** The specialty unlocks once a priority is chosen; there is no clearing step.
+- **Picking the specialty moves the patient from New to In care** in the same save, and notifies
+  the specialty's clinicians as above. **Triaged By** shows your name.
+- Clinicians then set **Follow-up** or **Closed**. Clinicians can't set a patient back to **New**.
+- **Closed** patients move to the **Discharged** view, like **Post-Op / Discharged**.
+- A patient who already had a surgical status (from before the switch) keeps it and shows it as
+  it is; the status list offers the telehealth statuses plus that one. The server accepts only
+  the organization's statuses or the one the patient already has.
 
 ## What picking a specialty does
 
