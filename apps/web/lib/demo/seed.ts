@@ -40,6 +40,7 @@ import { createHash, randomBytes } from "crypto";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
+import { orgModuleRowId } from "@/lib/orgModuleRowId";
 import { anesthesiaListHistorySample } from "./anesthesiaListHistorySample";
 import { anesthesiaRequestSample } from "./anesthesiaRequestSample";
 import { anesthesiaRunningSample, anesthesiaSampleAssessment, anesthesiaSampleCase, anesthesiaSampleShortCase } from "./anesthesiaSample";
@@ -49,6 +50,7 @@ import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 import { builtinProviderKindId } from "@/lib/providerKinds/builtin";
 import { planRxItems } from "@/lib/rx/items";
 import { BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
+import { switchedModules } from "@firstline/shared/modules";
 import {
   CODE_SYSTEMS,
   LEGACY_COLUMNS,
@@ -101,7 +103,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-30.1";
+export const SEED_VERSION = "2026-12-31.1";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -123,7 +125,7 @@ export interface SeedDemoOptions {
   /**
    * Also write the made-up organization (DEMO_ORGANIZATION). The reset of a
    * demo server sets this; the local script leaves the profile unset, as it
-   * always has.
+   * always has. With it come the demo's module switches (every module on).
    */
   organization?: boolean;
   /**
@@ -464,6 +466,10 @@ export async function seedDemo(
     }
     if (options.organization) {
       await writeOrgProfile(db, { ...DEMO_ORGANIZATION }, staff[DEMO_ADMIN_KEY].id);
+      // Organization modules (docs/features/org-modules/README.md, D14): the demo has every
+      // module with its own switch on, written as switches so a reset puts them back. Visitors
+      // can't move them (the policy blocks the route). Beta modules follow their Beta switch.
+      await db.insert(t.orgModules).values(switchedModules().map((key) => ({ key, id: orgModuleRowId(key), enabled: true })));
     }
 
     // ── Mission ──────────────────────────────────────────────────────────────
