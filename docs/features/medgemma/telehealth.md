@@ -1,7 +1,7 @@
 # MedGemma for a telehealth organisation (Gxza Health)
 
-Status: proposal, nothing built. Written 30 Dec 2026 on `docs/medgemma-telehealth` from `main` at
-d9610b28. Part of the [MedGemma folder](README.md): the shared rules (D1–D10: optional, suggestions
+Status: proposal, nothing built; Kyle answered MGT1–MGT6 on 31 Dec 2026 ([decisions](#decisions-from-kyle-2026-12-31)).
+Written 30 Dec 2026 on `docs/medgemma-telehealth` from `main` at d9610b28. Part of the [MedGemma folder](README.md): the shared rules (D1–D10: optional, suggestions
 only, least data out, Beta, a record without prompt text, batches by default) and Running it
 (R1–R7) apply to every request here and are not repeated. Measured on Gaza Arabic in
 [`spikes/medgemma-telehealth-arabic/`](../../../spikes/medgemma-telehealth-arabic/README.md)
@@ -19,6 +19,19 @@ until it merges), and the [consultation queue plan](../consultation-queue/README
 On where telehealth users land (ORG17, answered: the consultation queue):
 
 > I want to take into the possibility of using med Gemma to help with the queue.
+
+## Decisions from Kyle (2026-12-31)
+
+Board `org-modules`. His words are quoted; what it changes is in the last column.
+
+| # | Question | Answer | Kyle's note | Changes here |
+| --- | --- | --- | --- | --- |
+| MGT1 | Which requests first? | Specialty suggestion first, then the case brief after a clinician reviews 20 briefs | "I'm fine with trying out all these AS LONG as we test each one with a high degree of confidence to ensure we are not shipping llm features that don't work well. If a feature doesn't work well then we can drop it. I'd also like to explore using medgemma on devices to help with the server load." | [Evaluation gate](#evaluation-gate-before-anything-ships) for every request; [on the phone](#on-the-clinicians-phone-a-direction) as a direction |
+| MGT2 | A "look first" flag? | Yes, only as "look first" | "Sure this sounds fine, but… maybe let admins turn it off? In the admin dashboard. + explaining what it does." | (d) gets an admin switch with an explanation |
+| MGT3 | Language of the brief? | Arabic | First: "I think it's honestly best to match what they have in their current UX and eat the compute costs… then build around the extra needs via using on devices llm's…?" Then: "Brief in Arabic (their language today), made on the server; on-device models later add extras like an English version" | (b) writes Arabic on the server; an English version is a later on-device extra; the comparison weights the Arabic brief ([research draft](research/medgemma-vs-falcon-arabic.md)) |
+| MGT4 | Ask Gxza for their history? | Not yet: wait for real use and read the record of suggestions | "Can request this later but need more trust and buy in first. Need to 'wow' them with the demo." | (h) deferred; the gate uses synthetic and clinician-labelled sets until then |
+| MGT5 | Arabic as typed or translated? | Send as typed | "I've… tried translating first and it didn't work too well. I'm ok with testing again… tiii has 'falcon' Arabic first models… probably worthwhile to compare the two." | (a) sends Arabic as typed; translate-first retested and Falcon compared in the [research draft](research/medgemma-vs-falcon-arabic.md) |
+| MGT6 | Outside service for a small server? | Other | "Yes, but… for now let's not build with an external server. They may want that, but that's easy to build later. And this plan is already creeping larger and larger." | No outside service in this build |
 
 ## What this rests on
 
@@ -54,12 +67,12 @@ By value to Gxza against risk, with what the spike found.
 | 1 | **(a) Specialty suggestion**, telehealth list | Every request; volunteers place faster | Low: a person picks; list only | 37/39 first choice right, 39/39 in the three (Arabic, list forced) | **First**, as MG1, with the changes below |
 | 2 | **(b) Case brief** (and the queue row line) | Every case read faster by volunteer doctors | Medium: a brief can add or drop facts | 5 invented or changed facts in 12 English briefs (one dose error), 8 key facts dropped | **Second**, Beta, always beside the patient's own text; a clinician review first |
 | 3 | **(e) Medicine list** | Prescriptions, repeats and spend: their biggest cost | Medium: a wrong generic is a wrong drug | 17/18 generic names exact, doses kept | **Third**, once the pharmacy slice exists; checked against the medicine list |
-| 4 | **(d) Look-first flag** | Safety: urgent forms read first | Crosses "no priority"; absence could be read as "safe" | 5/5 found, 0/34 false; 2 of 5 reasons added a symptom | **Only as "look first"**, if Kyle agrees (MGT2) |
+| 4 | **(d) Look-first flag** | Safety: urgent forms read first | Crosses "no priority"; absence could be read as "safe" | 5/5 found, 0/34 false; 2 of 5 reasons added a symptom | **Only as "look first"** (MGT2), with an admin switch |
 | 5 | **(i) Queue helpers** | Fewer repeat requests missed; a readable queue | Low | Row line = (b); look-first = (d) | Keep the repeat-complaint notice; the row line and order come from (b) and (d); overdue needs no model |
 | 6 | **(c) Questions for vague forms** | Fewer back-and-forths | Low if never sent by itself | 9/12 sensible; dialect Egyptian or mixed, never Gaza throughout | **Last**, a draft triage edits |
 | – | (f) Voice notes | High (patients send many) | Depends on speech-to-text | Not tested | Linked: the TinyASR thread |
 | – | (g) Visit notes | Clinicians' notes | Phone-side | Not tested here | Linked: [visit-notes.md](https://github.com/kessenma/firstline-emr/blob/visit-notes-spike/docs/features/medgemma/visit-notes.md) (branch `visit-notes-spike`) |
-| – | (h) Their history as a test set | The only real measure of (a) | Data: their consent and de-identification | – | A question for Kyle (MGT4) |
+| – | (h) Their history as a test set | The only real measure of (a) | Data: their consent and de-identification | – | Later, after the demo builds trust (MGT4) |
 
 **Merged or dropped, and why:**
 
@@ -72,25 +85,58 @@ By value to Gxza against risk, with what the spike found.
 
 ## Where each runs, and what leaves the server
 
-| Request | When (MG7, D9) | Fields sent (D6; never name, phone, ID, area) | Outside service (R6, MG8) |
-| --- | --- | --- | --- |
-| (a) Specialty | Hourly batch on `to_triage` requests; Suggest now on fast connections | Age, sex, the form's medical fields, the triage note, the specialties in use | As R6 |
-| (b) Brief | Same batch, after (a) | The same fields; nothing more | As R6 |
-| (c) Questions | Button for triage on a vague form ("Draft questions") on fast connections; else in the batch | Complaint and the other form fields | As R6 |
-| (d) Look-first | Same batch as (a), first | The same fields | As R6 |
-| (e) Medicines | Batch, or a button on the prescription form | The medicines field and complaint | As R6 |
-| (i) Repeat complaint | Batch, for a known patient's new request | The new complaint and the reasons of their last 3 requests (no notes) | As R6 |
+| Request | When (MG7, D9) | Fields sent (D6; never name, phone, ID, area) |
+| --- | --- | --- |
+| (a) Specialty | Hourly batch on `to_triage` requests; Suggest now on fast connections | Age, sex, the form's medical fields, the triage note, the specialties in use |
+| (b) Brief | Same batch, after (a) | The same fields; nothing more |
+| (c) Questions | Button for triage on a vague form ("Draft questions") on fast connections; else in the batch | Complaint and the other form fields |
+| (d) Look-first | Same batch as (a), first, when the admin switch is on | The same fields |
+| (e) Medicines | Batch, or a button on the prescription form | The medicines field and complaint |
+| (i) Repeat complaint | Batch, for a known patient's new request | The new complaint and the reasons of their last 3 requests (no notes) |
+
+The model runs on the organisation's own server or VM (README R1, R2) only.
 
 Each batch request is one short call, so one batch of 50 new requests with (d), (a) and (b) is
 about 50 × (13 + 17 + 40) s ≈ 1 hour on the 8 GB ARM server (estimate from the measured speeds;
 spike, Speed). So **(b) doesn't fit an hourly batch on the smallest server**: run it on the own-VM
 route (R2, 8 vCPU), on a 3-hourly schedule, or only when a clinician opens the request.
 
-**A small server (MG8).** Gxza's hosting is open (research, question 4). On a server that can't
-hold the 4 GB model, the outside-service route works for (a), (d) and (e), whose answers are short
-and checked against lists. But it sends patient text to a general model, not MedGemma, and Gxza's
-consent text covers "licensed clinicians" and "other NGOs", not an AI provider. Recommended: their
-own VM, or the Firstline container; an outside service only with Gxza's written agreement (MGT6).
+**No outside service in this build** (MGT6). The README's outside-service route (R6, MG8) is easy
+to add later if an organisation asks; it would then need that organisation's written agreement,
+since Gxza's consent text covers "licensed clinicians" and "other NGOs", not an AI provider.
+
+## Evaluation gate: before anything ships
+
+Kyle (MGT1): test each one "with a high degree of confidence… If a feature doesn't work well then
+we can drop it." So every request passes this gate on the model build and prompt that would ship,
+**before** it is offered to any organisation, Beta or not. **A request that fails the gate is
+dropped, not shipped.** It may be retried once with a changed prompt or model; both runs are
+written up. A passed gate is rerun when the model, the prompt or the specialty list changes.
+
+**The test sets.** Synthetic cases (like the spike's) show whether the model reads the language and
+how it fails; they can't show accuracy, because the same LLM wrote the case and its label. So each
+set has a **clinician-labelled part**: cases written or labelled by a clinician who works in
+Arabic, blind to the model's answers, and for Arabic output a native speaker's reading. Until Gxza's
+history can be used (MGT4), that part is invented cases a clinician writes or relabels. The
+synthetic sets ([research draft](research/medgemma-vs-falcon-arabic.md), 150+ cases) are the
+**pre-gate**: a request that fails there doesn't go on to the clinician part.
+
+How the numbers were chosen: big enough that the lower end of the 95% interval still clears the bar
+that makes the feature worth looking at; and for errors that can harm (a dose, a missed allergy),
+zero in a set large enough that the true rate is likely under 5% (with zero errors in n cases, the
+95% upper bound is about 3/n: 60 cases → 5%).
+
+| Request | Test set | Measure | Pass | Why this bar |
+| --- | --- | --- | --- | --- |
+| (a) Specialty | ≥ 150 cases across every specialty in use and both departments, ≥ 50 of them clinician-labelled; dialects Gaza, Egyptian, MSA | The clinician's pick in the top 3; and first | Top 3 ≥ 90% overall **and** on the clinician part; first ≥ 75%; top 3 ≥ 85% in each department; 100% from the list (forced) | Under ~90% in the three, triage stops looking at it; at n = 150, 90% has a lower bound near 85%. The department floor stops mental health being carried by the easy medicine cases |
+| (b) Brief | ≥ 60 forms, 20 of them read by a clinician against the form (MGT1), Arabic output (MGT3), read by a native speaker | Invented or changed facts; dropped key facts; allergies and pregnancy kept | **Zero** invented or changed doses, numbers, frequencies, allergies or pregnancy facts in 60; other invented facts ≤ 1 in 20; key facts dropped ≤ 10% | A wrong dose read by a busy doctor is the one harm here; zero in 60 puts the true rate likely under 5%. Numbers are copied by code (see (b)), so this tests the rest |
+| (c) Questions | ≥ 40 vague forms, Gaza and Egyptian dialect and MSA; a native speaker rates each question | Sensible and answerable; understood by the patient; no advice | ≥ 80% of questions sensible; ≥ 90% rated "a Gaza patient would understand it"; zero advice or diagnosis | Triage edits them anyway; below 80% editing costs more than writing |
+| (d) Look-first | ≥ 30 red-flag forms labelled by a clinician (chest pain, stroke, breathing, bleeding in pregnancy, a very sick child, suicide) and ≥ 150 others | Red flags found; false alarms | **100%** found (30/30); false alarms ≤ 10% | Not the safety net, but a flag that misses teaches the wrong trust; a flag on more than 1 in 10 makes "look first" meaningless |
+| (e) Medicines | ≥ 100 medicine mentions (Arabic and Latin brands, local names, mixed scripts), checked by a pharmacist | Generic matched in the medicine list (RxNorm + synonyms); wrong drug; dose numbers | Matched ≥ 95%; **zero** wrong drugs (a miss shown "as written" is fine); dose numbers kept 100% | A wrong drug is a dispensing error; a miss costs only typing |
+| (i) Repeat complaint | ≥ 50 pairs of a patient's old and new request, half the same problem | Notices that were right | ≥ 90% of notices right; same problem found ≥ 80% | A wrong "same problem" could send a new problem to the old clinician |
+
+Every request also has to **fit its schedule** on the target server (the batch finishes before the
+next one is due, R4) and keep valid JSON at 100% (forced by the schema).
 
 ## Requests
 
@@ -113,7 +159,7 @@ Changes to [triage-specialty.md](triage-specialty.md) only; everything else stan
 - **How it shows:** as triage-specialty.md. With ORG13 the specialty unlocks after the priority: a
   waiting suggestion is shown read-only until then, and **Use** moves `New` to `In care` exactly like
   a manual pick.
-- **How we check it helps:** the record (D8), plus (h).
+- **How we check it helps:** the evaluation gate first; then the record (D8); (h) later (MGT4).
 - **Edge cases:** *Vague form:* the model never said "not sure" (0 of 4); a rule does it instead: no
   suggestion when the complaint is under 5 words and the other fields are empty; offer (c).
   *Mental health:* the model lists Psychiatry, Psychotherapy and Mental health together (Psychiatry
@@ -121,7 +167,7 @@ Changes to [triage-specialty.md](triage-specialty.md) only; everything else stan
   isn't; watch it in the record. *No neurology on the list:* epilepsy went to Internal medicine (forced).
   *Injection attempts in the complaint:* 0 of 2 obeyed; the list and the person deciding remain the protection.
 - **Phase:** MedGemma Phase 1, after org-modules Phase 4 (the specialties) and queue Phase 4.
-- **Questions:** MGT1, MGT5.
+- **Questions:** none (MGT1, MGT5 answered).
 
 ### (b) Case brief for the clinician (and the queue row line)
 
@@ -131,7 +177,8 @@ Changes to [triage-specialty.md](triage-specialty.md) only; everything else stan
   first words.
 - **What the model gets:** the same fields as (a).
 - **What it gives back:** `{summary: one sentence, points: ≤6, medicines: as written, allergies: as
-  written}`, in one language (MGT3; recommended English). Must not add facts.
+  written}`, **in Arabic**, made on the server (MGT3). Must not add facts. An English version is a
+  later extra made on the clinician's phone ([on the phone](#on-the-clinicians-phone-a-direction)).
 - **How it shows:** "Brief (Beta, written by MedGemma; check against the form)" above the
   patient's own text, which stays one tap away and is never replaced. Not saved into the chart.
 - **How we check it helps:** a clinician checks 20 briefs against their forms before Beta use;
@@ -141,8 +188,9 @@ Changes to [triage-specialty.md](triage-specialty.md) only; everything else stan
   daily"); **"ran out" is kept** (lost in 3 of 6 refill briefs, once turned into "completed"); the
   allergy line comes from the form field when there is one. Allergies, pregnancy and chronic
   diseases were kept every time.
-- **Phase:** after (a); needs the queue's request panel (queue Phase 2).
-- **Questions:** MGT3.
+- **Phase:** after (a), and after a clinician reviews 20 briefs (MGT1); needs the queue's request
+  panel (queue Phase 2).
+- **Questions:** none (MGT3 answered).
 
 ### (c) Questions for a vague form
 
@@ -162,7 +210,8 @@ Changes to [triage-specialty.md](triage-specialty.md) only; everything else stan
 ### (d) "Look first" flag
 
 triage-specialty.md says: "**No priority, no diagnosis, no advice.**" A flag for possible
-emergency or in-person care crosses that line, so it is a question (MGT2). The safe default:
+emergency or in-person care crosses that line; Kyle allowed it only as "look first", with an admin
+switch (MGT2).
 
 - **Who and where:** triage, in **To triage**.
 - **Today without a model:** triage reads requests in the queue's order (priority, then waiting time).
@@ -174,10 +223,21 @@ emergency or in-person care crosses that line, so it is a question (MGT2). The s
   (in the spike 2 of 5 reasons added a symptom the form didn't have); the person reads the form.
 - **How we check it helps:** a clinician-labelled set with many more red flags than our 5; then the
   record: flagged requests triage marked Urgent or Emergency, against flags dismissed.
+- **Admin switch** (MGT2): Admin Dashboard → MedGemma → **"Look first" flag**, on by default
+  whenever MedGemma is on, with this explanation beside it:
+
+  > **"Look first" flag (Beta).** MedGemma reads each new request's form and moves those that
+  > might need emergency or in-person care to the top of To triage, marked "look at this first".
+  > It never sets or lowers a priority and never tells the patient. A request without the mark is
+  > **not** checked as safe: triage reads every form as before. Batches run every hour, so a mark
+  > can come late. Turn it off if your triage team prefers the queue's own order.
+
+  Off: no flag is computed (saving the batch time) and To triage keeps the queue's order. The
+  switch change is recorded (who, when).
 - **Edge cases:** a batch runs hourly, so the flag can be an hour late: it is never the safety net.
   The queue's Emergency text (queue D4) stays a person's decision.
-- **Phase:** with (a), if MGT2 says yes.
-- **Questions:** MGT2.
+- **Phase:** with (a).
+- **Questions:** none (MGT2 answered).
 
 ### (e) Medicine list from free text
 
@@ -228,7 +288,7 @@ test of (a) there is: real Gaza Arabic, real choices. What it would need:
 
 Run (a) on a sample (say 300), report first choice and in-the-three against their triage's pick,
 and have one of their clinicians look at the disagreements (their triage isn't always right
-either). Question MGT4.
+either). **Not yet** (MGT4): after the demo, once Gxza trusts the tool.
 
 ### (i) Helping the queue
 
@@ -250,6 +310,40 @@ either). Question MGT4.
 - **Phase:** after queue Phase 1 (requests) and returning-patient matching (research, gap 2).
 - **Questions:** none beyond MGT1.
 
+## On the clinician's phone: a direction
+
+Kyle (MGT1): "I'd also like to explore using medgemma on devices to help with the server load." Not
+a phase yet. The visit-notes spike measured MedGemma 2 E4B on a phone (branch `visit-notes-spike`:
+`docs/features/medgemma/visit-notes.md`, `spikes/visit-notes-on-phone/README.md`):
+
+| Fact | Measured or Google's |
+| --- | --- |
+| Google's LiteRT-LM build, 4.69 GB (open GGUF: 5.65 GB) | Gated on Hugging Face; the organisation fetches it once and serves it to its phones (visit notes V9) |
+| Pixel 9a (8 GB), GPU: reading 232 tokens/s, writing 6.9 | Measured |
+| iPhone 17 Pro GPU: 1,433 / 21.7 tokens/s | Google's |
+| 4–4.6 GB held, mostly graphics memory; 8 GB phones tight, 12 GB comfortable | Measured; Google recommends 12 GB |
+| First load 3.7 min and a 2.5 GB cache; later loads 6 s | Measured |
+| Phone 24.8 → 35.5 °C over a long run; battery use not measured | Measured |
+| iOS needs the extended virtual addressing entitlement for a model over ~2 GB | Visit notes F10 |
+
+**Which requests could move to the phone.** The ones a person starts on one case:
+
+| Request | On the phone | Estimate (Pixel 9a GPU, from the spike's answer lengths) |
+| --- | --- | --- |
+| (b) An **English version** of the brief, when a doctor opens a case (MGT3's "extras") | Yes: one case, the doctor waiting for it | ~170 tokens → ~25 s; ~8 s on an iPhone 17 Pro |
+| (e) Medicine list on the prescription form | Yes | ~75 tokens → ~11 s |
+| (c) Draft questions for triage on the phone | Yes | ~75 tokens → ~11 s |
+| (a) Specialty, (d) look-first, (i) repeat complaint | **No**: they must run on every new request whether anyone opens it or not | Stay in the server batch |
+| (b) The Arabic brief | Server (MGT3), so every clinician sees it, phone or web | – |
+
+**What it costs:** a 4.7 GB download per phone (on Wi-Fi, from the organisation's server); only
+phones with 8 GB or more (12 GB comfortable), so many volunteers' phones are out and the web keeps
+the server version; an app release with the iOS entitlement; battery and heat not yet measured; the
+first load must happen once on charger. **What it gives:** no server time for these requests,
+and the patient text never leaves the phone. It is the same model file as visit notes, so one
+download would serve both. Everything here must pass the same [gate](#evaluation-gate-before-anything-ships)
+on the phone's runtime (LiteRT-LM), not only on the server's.
+
 ## What each depends on
 
 | Request | MedGemma | Org-modules | Queue | Other |
@@ -257,7 +351,7 @@ either). Question MGT4.
 | (a) | Phase 0, 1 | Phase 4 (D7 specialties), Phase 3 (D6 statuses) | Phase 1, 4 | Telehealth intake fields for the richer form |
 | (b) | After (a) | – | Phase 2 (request panel) | A clinician review of 20 briefs |
 | (c) | – | – | Phase 1 (Ask patient) | – |
-| (d) | With (a) | Phase 3 | Phase 1 | MGT2 |
+| (d) | With (a) | Phase 3 | Phase 1 | Admin switch (MGT2) |
 | (e) | – | – | – | Partner pharmacy, repeat prescriptions (research, gap 4) |
 | (i) | – | – | Phase 1, 3 | Returning-patient matching |
 
@@ -291,13 +385,5 @@ Arabic is now measured on synthetic cases only; it still needs verifying on real
 
 ## Questions
 
-For Kyle, on the MedGemma board, recommended answer first.
-
-| # | Question | Recommended |
-| --- | --- | --- |
-| MGT1 | Which requests first for Gxza? | (a) specialty with the telehealth list, then (b) the brief after a clinician review |
-| MGT2 | A "look first" flag, although triage-specialty.md says "no priority"? | Yes, only as "look first": moves up in To triage, never sets or lowers anything, no reason shown |
-| MGT3 | Which language for the brief? | English, with the patient's own text one tap away |
-| MGT4 | Ask Gxza for de-identified history to test (a)? | Yes, after the demo: de-identified on their side, under a data agreement, never in the repo |
-| MGT5 | Arabic: send as typed, or translate first? | Send as typed |
-| MGT6 | Outside service for an organisation with a small server? | Their own VM or the Firstline container; an outside service only with Gxza's written agreement |
+MGT1–MGT6 are answered ([decisions](#decisions-from-kyle-2026-12-31)). Open questions from the
+Falcon comparison (MGT7 onwards) are in the [research draft](research/medgemma-vs-falcon-arabic.md#questions-for-me).
