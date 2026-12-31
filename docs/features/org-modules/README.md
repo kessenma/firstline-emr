@@ -1,8 +1,9 @@
 # Organisation modules: each organisation sees only what it uses
 
 Status: plan only, nothing built. Written 30 Dec 2026 on `docs/org-modules-plan` from `main` at
-d9610b28 (plus the Gxza Health research commit). Paths are from the repository root. The work
-order for the first builds is in [work-order.md](work-order.md).
+d9610b28 (plus the Gxza Health research commit); Kyle's second round (ORG11 to ORG18) folded in the
+same day. Paths are from the repository root. The work order for the first builds is in
+[work-order.md](work-order.md).
 
 Terms used here:
 
@@ -10,7 +11,8 @@ Terms used here:
   "Surgery and theatre"). Off hides its screens, menus, notices and reminders; its data stays.
 - **Core**: what every organisation always has (patients, the patient dashboard, the chart, notes,
   medicines and prescriptions, staff messages, video calls, care teams, missions and programs,
-  triage and specialties, the Telegram patient channel, notifications, admin).
+  triage and specialties, the patient messaging channels, notifications, admin). Channels are
+  listed in `packages/shared/src/messaging/channels.ts`; Telegram is the only one today.
 - **Preset**: the answer to "what kind of organisation is this?" at setup (Surgical missions,
   Telehealth, Both). It only fills in the module switches; after that the switches are the truth.
 - **Seam**: the one function every screen and route asks ("is this module on?"), so nothing
@@ -55,11 +57,19 @@ record; a surgical organisation sees exactly today's app. The end is a telehealt
 - A surgical organisation sees today's app, pixel for pixel. "Surgical missions" is the default,
   so every phase merges dark.
 - Switching a module off hides it and keeps its data; switching it back on brings everything back.
-- Later modules (consultation queue, pharmacy and pickup, WhatsApp) plug into the same switch.
+- Later modules (consultation queue, pharmacy and pickup) plug into the same switch.
+- The first App Store release (1.0, phone and server together) ships with this (ORG16), so there
+  are no older phone builds to carry.
 
 ## Non-goals
 
-- Designing the WhatsApp channel (Kyle builds it; here it is one module key and nothing else).
+- The WhatsApp channel. Kyle builds it with a separate agent: the same patient experience on
+  another channel, registered in `packages/shared/src/messaging/channels.ts` (ORG15). It is a
+  channel, not a module.
+- MedGemma help in the queue (ORG17 note): written separately in
+  [docs/features/medgemma/telehealth.md](../medgemma/telehealth.md) on `docs/medgemma-telehealth`
+  (another worker; not on GitHub yet when this was written). Nothing is designed here.
+- Support for phone builds older than 1.0 (ORG16).
 - The consultation queue itself ([its plan](../consultation-queue/README.md)); this plan gives it
   a module key and a start screen.
 - Partner pharmacies, pickup points and reimbursement (a later plan; module key only here).
@@ -86,7 +96,7 @@ record; a surgical organisation sees exactly today's app. The end is a telehealt
 | F11 | 25 of the 68 notice kinds are surgical (14 `case_list.*`, 11 `anesthesia.*`); one once-a-minute sweep sends the evening reminders and passes up anesthesia requests; the phone schedules its own local reminder | `packages/shared/src/notifications/catalog.ts`, `apps/web/lib/my-cases/sweep.ts`, `apps/web/instrumentation.ts`, `apps/mobile/src/services/myCasesReminder.ts` | A `module` per notice kind and one check in the sender, the sweep and the phone reminder (D12) |
 | F12 | Sync: 9 buckets carry only surgical tables (`case_list`, `case_list_mission`, `case_list_admin`, `case_drafts`, `case_drafts_admin`, `anesthesia_record`, `anesthesia_mission`, `anesthesia_mission_admin`, `demo_case_list`), and `chart` / `org_reference` carry the case tables too. With the beta switch off they are simply empty | `apps/powersync-server/config/sync-rules.yaml` | Leave the sync rules alone: an organisation without surgery has empty case tables (D11) |
 | F13 | Phones cache the organisation profile per server and fetch it again on start, on a server change and on foreground at most once a minute | `apps/mobile/src/services/OrgProfileService.ts` | Offline phones keep the last switches they saw (edge cases) |
-| F14 | Old phone builds: phones state their build since 1.0.142; a server can set a minimum build per platform and show "Update Firstline" | `packages/shared/src/version/phoneBuild.ts`, `apps/web/app/api/admin/GET/phone-builds/route.ts` (PRG10, on `main`) | A telehealth server can require the first build that reads modules (D2, Phase 5) |
+| F14 | Phones state their build since 1.0.142; a server can set a minimum build per platform and show "Update Firstline" | `packages/shared/src/version/phoneBuild.ts`, `apps/web/app/api/admin/GET/phone-builds/route.ts` (PRG10, on `main`) | Not used here: the app is not on the App Store yet and this ships in 1.0 (ORG16), so no build rule is tied to modules |
 | F15 | Medevac is not a feature on `main`: its tables were dropped in migration 0010. Left over: a `medevac` search filter value answered for old screens, a "MedEvac / Regular" badge in Clear Test Data, file names | `apps/web/app/api/admin/patients/search/route.ts`, `apps/web/components/adminDashboard/sections/delete-patients/ClearTestDataView.tsx`, `apps/docs/content/docs/about/changes-since-2025.mdx` | Not a module; a small cleanup (D16) |
 | F16 | The Start screen setting has two values, `dashboard` (default, the usual landing page) and `my_cases`; web and phone both honour it | `packages/shared/src/my-cases/api.ts` (`START_SCREENS`), `apps/web/components/my-cases/useStartScreen.ts`, `apps/mobile/src/hooks/useStartScreen.ts`, `apps/web/components/user-profile/settings/view/StartScreenSetting.tsx` | "Start screen follows the modules" is a resolver over this setting, no new column (D9) |
 | F17 | The demo has one organisation row; visitors can't change Beta switches (demo policy blocks the route); each visitor gets their own account and patient copies | `docs/features/demo-per-visitor.md`, `apps/web/lib/demo/policy.ts`, `apps/web/lib/demo/entryChoice.ts` | A per-visitor "surgical or telehealth" choice can only narrow what that visitor's screens show (Phase 8) |
@@ -94,6 +104,10 @@ record; a surgical organisation sees exactly today's app. The end is a telehealt
 | F19 | The setup checklist has eight steps (name, patient bot, staff bot, push, email, two-factor, staff, backup); programs PRG8 put "How does your organisation work?" there as a step (Phase 1 of that plan, not built) | `apps/web/lib/admin/setupChecklist.ts`, `docs/features/programs/README.md` | One step asks the preset and fills work style too (D18) |
 | F20 | Docs pages: 116; 4 are wholly about My cases and planning, 9 wholly about the anesthesia record; 29 more mention surgical parts in passing. Docs already have a Beta badge and note | `apps/docs/content/docs/`, `apps/docs/components/beta.tsx`, `apps/docs/lib/beta.ts` | A `modules:` frontmatter field and a badge on the 13; inline notes on mixed pages where they matter (D13) |
 | F21 | Statistics count specialties against the eight orthopedic names | `apps/web/lib/admin/doctorSpecialtyCounts.ts`, `apps/web/app/api/admin/GET/statistics/patient-specialty-spread/route.ts` | Telehealth specialties would count as nothing; they read the catalogue in Phase 4 |
+| F22 | Patient messaging channels have one registry already: `MESSAGING_CHANNELS` (only `telegram`), `getPatientChannel()`, labels per channel. The setup checklist step still says "Connect the patient Telegram bot" | `packages/shared/src/messaging/channels.ts`, `apps/web/lib/admin/setupChecklist.ts` | Nothing here names Telegram where a channel word works; the preset never switches channels (D17) |
+| F23 | Built-in specialty rows are written with `ON CONFLICT DO NOTHING`, so an organisation's `in_use` and `retired_at` changes survive later runs. The built-in key `pediatrics` is taken (Pediatric Orthopedics). The demo reset keeps the catalogue ("No route writes them"). Unsorted rows use keys `unsorted:<name>` | `apps/web/db/migrations/specialties.sql`, `apps/web/lib/demo/resetPlan.ts` | New built-in keys get a field prefix (D7); organisation-made rows use a key prefix of their own (Organisations' own specialties); Phase 1 corrects the reset comment |
+| F24 | The specialties plan: "Every clinical name beyond these **needs a clinician** of that field, named in the commit." That rule is about built-in names | `docs/features/specialties-and-demo-entry/README.md` ("The end state") | The ten new built-in names in Phase 4 need a named clinician reviewer (ORG20); names an organisation makes itself are its own words and don't |
+| F25 | The chart rule doesn't read `in_use` or `retired_at`: switching a field off or retiring a specialty changes no one's chart access; holders keep their names | `apps/web/db/migrations/chart_sync_scope.sql`, `apps/web/lib/specialties/assign.ts` | Retiring and switching off are safe before the specialties cutover; renaming is not (Organisations' own specialties) |
 
 The rule this plan reverses (quoted from `docs/features/programs/README.md`, D5):
 
@@ -118,7 +132,6 @@ ships its first screen, so no switch does nothing.
 | `anesthesia_record` | Anesthesia record | Off | Requires `surgery`. Keeps its Beta mark and its switch in Beta features (`org_feature_flags`, unchanged). On = surgery on and the Beta switch on |
 | `consult_queue` | Consultation queue | Off | Added by the queue plan's Phase 1 |
 | `pharmacy_pickup` | Pharmacy and pickup | Off | Added by its own plan (partner pharmacies, pickup points, receipts, reimbursement) |
-| `whatsapp` | WhatsApp patient channel | Off | Added by Kyle's channel work; nothing else designed here |
 
 Not modules, and why:
 
@@ -127,8 +140,10 @@ Not modules, and why:
   their own plan.
 - **Orthopedics**: a specialty field too; the Telehealth preset switches it off (ORG5).
 - **Medevac**: nothing to hide (F15).
-- **Telegram patient channel, prescriptions, pharmacy page, video calls, care teams, programs**:
-  every preset uses them (Telegram: question ORG15).
+- **Patient messaging channels** (Telegram today, WhatsApp from Kyle's separate work): core for
+  every preset (ORG15). Which channels an organisation uses follows which ones it has set up, as
+  Telegram does today; that is the channel work's business, not a module.
+- **Prescriptions, pharmacy page, video calls, care teams, programs**: every preset uses them.
 - **Households, restricted notes, telehealth intake fields**: decided in their own plans; each
   may add a key then.
 
@@ -142,10 +157,12 @@ Not modules, and why:
 - `GET /api/org/profile` and the web's `useOrg()` carry `modules`: the keys that are on, worked out
   on the server (anesthesia listed only when surgery and its Beta switch are both on). Always sent
   from Phase 0.
-- A client that gets no `modules` (an older server) uses the defaults: today's app.
-- Old phone builds don't read `modules` and keep showing surgery; the server refuses surgical
-  writes there (D10). A telehealth server sets the minimum phone build (F14) to the first build that
-  reads modules; surgical servers never need to.
+- A client that gets no `modules` uses the defaults (today's app). This costs one line in the
+  shared helper; no other work goes into mixed versions.
+- Phone and server ship together as 1.0 on the App Store (ORG16): no minimum-build rule tied to
+  modules and no work for builds that don't read `modules`. The server still refuses writes for a
+  module that is off (D10): that is correctness (a stale offline phone, a script), not old-app
+  support.
 
 *Rejected:* rows in `org_feature_flags` (a missing row means off there, the table is kept out of
 backups on purpose, and the demo reset re-seeds it: all three are wrong for modules); one column
@@ -164,7 +181,9 @@ organisation switches on later reaches every mission without a write; a module t
 switches off disappears from every mission, and the mission's own choice is kept for when it comes
 back. Missions already sync to every phone with all their columns, so the phone gets the column
 for free once its local schema lists it. In a Both organisation the new-mission form pre-ticks by
-kind: a program starts with surgery excluded, a mission with telehealth modules excluded (ORG18).
+kind (ORG18: "Pre-tick by kind: programs without surgery, missions without telehealth modules"):
+a program starts with surgery excluded, a mission with the telehealth modules excluded; the admin
+can change the ticks.
 *Rejected:* a `mission_modules` table (a new sync rule, backup entry, demo copies, for one list per
 mission).
 
@@ -176,7 +195,8 @@ organisation's until Phase 7; patients without a mission follow the organisation
 filter and gate reads the set; a patient whose stored value is from the other set keeps it, shown
 as is, and the picker offers the current set plus that value. The server accepts only values of
 the patient's set (or the value it already has). On create, a missing status or the surgical
-default becomes the set's first value, so old phones and old CSV files still work.
+default becomes the set's first value. This is needed whatever the build: the database default is
+`Pre-Op / Not Cleared`, and server-side creates (intake, FHIR import) and CSV files rely on it.
 *Rejected:* a second status column (two statuses on one row, every filter twice); statuses per
 program (ORG4); hiding the status (triage and lists use it).
 
@@ -185,17 +205,24 @@ Surgical organisations keep today's gate. In the telehealth set, triage needs a 
 specialty; picking the specialty moves `New` to `In care` in the same save. Clinicians may not set a
 patient back to `New` (as they can't set `Pre-Op / Not Cleared` today). Reason: "cleared" is a
 clinical step; "in care" is just the fact that someone is on it. Request states (to triage, waiting,
-taken, done, closed) stay in the queue (ORG4). Question ORG13.
+taken, done, closed) stay in the queue (ORG4). Decided: ORG13, "Yes: priority first, the specialty
+moves New to In care". MedGemma's triage suggestion request
+([triage-specialty.md](../medgemma/triage-specialty.md)) describes today's surgical gate ("Triage
+sets status and priority first"); in a telehealth org its button unlocks after the priority only.
 
 **D7. Telehealth specialties: a built-in Medicine field, more names under mental health, pickers
 from the catalogue.**
 
-- A new built-in field `medicine` ("Medicine", Beta until a practitioner reviews it, not in use on
-  a new server) with a short list (question ORG12): Family medicine, Internal medicine, Pediatrics,
-  Women's health, Dermatology, Rheumatology, Endocrinology and diabetes, Cardiology. Mental health
-  gains Psychiatry and Psychotherapy beside "Mental health". Seeded the way
+- A new built-in field `medicine` ("Medicine", Beta, not in use on a new server) with the list
+  Kyle approved (ORG12): Family medicine, Internal medicine, Pediatrics, Women's health,
+  Dermatology, Rheumatology, Endocrinology and diabetes, Cardiology. Mental health gains
+  Psychiatry and Psychotherapy beside "Mental health". Seeded the way
   `apps/web/db/migrations/specialties.sql` and `apps/web/lib/specialties/builtin.ts` seed the
-  others (fixed keys, fixed ids).
+  others (fixed keys, fixed ids). Keys carry the field (`medicine_pediatrics`, and so on) because
+  `pediatrics` is already Pediatric Orthopedics (F23).
+- These ten are built-in names, so the specialties plan's rule applies: a clinician of the field,
+  named in the commit (F24). Who reviews, and whether the field may ship marked Beta first, is
+  ORG20.
 - The Telehealth preset sets `in_use`: Medicine and mental health on, orthopedics off. Names
   people and patients already hold stay (the writer keeps held names, F5).
 - Pickers read one list, `offeredSpecialtyNames(profile)` (new; the server-side twin of the private
@@ -209,14 +236,15 @@ from the catalogue.**
   use in the show-ready path, in that plan's shape, and tells that thread. Its admin "Specialties"
   section (T2) replaces Phase 4's small "Specialty fields in use" card later.
 
-*Rejected:* free-text specialties typed per organisation now (needs T6, admin editing); keeping
-orthopedic names for telehealth (ORG5 note: "Ortho doesn't line up anymore").
+*Rejected:* keeping orthopedic names for telehealth (ORG5 note: "Ortho doesn't line up anymore").
+Organisations making their own names: see [Organisations' own specialties](#organisations-own-specialties)
+(Kyle's ORG12 note), proposed as Phase 4B.
 
 **D8. Care-team words follow the modules; stored roles don't change.** One helper,
 `careTeamRoleWord(role, modules)` (new): with surgery off the lead reads "Lead clinician" and
 "Assistant" is not offered (its description is "Assist the lead surgeon"); Consulting, Triage and
-Coordinator stay. The stored key stays `surgeon`, so the chart rule, `isLeadRole()` and every old
-phone keep working. Case roles (surgeon, anesthesia provider, supervisor, nurse) live only inside
+Coordinator stay. The stored key stays `surgeon`, so the chart rule, `isLeadRole()` and every
+client keep working unchanged. Case roles (surgeon, anesthesia provider, supervisor, nurse) live only inside
 My cases and hide with it.
 
 **D9. Start screen follows the modules, with no new column.** `startScreenFor(setting, modules)`
@@ -224,7 +252,10 @@ My cases and hide with it.
 Until the queue exists, a telehealth user lands on Home, whose first tile is Patient Dashboard (as
 today; the My cases tile is gone). The Start screen setting is hidden while it has only one choice.
 When the queue ships it adds `queue` to `START_SCREENS`; in an organisation with the queue on and
-surgery off, the stored default (`dashboard`) opens the queue (question ORG17).
+surgery off, the stored default (`dashboard`) opens the queue. Decided: ORG17, "The queue, unless
+the person picked otherwise". Kyle's note on using MedGemma to help with the queue is being
+written in [docs/features/medgemma/telehealth.md](../medgemma/telehealth.md) (branch
+`docs/medgemma-telehealth`, another worker); it changes nothing here.
 
 **D10. What "off" does (ORG3).**
 
@@ -262,21 +293,29 @@ module names are copied into `apps/docs/lib/modules.ts` (new) with a test agains
 modules that visitor's web pages and phone show; the server's switches don't change and no route
 reads the narrowing. Waits for Kyle's demo redesign.
 
-**D15. Pharmacist modes (ORG7 note): one seam now-ish, one phase later.**
+**D15. Pharmacist modes (ORG7 note, ORG14): only the switch point now.**
 
 | Mode | What pharmacists do | Needs |
 | --- | --- | --- |
 | No pharmacist accounts (today, default) | Open the patient's prescription link or QR, unlock with the 6-digit code, mark Not Reviewed / Partially Filled / Declined / Completed | Nothing new |
 | Pharmacist accounts | Sign in, see "Prescriptions to fill" for their pharmacy or pickup point, record what was given, cost and a receipt photo, no chart beyond the prescription | A rights decision (a Clinician account with the Pharmacist kind, or a narrower one), a list screen, pickup points (`pharmacy_pickup`), a reimbursement export |
 
-The seam: one function, `pharmacyMode()` (new), returning `link` until Phase 9 stores a choice; the
-two pharmacy page routes ask it. The setting itself waits for Kyle and the client (ORG14).
+Decided (ORG14): "Keep today's link and code; plan only the switch point; decide after talking to
+Gxza". The switch point: one function, `pharmacyMode()` (new, in Phase 2), returning `link`; the two
+pharmacy page routes ask it. No setting, no screen. Phase 9 stays a placeholder until Kyle has
+talked to Gxza.
 
 **D16. Medevac leftovers go.** The search filter value stays answered (old screens), the badge and
 the "Med-evac" wording in two component comments go, in Phase 2. Nothing else.
 
-**D17. Telegram stays core for now.** Every preset keeps the patient bot and its setup step. When
-the WhatsApp channel lands, Telegram may become a module too (ORG15).
+**D17. Patient channels stay core; build on Telegram (ORG15).** Decided: "Core for now; revisit
+when WhatsApp lands", with the note "Just build off telegram for now. I'll add in WhatsApp support
+on a different agent. It'll be a similar UX just different channel". Every preset keeps the
+channel setup step. Nothing in this plan reads a channel: where a phase writes words about how
+patients reach the organisation, it uses the channel's own label from
+`packages/shared/src/messaging/channels.ts` or a channel-neutral word ("the patient's chat"), so
+WhatsApp needs no change here. Telegram-specific files (the bots, `telegram-db-helpers.ts`) are
+touched only where a phase already must (the intake create path's default status, Phase 3).
 
 **D18. Setup: one checklist step, changeable later.** A new step in the setup checklist, "What kind
 of organisation is this?" (Surgical missions / Telehealth / Both), opens Admin → Modules. It writes
@@ -285,6 +324,50 @@ preset. This step also answers programs PRG8 ("How does your organisation work?"
 programs Phase 1 doesn't add a second step. Changing the preset later shows what will change and
 only fills switches: it never deletes, never touches held specialties, and leaves the anesthesia
 Beta switch to Beta features.
+
+## Organisations' own specialties
+
+Kyle's ORG12 note: "I am wondering about the complexity of enabling orgs to set their own
+'speciality' like orthopedics and then sub specialties like orthopedics back / spine in the admin
+dashboard? So they can make up their own names and then also disable the ones they don't need."
+
+**What exists.** The tables fit already: `specialty_fields` (a field such as Orthopedics, with
+`in_use`) and `specialties` (names under a field, with `retired_at`). The one writer accepts any
+catalogue name of a field in use (F5), so a name added to the catalogue is valid at once. The
+specialties plan has **T6** (`feat/specialty-admin-edit`): admins add, rename and retire
+specialties and map `unsorted` names, after its cutover (C1, C2, which wait for its Q51, Q52).
+
+**What Kyle asks adds:** admins creating their own **fields** with names under them, and
+switching fields and names off.
+
+**Complexity, honestly: medium for adding and switching off, larger for renaming.**
+
+| Part | State | Work |
+| --- | --- | --- |
+| Tables | Fit | None. No migration: an organisation-made row is told apart by its key (`org:<random>`, never a word a later built-in could take; F23), with a random id |
+| Admin screens | Missing | Web: a Specialties section (fields with an in-use switch, names under each, Add field, Add name, Retire / Bring back). Phone: a "change this on the web" row (`apps/mobile/src/components/admin/shared/WebOnlyPartRow.tsx`) in the first slice |
+| Pickers | Phase 4 (web) and Phase 5 (phone) make every picker read `specialtyFields` from the profile | Organisation-made names show up with no extra work |
+| Built-in rows | Fixed keys and ids on every server, `ON CONFLICT DO NOTHING` (F23) | An organisation may switch built-in fields off and retire built-in names; it may not rename them before the cutover |
+| Renaming | Arrays (`users.doctor_specialty`, `patients.specialties`) still store names until the cutover; phones read the arrays | A rename before the cutover would leave arrays and phones on the old name and the database would make an `unsorted` row on the next save. **Renaming waits for the cutover** (T6 as written) |
+| Retiring, switching a field off | Holders keep their names; chart access unchanged (F25) | Safe now |
+| Unique names | One name once across all fields (case ignored) | "Spine" can't exist under two fields; the screen says so and offers the existing row |
+| Two specialties per person (`MAX_SPECIALTIES`) | Unchanged | A sub-specialty such as Spine counts as one of the two |
+| Notifications by specialty | Picking a specialty notifies the clinicians who hold it | A brand-new name has no holders: triage sees today's "no clinicians" modal until an admin gives the name to someone |
+| Demo | Catalogue rows have no demo space; the reset keeps them | Catalogue edits blocked on the demo (like Beta features); the section is read-only there |
+| Backups | `specialty_fields` and `specialties` are in the backup | Organisation-made rows come back with it |
+| MedGemma's triage list | Takes the organisation's list with each field | Works with organisation-made names; a long list makes the request longer (that plan's business) |
+| Other languages, "Start here" | Names are free text (not translated); Start here has rows for built-in fields only | Organisation-made names show as typed in every language; their holders get the general Start here |
+| The clinician rule (F24) | About built-in names | Organisation-made names are the organisation's own words, shown without a Beta mark |
+
+**Smallest slice (proposed Phase 4B, web and server, no migration):** add a field, add names under
+any field (on patients or not), retire and bring back a name, switch a field off. No rename, no
+delete, no merging, no mapping of `unsorted` names. Grows Phase 4's "Specialty fields in use" card
+into the Specialties section of the specialties plan's T2, in its shape.
+
+**Where:** a lettered phase here (4B) rather than widening T6, because T6 waits for the cutover and
+adding, retiring and switching off don't. T6 then keeps renaming, mapping `unsorted` names and phone
+editing, after the cutover. The specialties thread is told before 4B starts. When: after M1 by
+default (the presets cover Gxza's first show with built-in names); question ORG19.
 
 ## Data model
 
@@ -298,6 +381,7 @@ Beta switch to Beta features.
 | `specialty_fields` / `specialties` | built-in rows `medicine` and its names; two more mental health names | rows, `in_use` false | 4 | Same seeding as today's built-ins |
 | `missions` | `modules_off` | jsonb list, not null, default `[]` | 7 | Exclusions (D4) |
 | `demo_visitors` | `module_view` | varchar(16), null | 8 | Demo only |
+| `specialty_fields` / `specialties` | organisation-made rows, key `org:<random>` | rows only, no column | 4B | No migration |
 
 Side lists, per new table or column:
 
@@ -388,10 +472,8 @@ presets.
 | A chart or list opened from an old notification for a hidden module | Opens the "switched off" page (web) or the notification list with the same sentence (phone, `targetFor`) | 2, 5 |
 | Deep link `/my-cases`, `/theatre-list?mission=…`, phone `my-cases`, `theatre-list/:missionId` | Same page | 2, 5 |
 | Offline phone with stale switches | Keeps the last profile it saw; a write to a switched-off module is refused on arrival (`feature_off`) and shown, never silently dropped; anesthesia changes go to "Not on the server" as today | 5 |
-| Old phone build (does not read `modules`) | Shows surgery; surgical writes refused; telehealth servers set the minimum build | 5 |
-| Old phone build sets a surgical status on a telehealth patient | Server refuses (400, plain sentence); offline-created patients with the surgical default become `New` | 3 |
+| A client sends a surgical status for a telehealth patient (a stale offline phone, a script) | Server refuses (400, plain sentence); a create with the surgical default becomes `New` | 3 |
 | Web tab open while an admin switches | Next page load picks it up (the layout reads the profile per request) | 2 |
-| Server older than the app (no `modules` field) | Defaults: today's app | 0 |
 
 ### Both orgs and missions
 
@@ -411,7 +493,8 @@ presets.
 | Demo nightly reset | Seed writes everything on; visitors' narrowing kept with their account (Phase 8) | 1, 8 |
 | Data export of a patient | Includes planned cases and anesthesia records whatever is switched | 2 |
 | Statistics | Specialty spreads read the catalogue; status counts (when added) group by set | 4 |
-| Status names in other languages | Staff screens are English on `main`; the four names go into the languages glossary when that branch lands. Patients never see the status today (checked the Telegram and prescription pages), so the 8 intake languages need nothing now | 3 |
+| Status names in other languages | Staff screens are English on `main`; the four names go into the languages glossary when that branch lands. Patients never see the status today (checked the intake and prescription pages), so the 8 intake languages need nothing now | 3 |
+| An organisation retires a specialty patients still hold | Kept on those patients and people, shown as is; not offered for new picks; chart access unchanged | 4B |
 | CSV import with surgical statuses into a telehealth org | Surgical default becomes `New`; any other surgical value refused per row with the reason | 3 |
 
 ## Phases
@@ -457,7 +540,9 @@ profile on web and API, and no screen changed.
   blocks writes); preset apply (switches, specialty `in_use`, work style, word suggestion).
 - [ ] Admin → Modules on the web (`apps/web/components/adminDashboard/sections/modules/`, new) and a
   read-and-switch section on the phone (`apps/mobile/src/components/admin/sections/modules/`, new;
-  rides the next store build, works from day one through the server).
+  ships in the 1.0 store build, works from day one through the server).
+- [ ] The demo blocks the preset route; the reset comment in `apps/web/lib/demo/resetPlan.ts`
+  ("No route writes them") says the preset now writes `in_use`.
 - [ ] Setup checklist step (`apps/web/lib/admin/setupChecklist.ts`); programs Phase 1 told not to
   add its own step.
 - [ ] Rewrite programs D5 (`docs/features/programs/README.md`): work style = defaults; hiding is the
@@ -476,6 +561,7 @@ second database brings the switches back.
   "switched off" page; `gate()` and the anesthesia gate refuse writes with `feature_off`.
 - [ ] `module` on notice kinds; the sender drops them; the sweep skips; tests per kind.
 - [ ] Medevac leftovers (D16).
+- [ ] `pharmacyMode()` returning `link`, asked by the two pharmacy page routes (D15); no setting.
 - [ ] Docs: the 13 tagged pages get their badge (Phase 6A mechanism), `clinicians/doctor.mdx`,
   `clinicians/patient-chart.mdx`, `clinicians/prescriptions.mdx` notes.
 
@@ -497,14 +583,17 @@ Phase 0's.
 - [ ] Docs: `clinicians/triage.mdx` (the telehealth set and gate), inline note on
   `clinicians/doctor.mdx`.
 
-**Done when:** in a telehealth org a new Telegram intake patient shows `New`; triage sets a priority,
+**Done when:** in a telehealth org a patient arriving through the intake form (Telegram today)
+shows `New`; triage sets a priority,
 picks Family medicine, the row shows `In care` and the specialty's clinicians are notified; a
 surgical org's triage flow is unchanged (screenshots).
 
 ### Phase 4: telehealth specialties and care-team words (waits for the specialties thread's answer on T2/T3; migration pushes alone)
 
 - [ ] Built-in `medicine` field and names, mental health names (D7), migration and
-  `apps/web/lib/specialties/builtin.ts`; the preset sets `in_use`.
+  `apps/web/lib/specialties/builtin.ts`; the preset sets `in_use`. On ORG20's default the field
+  merges marked Beta and the commit that later removes Beta names the reviewing clinician (F24).
+  If Kyle picks review-first, the commit names the reviewer and Phase 4 waits for them.
 - [ ] `specialtyFields` in the profile; `offeredSpecialtyNames()`; web pickers on the show-ready path
   (dashboard specialty cell and dropdown, filters, create patient, sign-up and profile specialty
   picker, admin user creation) read it.
@@ -517,7 +606,22 @@ surgical org's triage flow is unchanged (screenshots).
 ones; a patient can be routed to Psychotherapy; a surgical org's pickers show the eight names as
 today.
 
-### Phase 5: the phone (waits for 2, 3, 4; one store build)
+### Phase 4B: organisations' own specialties (proposed; waits for 4 and ORG19; no migration)
+
+- [ ] Specialties section on the web (grows Phase 4's card, in the specialties plan's T2 shape):
+  add field, add name, retire and bring back, switch a field off; route with its demo rule
+  (blocked) in `apps/web/lib/demo/policy.ts`.
+- [ ] Keys `org:<random>`, random ids; names checked against the unique-name rule with a plain
+  sentence.
+- [ ] Phone: a "change this on the web" row; pickers already read the profile (Phase 5).
+- [ ] Tell the specialties thread: T6 keeps rename, `unsorted` mapping and phone editing.
+- [ ] Docs: the admin page for specialties.
+
+**Done when:** an admin adds a field "Physiotherapy" with "Back and spine", gives it to a
+clinician, triage routes a patient to it and that clinician is notified; retiring it keeps it on
+that patient and removes it from the pickers.
+
+### Phase 5: the phone (waits for 2, 3, 4; ends in the 1.0 store build)
 
 - [ ] Check Phase 0B's gates with surgery off (they are live in every build since 0B); the
   switched-off page for phone links and notice taps.
@@ -525,8 +629,7 @@ today.
   own status list for the shared sets; its stricter surgical order (status before priority) stays
   as it is, since surgical orgs must see no change.
 - [ ] Specialty pickers from the cached profile (offline); care-team words.
-- [ ] Record the first build that reads modules in this file and in `admin/system.mdx` (minimum
-  build advice for telehealth servers).
+- [ ] The 1.0 App Store build (ORG11, ORG16), from `main` after this phase merges.
 - [ ] Docs: `clinicians/mobile-app/index.mdx`, phone screenshots.
 
 **Done when:** on the simulator, a telehealth org shows no surgery on Home, chart, dashboard and
@@ -545,23 +648,25 @@ screens match Phase 0's.
 **Done when:** the docs build passes `node apps/docs/scripts/code-refs.mjs`, every tagged page shows
 its badge, and the getting-started page says how a telehealth organisation starts.
 
-### ★ Milestone M1: show-ready for Gxza Health (after Phases 0 to 6)
+### ★ Milestone M1: show-ready for Gxza Health (after Phases 0 to 6, with the 1.0 store build)
 
-An admin creates an organisation with the Telehealth preset; a patient registers through the
-Telegram intake form in Arabic; triage sets a priority and a Medicine specialty; the clinician
-writes a note and a prescription; the pharmacist opens the pharmacy page with the code; nowhere on
-web or phone is there surgery. If the demo to Gxza is web-only (ORG11), M1 is Phases 0 to 4 and 6,
-and Phase 5 follows.
+Decided (ORG11): "Web and phone: the milestone includes one store build". An admin creates an
+organisation with the Telehealth preset; a patient registers through the intake form in Arabic
+(on Telegram today; the same steps on WhatsApp once Kyle's channel lands); triage sets a priority
+and a Medicine specialty; the clinician writes a note and a prescription on the web and on the
+phone (1.0 from the App Store or TestFlight); the pharmacist opens the pharmacy page with the code;
+nowhere on web or phone is there surgery.
 
 ### After M1
 
 | Phase | What | Gate |
 | --- | --- | --- |
-| 7A / 7B | Per-mission picks (D4): column, mission form, effective modules per mission; phone reads the column | 7A after M1; 7B rides a phone build |
+| 4B | Organisations' own specialties | After M1 unless ORG19 says inside it |
+| 7A / 7B | Per-mission picks (D4), pre-ticked by kind (ORG18) | 7A after M1; 7B rides the next phone build after 1.0 |
 | 8 | Demo hook (D14) | Waits for Kyle's demo redesign |
-| 9 | Pharmacist accounts mode (D15) | Waits for ORG14 and the client |
+| 9 | Pharmacist accounts mode (D15) | Waits for Kyle's talk with Gxza (ORG14) |
 | Queue | `consult_queue` key, Queue start screen (D9) | The consultation queue plan's Phase 1 |
-| WhatsApp | `whatsapp` key; Telegram as a module? (ORG15) | Kyle's channel work |
+| WhatsApp | A channel in `channels.ts`, not a module; revisit whether channels need a switch (ORG15) | Kyle's separate agent |
 | Pharmacy and pickup | `pharmacy_pickup` key; partner pharmacies, pickup points, receipts, reimbursement | Needs its own plan |
 | Households, restricted therapy notes, telehealth intake fields | Each decides whether it is a module | Their own plans |
 
@@ -581,6 +686,14 @@ Board `org-modules`, answered 30 Dec 2026.
 | ORG8 | Landing | "Start screen follows the modules: the queue for telehealth, My cases for surgery" | D9 |
 | ORG9 | Demo and docs | "Demo entry asks 'surgical missions or telehealth?' and docs mark pages by module". Notes: demo UX redesign coming; a docs tag "is a good approach" | D13, D14 |
 | ORG10 | Next | "A full phased plan doc first, then build" | This doc |
+| ORG11 | Phone in the Gxza demo | "Web and phone: the milestone includes one store build" | M1, Phase 5 |
+| ORG12 | Built-in telehealth specialties | The short list as proposed (Family medicine, Internal medicine, Pediatrics, Women's health, Dermatology, Rheumatology, Endocrinology and diabetes, Cardiology; Psychiatry and Psychotherapy under Mental health). Note: "That all sounds good, but I am wondering about the complexity of enabling orgs to set their own 'speciality' like orthopedics and then sub specialties like orthopedics back / spine in the admin dashboard? So they can make up their own names and then also disable the ones they don't need." | D7, Organisations' own specialties, Phase 4B, ORG19, ORG20 |
+| ORG13 | Telehealth triage gate | "Yes: priority first, the specialty moves New to In care" | D6, Phase 3 |
+| ORG14 | Pharmacists | "Keep today's link and code; plan only the switch point; decide after talking to Gxza" | D15, Phase 2, Phase 9 |
+| ORG15 | Telegram a module? | "Core for now; revisit when WhatsApp lands". Note: "Just build off telegram for now. I'll add in WhatsApp support on a different agent. It'll be a similar UX just different channel" | D1, D17 |
+| ORG16 | Old phone builds | Other: "Still not on the AppStore so this will be on version 1.0 on the AppStore and server version. Not worried about 'older apps' right now." | D2, F14, Phase 5, Risks |
+| ORG17 | Telehealth landing once the queue exists | "The queue, unless the person picked otherwise". Note: "The queue, but I want to take into the possibility of using med Gemma to help with the queue." | D9; MedGemma telehealth doc |
+| ORG18 | New program in a Both org | "Pre-tick by kind: programs without surgery, missions without telehealth modules" | D4, Phase 7 |
 
 ## Open questions
 
@@ -589,14 +702,17 @@ the recommended answer first. Work goes ahead on the defaults.
 
 | # | Question | Recommended default |
 | --- | --- | --- |
-| ORG11 | Does the Gxza demo need the phone, or is the web enough at first? | Web and phone: M1 includes one store build (Phase 5) |
-| ORG12 | Which telehealth specialties are built in? | A short Medicine list (Family medicine, Internal medicine, Pediatrics, Women's health, Dermatology, Rheumatology, Endocrinology and diabetes, Cardiology) plus Psychiatry and Psychotherapy under mental health; Gxza's list replaces it later |
-| ORG13 | Triage in telehealth: does picking a specialty move New to In care? | Yes; triage only needs a priority first |
-| ORG14 | Pharmacist modes: what now? | Keep today's link and code as the only mode; plan only the seam; decide accounts after talking to Gxza |
-| ORG15 | Is the Telegram patient channel a module? | Core for now; revisit when WhatsApp lands |
-| ORG16 | Old phone builds on a telehealth server | Set the minimum phone build there to the first build that reads modules; nothing on surgical servers |
-| ORG17 | Once the queue exists, where do telehealth users land by default? | The queue, unless the person picked otherwise |
-| ORG18 | A new program in a Both organisation starts with which modules? | Surgery unticked for programs, telehealth modules unticked for missions; admins change it |
+| ORG19 | Organisations' own specialties: when, and where? | Phase 4B here, right after M1: add fields and names, retire them, switch fields off (web; the phone points to the web). Renaming and mapping old names stay in the specialties plan's T6, after its cutover |
+| ORG20 | Who reviews the ten new built-in specialty names? | Ship the Medicine field marked Beta (as Mental health is), and a clinician you name (for example Gxza's medical lead) reviews the names before Beta comes off; the commit that removes Beta names them |
+
+## Risks
+
+- Mixed versions: phone and server ship together as 1.0 (ORG16), so nothing guards a phone build
+  that predates modules; one that existed would show surgery to a telehealth org, and the server
+  would refuse its surgical writes.
+- Phase 4 needs a named clinician for the new built-in names (F24); without one, Phase 4 can merge
+  only as Beta if ORG20 allows it, or not at all.
+- The specialties cutover is not scheduled; renaming specialties (T6) waits for it.
 
 ## Coordinating with
 
@@ -605,12 +721,13 @@ the recommended answer first. Work goes ahead on the defaults.
 | My cases, overnight build and phone round 2 (thread 9206; items `my-cases-plan`, `mc-p2`) | `docs/features/my-cases/`, `spike/my-cases-next` (3 commits, web My cases components) | Gate at entry points (pages, menus, imports outside `apps/web/components/my-cases/`); don't edit inside My cases components in Phase 0. Don't assume `START_SCREENS` has two values | My cases first; rebase Phase 0 on `main`. `mc-p2` still says "working" though its branches are on `main`: ask that lead before 0B |
 | Anesthesia round 2 (thread 8202; `feat/anes2-phone-drips` open) | `docs/features/anesthesia/` | Keep `anesthesia_record` and its Beta switch as they are; gate the phone record at its entry (`useAnesthesiaFeature`), not inside its panels | Either order; 0B touches no drips file |
 | Patient portal (thread 8377; `patient-portal`, 84 commits, not on `main`) | `docs/features/patient-portal/` | No module key for the portal now; when it lands it may register one. Don't edit its docs pages | Portal is independent; whichever lands second rebases |
-| Visit notes, MedGemma (thread 9906; `visit-notes-spike`) | `docs/features/medgemma/` | Triage suggestions take the specialties in use (D7) | Independent |
+| Visit notes, MedGemma (thread 9906; `visit-notes-spike`) | `docs/features/medgemma/` | Triage suggestions take the specialties in use (D7); in a telehealth org the suggestion unlocks after the priority only (D6) | Independent |
+| MedGemma in the telehealth queue (another worker, `docs/medgemma-telehealth`) | `docs/features/medgemma/telehealth.md` | Nothing designed here; the queue start screen (D9) stands | Independent |
 | Typography audit (thread 8985) | on `main` | Greyscale UI default: badges and switches neutral | Done |
 | What's new in the apps (`feat/whats-new-3a`, not on `main`) | `docs/features/versions-and-whats-new/` | A "What's new" line per phase that users see goes through it once it lands | Independent |
-| Specialties cutover (`plan/cutover`; T2, T3, C1, C2 not built) | `docs/features/specialties-and-demo-entry/` | Use its `specialtyFields` shape and the catalogue; don't add another list of names | Ask its lead before Phase 4 whether T2/T3 start there or here (D7) |
+| Specialties cutover (`plan/cutover`; T2, T3, T6, C1, C2 not built) | `docs/features/specialties-and-demo-entry/` | Use its `specialtyFields` shape and the catalogue; don't add another list of names; built-in names follow its clinician rule (F24) | Ask its lead before Phase 4 whether T2/T3 start there or here (D7), and before 4B that T6 shrinks to renaming, `unsorted` mapping and phone editing |
 | Programs and consultation queue (same owner as this plan) | `docs/features/programs/`, `docs/features/consultation-queue/` | One setup step (D18); the queue adds `consult_queue` and `queue` start screen through this seam | This plan's Phase 1 before programs Phase 1 |
-| Kyle's WhatsApp channel (not in the repo) | — | One module key, `whatsapp`; no channel design | His work registers the key when it lands |
+| Kyle's WhatsApp channel (separate agent, not in the repo) | `packages/shared/src/messaging/channels.ts` | No channel names in new code or words; use the channel's label or a neutral word (D17) | Independent; it registers its channel there |
 
 ## Rules for agents working on this
 
@@ -638,16 +755,19 @@ the recommended answer first. Work goes ahead on the defaults.
 | 1 switches, preset, setup step | Not started |
 | 2 surgery off (web, server) | Not started |
 | 3 telehealth statuses | Not started |
-| 4 telehealth specialties, care-team words | Not started |
-| 5 the phone | Not started |
+| 4 telehealth specialties, care-team words | Not started; waits for the specialties thread (ORG20's default: Beta) |
+| 4B organisations' own specialties | Proposed; waits for ORG19 |
+| 5 the phone, 1.0 store build | Not started |
 | 6A docs tags / 6B final docs | Not started |
 | ★ M1 show-ready | — |
 | 7A, 7B per-mission picks | Not started |
 | 8 demo hook | Waits for Kyle's demo redesign |
-| 9 pharmacist accounts | Waits for ORG14 |
+| 9 pharmacist accounts | Waits for Kyle's talk with Gxza |
 
-Next task: answers to ORG11 to ORG18; then the first wave in [work-order.md](work-order.md)
-(0-contract, then 0A and 0B side by side, and 6A).
+- 30 Dec 2026: plan written; ORG11 to ORG18 answered and folded in the same day.
+
+Next task: the first wave in [work-order.md](work-order.md) (0-contract, then 0A, 0B and 6A side by
+side); ORG19 and ORG20 on the board.
 
 ## Appendix: surface inventory
 
