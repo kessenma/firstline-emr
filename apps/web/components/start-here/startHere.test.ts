@@ -315,10 +315,16 @@ describe("which steps an account gets", () => {
       }
     }
     // An organization's server: a person can hold only a specialty of a field in use
-    // (lib/specialties/assign.ts), and the two fields are not in use.
+    // (lib/specialties/assign.ts), and the two fields are not in use. Only a demo visitor's own
+    // answer narrows the fields (setupOfPerson, null off a demo); with no narrowing a person's
+    // offer is the field's own switch.
     expect(BUILTIN_SPECIALTY_FIELDS.filter((field) => field.inUse).map((field) => field.key)).toEqual(["orthopedics"]);
     const assign = readFileSync(join(WEB, "lib", "specialties", "assign.ts"), "utf8");
-    expect(assign).toContain("(s.retired_at IS NULL AND f.in_use)");
+    expect(assign).toContain('? sql`(s.retired_at IS NULL AND ${inUse})`');
+    expect(assign).toContain(": sql`f.in_use`;");
+    expect(assign).toContain("options.ownSetup && userId ? narrowedFieldKeys(await setupOfPerson(userId)) : null");
+    const visitorSetup = readFileSync(join(WEB, "lib", "demo", "visitorSetup.ts"), "utf8");
+    expect(visitorSetup).toContain("if (!userId || !(await isDemo())) return null;");
   });
 
   test("admin rights add one step and one guide to any kind, and change no kind", () => {
