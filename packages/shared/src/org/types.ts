@@ -153,6 +153,12 @@ export interface PublicOrgProfile {
    */
   betaFeatures?: string[];
   /**
+   * Keys of the modules that are on (`@firstline/shared/modules`), worked out on the server: the
+   * anesthesia record only when surgery and its Beta switch are both on. Read it with
+   * `modulesOn` / `isModuleOn`. Absent on older servers: the defaults (surgery on), today's app.
+   */
+  modules?: string[];
+  /**
    * Present when this server is a public demo with made-up data. Absent or
    * null everywhere else, and on older servers: treat missing as "not a demo".
    */

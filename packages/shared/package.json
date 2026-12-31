@@ -37,6 +37,7 @@
     "./test-accounts": "./src/test-accounts/index.ts",
     "./demo": "./src/demo/index.ts",
     "./beta-features": "./src/beta-features/index.ts",
+    "./modules": "./src/modules/index.ts",
     "./anesthesia": "./src/anesthesia/index.ts",
     "./anesthesia/testing": "./src/anesthesia/testing/index.ts",
     "./api-scan": "./src/api-scan/index.ts",
