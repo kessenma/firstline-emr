@@ -27,7 +27,12 @@ describe('add demo patients: words', () => {
       'Adds 5 made-up patients at random from 100. They are not real people. 95 of 100 left.',
     );
     expect(demoPatientsLine({ kind: 'adding' }, fresh)).toBe('Adding 5 patients…');
-    expect(demoPatientsLine({ kind: 'done', text: 'x' }, fresh)).toBe('x');
+    expect(demoPatientsLine({ kind: 'done', text: 'x' }, { ...fresh, remaining: 95 })).toBe('x 95 of 100 left.');
+    expect(demoPatientsLine({ kind: 'done', text: 'x' }, { ...fresh, remaining: 0 })).toBe(
+      'x You have added all 100 demo patients. Leave the demo to start again.',
+    );
+    expect(demoPatientsLine({ kind: 'done', text: 'x' }, null)).toBe('x');
+    expect(demoPatientsLine({ kind: 'error', text: 'e' }, fresh)).toBe('e');
     expect(demoPatientsLine({ kind: 'idle' }, { ...fresh, remaining: 0 })).toBe(
       'You have added all 100 demo patients. Leave the demo to start again.',
     );

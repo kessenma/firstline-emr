@@ -42,6 +42,8 @@ export function AddDemoPatients({ onAdded }: { onAdded?: () => void }) {
   const [language, setLanguage] = useState<string | null>(null);
   const [phase, setPhase] = useState<AddDemoPatientsPhase>({ kind: "idle" });
   const follow = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Counts adds, so a read that started before one doesn't overwrite its newer numbers.
+  const adds = useRef(0);
   // The visitor's answer (surgical or telehealth) changes the pool: read it again then.
   const setup = demo?.setup ?? null;
 
@@ -52,11 +54,12 @@ export function AddDemoPatients({ onAdded }: { onAdded?: () => void }) {
   useEffect(() => {
     if (!own) return;
     let live = true;
+    const at = adds.current;
     void fetch(ADD_DEMO_PATIENTS_ROUTE, { credentials: "same-origin", cache: "no-store" })
       .then(async (res) => (res.ok ? readDemoPatientsState(await res.json()) : null))
       .catch(() => null)
       .then((read) => {
-        if (!live || !read) return;
+        if (!live || !read || adds.current !== at) return;
         setState(read);
         setLanguage((l) => l ?? read.language);
       });
@@ -70,6 +73,7 @@ export function AddDemoPatients({ onAdded }: { onAdded?: () => void }) {
 
   const add = async () => {
     if (!canAddDemoPatients(phase, state)) return;
+    adds.current += 1;
     setPhase({ kind: "adding" });
     try {
       const res = await fetch(ADD_DEMO_PATIENTS_ROUTE, {

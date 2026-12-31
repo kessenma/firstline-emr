@@ -114,7 +114,13 @@ export type AddDemoPatientsPhase = { kind: 'idle' | 'adding' } | { kind: 'done' 
 /** The one line the web and the phone show under the button. */
 export function demoPatientsLine(phase: AddDemoPatientsPhase, state: DemoPatientsState | null): string {
   if (phase.kind === 'adding') return ADD_DEMO_PATIENTS_TEXT.adding();
-  if (phase.kind === 'done' || phase.kind === 'error') return phase.text;
+  if (phase.kind === 'error') return phase.text;
+  if (phase.kind === 'done') {
+    if (!state) return phase.text;
+    // What is left after this tap, so the next one holds no surprise.
+    const after = state.remaining === 0 ? ADD_DEMO_PATIENTS_TEXT.usedUp(state.total) : ADD_DEMO_PATIENTS_TEXT.left(state.remaining, state.total);
+    return `${phase.text} ${after}`;
+  }
   if (!state) return ADD_DEMO_PATIENTS_TEXT.note();
   if (state.remaining === 0) return ADD_DEMO_PATIENTS_TEXT.usedUp(state.total);
   const note = ADD_DEMO_PATIENTS_TEXT.note(state.total);

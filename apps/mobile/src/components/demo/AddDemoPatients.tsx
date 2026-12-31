@@ -68,6 +68,8 @@ export function useAddDemoPatients({ onAdded, read = readDemoPatients, add = add
   const [phase, setPhase] = useState<AddDemoPatientsPhase>({ kind: 'idle' });
   const follow = useRef<ReturnType<typeof setInterval> | null>(null);
   const busy = useRef(false);
+  // Counts adds, so a read that started before one doesn't overwrite its newer numbers.
+  const adds = useRef(0);
   const refs = useRef({ onAdded, read, add, language, state });
   refs.current = { onAdded, read, add, language, state };
 
@@ -81,11 +83,12 @@ export function useAddDemoPatients({ onAdded, read = readDemoPatients, add = add
   useEffect(() => {
     if (setup === undefined) return;
     let live = true;
+    const at = adds.current;
     void refs.current
       .read()
       .catch(() => null)
       .then((r) => {
-        if (!live || !r) return;
+        if (!live || !r || adds.current !== at) return;
         setState(r);
         setLanguage((l) => l ?? r.language);
       });
@@ -97,6 +100,7 @@ export function useAddDemoPatients({ onAdded, read = readDemoPatients, add = add
   const press = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
+    adds.current += 1;
     setPhase({ kind: 'adding' });
     const result = await refs.current.add(refs.current.language ?? refs.current.state?.language ?? null);
     busy.current = false;

@@ -71,7 +71,7 @@ describe('the strip', () => {
     await act(async () => {
       finish(added({ language: 'mix' }));
     });
-    expect(view.getByText('Five added.')).toBeTruthy();
+    expect(view.getByText('Five added. 95 of 100 left.')).toBeTruthy();
     expect(onAdded).toHaveBeenCalledTimes(1);
     await act(async () => {
       jest.advanceTimersByTime(15_000);
@@ -112,7 +112,7 @@ describe('the strip', () => {
     });
     view.rerender(<Screen inList />);
     expect(view.getByTestId('list')).toBeTruthy();
-    expect(view.getByText('Five added.')).toBeTruthy();
+    expect(view.getByText('Five added. 95 of 100 left.')).toBeTruthy();
     expect(onAdded).toHaveBeenCalledTimes(1);
     await act(async () => {
       jest.advanceTimersByTime(15_000);
