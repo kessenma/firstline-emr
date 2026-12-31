@@ -5,6 +5,7 @@
 //
 //   GET  /api/medgemma/triage-specialty?patientIds=a,b   { suggestions: TriageSpecialtySuggestionView[] }
 //   POST /api/medgemma/triage-specialty { patientId }    Suggest now: { suggestion } or { error }
+//   GET  /api/medgemma/look-first                        { patientIds }: flagged and not triaged
 //
 // Every call has a timeout through AbortController (Hermes has no AbortSignal.timeout()). What
 // the server says MedGemma can do comes with /api/server-info (hooks/useMedGemma.ts).
@@ -50,6 +51,14 @@ export async function fetchTriageSuggestions(ids: readonly string[]): Promise<Ma
     for (const [id, view] of readSuggestions(body, chunk)) out.set(id, view);
   }
   return out;
+}
+
+/** The patients MedGemma flagged "look first" that are still not triaged. Throws when unread. */
+export async function fetchLookFirst(): Promise<string[]> {
+  const res = await call('GET', '/medgemma/look-first', undefined, READ_TIMEOUT_MS);
+  if (!res.ok) return [];
+  const body = (await res.json().catch(() => null)) as { patientIds?: unknown } | null;
+  return Array.isArray(body?.patientIds) ? body.patientIds.filter((x): x is string => typeof x === 'string') : [];
 }
 
 /** Suggest now for one patient: the new view, or the server's sentence. Never throws. */

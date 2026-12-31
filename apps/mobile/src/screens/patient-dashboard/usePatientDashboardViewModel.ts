@@ -15,6 +15,9 @@ import { usePatientsWithMessages } from '../../hooks/usePatients';
 import { useMissions } from '../../hooks/useMissions';
 import { useFollowUpPatientIds } from '../../hooks/useFollowUpPatientIds';
 import { useConflictPatientIds } from '../../hooks/useConflictPatientIds';
+import { useLookFirst } from '../../hooks/useLookFirst';
+import { lookFirstShown, withLookFirst } from '../../utils/medgemma/lookFirst';
+import { isTriage } from '@firstline/shared/user';
 import { useAuth } from '../../contexts/AuthContext';
 import { powerSyncService } from '../../services/powersync/PowerSyncService';
 import { TABLES } from '../../db/powerSyncSchema';
@@ -41,6 +44,8 @@ export interface UsePatientDashboardViewModelReturn {
   // Data
   patients: PatientWithMessages[];
   filteredPatients: PatientWithMessages[];
+  /** Patients carrying MedGemma's "look first" mark now (Beta): first in filteredPatients. */
+  lookFirstIds: ReadonlySet<string>;
   isLoading: boolean;
   isRefreshing: boolean;
   error: string | null;
@@ -140,19 +145,27 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
     refresh: powerSyncRefresh,
   } = usePatientsWithMessages(powerSyncOptions);
 
+  // MedGemma's "look first" flag (Beta, docs/features/medgemma/telehealth.md (d)): triage and
+  // admins see flagged patients first, marked; nothing else about the order changes.
+  const flagged = useLookFirst(isTriage(user?.accountType) || Boolean(user?.isAdmin));
+
   // Client-side filters, via the predicate shared with web. The PowerSync query
   // above already narrows status/priority/specialty/hospital/missionIds, but
   // re-applying them here is idempotent, so nothing is marked as prefiltered.
   const filteredPatients = useMemo(
     () =>
-      applyDashboardFilters(rawPatients, filters, {
-        currentUserId: user?.id ? String(user.id) : undefined,
-        currentUserEmail: user?.email,
-        followUpPatientIds,
-        conflictPatientIds,
-      }),
-    [rawPatients, filters, user, followUpPatientIds, conflictPatientIds],
+      withLookFirst(
+        applyDashboardFilters(rawPatients, filters, {
+          currentUserId: user?.id ? String(user.id) : undefined,
+          currentUserEmail: user?.email,
+          followUpPatientIds,
+          conflictPatientIds,
+        }),
+        flagged,
+      ),
+    [rawPatients, filters, user, followUpPatientIds, conflictPatientIds, flagged],
   );
+  const lookFirstIds = useMemo(() => lookFirstShown(rawPatients, flagged), [rawPatients, flagged]);
 
   // Active filter count
   const activeFilterCount = useMemo(
@@ -345,6 +358,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
   return {
     patients: rawPatients,
     filteredPatients,
+    lookFirstIds,
     isLoading: powerSyncLoading,
     isRefreshing,
     error: powerSyncError?.message || null,

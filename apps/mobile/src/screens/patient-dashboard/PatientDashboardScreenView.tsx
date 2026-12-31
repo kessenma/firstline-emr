@@ -48,6 +48,7 @@ import { DashboardHelpSheet } from './DashboardHelpSheet';
 import { CLEARED_STATUS, ClearingPlanSheet, canClear, type ClearingTarget } from '../../components/my-cases/ClearingPlanSheet';
 import { SURGERY_MODULE, useModule } from '../../hooks/useModule';
 import { useStatusSet } from '../../hooks/useStatusSet';
+import { useMedGemmaRefresh } from '../../hooks/useLookFirst';
 import { dashboardActiveCount } from '../../utils/patientStatusRules';
 import { initialsOf } from '@firstline/shared/my-cases';
 import { accountTypeWord } from '@firstline/shared/patient';
@@ -81,6 +82,7 @@ export const PatientDashboardScreenView: React.FC = () => {
   const {
     patients,
     filteredPatients,
+    lookFirstIds,
     isLoading,
     error,
     filters,
@@ -93,11 +95,23 @@ export const PatientDashboardScreenView: React.FC = () => {
     refreshPatients,
     updatePatientStatus,
     updatePatientHospital,
-    updatePatientPriority,
+    updatePatientPriority: savePriority,
     updatePatientNotes,
-    updatePatientSpecialties,
+    updatePatientSpecialties: saveSpecialties,
     takeCaseOffline,
   } = viewModel;
+
+  // After a triage save MedGemma's answers are read again (the look-first mark goes once a
+  // patient has a priority or a specialty; a suggestion once it has a specialty).
+  const refreshMedGemma = useMedGemmaRefresh();
+  const updatePatientPriority = async (patientId: string, priority: string) => {
+    await savePriority(patientId, priority);
+    refreshMedGemma();
+  };
+  const updatePatientSpecialties = async (patientId: string, specialties: string[]) => {
+    await saveSpecialties(patientId, specialties);
+    refreshMedGemma();
+  };
 
   // Only triage, coordinators and admins get the specialty picker; for
   // everyone else no handler is passed and the button stays hidden.
@@ -413,6 +427,7 @@ export const PatientDashboardScreenView: React.FC = () => {
             activePatientId={activePatientId}
             isLoading={isLoading}
             bottomInset={bottomInset}
+            lookFirstIds={lookFirstIds}
             renderActions={patient => (
               <PatientMobileActions
                 patient={patient}
