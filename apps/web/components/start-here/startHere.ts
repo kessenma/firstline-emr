@@ -60,7 +60,7 @@ export const START_HERE_TEXT = {
 export type StartHereKind = "triage" | "clinician" | "anesthesia" | "anesthesia_demo" | "mental";
 
 /** The fields a clinician's specialties belong to (the built-in specialty fields). */
-export type StartHereField = "orthopedics" | "anesthesia" | "mental_health";
+export type StartHereField = "orthopedics" | "anesthesia" | "mental_health" | "medicine";
 
 /**
  * The built-in specialty names by field (apps/web/lib/specialties/builtin.ts, which a browser
@@ -70,7 +70,18 @@ export type StartHereField = "orthopedics" | "anesthesia" | "mental_health";
 export const FIELD_SPECIALTIES: Readonly<Record<StartHereField, readonly string[]>> = {
   orthopedics: DoctorSpecialties,
   anesthesia: ["Anesthesia"],
-  mental_health: ["Mental health"],
+  mental_health: ["Mental health", "Psychiatry", "Psychotherapy"],
+  // Medicine has no row of its own: its clinicians get the clinician row (org-modules D7).
+  medicine: [
+    "Family medicine",
+    "Internal medicine",
+    "Pediatrics",
+    "Obstetrics and gynecology",
+    "Dermatology",
+    "Rheumatology",
+    "Endocrinology and diabetes",
+    "Cardiology",
+  ],
 };
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

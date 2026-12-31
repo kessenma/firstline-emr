@@ -99,7 +99,9 @@ describe.skipIf(!url)("module switches and presets on a scratch database", () =>
     const fields = Object.fromEntries((await q<{ key: string; in_use: boolean }>(`SELECT key, in_use FROM specialty_fields`)).map((f) => [f.key, f.in_use]));
     expect(fields.orthopedics).toBe(false);
     expect(fields.mental_health).toBe(true);
-    // A field this server doesn't have yet (Medicine, Phase 4) is skipped, not made.
+    // Medicine is a built-in field since migration 0112: the preset marks it in use. A field a
+    // server doesn't have would be skipped, never made: the preset adds no field.
+    expect(fields.medicine).toBe(true);
     expect(Object.keys(fields).sort()).toEqual(fieldsBefore.map((f) => f.key).sort());
     expect((await profileSwitches()).modules).toEqual([]);
     expect(await isModuleEnabled("surgery")).toBe(false);
