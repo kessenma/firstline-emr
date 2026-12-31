@@ -110,7 +110,7 @@ export async function defaultSampleIntakeDeps(): Promise<SampleIntakeDeps> {
       const patient = await createPatient(
         {
           telegramChatId: `${SAMPLE_CHAT_PREFIX}${randomUUID()}`,
-          language: "arabic",
+          language: "Arabic",
           hasSubmittedInfo: false,
           createdById: creator.userId,
         },
@@ -127,7 +127,7 @@ export async function defaultSampleIntakeDeps(): Promise<SampleIntakeDeps> {
             dob: dobForAge(c.age, now),
             city: c.city,
             chiefComplaint: c.chiefComplaint,
-            language: "arabic",
+            language: "Arabic",
             isPatient: true,
             ...(mission
               ? { missionId: mission.id, ...(mission.defaultIntakeHospital ? { hospital: mission.defaultIntakeHospital } : {}) }

@@ -63,7 +63,7 @@ export function SampleIntakeStrip({ onSent }: { onSent?: () => void }) {
       data-demo-sample-intake
     >
       <Languages className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <span className="min-w-0 flex-1 text-muted-foreground" role="status" aria-live="polite">
+      <span className="min-w-0 flex-1 basis-60 text-muted-foreground" role="status" aria-live="polite">
         {state.kind === "done" || state.kind === "error" ? state.text : T.note}
       </span>
       <Button

@@ -73,8 +73,8 @@ export const READ_ONLY_BODY_ROUTES: Record<string, string> = {
  * (org-modules plan, D10). For the routes that decide after reading the body, and the command
  * line's case routes, which have their own key check instead of `gate()`.
  */
-export async function surgeryOffResponse(): Promise<NextResponse | null> {
-  const off = await moduleOffRefusal(SURGERY_MODULE);
+export async function surgeryOffResponse(viewer?: { demoSpace?: string | null } | null): Promise<NextResponse | null> {
+  const off = await moduleOffRefusal(SURGERY_MODULE, viewer);
   return off ? NextResponse.json(off, { status: 403 }) : null;
 }
 
