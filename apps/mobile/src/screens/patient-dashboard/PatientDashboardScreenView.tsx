@@ -30,6 +30,7 @@ import {
 } from '../../utils/theme';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { DemoHeaderMark } from '../../components/demo/DemoHeaderMark';
+import { SampleIntakeStrip } from '../../components/demo/SampleIntakeStrip';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
 import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../utils/textScale';
@@ -355,6 +356,14 @@ export const PatientDashboardScreenView: React.FC = () => {
             )}
           </View>
         </View>
+
+        {/* Demo visitors only: five made-up Arabic intake patients for MedGemma (ORG24). */}
+        <SampleIntakeStrip
+          onSent={() => {
+            void refreshPatients();
+            refreshMedGemma();
+          }}
+        />
 
         {/* Sync Banner */}
         {(isSyncing || isConnecting) && (

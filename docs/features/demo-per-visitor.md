@@ -346,6 +346,11 @@ people." with **Send sample Arabic intake**.
   list and the MedGemma marks every 15 s for four minutes.
 - No CLI equivalent: command-line keys are not made on a demo (policy `cliKeys`), so a CLI
   cannot sign in there.
+- The phone (feat/gxza-demo-phone) has the same strip above its patient list, for a visitor's
+  own session only (`components/demo/SampleIntakeStrip.tsx`, `services/demoSampleIntake.ts`): the
+  same route with the Bearer token, the words from `SAMPLE_INTAKE_TEXT`. The patients arrive by
+  sync; the strip reads the list and MedGemma's suggestions and "look first" marks again at once
+  and every 15 s for four minutes.
 
 ## What is left
 
