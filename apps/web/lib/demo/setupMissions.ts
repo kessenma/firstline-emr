@@ -1,6 +1,6 @@
 // apps/web/lib/demo/setupMissions.ts
 //
-// A telehealth visitor's mission lists (Gxza Health demo, org-modules D14;
+// A telehealth visitor's mission lists (telehealth demo, org-modules D14;
 // docs/features/demo-per-visitor.md, "Surgical missions or telehealth"). The seed's two missions
 // are surgical (Amman Orthopedic Mission and its post-op follow-up clinic in Irbid), so a visitor
 // who answered "Telehealth" read "Amman Orthopedic Mission" in Profile under My Programs. The

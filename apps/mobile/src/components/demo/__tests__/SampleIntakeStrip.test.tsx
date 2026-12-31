@@ -1,4 +1,4 @@
-// The demo's "Send sample Arabic intake" on the phone (Gxza Health demo, ORG24): shown only for a
+// The demo's "Send sample Arabic intake" on the phone (telehealth demo, ORG24): shown only for a
 // demo visitor's own session, in the web's words; the send goes to SAMPLE_INTAKE_ROUTE with the
 // session and an empty body; after it the list and MedGemma are read again at once and every
 // 15 s for four minutes; the server's sentence shows when it refuses.

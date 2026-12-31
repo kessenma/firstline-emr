@@ -1,7 +1,7 @@
 "use client";
 // apps/web/components/demo/SampleIntakeStrip.tsx
 //
-// The demo's "Send sample Arabic intake" on the patient dashboard (Gxza Health demo, ORG24): only
+// The demo's "Send sample Arabic intake" on the patient dashboard (telehealth demo, ORG24): only
 // for a demo visitor's own session (the profile's `demo.setup` key is there only then), with the
 // line saying the patients are made up. After a send it refreshes the list at once and the
 // MedGemma marks every 15 s for four minutes, so the suggestions and "Look first" show as they

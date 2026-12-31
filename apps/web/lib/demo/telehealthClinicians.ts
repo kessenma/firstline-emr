@@ -1,6 +1,6 @@
 // apps/web/lib/demo/telehealthClinicians.ts
 //
-// Made-up telehealth clinicians for the demo (Gxza Health demo, org-modules D14;
+// Made-up telehealth clinicians for the demo (telehealth demo, org-modules D14;
 // docs/features/demo-per-visitor.md, "Telehealth clinicians"). The seeded clinic's doctors are
 // all orthopedic, so a visitor who answered "Telehealth" found nobody for a Medicine or mental
 // health specialty: the specialty cell's "No Clinicians Available", and nobody told.

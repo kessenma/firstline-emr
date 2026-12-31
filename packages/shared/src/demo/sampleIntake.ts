@@ -1,6 +1,6 @@
 // packages/shared/src/demo/sampleIntake.ts
 //
-// The demo's "Send sample Arabic intake" (Gxza Health demo, ORG24): a demo visitor's own account
+// The demo's "Send sample Arabic intake" (telehealth demo, ORG24): a demo visitor's own account
 // asks the server for five made-up patients who write in Gaza Arabic, as through the Telegram
 // intake, in the visitor's own space; MedGemma then reads them at once (suggestions, "look
 // first"). The route, its answer and the words, for the web and the phone.

@@ -1,6 +1,6 @@
 // app/api/demo/sample-intake/route.ts
 //
-// POST: "Send sample Arabic intake" on the demo (Gxza Health demo, ORG24). A demo visitor's own
+// POST: "Send sample Arabic intake" on the demo (telehealth demo, ORG24). A demo visitor's own
 // account gets five made-up patients who write in Gaza Arabic, in their own space, as through
 // the Telegram intake, and MedGemma is asked to read them at once. Signed in (cookie or Bearer);
 // the body is ignored: the account is the session's.

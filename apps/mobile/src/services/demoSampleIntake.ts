@@ -1,6 +1,6 @@
 // apps/mobile/src/services/demoSampleIntake.ts
 //
-// The demo's "Send sample Arabic intake" (Gxza Health demo, ORG24; docs/features/demo-per-visitor.md):
+// The demo's "Send sample Arabic intake" (telehealth demo, ORG24; docs/features/demo-per-visitor.md):
 // a demo visitor's own account asks the server for five made-up patients who write in Gaza
 // Arabic, in their own space, and MedGemma reads them at once. POST SAMPLE_INTAKE_ROUTE with the
 // Bearer token and an empty body; the answer is SampleIntakeAnswer. The new patients reach the

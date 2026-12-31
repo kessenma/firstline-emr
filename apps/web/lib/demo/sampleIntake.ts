@@ -1,6 +1,6 @@
 // apps/web/lib/demo/sampleIntake.ts
 //
-// The demo's "Send sample Arabic intake" (POST /api/demo/sample-intake; Gxza Health demo,
+// The demo's "Send sample Arabic intake" (POST /api/demo/sample-intake; telehealth demo,
 // decided ORG24): five made-up patients who write in Gaza Arabic (sampleIntakeCases.ts) arrive in
 // the signed-in visitor's own space the way a Telegram intake brings a patient in: created with
 // the status the visitor's set starts with (New for telehealth, lib/patient/statusSet.ts), the

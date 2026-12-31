@@ -3,7 +3,7 @@
 //
 // How pharmacists reach a prescription: the one switch point (docs/features/org-modules/README.md,
 // D15; Kyle, ORG14: "Keep today's link and code; plan only the switch point; decide after talking
-// to Gxza"). Today there is one mode and no setting:
+// to the telehealth client"). Today there is one mode and no setting:
 //
 //   link   no pharmacist accounts. The pharmacist opens the patient's prescription link or QR,
 //          unlocks it with the 6-digit code and records what was given (app/rx-order/pharmacy,

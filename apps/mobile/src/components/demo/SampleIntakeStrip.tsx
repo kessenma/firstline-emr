@@ -1,6 +1,6 @@
 // apps/mobile/src/components/demo/SampleIntakeStrip.tsx
 //
-// The demo's "Send sample Arabic intake" on the patient dashboard (Gxza Health demo, ORG24; the
+// The demo's "Send sample Arabic intake" on the patient dashboard (telehealth demo, ORG24; the
 // web's components/demo/SampleIntakeStrip.tsx): only for a demo visitor's own session (the
 // profile's `demo.setup` key is there only then), with the line saying the patients are made up.
 // After a send it refreshes the list at once and the list and MedGemma's marks every 15 s for four

@@ -1,6 +1,6 @@
 // apps/web/lib/demo/setupPatients.ts
 //
-// A telehealth visitor's patient lists (Gxza Health demo, org-modules D14;
+// A telehealth visitor's patient lists (telehealth demo, org-modules D14;
 // docs/features/demo-per-visitor.md, "Surgical missions or telehealth"). Every visitor's space
 // holds a copy of each seeded patient, and the seed is a surgical mission (orthopedic
 // specialties, surgical statuses), so a visitor who answered "Telehealth" saw "Orthopedic
