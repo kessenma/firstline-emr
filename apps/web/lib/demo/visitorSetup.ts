@@ -55,6 +55,18 @@ export async function setupOfPatient(patientId: string | null | undefined): Prom
   return setupOfSpace(rows[0]?.demo_space ?? null);
 }
 
+/**
+ * The answer that applies to an account (its own space): a visitor's own copies and the
+ * made-up colleagues in their space. Null for every other account and off a demo, at once.
+ */
+export async function setupOfPerson(userId: string | null | undefined): Promise<DemoSetup | null> {
+  if (!userId || !(await isDemo())) return null;
+  const rows = rowsOf<{ demo_space: string | null }>(
+    await db.execute(sql`SELECT demo_space FROM users WHERE id = ${userId}::uuid LIMIT 1`),
+  );
+  return setupOfSpace(rows[0]?.demo_space ?? null);
+}
+
 export type SetupWrite = { ok: true; setup: DemoSetup; moved: number } | { ok: false; status: 403 | 404; error: string };
 
 export const SETUP_NOT_A_VISITOR = "Only a demo visitor's own account has this choice";

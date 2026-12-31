@@ -128,7 +128,9 @@ export async function PATCH(
       // Specialties: what this person may hold now (lib/specialties/assign.ts).
       const checked =
         fieldName === "doctorSpecialty"
-          ? await checkPersonSpecialties(db, updateRequest.userId, updateRequest.requestedValue)
+          ? await checkPersonSpecialties(db, updateRequest.userId, updateRequest.requestedValue, {
+              ownSetup: true,
+            })
           : checkStoredValue(fieldName, updateRequest.requestedValue);
       if (!checked.ok) {
         return NextResponse.json(

@@ -42,7 +42,7 @@ import {
   type SpecialtyRefusal,
 } from "./rules";
 import { narrowedFieldKeys } from "@firstline/shared/demo";
-import { setupOfPatient, setupOfScope, type SetupScope } from "@/lib/demo/visitorSetup";
+import { setupOfPatient, setupOfPerson, setupOfScope, type SetupScope } from "@/lib/demo/visitorSetup";
 
 export * from "./rules";
 
@@ -80,13 +80,14 @@ async function lookUp(
         ? sql`EXISTS (SELECT 1 FROM user_specialties h WHERE h.user_id = ${id}::uuid AND h.specialty_id = s.id)`
         : sql`EXISTS (SELECT 1 FROM patient_specialties h WHERE h.patient_id = ${id}::uuid AND h.specialty_id = s.id)`;
   // A demo visitor's narrowing (org-modules D14, lib/demo/visitorSetup.ts) changes which fields
-  // count as in use for their own patients; everywhere else the field's own switch decides.
+  // count as in use for their own patients and accounts; everywhere else the field's own switch
+  // decides.
   const inUse = fields
     ? sql`((f.in_use AND NOT (f.key = ANY(${textArray(fields.remove)}))) OR f.key = ANY(${textArray(fields.add)}))`
     : sql`f.in_use`;
   const offered =
     kind === "person"
-      ? sql`(s.retired_at IS NULL AND f.in_use)`
+      ? sql`(s.retired_at IS NULL AND ${inUse})`
       : sql`(s.retired_at IS NULL AND ${inUse} AND s.on_patients)`;
   return rowsOf<Looked>(
     await handle.execute(sql`
@@ -120,13 +121,21 @@ async function check(
 /**
  * May this list be given to this person? `userId` is null for an account that does not exist
  * yet. A single name sent as text counts as a list of one (older change requests).
+ *
+ * `ownSetup`: on a demo, the answer of the visitor whose space the account is in decides which
+ * fields are in use, as for their patients (a telehealth visitor's profile offers the Medicine
+ * fields, so a save of one must pass). Only for a change to an account that exists (the profile
+ * and its change requests); the entry and new accounts keep the server's own fields. Off a demo,
+ * and for accounts without a space, nothing changes and nothing more is read.
  */
-export function checkPersonSpecialties(
+export async function checkPersonSpecialties(
   handle: SpecialtyWriter,
   userId: string | null,
   sent: unknown,
+  options: { ownSetup?: boolean } = {},
 ): Promise<PersonSpecialtyCheck> {
-  return check("person", handle, userId, typeof sent === "string" ? [sent] : sent);
+  const fields = options.ownSetup && userId ? narrowedFieldKeys(await setupOfPerson(userId)) : null;
+  return check("person", handle, userId, typeof sent === "string" ? [sent] : sent, fields);
 }
 
 /**

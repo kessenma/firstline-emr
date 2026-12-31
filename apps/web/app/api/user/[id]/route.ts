@@ -276,7 +276,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       // Specialties: what this person may hold (lib/specialties/assign.ts).
       const checked =
         change.field === "doctorSpecialty"
-          ? await checkPersonSpecialties(db, userId as string, change.requested)
+          ? await checkPersonSpecialties(db, userId as string, change.requested, { ownSetup: true })
           : checkStoredValue(change.field, change.requested);
       if (!checked.ok) {
         return NextResponse.json({ error: checked.message }, { status: 400 });
