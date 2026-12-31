@@ -3,12 +3,12 @@
 import { useState, useEffect } from "react";
 import { useToast } from "@/components/hooks/useToast";
 
-export type PatientType = "regular" | "medevac";
+/** Every patient is a regular one (Medevac records lost their table in migration 0010). */
+export type PatientType = "regular";
 export type SearchType = "recent" | "phone" | "name" | "id";
 
 export interface PatientData {
   id: string;
-  patientId?: string; // For MedEvac patients, this is the base patient ID
   firstName: string | null;
   lastName: string | null;
   email?: string | null;
@@ -163,10 +163,8 @@ export function useClearTestDataViewModel() {
     const patientName =
       `${patient.firstName || ""} ${patient.lastName || ""}`.trim() ||
       "Unknown";
-    const patientTypeLabel = patient.type === "medevac" ? "MedEvac" : "Regular";
-
     const confirmDelete = window.confirm(
-      `Are you sure you want to delete ${patientTypeLabel} patient "${patientName}"?\n\n` +
+      `Are you sure you want to delete patient "${patientName}"?\n\n` +
         `This will permanently delete:\n` +
         `• Patient record\n` +
         `• All associated data\n` +
