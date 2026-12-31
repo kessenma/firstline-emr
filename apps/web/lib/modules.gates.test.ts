@@ -9,6 +9,7 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import { ANESTHESIA_RECORD_FEATURE, featureOffMessage } from "@firstline/shared/beta-features";
 import { moduleOffMessage } from "@firstline/shared/modules";
+import { NOTICE_KIND_IDS, noticeKind, noticeModuleOf, type NoticeKindId } from "@firstline/shared/notifications";
 import { CLINICIAN } from "@firstline/shared/user";
 import { dalStandIn } from "@/lib/testing/dalStandIn";
 
@@ -26,6 +27,7 @@ afterAll(() => dal.handOver());
 
 const { moduleReaders } = await import("./modules");
 const { gate } = await import("./my-cases/http");
+const { runMyCasesSweep } = await import("./my-cases/sweep");
 const { featureGate } = await import("./anesthesia/http");
 const { notificationService } = await import("./NotificationService");
 
@@ -98,5 +100,95 @@ describe("the notice sender (D12)", () => {
     });
     expect(result.totalCount).toBe(0);
     expect(result.pushSentCount).toBe(0);
+  });
+});
+
+/**
+ * Sends one notice of a catalog kind the way its real sender does (kind and category), to nobody:
+ * a notice that passes the module check reaches the recipient step and logs "No recipients"; a
+ * dropped one returns before it. No database either way.
+ */
+async function passesModuleCheck(id: NoticeKindId): Promise<boolean> {
+  const k = noticeKind(id);
+  const logs: string[] = [];
+  const log = console.log;
+  console.log = (...args: unknown[]) => void logs.push(args.map(String).join(" "));
+  try {
+    const result = await notificationService.send({
+      type: k.rowType ?? "system_notification",
+      notice: id,
+      ...(k.category ? { category: k.category } : {}),
+      message: k.sample.message,
+      recipientIds: [],
+    });
+    expect(result.totalCount).toBe(0);
+  } finally {
+    console.log = log;
+  }
+  return logs.some((l) => l.includes("No recipients"));
+}
+
+describe("the notice sender, kind by kind (D12)", () => {
+  for (const id of NOTICE_KIND_IDS) {
+    const module = noticeModuleOf(id);
+    if (module === "surgery") {
+      test(`${id}: sent with surgery on, dropped with surgery off`, async () => {
+        given({ surgery: true, beta: false });
+        expect(await passesModuleCheck(id)).toBe(true);
+        given({ surgery: false, beta: true });
+        expect(await passesModuleCheck(id)).toBe(false);
+      });
+    } else if (module === "anesthesia_record") {
+      test(`${id}: sent with the anesthesia record on, dropped with its Beta switch off or surgery off`, async () => {
+        given({ surgery: true, beta: true });
+        expect(await passesModuleCheck(id)).toBe(true);
+        given({ surgery: true, beta: false });
+        expect(await passesModuleCheck(id)).toBe(false);
+        given({ surgery: false, beta: true });
+        expect(await passesModuleCheck(id)).toBe(false);
+      });
+    } else {
+      test(`${id}: core, sent whatever is switched off`, async () => {
+        given({ surgery: false, beta: false });
+        expect(await passesModuleCheck(id)).toBe(true);
+      });
+    }
+  }
+
+  test("a case-list notice that names no kind still counts as surgery", async () => {
+    given({ surgery: true, beta: false });
+    const logs: string[] = [];
+    const log = console.log;
+    console.log = (...args: unknown[]) => void logs.push(args.map(String).join(" "));
+    try {
+      await notificationService.send({ type: "patient_update", category: "case_list", message: "A made-up notice.", recipientIds: [] });
+    } finally {
+      console.log = log;
+    }
+    expect(logs.some((l) => l.includes("No recipients"))).toBe(true);
+  });
+});
+
+describe("the reminder sweep (D12)", () => {
+  test("surgery off: every step is skipped before it touches the database", async () => {
+    given({ surgery: false, beta: true });
+    const asked: string[] = [];
+    const rows = moduleReaders.switchRows;
+    moduleReaders.switchRows = async () => {
+      asked.push("switches");
+      return rows();
+    };
+    const errors: string[] = [];
+    const error = console.error;
+    console.error = (...args: unknown[]) => void errors.push(args.map(String).join(" "));
+    try {
+      // Steps that ran would reach the database, which this file has none of, and log a failure.
+      expect(await runMyCasesSweep(new Date("2027-05-04T17:00:00Z"))).toBe(0);
+    } finally {
+      console.error = error;
+    }
+    expect(errors).toEqual([]);
+    // Four steps, each asking the seam (three for surgery, one for the anesthesia record).
+    expect(asked.length).toBe(4);
   });
 });

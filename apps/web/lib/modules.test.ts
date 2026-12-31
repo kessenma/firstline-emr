@@ -108,7 +108,14 @@ describe("refusals (D10)", () => {
 });
 
 describe("the module of a notice (D12)", () => {
-  test("case-list notices (My cases and anesthesia requests) belong to surgery", () => {
+  test("a named kind takes its module from the catalog", () => {
+    expect(noticeModule({ notice: "case_list.put_on", category: "case_list" })).toBe("surgery");
+    expect(noticeModule({ notice: "anesthesia.request_closed", category: "case_list" })).toBe("anesthesia_record");
+    expect(noticeModule({ notice: "anesthesia.list_changed" })).toBe("anesthesia_record");
+    expect(noticeModule({ notice: "patient.created", category: "patient_action" })).toBeNull();
+  });
+
+  test("a case-list notice that names no kind belongs to surgery, as before the catalog said", () => {
     expect(noticeModule({ category: "case_list" })).toBe("surgery");
   });
 

@@ -21,6 +21,7 @@ import {
 } from "@firstline/shared/modules";
 import type { BetaFeatureKey } from "@firstline/shared/beta-features";
 import { CASE_LIST_CATEGORY } from "@firstline/shared/my-cases";
+import { noticeModuleOf, type NoticeKindId } from "@firstline/shared/notifications";
 import { db } from "@/db";
 import { orgModules } from "@/db/schema";
 import { enabledBetaFeatures, isBetaFeatureEnabled } from "@/lib/betaFeatures";
@@ -132,10 +133,11 @@ export async function moduleOffRefusal(
 }
 
 /**
- * The module a notice belongs to (D12), from what the sender already passes. Every My cases and
- * anesthesia request notice goes out in the case-list category; the anesthesia record needs
- * surgery, so `surgery` covers both until the notice catalog names each kind's module (Phase 2).
+ * The module a notice belongs to (D12). A sender that names its catalog kind (`notice`) gets that
+ * kind's module from the catalog (`case_list.*` surgery, `anesthesia.*` the anesthesia record).
+ * A case-list notice that names no kind still counts as surgery, as before the catalog said.
  */
-export function noticeModule(notice: { category?: string | null }): ModuleKey | null {
+export function noticeModule(notice: { notice?: NoticeKindId | null; category?: string | null }): ModuleKey | null {
+  if (notice.notice) return noticeModuleOf(notice.notice);
   return notice.category === CASE_LIST_CATEGORY ? SURGERY_MODULE : null;
 }

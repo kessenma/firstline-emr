@@ -114,6 +114,7 @@ export async function sendRound2Notice(n: Round2Notice): Promise<number> {
     const result = await notificationService.send({
       type: "patient_update",
       category: CASE_LIST_CATEGORY,
+      notice: `anesthesia.${n.kind}`,
       title: ROUND2_NOTICE_TITLES[n.kind],
       message: n.message,
       recipientIds: to,
@@ -161,6 +162,7 @@ export async function tellAdminsOfListChange(
     if (recent) return 0;
     const result = await notificationService.sendToAdmins({
       type: "system_notification",
+      notice: "anesthesia.list_changed",
       title: ROUND2_NOTICE_TITLES.list_changed,
       message,
       sourceId: by.id,
@@ -190,6 +192,7 @@ export async function tellAdminsNobodyWasTold(n: {
     const result = await notificationService.sendToAdmins({
       type: "patient_update",
       category: CASE_LIST_CATEGORY,
+      notice: "anesthesia.request_nobody_told",
       title: ROUND2_NOTICE_TITLES.request_nobody_told,
       message: round2NoticeText.requestNobodyTold(n.askerName, n.initials, n.missionName),
       // About a patient: on a demo the service keeps it to the accounts of the patient's space.
