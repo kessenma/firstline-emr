@@ -91,6 +91,10 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        // MedGemma on the phone (docs/features/medgemma/on-device-d1.md): off in store builds; on in
+        // debug builds and in internal test APKs built with -PfirstlineMedGemmaOnDevice=true.
+        buildConfigField "boolean", "MEDGEMMA_ON_DEVICE",
+            (project.findProperty("firstlineMedGemmaOnDevice") == "true") ? "true" : "false"
     }
     signingConfigs {
         debug {

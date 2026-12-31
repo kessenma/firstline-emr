@@ -38,3 +38,14 @@ if (__DEV__) {
 installNoticeBackgroundHandler();
 
 AppRegistry.registerComponent('FajrEMR', () => App);
+
+// MedGemma on the phone, test builds only (docs/features/medgemma/on-device-d1.md): a measurement
+// request the test tools left in the model folder runs once, a few seconds after start
+// (src/services/medgemmaOnDevice/bench.ts). Required late, so llama.rn loads only then.
+if (require('./src/services/medgemmaOnDevice/deviceBridge').onDeviceBetaEnabled()) {
+  setTimeout(() => {
+    require('./src/services/medgemmaOnDevice/bench')
+      .maybeRunBench()
+      .catch(() => undefined);
+  }, 3000);
+}

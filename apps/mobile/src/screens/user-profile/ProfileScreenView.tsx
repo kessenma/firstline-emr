@@ -28,6 +28,7 @@ import {
   RefreshCw,
   CloudCheck,
   KeyRound,
+  Cpu,
 } from 'lucide-react-native';
 import Animated, {
   useSharedValue,
@@ -93,6 +94,8 @@ import {
   withdrawPrompt,
 } from '../../utils/profileChangeRequests';
 import { ProfileLogSection } from './components/ProfileLogSection';
+import { useMedGemmaOnDeviceRow } from './hooks/useMedGemmaOnDevice';
+import { ON_DEVICE_WORDS } from '../../utils/medgemma/onDevice';
 import { isClinician, STORED_ACCOUNT_TYPES, type AdminGatedProfileField } from '@firstline/shared/user';
 import { sameAccountKind } from '../../utils/accountKind';
 import { askSignOut } from '../../services/LocalDataGuard';
@@ -130,6 +133,9 @@ export default function ProfileScreenView() {
   const [isCountryPickerOpen, setIsCountryPickerOpen] = useState(false);
   const [isSpecialtyPickerOpen, setIsSpecialtyPickerOpen] = useState(false);
   const [isModelDownloadsSheetOpen, setIsModelDownloadsSheetOpen] = useState(false);
+  // MedGemma on this phone: test builds on 8 GB+ phones only (docs/features/medgemma/on-device-d1.md).
+  const showMedGemmaOnDevice = useMedGemmaOnDeviceRow();
+  const [isMedGemmaOnDeviceOpen, setIsMedGemmaOnDeviceOpen] = useState(false);
   const [isAudioRecorderTestSheetOpen, setIsAudioRecorderTestSheetOpen] = useState(false);
   const [isFeedbackSheetOpen, setIsFeedbackSheetOpen] = useState(false);
   const [isMyFeedbackSheetOpen, setIsMyFeedbackSheetOpen] = useState(false);
@@ -1104,6 +1110,39 @@ export default function ProfileScreenView() {
             </View>
           )}
 
+          {/* MedGemma on this phone (Beta): test builds only */}
+          {showMedGemmaOnDevice && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>MedGemma</Text>
+              <View style={styles.sectionContent}>
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => setIsMedGemmaOnDeviceOpen(true)}
+                  testID="medgemma-on-device-row"
+                >
+                  <View style={styles.menuItemLeft}>
+                    <View
+                      style={[
+                        styles.menuItemIcon,
+                        { backgroundColor: theme.colors.primary + '15' },
+                      ]}
+                    >
+                      <Cpu size={20} color={theme.colors.primary} />
+                    </View>
+                    <View>
+                      <Text style={styles.menuItemTitle}>
+                        {ON_DEVICE_WORDS.row} ({ON_DEVICE_WORDS.beta})
+                      </Text>
+                      <Text style={styles.menuItemSubtitle}>
+                        {ON_DEVICE_WORDS.rowSubtitle}
+                      </Text>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
           {/* Medical License Section (Doctors only) */}
           {isDoctor && (
             <View style={styles.section}>
@@ -1314,6 +1353,14 @@ export default function ProfileScreenView() {
           visible={isModelDownloadsSheetOpen}
           onClose={() => setIsModelDownloadsSheetOpen(false)}
         />
+
+        {/* MedGemma on this phone (Beta). Required here so its imports load only in test builds. */}
+        {showMedGemmaOnDevice &&
+          React.createElement(
+            (require('./components/MedGemmaOnDeviceScreen') as typeof import('./components/MedGemmaOnDeviceScreen'))
+              .MedGemmaOnDeviceScreen,
+            { visible: isMedGemmaOnDeviceOpen, onClose: () => setIsMedGemmaOnDeviceOpen(false) },
+          )}
 
         {/* Audio Recorder Test Sheet */}
         <AudioRecorderTestSheet

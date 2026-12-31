@@ -21,6 +21,9 @@ minimumReleaseAgeExclude:
 onlyBuiltDependencies:
   - "@tailwindcss/oxide"
   - esbuild
+  # Its postinstall downloads the prebuilt llama.cpp libraries for iOS and Android (sha-256
+  # checked by the package): MedGemma on the phone (docs/features/medgemma/on-device-d1.md).
+  - llama.rn
   - protobufjs
   - react-native-nitro-modules
 

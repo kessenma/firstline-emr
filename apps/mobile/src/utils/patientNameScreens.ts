@@ -16,6 +16,8 @@
 // - a patient's anesthesia case list (initials and operation per case) and the "Start a case"
 //   screen (initials, weight, allergies): screens/anesthesia/AnesthesiaCasesScreen.tsx and
 //   AnesthesiaStartScreen.tsx
+// - Profile's MedGemma on this phone screen (test builds), whose Try it lists patients by name
+//   (screens/user-profile/components/MedGemmaOnDeviceScreen.tsx)
 // The chart, anesthesia record, a message thread (with its patient search) and the media
 // viewer hold it on their own. Home shows no patient names.
 

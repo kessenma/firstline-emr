@@ -96,3 +96,7 @@ test-bundle.js.map
 
 # Re.Pack logs (repack-logs-mcp plugin output)
 .repack-logs.json
+
+# llama.rn's Android build copies its Qualcomm Hexagon (NPU) libraries into the app's assets on
+# every build (MedGemma on the phone, docs/features/medgemma/on-device-d1-build.md).
+android/app/src/main/assets/ggml-hexagon/
