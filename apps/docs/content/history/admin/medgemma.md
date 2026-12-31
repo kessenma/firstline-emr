@@ -1,0 +1,1 @@
+- 2026-12-31: MedGemma can be connected: three settings in the web app's environment, and System Tools → MedGemma with its status, where it runs, the schedule, the switches, a test prompt and the record of suggestions.
