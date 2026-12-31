@@ -541,7 +541,8 @@ has `entry`. A client draws the wizard only from `entry`.
 ```
 
 A kind is listed only when its seeded account exists, so anesthesia and mental health appear when
-phases B4 and B5 land. Triage and Clinician are the only account types: "Evac" cannot be stored.
+phases B4 and B5 land. Anesthesia is listed since 31 Dec 2026 (see "What the anesthesia kind
+built" below); mental health is not yet. Triage and Clinician are the only account types: "Evac" cannot be stored.
 Built in B1: the requests below, `entry` with `triage` and `doctor`. After the cutover the
 specialties of a kind come from the catalogue, and the entry never asks for a kind of care
 provider: seeded accounts carry one.
@@ -790,6 +791,42 @@ server lists them in the kind's `forSetup.telehealth` and takes them with that a
   (seen with a look-only server patch). **For B6's phone run:** add S3 to `demoWizard.ts`,
   take its words off `LEFT_OUT_UNTIL_START_HERE`, and set `WIZARD_QUESTIONS` to 3; the test
   then asks for the same count as the web.
+
+### What the anesthesia kind built (31 Dec, `fix/demo-entry-anesthesia`)
+
+Kyle (board answer): "when going down the surgical route it doesn't prompt you to select any
+anesthesia specialties". The first part of B4: the kind and its seeded account. The richer
+seed of the B4 row (a case in recovery, a planned one with a **Ready** assessment) is not built.
+
+- **The kind:** `{ role: "anesthesia", label: "Clinician", field: "Anesthesia", beta: true,
+  notFor: ["telehealth"] }` in `DEMO_KINDS` (`apps/web/lib/demo/info.ts`), with its guide
+  (`/clinicians/anesthesia/`). No specialty list (D5: the field has one specialty of its own
+  name), so no `specialty` is sent or taken.
+- **Its seeded account:** Rana Barakat (`rana@demo.firstline.local`, `DEMO_ANESTHESIA_KEY` in
+  `lib/demo/seed.ts`): an approved clinician, no admin, who holds `Anesthesia`, is Amman's
+  anesthesia lead (the marker moved from Lina, an orthopedic surgeon) and a member of that mission,
+  and sits on the care team (consulting) of Mahmoud Qasem (the signed sample case) and of
+  Daniel (whose case of today's Amman list is running). `ROLE_TEMPLATE.anesthesia` in
+  `lib/demo/visitors.ts` and `DEMO_TEMPLATE_EMAILS.anesthesia` in `@firstline/shared/demo` name
+  her. Each visitor gets their own copy, in their own space, which takes over her places there;
+  the copy holds `Anesthesia` because she does. `SEED_VERSION` `2026-12-31.2`.
+- **The field stays off.** The Anesthesia field is not in use on the demo (T2 is not built, so
+  D6's "the demo has all three in use" is not true yet). Holding it needs no field in use: the
+  chart rule, the anesthesia record and the request notices read the held rows. Only a visitor
+  who takes it off in Profile can't put it back. `readers.guard.test.ts` names her list as the one
+  exception to "the seed gives only specialties of a field in use".
+- **After Telehealth** the kind is not offered (`kindOfferedAfter` in
+  `packages/shared/src/demo/entrySetup.ts`, read by the web's `offeredKinds`, the phone's copy and
+  the server's `readDemoChoice`, which answers 400 for `anesthesia` with `setup: telehealth`).
+  Picked before switching to Telehealth on the fast path, it is let go (`pickSetup(answers,
+  setup, entry)`): the account type stays and the one field left is asked. "Same as last time"
+  never offers it with a telehealth answer.
+- **Words:** S2 asks the field (Orthopedics, Anesthesia `Beta`) as B2 built for two fields; the
+  fast path lists the eight names under Orthopedics and then **Anesthesia (Beta)**. "Welcome
+  back" says **Clinician · Anesthesia**: `accountWords` says a specialty that is the field's own
+  name once (web and phone). Start here gives the copy the demo's anesthesia row.
+- **Mental health** is not as easy: B5 needs its own made-up patient and a docs page, and the
+  field is not in use for a surgical visitor either. Not added.
 
 ### Start here
 
