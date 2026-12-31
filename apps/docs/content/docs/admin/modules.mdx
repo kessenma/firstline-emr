@@ -5,6 +5,7 @@ keyFiles:
   - apps/web/components/adminDashboard/sections/modules/ModulesViewModel.ts
   - apps/web/lib/moduleSwitches.ts
 code:
+  - apps/web/lib/specialties/offered.ts
   - apps/web/components/adminDashboard/sections/modules/
   - apps/web/app/api/admin/GET/modules/route.ts
   - apps/web/app/api/admin/POST/modules/route.ts
@@ -42,7 +43,7 @@ would change. You are asked once more before it is applied.
 
 - A preset only fills things in. It never deletes anything, and specialties people and patients
   already hold stay theirs.
-- A specialty field your server doesn't have yet (Medicine comes in a later release) is left out.
+- A preset only marks the built-in specialty fields in use or not; it adds no field.
 - The word for a mission is a suggestion: a word you picked yourself (Project, Deployment,
   Service) stays.
 - The anesthesia record stays as it is in [Beta features](/admin/beta-features/).
@@ -77,6 +78,21 @@ In the iPhone app: **Admin** tab → **Modules**, the same presets and switches.
   iOS app in the simulator, local stack, signed in as an admin. Admin tab → Modules.
 </Shot>
 
+
+## Specialty fields in use [#specialty-fields-in-use]
+
+Under the modules, the card **Specialty fields in use** lists the built-in specialty fields:
+Orthopedics, Anesthesia, Mental health and Medicine. Each shows its specialties and a switch.
+Every specialty list in the app (triage, filters, create patient, sign-up, the profile, admin user
+creation) offers the specialties of the fields in use.
+
+- A preset sets these too; the card changes one field at a time.
+- Switching a field off takes its specialties out of the lists. Patients and clinicians who
+  already have one keep it, and who may open which chart doesn't change.
+- Anesthesia and Mental health carry the Beta mark.
+- Where the Medicine and mental health names come from:
+  [Sources and credits](/about/sources-and-credits/#specialty-names).
+
 ## When Surgery and theatre is off
 
 | Part | What happens |
@@ -87,8 +103,8 @@ In the iPhone app: **Admin** tab → **Modules**, the same presets and switches.
 | Case notices and reminders, anesthesia request notices | Not sent. Each notice kind's module is listed on the [notifications developer page](/developers/notifications/) |
 | What was recorded | Kept as it was. Exports and backups include it |
 
-The patient statuses and care-team words are still the surgical ones; a telehealth set comes in a
-later release.
+Patients follow the telehealth statuses (New, In care, Follow-up, Closed), and the care team's
+lead reads **Lead clinician** with no **Assistant** to choose ([Roles](/leadership/roles/)).
 
 ## Backups
 

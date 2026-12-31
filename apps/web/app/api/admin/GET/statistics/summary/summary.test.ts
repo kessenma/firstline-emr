@@ -42,6 +42,18 @@ const fake = routeDb({
       ];
     }
     if (table === "admins") return [{ count: 2 }];
+    // The catalogue's fields in use (lib/specialties/offered.ts): the eight orthopedic names.
+    if (table === "specialty_fields") {
+      return (Object.values(DoctorSpecialtyList) as string[]).map((name, i) => ({
+        fieldKey: "orthopedics",
+        fieldName: "Orthopedics",
+        beta: false,
+        id: `00000000-0000-4000-8000-00000000000${i}`,
+        key: `k${i}`,
+        name,
+        onPatients: true,
+      }));
+    }
     if (table === "med_orders") return [{ count: 11 }];
     if (table === "user_notifications") return [{ count: 17 }];
     return [];
@@ -113,7 +125,7 @@ describe("statistics summary", () => {
     expect(body.specialtyBreakdown.length).toBe(Object.values(DoctorSpecialtyList).length);
     expect(Number.isNaN(Date.parse(String(body.lastUpdated)))).toBe(false);
     expect(new Set(fake.reads.map((r) => r.table))).toEqual(
-      new Set(["users", "admins", "med_orders", "user_notifications"]),
+      new Set(["users", "admins", "med_orders", "user_notifications", "specialty_fields"]),
     );
   });
 });

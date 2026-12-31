@@ -10,7 +10,7 @@ import { TextFormField } from "../../../ui/TextFormField"
 import { MultiChoiceFormField } from "@/components/form/MultiChoiceFormField"
 import { SingleChoiceFormField } from "@/components/form/SingleChoiceFormField"
 import { DatePickerFormField } from "@/components/form/DatePickerFormField"
-import { DoctorSpecialties } from "@/data/doctorSpecialty.enum"
+import { useOfferedSpecialtyNames } from "@/hooks/useOfferedSpecialties"
 import { LanguagesList } from "@/data/languages.enum"
 import { CountriesList } from "@/data/countries.enum"
 import { useSignupContext } from "../container/SignupContext"
@@ -87,6 +87,9 @@ const DoctorSignupForm: React.FC = () => {
         return () => subscription.unsubscribe()
     }, [methods, setFormData, updateAnsweredQuestions, setDoctorSignupFormCompleted])
 
+    // The organization's specialties (org-modules D7): signed out, from the public profile.
+    const specialtyChoices = useOfferedSpecialtyNames("people")
+
     useEffect(() => {
         // Scroll to the top of the container when the component mounts
         const container = document.getElementById("signup-form-container")
@@ -111,7 +114,7 @@ const DoctorSignupForm: React.FC = () => {
                     <MultiChoiceFormField
                         fieldName="doctorSpecialty"
                         fieldLabel="Clinician Specialty"
-                        choices={DoctorSpecialties}
+                        choices={specialtyChoices}
                         limit={2}
                         // onChange={(value) => methods.setValue("doctorSpecialty", value ? [value] : [])}
                     />

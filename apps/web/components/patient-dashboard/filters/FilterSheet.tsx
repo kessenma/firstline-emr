@@ -25,7 +25,7 @@ import {
   getActiveFilterCount,
   DASHBOARD_PRIORITY_OPTIONS,
 } from "@firstline/shared/patient-dashboard";
-import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
+import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties";
 import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 import { FilterPillRow } from "./FilterPillRow";
 import { MissionFilterSection } from "./MissionFilterSection";
@@ -87,6 +87,8 @@ export function FilterSheet({
   const { filters, updateFilters, clearFilters } = useDashboardStore();
   // The status filter offers the organization's status set (org-modules D5).
   const statusSet = usePatientStatusSet();
+  // The organization's specialties for patients (org-modules D7), and the one filtered on.
+  const specialtyOptions = useSpecialtyChoices("patients", [filters.specialty]);
 
   const { missions } = useMissions();
   const activeCount = useActiveFilterCount();
@@ -221,7 +223,7 @@ export function FilterSheet({
 
             <FilterPillRow
               label="Specialty"
-              options={DoctorSpecialties}
+              options={specialtyOptions}
               value={filters.specialty}
               onChange={(v) => updateFilters({ specialty: v })}
             />

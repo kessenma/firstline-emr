@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { ANESTHESIA_RECORD_MODULE, useModule } from "@/components/modules/useModule";
 import { useDemo } from "@/components/demo/useDemo";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 import { offeredKinds } from "@/components/demo/demoEntry";
 import { needsPatients, shownStartHere, type ShownStartHere, type StartHerePatient, type StartHereViewer } from "./startHere";
 
@@ -23,6 +24,7 @@ export function useStartHere(wanted: boolean): ShownStartHere | null {
   const { data: session } = useSession();
   const demo = useDemo();
   const anesthesiaOn = useModule(ANESTHESIA_RECORD_MODULE);
+  const statusSet = usePatientStatusSet();
   const [patients, setPatients] = useState<StartHerePatient[] | null>(null);
 
   const user = session?.user;
@@ -38,6 +40,7 @@ export function useStartHere(wanted: boolean): ShownStartHere | null {
   const server = {
     demoRoles: demo ? offeredKinds(demo.entry).map((kind) => kind.role as string) : null,
     anesthesiaOn,
+    statusSet,
     demoGuides: demo?.entry?.guides ?? null,
   };
   const read = wanted && needsPatients(viewer, server);

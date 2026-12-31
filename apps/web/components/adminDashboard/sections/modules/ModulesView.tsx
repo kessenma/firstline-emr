@@ -16,6 +16,7 @@ import { useDemo } from "@/components/demo/useDemo"
 import { sections } from "../../sectionRegistry"
 import { useAdminSectionNav } from "../../context/AdminSectionNavContext"
 import { ModuleRow } from "./ModuleRow"
+import { SpecialtyFieldsCard } from "./SpecialtyFieldsCard"
 import { PresetCard } from "./PresetCard"
 import { useModulesViewModel } from "./ModulesViewModel"
 
@@ -70,6 +71,12 @@ export function ModulesView({ isDialog }: { isDialog?: boolean }) {
           ))}
         </CardContent>
       </Card>
+      <SpecialtyFieldsCard
+        fields={vm.data.specialtyFields}
+        demo={demo}
+        changing={vm.changingField}
+        onChange={vm.setFieldInUse}
+      />
     </div>
   )
 }

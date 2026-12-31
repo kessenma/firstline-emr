@@ -21,6 +21,7 @@ import { serverDataShape } from "@/lib/dataShape";
 import { serverVersion } from "@/lib/server-config/serverVersion";
 import { demoProfileField } from "@/lib/demo/info";
 import { profileSwitches } from "@/lib/modules";
+import { specialtyFieldsProfileField } from "@/lib/specialties/offered";
 import { surgeryClearanceProfileField } from "./surgeryClearance";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 
@@ -34,21 +35,26 @@ import type { PublicOrgProfile } from "@firstline/shared/org";
  * While the anesthesia record is on it also carries `surgeryClearance`: which clearances a
  * patient needs before surgery (read it with `surgeryClearanceOf` from
  * @firstline/shared/anesthesia; a profile without the field means the default).
+ * `specialtyFields` lists the specialty fields in use with the specialties they offer
+ * (lib/specialties/offered.ts; the root layout carries it too); pickers read it with
+ * `offeredSpecialtyNames`. Left out when the catalogue could not be read.
  * `dataShape` is this server's data shape number (lib/dataShape.ts), `version` its version number
  * (lib/server-config/serverVersion.ts).
  */
 export async function getPublicOrgProfile(): Promise<PublicOrgProfile> {
-  const [profile, versions, demo, switches] = await Promise.all([
+  const [profile, versions, demo, switches, specialtyFields] = await Promise.all([
     getOrgProfile(),
     getStaffDocumentVersionIds(),
     demoProfileField(),
     profileSwitches(),
+    specialtyFieldsProfileField(),
   ]);
   const clearance = await surgeryClearanceProfileField(switches.modules);
   return {
     ...toPublicProfile(profile, versions),
     betaFeatures: switches.betaFeatures,
     modules: switches.modules,
+    ...specialtyFields,
     ...clearance,
     ...demo,
     dataShape: serverDataShape(),

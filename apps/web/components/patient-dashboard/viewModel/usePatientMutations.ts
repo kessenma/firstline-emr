@@ -10,7 +10,8 @@ import { useToast } from "@/components/hooks/useToast"
 import type { Patient } from "@/db/schema/patients"
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
 import type { PatientWithMessages, SpecialtyChangeParams, StatusChangeParams, LoadingStates } from "./types"
-import { ROLE_LABELS, type CareTeamRole } from "@firstline/shared/care-team"
+import { careTeamRoleWord, type CareTeamRole } from "@firstline/shared/care-team"
+import { useOrg } from "@/components/org/OrgProvider"
 import { isTriage } from "@firstline/shared/user"
 import { addDays, dayInZone } from "@firstline/shared/my-cases"
 import * as casesApi from "@/components/my-cases/casesApi"
@@ -31,6 +32,8 @@ export function usePatientMutations(
     const queryClient = useQueryClient()
     const { setToast } = useToast()
     const surgeryOn = useModule(SURGERY_MODULE)
+    // Care-team words follow the modules (org-modules D8).
+    const org = useOrg()
     // The organization's status set (org-modules D5): Archive stores its closing value.
     const statusSet = statusSetFor(surgeryOn)
 
@@ -209,7 +212,7 @@ export function usePatientMutations(
 
                     setToast({
                         title: "Joined Care Team",
-                        description: `You joined as ${ROLE_LABELS[role]}.`,
+                        description: `You joined as ${careTeamRoleWord(role, org)}.`,
                         variant: "success",
                     })
                 }
@@ -224,7 +227,7 @@ export function usePatientMutations(
                 setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
             }
         },
-        [queryClient, sortedAndFilteredRows, setToast, setLoadingStates],
+        [queryClient, sortedAndFilteredRows, setToast, setLoadingStates, org],
     )
 
     const handleArchive = useCallback(
