@@ -42,6 +42,7 @@ code:
   - apps/web/db/migrations/0059_mission_file_access.sql
   - apps/mobile/src/utils/icd10Codes.ts
   - docs/features/organization-identity-plan.md
+  - apps/web/db/migrations/0110_org_modules.sql
 ---
 
 Each Firstline server belongs to one organization. Three sections in the **Organization** category
@@ -291,8 +292,17 @@ full screen, with **Edit**, **Preview** and **Versions** tabs instead of the web
 Saving, the translation check and **Publish** (with the same choices and a confirmation) work as
 on the web and need a connection.
 
+## Kind of organization
+
+What kind of organization this is (**Surgical missions**, **Telehealth** or **Both**) is chosen in
+[Modules](/admin/modules/), not in Organization Profile. The choice fills in the module switches,
+the specialty fields in use, the work style and the suggested word for a mission; the setup
+checklist's step **What kind of organization is this?** opens it. Until it is chosen, the
+organization works as Surgical missions.
+
 ## Related
 
+- [Modules](/admin/modules/)
 - [Data and privacy](/leadership/data-and-privacy/)
 - [Telegram Bot Settings](/admin/clinical/#telegram-bot-settings): the bot's message to new
   patients.

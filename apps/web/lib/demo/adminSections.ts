@@ -135,6 +135,9 @@ const PART_ROUTES: Record<DemoBlockedAdminPartKey, Routes> = {
   "beta-features/leads-edit-lists": {
     blockedRoutes: ["/api/admin/POST/org-profile"],
   },
+  "modules/preset": {
+    blockedRoutes: ["/api/admin/POST/modules"],
+  },
   "data-exchange/cli-keys": {
     blockedRoutes: ["/api/admin/data-exchange/cli-keys", "/api/admin/data-exchange/cli-keys/[id]"],
   },

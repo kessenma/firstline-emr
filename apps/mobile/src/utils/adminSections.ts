@@ -48,6 +48,7 @@ export const PHONE_ADMIN_SECTION_ORDER = [
   'appearance',
   'privacySettings',
   'legalDocuments',
+  'modules',
   'betaFeatures',
   // Missions
   'missions',

@@ -62,6 +62,8 @@ const WHY = {
     "Privacy settings: shown; a change would apply to every visitor's phone and pushes, so none can be made",
   betaFeatures:
     "Beta features: the list is shown; a switch changes the app for every visitor, so none can be moved. The seed has the anesthesia record on",
+  modules:
+    "Organization modules and presets: the list is shown; a switch or a preset changes the app for every visitor, so none can be moved. The demo has everything on",
   anesthesiaRecord:
     "The anesthesia record (on for every visitor): cases, entries, assessments and signing are real, the reset undoes them",
   anesthesiaRound2:
@@ -144,6 +146,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/backups/storage-files", "block", WHY.backups),
   read("/api/admin/GET/backups/upload-parts/[uploadId]", "block", WHY.backups),
   read("/api/admin/GET/beta-features", "allow", WHY.betaFeatures),
+  read("/api/admin/GET/modules", "allow", WHY.modules),
   read("/api/admin/GET/call-logs", "allow", WHY.people),
   read("/api/admin/GET/chart-access", "allow", WHY.accessRecord),
   read("/api/admin/GET/chart-looks", "allow", WHY.accessRecord),
@@ -228,6 +231,7 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/validate-verification-access", "block", WHY.accounts),
   write("/api/admin/verify-user-code", "block", WHY.accounts),
   write("/api/admin/POST/beta-features", "block", WHY.betaFeatures),
+  write("/api/admin/POST/modules", "block", WHY.modules),
   write("/api/admin/POST/org-profile", "block", WHY.orgView),
   write("/api/admin/POST/privacy-settings", "block", WHY.privacySettings),
   write("/api/admin/POST/month-names", "block", WHY.monthNames),

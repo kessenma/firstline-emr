@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0109_cli_key_scope_notices
+-- covers-journal-through: 0110_org_modules
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1085,12 +1085,14 @@ CREATE TABLE "organization_profile" (
 	"time_zone" varchar(64),
 	"month_names" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"anesthesia_leads_edit_lists" boolean DEFAULT false NOT NULL,
+	"module_preset" varchar(16),
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "organization_profile_single_row" CHECK ("organization_profile"."id" = 1),
 	CONSTRAINT "organization_profile_work_style_check" CHECK ("organization_profile"."work_style" in ('missions', 'programs', 'both')),
 	CONSTRAINT "organization_profile_mission_word_check" CHECK ("organization_profile"."mission_word" in ('mission', 'program', 'project', 'deployment', 'service')),
-	CONSTRAINT "organization_profile_cycle_start_month_check" CHECK ("organization_profile"."cycle_start_month" between 1 and 12)
+	CONSTRAINT "organization_profile_cycle_start_month_check" CHECK ("organization_profile"."cycle_start_month" between 1 and 12),
+	CONSTRAINT "organization_profile_module_preset_check" CHECK ("organization_profile"."module_preset" is null or "organization_profile"."module_preset" in ('surgical', 'telehealth', 'both'))
 );
 
 CREATE TABLE "patient_consents" (
@@ -1225,6 +1227,18 @@ CREATE TABLE "staff_confirmations" (
 	"expires_at" timestamp with time zone NOT NULL,
 	"decided_at" timestamp with time zone,
 	"decided_via" varchar(20)
+);
+
+CREATE TABLE "org_modules" (
+	"key" varchar(64) PRIMARY KEY NOT NULL,
+	"id" uuid NOT NULL,
+	"enabled" boolean NOT NULL,
+	"changed_by_id" uuid,
+	"changed_by_name" text,
+	"changed_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "org_modules_id_unique" UNIQUE("id"),
+	CONSTRAINT "org_modules_id_from_key" CHECK ("org_modules"."id" = md5('firstline:org_module:' || "org_modules"."key")::uuid)
 );
 
 CREATE TABLE "push_gateway_settings" (
@@ -2615,6 +2629,7 @@ ALTER TABLE "staff_bot_link_tokens" ADD CONSTRAINT "staff_bot_link_tokens_user_i
 ALTER TABLE "staff_bot_links" ADD CONSTRAINT "staff_bot_links_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "staff_bot_settings" ADD CONSTRAINT "staff_bot_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "staff_confirmations" ADD CONSTRAINT "staff_confirmations_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "org_modules" ADD CONSTRAINT "org_modules_changed_by_id_users_id_fk" FOREIGN KEY ("changed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "push_gateway_settings" ADD CONSTRAINT "push_gateway_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "admin_setup_checklist" ADD CONSTRAINT "admin_setup_checklist_done_by_users_id_fk" FOREIGN KEY ("done_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "cli_assertions" ADD CONSTRAINT "cli_assertions_key_id_cli_keys_id_fk" FOREIGN KEY ("key_id") REFERENCES "public"."cli_keys"("id") ON DELETE cascade ON UPDATE no action;

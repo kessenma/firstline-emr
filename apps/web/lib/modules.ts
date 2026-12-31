@@ -4,10 +4,11 @@
 // D12). Every server-side check of "is surgery on?" or "is the anesthesia record on?" asks this
 // file; nothing reads the Beta switches or a module list on its own (lib/modules.guard.test.ts).
 //
-// Phase 0: there is no table of module switches yet, so every module with its own switch reads
-// as its default (surgery on). The anesthesia record is a Beta module: on = surgery on and its
-// Beta switch on (`org_feature_flags`, lib/betaFeatures.ts). With today's data every answer is
-// the one the code gave before this file existed.
+// Phase 1: the module switches are rows of `org_modules` (one per module an admin has switched);
+// a module without a row reads as its default (surgery on). The anesthesia record is a Beta
+// module: on = surgery on and its Beta switch on (`org_feature_flags`, lib/betaFeatures.ts). On a
+// server where nobody has switched a module, every answer is the one the code gave before this
+// file existed.
 
 import {
   MODULE_OFF,
@@ -16,9 +17,12 @@ import {
   moduleOffMessage,
   orgModule,
   type ModuleKey,
+  type OrgModule,
 } from "@firstline/shared/modules";
 import type { BetaFeatureKey } from "@firstline/shared/beta-features";
 import { CASE_LIST_CATEGORY } from "@firstline/shared/my-cases";
+import { db } from "@/db";
+import { orgModules } from "@/db/schema";
 import { enabledBetaFeatures, isBetaFeatureEnabled } from "@/lib/betaFeatures";
 
 export { ANESTHESIA_RECORD_MODULE, SURGERY_MODULE, type ModuleKey } from "@firstline/shared/modules";
@@ -30,11 +34,12 @@ export interface ModuleSwitchRow {
 }
 
 /**
- * The stored module switches. Phase 0 has no table: no rows, so every module reads as its
- * default. Phase 1 reads `org_modules` here (and only here).
+ * The stored module switches (`org_modules`), read here and only here; lib/moduleSwitches.ts
+ * writes them. No rows: every module reads as its default. One small read of a table with a
+ * row per module; a database error throws (profileSwitches catches it).
  */
 async function moduleSwitchRows(): Promise<ModuleSwitchRow[]> {
-  return [];
+  return db.select({ key: orgModules.key, enabled: orgModules.enabled }).from(orgModules);
 }
 
 /**
@@ -78,16 +83,36 @@ export async function enabledModules(): Promise<ModuleKey[]> {
  * Is one module on? For gates, pages, the sweep and the notice sender. A module whose required
  * modules are off is off. A Beta module reads its own switch row like the Beta gates always
  * have (one primary-key read; a database error throws, as before). A module with its own
- * switch costs no read in Phase 0.
+ * switch reads the stored switches (one small read; a database error throws, like the Beta gate).
  */
 export async function isModuleEnabled(key: ModuleKey): Promise<boolean> {
+  return (await firstModuleOff(key)) === null;
+}
+
+/**
+ * The module that keeps `key` off: a required module that is off (checked first), or `key`
+ * itself; null while it is on. Reads the stored switches at most once.
+ */
+async function firstModuleOff(key: ModuleKey): Promise<ModuleKey | null> {
   const m = orgModule(key);
-  if (!m) return false;
+  if (!m) return key;
+  let rows: ModuleSwitchRow[] | null = null;
+  const switchOn = async (mod: OrgModule): Promise<boolean> => {
+    if (mod.beta) return moduleReaders.betaFeature(mod.key as BetaFeatureKey);
+    rows ??= await moduleReaders.switchRows();
+    return modulesFromSwitches(rows).includes(mod.key as ModuleKey);
+  };
   for (const required of m.requires) {
-    if (!(await isModuleEnabled(required as ModuleKey))) return false;
+    const r = orgModule(required);
+    if (!r || r.requires.length > 0) {
+      // A required module that needs others in turn: ask it whole.
+      const off = await firstModuleOff(required as ModuleKey);
+      if (off) return off;
+    } else if (!(await switchOn(r))) {
+      return required as ModuleKey;
+    }
   }
-  if (m.beta) return moduleReaders.betaFeature(key as BetaFeatureKey);
-  return modulesFromSwitches(await moduleReaders.switchRows()).includes(key);
+  return (await switchOn(m)) ? null : key;
 }
 
 /** What a route answers (HTTP 403) when a module is off: the module's sentence and `feature_off`. */
@@ -102,11 +127,8 @@ export function moduleOffBody(key: ModuleKey): { error: string; code: typeof MOD
 export async function moduleOffRefusal(
   key: ModuleKey,
 ): Promise<{ error: string; code: typeof MODULE_OFF.code } | null> {
-  const m = orgModule(key);
-  for (const required of m?.requires ?? []) {
-    if (!(await isModuleEnabled(required as ModuleKey))) return moduleOffBody(required as ModuleKey);
-  }
-  return (await isModuleEnabled(key)) ? null : moduleOffBody(key);
+  const off = await firstModuleOff(key);
+  return off ? moduleOffBody(off) : null;
 }
 
 /**

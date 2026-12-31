@@ -14,6 +14,9 @@
 import { ANESTHESIA_RECORD_FEATURE, FEATURE_OFF_CODE } from '../beta-features';
 import type { MissionWordKey, WorkStyle } from '../org/workStyle';
 
+// Admin → Modules (Phase 1): the admin section's answer, the POST forms and a preset's effects.
+export * from './admin';
+
 export interface OrgModule {
   /** Stored as the module's switch key and sent in the organization profile. Never renamed. */
   key: string;

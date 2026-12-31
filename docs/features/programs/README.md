@@ -146,9 +146,19 @@ table.
 **D4. Membership lasts until the person leaves or an admin removes them** (PRG5), as
 `team_members` already does (A3).
 
-**D5. Work style sets defaults, never hides data.** An organisation setting: missions (default),
-programs, or both. It sets the new-mission form's default kind, the word suggested at setup, and
-whether the Theatre list jumps to "This quarter" first. Any mission can still be either kind.
+**D5. Work style sets defaults; hiding is the module switch.** An organisation setting: missions
+(default), programs, or both. It sets the new-mission form's default kind, the word suggested at
+setup, and whether the Theatre list jumps to "This quarter" first. Any mission can still be either
+kind, and work style never hides anything.
+
+What an organisation sees is decided by its module switches
+([org-modules](../org-modules/README.md), ORG3, D1 to D3): a switched-off module (Surgery and
+theatre, for a telehealth organisation) hides its screens, menus, notices and reminders and keeps
+its data. Nothing reads work style to decide a module, and nothing reads a module to decide work
+style. The two meet only in a module preset (org-modules D3, D18), which fills in the switches,
+the specialty fields in use, the work style and the suggested word in one step; after that each is
+changed on its own. (Before 31 Dec 2026 this decision read "Work style sets defaults, never hides
+data"; Kyle's ORG3 answer moved hiding to the module switch.)
 
 **D6. The consultation queue is planned now, separately** (PRG4):
 [consultation-queue](../consultation-queue/README.md). It keys on the program (a mission row).
@@ -329,13 +339,15 @@ Statistics on a program → this quarter / last quarter / a custom range
 - [ ] Admin forms on web and phone (A8): the "ongoing program" tick, end date hidden
 - [ ] `missionWord()` on the most-seen screens first (navigation, mission sheet, admin missions,
   Theatre list headings), then a sweep with the guard test
-- [ ] Setup checklist step "How does your organisation work?" opening Organization Profile
-  (`apps/web/lib/admin/setupChecklist.ts`); both settings there
+- [x] ~~Setup checklist step "How does your organisation work?"~~: not added here. The
+  org-modules step "What kind of organization is this?" (D18, built in its Phase 1) writes work
+  style and the suggested word through its preset; this phase adds no second step. The two
+  settings still get their own fields in Organization Profile here.
 - [ ] Theatre list and My cases: "This quarter" for programs
 - [ ] Docs: `apps/docs/content/docs/admin/missions.mdx` (programs),
   `apps/docs/content/docs/admin/organization.mdx` (work style, word)
 
-**Done when:** an admin picks "Ongoing programs" and "Project" in the setup step, makes a program,
+**Done when:** an admin picks "Ongoing programs" and "Project" in Organization Profile, makes a program,
 and the mission sheet, admin list and Theatre list say "Project" with no end-date text.
 
 ### Phase 2: cycles

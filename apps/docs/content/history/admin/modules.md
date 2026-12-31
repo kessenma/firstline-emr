@@ -1,0 +1,1 @@
+- 2026-12-31: New page. Admins pick what kind of organization this is (Surgical missions, Telehealth or Both) and switch modules on or off; the switches come back with a backup.

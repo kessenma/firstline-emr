@@ -288,6 +288,7 @@ export const TABLE_DECISIONS: Readonly<Record<string, TableDecision>> = {
   oidc_sessions: steps("the accounts' sign-ins to outside services"),
   oidc_signing_keys: noLink("the server's key"),
   org_feature_flags: setting(),
+  org_modules: setting(),
   organization_profile: setting(),
   passkey_credentials: account,
   patient_access: account,

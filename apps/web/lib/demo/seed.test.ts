@@ -27,6 +27,7 @@ import {
   type SeedTx,
 } from "./seed";
 import { CLINICIAN } from "@firstline/shared/user";
+import { orgModuleRowId } from "@/lib/orgModuleRowId";
 import { NOTICE_ROW_TYPES, noticeKind, noticeLink } from "@firstline/shared/notifications";
 
 type Row = Record<string, unknown>;
@@ -322,6 +323,15 @@ describe("seedDemo", () => {
       expect(caseIds.has(a.caseId)).toBe(true);
       if (a.localStaffId) expect(staffIds.has(a.localStaffId)).toBe(true);
     }
+  });
+
+  test("a demo server's seed writes the module switches, every module on; the local script none", async () => {
+    const demo = recordingTx();
+    await seedDemo(demo.tx, { password: { mode: "shared", password: "a-test-password" }, organization: true });
+    expect(demo.inserted.get("org_modules")).toEqual([{ key: "surgery", id: orgModuleRowId("surgery"), enabled: true }]);
+    const local = recordingTx();
+    await seedDemo(local.tx, { password: { mode: "shared", password: "a-test-password" } });
+    expect(local.inserted.has("org_modules")).toBe(false);
   });
 
   test("a demo server's seed switches the anesthesia record on, for every visitor", async () => {
