@@ -174,15 +174,13 @@ What worked better: copy PowerSync's own examples, look up the service's error c
 
 Most of this came from old commits and from notes I don't fully trust, so before publishing I [ran the main claims](https://github.com/kessenma/firstline-emr/tree/main/spikes/powersync-article-checks) against the PowerSync version Firstline uses (1.32.4), with Postgres 17, in Docker.
 
-| Claim | What the service did |
-| --- | --- |
-| Tokens may live 24 hours, not 60 minutes | 23 h and exactly 24 h accepted; 24 h + 1 s refused (`PSYNC_S2104`). A token issued 23 h earlier still worked. |
-| Sign with the decoded key | Decoded key accepted; the raw `k` text refused (`PSYNC_S2101`). Missing `aud`, `sub` or `kid` each refused. |
-| The publication must be named `powersync` | With another name: one log line at start, phones get "No sync config available". Creating `powersync` fixed it without a restart. |
-| Views sync nothing | Rules over a view deploy with a warning and sync 0 rows; the same query on the table syncs all 1,007. |
-| A second instance waits for the lock | It logs `PSYNC_S1003`, takes over 2 s after a clean stop, 52 s after a kill. A restart re-downloads nothing; dropping the slot re-downloads everything. |
-| Two buckets, two column lists | The bucket that arrives last replaces the whole row; the other columns come back empty. |
-| The bucket limit | Over the limit, that person's sync fails with `PSYNC_S2305`, "Too many buckets". |
+- **Tokens may live 24 hours, not 60 minutes.** 23 h and exactly 24 h accepted; 24 h + 1 s refused (`PSYNC_S2104`). A token issued 23 h earlier still worked.
+- **Sign with the decoded key.** Decoded key accepted; the raw `k` text refused (`PSYNC_S2101`). Missing `aud`, `sub` or `kid` each refused.
+- **The publication must be named `powersync`.** With another name: one log line at start, phones get "No sync config available". Creating `powersync` fixed it without a restart.
+- **Views sync nothing.** Rules over a view deploy with a warning and sync 0 rows; the same query on the table syncs all 1,007.
+- **A second instance waits for the lock.** It logs `PSYNC_S1003`, takes over 2 s after a clean stop, 52 s after a kill. A restart re-downloads nothing; dropping the slot re-downloads everything.
+- **Two buckets, two column lists.** The bucket that arrives last replaces the whole row; the other columns come back empty.
+- **The bucket limit.** Over the limit, that person's sync fails with `PSYNC_S2305`, "Too many buckets".
 
 ## What I'd do from day one
 
