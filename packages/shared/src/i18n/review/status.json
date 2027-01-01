@@ -17,8 +17,8 @@
       "rows": 6815,
       "unreadPatientOrSafety": 2055,
       "all": {
-        "new": 1213,
-        "machine": 5602,
+        "new": 992,
+        "machine": 5823,
         "reviewed": 0,
         "question": 0
       },
@@ -42,8 +42,8 @@
           "question": 0
         },
         "admin": {
-          "new": 550,
-          "machine": 1021,
+          "new": 329,
+          "machine": 1242,
           "reviewed": 0,
           "question": 0
         },
