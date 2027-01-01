@@ -500,3 +500,46 @@ swapped before/after or now/later was found; the same reader wrote and re-read t
 
 - "passed up" (escalated) is an idiom a reader may not know.
 - "Give it", "Give it to" and "Give this request to" are three rows for one dialog.
+
+## Anesthesia settings rows (2027-01)
+
+Written by the drafting worker on 2027-01-01, branch `lang/drafts-anes-settings`: the rows the
+phone's new Anesthesia settings page (`apps/mobile/src/utils/anesthesia/settingsWords.ts`) left
+`new`. **Machine drafts, status `machine`; no native speaker has read them.**
+
+- 27 rows, all audience clinical and safety yes, in one batch through the tool's import.
+- The tool refused no row; `check` passed after each import. No row drafted before this round
+  changed (a script compares every row with main 516d91660).
+- Worded as the drafted anesthesia rows are:
+  Theatre list OP-Plan, drip Infusion, round Messrunde, recovery Aufwachraum, worked out berechnet,
+  total Gesamtmenge, places Orte, limit table Höchstdosis-Tabelle, Admin-Dashboard, Medikamentenliste,
+  Fallvorlagen (as the drafted rows say). New this round: level Qualifikationsstufe, history (of
+  changes) Verlauf, drugs sheet Medikamentenblatt, built-in defaults eingebaute Standardwerte.
+
+### The second look
+
+I read the German of all 27 rows alone, wrote down what each says in English, and compared by
+script. **0 rows changed in meaning.** No lost negation, no swapped before/after or on/off
+was found; the same reader wrote and re-read the texts.
+
+### Rows I am least sure of
+
+| Id | English | Draft | Why |
+|---|---|---|---|
+| `rc71c98d5af` | A level is what is stated on the account. It is a label: nobody is ask… | Die Qualifikationsstufe ist das, was im Konto angegeben ist. Sie ist n… | Level ("Nurse anesthetist, in training") drafted as Qualifikationsstufe; „Ausbildungsstand“ is the other choice. The line "Level: …" is not marked yet and should take the same word |
+| `r5b55461d24` | Case templates are edited on the web, where there is room for them. Th… | Fallvorlagen werden im Web bearbeitet, wo Platz dafür ist. Ihr Verlauf… | History here is the list's change history: Verlauf, not the glossary's Anamnese (same in the drug list row) |
+| `r68cde69b93` | Drip totals: show a worked-out figure | Gesamtmenge der Infusion: berechneten Wert anzeigen | Card title, singular „Gesamtmenge der Infusion“ for "Drip totals" |
+| `r475abf9e9b` | The drugs sheet of a mission is not built yet. It will be reached from… | Das Medikamentenblatt eines Einsatzes gibt es noch nicht. Es wird von … | "Drugs sheet" (a page not built yet) drafted as Medikamentenblatt |
+
+### Glossary
+
+- History (label) is a medical history in the glossary. The two "Its history is on the web too"
+  rows mean the change history of a list; they use another word. A glossary row "History (noun:
+  changes)" would settle it.
+
+### Needs a code change, may not fit
+
+- None found. Titles on this page are full-width sentences that wrap.
+- Not marked yet, so still English on the page: "Level: …", the built-in minutes' draft note,
+  "Last changed by …" and the member's read-only sentence (see the comment in settingsWords.ts).
+  When they are marked, they should reuse the words above.

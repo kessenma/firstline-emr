@@ -575,3 +575,50 @@ None seen among the anesthesia rows read for this round.
 
 - "passed up" (escalated) is an idiom a reader may not know; drafted as "raised once".
 - "Give it", "Give it to" and "Give this request to" are three rows for one dialog.
+
+## Anesthesia settings rows (2027-01)
+
+Written by the drafting worker on 2027-01-01, branch `lang/drafts-anes-settings`: the rows the
+phone's new Anesthesia settings page (`apps/mobile/src/utils/anesthesia/settingsWords.ts`) left
+`new`. **Machine drafts, status `machine`; no native speaker has read them.**
+
+- 27 rows, all audience clinical and safety yes, in one batch through the tool's import, then one second-look batch.
+- The tool refused no row; `check` passed after each import. No row drafted before this round
+  changed (a script compares every row with main 516d91660).
+- Worded as the drafted anesthesia rows are:
+  Theatre list قائمة العمليات, drip تسريب, round جولة, recovery الإفاقة, worked out محسوب,
+  total الإجمالي, places الأماكن, limit table جدول الحدود القصوى, admin dashboard لوحة معلومات
+  المسؤول, drug list قائمة الأدوية, case templates قوالب الحالات (as the drafted rows say).
+  New this round: level المستوى, history (of changes) سجل التغييرات, drugs sheet صفحة الأدوية.
+
+### The second look
+
+I read the Arabic of all 27 rows alone, wrote down what each says in English, and compared by
+script. **1 row changed in meaning.** No lost negation, no swapped before/after or on/off
+was found; the same reader wrote and re-read the texts.
+
+| Id | Before | After | Why |
+|---|---|---|---|
+| `re9ebe0cc77` | …أو إضافة مكان خاص. | …أو إضافة مكان من اختيارك. | مكان خاص reads as "a private place"; the English means a place of your own |
+
+### Rows I am least sure of
+
+| Id | English | Draft | Why |
+|---|---|---|---|
+| `r04328fe90b` | A level is what is stated on the account. It is a label: nobody is ask… | المستوى هو ما هو مذكور في الحساب. إنه مجرد تسمية: لا يُسأل عنه أحد هنا… | Level ("Nurse anesthetist, in training") drafted as المستوى; the line "Level: …" is not marked yet and should take the same word |
+| `r9534e65deb` | Case templates are edited on the web, where there is room for them. Th… | تُعدَّل قوالب الحالات على الويب، حيث تتوفر مساحة لها. وسجل تغييراتها ع… | History here is the list's change history, not a medical history: سجل التغييرات, not the glossary's التاريخ المرضي (same in the drug list row) |
+| `rb0b6d27a14` | Drip totals: show a worked-out figure | إجماليات التسريب: عرض رقم محسوب | Card title; "worked-out figure" as رقم محسوب, as the drip panel's المحسوب |
+| `r069cc84592` | The drugs sheet of a mission is not built yet. It will be reached from… | صفحة أدوية البعثة لم تُبنَ بعد. سيمكن الوصول إليها من هنا. | "Drugs sheet" (a page not built yet) drafted as صفحة الأدوية |
+
+### Glossary
+
+- History (label) is a medical history in the glossary. The two "Its history is on the web too"
+  rows mean the change history of a list; they use another word. A glossary row "History (noun:
+  changes)" would settle it.
+
+### Needs a code change, may not fit
+
+- None found. Titles on this page are full-width sentences that wrap.
+- Not marked yet, so still English on the page: "Level: …", the built-in minutes' draft note,
+  "Last changed by …" and the member's read-only sentence (see the comment in settingsWords.ts).
+  When they are marked, they should reuse the words above.
