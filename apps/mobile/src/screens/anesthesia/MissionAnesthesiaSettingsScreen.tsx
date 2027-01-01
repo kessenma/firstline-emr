@@ -21,6 +21,7 @@ import { Text } from '../../components/ui/Text';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAnesthesiaMissionSettings } from '../../hooks/useAnesthesiaMissionSettings';
 import { useBackToNotifications, type BackNavigation } from '../../hooks/useBackToNotifications';
+import { Turned } from '../../i18n/Turned';
 import { said } from '../../utils/anesthesia/reader';
 import type { PatientStackParamList } from '../../navigation/PatientStackNavigator';
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
@@ -34,7 +35,7 @@ const SettingsBody: React.FC<{ missionId: string | null; onBack: () => void }> =
     <>
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
         <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back" testID="anesthesia-settings-back">
-          <ChevronLeft size={28} color={colors.text} />
+          <Turned><ChevronLeft size={28} color={colors.text} /></Turned>
         </TouchableOpacity>
         <Text role="sectionTitle" accessibilityRole="header" style={styles.title} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
           {said(SETTINGS_PAGE_TITLE)}

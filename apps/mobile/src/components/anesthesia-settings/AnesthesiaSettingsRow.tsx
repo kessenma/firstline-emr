@@ -18,6 +18,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAnesthesiaFeature } from '../../hooks/useAnesthesiaFeature';
 import { useMissionMarkers } from '../../hooks/useLeadLabels';
+import { Turned } from '../../i18n/Turned';
 import { said } from '../../utils/anesthesia/reader';
 import { drawsSettingsDoor } from '../../utils/anesthesia/settingsPage';
 import { borderRadius, spacing } from '../../utils/theme';
@@ -45,7 +46,7 @@ const DoorRow: React.FC<{ line?: string | null; onPress: () => void; testID: str
           </Text>
         ) : null}
       </View>
-      <ChevronRight size={20} color={colors.textSecondary} />
+      <Turned><ChevronRight size={20} color={colors.textSecondary} /></Turned>
     </TouchableOpacity>
   );
 };
