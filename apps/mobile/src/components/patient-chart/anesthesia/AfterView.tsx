@@ -25,11 +25,14 @@ import {
   emptyRecoveryNote,
   handoverSummary,
   readRecoveryNote,
+  recoveryDetailShown,
   recoveryRoundLine,
   type RecoveryNoteDraft,
 } from '../../../utils/anesthesia/after';
 import type { PhoneCase, PhoneEvent } from '../../../utils/anesthesia/rows';
 import { active } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
+import { recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, ChoiceChips, Notes, SectionLabel, useUnsavedBack } from './parts';
 import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { KeyboardForm } from './KeyboardForm';
@@ -182,7 +185,11 @@ export const AfterView: React.FC<{
       </View>
 
       <SectionLabel
-        hint={`A round every ${recoveryRoundMinutes} minutes. ${recoveryRoundIsMissions ? "Your mission's setting." : `${DRAFT_LABEL}.`}`}
+        hint={
+          recoveryRoundIsMissions
+            ? t("A round every {RECOVERY_ROUND_INTERVAL_MIN} minutes. Your mission's setting.", { RECOVERY_ROUND_INTERVAL_MIN: recoveryRoundMinutes })
+            : t('A round every {RECOVERY_ROUND_INTERVAL_MIN} minutes. {DRAFT_LABEL}.', { RECOVERY_ROUND_INTERVAL_MIN: recoveryRoundMinutes, DRAFT_LABEL: recordWord(DRAFT_LABEL) })
+        }
       >
         Rounds in recovery
       </SectionLabel>
@@ -194,7 +201,7 @@ export const AfterView: React.FC<{
           <Text style={muted}>No round since anesthesia end.</Text>
         ) : (
           view.rounds.map((r) => (
-            <Text key={r.id} style={text}>{`${formatClock(r.happenedAt)}  ${lastReadingLine(r)}`}</Text>
+            <Text key={r.id} style={text}>{`${formatClock(r.happenedAt)}  ${lastReadingLine(r, screenReader())}`}</Text>
           ))
         )}
         {canChart && !signed ? <BigButton label="Round" onPress={onRound} testID="anesthesia-after-round" /> : null}
@@ -204,7 +211,7 @@ export const AfterView: React.FC<{
       {notes.length > 0 ? (
         <View style={box} testID="anesthesia-after-notes">
           {notes.map((n) => (
-            <Text key={n.id} style={text}>{`${formatClock(n.happenedAt)}  ${n.detail ?? ''} (${n.authorName})`}</Text>
+            <Text key={n.id} style={text}>{`${formatClock(n.happenedAt)}  ${recoveryDetailShown(n.detail)} (${n.authorName})`}</Text>
           ))}
         </View>
       ) : null}
@@ -214,8 +221,8 @@ export const AfterView: React.FC<{
           <ChoiceChips
             labelPrefix="Any complication"
             options={[
-              { value: 'no', label: 'No' },
-              { value: 'yes', label: 'Yes' },
+              { value: 'no', label: recordWord('No') },
+              { value: 'yes', label: recordWord('Yes') },
             ]}
             value={draft.complication ?? ''}
             onChange={(v) => {
@@ -226,9 +233,9 @@ export const AfterView: React.FC<{
           <TextInput
             style={[styles.input, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
             value={draft.text}
-            onChangeText={(t) => {
+            onChangeText={(typed) => {
               setError(null);
-              setDraft({ ...draft, text: t });
+              setDraft({ ...draft, text: typed });
             }}
             placeholder={draft.complication === 'yes' ? 'What was it?' : 'Anything to add (optional)'}
             placeholderTextColor={colors.textSecondary}
