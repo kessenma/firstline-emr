@@ -12,6 +12,8 @@ export type TaggedSection = {
   heading: string;
   url: string;
   tags: TagId[];
+  /** The plain line a voice-tagged section carries for the Voice features page. */
+  voice?: string;
 };
 
 type Page = ReturnType<typeof source.getPages>[number];
@@ -25,8 +27,8 @@ const plain = (md: string) =>
     .trim();
 
 /** `##` headings in source order, each with the tags written under it (if any). */
-export function h2Sections(raw: string): { heading: string; tags?: TagId[] }[] {
-  const out: { heading: string; tags?: TagId[] }[] = [];
+export function h2Sections(raw: string): { heading: string; tags?: TagId[]; voice?: string }[] {
+  const out: { heading: string; tags?: TagId[]; voice?: string }[] = [];
   let fence = false;
   let frontmatter = raw.startsWith("---");
   const lines = raw.split("\n");
@@ -44,7 +46,11 @@ export function h2Sections(raw: string): { heading: string; tags?: TagId[] }[] {
       continue;
     }
     const t = line.match(/<Tags\s+of="([^"]*)"/);
-    if (t && out.length && !out[out.length - 1].tags) out[out.length - 1].tags = parseTags(t[1]);
+    if (t && out.length && !out[out.length - 1].tags) {
+      out[out.length - 1].tags = parseTags(t[1]);
+      const v = line.match(/\bvoice="([^"]*)"/);
+      if (v) out[out.length - 1].voice = v[1];
+    }
   }
   return out;
 }
@@ -59,7 +65,9 @@ export async function sectionsOf(page: Page): Promise<TaggedSection[]> {
     if (!s.tags) return [];
     const byTitle = toc.find((t) => typeof t.title === "string" && plain(t.title) === s.heading);
     const anchor = toc.length === sections.length ? toc[i].url : (byTitle?.url ?? "");
-    return [{ page: page.data.title ?? page.url, pageUrl, heading: s.heading, url: `${pageUrl}${anchor}`, tags: s.tags }];
+    return [
+      { page: page.data.title ?? page.url, pageUrl, heading: s.heading, url: `${pageUrl}${anchor}`, tags: s.tags, voice: s.voice },
+    ];
   });
 }
 
