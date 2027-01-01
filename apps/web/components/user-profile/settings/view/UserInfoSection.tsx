@@ -5,6 +5,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Bell } from "lucide-react"
 import { CardContent, CardTitle } from "@/components/ui/card"
 import { isClinician } from "@firstline/shared/user";
+import type { LanguageLevels } from "@firstline/shared/constants/knownLanguages";
+import { KnownLanguagesChips } from "@/components/profile/KnownLanguagesField";
 
 type UserInfoSectionProps = {
     name: string
@@ -14,6 +16,7 @@ type UserInfoSectionProps = {
     userType?: string
     countries?: string[]
     languages?: string[]
+    languageLevels?: LanguageLevels | null
 }
 
 export default function UserInfoSection({
@@ -23,7 +26,8 @@ export default function UserInfoSection({
                                             doctorSpecialty = [""],
                                             userType,
                                             countries = [""],
-                                            languages = [""],
+                                            languages = [],
+                                            languageLevels = null,
                                         }: UserInfoSectionProps) {
     const formatSpecialties = (specialties?: string[]) => {
         if (!specialties || specialties.length === 0) return "Not Selected"
@@ -34,11 +38,6 @@ export default function UserInfoSection({
     const formatCountries = (countries?: string[]) => {
         if (!countries || countries.length === 0) return "Not Selected"
         return countries.join(", ")
-    }
-
-    const formatLangugaes = (languges?: string[]) => {
-        if (!languges || languges.length === 0) return "Not Selected"
-        return languges.join(", ")
     }
 
     return (
@@ -75,12 +74,16 @@ export default function UserInfoSection({
                                 value={formatCountries(countries)}
                                 className="mb-2"
                             />
-                            <ReadOnlyField
-                                fieldName="languages"
-                                fieldLabel="languages"
-                                value={formatLangugaes(languages)}
-                                className="mb-2"
-                            />
+                            <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-start">
+                                <span className="text-sm font-medium text-muted-foreground sm:min-w-[120px] mr-2">
+                                    Languages you speak
+                                </span>
+                                <KnownLanguagesChips
+                                    languages={languages.filter(Boolean)}
+                                    levels={languageLevels}
+                                    empty="Not Selected"
+                                />
+                            </div>
                             <ReadOnlyField
                                 fieldName="accountType"
                                 fieldLabel="Account Type"

@@ -137,7 +137,7 @@ function buildDatabase(): Db {
     `CREATE TABLE patients (${listColumns.join(', ')}, telegram_chat_id, email, dob, diagnosis);
      CREATE TABLE patient_list (${listColumns.join(', ')}, has_telegram);
      CREATE TABLE users (id, email, first_name, last_name, account_type, doctor_specialty, missions, image,
-                         countries, authorized, approval_date, denial_date, created_at);
+                         languages, language_levels, countries, authorized, approval_date, denial_date, created_at);
      CREATE TABLE telegram_threads (id, patient_id, chat_id, unread_count);
      CREATE TABLE telegram_messages (id, thread_id, text);`,
   );
@@ -489,6 +489,8 @@ const OLD_FIXED: Array<{
        FROM users
       WHERE authorized = 1 AND id != ?
       ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE`,
+    // The languages a person speaks, with levels, joined the list (board voice-tinyasr Q12).
+    now: `SELECT id, first_name, last_name, email, account_type, doctor_specialty, image, languages, language_levels FROM users WHERE authorized = 1 AND id != ? ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE`,
     params: [['me'], ['nobody']],
   },
   {
@@ -627,7 +629,11 @@ describe('queries whose text is fixed: the same SQL, the same rows', () => {
     expect(now).toContain(text);
     const same = now.find((sql) => sql === text)!;
     for (const params of q.params) {
-      expect(run(same, params)).toEqual(run(q.was, params));
+      const was = run(q.was, params) as Row[];
+      // A later phase may add columns (the staff directory's languages); the old ones match.
+      const columnsOfWas = (rows: Row[]) =>
+        rows.map((r, i) => Object.fromEntries(Object.keys(was[i] ?? r).map((k) => [k, r[k]])));
+      expect(columnsOfWas(run(same, params) as Row[])).toEqual(was);
     }
   });
 

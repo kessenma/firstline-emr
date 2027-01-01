@@ -21,9 +21,13 @@ import {
   type SimpleResult,
 } from '../../utils/profileChangeRequests';
 import type { AdminGatedProfileField, ProfileFormValuesBase } from '@firstline/shared/user';
+import type { LanguageLevel, LanguageLevels } from '@firstline/shared/constants/knownLanguages';
+import { withLanguageLevel } from '../../utils/knownLanguages';
 import { errorForLog, serverAnswerError } from '../../utils/logSafe';
 
 export interface ProfileFormValues extends ProfileFormValuesBase {
+  /** A level for some languages (board voice-tinyasr Q12); sent like languages. */
+  languageLevels?: LanguageLevels | null;
   city?: string;
   isAdmin?: boolean;
   googleId?: string;
@@ -56,6 +60,7 @@ export interface UseProfileViewModelReturn {
   // Language management
   addLanguage: (language: string) => void;
   removeLanguage: (language: string) => void;
+  setLanguageLevel: (language: string, level: LanguageLevel | null) => void;
 
   // Country management
   addCountry: (country: string) => void;
@@ -434,7 +439,17 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
           'languages',
           currentLanguages.filter(l => l !== language),
         );
+        // Its level goes with it.
+        updateFormData('languageLevels', withLanguageLevel(formData.languageLevels, language, null));
       }
+    },
+    [formData, updateFormData],
+  );
+
+  const setLanguageLevel = useCallback(
+    (language: string, level: LanguageLevel | null) => {
+      if (!formData) return;
+      updateFormData('languageLevels', withLanguageLevel(formData.languageLevels, language, level));
     },
     [formData, updateFormData],
   );
@@ -491,6 +506,7 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
     // Language management
     addLanguage,
     removeLanguage,
+    setLanguageLevel,
 
     // Country management
     addCountry,

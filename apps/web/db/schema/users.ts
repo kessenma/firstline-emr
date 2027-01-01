@@ -7,6 +7,7 @@ import {
   timestamp,
   boolean,
   json,
+  jsonb,
   index,
   pgEnum,
   integer,
@@ -15,6 +16,7 @@ import {
 import { sql } from "drizzle-orm";
 import { demoSpace } from "./demoSpace";
 import { providerKinds } from "./providerKinds";
+import type { LanguageLevels } from "@firstline/shared/constants/knownLanguages";
 
 // Enums
 export const accountTypeEnum = pgEnum("account_type", [
@@ -40,6 +42,9 @@ export const users = pgTable(
     // Professional details
     doctorSpecialty: text("doctor_specialty").array(), // Array of specialties
     languages: text("languages").array(),
+    // Level per language: stored name -> "native" | "fluent" | "basic"; a missing key = no level
+    // given, null = none given (board voice-tinyasr Q12; @firstline/shared/constants/knownLanguages).
+    languageLevels: jsonb("language_levels").$type<LanguageLevels>(),
     countries: text("countries").array(),
     missions: text("missions").array(), // Array of mission UUIDs
 

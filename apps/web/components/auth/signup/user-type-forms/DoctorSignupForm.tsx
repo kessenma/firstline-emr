@@ -11,7 +11,8 @@ import { MultiChoiceFormField } from "@/components/form/MultiChoiceFormField"
 import { SingleChoiceFormField } from "@/components/form/SingleChoiceFormField"
 import { DatePickerFormField } from "@/components/form/DatePickerFormField"
 import { useOfferedSpecialtyNames } from "@/hooks/useOfferedSpecialties"
-import { LanguagesList } from "@/data/languages.enum"
+import { KnownLanguagesFormField } from "@/components/profile/KnownLanguagesField"
+import { KNOWN_LANGUAGE_NAMES, LANGUAGE_LEVELS } from "@firstline/shared/constants/knownLanguages"
 import { CountriesList } from "@/data/countries.enum"
 import { useSignupContext } from "../container/SignupContext"
 
@@ -29,6 +30,10 @@ const doctorSignupSchema = z.object({
     ),
     doctorSpecialty: z.array(z.string()).min(1, "At least one specialty is required"),
     languages: z.array(z.string()).min(1, "At least one language is required"),
+    languageLevels: z
+        .record(z.enum(KNOWN_LANGUAGE_NAMES as [string, ...string[]]), z.enum(LANGUAGE_LEVELS))
+        .nullable()
+        .optional(),
     countries: z.array(z.string()).min(1, "At least one country is required"),
     gender: z.enum(["Male", "Female"]),
 })
@@ -46,6 +51,7 @@ const DoctorSignupForm: React.FC = () => {
             dob: formData.dob || "",
             doctorSpecialty: formData.doctorSpecialty || [],
             languages: formData.languages || [],
+            languageLevels: formData.languageLevels ?? null,
             countries: formData.countries || [],
             gender: formData.gender || undefined,
         },
@@ -105,7 +111,7 @@ const DoctorSignupForm: React.FC = () => {
                     <TextFormField fieldName="firstName" fieldLabel="First Name" autoComplete="given-name" />
                     <TextFormField fieldName="lastName" fieldLabel="Last Name" autoComplete="family-name" />
                     <DatePickerFormField name="dob" label="Date of Birth" type="past" dateOnly form="sign_up" />
-                    <MultiChoiceFormField fieldName="languages" fieldLabel="Languages" choices={LanguagesList} />
+                    <KnownLanguagesFormField label="Languages you speak" />
                     <MultiChoiceFormField
                         fieldName="countries"
                         fieldLabel="Select Which Countries In Which You Would Like to Consult Patients"

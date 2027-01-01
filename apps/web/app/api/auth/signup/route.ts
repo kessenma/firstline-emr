@@ -14,6 +14,7 @@ import { STORED_ACCOUNT_TYPES, isStoredAccountType } from "@firstline/shared/use
 import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
 import { enumValueProblem } from "@/lib/enumField";
 import { checkProviderKind } from "@/lib/providerKinds/statement";
+import { newAccountLanguages } from "@/lib/profile/knownLanguages";
 
 export async function POST(request: Request) {
   try {
@@ -27,6 +28,7 @@ export async function POST(request: Request) {
       dob,
       doctorSpecialty,
       languages,
+      languageLevels,
       countries,
       gender,
       totpCredentialData,
@@ -143,6 +145,13 @@ export async function POST(request: Request) {
     console.log(`📊 Current user count: ${userCount}`);
     console.log(`🔑 Is first user: ${isFirstUser}`);
 
+    // Languages and their levels (lib/profile/knownLanguages.ts): listed names, three levels.
+    const spoken = newAccountLanguages({ languages: languages ?? [], languageLevels });
+    if (!spoken.ok) {
+      return NextResponse.json({ message: spoken.message }, { status: 400 });
+    }
+    const spokenLanguages = spoken.values.languages ?? [];
+
     // 3. Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -158,7 +167,8 @@ export async function POST(request: Request) {
           lastName,
           accountType,
           dob: dob ? new Date(dob) : null,
-          languages: languages && languages.length > 0 ? languages : null,
+          languages: spokenLanguages.length > 0 ? spokenLanguages : null,
+          languageLevels: spoken.values.languageLevels ?? null,
           countries: countries && countries.length > 0 ? countries : null,
           gender: gender || null,
           authorized: isFirstUser ? true : null, // First user is automatically authorized, others pending

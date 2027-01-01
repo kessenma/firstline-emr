@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "language_levels" jsonb;

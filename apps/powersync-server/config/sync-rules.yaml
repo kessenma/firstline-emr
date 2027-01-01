@@ -64,8 +64,11 @@ bucket_definitions:
       # Current user's profile (including authorized status). The same columns as the
       # users rows of `global` and `staff_directory`: a row several buckets send keeps
       # only the copy with the newest operation, whole, so differing lists lose columns.
+      # languages and language_levels: the languages a person speaks, with a level for some
+      # (board voice-tinyasr Q12), shown in the staff directory on the phone.
       - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
-               image, missions, authorized, approval_date, denial_date, created_at, updated_at
+               languages, language_levels, image, missions, authorized, approval_date, denial_date,
+               created_at, updated_at
         FROM users
         WHERE id = bucket.user_id
 
@@ -147,7 +150,8 @@ bucket_definitions:
       # user_data and staff_directory (see user_data). medical_license isn't synced: no
       # phone screen shows it.
       - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
-               image, missions, authorized, approval_date, denial_date, created_at, updated_at
+               languages, language_levels, image, missions, authorized, approval_date, denial_date,
+               created_at, updated_at
         FROM users
         WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
@@ -542,7 +546,8 @@ bucket_definitions:
       # No google_image — `users` has only `image`; the Google avatar was never
       # a column here. The same columns as user_data and global (see user_data).
       - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
-               image, missions, authorized, approval_date, denial_date, created_at, updated_at
+               languages, language_levels, image, missions, authorized, approval_date, denial_date,
+               created_at, updated_at
         FROM users
         WHERE bucket.dir_id = 'staff' AND authorized = true AND demo_space IS NULL
 
@@ -1251,7 +1256,8 @@ bucket_definitions:
 
       # The visitor's own accounts. The same columns as user_data, global and staff_directory.
       - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
-               image, missions, authorized, approval_date, denial_date, created_at, updated_at
+               languages, language_levels, image, missions, authorized, approval_date, denial_date,
+               created_at, updated_at
         FROM users
         WHERE demo_space = bucket.space
 
@@ -1343,7 +1349,8 @@ bucket_definitions:
         WHERE user_id = request.user_id() AND demo_space IS NOT NULL
     data:
       - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
-               image, missions, authorized, approval_date, denial_date, created_at, updated_at
+               languages, language_levels, image, missions, authorized, approval_date, denial_date,
+               created_at, updated_at
         FROM users
         WHERE bucket.admin_id = 'admin' AND demo_space IS NULL
 

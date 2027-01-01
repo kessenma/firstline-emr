@@ -49,6 +49,7 @@ export default function Submit() {
                     lastName: formData.lastName,
                     dob: formData.dob,
                     languages: formData.languages,
+                    languageLevels: formData.languageLevels ?? null,
                     countries: formData.countries,
                     ...(isClinician(accountType) && {
                         doctorSpecialty: formData.doctorSpecialty || [],

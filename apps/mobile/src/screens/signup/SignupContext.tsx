@@ -15,6 +15,8 @@ export interface SignupFormData extends SignupFormDataBase {
   totpSetupToken: string;
   totpVerified: boolean;
   medicalLicenses: MobileMedicalLicense[];
+  /** A level for some languages (board voice-tinyasr Q12). */
+  languageLevels: Partial<Record<string, 'native' | 'fluent' | 'basic'>> | null;
 }
 
 interface SignupState {
@@ -49,6 +51,7 @@ const initialFormData: SignupFormData = {
   dob: '',
   doctorSpecialty: [],
   languages: [],
+  languageLevels: null,
   countries: [],
   gender: null,
   medicalLicenses: [],
@@ -90,6 +93,7 @@ function signupReducer(state: SignupState, action: SignupAction): SignupState {
         newFormData.lastName = '';
         newFormData.dob = '';
         newFormData.languages = [];
+        newFormData.languageLevels = null;
         newFormData.countries = [];
       }
       return { ...state, formData: newFormData };

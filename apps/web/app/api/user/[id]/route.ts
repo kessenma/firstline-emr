@@ -10,6 +10,7 @@ import { db } from "@/db/connection";
 import { users, userProfileLogs, userProfileUpdateRequests, userSettings } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { Languages } from "@/data/languages.enum";
+import { languagesUpdate } from "@/lib/profile/knownLanguages";
 import { storageService } from "@/lib/storage";
 import {
   ADMIN_APPROVAL_REQUIRED,
@@ -54,6 +55,7 @@ interface UpdateUserData {
   dob?: string;
   countries?: string[];
   languages?: string[];
+  languageLevels?: unknown;
   doctorSpecialty?: string[];
   accountType?: string;
   removeSpecialty?: string;
@@ -76,6 +78,7 @@ const PROFILE_COLUMNS = {
   accountType: true,
   doctorSpecialty: true,
   languages: true,
+  languageLevels: true,
   countries: true,
   gender: true,
   dob: true,
@@ -214,6 +217,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     dob,
     countries,
     languages,
+    languageLevels,
     doctorSpecialty,
     accountType,
     removeSpecialty,
@@ -368,19 +372,18 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
         newValues.countries = countries as any;
       }
     }
-    if (languages !== undefined) {
-      const filteredLanguages = languages.filter((lang) =>
-        Object.values(Languages).includes(lang as Languages),
+    // Languages and their levels (lib/profile/knownLanguages.ts): listed names plus the values
+    // the person already has; levels for listed languages only. Not gated: no request needed.
+    if (languages !== undefined || languageLevels !== undefined) {
+      const spoken = languagesUpdate(
+        { languages: existingUser.languages, languageLevels: existingUser.languageLevels },
+        { languages, languageLevels },
       );
-      const oldLanguages = existingUser.languages || [];
-      if (JSON.stringify(filteredLanguages) !== JSON.stringify(oldLanguages)) {
-        changes.push({
-          field: "languages",
-          oldValue: oldLanguages,
-          newValue: filteredLanguages,
-        });
-        newValues.languages = filteredLanguages as any;
+      if (!spoken.ok) {
+        return NextResponse.json({ error: spoken.message }, { status: 400 });
       }
+      changes.push(...spoken.changes);
+      Object.assign(newValues, spoken.values);
     }
     if (
       userLanguage &&
@@ -522,6 +525,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       dob: updated?.dob,
       countries: updated?.countries,
       languages: updated?.languages,
+      languageLevels: updated?.languageLevels ?? null,
       doctorSpecialty: updated?.doctorSpecialty,
       accountType: updated?.accountType,
       ...providerKindFields(heldKindOfRow(updated)),

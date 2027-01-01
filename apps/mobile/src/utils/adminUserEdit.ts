@@ -15,6 +15,7 @@ import {
   removesLastSpecialty,
 } from '@firstline/shared/user';
 import { profilePatchBody } from './profileSync';
+import { parseLanguageLevels, type LanguageLevels } from '@firstline/shared/constants/knownLanguages';
 
 /** The genders the server stores (the Postgres `gender` enum); null clears it. */
 export const ADMIN_GENDER_CHOICES = ['Male', 'Female'] as const;
@@ -26,6 +27,8 @@ export interface AdminUserChanges {
   accountType?: string;
   doctorSpecialty?: string[];
   languages?: string[];
+  /** A level for some languages (board voice-tinyasr Q12); null clears them. */
+  languageLevels?: LanguageLevels | null;
   countries?: string[];
   gender?: AdminGender | null;
   /** `YYYY-MM-DD`, or null to clear. */
@@ -42,6 +45,7 @@ export interface AdminUserForm {
   accountType?: string;
   doctorSpecialty?: string[];
   languages?: string[];
+  languageLevels?: LanguageLevels | null;
   countries?: string[];
   gender?: AdminGender | null;
   dob?: string | null;
@@ -103,6 +107,11 @@ function textList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 }
 
+function levelsOrNull(value: unknown): LanguageLevels | null {
+  const levels = parseLanguageLevels(value);
+  return Object.keys(levels).length > 0 ? levels : null;
+}
+
 function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
@@ -119,6 +128,7 @@ export function adminUserFormFromAnswer(body: unknown): AdminUserForm & { id: st
     accountType: text(b.accountType),
     doctorSpecialty: textList(b.doctorSpecialty),
     languages: textList(b.languages),
+    languageLevels: levelsOrNull(b.languageLevels),
     countries: textList(b.countries),
     gender,
     dob: dobDay(b.dob),

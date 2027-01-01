@@ -16,7 +16,9 @@ import {
   View,
 } from 'react-native';
 import { ChevronLeft, X } from 'lucide-react-native';
-import { CountriesList, DoctorSpecialties, LanguagesList } from '@firstline/shared/constants';
+import { CountriesList, DoctorSpecialties } from '@firstline/shared/constants';
+import { KNOWN_LANGUAGE_NAMES } from '@firstline/shared/constants/knownLanguages';
+import { languagePickerOptions, levelsForLanguages } from '../../../../utils/knownLanguages';
 import { specialtyChoices } from '@firstline/shared/org';
 import { useOfferedSpecialtyNames } from '../../../../hooks/useSpecialtyChoices';
 import { MAX_DOCTOR_SPECIALTIES } from '@firstline/shared/user';
@@ -62,7 +64,9 @@ const PICKERS: Record<PickerField, { title: string; options: readonly string[]; 
     max: MAX_DOCTOR_SPECIALTIES,
     search: 'Search specialties',
   },
-  languages: { title: 'Languages', options: LanguagesList, search: 'Search languages' },
+  // The listed languages (German and Dari included); held values that aren't listed are added
+  // when the page opens, so they stay ticked.
+  languages: { title: 'Languages', options: KNOWN_LANGUAGE_NAMES, search: 'Search languages' },
   countries: { title: 'Countries', options: CountriesList, search: 'Search countries' },
 };
 
@@ -121,6 +125,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, use
       accountType: loaded.accountType,
       doctorSpecialty: loaded.doctorSpecialty,
       languages: loaded.languages,
+      languageLevels: loaded.languageLevels ?? null,
       countries: loaded.countries,
       gender: loaded.gender,
       dob: loaded.dob,
@@ -195,12 +200,24 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, use
         const options =
           page.field === 'doctorSpecialty'
             ? specialtyChoices(offeredSpecialties, form?.doctorSpecialty ?? [])
-            : picker.options;
+            : page.field === 'languages'
+              ? languagePickerOptions(form?.languages ?? []).map((o) => o.value)
+              : picker.options;
         return (
           <OptionPickerPage
             options={options}
             selected={form?.[page.field] ?? []}
-            onChange={(next) => form && setForm({ ...form, [page.field]: next })}
+            onChange={(next) =>
+              form &&
+              setForm({
+                ...form,
+                [page.field]: next,
+                // An unticked language takes its level with it.
+                ...(page.field === 'languages' && {
+                  languageLevels: levelsForLanguages(form.languageLevels, next),
+                }),
+              })
+            }
             max={picker.max}
             searchPlaceholder={picker.search}
             testID={`picker-${page.field}`}

@@ -80,6 +80,7 @@ export default function UserSettingsView() {
               userType={userType}
               countries={localSettings.countries}
               languages={localSettings.languages}
+              languageLevels={localSettings.languageLevels}
             />
           </div>
         )}

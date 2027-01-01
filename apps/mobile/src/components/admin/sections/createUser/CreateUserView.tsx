@@ -26,6 +26,8 @@ import { LoadingState, ConfirmDialog } from '../../shared';
 import { DatePickerField } from '../../../form/DatePickerField';
 import { dateFromIsoDay, isoDay } from '../../../../utils/admin/userSections';
 import { PendingAccountsCard } from './PendingAccountsCard';
+import { LanguageLevelRows } from '../../../profile/LanguageLevelRows';
+import { levelsForLanguages, withLanguageLevel } from '../../../../utils/knownLanguages';
 import { accountCreatedNotice } from '../../../../utils/admin/accountCreated';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { useSpecialtyChoices } from '../../../../hooks/useSpecialtyChoices';
@@ -303,10 +305,10 @@ export const CreateUserView: React.FC = () => {
 
   const toggleIn = (field: 'languages' | 'countries', value: string) => {
     const current = formData[field];
-    updateField(
-      field,
-      current.includes(value) ? current.filter((v) => v !== value) : [...current, value],
-    );
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+    updateField(field, next);
+    // An unticked language takes its level with it.
+    if (field === 'languages') updateField('languageLevels', levelsForLanguages(formData.languageLevels, next));
   };
 
   const renderChips = (
@@ -378,6 +380,17 @@ export const CreateUserView: React.FC = () => {
             {triage ? 'Languages * (Select at least one)' : 'Languages (Optional)'}
           </Text>
           {renderChips(languageOptions, formData.languages, (v) => toggleIn('languages', v))}
+          {formData.languages.length > 0 ? (
+            <View style={styles.levelRows}>
+              <LanguageLevelRows
+                languages={formData.languages}
+                levels={formData.languageLevels}
+                onChangeLevel={(language, level) =>
+                  updateField('languageLevels', withLanguageLevel(formData.languageLevels, language, level))
+                }
+              />
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.field}>
@@ -666,6 +679,9 @@ const styles = StyleSheet.create({
   },
   field: {
     marginBottom: spacing.md,
+  },
+  levelRows: {
+    marginTop: spacing.sm,
   },
   label: {
     fontSize: typography.fontSize.sm,

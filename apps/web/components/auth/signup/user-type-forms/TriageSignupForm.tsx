@@ -10,7 +10,8 @@ import { TextFormField } from "@/components/ui/TextFormField";
 import { useSignupContext } from '../container/SignupContext';
 import { DatePickerFormField } from "@/components/form/DatePickerFormField"
 import { MultiChoiceFormField } from "@/components/form/MultiChoiceFormField"
-import { LanguagesList } from "@/data/languages.enum"
+import { KnownLanguagesFormField } from "@/components/profile/KnownLanguagesField"
+import { KNOWN_LANGUAGE_NAMES, LANGUAGE_LEVELS } from "@firstline/shared/constants/knownLanguages"
 import { CountriesList } from "@/data/countries.enum"
 
 const triageSignupSchema = z.object({
@@ -24,6 +25,10 @@ const triageSignupSchema = z.object({
             message: "Please enter a valid date of birth in the past",
         }),
     languages: z.array(z.string()).min(1, "At least one language is required"),
+    languageLevels: z
+        .record(z.enum(KNOWN_LANGUAGE_NAMES as [string, ...string[]]), z.enum(LANGUAGE_LEVELS))
+        .nullable()
+        .optional(),
     countries: z.array(z.string()).min(1, "At least one country is required"),
 });
 
@@ -38,6 +43,7 @@ const TriageSignupForm: React.FC = () => {
             lastName: formData.lastName || '',
             dob: formData.dob || '',
             languages: formData.languages || [],
+            languageLevels: formData.languageLevels ?? null,
             countries: formData.countries || [],
         },
         mode: "onChange",
@@ -98,12 +104,7 @@ const TriageSignupForm: React.FC = () => {
                         form="sign_up"
                         className="mb-8"
                     />
-                    <MultiChoiceFormField
-                        fieldName="languages"
-                        fieldLabel="Languages"
-                        choices={LanguagesList}
-                        className="mb-8" 
-                    />
+                    <KnownLanguagesFormField label="Languages you speak" />
                     <MultiChoiceFormField
                         fieldName="countries"
                         fieldLabel="Select Which Countries In Which You Would Like to Consult Patients"

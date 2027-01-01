@@ -309,6 +309,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                 register={vm.methods.register}
                                 canEditAccountType={canEditGated}
                                 accountTypeExtra={canEditGated ? null : requestRow("accountType")}
+                                languagesLabel={isAdmin ? "Languages" : "Languages you speak"}
                             />
 
                             {/* A Triage account keeps its specialties (admins switch people between

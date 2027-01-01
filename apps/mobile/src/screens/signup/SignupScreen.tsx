@@ -161,6 +161,7 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
         dob: formData.dob,
         doctorSpecialty: formData.doctorSpecialty,
         languages: formData.languages,
+        languageLevels: formData.languageLevels,
         countries: formData.countries,
         gender: formData.gender || undefined,
         missionIds: formData.missionIds,

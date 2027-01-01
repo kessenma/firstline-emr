@@ -11,7 +11,9 @@ import { BottomSheetFlatList, BottomSheetModal } from '@gorhom/bottom-sheet';
 import { ChevronDown, Check, X } from 'lucide-react-native';
 import { useSignupContext } from '../SignupContext';
 import { useSpecialtyChoices } from '../../../hooks/useSpecialtyChoices';
-import { LanguagesList } from '../../../data/languages';
+import { KNOWN_LANGUAGE_NAMES } from '@firstline/shared/constants/knownLanguages';
+import { LanguageLevelRows } from '../../../components/profile/LanguageLevelRows';
+import { levelsForLanguages, withLanguageLevel } from '../../../utils/knownLanguages';
 import { CountriesList } from '../../../data/countries';
 import { digitsOnly } from '../../../utils/numberTyping';
 import { signInGround as ground } from '../../../theme/signInGround';
@@ -278,12 +280,27 @@ export const ProfileStep: React.FC = () => {
 
       <View style={styles.fieldGroup}>
         <MultiSelectPicker
-          label="Languages"
+          label="Languages you speak"
           placeholder="Select languages"
-          options={LanguagesList}
+          options={[...KNOWN_LANGUAGE_NAMES]}
           value={formData.languages}
-          onChange={(val) => updateFormData({ languages: val })}
+          onChange={(val) =>
+            updateFormData({
+              languages: val,
+              languageLevels: levelsForLanguages(formData.languageLevels, val),
+            })
+          }
         />
+        {formData.languages.length > 0 ? (
+          <LanguageLevelRows
+            surface="dark"
+            languages={formData.languages}
+            levels={formData.languageLevels}
+            onChangeLevel={(language, level) =>
+              updateFormData({ languageLevels: withLanguageLevel(formData.languageLevels, language, level) })
+            }
+          />
+        ) : null}
       </View>
 
       <View style={styles.fieldGroup}>

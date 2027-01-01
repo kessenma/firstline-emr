@@ -7,7 +7,7 @@ import { dobDisplay } from "@/lib/patients/dobDisplay"
 import { SingleChoiceFormField } from "@/components/form/SingleChoiceFormField"
 import { MultiChoiceFormField } from "@/components/form/MultiChoiceFormField"
 import { DatePickerFormField } from "@/components/form/DatePickerFormField"
-import { LanguagesList } from "@/data/languages.enum"
+import { KnownLanguagesChips, KnownLanguagesField } from "@/components/profile/KnownLanguagesField"
 import { CountriesList } from "@/data/countries.enum"
 import Tooltip from "@/components/form/Tooltip"
 import ReadOnlyField from "@/components/form/ReadOnlyField"
@@ -25,6 +25,8 @@ interface ProfileFieldsProps {
     canEditAccountType?: boolean
     /** Shown under the account type (the "Request a change" button for non-admins). */
     accountTypeExtra?: React.ReactNode
+    /** "Languages you speak" on the own profile, "Languages" when an admin edits someone. */
+    languagesLabel?: string
 }
 
 export function ProfileFields({
@@ -34,8 +36,11 @@ export function ProfileFields({
     register,
     canEditAccountType = true,
     accountTypeExtra,
+    languagesLabel = "Languages you speak",
 }: ProfileFieldsProps) {
-    const { formState: { errors } } = useFormContext<UserProfileFormValues>()
+    const { formState: { errors }, watch, setValue } = useFormContext<UserProfileFormValues>()
+    const formLanguages = watch("languages") ?? []
+    const formLevels = watch("languageLevels") ?? null
     const [isHovered, setIsHovered] = useState(false)
     const formatTooltipMessage = (email: string) => {
         return `If you need to update your account type, please contact an admin with the email address you signed up with: (${email})`
@@ -86,9 +91,21 @@ export function ProfileFields({
 
             <div className="md:col-span-2">
                 {isEditing ? (
-                    <MultiChoiceFormField fieldName="languages" fieldLabel="Languages" choices={LanguagesList} />
+                    <KnownLanguagesField
+                        label={languagesLabel}
+                        languages={formLanguages}
+                        levels={formLevels}
+                        onChange={(languages, levels) => {
+                            setValue("languages", languages, { shouldDirty: true, shouldValidate: true })
+                            setValue("languageLevels", levels as UserProfileFormValues["languageLevels"], { shouldDirty: true })
+                        }}
+                        error={errors.languages?.message}
+                    />
                 ) : (
-                    <ReadOnlyField fieldName="languages" fieldLabel="Languages" value={profile.languages?.join(", ") || "N/A"} />
+                    <div className="flex flex-col gap-2">
+                        <span className="text-sm font-medium text-muted-foreground">{languagesLabel}</span>
+                        <KnownLanguagesChips languages={profile.languages} levels={profile.languageLevels} empty="N/A" />
+                    </div>
                 )}
             </div>
 

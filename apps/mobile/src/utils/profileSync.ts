@@ -16,6 +16,7 @@ export const EDITABLE_PROFILE_FIELDS = [
   'gender',
   'countries',
   'languages',
+  'languageLevels',
   'doctorSpecialty',
   'accountType',
 ] as const;
@@ -31,9 +32,21 @@ function sameValue(a: unknown, b: unknown): boolean {
     const right = Array.isArray(b) ? b : [];
     return left.length === right.length && left.every((v, i) => v === right[i]);
   }
-  // null, undefined and '' all mean "not set" for these text fields.
-  const norm = (v: unknown) => (v === null || v === undefined || v === '' ? null : v);
-  return norm(a) === norm(b);
+  // null, undefined, '' and {} all mean "not set".
+  const norm = (v: unknown) =>
+    v === null || v === undefined || v === '' || (typeof v === 'object' && Object.keys(v as object).length === 0)
+      ? null
+      : v;
+  const left = norm(a);
+  const right = norm(b);
+  if (left && right && typeof left === 'object' && typeof right === 'object') {
+    // Language levels: the same keys with the same values, in any order.
+    const l = left as Record<string, unknown>;
+    const r = right as Record<string, unknown>;
+    const keys = Object.keys(l);
+    return keys.length === Object.keys(r).length && keys.every((k) => l[k] === r[k]);
+  }
+  return left === right;
 }
 
 /**

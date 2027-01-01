@@ -13,6 +13,9 @@ import { borderRadius, spacing } from '../../../../utils/theme';
 import { typeStyles } from '../../../../theme/typography';
 import { DatePickerField } from '../../../form/DatePickerField';
 import { Button } from '../../../ui/Button';
+import { LanguageLevelRows } from '../../../profile/LanguageLevelRows';
+import { withLanguageLevel } from '../../../../utils/knownLanguages';
+import { languageChipLabel } from '@firstline/shared/constants/knownLanguages';
 import {
   ADMIN_GENDER_CHOICES,
   dayOfLocalDate,
@@ -164,10 +167,21 @@ export function UserEditPage({ form, email, onChange, onOpenPicker, error }: Use
       />
       <ListRow
         label="Languages"
-        values={form.languages ?? []}
+        values={(form.languages ?? []).map((name) => languageChipLabel(name, form.languageLevels?.[name]))}
         onPress={() => onOpenPicker('languages')}
         testID="edit-languages"
       />
+      {(form.languages?.length ?? 0) > 0 ? (
+        <View style={styles.levelRows}>
+          <LanguageLevelRows
+            languages={form.languages ?? []}
+            levels={form.languageLevels}
+            onChangeLevel={(language, level) =>
+              set('languageLevels', withLanguageLevel(form.languageLevels, language, level))
+            }
+          />
+        </View>
+      ) : null}
       <ListRow
         label="Countries"
         values={form.countries ?? []}
@@ -221,6 +235,9 @@ const styles = StyleSheet.create({
   label: {
     marginTop: spacing.md,
     marginBottom: spacing.xs,
+  },
+  levelRows: {
+    marginBottom: spacing.sm,
   },
   hint: {
     marginTop: spacing.xs,

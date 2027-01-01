@@ -19,6 +19,9 @@ export interface DirectoryUser {
   accountType: string;
   image?: string | null;
   doctorSpecialty?: string[] | null;
+  /** Languages the person speaks (users.languages), and a level for some (constants/knownLanguages). */
+  languages?: string[] | null;
+  languageLevels?: Partial<Record<string, 'native' | 'fluent' | 'basic'>> | null;
 }
 
 /** One counterparty on a past call, from /api/calls/recents. */
