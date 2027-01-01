@@ -258,3 +258,66 @@ export function readAskDraft(draft: AskDraft, patientId: string): ValidationResu
     wantedOn: draft.urgency === 'later' && draft.wantedOn !== '' ? draft.wantedOn : null,
   });
 }
+
+// ── The words of the screens ───────────────────────────────────────────────────────────────
+// What stands around a request on the web's card, on the phone's sheet and in the two questions
+// a move asks before it is sent. Kept here, with no screen code, so the two apps say the same.
+
+export const REQUESTS_LOADING = 'Loading…';
+export const LOAD_REQUESTS_FAILED = 'The requests for anesthesia could not be loaded.';
+export const NO_OPEN_REQUEST = 'No request is open.';
+export const REQUEST_HISTORY_SHOW = 'Show what happened';
+export const REQUEST_HISTORY_HIDE = 'Hide what happened';
+export const EARLIER_REQUESTS = 'Earlier requests';
+
+/** One line of a request's history with its time, which the screen writes its own way. */
+export function requestEventLine(event: Pick<AnesthesiaRequestEventRow, 'what' | 'byName' | 'toName'>, atWords: string): string {
+  return `${atWords}: ${requestEventWords(event)}`;
+}
+
+/** One closed request as a line under "Earlier requests". The screen writes the time its own way. */
+export function earlierRequestLine(
+  row: Pick<AnesthesiaRequestRow, 'reason' | 'reasonOther' | 'urgency' | 'wantedOn' | 'askedByName' | 'closeReason' | 'closedByName'>,
+  askedAtWords: string,
+): string {
+  return `${requestReasonLabel(row).slice(0, REQUEST_LIMITS.reasonOtherMax)} · ${requestWhenWords(row)} · asked by ${row.askedByName}, ${askedAtWords}. ${requestClosedWords(row)}`;
+}
+
+// The asking form.
+export const ASK_REASON_LABEL = 'What is it for?';
+export const ASK_REASON_PLACEHOLDER = 'Pick a reason';
+export const ASK_OTHER_LABEL = 'In a few words';
+export const ASK_OTHER_HINT = `At most ${REQUEST_LIMITS.reasonOtherMax} characters. Everyone who sees the Theatre list reads this line.`;
+export const ASK_WHEN_LABEL = 'When?';
+/** Now or later, in the order the form lists them. Neither is picked for the person. */
+export const ASK_WHEN_OPTIONS: ReadonlyArray<{ value: RequestUrgency; label: string }> = [
+  { value: 'now', label: 'Now' },
+  { value: 'later', label: 'Later' },
+];
+export const ASK_DAY_LABEL = 'On which day? (optional)';
+export const ASK_SENDING = 'Sending…';
+export const ASK_CANCEL = 'Cancel';
+export const ASK_NOT_SENT = 'The request could not be sent.';
+
+/** The two moves that end a request ask once more before they are sent. */
+export const REQUEST_MOVE_CONFIRMS: Readonly<Partial<Record<RequestAction, { title: string; description: string }>>> = {
+  withdraw: {
+    title: 'Withdraw this request?',
+    description:
+      "The request closes. Whoever took it is told and stays on the patient's care team until they leave it. A new request can be made afterwards.",
+  },
+  close: {
+    title: 'Close this request as done?',
+    description: 'The request closes and the person who asked is told. A new request can be made afterwards.',
+  },
+};
+export const REQUEST_KEEP_IT = 'Keep it';
+export const REQUEST_NOT_CHANGED = 'The request could not be changed.';
+
+// "Give it to": the people the server named.
+export const GIVE_TO_TITLE = 'Give this request to';
+export const GIVE_TO_HINT = "The people who could take it. The person you pick joins the patient's care team and is told; they can give it back.";
+export const GIVE_TO_LOADING = 'Loading who could take it…';
+export const GIVE_BUTTON = 'Give it';
+export const GIVE_TO_NOT_LOADED = 'The list could not be loaded.';
+export const REQUEST_NOT_GIVEN = 'The request could not be given.';

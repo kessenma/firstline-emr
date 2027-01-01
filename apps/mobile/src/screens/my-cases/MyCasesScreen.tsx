@@ -21,6 +21,7 @@ import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { useTimePrefs } from '../../hooks/useTimePrefs';
 import { CaseFactsNote, caseFactsLine } from '../../components/anesthesia-list/CaseFactsLine';
+import { RequestsLink } from '../../components/anesthesia-list/RequestsLink';
 import { useAnesthesiaListFacts } from '../../hooks/useAnesthesiaListFacts';
 import { spacing, typography } from '../../utils/theme';
 import {
@@ -322,6 +323,7 @@ export default function MyCasesScreen() {
       {/* "handled": the panels (Modal) are React children of this list, so with the default a tap
           in a panel while its keyboard is up only closed the keyboard (iOS). */}
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomTabBarHeight(0) + 120 }]} keyboardShouldPersistTaps="handled" testID="my-cases-list">
+        <RequestsLink missions={data.missions} onOpen={(m) => navigation.navigate('TheatreList', { missionId: m })} />
         {withToday.length ? (
           <View style={styles.todayWith} testID="my-cases-today-with">
             <Text style={[styles.todayWithText, { color: colors.textSecondary }]}>Today with</Text>

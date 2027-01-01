@@ -1,10 +1,14 @@
 ---
 title: MedGemma
 description: An optional model your organization runs on its own machine. How to connect it, what it needs, and the admin settings.
+keyFiles:
+  - apps/web/lib/medgemma/pauseGate.ts
+  - apps/web/app/api/medgemma/hold/route.ts
 code:
   - packages/shared/src/medgemma/
   - apps/web/lib/medgemma/
   - apps/web/app/api/admin/medgemma/
+  - apps/web/app/api/medgemma/hold/
   - apps/web/components/adminDashboard/sections/medgemma/
   - apps/web/components/medgemma/
   - apps/web/hooks/useMedGemma.ts
@@ -36,7 +40,7 @@ once a model is connected, with **Not in this version of MedGemma yet**.
 | Where | What it needs | Notes |
 | --- | --- | --- |
 | **Your own machine** (recommended) | 4 cores and 8 GB for suggestions in batches; 8 cores and 16 GB for **Suggest now** | A VM or PC your organization runs. Nothing leaves your organization |
-| **This server**, beside Firstline | 4 GB free while a batch runs: a server with 12 GB or more, or 8 GB on the Standard install ([Requirements](/self-hosting/requirements/)) | Before each batch Firstline reads the free memory; under 4 GB the batch waits for the next one and admins are told once a day |
+| **This server**, beside Firstline | 4 GB free while a batch runs: a server with 12 GB or more, or 8 GB on the Standard install ([Requirements](/self-hosting/requirements/)) | Before each batch Firstline reads the free memory, and before each patient it checks again; suggestions [pause](#when-suggestions-pause) while memory is low or the server updates |
 | An outside service (such as OpenRouter) | – | Not in this version |
 
 Firstline uses one build only: **MedGemma 2 E4B at 4 bits** (Q4_K_M, a 5.7 GB file). There is no
@@ -76,13 +80,62 @@ x86 servers are not measured yet. The hosted demo connects no model.
    **Waking up**, which clears in a minute) and name the model. Send a **Test prompt** to see it
    answer; while it waits it says the first answer after a sleep can take about 30 seconds.
 
+## Running it on this server
+
+Beside Firstline, run the model in a container with these limits, so that it can never take
+memory the app needs (Docker Compose; put it on the same network as the web app and set
+`MEDGEMMA_URL` to `http://medgemma:8080`):
+
+```yaml
+services:
+  medgemma:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command: >
+      -m /models/medgemma-2-E4B-it-Q4_K_M.gguf --jinja -c 4096 --parallel 1 -t 3 -tb 3
+      --reasoning-budget 0 --sleep-idle-seconds 120 --no-webui --host 0.0.0.0 --port 8080
+    volumes:
+      - ./models:/models:ro
+    mem_limit: 4g         # the model's 4 GB
+    memswap_limit: 4g     # no swap of its own
+    oom_score_adj: 1000   # the first thing the kernel stops if the server runs out of memory
+    cpus: 3               # one core less than the server has: one stays with the app
+    restart: unless-stopped
+```
+
+Keep `-t` and `-tb` equal to `cpus`. If the server does run out of memory, the kernel stops the
+model, not the database or the web app: that batch is lost, the model starts again, and the
+patients it didn't read are read in a later batch. Measured on an 8 GB ARM server (January
+2027): see [When suggestions pause](#when-suggestions-pause).
+
+## When suggestions pause
+
+Before every patient in a batch, Firstline checks two things and pauses the batch if either says
+so. The patient being read finishes first (a few seconds); the others wait and go first in the
+next batch, which is tried a minute later.
+
+- **The server is updating.** An update that builds Firstline on the server can ask Firstline
+  to hold suggestions first ([Updating](/self-hosting/updating/)), for 30 minutes at most. The
+  hold ends when the new version starts, or when its time runs out if the update fails. The
+  section says **Suggestions paused while the server updates**.
+- **Memory is low** (only when the model runs on this server). Under 1.5 GB of free memory, or
+  when the server is short of memory and swapping, the batch pauses. That catches an update or a
+  backup started any other way. The section says, for example, **Suggestions paused: server
+  memory is low (1.2 GB free)**, and admins are told once a day.
+
+Before a batch starts, Firstline still wants 4 GB free (the model takes most of it once it wakes),
+so after a pause suggestions go on as soon as the update is done and the memory is back. Tested
+on an 8 GB ARM server with the limits above (January 2027): a load the size of a web app build
+paused the batch within one patient, it went on a minute after the load ended, and the server's
+other apps kept answering.
+
 ## The admin section
 
 **System Tools → MedGemma**:
 
 - **Status:** whether the address answers, the model's name, where it runs, the last batch (when,
-  how many patients, how long), the next batch, the last error, and free memory when it runs on
-  this server.
+  how many patients, how long), the next batch, whether suggestions are
+  [paused](#when-suggestions-pause) and when they try again, the last error, and free memory when
+  it runs on this server.
 - **Where the model runs:** your own machine or this server. An outside model service is not in
   this version.
 - **Suggestions in batches:** every 1, 3, 6, 12 or 24 hours (every hour unless you change it), and

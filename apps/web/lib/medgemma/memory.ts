@@ -8,7 +8,7 @@
 // server (the figure the README's 8 GB ARM run used). Where there is no /proc/meminfo (a Mac
 // running the dev server), the free figure is unknown and the batch runs.
 import { readFile } from "node:fs/promises";
-import { MEDGEMMA_FREE_MEMORY_NEEDED_GB } from "@firstline/shared/medgemma";
+import { MEDGEMMA_FREE_MEMORY_NEEDED_GB, MEDGEMMA_MIDBATCH_MAX_PRESSURE, MEDGEMMA_MIDBATCH_MIN_FREE_GB } from "@firstline/shared/medgemma";
 
 const GB = 1024 ** 3;
 
@@ -43,4 +43,36 @@ export function decideOnMemory(freeBytes: number | null): MemoryDecision {
     freeGb,
     detail: `MedGemma waited: ${freeGb} GB free, it needs ${MEDGEMMA_FREE_MEMORY_NEEDED_GB}`,
   };
+}
+
+// ── Before every patient (Builds and the model) ────────────────────────────────────────────
+// A build started any other way than through the hold (Coolify's dashboard, a git auto-deploy,
+// a backup, another app) shows here: available memory under the mid-batch floor, or programs
+// waiting for memory (Linux's pressure figure, PSI). /proc/pressure/memory is the whole server's,
+// as /proc/meminfo is, also inside a container; kernels without PSI have no such file.
+
+/** `some avg10` from the text of /proc/pressure/memory, or null. */
+export function parsePressureSomeAvg10(text: string): number | null {
+  const m = /^some\s+avg10=(\d+(?:\.\d+)?)/m.exec(text);
+  return m ? Number(m[1]) : null;
+}
+
+export async function readMemoryPressure(read: () => Promise<string> = () => readFile("/proc/pressure/memory", "utf8")): Promise<number | null> {
+  try {
+    return parsePressureSomeAvg10(await read());
+  } catch {
+    return null;
+  }
+}
+
+export type MidBatchDecision =
+  | { run: true }
+  | { run: false; reason: "memory" | "pressure"; freeGb: number | null; pressure: number | null };
+
+/** May the batch go on to the next patient? Unknown figures never pause it. */
+export function decideMidBatch(freeBytes: number | null, pressure: number | null): MidBatchDecision {
+  const freeGb = freeBytes === null ? null : asGb(freeBytes);
+  if (freeBytes !== null && freeBytes < MEDGEMMA_MIDBATCH_MIN_FREE_GB * GB) return { run: false, reason: "memory", freeGb, pressure };
+  if (pressure !== null && pressure > MEDGEMMA_MIDBATCH_MAX_PRESSURE) return { run: false, reason: "pressure", freeGb, pressure };
+  return { run: true };
 }
