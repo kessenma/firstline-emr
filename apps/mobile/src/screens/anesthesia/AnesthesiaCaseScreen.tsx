@@ -15,7 +15,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { shown as inLanguage } from '../../i18n/words';
 import { t as say } from '@firstline/shared/i18n';
 import { recordWord, said } from '../../utils/anesthesia/reader';
-import { turnsWithDirection } from '../../i18n/neverMirrors';
+import { Turned } from '../../i18n/Turned';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
@@ -33,6 +33,7 @@ import { HandoffPanel } from '../../components/patient-chart/anesthesia/HandoffP
 import { InfusionPanel, type DripPanelMode } from '../../components/patient-chart/anesthesia/InfusionPanel';
 import { NowView } from '../../components/patient-chart/anesthesia/NowView';
 import { PageView } from '../../components/patient-chart/anesthesia/PageView';
+import { PaperPagePanel } from '../../components/patient-chart/anesthesia/PaperPagePanel';
 import { useUnsavedBack } from '../../components/patient-chart/anesthesia/parts';
 import { RoundPanel } from '../../components/patient-chart/anesthesia/RoundPanel';
 import { SummaryView } from '../../components/patient-chart/anesthesia/SummaryView';
@@ -403,7 +404,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
       <View style={[styles.header, { borderBottomColor: colors.border }]} testID="anesthesia-case-frame-header">
         <View style={styles.headerRow} testID="anesthesia-case-header-row">
           <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
-            <ChevronLeft size={28} color={colors.text} style={turnsWithDirection()} />
+            <Turned><ChevronLeft size={28} color={colors.text} /></Turned>
           </TouchableOpacity>
           <View style={styles.headerText} onLayout={(e) => setTitleWidth(e.nativeEvent.layout.width)}>
             <Text
@@ -545,7 +546,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             onDripStop={onDripStop}
           />
         ) : current === 'page' ? (
-          <PageView record={record} nowMs={nowMs} />
+          <PageView record={record} nowMs={nowMs} infusionSteps={infusionSteps} />
         ) : current === 'after' ? (
           <AfterView
             anesCase={anesCase}
@@ -605,6 +606,9 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             infusionSteps={infusionSteps}
             handoffs={handoffs}
             leads={leads}
+            // The button is for an account that may write to the record, charting here or not,
+            // signed or not; the server checks again and its refusal is shown as it says it.
+            paperPages={<PaperPagePanel patientId={anesCase.patientId} caseId={anesCase.id} signedAt={anesCase.signedAt} mayAdd={canWrite} />}
           />
         )}
       </View>

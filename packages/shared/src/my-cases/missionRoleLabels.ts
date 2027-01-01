@@ -6,6 +6,10 @@
 //
 // Every screen reads the words here and none spells a lead's label itself
 // (apps/web/lib/missionRoleLabels.guard.test.ts), so a rename is one edit in this file.
+//
+// 1 Jan 2027 (Kyle): the two marks read "Head of anesthesia" and "Head of surgery". The word
+// "lead" is kept for a patient's care team ("Surgeon (Lead)"), which is another thing. Only the
+// words changed: the marker keys, the code names and the rights are as they were.
 import type { MissionRole } from './api';
 
 export interface MissionRoleWords {
@@ -24,13 +28,13 @@ export const MISSION_ROLE_LABELS: Record<MissionRole, MissionRoleWords> = {
     description: 'They build the list in a draft and publish it. Admins can always plan.',
   },
   anesthesia_lead: {
-    label: 'Anesthesia lead',
-    plural: 'Anesthesia leads',
+    label: 'Head of anesthesia',
+    plural: 'Heads of anesthesia',
     description: 'Puts anesthesia providers on cases and publishes; plans nothing else.',
   },
   surgical_lead: {
-    label: 'Surgical lead',
-    plural: 'Surgical leads',
+    label: 'Head of surgery',
+    plural: 'Heads of surgery',
     description: "Leads the mission's surgeons. A label: it does not let them plan, publish or open any chart. For members of this mission.",
   },
 };
@@ -62,7 +66,16 @@ export function leadLabelOf(roles: readonly MarkerOfPerson[] | null | undefined,
   return labels.length ? labels.join(' · ') : null;
 }
 
+/**
+ * A marker's label inside a sentence: "head of anesthesia", "heads of anesthesia". It starts
+ * with a consonant, so the article before it is "a".
+ */
+export function missionRoleInSentence(role: MissionRole, many = false): string {
+  const words = MISSION_ROLE_LABELS[role];
+  return (many ? words.plural : words.label).toLowerCase();
+}
+
 /** What an admin is told when the person they mark must be on the mission and is not. */
 export function membersOnlyRefusal(role: MissionRole): string {
-  return `Only a member of this mission can be marked ${MISSION_ROLE_LABELS[role].label.toLowerCase()}.`;
+  return `Only a member of this mission can be marked ${missionRoleInSentence(role)}.`;
 }

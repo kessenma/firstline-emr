@@ -106,7 +106,7 @@ describe("the page, state by state", () => {
     expect(html).toContain("<h1");
     expect(text(html)).toContain("Anesthesia settings");
     expect(text(html)).toContain("Made-up mission");
-    expect(text(html)).toContain("Beta. Not yet reviewed by an anesthesiologist.");
+    expect(text(html)).toContain("Built from research. Not yet reviewed by an anesthesiologist.");
     expect((html.match(/<h1/g) ?? []).length).toBe(1);
   });
 
@@ -189,7 +189,7 @@ describe("the page, state by state", () => {
   test("a refused save: the form turns read-only and keeps what was set", () => {
     const html = render({
       settings: form(response({ canEdit: true }), { dripFigure: true, recoveryRoundMinutes: "25" }),
-      save: { phase: "refused", message: `Only an admin or this mission's anesthesia lead can change these. ${SAVE_REFUSED_KEPT}` },
+      save: { phase: "refused", message: `Only an admin or this mission's head of anesthesia can change these. ${SAVE_REFUSED_KEPT}` },
       locked: true,
     });
     expect(html).toContain('data-save-problem="refused"');

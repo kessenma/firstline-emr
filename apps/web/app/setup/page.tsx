@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { formatBytes } from "@/lib/backup/parts/limits";
 import { Button, IconButton } from "@/components/ui/button";
+import { t } from "@firstline/shared/i18n";
+import { T } from "@firstline/shared/i18n/react";
 
 interface TablePreview {
   tableName: string;
@@ -114,9 +116,7 @@ export default function SetupPage() {
     if (!file || passphrase.length < 12) return;
     if (maxUploadBytes !== null && file.size > maxUploadBytes) {
       setUploadError(
-        `This backup is ${formatBytes(file.size)}; the Setup page takes up to ${formatBytes(maxUploadBytes)}. ` +
-          "Create the admin account instead, then import the backup from the admin dashboard " +
-          "(Database Backups), which takes larger files.",
+        t("This backup is {size}; the Setup page takes up to {max}. Create the admin account instead, then import the backup from the admin dashboard (Database Backups), which takes larger files.", { size: formatBytes(file.size), max: formatBytes(maxUploadBytes) }),
       );
       return;
     }
@@ -242,9 +242,9 @@ export default function SetupPage() {
               <h3 className="text-lg font-semibold text-foreground">Setup code</h3>
             </div>
             <p className="text-sm text-muted-foreground">
-              Enter the setup code shown at the end of the install. It&apos;s also saved on the server in{" "}
+              <T>Enter the setup code shown at the end of the install. It&apos;s also saved on the server in{" "}
               <code>/root/firstline-install.txt</code>, and in Coolify under the resource&apos;s environment variables as{" "}
-              <code>SERVICE_PASSWORD_SETUPCODE</code>.
+              <code>SERVICE_PASSWORD_SETUPCODE</code>.</T>
             </p>
             <form
               className="flex flex-col sm:flex-row gap-3"
@@ -554,7 +554,7 @@ export default function SetupPage() {
             )}
 
             <Button type="button" intent="primary" size="lg" className="w-full" onClick={handleRestore} leftIcon={<ArrowRight />}>
-              Restore Database ({preview.totalRecords.toLocaleString()} records)
+              {t("Restore Database ({count} records)", { count: preview.totalRecords.toLocaleString() })}
             </Button>
           </div>
         )}

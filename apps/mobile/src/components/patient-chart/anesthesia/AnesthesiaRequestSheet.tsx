@@ -63,13 +63,17 @@ import {
 import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
 import { useAnesthesiaRequests } from '../../../hooks/useAnesthesiaRequests';
 import { askForAnesthesia, fetchRequest } from '../../../services/anesthesiaRequests';
+import { recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import {
-  ASK_NEEDS_CONNECTION,
   REQUEST_NEEDS_CONNECTION_LINE,
   SHOWN_FROM_THIS_PHONE,
+  askNeedsConnection,
   lineWordsOnPhone,
   patientRequestsOnPhone,
   requestButtons,
+  requestSaid,
+  requestSaidTogether,
+  shownChoices,
   toldWordsOnPhone,
   type RequestOnPhone,
   type ServerPhase,
@@ -158,19 +162,19 @@ export const RequestSheetView: React.FC<RequestSheetViewProps> = ({
     <View style={styles.content} testID="request-sheet-content">
       <BetaLine />
 
-      {mayAsk === true && !form.open ? <BigButton label={ASK_BUTTON} onPress={onOpenForm} testID="request-ask" /> : null}
+      {mayAsk === true && !form.open ? <BigButton label={requestSaid(ASK_BUTTON)} onPress={onOpenForm} testID="request-ask" /> : null}
       {/* Without a connection the asking button says so and cannot be pressed. It is not offered
           beside an open request: a patient has one request at a time. */}
-      {noConnection && !open ? <BigButton label={ASK_NEEDS_CONNECTION} variant="outline" disabled onPress={NOTHING} testID="request-ask-needs-connection" /> : null}
+      {noConnection && !open ? <BigButton label={askNeedsConnection()} variant="outline" disabled onPress={NOTHING} testID="request-ask-needs-connection" /> : null}
       {noConnection ? (
         <Text role="body" testID="request-no-connection">
-          {open || closed.length > 0 ? `${REQUEST_NEEDS_CONNECTION_LINE} ${SHOWN_FROM_THIS_PHONE}` : REQUEST_NEEDS_CONNECTION_LINE}
+          {open || closed.length > 0 ? requestSaidTogether(REQUEST_NEEDS_CONNECTION_LINE, SHOWN_FROM_THIS_PHONE) : requestSaid(REQUEST_NEEDS_CONNECTION_LINE)}
         </Text>
       ) : null}
 
       {server.phase === 'loading' && !open ? (
         <Text role="body" color="secondary" testID="request-loading">
-          {REQUESTS_LOADING}
+          {requestSaid(REQUESTS_LOADING)}
         </Text>
       ) : null}
       {server.phase === 'refused' ? <Notes lines={[server.message]} tone="error" testID="request-load-failed" /> : null}
@@ -181,7 +185,7 @@ export const RequestSheetView: React.FC<RequestSheetViewProps> = ({
           <RequestPeopleLines words={words} testID="request" />
           {!words.takenBy && !words.notTaken ? (
             <Text role="body" color="secondary" testID="request-nobody-took-it">
-              {NOBODY_TOOK_IT_YET}
+              {requestSaid(NOBODY_TOOK_IT_YET)}
             </Text>
           ) : null}
           {told ? (
@@ -200,17 +204,17 @@ export const RequestSheetView: React.FC<RequestSheetViewProps> = ({
           {answered ? (
             <View style={styles.history}>
               <Button variant="link" size="sm" onPress={onToggleHistory} style={styles.historyToggle} testID="request-history-toggle">
-                {history.open ? REQUEST_HISTORY_HIDE : REQUEST_HISTORY_SHOW}
+                {history.open ? requestSaid(REQUEST_HISTORY_HIDE) : requestSaid(REQUEST_HISTORY_SHOW)}
               </Button>
               {history.open && history.events === null ? (
                 <Text role="body" color="secondary">
-                  {REQUESTS_LOADING}
+                  {requestSaid(REQUESTS_LOADING)}
                 </Text>
               ) : null}
               {history.open && history.events !== null
                 ? history.events.map((event) => (
                     <Text key={event.id} role="body" color="secondary" testID={`request-event-${event.id}`}>
-                      {requestEventLine(event, momentWords(event.at))}
+                      {requestEventLine(event, momentWords(event.at), screenReader())}
                     </Text>
                   ))
                 : null}
@@ -222,70 +226,82 @@ export const RequestSheetView: React.FC<RequestSheetViewProps> = ({
       {/* Whether anybody asked is the server's to say: this phone may not hold the patient's requests. */}
       {answered && !open && !form.open ? (
         <Text role="reading" color="secondary" testID="request-none">
-          {closed.length === 0 ? NO_REQUEST_YET : NO_OPEN_REQUEST}
+          {closed.length === 0 ? requestSaid(NO_REQUEST_YET) : requestSaid(NO_OPEN_REQUEST)}
         </Text>
       ) : null}
 
       {asking ? (
         <View style={styles.block} testID="request-form">
           <Text role="body" color="secondary">
-            {REQUEST_IS_NOT_AN_ORDER}
+            {requestSaid(REQUEST_IS_NOT_AN_ORDER)}
           </Text>
           <View style={styles.field}>
-            <SectionLabel>{ASK_REASON_LABEL}</SectionLabel>
-            <ChoiceChips<RequestReason> options={ASK_REASON_OPTIONS} value={form.draft.reason} onChange={(reason) => onDraft({ reason })} labelPrefix={ASK_REASON_LABEL} />
+            <SectionLabel>{requestSaid(ASK_REASON_LABEL)}</SectionLabel>
+            {/* The labels are drawn in the screen's language; the values, which are sent, are the list's own. */}
+            <ChoiceChips<RequestReason>
+              options={shownChoices(ASK_REASON_OPTIONS)}
+              value={form.draft.reason}
+              onChange={(reason) => onDraft({ reason })}
+              labelPrefix={requestSaid(ASK_REASON_LABEL)}
+            />
             <Text role="body" color="secondary" testID="request-reasons-draft">
-              {REQUEST_REASONS_DRAFT_LINE}
+              {recordWord(REQUEST_REASONS_DRAFT_LINE)}
             </Text>
           </View>
           {form.draft.reason === 'other' ? (
             <View style={styles.field}>
-              <SectionLabel>{ASK_OTHER_LABEL}</SectionLabel>
+              <SectionLabel>{requestSaid(ASK_OTHER_LABEL)}</SectionLabel>
               <Input
                 value={form.draft.reasonOther}
                 maxLength={REQUEST_LIMITS.reasonOtherMax}
                 onChangeText={(reasonOther) => onDraft({ reasonOther })}
-                accessibilityLabel={ASK_OTHER_LABEL}
+                accessibilityLabel={requestSaid(ASK_OTHER_LABEL)}
                 // Return puts the keyboard away, so the buttons under the form can be reached.
                 returnKeyType="done"
                 submitBehavior="blurAndSubmit"
                 testID="request-other"
               />
               <Text role="body" color="secondary">
-                {ASK_OTHER_HINT}
+                {requestSaid(ASK_OTHER_HINT)}
               </Text>
             </View>
           ) : null}
           <View style={styles.field}>
-            <SectionLabel>{ASK_WHEN_LABEL}</SectionLabel>
-            <ChoiceChips<RequestUrgency> options={ASK_WHEN_OPTIONS} value={form.draft.urgency} onChange={(urgency) => onDraft({ urgency })} labelPrefix={ASK_WHEN_LABEL} />
+            <SectionLabel>{requestSaid(ASK_WHEN_LABEL)}</SectionLabel>
+            <ChoiceChips<RequestUrgency>
+              options={shownChoices(ASK_WHEN_OPTIONS)}
+              value={form.draft.urgency}
+              onChange={(urgency) => onDraft({ urgency })}
+              labelPrefix={requestSaid(ASK_WHEN_LABEL)}
+            />
           </View>
           {form.draft.urgency === 'now' ? (
             <Text role="body" color="secondary" testID="request-when-does">
-              {localStaff ? LOCAL_STAFF_NO_NOTICE : ASK_NOW_DOES}
+              {localStaff ? requestSaid(LOCAL_STAFF_NO_NOTICE) : requestSaid(ASK_NOW_DOES)}
             </Text>
           ) : null}
           {form.draft.urgency === 'later' ? (
             <Text role="body" color="secondary" testID="request-when-does">
-              {ASK_LATER_DOES}
+              {requestSaid(ASK_LATER_DOES)}
             </Text>
           ) : null}
           {form.draft.urgency === 'later' ? (
             <DatePickerField
-              label={ASK_DAY_LABEL}
+              label={requestSaid(ASK_DAY_LABEL)}
               value={dateOfDay(form.draft.wantedOn)}
               onChange={(date) => onDraft({ wantedOn: dayOfDate(date) })}
               onClear={() => onDraft({ wantedOn: '' })}
             />
           ) : null}
           <Text role="body" color="secondary">
-            {`${TAKING_OPENS_THE_CHART} ${WHO_CAN_TAKE}`}
+            {requestSaidTogether(TAKING_OPENS_THE_CHART, WHO_CAN_TAKE)}
           </Text>
-          <Notes lines={form.missing} tone="error" testID="request-form-missing" />
+          {/* What the form still needs is the form's own words. The server's sentence under it is drawn as it came. */}
+          <Notes lines={form.missing.map(requestSaid)} tone="error" testID="request-form-missing" />
           <Notes lines={form.problem ? [form.problem] : []} tone="error" testID="request-form-problem" />
           <View style={styles.buttons}>
-            <BigButton label={form.sending ? ASK_SENDING : SEND_REQUEST_BUTTON} disabled={form.sending} onPress={onSend} testID="request-send" />
-            <BigButton label={ASK_CANCEL} variant="outline" disabled={form.sending} onPress={onCancelForm} testID="request-form-cancel" />
+            <BigButton label={form.sending ? requestSaid(ASK_SENDING) : requestSaid(SEND_REQUEST_BUTTON)} disabled={form.sending} onPress={onSend} testID="request-send" />
+            <BigButton label={requestSaid(ASK_CANCEL)} variant="outline" disabled={form.sending} onPress={onCancelForm} testID="request-form-cancel" />
           </View>
         </View>
       ) : null}
@@ -293,11 +309,11 @@ export const RequestSheetView: React.FC<RequestSheetViewProps> = ({
       {closed.length > 0 ? (
         <View style={styles.block} testID="request-earlier">
           <Text role="cardTitle" accessibilityRole="header">
-            {EARLIER_REQUESTS}
+            {requestSaid(EARLIER_REQUESTS)}
           </Text>
           {closed.map(({ row }) => (
             <Text key={row.id} role="body" color="secondary" testID={`request-earlier-${row.id}`}>
-              {earlierRequestLine(row, momentWords(row.askedAt))}
+              {earlierRequestLine(row, momentWords(row.askedAt), screenReader())}
             </Text>
           ))}
         </View>
@@ -371,7 +387,7 @@ const Sheet: React.FC<SheetProps> = ({ visible, patientId, onClose }) => {
 
   const giving = moves.giving;
   return (
-    <PanelModal visible={visible} title={giving ? GIVE_TO_TITLE : REQUEST_CARD_TITLE} onClose={onClose} testID="request-sheet">
+    <PanelModal visible={visible} title={giving ? requestSaid(GIVE_TO_TITLE) : requestSaid(REQUEST_CARD_TITLE)} onClose={onClose} testID="request-sheet">
       {giving ? (
         // iOS shows no second sheet over an open one: "Give it to" takes this sheet's place.
         <GiveToPanel giving={giving} sending={moves.busy !== null} onPick={moves.pick} onGive={moves.give} onCancel={moves.cancelGiving} />

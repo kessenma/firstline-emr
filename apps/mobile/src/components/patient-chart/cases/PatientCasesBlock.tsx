@@ -19,6 +19,7 @@ import * as api from '../../../services/myCasesApi';
 import { CaseCard, SmallButton } from '../../my-cases/parts';
 import { CaseEditModal, type EditPanel } from '../../my-cases/CaseEditModal';
 import { refusalTitle } from '../../../utils/myCases/notOnMission';
+import { t } from '@firstline/shared/i18n';
 
 export const PatientCasesBlock: React.FC<{ patientId: string; missionId: string | null }> = ({ patientId, missionId }) => {
   const colors = useThemeColors();
@@ -62,7 +63,7 @@ export const PatientCasesBlock: React.FC<{ patientId: string; missionId: string 
         }),
         { id: userId, name: myName },
       ).then(
-        () => Alert.alert('In the draft', `The case is in the draft for ${dayLabel(plannedOn)}. Publish it from the Theatre list.`),
+        () => Alert.alert('In the draft', t('The case is in the draft for {day}. Publish it from the Theatre list.', { day: dayLabel(plannedOn) })),
         () => Alert.alert('Not saved', 'The draft could not be saved on this phone.'),
       );
       return;

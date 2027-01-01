@@ -12,6 +12,8 @@ import { ROLE_WORDS, STATUS_WORDS } from '../../utils/myCases/rows';
 import { peopleLine, placeOf, type CaseItem } from '../../utils/myCases/list';
 import { caseStack, type ImageOf } from '../../utils/myCases/faces';
 import { FaceStack } from './Faces';
+import { t } from '@firstline/shared/i18n';
+import { shown } from '../../i18n/words';
 
 const lh = (size: number) => Math.round(size * 1.25);
 
@@ -137,7 +139,7 @@ export const CaseCard: React.FC<{
         <Text
           style={[styles.cardTitle, { color: colors.text }, cancelled && styles.struck]}
           numberOfLines={2}
-        >{`${item.initials} · ${item.operation || 'Operation not named'}`}</Text>
+        >{t('{initials} · {operation}', { initials: item.initials, operation: item.operation || t('Operation not named') })}</Text>
         <Mark
           tone={cancelled ? 'stop' : item.status === 'running' ? 'go' : 'neutral'}
           label={status}
@@ -154,10 +156,10 @@ export const CaseCard: React.FC<{
       {people ? <Text style={[styles.cardLine, { color: colors.textSecondary }]}>{people}</Text> : null}
       {fromTeam ? <Text style={[styles.cardLine, { color: colors.textSecondary }]}>{`From the room team: ${fromTeam}`}</Text> : null}
       {reasons && reasons.length ? (
-        <Text style={[styles.cardLine, { color: colors.textSecondary }]} testID={testID ? `${testID}-reasons` : undefined}>{`Why here: ${reasons.join(' · ')}`}</Text>
+        <Text style={[styles.cardLine, { color: colors.textSecondary }]} testID={testID ? `${testID}-reasons` : undefined}>{t('Why here: {reasons}', { reasons: reasons.join(' · ') })}</Text>
       ) : null}
       <View style={styles.marks}>
-        {place.roles.length ? <Mark tone="neutral" label={`You: ${place.roles.map((r) => ROLE_WORDS[r]).join(', ')}`} /> : null}
+        {place.roles.length ? <Mark tone="neutral" label={t('You: {roles}', { roles: place.roles.map((r) => shown(ROLE_WORDS[r])).join(', ') })} /> : null}
         {place.asked ? <Mark tone="caution" label="You asked to be on it" /> : null}
         {place.takenOffBy ? <Mark tone="caution" label={`Taken off by ${place.takenOffBy}`} /> : null}
         {item.toConfirm ? <Mark tone="caution" label="To confirm" /> : null}

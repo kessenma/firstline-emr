@@ -223,6 +223,14 @@ jobs:
           echo "BUMP_MARKETING_VERSION=1" >> $GITHUB_ENV
           echo "BUMP_MARKETING_VERSION_BUMP_TYPE=$VERSION_BUMP_TYPE" >> $GITHUB_ENV
 
+      # Languages (docs/features/languages D24, Kyle's Q22): every build carries German and
+      # Arabic unless the repository variable UI_LANGUAGES says otherwise (`en`: English only).
+      # ios/.xcode.env gives the same default; this makes it plain in the run's log.
+      - name: 🌐 Languages of this build
+        env:
+          UI_LANGUAGES_VAR: ${{ vars.UI_LANGUAGES }}
+        run: echo "UI_LANGUAGES=${UI_LANGUAGES_VAR:-en,ar,de}" >> $GITHUB_ENV
+
       - name: 🚀 Deploy to TestFlight
         if: inputs.deployment_type == 'testflight'
         working-directory: apps/mobile

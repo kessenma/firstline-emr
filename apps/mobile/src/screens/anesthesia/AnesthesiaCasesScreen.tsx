@@ -5,7 +5,7 @@
 import React from 'react';
 import { shown } from '../../i18n/words';
 import { recordWord, screenReader } from '../../utils/anesthesia/reader';
-import { turnsWithDirection } from '../../i18n/neverMirrors';
+import { Turned } from '../../i18n/Turned';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
@@ -78,7 +78,7 @@ const CasesBody: React.FC<{ patientId: string | null }> = ({ patientId }) => {
           accessibilityRole="button"
           accessibilityLabel="Back"
         >
-          <ChevronLeft size={28} color={colors.text} style={turnsWithDirection()} />
+          <Turned><ChevronLeft size={28} color={colors.text} /></Turned>
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Anesthesia cases</Text>
       </View>

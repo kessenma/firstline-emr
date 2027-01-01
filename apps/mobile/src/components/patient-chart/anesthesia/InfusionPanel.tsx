@@ -62,6 +62,8 @@ import {
 } from '../../../utils/anesthesia/dripForm';
 import type { InfusionStepValue } from '../../../utils/anesthesia/rows';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
+import { t } from '@firstline/shared/i18n';
+import { said } from '../../../utils/anesthesia/reader';
 
 export type DripPanelMode = { kind: 'start' } | { kind: 'rate'; infusionId: string } | { kind: 'stop'; infusionId: string };
 
@@ -313,7 +315,7 @@ const StopForm: React.FC<CommonProps & { drip: Infusion; figureShown: boolean }>
       typingError={error}
       footer={<BigButton label={saving ? 'Saving…' : 'Stop drip'} onPress={submit} disabled={saving} testID="anesthesia-drip-save-stop" />}
     >
-      <SectionLabel hint={`Each rate and how long it ran, up to ${formatClock(isoAt(stopAtMs))}.`}>{drip.drug.trim()}</SectionLabel>
+      <SectionLabel hint={t('Each rate and how long it ran, up to {time}.', { time: formatClock(isoAt(stopAtMs)) })}>{drip.drug.trim()}</SectionLabel>
       <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border }]} testID="anesthesia-drip-periods">
         {periods ? (
           ratePeriodsLines(periods).map((line, i) => (
@@ -355,7 +357,7 @@ const StopForm: React.FC<CommonProps & { drip: Infusion; figureShown: boolean }>
         <NumberBox what="Total" value={draft.total} unit={draft.totalUnit.trim()} testID="anesthesia-drip-total-value" />
         {taken ? (
           <Text style={[styles.small, { color: colors.textSecondary }]} testID="anesthesia-drip-total-taken">
-            {`Taken from the worked-out figure, for a stop at ${formatClock(isoAt(taken.atMs))}. It is saved as taken.`}
+            {t('Taken from the worked-out figure, for a stop at {time}. It is saved as taken.', { time: formatClock(isoAt(taken.atMs)) })}
           </Text>
         ) : null}
       </View>
@@ -398,7 +400,11 @@ export const InfusionPanel: React.FC<
       <Panel title={mode.kind === 'rate' ? 'New rate' : 'Stop drip'} onClose={onClose} testID="anesthesia-drip-gone-panel" footer={<BigButton label="Close" onPress={onClose} />}>
         <Text style={[styles.line, { color: colors.text }]}>
           {drip
-            ? `${drip.drug.trim()} is no longer running: ${drip.stoppedTwice ? DRIP_STOPPED_TWICE : 'stopped'}. Its last rate was ${rateText(drip.rates[drip.rates.length - 1] ?? drip.start ?? { rate: null, rateUnit: null }) || 'not on this phone'}.`
+            ? t('{drug} is no longer running: {how}. Its last rate was {rate}.', {
+                drug: drip.drug.trim(),
+                how: drip.stoppedTwice ? said(DRIP_STOPPED_TWICE) : t('stopped'),
+                rate: rateText(drip.rates[drip.rates.length - 1] ?? drip.start ?? { rate: null, rateUnit: null }) || t('not on this phone'),
+              })
             : 'This drip is no longer on the record.'}
         </Text>
       </Panel>

@@ -15,7 +15,7 @@ import {
   type PatientClearanceResponse,
 } from "@firstline/shared/anesthesia";
 import { at } from "@firstline/shared/anesthesia/testing";
-import { ANESTHESIA_BETA_NOTE, ANESTHESIA_BETA_PRINT_NOTE, BETA_BADGE_LABEL } from "@firstline/shared/beta-features";
+import { ANESTHESIA_BADGE_LABEL, ANESTHESIA_BETA_NOTE, ANESTHESIA_BETA_PRINT_NOTE, BETA_BADGE_LABEL } from "@firstline/shared/beta-features";
 import { AnesthesiaPageGrid, PAGE_KEY_LINE } from "./AnesthesiaPageGrid";
 import { AnesthesiaPrintSheet } from "./AnesthesiaPrintSheet";
 import { AssessmentCard } from "./AssessmentCard";
@@ -326,13 +326,19 @@ describe("the beta mark", () => {
   /** The badge as it is drawn: a button with the word, and the sentence for hover and tap. */
   const badges = (html: string) => html.match(/<button[^>]*data-beta-badge[^>]*>[^<]*<\/button>/g) ?? [];
 
-  test("the badge says Beta, and its hover and tap text is the agreed sentence", () => {
+  test("the badge says In review, and its hover and tap text is the agreed sentence", () => {
     const html = renderToStaticMarkup(React.createElement(BetaBadge));
     expect(badges(html)).toHaveLength(1);
-    expect(text(html).trim()).toBe(BETA_BADGE_LABEL);
+    expect(text(html).trim()).toBe(ANESTHESIA_BADGE_LABEL);
+    expect(ANESTHESIA_BADGE_LABEL).toBe("In review");
     expect(html).toContain(`title="${ANESTHESIA_BETA_NOTE}"`);
-    expect(html).toContain(`aria-label="${ANESTHESIA_BETA_NOTE}"`);
-    expect(ANESTHESIA_BETA_NOTE).toBe("Beta. Not yet reviewed by an anesthesiologist.");
+    // A screen reader hears the word on the badge and then the sentence behind it.
+    expect(html).toContain(`aria-label="In review: ${ANESTHESIA_BETA_NOTE}"`);
+    // Another feature's badge, given its own word, says that word; with no sentence it is the word alone.
+    const plain = renderToStaticMarkup(React.createElement(BetaBadge, { note: null, label: BETA_BADGE_LABEL }));
+    expect(text(plain).trim()).toBe("Beta");
+    expect(badges(plain)).toHaveLength(0);
+    expect(ANESTHESIA_BETA_NOTE).toBe("Built from research. Not yet reviewed by an anesthesiologist.");
   });
 
   test("the badge shows on the Anesthesia section of the chart, and on no other section", () => {
@@ -374,7 +380,7 @@ describe("the beta mark", () => {
         printedAt: "3 Mar 2026 16:02",
       }),
     );
-    expect(ANESTHESIA_BETA_PRINT_NOTE).toBe("Recorded with Firstline's anesthesia record (beta).");
+    expect(ANESTHESIA_BETA_PRINT_NOTE).toBe("Recorded with Firstline's anesthesia record (in review).");
     const shown = text(html);
     expect(shown.split(ANESTHESIA_BETA_PRINT_NOTE)).toHaveLength(2);
     // The last thing on the sheet, after the line that says when it was printed.

@@ -1,6 +1,8 @@
 ---
-title: Drips, on the phone (beta)
+title: Drips, on the phone (in review)
 description: Start a drip in the iPhone app, change its rate, stop it and type its total, without a connection; and what the worked-out figure is and when it shows.
+modules:
+  - anesthesia_record
 keyFiles:
   - apps/mobile/src/components/patient-chart/anesthesia/InfusionPanel.tsx
   - apps/mobile/src/components/patient-chart/anesthesia/RunningDrips.tsx
@@ -11,6 +13,9 @@ code:
   - apps/mobile/src/components/patient-chart/anesthesia/NowView.tsx
   - apps/mobile/src/components/patient-chart/anesthesia/WatcherView.tsx
   - apps/mobile/src/components/patient-chart/anesthesia/SummaryView.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/PageView.tsx
+  - apps/mobile/src/utils/anesthesia/pageDrips.ts
+  - packages/shared/src/anesthesia/grid.ts
   - apps/mobile/src/utils/anesthesia/caseSettings.ts
   - apps/mobile/src/utils/anesthesia/rows.ts
   - apps/mobile/src/utils/anesthesia/controlledDrugs.ts
@@ -78,7 +83,7 @@ twice". Strike the one that is wrong.
 
 **Show a worked-out figure** is one of
 [the mission's Anesthesia settings](/admin/mission-anesthesia-settings/). It is off unless the
-mission's lead or an admin switched it on. The setting reaches the phone when it syncs; the
+mission's head of anesthesia or an admin switched it on. The setting reaches the phone when it syncs; the
 figure itself is worked out on the phone, without a connection.
 
 - **Off**: the stop form shows no figure at all. The total is the one you type.
@@ -101,6 +106,9 @@ their mark.
 
 - **Summary**: a **Drips** block with each rate, its time and how long it ran, the stop and the
   total a person entered. Each step is also a line of the record and can be struck.
+- **Page**: each drip is a row under the drugs, a line from its start to its stop (to now while
+  it runs) with each rate as typed where it was set and the entered total at the right; the
+  line is the same whatever the rate.
 - **Controlled drugs**: for a controlled drug, the totals entered for its drips stand on the
   drug's line, marked "drip". They are not added to **given**.
 - **Local anesthetic limit check**: drips are not counted. The check's block says how many

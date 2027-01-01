@@ -27,6 +27,7 @@ import { useToast } from "@/components/hooks/useToast";
 import { cn } from "@/lib/utils";
 import { MedGemmaButton } from "../medgemma/MedGemmaButton";
 import * as api from "./casesApi";
+import { t } from "@firstline/shared/i18n";
 
 export const RULE_WORDS: Record<AssistantRuleId, { label: string; help: string }> = {
   complexEarly: { label: "Complex cases early", help: "Cases of 2 hours or more go to the first days, while the whole team is there." },
@@ -131,7 +132,7 @@ export function AssistantPanel({
             <Row key={id} label={RULE_WORDS[id].label} help={RULE_WORDS[id].help} htmlFor={`rule-${id}`} stacked>
               <div className="flex items-center gap-3">
                 <ToggleGroup
-                  label={`${RULE_WORDS[id].label}: weight`}
+                  label={t("{rule}: weight", { rule: RULE_WORDS[id].label })}
                   value={String(form.assistantRules[id].weight)}
                   onValueChange={(v) => !off && form.assistantRules[id].on && setRule(id, { weight: Number(v) })}
                   options={WEIGHTS.map((w) => ({ value: w, label: w, disabled: off || !form.assistantRules[id].on }))}
@@ -212,7 +213,7 @@ export function AssistantPanel({
                   value={r.name}
                   disabled={off}
                   placeholder="Specialty"
-                  aria-label={`Specialty ${i + 1}`}
+                  aria-label={t("Specialty {number}", { number: i + 1 })}
                   onChange={(e) => setMinutesRows((rows) => rows.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
                 />
               </div>
@@ -224,11 +225,11 @@ export function AssistantPanel({
                   value={r.minutes}
                   disabled={off}
                   placeholder="min"
-                  aria-label={`Minutes for specialty ${i + 1}`}
+                  aria-label={t("Minutes for specialty {number}", { number: i + 1 })}
                   onChange={(e) => setMinutesRows((rows) => rows.map((x, j) => (j === i ? { ...x, minutes: e.target.value } : x)))}
                 />
               </div>
-              {!off && <IconButton type="button" size="icon-sm" label={`Remove specialty ${i + 1}`} icon={<Trash2 className="h-4 w-4" />} onClick={() => setMinutesRows((rows) => rows.filter((_, j) => j !== i))} />}
+              {!off && <IconButton type="button" size="icon-sm" label={t("Remove specialty {number}", { number: i + 1 })} icon={<Trash2 className="h-4 w-4" />} onClick={() => setMinutesRows((rows) => rows.filter((_, j) => j !== i))} />}
             </div>
           ))}
           {badMinutes && <p className="text-caption text-red-700 dark:text-red-400">Each row needs a specialty and whole minutes from 1 to 1440.</p>}

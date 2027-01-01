@@ -44,6 +44,7 @@ import PdfViewer from "./pdfViewer";
 import { Button, IconButton, buttonVariants } from "./button";
 import { sameOriginMediaUrl } from "@/lib/media/pdfSource";
 import { downloadFileName } from "@/lib/media/downloadName";
+import { T } from "@firstline/shared/i18n/react";
 
 export interface ViewerMedia {
   /** Signed or public URL to the original file. */
@@ -170,8 +171,8 @@ function UnsupportedPanel({
             </>
           ) : ext ? (
             <>
-              <span className="font-mono uppercase">{ext}</span> files can&apos;t
-              be previewed in the browser. Download it to open in another app.
+              <T><span className="font-mono uppercase">{ext}</span> files can&apos;t
+              be previewed in the browser. Download it to open in another app.</T>
             </>
           ) : (
             <>This file type can&apos;t be previewed in the browser.</>

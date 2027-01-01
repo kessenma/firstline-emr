@@ -20,7 +20,7 @@ import {
   type ModulePresetKey,
   type ModulesAdminResponse,
 } from '@firstline/shared/modules';
-import { BETA_BADGE_LABEL } from '@firstline/shared/beta-features';
+import { betaBadgeLabelFor } from '@firstline/shared/beta-features';
 import { demoAdminPartDescription } from '@firstline/shared/admin';
 import { DEMO_BLOCKED_MESSAGE } from '@firstline/shared/demo';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
@@ -138,7 +138,7 @@ export default function ModulesView({ demo = false }: Props) {
               <View style={styles.titleRow}>
                 <Text style={[styles.title, { color: colors.text }]}>{m.title}</Text>
                 {m.beta ? (
-                  <Text style={[styles.badge, { color: colors.text, borderColor: colors.border }]}>{BETA_BADGE_LABEL}</Text>
+                  <Text style={[styles.badge, { color: colors.text, borderColor: colors.border }]}>{betaBadgeLabelFor(m.key)}</Text>
                 ) : null}
               </View>
               <Text style={[styles.state, { color: colors.text }]} testID={`admin-module-${m.key}-state`}>

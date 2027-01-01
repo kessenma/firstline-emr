@@ -17,6 +17,7 @@ import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
 import { usePatientCaseCount } from '../../../hooks/useAnesthesiaCase';
 import { FEATURE_TITLE } from '../../../utils/anesthesia/feature';
 import { said } from '../../../utils/anesthesia/reader';
+import { requestSaid } from '../../../utils/anesthesia/requests';
 import { Button } from '../../ui/Button';
 import { BetaBadge, BigButton } from './parts';
 
@@ -54,7 +55,7 @@ const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases }) => {
           maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
           testID="anesthesia-ask"
         >
-          {ASK_BUTTON}
+          {requestSaid(ASK_BUTTON)}
         </Button>
       </View>
       <View style={styles.buttons}>

@@ -6,8 +6,10 @@ import DashboardClientWrapper from "@/components/patient-dashboard/PatientDashbo
 import { authOptions } from "@/lib/auth";
 import { verifySession } from "@/lib/dal";
 import { fetchActivePatientsWithMessages } from "@/lib/server/patients";
+import { requestI18n } from "@/lib/i18n/server";
 
 export default async function DashboardPage() {
+  await requestI18n(); // the page's text waits for the request's language
   // Get server-side session
   const session = await getServerSession(authOptions);
 

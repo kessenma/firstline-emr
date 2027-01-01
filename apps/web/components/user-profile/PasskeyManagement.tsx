@@ -1,7 +1,7 @@
 // apps/web/components/user-profile/PasskeyManagement.tsx
 "use client"
 
-import { clinicalDateOr } from "@firstline/shared/i18n";
+import { clinicalDateOr, t } from "@firstline/shared/i18n";
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Fingerprint, Plus, Trash2, AlertCircle, Loader2, ScanFace, Key } from "lucide-react"
@@ -149,8 +149,7 @@ export function PasskeyManagement({
                                         {passkey.deviceName || "Passkey"}
                                     </p>
                                     <p className="text-xs text-muted-foreground">
-                                        Added {formatDate(passkey.createdAt)}
-                                        {passkey.lastUsedAt && ` • Last used ${formatDate(passkey.lastUsedAt)}`}
+                                        {passkey.lastUsedAt ? t("Added {added} • Last used {used}", { added: formatDate(passkey.createdAt), used: formatDate(passkey.lastUsedAt) }) : t("Added {added}", { added: formatDate(passkey.createdAt) })}
                                     </p>
                                 </div>
                             </div>

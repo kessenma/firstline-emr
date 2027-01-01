@@ -8,6 +8,11 @@
 // show their buttons from that. A refusal comes back as the server's own sentence, put together
 // the way the web puts it together. Nothing here throws, and nothing is kept to send later:
 // status 0 means the server was not reached, and the caller says so.
+//
+// `message` is what a screen draws. The server's sentence is passed on as it came and is never
+// looked up. The three sentences this file writes itself, for lack of a server's, are written
+// in the screen's language here, so a screen never has to tell the two apart.
+import { t } from '@firstline/shared/i18n';
 import type {
   AnesthesiaRequestInput,
   AnesthesiaRequestResponse,
@@ -19,6 +24,7 @@ import { phoneAppHeaders } from './phoneApp';
 import { sessionEvents } from './sessionEvents';
 import { TokenStorage } from './TokenStorage';
 import { demoBlockedMessage } from '../utils/demoBlocked';
+import { said } from '../utils/anesthesia/reader';
 import { REQUEST_NOT_SENT_NO_CONNECTION } from '../utils/anesthesia/requests';
 
 export type RequestsAnswer<T> =
@@ -40,12 +46,12 @@ export function refusalSentence(status: number, body: ErrorBody): string {
   const list = Array.isArray(body?.details) ? body.details.filter((d): d is string => typeof d === 'string') : [];
   const details = list.length > 0 ? ` ${list.join(' ')}` : '';
   const error = typeof body?.error === 'string' ? body.error : '';
-  return error && error !== 'Invalid request' ? `${error}${details}` : details.trim() || `The server answered ${status}.`;
+  return error && error !== 'Invalid request' ? `${error}${details}` : details.trim() || t('The server answered {status}.', { status });
 }
 
 async function call<T>(path: string, write?: { method: 'POST' | 'PATCH'; body: unknown }): Promise<RequestsAnswer<T>> {
   const token = TokenStorage.getAuthToken();
-  if (!token) return { ok: false, status: 401, code: null, message: 'Sign in again.' };
+  if (!token) return { ok: false, status: 401, code: null, message: t('Sign in again.') };
   let res: Response;
   try {
     res = await fetch(`${apiClient.getBaseUrl()}${path}`, {
@@ -54,7 +60,7 @@ async function call<T>(path: string, write?: { method: 'POST' | 'PATCH'; body: u
       ...(write ? { body: JSON.stringify(write.body) } : {}),
     });
   } catch {
-    return { ok: false, status: 0, code: null, message: REQUEST_NOT_SENT_NO_CONNECTION };
+    return { ok: false, status: 0, code: null, message: said(REQUEST_NOT_SENT_NO_CONNECTION) };
   }
   const body = (await res.json().catch(() => null)) as (T & ErrorBody) | null;
   if (res.ok && body) return { ok: true, data: body };

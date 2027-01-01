@@ -40,6 +40,7 @@ import {
 import { VoiceDictationSheet } from '../../../components/patient-chart/notes/voice-dictation/VoiceDictationSheet';
 import type { DictationResult } from '../../../components/patient-chart/notes/voice-dictation/useVoiceDictation';
 import { typeStyles } from '../../../theme/typography';
+import { t } from '@firstline/shared/i18n';
 
 function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 B';
@@ -150,7 +151,7 @@ export const VoiceDictationSection: React.FC = () => {
             <Text
               style={[styles.progressText, { color: colors.textSecondary }]}
             >
-              Downloading... {formatProgress(model.downloadProgress)}
+              {t('Downloading... {progress}', { progress: formatProgress(model.downloadProgress) })}
             </Text>
           </View>
         )}
@@ -370,7 +371,7 @@ export const VoiceDictationSection: React.FC = () => {
             <Text
               style={[styles.storageText, { color: colors.textSecondary }]}
             >
-              Total storage used: {formatBytes(totalStorageUsed)}
+              {t('Total storage used: {size}', { size: formatBytes(totalStorageUsed) })}
             </Text>
           </View>
         )}

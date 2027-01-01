@@ -1,4 +1,5 @@
 - 2027-01-01: The page is a screen in the iPhone app too, for the mission's head of anesthesia and for admins; changing a setting there needs a connection.
+- 2027-01-01: A mission's marks are now called Head of anesthesia and Head of surgery, and the anesthesia record is marked "In review" in place of "Beta".
 - 2026-12-29: While an admin allows it, the mission's lead changes the drug list and the templates on this page, with a history under each.
 - 2026-12-29: The Theatre list now reads "show the last round": the page says what the setting does.
 - 2026-12-29: Each mission has an Anesthesia settings page: four settings its anesthesia lead or an admin answers, with the team beside them.

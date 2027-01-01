@@ -13,6 +13,7 @@
 // The emergency manual is named and opened (the existing button and viewer); nothing of its
 // content is written here (its licence allows no derivative, anesthesia plan D19).
 import { canWriteAnesthesia } from '@firstline/shared/anesthesia';
+import { msg, type MessageDescriptor } from '@firstline/shared/i18n';
 import { ANESTHESIA_BETA_NOTE } from '@firstline/shared/beta-features';
 import { FEATURE_TITLE } from '../../utils/anesthesia/feature';
 
@@ -124,6 +125,18 @@ export function startHereKind(
   if (!account || !organization.anesthesiaOn) return null;
   return canWriteAnesthesia(account.accountType) ? 'anesthesia' : null;
 }
+
+/**
+ * The words of steps that are marked for the list of texts, so far the step about the requests
+ * for anesthesia. The steps above keep their English (tests compare it); StartHereView draws a
+ * step's words through `shown()`, and a step that is not marked here reads as it is written.
+ */
+export const MARKED_STEP_WORDS: readonly MessageDescriptor[] = [
+  msg('Open the Theatre list and find "Asked for, no case yet".'),
+  msg(
+    'From Home: My cases, then Theatre list. The list shows it while a request is open. To ask for a patient, use Ask for anesthesia on the Anesthesia record bar of the chart. Asking and taking need a connection.',
+  ),
+];
 
 export function startHereContent(kind: StartHereKind): StartHereContent {
   return CONTENT[kind];

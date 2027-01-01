@@ -21,6 +21,7 @@ import { useOrg } from "@/components/org/OrgProvider"
 import { ROLE_BADGE_TAILWIND } from "@/lib/care-team-tailwind"
 import { updatePatient } from "@/lib/api"
 import { useToast } from "@/components/hooks/useToast"
+import { T } from "@firstline/shared/i18n/react"
 
 interface TakeCaseCellProps {
     status: string
@@ -220,11 +221,11 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
                                         Cancel
                                     </Button>
                                     <Button type="submit" intent="primary">
-                                        Status <Status/>
+                                        <T>Status <Status/>
                                         Priority <Priority/>
                                         Specialty <MapPinPlusInside/>
                                         Notes <NotebookPen/>
-                                        Submit
+                                        Submit</T>
                                     </Button>
                                 </Box>
                             </form>

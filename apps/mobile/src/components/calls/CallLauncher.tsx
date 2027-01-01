@@ -15,6 +15,7 @@ import { borderRadius } from '../../utils/theme';
 import { CallDirectoryModal } from './CallDirectoryModal';
 import { AudioCallModal } from './AudioCallModal';
 import { useStaffCall } from './useStaffCall';
+import { t } from '@firstline/shared/i18n';
 
 interface CallLauncherProps {
   style?: ViewStyle;
@@ -60,9 +61,9 @@ export function CallLauncher({ style, children }: CallLauncherProps) {
     Alert.alert(
       "They're in quiet hours",
       one
-        ? `${one.name} has quiet hours on${
-            one.until ? ` until ${one.until}` : ''
-          }. Calling anyway will ring their device.`
+        ? one.until
+          ? t('{name} has quiet hours on until {until}. Calling anyway will ring their device.', { name: one.name, until: one.until })
+          : t('{name} has quiet hours on. Calling anyway will ring their device.', { name: one.name })
         : 'Some people you’re calling have quiet hours on. Calling anyway will ring their device.',
       [
         { text: 'Cancel', style: 'cancel', onPress: dismiss },

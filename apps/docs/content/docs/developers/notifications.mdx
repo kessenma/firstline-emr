@@ -226,7 +226,7 @@ module is always sent.
 | `case_list.no_list_tomorrow` | Tomorrow has no published list (sweep) | `patient_update` | `case_list` | Mission planners | `screen:MyCases` | `/my-cases` | `surgery` |
 | `case_list.before_arrival` | A mission starts soon with patients who have no case (sweep) | `patient_update` | `case_list` | Mission planners | `screen:MyCases` | `/my-cases` | `surgery` |
 | `case_list.call_already_taken` | An answer to a call arrives after the place was filled | `patient_update` | `case_list` | The person who answered | `screen:MyCases` | `/my-cases` | `surgery` |
-| `anesthesia.request_asked` | Someone asks for anesthesia now | `patient_update` | `case_list` | Anesthesia staff and leads of the mission | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
+| `anesthesia.request_asked` | Someone asks for anesthesia now | `patient_update` | `case_list` | Anesthesia staff and heads of anesthesia of the mission | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
 | `anesthesia.request_nobody_told` | A request for anesthesia now could reach nobody | `patient_update` | `case_list` | All admins, not the asker | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
 | `anesthesia.request_told_again` | A request for anesthesia is still not taken (sweep) | `patient_update` | `case_list` | Mission roles that are told again | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
 | `anesthesia.request_passed_up` | Nobody took a request yet (sweep) | `patient_update` | `case_list` | The person who asked | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
@@ -235,7 +235,7 @@ module is always sent.
 | `anesthesia.request_given_to` | Someone hands a request to a colleague | `patient_update` | `case_list` | The colleague | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
 | `anesthesia.request_closed` | A request is closed, by a person or by a new case | `patient_update` | `case_list` | The person who asked | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
 | `anesthesia.request_withdrawn` | A request is withdrawn | `patient_update` | `case_list` | The person holding it and the person who asked | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
-| `anesthesia.lead_marked` | An admin marks someone to lead anesthesia on a mission | `patient_update` | `case_list` | The person marked | `screen:AnesthesiaSettings` (admins: `screen:AdminSection`) | `/anesthesia-settings/00000000-0000-4000-8000-00000000a002` | `anesthesia_record` |
-| `anesthesia.list_changed` | A lead changes the drug list or a case template | `system_notification` | `system_notification` | All admins, not the person who changed it | `screen:AdminSection` | `/admin?section=beta-features` | `anesthesia_record` |
+| `anesthesia.lead_marked` | An admin marks someone as head of anesthesia for a mission | `patient_update` | `case_list` | The person marked | `screen:AnesthesiaSettings` (admins: `screen:AdminSection`) | `/anesthesia-settings/00000000-0000-4000-8000-00000000a002` | `anesthesia_record` |
+| `anesthesia.list_changed` | A head of anesthesia changes the drug list or a case template | `system_notification` | `system_notification` | All admins, not the person who changed it | `screen:AdminSection` | `/admin?section=beta-features` | `anesthesia_record` |
 
 {/* notice-kinds:end */}

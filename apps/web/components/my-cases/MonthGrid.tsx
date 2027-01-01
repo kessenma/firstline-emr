@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { inMission, monthGrid, type MissionDates } from "./caseListView";
 import { FaceRow, peopleOn } from "./Faces";
+import { t, plural } from "@firstline/shared/i18n";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -76,7 +77,7 @@ export function MonthGrid({
                 </span>
               </span>
               {list.length > 0 && (
-                <span className="text-caption text-foreground">{n === list.length ? (n === 1 ? "1 case" : `${n} cases`) : `${n} + ${list.length - n} standby`}</span>
+                <span className="text-caption text-foreground">{n === list.length ? plural(n, { one: "# case", other: "# cases" }) : t("{n} + {standby} standby", { n, standby: list.length - n })}</span>
               )}
               {people.length > 0 && <FaceRow people={people} max={3} />}
             </Button>

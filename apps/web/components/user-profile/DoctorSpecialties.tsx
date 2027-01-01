@@ -8,6 +8,7 @@ import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
 import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties"
 import ReadOnlyField from "@/components/form/ReadOnlyField"
 import { LAST_SPECIALTY_HINT, canRemoveSpecialty } from "@firstline/shared/user"
+import { t } from "@firstline/shared/i18n"
 
 interface DoctorSpecialtiesProps {
     specialties: DoctorSpecialtyList[]
@@ -48,7 +49,7 @@ export function DoctorSpecialties({
                         <div className="flex items-center space-x-2">
                             <SingleChoiceFormField
                                 fieldName={`doctorSpecialty[${index}]`}
-                                fieldLabel={`Specialty ${index + 1}`}
+                                fieldLabel={t("Specialty {number}", { number: index + 1 })}
                                 choices={choices}
                                 value={specialty}
                                 onChange={(value: string) => handleSpecialtyChange(index, value as DoctorSpecialtyList)}
@@ -68,7 +69,7 @@ export function DoctorSpecialties({
                     <div key={index} className="flex items-center gap-2">
                         <ReadOnlyField
                             fieldName={`doctorSpecialty${index + 1}`}
-                            fieldLabel={`Specialty ${index + 1}`}
+                            fieldLabel={t("Specialty {number}", { number: index + 1 })}
                             value={specialty || "N/A"}
                             className="mt-2"
                         />

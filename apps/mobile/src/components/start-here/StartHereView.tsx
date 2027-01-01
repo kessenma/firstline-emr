@@ -11,7 +11,8 @@
 // in the words the viewer uses. Nothing on this page charts anything, and nothing here is a
 // dose, an alarm or advice.
 import React from 'react';
-import { turnsWithDirection } from '../../i18n/neverMirrors';
+import { Turned } from '../../i18n/Turned';
+import { shown } from '../../i18n/words';
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft, ExternalLink } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
@@ -22,6 +23,7 @@ import {
 } from '../../utils/anesthesia/emergencyManual';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { EmergencyManualEntry } from '../patient-chart/anesthesia/EmergencyManualEntry';
+import { betaBadgeLabelBeside } from '@firstline/shared/beta-features';
 import { BetaBadge, BigButton } from '../patient-chart/anesthesia/parts';
 import {
   START_HERE_GUIDE_NOTE,
@@ -39,6 +41,9 @@ const Step: React.FC<{
 }> = ({ step, number, isAdmin, onOpenTab }) => {
   const colors = useThemeColors();
   const link = linkFor(step, isAdmin);
+  // A step whose words are marked (startHereContent.ts) is drawn in the screen's language; any
+  // other step comes back as it is written.
+  const text = shown(step.text);
   return (
     <View
       style={[styles.step, { backgroundColor: colors.surface, borderColor: colors.border }]}
@@ -48,10 +53,10 @@ const Step: React.FC<{
         {`${number}.`}
       </Text>
       <View style={styles.stepBody}>
-        <Text style={[styles.stepText, { color: colors.text }]} accessibilityLabel={`Step ${number}. ${step.text}`}>
-          {step.text}
+        <Text style={[styles.stepText, { color: colors.text }]} accessibilityLabel={`Step ${number}. ${text}`}>
+          {text}
         </Text>
-        {step.where ? <Text style={[styles.where, { color: colors.textSecondary }]}>{step.where}</Text> : null}
+        {step.where ? <Text style={[styles.where, { color: colors.textSecondary }]}>{shown(step.where)}</Text> : null}
         {link?.type === 'tab' ? (
           <BigButton
             label={link.label}
@@ -96,7 +101,7 @@ export const StartHereView: React.FC<{
           accessibilityLabel={`Back to ${back.label}`}
           testID="start-here-back"
         >
-          <ChevronLeft size={20} color={colors.text} style={turnsWithDirection()} />
+          <Turned><ChevronLeft size={20} color={colors.text} /></Turned>
           <Text style={[styles.backText, { color: colors.text }]}>{back.label}</Text>
         </TouchableOpacity>
       ) : null}
@@ -105,7 +110,7 @@ export const StartHereView: React.FC<{
           <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
             {content.title}
           </Text>
-          {content.beta ? <BetaBadge testID="start-here-beta" /> : null}
+          {content.beta ? <BetaBadge label={betaBadgeLabelBeside(content.beta)} testID="start-here-beta" /> : null}
         </View>
         {content.beta ? (
           <Text

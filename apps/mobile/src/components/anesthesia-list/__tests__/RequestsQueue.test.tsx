@@ -176,7 +176,7 @@ describe('without a connection', () => {
     await settled();
     expect(flatText(view.getByTestId('requests-queue-title'))).toBe(`${REQUESTS_QUEUE_TITLE} (2)`);
     expect(flatText(view.getByTestId('requests-queue-beta-line'))).toBe(BETA_LINE);
-    expect(BETA_LINE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
+    expect(BETA_LINE).toBe('Built from research. Not yet reviewed by an anesthesiologist.');
     expect(flatText(view.getByTestId('requests-queue-hint'))).toBe(`${TAKING_OPENS_THE_CHART} ${WHO_CAN_TAKE}`);
     const head = flatText(view.getByTestId(id(REQUEST_NOW, 'head')));
     expect(head).toBe('Z.M.Nerve blockNow');

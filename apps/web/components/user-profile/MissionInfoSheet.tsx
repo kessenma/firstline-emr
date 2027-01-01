@@ -40,6 +40,7 @@ import {
   missionJoinRequestResult,
 } from "@firstline/shared/media";
 import type { MissionUrl, MissionHospital } from "@/db/schema/missions";
+import { t } from "@firstline/shared/i18n";
 
 interface MissionMember {
   id: string;
@@ -326,7 +327,7 @@ export function MissionInfoSheet({
                             key={imgIdx}
                             type="button"
                             onClick={() => handleViewAttachment(img.filePath, img)}
-                            aria-label={`View ${img.fileName || "photo"}`}
+                            aria-label={img.fileName ? t("View {name}", { name: img.fileName }) : t("View photo")}
                             className="w-14 h-14 rounded border border-border overflow-hidden bg-muted hover:ring-2 hover:ring-primary transition-all relative"
                           >
                             <ImageIcon className="w-5 h-5 text-muted-foreground absolute inset-0 m-auto" />
@@ -465,7 +466,7 @@ export function MissionInfoSheet({
           {/* Team Members */}
           <section>
             <h3 className="text-sm font-semibold text-foreground mb-2">
-              Team Members
+              {t("Team Members")}
               {!isLoadingMembers && !isOutsider && (
                 <span className="text-xs font-normal text-muted-foreground ml-1">
                   ({members.length})

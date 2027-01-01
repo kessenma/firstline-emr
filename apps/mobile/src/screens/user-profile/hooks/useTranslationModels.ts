@@ -11,6 +11,7 @@ import { Alert } from 'react-native';
 import { useNetInfo } from '@react-native-community/netinfo';
 import { useTranslationModelWifiOnly } from '../../../hooks/useTranslationModelWifiOnly';
 import { useDownloadProgress } from '../../../contexts/DownloadProgressContext';
+import { t } from '@firstline/shared/i18n';
 
 interface UseTranslationModelsReturn {
   arEnModel: ModelInfo;
@@ -100,7 +101,7 @@ export function useTranslationModels(): UseTranslationModelsReturn {
     async (direction: TranslationDirection) => {
       Alert.alert(
         'Delete Model',
-        `Are you sure you want to delete the ${direction === 'ar-en' ? 'Arabic → English' : 'English → Arabic'} translation model?`,
+        direction === 'ar-en' ? t('Are you sure you want to delete the Arabic → English translation model?') : t('Are you sure you want to delete the English → Arabic translation model?'),
         [
           { text: 'Cancel', style: 'cancel' },
           {

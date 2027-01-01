@@ -2,7 +2,7 @@
 // Bottom sheet for managing passkeys
 
 import React, { useEffect } from 'react';
-import { clinicalDateOr } from '@firstline/shared/i18n';
+import { clinicalDateOr, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -184,13 +184,13 @@ export const PasskeyManagementSheet: React.FC<PasskeyManagementSheetProps> = ({
                     <Text
                       style={[styles.passkeyDate, { color: colors.textSecondary }]}
                     >
-                      Added {formatDate(passkey.createdAt)}
+                      {t('Added {added}', { added: formatDate(passkey.createdAt) })}
                     </Text>
                     {passkey.lastUsedAt && (
                       <Text
                         style={[styles.passkeyDate, { color: colors.textSecondary }]}
                       >
-                        Last used {formatDate(passkey.lastUsedAt)}
+                        {t('Last used {used}', { used: formatDate(passkey.lastUsedAt) })}
                       </Text>
                     )}
                   </View>

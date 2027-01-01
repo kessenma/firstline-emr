@@ -14,6 +14,8 @@ import {
   removeItemQuestion,
 } from '../../components/patient-chart/clinical-lists/listWords';
 import { LISTED_LABELS, SEVERITY, countShown, shown, shownInSentence } from '../words';
+import { ROLE_WORDS } from '../../utils/myCases/rows';
+import { TEAM_ROLE_WORDS } from '../../utils/myCases/plannerTools';
 import { ACCOUNT_TYPE_WORDS, PATIENT_PRIORITY_VALUES, PATIENT_STATUS_VALUES } from '@firstline/shared/patient';
 
 const listed = new Set(LISTED_LABELS.map((m) => m.message));
@@ -61,6 +63,11 @@ describe('labels kept in lists of constants', () => {
     for (const text of PATIENT_PRIORITY_VALUES) expect(listedWithMeaning).toContain(`${text}\u0000`);
     // The triage word too: listed once, with an entry in the stored-word guard's list.
     for (const text of Object.values(ACCOUNT_TYPE_WORDS)) expect(listed).toContain(text);
+  });
+
+  it('lists the role words of My cases', () => {
+    for (const text of Object.values(ROLE_WORDS)) expect(listed).toContain(text);
+    for (const text of Object.values(TEAM_ROLE_WORDS)) expect(listed).toContain(text);
   });
 
   it('holds no label twice', () => {
