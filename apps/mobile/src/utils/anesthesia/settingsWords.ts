@@ -57,7 +57,7 @@ export const SETTINGS_SENTENCES: readonly MessageDescriptor[] = [
   msg('On'),
   msg('Off'),
   msg('Drip totals: show a worked-out figure'),
-  msg('When a drip is stopped, a person types the total that was given. With this on, a figure worked out from the charted rates and times shows beside that field, and one tap takes it. Nothing is filled in for them. No screen charts a drip yet, so this changes nothing today.'),
+  msg('When a drip is stopped, a person types the total that was given. With this on, a figure worked out from the charted rates and times shows beside that field, and one tap takes it. Nothing is filled in for them.'),
   msg('Theatre list: show the last round'),
   msg('On a case that is running or in recovery, the Theatre list shows the last charted round and how long ago it was charted, as plain text.'),
   msg('Minutes between rounds in recovery'),

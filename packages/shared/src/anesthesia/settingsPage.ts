@@ -50,7 +50,7 @@ export const SETTING_WORDS: Record<'dripFigure' | 'listLastRound' | 'recoveryRou
   dripFigure: {
     label: 'Drip totals: show a worked-out figure',
     help:
-      'When a drip is stopped, a person types the total that was given. With this on, a figure worked out from the charted rates and times shows beside that field, and one tap takes it. Nothing is filled in for them. No screen charts a drip yet, so this changes nothing today.',
+      'When a drip is stopped, a person types the total that was given. With this on, a figure worked out from the charted rates and times shows beside that field, and one tap takes it. Nothing is filled in for them.',
     defaultWords: 'off',
   },
   listLastRound: {

@@ -44,9 +44,10 @@ describe('the words of the page', () => {
   });
 
   test('a setting no screen reads yet says so', () => {
-    // Nothing reads the drip switch yet: its sentence loses its last part with the phase that
-    // builds the screen (the drips on the phone).
-    expect(page.SETTING_WORDS.dripFigure.help).toContain('No screen charts a drip yet, so this changes nothing today.');
+    // The phone's drip form reads the drip switch now (anesthesia round 2, phase 7), so its
+    // sentence lost its last part, which said no screen charted a drip.
+    expect(page.SETTING_WORDS.dripFigure.help).not.toContain('No screen charts a drip yet');
+    expect(page.SETTING_WORDS.dripFigure.help.endsWith('Nothing is filled in for them.')).toBe(true);
     // The Theatre list reads the other one now (apps/web/lib/anesthesia/listFacts.ts): its help
     // says what the setting does and no longer that nothing reads it.
     expect(page.SETTING_WORDS.listLastRound.help).toBe(
