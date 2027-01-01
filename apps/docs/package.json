@@ -5,9 +5,10 @@
   "description": "Firstline self-hosting documentation (docs.firstline.care). Static Fumadocs + Next.js site.",
   "scripts": {
     "dev": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../scripts/release/changelog.ts build && next dev --port 3100",
-    "build": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../scripts/release/changelog.ts build && node scripts/code-refs.mjs && next build",
+    "build": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../scripts/release/changelog.ts build && node scripts/code-refs.mjs && node scripts/tags.mjs && next build",
     "refs": "node scripts/code-refs.mjs",
     "shots": "node scripts/shots.mjs",
+    "tags": "node scripts/tags.mjs",
     "test": "~/.bun/bin/bun test lib",
     "illustrations": "node illustrations/build.mjs",
     "start": "serve out -l 3100",

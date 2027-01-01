@@ -81,6 +81,25 @@ modules:
   isn't listed.
 - Pages that only mention a module in passing get no tag.
 
+## Feature tags
+
+Sections of the staff guides carry tags on the line under their `##` heading:
+
+```mdx
+## History, allergies and medicines
+<Tags of="syncs-later chart" />
+```
+
+- One offline tag: how the feature behaves in the iPhone app without a connection
+  (`offline`, `syncs-later`, `partly`, `online`, `web-only`).
+- One or more feature types; the first decides where it's listed on
+  [Offline capabilities](/offline-capabilities/), which collects every tagged section.
+- `on-device` when it runs on a model downloaded to the phone.
+- The ids and their labels are in <Source path="apps/docs/lib/tags.ts" />. `pnpm --filter docs tags`
+  checks them (it also runs before `pnpm build`) and fails on an untagged section under
+  `clinicians/`. Each tag is a claim: check it in the app's code.
+- Change a section's tags when its feature's offline behaviour changes.
+
 ## Page history
 
 A page can have a history at `content/history/<page path>.md`, shown at `/<page>/history/`

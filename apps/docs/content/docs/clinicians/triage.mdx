@@ -61,6 +61,7 @@ specialty. Picking the specialty is what notifies the clinicians.
 />
 
 ## The patient dashboard
+<Tags of="offline triage" />
 
 Open **Patient Dashboard** from Home or the bottom menu. It lists every patient, newest first, with
 names as initials, and updates while open.
@@ -83,6 +84,7 @@ names as initials, and updates while open.
 - Saved views: **My urgent cases**, **Unassigned leads**, or your own with **Save current filters**.
 
 ## New patients from Telegram
+<Tags of="partly triage" />
 
 Patients message the Firstline bot and fill in an intake form (see [For
 patients](/patients/for-patients/)). Triage staff then get a **New Patient Registration**
@@ -101,7 +103,10 @@ columns are optional, so files made from the older template still load.
 **Gender** is required when you add a patient on the web, by hand or in the CSV file's **gender**
 column (Male, Female, Other or Prefer not to say); a row without it is flagged before upload.
 
+In the iPhone app, adding a patient by hand works offline; a CSV upload needs a connection.
+
 ## Triage a patient
+<Tags of="syncs-later triage" />
 
 <Shot id="triage-02-triage-row" where="web" alt="A dashboard row with Status, Priority, Specialty and Additional Notes being set"
   marks={[
@@ -138,6 +143,7 @@ case planned, nothing changes. Joining a care team no longer moves them.
 **Post-Op / Discharged** patients move to the **Discharged** view.
 
 ## In a telehealth organization
+<Tags of="syncs-later triage" />
 
 An organization without surgery (the **Telehealth** preset in [Modules](/admin/modules/)) uses a
 shorter list of statuses:
@@ -155,6 +161,7 @@ shorter list of statuses:
   the organization's statuses or the one the patient already has.
 
 ## MedGemma's specialty suggestion
+<Tags of="online triage" />
 
 When an admin has connected [MedGemma](/admin/medgemma/), the Specialty cell of a patient with no
 specialty yet shows a suggestion once you can pick (in a telehealth organization, after the
@@ -192,6 +199,7 @@ Every suggestion and what triage did with it (used, changed, ignored) is kept in
 </Shot>
 
 ## Look first (Beta)
+<Tags of="online triage" />
 
 When MedGemma is connected and your admin left **"Look first" flag** on, MedGemma also reads the
 form of each new patient who has not been triaged yet (no priority, no specialty) for danger signs
@@ -211,6 +219,7 @@ WHO sources).
   sign found, one false alarm in twenty), not yet by a clinician.
 
 ## What picking a specialty does
+<Tags of="syncs-later triage notifications" />
 
 - **If an approved clinician has that specialty**, it's saved and those clinicians are notified (web and
   iPhone push). Only clinicians whose profile lists the **patient's country** are notified, so fill in
@@ -246,6 +255,7 @@ picks the fields in [Modules](/admin/modules/#specialty-fields-in-use), or with 
 - Where the names come from: [Sources and credits](/about/sources-and-credits/#specialty-names).
 
 ## The care team
+<Tags of="syncs-later triage" />
 
 - The first time you set a patient's status, priority or specialty, you join their care team as
   **Triage**. **Triaged By** shows your name once you clear them.
@@ -255,12 +265,16 @@ picks the fields in [Modules](/admin/modules/#specialty-fields-in-use), or with 
   lead (see [Clinical operations](/admin/clinical/)).
 
 ## Planning the day
+<Tags of="partly cases triage" />
 
 Cleared patients with no case wait in **Waiting** on the [Theatre list](/clinicians/my-cases/).
 An admin can mark a triage account as a mission's **planner**: planners build the day's list in a
 draft, put clinicians and local staff on cases, and publish it
 ([Building the list](/clinicians/building-the-list/)). Without that marker, triage
 members of the mission see the list but don't change it.
+
+In the iPhone app, the Theatre list and a planner's draft work offline; publishing the list and
+saving the plan at clearing need a connection.
 
 ### The plan at clearing
 
@@ -284,6 +298,7 @@ takes them. The greyed **Suggest operation** button needs
 </Shot>
 
 ## Notifications
+<Tags of="online notifications" />
 
 The bell in the bottom menu shows your unread count; the iPhone app also sends push notifications.
 As triage you get new patient registrations, patients added by staff, specialties with no clinicians, and admin

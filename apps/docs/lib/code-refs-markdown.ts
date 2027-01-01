@@ -9,6 +9,8 @@ import {
   BETA_LABEL,
 } from "./beta";
 import { whatsNewMarkdown } from "./whats-new";
+import { CAPABILITIES_PATH, parseTags, tagsLine } from "./tags";
+import { gitConfig } from "./shared";
 
 function attr(tag: string, name: string) {
   return new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`)
@@ -86,6 +88,16 @@ export function codeRefsToMarkdown(markdown: string) {
       .replace(/[ \t]*<Beta\s*\/>/g, ` (${BETA_LABEL})`)
       // What's new (components/whats-new.tsx): the releases as Markdown.
       .replace(/<WhatsNew\s*\/>/g, () => whatsNewMarkdown())
+      // Feature tags (components/tags.tsx) as one italic line; the list they feed as a pointer.
+      .replace(/<Tags\s+of="([^"]*)"\s*\/>/g, (_m, of: string) => tagsLine(parseTags(of)))
+      .replace(
+        /<OfflineCapabilities\s*\/>/g,
+        `*[The filterable list of features is on the web page: https://docs.firstline.care${CAPABILITIES_PATH}]*`,
+      )
+      .replace(
+        /<RepoLink\s*\/>/g,
+        `[github.com/${gitConfig.user}/${gitConfig.repo}](https://github.com/${gitConfig.user}/${gitConfig.repo})`,
+      )
       .replace(/\n{3,}/g, "\n\n");
 
   // Leave code (fenced blocks and inline spans: examples of the syntax) untouched.
