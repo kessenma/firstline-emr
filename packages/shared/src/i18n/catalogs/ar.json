@@ -4939,7 +4939,7 @@
 "The patient will be told on Telegram, and <0>your reason is sent to them word for word</0>. Write it for the patient, not for the chart.": "سيُبلَّغ المريض عبر Telegram، و<0>يُرسَل إليه سببك حرفيًا</0>. اكتبه للمريض، لا للسجل الطبي.",
 "The patient will be told on Telegram, and <0>your reason is sent word for word</0>. Write it for the patient, not for the chart.": "سيُبلَّغ المريض عبر Telegram، و<0>يُرسَل سببك كما هو حرفيًا</0>. اكتبه للمريض، لا للسجل الطبي.",
 "The people who could take it. The person you pick joins the patient's care team and is told; they can give it back.": "الأشخاص الذين يمكنهم تولّيه. من تختاره ينضم إلى فريق الرعاية الخاص بالمريض ويُبلَّغ؛ ويمكنه إرجاعه.",
-"The places offered when someone charts where a patient went. Switch a place off to leave it out, or add one of your own.": "الأماكن المعروضة عندما يدوّن أحدٌ إلى أين ذهب المريض. يمكن تعطيل مكان لاستبعاده، أو إضافة مكان خاص.",
+"The places offered when someone charts where a patient went. Switch a place off to leave it out, or add one of your own.": "الأماكن المعروضة عندما يدوّن أحدٌ إلى أين ذهب المريض. يمكن تعطيل مكان لاستبعاده، أو إضافة مكان من اختيارك.",
 "The prescription link has been copied to your clipboard.": "تم نسخ رابط الوصفة الطبية إلى الحافظة.",
 "The rate from now on. The drip keeps running.": "المعدل من الآن فصاعدًا. يستمر التسريب.",
 "The record": "السجل",
