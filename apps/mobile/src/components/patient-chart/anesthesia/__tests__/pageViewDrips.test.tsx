@@ -16,7 +16,8 @@
 import React from 'react';
 import { View } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
-import { at, dose, event, reading, record } from '@firstline/shared/anesthesia/testing';
+import type { CaseInfusionStep } from '@firstline/shared/anesthesia';
+import { at, dose, event, infusionStep, reading, record } from '@firstline/shared/anesthesia/testing';
 
 jest.mock('../../../../contexts/ThemeContext', () => ({
   useThemeColors: () => require('../../../../utils/colors').lightColors,
@@ -137,5 +138,98 @@ describe('the page view without a drip', () => {
   it('draws what it drew before on a wide screen too', () => {
     const view = drawnWide(<PageView record={plain()} nowMs={at('14:25')} />);
     expect(figureOf(view.toJSON())).toEqual(ON_A_WIDE_SCREEN);
+  });
+});
+
+/** The style of a drawn node as one object. */
+const styleOf = (node: { props: { style?: unknown } }): Record<string, unknown> =>
+  Object.assign({}, ...[node.props.style].flat(5).filter(Boolean)) as Record<string, unknown>;
+
+/** Two drips on a running case: one stopped at 14:20 with a typed total, one still running. */
+const twoDrips = (): CaseInfusionStep[] => [
+  infusionStep('start', 'Madeupofol', '14:05', { id: 'a', rate: 7, rateUnit: 'ml/h' }),
+  infusionStep('stop', 'Madeupofol', '14:20', { id: 'a2', infusionId: 'a', total: 13, totalUnit: 'ml', totalSource: 'typed' }),
+  infusionStep('start', 'Samplamine', '14:10', { id: 'b', rate: 0.0125, rateUnit: 'mcg/kg/min' }),
+];
+
+const running = () =>
+  record({
+    events: [event('anesthesia_start', '14:00')],
+    doses: [dose('Madeupcaine', 50, 'mg', '14:05')],
+    readings: [reading('14:00'), reading('14:20')],
+  });
+
+describe('the page view with drips', () => {
+  it('leaves a record without one as it was, also when handed an empty list', () => {
+    const view = render(<PageView record={plain()} nowMs={at('14:25')} infusionSteps={[]} />);
+    expect(wordsOf(view.toJSON())).toEqual(WORDS);
+    expect(figureOf(view.toJSON())).toEqual(ON_A_PHONE);
+    expect(view.queryByText('Drips')).toBeNull();
+    expect(view.queryAllByTestId(/^anesthesia-page-drip-/)).toEqual([]);
+  });
+
+  it('draws one row per drip, under Drugs, with the rate as typed and the total a person entered', () => {
+    const view = render(<PageView record={running()} nowMs={at('14:27')} infusionSteps={twoDrips()} />);
+    expect(view.getByText('Drips')).toBeTruthy();
+    expect(view.getByTestId('anesthesia-page-drip-a')).toBeTruthy();
+    expect(view.getByTestId('anesthesia-page-drip-b')).toBeTruthy();
+    expect(view.queryAllByTestId(/^anesthesia-page-drip-[ab]$/)).toHaveLength(2);
+    const words = wordsOf(view.toJSON());
+    expect(words.indexOf('Drips')).toBeGreaterThan(words.indexOf('Madeupcaine (mg)'));
+    expect(words.indexOf('Drips')).toBeLessThan(words.indexOf('Pressure and pulse'));
+    expect(words).toEqual(expect.arrayContaining(['Madeupofol drip', 'Samplamine drip', '7 ml/h', '0.0125 mcg/kg/min', '13 ml']));
+    // The running drip has no total, and none is worked out for it: '13 ml' is the only one.
+    expect(words.filter((w) => /\d\s*(ml|mg|mcg)$/.test(w) && !w.includes('/'))).toEqual(['50 mg', '13 ml']);
+  });
+
+  it('a stopped drip ends with an upright at its stop; a running one ends at now without one', () => {
+    const view = render(<PageView record={running()} nowMs={at('14:27')} infusionSteps={twoDrips()} />);
+    const stopped = styleOf(view.getByTestId('anesthesia-page-drip-line-a'));
+    const runs = styleOf(view.getByTestId('anesthesia-page-drip-line-b'));
+    const perMinute = (stopped.width as number) / 15;
+    expect(stopped.left).toBeCloseTo(5 * perMinute, 6);
+    expect(view.getByTestId('anesthesia-page-drip-stop-a')).toBeTruthy();
+    // Started 14:10, read at 14:27: seventeen minutes of line, and no end marked.
+    expect(runs.left).toBeCloseTo(10 * perMinute, 6);
+    expect(runs.width).toBeCloseTo(17 * perMinute, 6);
+    expect(view.queryByTestId('anesthesia-page-drip-stop-b')).toBeNull();
+    // A minute later the running drip's line is a minute longer; the stopped one has not moved.
+    view.rerender(<PageView record={running()} nowMs={at('14:28')} infusionSteps={twoDrips()} />);
+    expect(styleOf(view.getByTestId('anesthesia-page-drip-line-b')).width).toBeCloseTo(18 * perMinute, 6);
+    expect(styleOf(view.getByTestId('anesthesia-page-drip-line-a'))).toEqual(stopped);
+  });
+
+  it('draws the same line whatever the rate: same place, same weight, same colour', () => {
+    const lineAt = (rate: number, rateUnit: string) => {
+      const view = render(
+        <PageView
+          record={running()}
+          nowMs={at('14:27')}
+          infusionSteps={[
+            infusionStep('start', 'Madeupofol', '14:05', { id: 'a', rate, rateUnit }),
+            infusionStep('rate', 'Madeupofol', '14:15', { id: 'a2', infusionId: 'a', rate: rate * 40, rateUnit }),
+          ]}
+        />,
+      );
+      const drawn = {
+        line: styleOf(view.getByTestId('anesthesia-page-drip-line-a')),
+        row: styleOf(view.getByTestId('anesthesia-page-drip-a')),
+        words: wordsOf(view.toJSON()),
+      };
+      view.unmount();
+      return drawn;
+    };
+    const slow = lineAt(0.5, 'ml/h');
+    const fast = lineAt(900, 'mcg/kg/min');
+    expect(fast.line).toEqual(slow.line);
+    expect(fast.row).toEqual(slow.row);
+    expect(slow.line).toMatchObject({ height: 2, backgroundColor: require('../../../../utils/colors').lightColors.text });
+    // Only the words differ: each rate as it was typed, and no total for a drip that runs.
+    expect(slow.words).toEqual(expect.arrayContaining(['0.5 ml/h', '20 ml/h']));
+    expect(fast.words).toEqual(expect.arrayContaining(['900 mcg/kg/min', '36000 mcg/kg/min']));
+    // The totals column, from its title to the key line under the page: the dose row's sum and nothing else.
+    const totals = (words: string[]) => words.slice(words.indexOf('Totals') + 1, words.findIndex((w) => w.startsWith('∨ systolic')));
+    expect(totals(slow.words)).toEqual(['50 mg']);
+    expect(totals(fast.words)).toEqual(['50 mg']);
   });
 });

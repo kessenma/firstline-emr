@@ -540,7 +540,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             onDripStop={onDripStop}
           />
         ) : current === 'page' ? (
-          <PageView record={record} nowMs={nowMs} />
+          <PageView record={record} nowMs={nowMs} infusionSteps={infusionSteps} />
         ) : current === 'after' ? (
           <AfterView
             anesCase={anesCase}
