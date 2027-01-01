@@ -1,3 +1,4 @@
+- 2027-01-01: A mission's marks are now called Head of anesthesia and Head of surgery, and the anesthesia record is marked "In review" in place of "Beta".
 - 2026-12-29: A case on the web and its printed sheet show drips with the totals a person entered, where the patient went and who took over, paper pages, and short cases in a short layout.
 - 2026-12-28: An open case on the web, and its printed sheet, show the assessment's key facts on one line. (f000b595)
 - 2026-12-20: The Missing list counts a dose of a drug the organization marked as an antibiotic. (6834e2da)

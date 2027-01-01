@@ -95,7 +95,7 @@ describe('the link on My cases', () => {
     const view = render(link());
     expect(mockServer).not.toHaveBeenCalled();
     const words = flatText(view.getByTestId('requests-links'));
-    expect(words).toBe(`${REQUESTS_QUEUE_TITLE} (1)Beta${OPEN_THE_THEATRE_LIST}`);
+    expect(words).toBe(`${REQUESTS_QUEUE_TITLE} (1)In review${OPEN_THE_THEATRE_LIST}`);
   });
 
   it('with requests on several lists each is named, the organization’s own list last', () => {

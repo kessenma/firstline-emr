@@ -1,3 +1,4 @@
+- 2027-01-01: The chart's Anesthesia section carries the badge "In review" in place of "Beta".
 - 2026-12-28: The chart has a Cases section with the patient's planned operations. (bc0df738)
 - 2026-12-21: Only admins delete a patient for good, unless an admin lets care-team leads do it too. (fe9a5c25)
 - 2026-12-20: With the anesthesia record (beta) switched on, the chart gets an Anesthesia section. (4befd221)

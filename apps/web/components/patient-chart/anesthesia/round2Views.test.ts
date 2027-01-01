@@ -215,7 +215,7 @@ describe("the printed sheet with round 2", () => {
   });
 
   test("the footer is the one agreed line, and the sheet judges nothing", () => {
-    expect(ANESTHESIA_BETA_PRINT_NOTE).toBe("Recorded with Firstline's anesthesia record (beta).");
+    expect(ANESTHESIA_BETA_PRINT_NOTE).toBe("Recorded with Firstline's anesthesia record (in review).");
     expect(html).toMatch(new RegExp(`data-print-beta-note[^>]*>${ANESTHESIA_BETA_PRINT_NOTE.replace(/[.()']/g, (c) => (c === "'" ? "&#x27;" : `\\${c}`))}</div></div>$`));
     for (const word of JUDGING) expect(`${word}: ${html.includes(word)}`).toBe(`${word}: false`);
   });

@@ -7,6 +7,9 @@ import {
   BETA_FEATURES_LINK_TEXT,
   BETA_FEATURES_PATH,
   BETA_LABEL,
+  IN_REVIEW_LABEL,
+  IN_REVIEW_LINK_TEXT,
+  IN_REVIEW_PATH,
 } from "./beta";
 import { whatsNewMarkdown } from "./whats-new";
 import { CAPABILITIES_PATH, parseTags, tagsLine, VOICE_PATH } from "./tags";
@@ -75,10 +78,10 @@ export function codeRefsToMarkdown(markdown: string) {
         const caption = attr(attrs, "caption");
         return alt ? `*[Illustration: ${alt}]*${caption ? ` ${caption}` : ""}` : "";
       })
-      // Beta marks (components/beta.tsx): the note with its link, and the badge as a word.
+      // Beta and In review marks (components/beta.tsx): the note with its link, and the badge as a word.
       .replace(
         /<BetaNote\s*\/>/g,
-        `> ${ANESTHESIA_BETA_NOTE} [${BETA_FEATURES_LINK_TEXT}](${BETA_FEATURES_PATH})`,
+        `> ${ANESTHESIA_BETA_NOTE} [${IN_REVIEW_LINK_TEXT}](${IN_REVIEW_PATH})`,
       )
       .replace(
         /<BetaNote>([\s\S]*?)<\/BetaNote>/g,
@@ -86,6 +89,7 @@ export function codeRefsToMarkdown(markdown: string) {
           `> ${text.trim().replace(/\s+/g, " ")} [${BETA_FEATURES_LINK_TEXT}](${BETA_FEATURES_PATH})`,
       )
       .replace(/[ \t]*<Beta\s*\/>/g, ` (${BETA_LABEL})`)
+      .replace(/[ \t]*<InReview\s*\/>/g, ` (${IN_REVIEW_LABEL})`)
       // What's new (components/whats-new.tsx): the releases as Markdown.
       .replace(/<WhatsNew\s*\/>/g, () => whatsNewMarkdown())
       // Feature tags (components/tags.tsx) as one italic line; the lists they feed as pointers.

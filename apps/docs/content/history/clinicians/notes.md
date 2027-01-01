@@ -1,3 +1,4 @@
+- 2027-01-01: Fill from the case carries the badge "In review" in place of "Beta".
 - 2026-12-28: A procedure note on the web can be filled from the anesthesia case. (296cffa2)
 - 2026-12-20: Notes written on the phone keep their author. (fd7a1aca)
 - 2026-12-14: Notes saved from voice dictation join today's open visit. (d90719a4)

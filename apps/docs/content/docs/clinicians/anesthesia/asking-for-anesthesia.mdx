@@ -1,5 +1,5 @@
 ---
-title: Asking for anesthesia (beta)
+title: Asking for anesthesia (in review)
 description: Ask for anesthesia from a patient's chart, now or later, and take, give back or hand on a request from the Theatre list.
 modules:
   - anesthesia_record
@@ -63,10 +63,10 @@ airway, an assessment. It is not an order. It names no drug, no dose and no plan
 | | Now | Later |
 | --- | --- | --- |
 | Who is told | The people who can take it, once | Nobody |
-| If nobody takes it | After 10 minutes (a draft) the mission's anesthesia lead and its planners are told once more, and so are you. Nothing is sent a third time | It waits on the Theatre list |
+| If nobody takes it | After 10 minutes (a draft) the mission's head of anesthesia and its planners are told once more, and so are you. Nothing is sent a third time | It waits on the Theatre list |
 
 - The card then says how many people were told. When nobody could be told it says so: ask the
-  mission's anesthesia lead or an admin in person.
+  mission's head of anesthesia or an admin in person.
 - On a mission whose anesthesia is given by local staff, no notice is sent. Tell them in person.
 - You are told when someone takes your request, gives it back or closes it.
 
@@ -103,11 +103,11 @@ You see only the buttons the server allows you.
 | --- | --- | --- |
 | **I'll take it** | A clinician who may take it (below) | Puts you on the patient's care team, so the chart opens for you. The person who asked is told |
 | **Give it back** | Whoever holds the request | It is open again. You leave the care team if taking it is what put you there |
-| **Give it to** | The mission's anesthesia lead, and admins | You pick from the people who could take it. That person is told and can give it back |
-| **Close as done** | Whoever holds it, the lead, admins | Closes the request. The person who asked is told |
-| **Withdraw** | The person who asked, the lead, admins | Closes the request. Whoever took it is told and stays on the care team until they leave it |
+| **Give it to** | The mission's head of anesthesia, and admins | You pick from the people who could take it. That person is told and can give it back |
+| **Close as done** | Whoever holds it, the head of anesthesia, admins | Closes the request. The person who asked is told |
+| **Withdraw** | The person who asked, the head of anesthesia, admins | Closes the request. Whoever took it is told and stays on the care team until they leave it |
 
-- **Who may take one:** a clinician who is the mission's anesthesia lead, an admin, or a
+- **Who may take one:** a clinician who is the mission's head of anesthesia, an admin, or a
   clinician on the mission who holds the Anesthesia specialty. An admin switches that field on
   under **Admin → Modules → Specialty fields in use** and can then give it to people. The demo
   has one clinician who holds it.
@@ -135,7 +135,7 @@ The iPhone app has the same request, in the same words and the same order.
 
 <Shot id="askanes-04-phone-queue" where="ios-sim" alt="The iPhone app's Theatre list with Asked for, no case yet above the cases: one line with initials, record number, the reason, later with its day, who asked and how long ago, and the buttons I'll take it, Give it to, Close as done and Withdraw">
   iOS app in the simulator, local stack with the demo's made-up data, signed in as the demo's
-  anesthesia clinician, who leads the mission's anesthesia. My cases → Theatre list, Amman
+  anesthesia clinician, who is the mission's head of anesthesia. My cases → Theatre list, Amman
   Orthopedic Mission. The one request is the demo's own.
 </Shot>
 
@@ -144,7 +144,7 @@ Without a connection:
 | | Without a connection |
 | --- | --- |
 | The queue on the Theatre list | Shows, from the rows the phone holds: initials, the reason, now or later, who asked, who took it |
-| The record number, a lead's label, the day an operation is planned | Not shown. The server sends them with its answer |
+| The record number, the label of a head of anesthesia or of surgery, the day an operation is planned | Not shown. The server sends them with its answer |
 | A request's buttons | One button that says a connection is needed. It sends nothing |
 | **Ask for anesthesia** | Says a connection is needed and cannot be pressed |
 | **Show what happened** | Not offered. The history stays on the server |
@@ -156,5 +156,5 @@ Without a connection:
 ## Related
 
 - [Before surgery](/clinicians/anesthesia/before/): the assessment.
-- [Missions](/admin/missions/#cases): where an admin marks a mission's anesthesia lead.
+- [Missions](/admin/missions/#cases): where an admin marks a mission's head of anesthesia.
 - [My cases](/clinicians/my-cases/): the Theatre list.
