@@ -5,7 +5,7 @@
 // and the record of suggestions. The address, key and model name are set in the web app's
 // environment only. Neutral greys: nothing here is a warning unless something is wrong.
 import { useState } from "react";
-import { CheckCircle2, Loader2, MinusCircle, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, MinusCircle, PauseCircle, XCircle } from "lucide-react";
 import {
   LOOK_FIRST_ADMIN_EXPLANATION,
   LOOK_FIRST_WORDS,
@@ -13,6 +13,7 @@ import {
   MEDGEMMA_SCHEDULE_HOURS,
   MEDGEMMA_TEST_PROMPT_MAX,
   medgemmaDocsUrl,
+  medgemmaPauseLine,
   type MedGemmaAdminOverview,
   type MedGemmaRecordRow,
   type MedGemmaRunsOn,
@@ -34,17 +35,17 @@ const RUNS_ON_TEXT: Record<MedGemmaRunsOn, { label: string; help: string }> = {
   },
   this_server: {
     label: "This server only",
-    help: `Beside Firstline, capped at 4 GB. Before each batch Firstline checks that ${MEDGEMMA_FREE_MEMORY_NEEDED_GB} GB are free; if not, the batch waits and admins are told once a day.`,
+    help: `Beside Firstline, capped at 4 GB. Before each batch Firstline checks that ${MEDGEMMA_FREE_MEMORY_NEEDED_GB} GB are free, and before each patient that memory is not running low; if not, the batch waits and admins are told once a day.`,
   },
 };
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
 const seconds = (ms: number | null) => (ms === null ? "—" : ms < 1000 ? `${ms} ms` : `${Math.round(ms / 100) / 10} s`);
 
-function StatusLine({ state, children }: { state: "ok" | "no" | "none"; children: React.ReactNode }) {
-  const Icon = state === "ok" ? CheckCircle2 : state === "no" ? XCircle : MinusCircle;
+function StatusLine({ state, children, testId }: { state: "ok" | "no" | "none" | "paused"; children: React.ReactNode; testId?: string }) {
+  const Icon = state === "ok" ? CheckCircle2 : state === "no" ? XCircle : state === "paused" ? PauseCircle : MinusCircle;
   return (
-    <li className="flex items-start gap-2">
+    <li className="flex items-start gap-2" data-testid={testId}>
       <Icon className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground" aria-hidden />
       <span>{children}</span>
     </li>
@@ -207,7 +208,12 @@ export default function MedGemmaAdminView() {
               {s.triageSpecialtyOn || s.lookFirstOn ? `Next batch: ${when(b.nextRunAt)}` : "No batches: every request is switched off"}
               {b.waitingPatients !== null ? ` · ${b.waitingPatients} patient(s) waiting for a suggestion` : ""}
             </StatusLine>
-            {b.lastPostponedAt && (
+            {b.pause && (
+              <StatusLine state="paused" testId="medgemma-pause">
+                {medgemmaPauseLine(b.pause, (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))}
+              </StatusLine>
+            )}
+            {b.lastPostponedAt && !b.pause && (
               <StatusLine state="no">{`${b.lastPostponedDetail ?? "A batch waited"} (${when(b.lastPostponedAt)})`}</StatusLine>
             )}
             {b.lastError && <StatusLine state="no">{`Last error: ${b.lastError} (${when(b.lastErrorAt)})`}</StatusLine>}
