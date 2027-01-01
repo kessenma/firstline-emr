@@ -277,11 +277,11 @@ describe('without a connection', () => {
 });
 
 describe('asking', () => {
-  it('nobody asked yet: the shared sentence, the Beta sentence, and Ask because the server said so', async () => {
+  it('nobody asked yet: the shared sentence, the In review sentence, and Ask because the server said so', async () => {
     const view = render(sheet());
     await settled();
     expect(flatText(view.getByTestId('anesthesia-beta-line'))).toBe(BETA_LINE);
-    expect(BETA_LINE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
+    expect(BETA_LINE).toBe('Built from research. Not yet reviewed by an anesthesiologist.');
     expect(flatText(view.getByTestId('request-none'))).toBe(NO_REQUEST_YET);
     expect(flatText(view.getByTestId('request-ask'))).toBe(ASK_BUTTON);
     expect(view.queryByTestId('request-form')).toBeNull();
