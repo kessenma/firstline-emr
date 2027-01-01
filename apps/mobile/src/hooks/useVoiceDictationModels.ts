@@ -1,10 +1,12 @@
-// React hook for managing voice dictation model downloads (LLM + TTS only).
-// STT now uses native platform APIs — no model download needed.
+// React hook for managing voice dictation model downloads (TTS voice prompts only).
+// STT uses native platform APIs or the TinyASR speech pack (useSpeechPack); there is no
+// on-phone language model any more (see docs/features/voice-tinyasr-plan.md, "Removed:
+// on-phone Llama").
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { Alert } from 'react-native';
 import { useNetInfo } from '@react-native-community/netinfo';
-import { useLLM, useTextToSpeech } from 'react-native-executorch';
+import { useTextToSpeech } from 'react-native-executorch';
 import { BareResourceFetcher } from 'react-native-executorch-bare-resource-fetcher';
 import { useTranslationModelWifiOnly } from './useTranslationModelWifiOnly';
 import { useDownloadProgress } from '../contexts/DownloadProgressContext';
@@ -14,15 +16,11 @@ import {
   setPendingVoiceModelDownloads,
 } from '../utils/dataOnboarding';
 import {
-  LLM_MODEL,
   TTS_MODEL,
   TTS_VOICE,
   MMKV_KEYS,
 } from '../components/patient-chart/notes/voice-dictation/constants';
 
-export function isVoiceLLMModelDownloaded(): boolean {
-  return storage.getString(MMKV_KEYS.LLM_STATUS) === 'ready';
-}
 export function isVoiceTTSModelDownloaded(): boolean {
   return storage.getString(MMKV_KEYS.TTS_STATUS) === 'ready';
 }
@@ -36,19 +34,15 @@ export interface VoiceDictationModelStatus {
 
 interface UseVoiceDictationModelsReturn {
   sttModel: VoiceDictationModelStatus;
-  llmModel: VoiceDictationModelStatus;
   ttsModel: VoiceDictationModelStatus;
   isSTTReady: boolean;
-  isLLMReady: boolean;
   isTTSReady: boolean;
   wifiOnly: boolean;
   setWifiOnly: (wifiOnly: boolean) => Promise<void>;
   canDownloadOnCurrentNetwork: boolean;
   downloadSTT: () => void;
-  downloadLLM: () => void;
   downloadTTS: () => void;
   deleteSTT: () => void;
-  deleteLLM: () => void;
   deleteTTS: () => void;
   totalStorageUsed: number;
 }
@@ -60,15 +54,11 @@ export function useVoiceDictationModels(): UseVoiceDictationModelsReturn {
   const isOnWifi = netInfo.type === 'wifi';
   const canDownloadOnCurrentNetwork = !wifiOnly || isOnWifi;
 
-  // Track whether user has triggered download for each model.
-  const [llmLoadRequested, setLlmLoadRequested] = useState(
-    () => isVoiceLLMModelDownloaded(),
-  );
+  // Track whether user has triggered the download.
   const [ttsLoadRequested, setTtsLoadRequested] = useState(
     () => isVoiceTTSModelDownloaded(),
   );
 
-  const [llmIsNewDownload, setLlmIsNewDownload] = useState(false);
   const [ttsIsNewDownload, setTtsIsNewDownload] = useState(false);
 
   // Consume pending voice model downloads from onboarding
@@ -79,34 +69,20 @@ export function useVoiceDictationModels(): UseVoiceDictationModelsReturn {
 
     // Skip 'stt' — no longer needs a download
     if (pending.includes('tts') && !ttsLoadRequested) { setTtsLoadRequested(true); setTtsIsNewDownload(true); }
-    if (pending.includes('llm') && !llmLoadRequested) { setLlmLoadRequested(true); setLlmIsNewDownload(true); }
 
     setPendingVoiceModelDownloads([]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canDownloadOnCurrentNetwork]);
 
-  // ExecuTorch hooks — preventLoad controls download/load
-  const llm = useLLM({
-    model: LLM_MODEL,
-    preventLoad: !llmLoadRequested,
-  });
-
+  // ExecuTorch hook — preventLoad controls download/load
   const ttsHook = useTextToSpeech({
     model: TTS_MODEL,
     voice: TTS_VOICE,
     preventLoad: !ttsLoadRequested,
   });
 
-  // Persist MMKV flags when models become ready
-  const prevLlmReady = useRef(llm.isReady);
+  // Persist the MMKV flag when the model becomes ready
   const prevTtsReady = useRef(ttsHook.isReady);
-
-  useEffect(() => {
-    if (llm.isReady && !prevLlmReady.current) {
-      storage.set(MMKV_KEYS.LLM_STATUS, 'ready');
-    }
-    prevLlmReady.current = llm.isReady;
-  }, [llm.isReady]);
 
   useEffect(() => {
     if (ttsHook.isReady && !prevTtsReady.current) {
@@ -115,35 +91,13 @@ export function useVoiceDictationModels(): UseVoiceDictationModelsReturn {
     prevTtsReady.current = ttsHook.isReady;
   }, [ttsHook.isReady]);
 
-  // Clear MMKV flags on errors
-  useEffect(() => {
-    if (llm.error && llmLoadRequested) {
-      storage.remove(MMKV_KEYS.LLM_STATUS);
-      setLlmLoadRequested(false);
-    }
-  }, [llm.error, llmLoadRequested]);
-
+  // Clear the MMKV flag on errors
   useEffect(() => {
     if (ttsHook.error && ttsLoadRequested) {
       storage.remove(MMKV_KEYS.TTS_STATUS);
       setTtsLoadRequested(false);
     }
   }, [ttsHook.error, ttsLoadRequested]);
-
-  // Push LLM download progress to centralized download tracker
-  useEffect(() => {
-    if (!llmIsNewDownload) return;
-    const isDownloading = llmLoadRequested && !llm.isReady && !llm.error;
-    if (isDownloading) {
-      downloadProgress.register({ id: 'voice-llm', label: 'Smart Note Extraction', progress: llm.downloadProgress, type: 'voice' });
-    } else if (llm.isReady) {
-      downloadProgress.complete('voice-llm');
-      setLlmIsNewDownload(false);
-    } else if (llm.error) {
-      downloadProgress.remove('voice-llm');
-      setLlmIsNewDownload(false);
-    }
-  }, [llm.downloadProgress, llm.isReady, llm.error, llmLoadRequested, llmIsNewDownload]);
 
   // Push TTS download progress to centralized download tracker
   useEffect(() => {
@@ -168,13 +122,6 @@ export function useVoiceDictationModels(): UseVoiceDictationModelsReturn {
     error: null,
   };
 
-  const llmModel: VoiceDictationModelStatus = {
-    isReady: llm.isReady || isVoiceLLMModelDownloaded(),
-    isDownloading: llmIsNewDownload && llmLoadRequested && !llm.isReady && !llm.error,
-    downloadProgress: llm.downloadProgress,
-    error: llm.error?.message ?? null,
-  };
-
   const ttsModel: VoiceDictationModelStatus = {
     isReady: ttsHook.isReady || isVoiceTTSModelDownloaded(),
     isDownloading: ttsIsNewDownload && ttsLoadRequested && !ttsHook.isReady && !ttsHook.error,
@@ -185,18 +132,6 @@ export function useVoiceDictationModels(): UseVoiceDictationModelsReturn {
   // STT download/delete are no-ops now
   const downloadSTT = useCallback(() => {}, []);
   const deleteSTT = useCallback(() => {}, []);
-
-  const downloadLLM = useCallback(() => {
-    if (!canDownloadOnCurrentNetwork) {
-      Alert.alert(
-        'WiFi Required',
-        'AI model downloads are set to WiFi only. Switch to WiFi or allow cellular downloads in settings.',
-      );
-      return;
-    }
-    setLlmIsNewDownload(true);
-    setLlmLoadRequested(true);
-  }, [canDownloadOnCurrentNetwork]);
 
   const downloadTTS = useCallback(() => {
     if (!canDownloadOnCurrentNetwork) {
@@ -209,33 +144,6 @@ export function useVoiceDictationModels(): UseVoiceDictationModelsReturn {
     setTtsIsNewDownload(true);
     setTtsLoadRequested(true);
   }, [canDownloadOnCurrentNetwork]);
-
-  const deleteLLM = useCallback(() => {
-    Alert.alert(
-      'Delete Model',
-      'Are you sure you want to delete the Smart Note Extraction model?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await BareResourceFetcher.deleteResources(
-                LLM_MODEL.modelSource,
-                LLM_MODEL.tokenizerSource,
-                LLM_MODEL.tokenizerConfigSource!,
-              );
-            } catch (err) {
-              console.warn('[VoiceDictation] Error deleting LLM resources:', err);
-            }
-            storage.remove(MMKV_KEYS.LLM_STATUS);
-            setLlmLoadRequested(false);
-          },
-        },
-      ],
-    );
-  }, []);
 
   const deleteTTS = useCallback(() => {
     Alert.alert(
@@ -267,25 +175,20 @@ export function useVoiceDictationModels(): UseVoiceDictationModelsReturn {
   }, []);
 
   // Rough storage estimate (STT is 0 — no model)
-  const llmSize = llm.isReady ? 900 * 1024 * 1024 : 0;
   const ttsSize = ttsHook.isReady ? 50 * 1024 * 1024 : 0;
 
   return {
     sttModel,
-    llmModel,
     ttsModel,
     isSTTReady: true, // Native STT is always ready
-    isLLMReady: llm.isReady,
     isTTSReady: ttsHook.isReady,
     wifiOnly,
     setWifiOnly,
     canDownloadOnCurrentNetwork,
     downloadSTT,
-    downloadLLM,
     downloadTTS,
     deleteSTT,
-    deleteLLM,
     deleteTTS,
-    totalStorageUsed: llmSize + ttsSize,
+    totalStorageUsed: ttsSize,
   };
 }

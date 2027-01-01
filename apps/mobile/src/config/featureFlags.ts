@@ -28,7 +28,6 @@ export interface FeatureFlagsType {
 
   // Voice dictation (on-device STT + optional LLM field extraction)
   VOICE_DICTATION: boolean;
-  VOICE_DICTATION_LLM: boolean;
 
 
   // Two-factor authentication
@@ -73,9 +72,8 @@ export const FeatureFlags: FeatureFlagsType = {
   // Offline translation (on-device CTranslate2 models)
   OFFLINE_TRANSLATION: true,
 
-  // Voice dictation (on-device SFSpeechRecognizer STT + optional Llama LLM extraction)
+  // Voice dictation (on-device speech recognition: Apple's recognizer or TinyASR; transcript only)
   VOICE_DICTATION: true,
-  VOICE_DICTATION_LLM: true,
 
 
   // Two-factor authentication

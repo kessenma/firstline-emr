@@ -33,7 +33,7 @@ import {
   type QueuedVoiceModel,
   setPendingVoiceModelDownloads,
 } from '../utils/dataOnboarding';
-import { isVoiceLLMModelDownloaded, isVoiceTTSModelDownloaded } from '../hooks/useVoiceDictationModels';
+import { isVoiceTTSModelDownloaded } from '../hooks/useVoiceDictationModels';
 import { FeatureFlags } from '../config/featureFlags';
 import { spacing, borderRadius, typography } from '../utils/theme';
 import { SpeechModelService } from '../services/SpeechModelService';
@@ -76,7 +76,6 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
   const [queueTTSDownload, setQueueTTSDownload] = useState(
     FeatureFlags.VOICE_DICTATION && !isVoiceTTSModelDownloaded(),
   );
-  const [queueLLMDownload, setQueueLLMDownload] = useState(false); // LLM is large (~900MB), opt-in
   // The dictation speech pack (board Q9: offered here). On Android TinyASR is the engine, so it
   // starts ticked; on iPhone it only serves the beta switch.
   const speechPack = dictationPack();
@@ -95,7 +94,6 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
     const queuedVoiceModelDownloads: QueuedVoiceModel[] = [];
     if (queueSpeechPack && !speechPackReady) queuedVoiceModelDownloads.push('stt');
     if (queueTTSDownload && !isVoiceTTSModelDownloaded()) queuedVoiceModelDownloads.push('tts');
-    if (queueLLMDownload && !isVoiceLLMModelDownloaded()) queuedVoiceModelDownloads.push('llm');
     if (queuedVoiceModelDownloads.length > 0) {
       setPendingVoiceModelDownloads(queuedVoiceModelDownloads);
     }
@@ -358,8 +356,8 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
             </View>
             <Text style={[styles.translationDesc, { color: colors.textSecondary }]}>
               {Platform.OS === 'ios'
-                ? "Speech recognition uses your device's built-in engine. The speech pack is for the offline TinyASR engine (beta). Download optional models for voice prompts and smart extraction."
-                : 'Speech recognition runs offline with the speech pack. Download optional models for voice prompts and smart extraction.'}
+                ? "Speech recognition uses your device's built-in engine. The speech pack is for the offline TinyASR engine (beta). Download the optional model for voice prompts."
+                : 'Speech recognition runs offline with the speech pack. Download the optional model for voice prompts.'}
             </Text>
             <Text style={[styles.translationWarning, { color: colors.textSecondary }]}>
               Selected models download automatically after initial data sync finishes.
@@ -377,13 +375,6 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
               isVoiceTTSModelDownloaded(),
               queueTTSDownload,
               setQueueTTSDownload,
-            )}
-            {FeatureFlags.VOICE_DICTATION_LLM && renderVoiceModelAction(
-              'Smart Note Extraction',
-              '~900 MB',
-              isVoiceLLMModelDownloaded(),
-              queueLLMDownload,
-              setQueueLLMDownload,
             )}
           </View>
         )}

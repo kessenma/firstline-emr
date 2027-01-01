@@ -13,9 +13,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { Mic, MicOff, ChevronLeft, ChevronRight, Save, FilePlus2, Trash2, ArrowDownToLine, ArrowUpToLine } from 'lucide-react-native';
-import { useLLM } from 'react-native-executorch';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { isVoiceLLMModelDownloaded } from '../../../../hooks/useVoiceDictationModels';
 import { Tooltip } from '../../../ui/Tooltip';
 import { spacing, borderRadius } from '../../../../utils/theme';
 import {
@@ -23,9 +21,6 @@ import {
   DICTATION_FIELDS,
   type DictationMode,
 } from './useFieldDictation';
-import { LLM_MODEL } from './constants';
-import { useProofreadingSuggestions } from './useProofreadingSuggestions';
-import { ProofreadingSuggestionCard } from './ProofreadingSuggestionCard';
 import { TriggerWordIndicator } from './TriggerWordIndicator';
 import type { DictationResult } from './useVoiceDictation';
 import { typeStyles, fontForWeight } from '../../../../theme/typography';
@@ -49,11 +44,6 @@ export const GuidedDictationView: React.FC<GuidedDictationViewProps> = ({
 }) => {
   const colors = useThemeColors();
   const fd = useFieldDictation({ initialValues: initialContent });
-
-  // LLM proofreading — reuses the same model as Smart Note Extraction
-  const llmAvailable = isVoiceLLMModelDownloaded();
-  const llm = useLLM({ model: LLM_MODEL, preventLoad: !llmAvailable });
-  const proofreading = useProofreadingSuggestions(llm.generate, llm.isReady);
 
   const formatDuration = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
@@ -279,10 +269,7 @@ export const GuidedDictationView: React.FC<GuidedDictationViewProps> = ({
                   },
                 ]}
                 value={value}
-                onChangeText={text => {
-                  fd.setFieldValue(key, text);
-                  proofreading.invalidateField(key);
-                }}
+                onChangeText={text => fd.setFieldValue(key, text)}
                 placeholder={
                   isActive && fd.isListening
                     ? 'Dictating...'
@@ -298,30 +285,6 @@ export const GuidedDictationView: React.FC<GuidedDictationViewProps> = ({
                 <TriggerWordIndicator
                   triggerWord={fd.detectedTriggerWords[key]!}
                   onDismiss={() => fd.dismissTriggerWord(key)}
-                />
-              )}
-
-              {/* LLM proofreading suggestions */}
-              {proofreading.isAvailable && (
-                <ProofreadingSuggestionCard
-                  suggestions={proofreading.suggestions[key]}
-                  status={proofreading.statusByField[key]}
-                  onAccept={suggestion => {
-                    const newText = proofreading.acceptSuggestion(
-                      suggestion.id,
-                      fd.fieldValues[key],
-                    );
-                    fd.setFieldValue(key, newText);
-                  }}
-                  onDismiss={id => proofreading.dismissSuggestion(id)}
-                  onAcceptAll={() => {
-                    const newText = proofreading.acceptAllForField(
-                      key,
-                      fd.fieldValues[key],
-                    );
-                    fd.setFieldValue(key, newText);
-                  }}
-                  onDismissAll={() => proofreading.dismissAllForField(key)}
                 />
               )}
             </TouchableOpacity>

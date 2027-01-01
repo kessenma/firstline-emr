@@ -13,10 +13,8 @@ import {
   ScrollView,
 } from 'react-native';
 import { Mic, Check, X, Volume2, AudioLines } from 'lucide-react-native';
-import { useLLM } from 'react-native-executorch';
 import { Button } from '../../../ui/Button';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { isVoiceLLMModelDownloaded } from '../../../../hooks/useVoiceDictationModels';
 import { spacing, borderRadius } from '../../../../utils/theme';
 import {
   useHandsFreeDictation,
@@ -24,9 +22,6 @@ import {
   FIELD_LABELS,
   TRIGGER_WORDS,
 } from './useHandsFreeDictation';
-import { LLM_MODEL } from './constants';
-import { useProofreadingSuggestions } from './useProofreadingSuggestions';
-import { ProofreadingSuggestionCard } from './ProofreadingSuggestionCard';
 import { TriggerWordIndicator } from './TriggerWordIndicator';
 import type { DictationResult } from './useVoiceDictation';
 import { typeStyles, fontForWeight } from '../../../../theme/typography';
@@ -43,24 +38,6 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
   const colors = useThemeColors();
   const hf = useHandsFreeDictation();
   const pulseAnim = React.useRef(new Animated.Value(1)).current;
-
-  // LLM proofreading — only active in review state
-  const llmAvailable = isVoiceLLMModelDownloaded();
-  const llm = useLLM({ model: LLM_MODEL, preventLoad: !llmAvailable });
-  const proofreading = useProofreadingSuggestions(llm.generate, llm.isReady);
-
-  // Auto-trigger proofreading for all fields when entering review
-  useEffect(() => {
-    if (hf.state === 'review' && proofreading.isAvailable) {
-      for (const field of FIELD_ORDER) {
-        if (hf.fieldValues[field].trim()) {
-          proofreading.proofreadField(field, hf.fieldValues[field]);
-        }
-      }
-    }
-    // Only fire when entering review state
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hf.state]);
 
   useEffect(() => {
     if (hf.state !== 'listening') {
@@ -352,10 +329,7 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
                 },
               ]}
               value={hf.fieldValues[field]}
-              onChangeText={(text) => {
-                hf.setFieldValue(field, text);
-                proofreading.invalidateField(field);
-              }}
+              onChangeText={(text) => hf.setFieldValue(field, text)}
               placeholder="(empty)"
               placeholderTextColor={colors.textSecondary}
               multiline
@@ -367,30 +341,6 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
               <TriggerWordIndicator
                 triggerWord={hf.detectedTriggerWords[field]!}
                 onDismiss={() => hf.dismissTriggerWord(field)}
-              />
-            )}
-
-            {/* LLM proofreading suggestions */}
-            {proofreading.isAvailable && (
-              <ProofreadingSuggestionCard
-                suggestions={proofreading.suggestions[field]}
-                status={proofreading.statusByField[field]}
-                onAccept={suggestion => {
-                  const newText = proofreading.acceptSuggestion(
-                    suggestion.id,
-                    hf.fieldValues[field],
-                  );
-                  hf.setFieldValue(field, newText);
-                }}
-                onDismiss={id => proofreading.dismissSuggestion(id)}
-                onAcceptAll={() => {
-                  const newText = proofreading.acceptAllForField(
-                    field,
-                    hf.fieldValues[field],
-                  );
-                  hf.setFieldValue(field, newText);
-                }}
-                onDismissAll={() => proofreading.dismissAllForField(field)}
               />
             )}
           </View>
