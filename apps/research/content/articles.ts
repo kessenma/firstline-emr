@@ -4,6 +4,7 @@
 
 import type { ComponentType } from 'react';
 import type { ArticleMeta, Topic } from './types';
+import ChoosingPowersync, { meta as choosingPowersync } from './choosing-powersync.mdx';
 import MedgemmaVsFalconArabic, { meta as medgemmaVsFalconArabic } from './medgemma-vs-falcon-arabic.mdx';
 
 export interface Article extends ArticleMeta {
@@ -17,9 +18,17 @@ export const topics: Topic[] = [
     title: 'MedGemma',
     lead: "Google's small medical model, tested on the jobs Firstline might give it before any of them ship.",
   },
+  {
+    id: 'offline-sync',
+    title: 'Offline sync',
+    lead: "How Firstline keeps charts on the phone when there's no signal, and what it took to get there.",
+  },
 ];
 
-export const articles: Article[] = [{ ...medgemmaVsFalconArabic, Body: MedgemmaVsFalconArabic }];
+export const articles: Article[] = [
+  { ...medgemmaVsFalconArabic, Body: MedgemmaVsFalconArabic },
+  { ...choosingPowersync, Body: ChoosingPowersync },
+];
 
 /** Newest first, by `updated`. */
 export function newestFirst(list: Article[] = articles): Article[] {

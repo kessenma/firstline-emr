@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Byline } from '@/components/Byline';
+import { AboutAuthor } from '@/components/AboutAuthor';
+import { ArticleHeader } from '@/components/ArticleHeader';
 import { articleBySlug, articles, topics } from '@/content/articles';
 import { isoDate } from '@/lib/dates';
 
@@ -44,20 +45,11 @@ export default async function ArticlePage({ params }: PageProps<'/[slug]'>) {
       <a href="/" className="text-sm text-muted-foreground hover:text-foreground">
         ← All research
       </a>
-      <header className="mt-6">
-        <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-teal-700 dark:text-teal-300">
-          {article.length}
-          {topic ? ` · ${topic.title}` : ''}
-        </div>
-        <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight sm:text-[40px] sm:leading-[1.15]">
-          {article.title}
-        </h1>
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{article.standfirst}</p>
-        <Byline article={article} className="mt-4 text-sm" />
-      </header>
+      <ArticleHeader article={article} topic={topic} />
       <div className="article mt-8">
         <Body />
       </div>
+      <AboutAuthor author={article.author} />
     </article>
   );
 }
