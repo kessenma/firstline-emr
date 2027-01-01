@@ -34,6 +34,8 @@ code:
   - apps/mobile/src/hooks/useAnesthesiaListFacts.ts
   - apps/mobile/src/utils/anesthesia/listFacts.ts
   - apps/mobile/src/services/anesthesiaListFacts.ts
+  - apps/mobile/src/components/anesthesia-settings/AnesthesiaSettingsRow.tsx
+  - apps/mobile/src/screens/anesthesia/MissionAnesthesiaSettingsScreen.tsx
   - apps/mobile/src/hooks/useStatusSet.ts
   - apps/mobile/src/hooks/useSpecialtyChoices.ts
   - apps/mobile/src/utils/patientStatusRules.ts
@@ -223,6 +225,11 @@ phone, so they open without signal.
   chart is on your phone the line is read from the phone and shows without signal. For any
   other case it needs a connection and shows only if you can open that record; otherwise the
   card is as it always was. The phone reads it again once a minute.
+- With the anesthesia record on <Beta />, the mission's head of anesthesia and admins have an
+  **Anesthesia settings** row near the top of the Theatre list. It opens the mission's four
+  anesthesia settings and its team. The screen opens without signal and shows the settings
+  as they are; changing one needs a connection, and nothing is kept to send later. See
+  [In the iPhone app](/admin/mission-anesthesia-settings/#in-the-iphone-app).
 
 <Shots>
   <Shot id="mobile-19-month" where="ios-sim" alt="The Theatre list in Month view on the iPhone: a calendar grid with case counts and faces">

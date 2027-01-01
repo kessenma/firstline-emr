@@ -1,3 +1,4 @@
+- 2027-01-01: The Theatre list has an Anesthesia settings row for the mission's head of anesthesia and for admins; it opens the mission's settings on the phone.
 - 2026-12-31: In an organization without surgery the phone uses the telehealth statuses, the priority-first gate and the organization's specialties, offline too. (b8b37336)
 - 2026-12-28: My cases on the phone gains faces, Month, Week and Day, the planner tools, and an offline I can take it. (766926e0)
 - 2026-12-22: A clinician's phone holds only the charts they may open; other patients come from a slim patient list. (93cdefc9)
