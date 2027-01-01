@@ -83,6 +83,7 @@ import { AssistantSheet, PeopleSheet, RoomTeamSheet, type TeamChoice } from '../
 import { useLeadLabels } from '../../hooks/useLeadLabels';
 import { CaseFactsNote, caseFactsLine } from '../../components/anesthesia-list/CaseFactsLine';
 import { useAnesthesiaListFacts } from '../../hooks/useAnesthesiaListFacts';
+import { TheatreListSettingsRow } from '../../components/anesthesia-settings/AnesthesiaSettingsRow';
 import { refusalTitle } from '../../utils/myCases/notOnMission';
 
 function useHideTabBar(): void {
@@ -638,6 +639,7 @@ export default function TheatreListScreen() {
         />
 
         <CaseFactsNote facts={anesthesiaFacts} shown={anesthesiaShown} />
+        <TheatreListSettingsRow missionId={missionId} />
         {noListTomorrow ? <Banner tone="caution" testID="theatre-no-list">{`Tomorrow (${dayLabel(tomorrow)}) has no published list yet.`}</Banner> : null}
         {canEdit && changes > 0 ? (
           <Banner tone="caution" testID="theatre-draft-banner">
