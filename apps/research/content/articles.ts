@@ -2,13 +2,14 @@
 // (with `export const meta`), import it here and add it to `articles` (README.md has the steps).
 // The index, the article routes, the sitemap and the RSS feed all read this list.
 
-import type { ComponentType } from 'react';
+import type { MDXContent } from 'mdx/types';
 import type { ArticleMeta, Topic } from './types';
 import ChoosingPowersync, { meta as choosingPowersync } from './choosing-powersync.mdx';
 import MedgemmaVsFalconArabic, { meta as medgemmaVsFalconArabic } from './medgemma-vs-falcon-arabic.mdx';
 
 export interface Article extends ArticleMeta {
-  Body: ComponentType;
+  /** The MDX body; the page passes it `components` (e.g. the contents list for <Contents />). */
+  Body: MDXContent;
 }
 
 /** Index sections, in page order. A topic shows only once it has an article. */
