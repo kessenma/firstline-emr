@@ -1,5 +1,6 @@
 import { signIn as nextAuthSignIn } from "next-auth/react";
 import { ToastProps } from "@/components/hooks/useToast";
+import { t } from "@firstline/shared/i18n";
 
 type AuthExpiredHandler = (message?: string) => void;
 
@@ -44,7 +45,7 @@ export const createApiWrapper = (
     if (!response.ok && !isExpired) {
       setToast({
         title: "Error",
-        description: `Error: ${response.status || ""} ${response.statusText || response.error}`,
+        description: t("Error: {status} {text}", { status: response.status || "", text: response.statusText || response.error }),
         variant: "error",
       });
     }

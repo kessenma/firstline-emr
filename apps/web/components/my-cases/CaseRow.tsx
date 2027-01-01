@@ -23,6 +23,8 @@ import {
   type RowStatus,
 } from "./caseListView";
 import { FaceRow, FaceStack, callAnswerers } from "./Faces";
+import { t } from "@firstline/shared/i18n";
+import { shown } from "@/lib/i18n/labels";
 
 const TONE_CLASS: Record<(typeof ROW_STATUS_TONE)[RowStatus], string> = {
   neutral: "border-border bg-muted text-foreground",
@@ -126,32 +128,38 @@ export function CaseRow({ c, viewerId, time, place, showRoom, showDay, note, dra
         </div>
         {!compact && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
-            {mine.length > 0 && <span className="font-medium text-foreground">{`You: ${mine.map((r) => ROLE_WORDS[r]).join(", ")}`}</span>}
+            {mine.length > 0 && <span className="font-medium text-foreground">{t("You: {roles}", { roles: mine.map((r) => shown(ROLE_WORDS[r])).join(", ") })}</span>}
             {people
               .filter((a) => a.userId !== viewerId)
               .map((a) => (
-                <span key={a.id}>{`${a.name} (${ROLE_WORDS[a.role]})`}</span>
+                <span key={a.id}>{t("{name} ({role})", { name: a.name, role: shown(ROLE_WORDS[a.role]) })}</span>
               ))}
             {asks
               .filter((a) => a.userId !== viewerId)
               .map((a) => (
-                <span key={a.id} className="italic">{`${a.name} asked (${ROLE_WORDS[a.role]})`}</span>
+                <span key={a.id} className="italic">{t("{name} asked ({role})", { name: a.name, role: shown(ROLE_WORDS[a.role]) })}</span>
               ))}
             {c.status === "planned" && !c.cancelledAt && c.gaps.length > 0 && (
-              <span>{`Needs ${c.gaps.map((g) => GAP_WORDS[g]).join(", ")}`}</span>
+              <span>{t("Needs {gaps}", { gaps: c.gaps.map((g) => shown(GAP_WORDS[g])).join(", ") })}</span>
             )}
           </div>
         )}
         {c.cancelledAt && (
           <span className="text-caption text-red-700 dark:text-red-400">
-            {`Cancelled${c.cancelledByName ? ` by ${c.cancelledByName}` : ""}${c.cancelReason ? `: ${c.cancelReason}` : ""}`}
+            {c.cancelledByName
+                ? c.cancelReason
+                  ? t("Cancelled by {name}: {reason}", { name: c.cancelledByName, reason: c.cancelReason })
+                  : t("Cancelled by {name}", { name: c.cancelledByName })
+                : c.cancelReason
+                  ? t("Cancelled: {reason}", { reason: c.cancelReason })
+                  : t("Cancelled")}
           </span>
         )}
         {note && <span className="text-caption font-medium text-amber-800 dark:text-amber-300">{note}</span>}
         {reasons && reasons.length > 0 && (
           <span className="flex items-start gap-1 text-caption text-muted-foreground">
             <Sparkles className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
-            <span>{`Suggested: ${reasons.join(" · ")}`}</span>
+            <span>{t("Suggested: {reasons}", { reasons: reasons.join(" · ") })}</span>
           </span>
         )}
         {compact && (
@@ -163,14 +171,14 @@ export function CaseRow({ c, viewerId, time, place, showRoom, showDay, note, dra
         {c.openCalls.length > 0 && !compact && (
           <span className="inline-flex items-center gap-1 text-caption text-muted-foreground">
             <Megaphone className="h-3 w-3" aria-hidden />
-            {`Asked who can take ${c.openCalls.map((k) => GAP_WORDS[k.gap]).join(", ")}`}
+            {t("Asked who can take {gaps}", { gaps: c.openCalls.map((k) => shown(GAP_WORDS[k.gap])).join(", ") })}
           </span>
         )}
         {answered.length > 0 && !compact && (
           <span className="inline-flex flex-wrap items-center gap-1.5 text-caption text-muted-foreground">
             <Megaphone className="h-3 w-3" aria-hidden />
             <FaceRow people={answered} max={3} label="Answered the call" />
-            {`${answered.map((p) => (viewerId && p.userId === viewerId ? "You" : p.name)).join(", ")} answered the call`}
+            {t("{names} answered the call", { names: answered.map((p) => (viewerId && p.userId === viewerId ? t("You") : p.name)).join(", ") })}
           </span>
         )}
         {facts}

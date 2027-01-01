@@ -2,6 +2,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { LegalDocument, ContentBlock } from '@firstline/shared/legal-content';
+import { T } from '@firstline/shared/i18n/react';
 
 function renderContentBlock(block: ContentBlock, index: number) {
   switch (block.type) {
@@ -97,21 +98,21 @@ const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({ document: doc }) 
           <ScrollArea className="h-[70vh] pr-4">
             <div className="space-y-6">
               <p className="text-lg text-muted-foreground text-center italic">
-                Last updated: <u>{doc.lastUpdated}</u>
+                <T>Last updated: <u>{doc.lastUpdated}</u></T>
               </p>
 
               <LegalDocumentContent document={doc} />
 
               {doc.contactEmail && (
                 <p className="text-muted-foreground text-center bg-muted mt-8 py-2 rounded-lg">
-                  If you have any questions, please contact us at{' '}
+                  <T>If you have any questions, please contact us at{' '}
                   <a
                     href={`mailto:${doc.contactEmail}`}
                     className="text-primary hover:underline"
                   >
                     {doc.contactEmail}
                   </a>
-                  .
+                  .</T>
                 </p>
               )}
             </div>

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { NO_ROOM, anesthesiaQueueHint, anesthesiaQueueTitle } from "./caseListView";
 import { WaitingList, type WaitingSlots } from "./WaitingList";
+import { t, plural } from "@firstline/shared/i18n";
 
 /** Scroll to a case on the page and outline it for a moment. */
 export function jumpToCase(id: string) {
@@ -121,7 +122,12 @@ export function DayQueues({
         ) : (
           <>
             <p className="text-caption text-muted-foreground">
-              {`These cases are in the rooms below. Pick one to go to it.${teamFilled > 0 ? ` ${teamFilled} more place${teamFilled === 1 ? "" : "s"} the room teams fill aren't counted.` : ""}`}
+              {teamFilled > 0
+            ? plural(teamFilled, {
+                one: "These cases are in the rooms below. Pick one to go to it. # more place the room teams fill aren't counted.",
+                other: "These cases are in the rooms below. Pick one to go to it. # more places the room teams fill aren't counted.",
+              })
+            : t("These cases are in the rooms below. Pick one to go to it.")}
             </p>
             <GapLine title="Needs a surgeon" cases={missingSurgeon} withDay={!showWaiting} />
             <GapLine title={anesthesiaQueueTitle(anesthesiaSource)} hint={anesthesiaQueueHint(anesthesiaSource)} cases={missingAnesthesia} withDay={!showWaiting} />

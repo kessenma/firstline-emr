@@ -16,6 +16,7 @@ import { CallDirectoryDialog } from "./CallDirectoryDialog";
 import { AudioCallDialog } from "./AudioCallDialog";
 import { useStaffCall } from "./useStaffCall";
 import type { DirectoryUser } from "./types";
+import { t } from "@firstline/shared/i18n";
 
 interface CallLauncherProps {
   className?: string;
@@ -69,11 +70,9 @@ export function CallLauncher({ className }: CallLauncherProps) {
             <div className="space-y-2">
               <p>
                 {phase.blocked.length === 1 && phase.blocked[0]
-                  ? `${phase.blocked[0].name} has quiet hours on${
-                      phase.blocked[0].until
-                        ? ` until ${phase.blocked[0].until}`
-                        : ""
-                    }.`
+                  ? phase.blocked[0].until
+                    ? t("{name} has quiet hours on until {until}.", { name: phase.blocked[0].name, until: phase.blocked[0].until })
+                    : t("{name} has quiet hours on.", { name: phase.blocked[0].name })
                   : "Some people you're calling have quiet hours on."}
               </p>
               <p className="text-muted-foreground">

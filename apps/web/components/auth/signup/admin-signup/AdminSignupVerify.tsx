@@ -12,6 +12,7 @@ import { useToast } from "@/components/hooks/useToast";
 import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AuroraBackground } from "@/components/ui/aurora-background";
+import { T } from "@firstline/shared/i18n/react";
 
 const verificationSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -335,10 +336,10 @@ export default function AdminSignupVerify() {
                 <div className="flex items-start">
                   <AlertTriangle className="mr-2 w-5 h-5 text-accent-foreground shrink-0 mt-0.5" />
                   <p className="text-sm text-accent-foreground">
-                    <span className="font-semibold">Important:</span> After
+                    <T><span className="font-semibold">Important:</span> After
                     verification, you must complete the account setup form
                     immediately. Your token will become invalid if you close the
-                    browser or navigate away before completing the setup.
+                    browser or navigate away before completing the setup.</T>
                   </p>
                 </div>
               </div>

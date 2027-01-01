@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Mic, Square } from "lucide-react";
 import { formatAudioTime } from "@firstline/shared/media";
+import { t } from "@firstline/shared/i18n";
 
 export function AudioRecorderTest() {
   const [isRecording, setIsRecording] = useState(false);
@@ -117,7 +118,7 @@ export function AudioRecorderTest() {
             {isRecording ? (
               <>
                 <Square className="h-4 w-4" />
-                Stop ({formatAudioTime(timeElapsed)})
+                {t("Stop ({time})", { time: formatAudioTime(timeElapsed) })}
               </>
             ) : (
               <>
@@ -135,7 +136,7 @@ export function AudioRecorderTest() {
             <audio controls src={audioUrl} className="w-full" />
             <div className="text-xs text-muted-foreground space-y-1">
               <p>Format: {audioBlob.type}</p>
-              <p>Size: {(audioBlob.size / 1024).toFixed(1)} KB</p>
+              <p>{t("Size: {size} KB", { size: (audioBlob.size / 1024).toFixed(1) })}</p>
               <p>Duration: ~{timeElapsed}s</p>
             </div>
           </div>

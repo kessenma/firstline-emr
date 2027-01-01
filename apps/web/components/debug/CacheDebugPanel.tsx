@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
+import { t } from "@firstline/shared/i18n";
 
 export function CacheDebugPanel() {
   const stats = useMessageCacheStats(2000); // Update every 2 seconds
@@ -219,7 +220,7 @@ export function CacheDebugPanel() {
                 onClick={() => setShowKeys(!showKeys)}
               >
                 <RefreshCw className="w-3 h-3" />
-                {showKeys ? "Hide" : "Show"} Keys
+                {showKeys ? t("Hide Keys") : t("Show Keys")}
               </Button>
               <Button
                 intent="destructive"

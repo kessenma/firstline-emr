@@ -7,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { ChevronsUpDown, Check } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { t } from "@firstline/shared/i18n"
 
 interface SingleChoiceFormFieldProps {
     fieldName: string
@@ -78,7 +79,7 @@ export function SingleChoiceFormField({
                             aria-expanded={!disabled && open ? true : false}
                             aria-controls={`listbox-${fieldName}`}
                         >
-                            <span>{field.value ? labelOf(field.value) : `Select ${fieldLabel || "option"}`}</span>
+                            <span>{field.value ? labelOf(field.value) : (fieldLabel ? t("Select {field}", { field: fieldLabel }) : t("Select option"))}</span>
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </div>
                     </FormControl>
@@ -88,7 +89,7 @@ export function SingleChoiceFormField({
                         {safeChoices.length >= 10 && (
                             <input
                                 type="text"
-                                placeholder={`Search ${fieldLabel?.toLowerCase() || "option"}...`}
+                                placeholder={fieldLabel ? t("Search {field}...", { field: fieldLabel.toLowerCase() }) : t("Search option...")}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="w-full p-2 border rounded-md mb-2"

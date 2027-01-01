@@ -15,6 +15,8 @@ import { personName, type DirectoryPerson } from "./CaseDialogs";
 import { DRAG_PERSON, personKeyOf, roleForDrop, type RailPerson } from "./Faces";
 import { useCaseSettings } from "./useCaseData";
 import type { PersonChoice } from "./useCaseActions";
+import { t } from "@firstline/shared/i18n";
+import { shown } from "@/lib/i18n/labels";
 
 /** The mission's clinicians: its members, or every approved clinician when nobody is a member. */
 export function missionClinicians(people: readonly DirectoryPerson[], missionId: string | null): DirectoryPerson[] {
@@ -100,7 +102,7 @@ export function usePeopleRail(o: {
               }
               const role = roleForDrop(who, c);
               void addPerson(c, { userId: who.userId ?? null, localStaffId: who.localStaffId ?? null, name: who.name }, role);
-              setToast({ title: `${who.name} put on as ${ROLE_WORDS[role].toLowerCase()}`, description: inDraft ? "In the draft until you publish." : undefined });
+              setToast({ title: t("{name} put on as {role}", { name: who.name, role: shown(ROLE_WORDS[role]).toLowerCase() }), description: inDraft ? "In the draft until you publish." : undefined });
             },
           }
         : undefined,
