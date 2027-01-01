@@ -235,7 +235,7 @@ module is always sent.
 | `anesthesia.request_given_to` | Someone hands a request to a colleague | `patient_update` | `case_list` | The colleague | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
 | `anesthesia.request_closed` | A request is closed, by a person or by a new case | `patient_update` | `case_list` | The person who asked | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
 | `anesthesia.request_withdrawn` | A request is withdrawn | `patient_update` | `case_list` | The person holding it and the person who asked | `screen:MyCases` | `/my-cases` | `anesthesia_record` |
-| `anesthesia.lead_marked` | An admin marks someone to lead anesthesia on a mission | `patient_update` | `case_list` | The person marked | `web` (admins: `screen:AdminSection`) | `/anesthesia-settings/00000000-0000-4000-8000-00000000a002` | `anesthesia_record` |
+| `anesthesia.lead_marked` | An admin marks someone to lead anesthesia on a mission | `patient_update` | `case_list` | The person marked | `screen:AnesthesiaSettings` (admins: `screen:AdminSection`) | `/anesthesia-settings/00000000-0000-4000-8000-00000000a002` | `anesthesia_record` |
 | `anesthesia.list_changed` | A lead changes the drug list or a case template | `system_notification` | `system_notification` | All admins, not the person who changed it | `screen:AdminSection` | `/admin?section=beta-features` | `anesthesia_record` |
 
 {/* notice-kinds:end */}

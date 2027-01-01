@@ -49,7 +49,7 @@ export type NoticeSheet =
   | 'account';
 
 /** Full screens on the phone. */
-export type NoticeScreen = 'PatientChart' | 'MyCases' | 'Messages' | 'AdminSection' | 'Profile' | 'Call';
+export type NoticeScreen = 'PatientChart' | 'MyCases' | 'Messages' | 'AdminSection' | 'Profile' | 'Call' | 'AnesthesiaSettings';
 
 /**
  * What a tap on the phone opens: a sheet, a screen, the web (a sheet with an Open on the web
@@ -692,7 +692,7 @@ export const NOTICE_KINDS = {
     category: 'case_list',
     module: 'anesthesia_record',
     recipients: 'The person marked',
-    opens: 'web',
+    opens: 'screen:AnesthesiaSettings',
     opensForAdmins: 'screen:AdminSection',
     link: (p: { missionId: string | null }) => noticeLinks.anesthesiaSettings(p.missionId),
     sample: { params: { missionId: SAMPLE_IDS.mission }, message: 'Amira Saleh marked you to lead anesthesia on Gaza Spring.' },
