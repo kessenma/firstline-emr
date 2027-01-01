@@ -8,12 +8,13 @@
 //   - the phone hands the photo on with its case and decides nothing itself.
 // Made-up ids only.
 import React from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert, StyleSheet, Text } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { PAPER_PAGE_SOURCE, templateByKey } from '@firstline/shared/anesthesia';
 import { anesCase, at, event, record } from '@firstline/shared/anesthesia/testing';
 import * as webWords from '../../../../../../web/lib/anesthesia/paperPagesView';
 import type { PhoneCase } from '../../../../utils/anesthesia/rows';
+import { STACK_FONT_SCALE } from '../../../../utils/textScale';
 
 let mockBetaFeatures: string[] = ['anesthesia_record'];
 let mockDemo = false;
@@ -308,6 +309,38 @@ describe('opening a page', () => {
     expect(view.getByText(/^Added /)).toBeTruthy();
     fireEvent.press(view.getByLabelText('Open paper page 1 of 1'));
     expect(view.queryByTestId('paper-viewer')).toBeNull();
+  });
+});
+
+describe('the list of pages and the text size', () => {
+  const atScale = (fontScale: number) =>
+    jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 375, height: 667, scale: 2, fontScale });
+  const itemStyle = (view: ReturnType<typeof render>, id: string) => StyleSheet.flatten(view.getByTestId(`anesthesia-paper-page-${id}`).props.style);
+  afterEach(() => jest.restoreAllMocks());
+
+  it('puts two pages to a row at the usual size, and one to a row from the stacking size on', async () => {
+    mockPageRows = [pageRow('a', '2026-12-29 14:05:00.000Z'), pageRow('b', '2026-12-29 14:10:00.000Z')];
+    atScale(1);
+    const usual = render(panel());
+    await waitFor(() => expect(mockWork.paperPageAddresses).toHaveBeenCalled());
+    expect(itemStyle(usual, 'a').flexBasis).toBe('45%');
+    usual.unmount();
+
+    atScale(STACK_FONT_SCALE);
+    const large = render(panel());
+    await waitFor(() => expect(large.getByLabelText('Open paper page 2 of 2')).toBeTruthy());
+    expect(itemStyle(large, 'a').flexBasis).toBe('100%');
+    expect(itemStyle(large, 'b').flexBasis).toBe('100%');
+  });
+
+  it('keeps a page\'s picture small, whatever the row it has', async () => {
+    mockPageRows = [pageRow('a', '2026-12-29 14:05:00.000Z')];
+    atScale(1);
+    const view = render(panel());
+    await waitFor(() => expect(mockWork.paperPageAddresses).toHaveBeenCalled());
+    const picture = StyleSheet.flatten(view.getByLabelText('Open paper page 1 of 1').props.style);
+    expect(picture.maxWidth).toBe(220);
+    expect(picture.width).toBe('100%');
   });
 });
 

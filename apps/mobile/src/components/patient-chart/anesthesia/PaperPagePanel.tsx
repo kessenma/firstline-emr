@@ -15,12 +15,13 @@
 // - On a demo no file is uploaded: a plain line stands where the button would be.
 // - With the anesthesia record off this draws nothing and runs no query (the gate below).
 import React, { useState } from 'react';
-import { Alert, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { FileText } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
 import { useCasePaperPages } from '../../../hooks/useCasePaperPages';
 import { useOrgProfile } from '../../../hooks/useOrgProfile';
+import { stacksAtFontScale } from '../../../utils/textScale';
 import { borderRadius, lightColors, spacing, typography } from '../../../utils/theme';
 import {
   ADD_PAPER_PAGE,
@@ -60,6 +61,8 @@ const PaperPages: React.FC<PaperPagePanelProps> = ({ patientId, caseId, signedAt
   const isDemo = useOrgProfile().isDemo === true;
   const { pages, addresses, queued, waitingUris, adding, error, add, discardRefused, refresh } = useCasePaperPages(caseId, patientId);
   const [open, setOpen] = useState<number | null>(null);
+  // At a large text size two pages side by side leave a few letters per line: one to a row then.
+  const oneToARow = stacksAtFontScale(useWindowDimensions().fontScale);
 
   const text = [styles.text, { color: colors.text }];
   const muted = [styles.text, { color: colors.textSecondary }];
@@ -96,7 +99,7 @@ const PaperPages: React.FC<PaperPagePanelProps> = ({ patientId, caseId, signedAt
             const address = addresses.get(page.url);
             const place = shown.findIndex((x) => x.page.id === page.id);
             return (
-              <View key={page.id} style={styles.item} testID={`anesthesia-paper-page-${page.id}`}>
+              <View key={page.id} style={oneToARow ? styles.itemAlone : styles.item} testID={`anesthesia-paper-page-${page.id}`}>
                 <TouchableOpacity
                   onPress={() => setOpen(place)}
                   disabled={!address}
@@ -189,6 +192,7 @@ const PaperPages: React.FC<PaperPagePanelProps> = ({ patientId, caseId, signedAt
 };
 
 const BODY_LINE = Math.round(typography.fontSize.md * 1.25);
+const PICTURE_MAX_WIDTH = 220;
 
 const styles = StyleSheet.create({
   box: {
@@ -223,7 +227,15 @@ const styles = StyleSheet.create({
     minWidth: 130,
     gap: 2,
   },
+  itemAlone: {
+    flexBasis: '100%',
+    gap: 2,
+  },
   picture: {
+    // A picture does not stretch over the whole panel when its page has a row to itself: the
+    // list draws the server's reduced copy, which is small.
+    width: '100%',
+    maxWidth: PICTURE_MAX_WIDTH,
     aspectRatio: 4 / 3,
     borderWidth: 1,
     borderRadius: borderRadius.md,
