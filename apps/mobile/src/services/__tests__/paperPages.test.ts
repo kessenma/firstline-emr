@@ -26,6 +26,8 @@ jest.mock('../../utils/storage', () => ({ getStoredToken: jest.fn(async () => 't
 
 jest.mock('../OrgProfileService', () => ({ orgProfileStore: { isDemo: jest.fn(() => false) } }));
 
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { Alert } from 'react-native';
 import { unlink } from '@dr.pogodin/react-native-fs';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
@@ -219,6 +221,28 @@ describe('an address to show a stored page from', () => {
       thumb: 'https://files.example.org/full',
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the page itself in the list when the server has no reduced copy', async () => {
+    fetchMock.mockImplementation(async (url: string) => answers(200, { signedUrl: url.includes('variant=thumb') ? null : 'https://files.example.org/full' }));
+    expect(await paperPageAddresses(page, fakeDb(), true)).toEqual({ uri: 'https://files.example.org/full', thumb: 'https://files.example.org/full' });
+  });
+
+  // Found on the simulator, where jest cannot look: the release bundle's minifier folds "answer
+  // null early, await, answer an object" into one condition with the awaited value inside the
+  // object, and the phone's JS engine hands that object back without its fields. Every stored
+  // page then drew as an empty box. Node runs the same text correctly, so this reads the source.
+  it('awaits nothing once it has the page\'s own address, so no answer is built around an awaited value', () => {
+    const source = readFileSync(join(__dirname, '..', 'paperPages.ts'), 'utf8');
+    const start = source.indexOf('export async function paperPageAddresses');
+    const body = source.slice(start, source.indexOf('\n}\n', start));
+    const [before, after] = body.split('const uri = await getSignedUrl(page.url);');
+    expect(before).toContain('await getCachedMedia(page.url, db)');
+    expect(after).toBeDefined();
+    expect(after).toContain("getSignedUrl(page.url, { variant: 'thumb' }).then(");
+    expect(after).not.toMatch(/\bawait\b/);
+    // And no object in the whole function has an awaited value written into it.
+    expect(body).not.toMatch(/\{[^{}]*\bawait\b[^{}]*\}/);
   });
 });
 

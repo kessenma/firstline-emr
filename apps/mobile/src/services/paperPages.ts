@@ -145,6 +145,13 @@ export interface PaperPageAddresses {
 /**
  * An address a stored page can be shown from: the phone's cached copy when there is one,
  * otherwise a signed address from the server (online only). Null: show the page's line alone.
+ *
+ * The reduced copy is asked for with `.then`, not with a second `await`, on purpose. The
+ * release bundle's minifier turns "answer null early, await, then answer an object" into one
+ * condition with the awaited value inside the object, and the phone's JS engine then hands
+ * back that object without its fields (seen on the simulator: every stored page drew as an
+ * empty box that could not be opened; jest, which runs on Node, passed). So nothing is
+ * awaited here after the page's own address. A test in paperPages.test.ts holds this.
  */
 export async function paperPageAddresses(page: PaperPage, db: DbService, online: boolean): Promise<PaperPageAddresses | null> {
   const cached = await getCachedMedia(page.url, db);
@@ -152,8 +159,8 @@ export async function paperPageAddresses(page: PaperPage, db: DbService, online:
   if (!online) return null;
   const uri = await getSignedUrl(page.url);
   if (!uri) return null;
-  const thumb = page.contentType === 'application/pdf' ? null : await getSignedUrl(page.url, { variant: 'thumb' });
-  return { uri, thumb: thumb ?? uri };
+  if (page.contentType === 'application/pdf') return { uri, thumb: uri };
+  return getSignedUrl(page.url, { variant: 'thumb' }).then((thumb) => ({ uri, thumb: thumb ?? uri }));
 }
 
 /** A fresh address for a page whose signed address ran out while the viewer was open. */
