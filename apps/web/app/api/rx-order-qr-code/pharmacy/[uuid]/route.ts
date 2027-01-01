@@ -1,6 +1,7 @@
 // Docs: https://docs.firstline.care/patients/for-pharmacists/
 // app/api/rx-order-qr-code/pharmacy/[uuid]/route.ts
-// Getting the pharmacy RX order view
+// Getting the pharmacy RX order view (GET) and recording what was given (PATCH). Both ask the
+// pharmacist mode first (lib/rx/pharmacyMode.ts).
 //
 // Access comes from the cookie POST ./unlock issues after the pharmacist
 // confirms the patient's last name and date of birth. It previously required a
@@ -12,15 +13,23 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { rxOrders } from "@/db/schema";
 import { loadGatedOrder } from "@/lib/rx-access-gate";
-import { isPrescriptionCancelled } from "@firstline/shared/medications";
+import { refusePharmacyWrite } from "@/lib/rx/pharmacyWrite";
+import { pharmacyLinkOpen } from "@/lib/rx/pharmacyMode";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * The link-and-code page answers only in the `link` pharmacist mode (lib/rx/pharmacyMode.ts,
+ * org-modules plan D15), which is today's only mode: in another mode the link opens nothing.
+ */
+const LINK_CLOSED = () => NextResponse.json({ error: "Not Found" }, { status: 404 });
 
 export async function GET(
   request: Request,
   props: { params: Promise<{ uuid: string }> },
 ) {
   try {
+    if (!pharmacyLinkOpen()) return LINK_CLOSED();
     const { uuid } = await props.params;
 
     const gated = await loadGatedOrder("pharmacy", uuid);
@@ -60,6 +69,7 @@ export async function PATCH(
   props: { params: Promise<{ uuid: string }> },
 ) {
   try {
+    if (!pharmacyLinkOpen()) return LINK_CLOSED();
     const { uuid } = await props.params;
 
     const gated = await loadGatedOrder("pharmacy", uuid);
@@ -67,22 +77,11 @@ export async function PATCH(
       return NextResponse.json({ error: "rejected" }, { status: 401 });
     }
 
-    // Cancelled is not the same as dispensed, so it needs its own guard —
-    // `submitted` stays false on a withdrawn script.
-    if (isPrescriptionCancelled(gated.rxOrder)) {
-      return NextResponse.json(
-        { error: "This prescription has been cancelled", reason: "cancelled" },
-        { status: 409 },
-      );
-    }
-
-    // An order already marked completed is final — reopening it is a clinic
-    // decision, not a pharmacy one.
-    if (gated.rxOrder.submitted) {
-      return NextResponse.json(
-        { error: "This prescription has already been dispensed" },
-        { status: 409 },
-      );
+    // Cancelled, already dispensed and expired prescriptions are refused
+    // (lib/rx/pharmacyWrite.ts).
+    const refusal = refusePharmacyWrite(gated.rxOrder, new Date());
+    if (refusal) {
+      return NextResponse.json(refusal.body, { status: refusal.status });
     }
 
     const body = await request.json().catch(() => ({}));

@@ -8,6 +8,10 @@
 //   that moves a line after the first digit, puts the next tap on the wrong key or on Save.
 // - Android's Back on "Read it back" only steps back to the dose form, and a note typed on the
 //   After tab outlives that tab.
+//
+// All of it at the standard text sizes (the text scale is held at 1 here). From the first
+// accessibility size on, a footer without a number pad may give way to the body and scroll by
+// itself: formsBigText.test.tsx holds that, and that a footer with a pad still never scrolls.
 import React from 'react';
 import { Alert, BackHandler, Keyboard, ScrollView, StyleSheet, type KeyboardEvent } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
@@ -29,11 +33,22 @@ import { BigButton, LEAVE_FORM_TITLE, Panel } from '../parts';
 import { RoundPanel } from '../RoundPanel';
 import { StartCaseView } from '../StartCaseView';
 
+// Jest's own window has a text scale of 2; these are the forms at a standard size.
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 375, height: 667, scale: 2, fontScale: 1 }),
+}));
+
 jest.mock('../../../../contexts/ThemeContext', () => ({
   useThemeColors: () => mockColors,
   useIsDarkMode: () => false,
 }));
 const mockColors: Record<string, string> = lightColors;
+// The views of an open case draw the Emergency manual button, which reads the organization's
+// Beta switch (on here, as on every screen that draws these views).
+jest.mock('../../../../hooks/useOrgProfile', () => ({
+  useOrgProfile: () => ({ profile: { displayName: 'Clinic', betaFeatures: ['anesthesia_record'] } }),
+}));
 jest.mock('../../../BottomSheet', () => ({
   BottomSheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? children : null),
 }));

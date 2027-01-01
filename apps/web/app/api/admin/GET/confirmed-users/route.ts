@@ -3,22 +3,17 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { and, eq, desc } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { error: "Unauthorized - Admin access required" },
-        { status: 401 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Find all admin-created users who have confirmed their accounts
     const confirmedUsers = await db

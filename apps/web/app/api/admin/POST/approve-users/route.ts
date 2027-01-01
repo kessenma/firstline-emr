@@ -2,13 +2,15 @@
 
 export const dynamic = "force-dynamic";
 
+import { noticePushType } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
-import { inArray, eq } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { inArray } from "drizzle-orm";
 import { approveAccounts } from "@/lib/account/approveAccounts";
+import { addMember } from "@/lib/missions/membership";
 import { notificationService } from "@/lib/NotificationService";
 import { getOrgDisplayName } from "@/lib/org/profile";
 import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
@@ -16,13 +18,8 @@ import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
 export async function POST(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Parse request body
     const { userIds, missionId } = await request.json();
@@ -62,20 +59,10 @@ export async function POST(request: NextRequest) {
     // Assign mission if provided
     if (missionId) {
       for (const user of usersToApprove) {
-        const [currentUser] = await db
-          .select({ missions: users.missions })
-          .from(users)
-          .where(eq(users.id, user.id));
-
-        const currentMissions = currentUser?.missions || [];
-        const newMissions = currentMissions.includes(missionId)
-          ? currentMissions
-          : [...currentMissions, missionId];
-
-        await db
-          .update(users)
-          .set({ missions: newMissions })
-          .where(eq(users.id, user.id));
+        // Membership goes through its one module (lib/missions/membership.ts).
+        const change = await addMember(db, { userId: user.id, missionId, how: "approval", byId: session.userId });
+        const currentMissions = change.before;
+        const newMissions = change.after;
 
         // Log the mission assignment
         await db.insert(userProfileLogs).values({
@@ -105,7 +92,7 @@ export async function POST(request: NextRequest) {
         title: "Account Approved!",
         subject: "Account Approved",
         sourceId: session.userId,
-        pushData: { type: "account_approved" },
+        pushData: { type: noticePushType("account.approved") },
       });
       console.log(`✅ Sent approval notifications to ${result.totalCount} users (${result.pushSentCount} push)`);
     } catch (notifError) {

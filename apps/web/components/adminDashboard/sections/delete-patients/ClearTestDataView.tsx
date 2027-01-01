@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -13,13 +13,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Table } from "@/components/ui/Table/Table";
 import type { TableColumn } from "@/components/ui/Table/types";
 import {
@@ -57,13 +50,6 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
     }
   }, [vm.searchType]);
 
-  // Reload when patient type filter changes
-  React.useEffect(() => {
-    if (vm.searchType === "recent" && hasLoadedRecent) {
-      vm.loadRecentPatients();
-    }
-  }, [vm.patientTypeFilter]);
-
   // Format date for display
   const formatDate = (date: string | Date): string => {
     const d = new Date(date);
@@ -91,18 +77,6 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
             {patient?.firstName || ""} {patient?.lastName || ""}
           </div>
         </div>
-      ),
-    },
-    {
-      key: "type",
-      header: "Type",
-      render: (value, patient) => (
-        <Badge
-          variant={patient?.type === "medevac" ? "default" : "secondary"}
-          className="text-xs"
-        >
-          {patient?.type === "medevac" ? "MedEvac" : "Regular"}
-        </Badge>
       ),
     },
     {
@@ -136,19 +110,15 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
       key: "actions",
       header: "",
       render: (value, patient) => (
-        <Button
-          variant="ghost"
-          size="sm"
+        <IconButton
+          intent="destructive-quiet"
+          size="icon-sm"
+          label="Delete this test patient"
           onClick={() => vm.handleDelete(patient)}
-          disabled={!patient || vm.deleting === patient.id}
-          className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-        >
-          {vm.deleting === patient?.id ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Trash2 className="h-4 w-4" />
-          )}
-        </Button>
+          disabled={!patient}
+          loading={vm.deleting === patient?.id}
+          icon={<Trash2 />}
+        />
       ),
     },
   ];
@@ -160,7 +130,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
     return (
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle className="text-base font-medium">
+          <CardTitle>
             Search Results ({vm.searchResults.length})
           </CardTitle>
         </CardHeader>
@@ -202,26 +172,6 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
         </AlertDescription>
       </Alert>
 
-      {/* Patient Type Filter */}
-      <div className="flex items-center gap-4">
-        <Label className="text-sm font-medium">Filter by Type:</Label>
-        <Select
-          value={vm.patientTypeFilter}
-          onValueChange={(value: any) =>
-            vm.setPatientTypeFilter(value as "all" | "regular" | "medevac")
-          }
-        >
-          <SelectTrigger className="w-[180px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Patients</SelectItem>
-            <SelectItem value="regular">Regular Patients</SelectItem>
-            <SelectItem value="medevac">MedEvac Patients</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
       {/* Search Tabs */}
       <Tabs
         value={vm.searchType}
@@ -259,7 +209,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
               <div>
-                <CardTitle className="text-base font-medium">
+                <CardTitle>
                   Recently Created Patients
                 </CardTitle>
                 <CardDescription>
@@ -267,7 +217,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
                 </CardDescription>
               </div>
               <Button
-                variant="outline"
+                intent="outline"
                 size="sm"
                 onClick={vm.loadRecentPatients}
                 disabled={vm.loading}
@@ -309,7 +259,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
         <TabsContent value="id" className="space-y-4 mt-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base font-medium">
+              <CardTitle>
                 Search by Patient ID
               </CardTitle>
               <CardDescription>
@@ -330,7 +280,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
                     className="font-mono text-sm"
                   />
                 </div>
-                <Button
+                <Button intent="primary"
                   onClick={vm.handleSearch}
                   disabled={vm.loading || !vm.patientId.trim()}
                   className="gap-2"
@@ -352,7 +302,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
         <TabsContent value="phone" className="space-y-4 mt-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base font-medium">
+              <CardTitle>
                 Search by Phone Number
               </CardTitle>
               <CardDescription>
@@ -372,7 +322,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
                     }}
                   />
                 </div>
-                <Button
+                <Button intent="primary"
                   onClick={vm.handleSearch}
                   disabled={vm.loading || !vm.phoneNumber.trim()}
                   className="gap-2"
@@ -394,7 +344,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
         <TabsContent value="name" className="space-y-4 mt-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base font-medium">
+              <CardTitle>
                 Search by Name
               </CardTitle>
               <CardDescription>
@@ -434,7 +384,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
                   />
                 </div>
               </div>
-              <Button
+              <Button intent="primary"
                 onClick={vm.handleSearch}
                 disabled={
                   vm.loading || (!vm.firstName.trim() && !vm.lastName.trim())

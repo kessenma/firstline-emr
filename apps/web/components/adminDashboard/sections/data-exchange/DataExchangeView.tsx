@@ -7,8 +7,7 @@
 "use client";
 
 import React from "react";
-import { signIn, useSession } from "next-auth/react";
-import { SessionExpiredModal } from "@/components/adminDashboard/SessionExpiredModal";
+import { useSession } from "next-auth/react";
 import { useDataExchangeViewModel } from "./DataExchangeViewModel";
 import { useConnectionViewModel } from "./useConnectionViewModel";
 import { ConnectionPanel } from "./ConnectionPanel";
@@ -35,11 +34,6 @@ function DataExchangeContent({ isDialog: _isDialog }: { isDialog?: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <SessionExpiredModal
-        isOpen={vm.sessionExpired}
-        onClose={vm.clearSessionExpired}
-        onSuccessfulLogin={() => void signIn()}
-      />
       <p className="text-sm text-muted-foreground">
         Move charts in and out as FHIR files, the format OpenEMR and many other systems read, or connect
         your OpenEMR to pull and send patients.

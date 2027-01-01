@@ -12,6 +12,7 @@ import { useState, useEffect } from "react";
 import { useToast } from "@/components/hooks/useToast";
 import type { ThemeMode } from '@firstline/shared/user';
 import type { UnitSystem } from '@firstline/shared/visits';
+import type { StartScreen, TimeFormat, TimeZoneMode } from '@firstline/shared/my-cases';
 
 // Default settings for new users - all notification settings default to false
 const DEFAULT_SETTINGS: UserSettings = {
@@ -38,10 +39,17 @@ interface UserSettings {
   lastViewSessionId?: string;
   themeMode?: ThemeMode;
   unitSystem?: UnitSystem;
-  /** Display formats (docs/features/languages README D21). */
+  /** Display formats (docs/features/languages README D21). The clock is main's timeFormat below. */
   numberFormat?: string;
   dateFormat?: string;
-  timeFormat?: string;
+  /** D14: where the app opens after signing in (my-cases contract, user_settings). */
+  startScreen?: StartScreen;
+  /** D6: the "Case list" notification switch. */
+  notifyCaseList?: boolean | null;
+  /** Q33: how times show (contract round 2, "How times show"). */
+  timeFormat?: TimeFormat;
+  timeZoneMode?: TimeZoneMode;
+  homeTimeZone?: string | null;
 }
 
 // Using API wrapper in the hook below for auth-expiry handling and headers

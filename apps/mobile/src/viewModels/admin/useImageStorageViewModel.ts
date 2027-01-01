@@ -11,8 +11,11 @@ import type { StorageImage, StorageStats } from '../../types/admin';
 import type {
   StorageCategoryId,
   StorageCategoryGroup,
+  StorageOwnerDetails,
 } from '@firstline/shared/admin';
 import { errorForLog } from '../../utils/logSafe';
+import { getStorageOwner, type AdminAnswer } from '../../utils/admin/serviceAdminApi';
+import { ownerCacheKey, ownerLookup, type OwnerLookup } from '../../utils/admin/storageOwner';
 
 interface UseImageStorageViewModelResult {
   // Data
@@ -45,6 +48,14 @@ interface UseImageStorageViewModelResult {
   >;
   setCategory: (id: StorageCategoryId | null) => void;
   setGroup: (group: StorageCategoryGroup | null) => void;
+
+  // Search by file name or key (sent to the server after a short pause in typing)
+  search: string;
+  setSearch: (text: string) => void;
+
+  // Thumbnail files are derived copies, hidden unless asked for (as on the web)
+  showThumbFiles: boolean;
+  setShowThumbFiles: (show: boolean) => void;
 
   // Object storage admin console (RustFS)
   storageAdminUrl: string;
@@ -88,6 +99,18 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [category, setCategoryState] = useState<StorageCategoryId | null>(null);
   const [group, setGroupState] = useState<StorageCategoryGroup | null>(null);
+  const [search, setSearch] = useState('');
+  // What the list was last asked for: the typed text settles for 300 ms first, so typing
+  // doesn't send a request per letter (the web waits the same).
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [showThumbFiles, setShowThumbFiles] = useState(false);
+
+  useEffect(() => {
+    const text = search.trim();
+    if (text === appliedSearch) return;
+    const timer = setTimeout(() => setAppliedSearch(text), text ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [search, appliedSearch]);
 
   // Fetch storage stats from API
   const fetchStats = useCallback(async () => {
@@ -118,6 +141,8 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
           order: sortOrder,
           category: category ?? undefined,
           group: category ? undefined : group ?? undefined,
+          search: appliedSearch || undefined,
+          includeThumbs: showThumbFiles,
         });
 
         if (append) {
@@ -145,13 +170,14 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
         setIsRefreshing(false);
       }
     },
-    [sortBy, sortOrder, category, group],
+    [sortBy, sortOrder, category, group, appliedSearch, showThumbFiles],
   );
 
   // Refresh all data (pull-to-refresh)
   const refreshData = useCallback(async () => {
     setIsRefreshing(true);
     setCurrentPage(1);
+    clearOwnerCache();
     await Promise.all([fetchImages(1, false), fetchStats()]);
   }, [fetchImages, fetchStats]);
 
@@ -298,6 +324,12 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
     setCategory,
     setGroup,
 
+    // Search and thumbnail files
+    search,
+    setSearch,
+    showThumbFiles,
+    setShowThumbFiles,
+
     // Object storage admin console (RustFS)
     storageAdminUrl,
     isOpeningConsole,
@@ -319,6 +351,68 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
     formattedTotalSize,
     storageUsagePercentage,
   };
+}
+
+// ── Who a file belongs to (GET /api/admin/GET/image-storage/owner) ──
+
+// One request per owner, shared by every file of that owner and kept while the app runs; a
+// failed answer is dropped so the next look asks again. Refresh clears it.
+const ownerCache = new Map<string, Promise<AdminAnswer<StorageOwnerDetails>>>();
+
+export function clearOwnerCache(): void {
+  ownerCache.clear();
+}
+
+export async function loadOwnerDetails(lookup: OwnerLookup): Promise<AdminAnswer<StorageOwnerDetails>> {
+  const key = ownerCacheKey(lookup);
+  const cached = ownerCache.get(key);
+  if (cached) {
+    const answer = await cached;
+    if (answer.ok) return answer;
+    ownerCache.delete(key);
+  }
+  const request = getStorageOwner(lookup);
+  ownerCache.set(key, request);
+  const answer = await request;
+  if (!answer.ok && ownerCache.get(key) === request) ownerCache.delete(key);
+  return answer;
+}
+
+export type OwnerState =
+  | { status: 'none' }
+  | { status: 'loading' }
+  | { status: 'done'; details: StorageOwnerDetails }
+  | { status: 'failed'; error: string; offline: boolean };
+
+/** The owner of the file shown, looked up when it shows. 'none' when its listing names no category. */
+export function useOwnerDetails(image: Pick<StorageImage, 'key' | 'metadata'> | null): OwnerState {
+  const lookup = image ? ownerLookup(image) : null;
+  const cacheKey = lookup ? ownerCacheKey(lookup) : null;
+  const [state, setState] = useState<OwnerState>({ status: 'none' });
+
+  useEffect(() => {
+    if (!lookup) {
+      setState({ status: 'none' });
+      return;
+    }
+    let cancelled = false;
+    setState({ status: 'loading' });
+    loadOwnerDetails(lookup).then(answer => {
+      if (cancelled) return;
+      setState(
+        answer.ok
+          ? { status: 'done', details: answer.data }
+          : { status: 'failed', error: answer.error, offline: answer.offline },
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+    // The cache key names the lookup; the object itself is new on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cacheKey]);
+
+  return state;
 }
 
 // Helper function to format bytes

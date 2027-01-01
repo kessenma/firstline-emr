@@ -10,7 +10,12 @@ import AdminDashboardScreen from '../screens/admin/AdminDashboardScreen';
 import PowerSyncTestScreen from '../screens/admin/PowerSyncTestScreen';
 
 export type AdminStackParamList = {
-  AdminDashboard: { initialSection?: string } | undefined;
+  // `email`: a person to open in the section (a notification's link to Password & 2FA Reset).
+  // `fromNotification`: opened by a notice (Back returns to Notifications); `at`: a new value per
+  // tap, so the same notice opens its section again (utils/notifications/openTarget.ts).
+  AdminDashboard:
+    | { initialSection?: string; email?: string; fromNotification?: boolean; at?: number }
+    | undefined;
   PowerSyncTest: undefined;
 };
 
@@ -55,7 +60,7 @@ export function AdminStackNavigator({}: AdminStackNavigatorProps) {
         >
           You don't have permission to access the admin dashboard.
         </Text>
-        <Text style={[styles.accessDeniedHelp, { color: colors.textTertiary }]}>
+        <Text style={[styles.accessDeniedHelp, { color: colors.textSecondary }]}>
           Contact an administrator if you believe this is an error.
         </Text>
       </View>

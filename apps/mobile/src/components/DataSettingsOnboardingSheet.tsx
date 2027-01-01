@@ -201,6 +201,9 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
       showCloseButton={false}
       // The form brings its own scroll view and footer (FormLayout).
       rawContent
+      // The tab bar floats over the sheet's bottom edge: on iOS it hid Continue, and sync waits
+      // for Continue. Hidden while the sheet is open, as for the other sheets with a footer.
+      hideTabBarWhileOpen
     >
       {/* Continue stays in the footer instead of after every switch (UI-15): sync starts only
           once it is tapped. */}

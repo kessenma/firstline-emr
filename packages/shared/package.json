@@ -34,12 +34,18 @@
     "./clinical": "./src/clinical/index.ts",
     "./visits": "./src/visits/index.ts",
     "./cli": "./src/cli/index.ts",
+    "./test-accounts": "./src/test-accounts/index.ts",
     "./demo": "./src/demo/index.ts",
     "./beta-features": "./src/beta-features/index.ts",
+    "./modules": "./src/modules/index.ts",
     "./anesthesia": "./src/anesthesia/index.ts",
     "./anesthesia/testing": "./src/anesthesia/testing/index.ts",
     "./api-scan": "./src/api-scan/index.ts",
     "./patient-portal": "./src/patient-portal/index.ts",
+    "./medgemma": "./src/medgemma/index.ts",
+    "./my-cases": "./src/my-cases/index.ts",
+    "./notifications": "./src/notifications/index.ts",
+    "./version": "./src/version/index.ts",
     "./i18n": "./src/i18n/index.ts",
     "./i18n/react": "./src/i18n/react.ts",
     "./i18n/auto": {
@@ -66,7 +72,9 @@
     }
   },
   "scripts": {
-    "generate:css": "tsx scripts/generate-css-palette.ts",
+    "generate:css": "tsx scripts/generate-theme-css.ts",
+    "sync:fonts": "~/.bun/bin/bun scripts/sync-fonts.ts",
+    "docs:notices": "~/.bun/bin/bun scripts/notice-kinds-doc.ts",
     "test": "~/.bun/bin/bun test src && TZ=America/New_York ~/.bun/bin/bun test src/patient-utils/dob.test.ts && TZ=Asia/Amman ~/.bun/bin/bun test src/patient-utils/dob.test.ts"
   }
 }

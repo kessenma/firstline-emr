@@ -25,6 +25,13 @@ import {
   type PushDetailLevel,
 } from "@firstline/shared/org";
 import {
+  cycleStartMonthOr,
+  missionWordOr,
+  orgTimeZoneOr,
+  workStyleOr,
+  type OrgWorkSettings,
+} from "@firstline/shared/org";
+import {
   twoFactorResetPolicyOrDefault,
   type TwoFactorResetPolicy,
 } from "@firstline/shared/2fa";
@@ -34,10 +41,13 @@ import {
   setPatientLanguagesOff,
   type MachineWrittenPatientLanguage,
 } from "@firstline/shared/constants/patientDraftLanguages";
+import { monthNameSettingsOr, type MonthNameSettings } from "@firstline/shared/patient-utils";
+import { isModulePresetKey, type ModulePresetKey } from "@firstline/shared/modules";
 import { db } from "@/db";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import { PROFILE_ID, writeOrgProfile, type OrgProfilePatch } from "./profileWrite";
 import { servedAddress } from "./serviceAddress";
+import { logoVariantUrls, themeVersionOf } from "./theme";
 
 export { PROFILE_ID };
 export type { OrgProfilePatch };
@@ -70,12 +80,24 @@ export interface OrgProfile {
   blockScreenshots: boolean;
   /** The patient's care-team lead may delete the patient as well as admins. */
   leadsDeletePatients: boolean;
+  /**
+   * A mission's anesthesia lead may change the drug list and the case templates (anesthesia
+   * round 2, D22). Shown and saved here for the admin's card; the rule that lets a save
+   * through reads the column itself on every save (lib/anesthesia/listRights.ts).
+   */
+  anesthesiaLeadsEditLists: boolean;
   /** Who may reset someone's two-factor sign-in (lib/twoFactorResetPolicy.ts). */
   twoFactorResetPolicy: TwoFactorResetPolicy;
   /** Which Arabic month names dates show (docs/features/languages D22). */
   arabicMonthNames: ArabicMonthNames;
   /** Machine-written patient languages an admin switched off (D23). Empty: all on. */
   patientLanguagesOff: MachineWrittenPatientLanguage[];
+  /** Programs groundwork (dark): how the organisation works, its word, quarters, zone. */
+  work: OrgWorkSettings;
+  /** Which month names each form's date field shows by default (PR-Q20), defaults filled in. */
+  monthNames: MonthNameSettings;
+  /** The module preset last applied (org-modules D18); null: never chosen (works as Surgical missions). */
+  modulePreset: ModulePresetKey | null;
   updatedBy: string | null;
   updatedAt: Date | null;
 }
@@ -109,9 +131,18 @@ export function profileFromRow(row: OrganizationProfileRow | null | undefined): 
     pushDetailLevel: pushDetailLevelOr(row?.pushDetailLevel),
     blockScreenshots: row?.blockScreenshots ?? DEFAULT_BLOCK_SCREENSHOTS,
     leadsDeletePatients: row?.leadsDeletePatients ?? DEFAULT_LEADS_DELETE_PATIENTS,
+    anesthesiaLeadsEditLists: row?.anesthesiaLeadsEditLists ?? false,
     twoFactorResetPolicy: twoFactorResetPolicyOrDefault(row?.twoFactorResetPolicy),
     arabicMonthNames: isArabicMonthNames(row?.arabicMonthNames) ? row!.arabicMonthNames : "gulf",
     patientLanguagesOff: parsePatientLanguagesOff(row?.patientLanguagesOff),
+    work: {
+      workStyle: workStyleOr(row?.workStyle),
+      missionWord: missionWordOr(row?.missionWord),
+      cycleStartMonth: cycleStartMonthOr(row?.cycleStartMonth),
+      timeZone: orgTimeZoneOr(row?.timeZone),
+    },
+    monthNames: monthNameSettingsOr(row?.monthNames),
+    modulePreset: isModulePresetKey(row?.modulePreset) ? row!.modulePreset : null,
     updatedBy: row?.updatedBy ?? null,
     updatedAt: row?.updatedAt ?? null,
   };
@@ -177,6 +208,8 @@ export function toPublicProfile(
     secondaryColor: profile.secondaryColor,
     brandPatientPages: profile.brandPatientPages,
     showPoweredBy: profile.showPoweredBy,
+    themeVersion: themeVersionOf(profile),
+    ...(logoVariantUrls(profile) ? { logoVariants: logoVariantUrls(profile) } : {}),
     staffDocumentVersions,
     services: publicServiceUrls(),
     phoneCodeList: profile.phoneCodeList,
@@ -184,7 +217,16 @@ export function toPublicProfile(
     // Present only when not the default, so the profile is the same bytes as before (D22, D23).
     ...(profile.patientLanguagesOff.length > 0 ? { patientLanguagesOff: [...profile.patientLanguagesOff] } : {}),
     ...(profile.arabicMonthNames !== "gulf" ? { arabicMonthNames: profile.arabicMonthNames } : {}),
+    monthNames: profile.monthNames,
   };
+}
+
+/**
+ * The organisation's work settings (programs groundwork, PRG6): how it works, its word for
+ * "mission", the month quarters start and its time zone. Nothing reads them yet (Phase 1, 2).
+ */
+export async function getOrgWorkSettings(): Promise<OrgWorkSettings> {
+  return (await getOrgProfile()).work;
 }
 
 /** The admin Privacy Settings part of the profile. */

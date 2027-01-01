@@ -1,5 +1,5 @@
 // apps/web/app/api/staff-bot/internal/unlink/route.ts
-// Called by the notifications server for /stop. Returns the bot's reply.
+// Called by the telegram-bots container for /stop. Returns the bot's reply.
 import { NextRequest, NextResponse } from "next/server";
 import { validateApiKey } from "@/utils/telegram/validateApiKey";
 import { unlinkTelegramUser } from "@/lib/staff-bot/linking";

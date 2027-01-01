@@ -5,19 +5,26 @@
 import { clinicalDateOr } from "@firstline/shared/i18n";
 import { accountTypeWord } from "@firstline/shared/patient";
 import { accountTypeLabel } from "@/lib/i18n/labels";
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, CheckSquare, UserRoundPlus } from "lucide-react";
 import InfiniteScroll from '@/components/ui/infiniteScroll';
 import { Table } from "@/components/ui/Table/Table";
 import { useDeniedDoctorsAndTriageViewModel, User } from './DeniedDoctorsTriageEvacViewModel';
-import { useSession } from 'next-auth/react';
 import {TableColumn} from "@/components/ui/Table/types";
+import { useConfirmAction } from '../useConfirmAction';
+import { ConfirmActionDialog } from '../ConfirmActionDialog';
+import { personName, reinstateRequest } from '../confirmRequests';
+import { AccountTabs } from '../../shared/AccountTabs';
+import { emptyAccountTabText } from '@/lib/admin/accountTabs';
 
 export default function DeniedDoctorsTriageEvacView() {
     const {
         deniedUsers,
+        accountTab,
+        setAccountTab,
+        tabCounts,
         loadingDeniedUsers,
         hasMoreDeniedUsers,
         nextDeniedUsers,
@@ -29,10 +36,8 @@ export default function DeniedDoctorsTriageEvacView() {
         toggleCountryVisibility,
         toggleDoctorSpecialtyVisibility,
     } = useDeniedDoctorsAndTriageViewModel();
-
-    useEffect(() => {
-        console.log("Denied Users Data:", deniedUsers);
-    }, [deniedUsers]);
+    // Reinstating gives the account access again: ask first (same words as the phone).
+    const confirm = useConfirmAction();
 
     const toggleSelectUser = (userId: string) => {
         handleCheckboxChange(userId);
@@ -44,8 +49,8 @@ export default function DeniedDoctorsTriageEvacView() {
             header: '',
             render: (_: any, user: User) => (
                 <Checkbox
-                    checked={selectedUsers.includes(user._id?.toString() || '')}
-                    onCheckedChange={() => toggleSelectUser(user._id?.toString() || '')}
+                    checked={selectedUsers.includes(user.id)}
+                    onCheckedChange={() => toggleSelectUser(user.id)}
                 />
             ),
         },
@@ -66,7 +71,13 @@ export default function DeniedDoctorsTriageEvacView() {
                 <Button
                     variant="outline"
                     size="icon"
-                    onClick={() => handleReApproveUsers([user._id?.toString() || ''])}
+                    onClick={() =>
+                        confirm.ask(
+                            reinstateRequest({ name: personName(user, user.email) }, () =>
+                                handleReApproveUsers([user.id]),
+                            ),
+                        )
+                    }
                 >
                     <UserRoundPlus className="w-5 h-5" />
                 </Button>
@@ -76,7 +87,7 @@ export default function DeniedDoctorsTriageEvacView() {
             key: 'doctorSpecialty',
             header: 'Clinician Specialty',
             hidden: !isDoctorSpecialtyVisible,
-            render: (value: string | undefined) => value || 'N/A'
+            render: (value: string[] | null | undefined) => (Array.isArray(value) && value.length > 0 ? value.join(', ') : 'N/A')
         },
         {
             key: 'countries',
@@ -86,30 +97,32 @@ export default function DeniedDoctorsTriageEvacView() {
         }
     ];
 
-    const { data: session } = useSession();
-    useEffect(() => {
-        if (session) {
-            console.log("Session Data:", session);
-        } else {
-            console.log("No session data found");
-        }
-    }, [session]);
 
     return (
         <div className="space-y-4">
-            <div className="flex justify-end mb-4 space-x-2">
-                <Button
-                    onClick={toggleCountryVisibility}
-                    variant="outline"
-                >
-                    {isCountryVisible ? 'Hide Country' : 'Show Country'}
-                </Button>
-                <Button
-                    onClick={toggleDoctorSpecialtyVisibility}
-                    variant="outline"
-                >
-                    {isDoctorSpecialtyVisible ? 'Hide Clinician Specialty' : 'Show Clinician Specialty'}
-                </Button>
+            <ConfirmActionDialog confirm={confirm} />
+            <div className="flex flex-col gap-2 mb-4 sm:flex-row sm:items-center sm:justify-between">
+                {/* All / Clinicians / Triage, with counts (as the phone's Existing Users) */}
+                <AccountTabs
+                    value={accountTab}
+                    onChange={setAccountTab}
+                    counts={tabCounts}
+                    label="Show denied users"
+                />
+                <div className="flex justify-end space-x-2">
+                    <Button
+                        onClick={toggleCountryVisibility}
+                        variant="outline"
+                    >
+                        {isCountryVisible ? 'Hide Country' : 'Show Country'}
+                    </Button>
+                    <Button
+                        onClick={toggleDoctorSpecialtyVisibility}
+                        variant="outline"
+                    >
+                        {isDoctorSpecialtyVisible ? 'Hide Clinician Specialty' : 'Show Clinician Specialty'}
+                    </Button>
+                </div>
             </div>
             <InfiniteScroll
                 dataLength={deniedUsers.length}
@@ -120,7 +133,6 @@ export default function DeniedDoctorsTriageEvacView() {
                 <Table
                     data={deniedUsers}
                     columns={columns}
-                    onRowClick={(item) => console.log('Clicked user:', item)}
                     backgroundColor="card"
                     textColor="foreground"
                     borderColor="border"
@@ -143,13 +155,19 @@ export default function DeniedDoctorsTriageEvacView() {
             )}
 
             {deniedUsers.length === 0 && !loadingDeniedUsers && (
-                <p className="text-center py-4">No Denied Users found.</p>
+                <p className="text-center py-4">{emptyAccountTabText(accountTab, 'No Denied Users found.')}</p>
             )}
 
             {selectedUsers.length > 0 && (
                 <div className="flex justify-center mt-6">
                     <Button
-                        onClick={() => handleReApproveUsers()}
+                        onClick={() =>
+                            confirm.ask(
+                                reinstateRequest({ count: selectedUsers.length }, () =>
+                                    handleReApproveUsers(),
+                                ),
+                            )
+                        }
                         variant="submit"
                     >
                         <CheckSquare className="w-5 h-5 mr-2"/> Re-Approve Selected

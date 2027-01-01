@@ -1,6 +1,6 @@
 # Firstline EMR
 
-Monorepo: `apps/web` (Next.js), `apps/mobile` (React Native), `apps/docs` (Fumadocs, docs.firstline.care), `apps/notifications-server` (Go), `apps/powersync-server`, `packages/shared`
+Monorepo: `apps/web` (Next.js), `apps/mobile` (React Native), `apps/docs` (Fumadocs, docs.firstline.care), `apps/telegram-bots` (Go), `apps/push-gateway` (Go), `apps/powersync-server`, `packages/shared`
 
 ## Area Guides
 
@@ -12,7 +12,8 @@ Monorepo: `apps/web` (Next.js), `apps/mobile` (React Native), `apps/docs` (Fumad
 | Mobile Patient Chart | [apps/mobile/src/components/patient-chart/](apps/mobile/src/components/patient-chart/CLAUDE.md) | PowerSync offline-first, tabs vs dashboard, BottomSheet gotchas |
 | Web Patient Dashboard | [apps/web/components/patient-dashboard/](apps/web/components/patient-dashboard/CLAUDE.md) | Server prefetch, infinite scroll, SSE real-time, 3-level filtering |
 | Mobile Patient Dashboard | [apps/mobile/src/screens/patient-dashboard/](apps/mobile/src/screens/patient-dashboard/CLAUDE.md) | PowerSync queries, device-adaptive rendering, offline mutations |
-| Notifications Server | [apps/notifications-server/](apps/notifications-server/CLAUDE.md) | Go microservice, Gorush, APNs, Docker setup |
+| Telegram Bots | [apps/telegram-bots/](apps/telegram-bots/CLAUDE.md) | Go container per install: patient bot, staff bot, OpenEMR auto-send |
+| Push Gateway | [apps/push-gateway/](apps/push-gateway/CLAUDE.md) | Firstline's central iPhone push service (apns2), install keys, registration |
 | Shared Media & Audio | [packages/shared/src/media/](packages/shared/src/media/CLAUDE.md) | Types, constants, audio utils, waveform generation |
 | PowerSync Offline Sync | [apps/mobile/src/services/powersync/](apps/mobile/src/services/powersync/CLAUDE.md) | Two-token auth, sync rules, schema, upload pipeline, encryption, gotchas |
 | Self-hosting Docs Site | [apps/docs/](apps/docs/CLAUDE.md) | Fumadocs static export for IT managers, MDX + meta.json sidebar, theme, static-only rules |
@@ -25,6 +26,18 @@ Files a docs page covers start with `// Docs: https://docs.firstline.care/<page>
 before changing the feature, and keep it current afterwards (page, code list, one history line for
 big changes). The rules are in [AGENTS.md](AGENTS.md) ("Docs and code stay linked") and
 [apps/docs/CLAUDE.md](apps/docs/CLAUDE.md).
+
+## Open questions go on the questions site
+
+Questions for the maintainer go on a board of the private questions site, one board per plan,
+spike or thread, with the doc's `Q<n>` ids and the default first. How: [AGENTS.md](AGENTS.md)
+("Questions for the maintainer").
+
+## Locked phone or Mac screen
+
+A locked phone or Mac screen doesn't block device checks: unlock it with the shared Mac tools,
+touch only Firstline, lock it again. How: [AGENTS.md](AGENTS.md) ("Testing on phones and
+simulators").
 
 ## Demo server
 
@@ -48,7 +61,8 @@ Notifications span the entire monorepo. This section is the map.
 Trigger (API route or backend helper)
   → DB: notifications + user_notifications + notification_recipients
   → Out of app: lib/delivery deliverExternal() (each person's toggles + quiet hours)
-      → pushNotificationService → notifications-server (Go) → Gorush → APNs/FCM
+      → lib/push sendAlerts() → Firstline's push gateway (Go) → APNs
+      → staff bot (Telegram) for people linked to it, by routing mode or as fallback
   → Display: web NotificationsView / mobile NotificationsScreen
 ```
 
@@ -62,16 +76,19 @@ Trigger (API route or backend helper)
 | `admin_notifications` | Admin broadcasts (announcement/alert/reminder, supports rich content: description, links, images) |
 | `push_devices` | Device token registry (userId, platform, token, environment, isActive) |
 
-**Notification types**: message, alert, profile_update_approved, profile_update_denied, profile_update_request, patient_update, system_notification, new_user_signup, specialty_no_doctors
+**Notification types**: message, alert, profile_update_approved, profile_update_denied, profile_update_request, patient_update, system_notification, new_user_signup, specialty_no_doctors, missed_call. Each kind of notice (68) is an entry in `packages/shared/src/notifications/catalog.ts`; the developer page `apps/docs/content/docs/developers/notifications.mdx` has the full table.
+
+**Where a tap goes (phone)**: `apps/mobile/src/utils/notifications/target.ts` (`targetFor`) decides for list taps, sheet buttons, push taps and go-links; sheets live in `components/notification-sheets/NotificationSheetHost.tsx`. Add a catalog kind first, then its test.
 
 ### Creating Notifications (Server-Side)
 
-- **Entry point**: `apps/web/lib/NotificationService.ts` — `notificationService.send()` and friends write the in-app rows and hand off to `lib/delivery`. New code uses this; don't call `pushNotificationService` from a route.
+- **Entry point**: `apps/web/lib/NotificationService.ts` — `notificationService.send()` and friends write the in-app rows and hand off to `lib/delivery`. New code uses this; don't call `lib/push` from a route.
 - **Out-of-app delivery**: `apps/web/lib/delivery/` — `deliverExternal()` applies each recipient's settings and quiet hours (`filterByPreferences`, unit-tested with `pnpm --filter web test`), then sends. Only senders with no in-app row (admin announcements) call it directly.
 
-- **Helper**: `apps/web/utils/notifications.ts` — `createNotificationForUser()`, `createNotificationForMultipleUsers()`, `createNotificationForAccountType()`
-- **DB helpers**: `apps/web/lib/notification-helpers.ts` — `createNotificationWithRecipients()`, `markNotificationAsRead()`, `getUnreadNotificationCount()`
-- **Push client**: `apps/web/lib/pushNotifications.ts` — singleton `pushNotificationService`, calls notifications-server `/api/push/send` and `/api/push/send-batch`. Used only by `lib/delivery`. Every `/api/push/*` call needs the service key (`lib/notificationsServer.ts`).
+- **Links and kinds**: `packages/shared/src/notifications/` — one catalog entry per kind; senders take `redirectTo` from `noticeLink(kind)` (`redirectTo.guard.test.ts` fails on a written-out link). Developer page: `developers/notifications`.
+- **Helper**: `apps/web/utils/notifications.ts` — `createNotificationForUser()`, `createNotificationForMultipleUsers()`
+- **DB helpers**: `apps/web/lib/notification-helpers.ts` — `markNotificationAsRead()`, `getUnreadNotificationCount()`
+- **Push client**: `apps/web/lib/push/` — `gateway.ts` (`sendAlerts`, `sendRing`) is the only door to the push gateway; `config.ts` (switch, key, `PUSH_TOPIC`), `registration.ts`, `status.ts`. Used by `lib/delivery` and the call routes. `guard.test.ts` fails if gateway addresses appear outside `lib/push`.
 
 ### API Routes (`apps/web/app/api/notifications/`)
 
@@ -81,27 +98,25 @@ Trigger (API route or backend helper)
 | `/notifications/[id]` | PATCH | Mark as read |
 | `/notifications/mark-all-read/[userId]` | PATCH | Mark all read |
 | `/notifications/unread-count/[userId]` | GET | Unread count |
+| `/notifications/item/[notificationId]` | GET | One notice, own rows only (404 otherwise); a push tap loads it |
 | `/notifications/admin` | POST | Create admin notification (targets by accountType) |
 
 ### Push Delivery Chain
 
 ```
-pushNotificationService.sendNotificationToUsers()
-  → POST notifications-server:8080/api/push/send-batch
-  → Go: GetMultipleUsersDeviceTokens() from push_devices (active, prod)
-  → Go: pusher.SendToiOS() / SendToAndroid()
-  → POST gorush:8088/api/push
-  → APNs / FCM
+lib/push sendAlerts(userIds, content)
+  → web reads push_devices (active ios/android rows; ios_voip for rings)
+  → POST <PUSH_GATEWAY_URL>/v1/push with the install key (batches of 500)
+  → gateway → APNs (per-item sent / dead / retry / refused)
+  → web turns dead tokens off; retries for ~4 min, then staff bot + one admin notice
 ```
 
-### Notifications Server (`apps/notifications-server/`)
+### Push gateway and Telegram bots
 
-Go microservice. See [its own CLAUDE.md](apps/notifications-server/CLAUDE.md) for details.
-
-- `main.go` — HTTP server, health endpoints, Telegram bot
-- `push.go` — device token queries, push dispatch
-- `pusher.go` — Gorush API client (platform routing)
-- Docker: `docker-compose.notifications.yml` (gorush-init decodes AuthKey.p8 from `APNS_KEY_BASE64`, gorush runs on 8088, notifications-server on 8080)
+- `apps/push-gateway/` — Firstline's central push service. See [its CLAUDE.md](apps/push-gateway/CLAUDE.md)
+  and `docs/features/push-gateway/contract.md`. Compose: `docker-compose.push-gateway.yml`.
+- `apps/telegram-bots/` — optional per-install container, no push code. See
+  [its CLAUDE.md](apps/telegram-bots/CLAUDE.md). Compose: `docker-compose.telegram-bots.yml`.
 
 ### Web Frontend (`apps/web/components/notifications/`)
 
@@ -185,7 +200,7 @@ All uploads go through the centralized `StorageService` — 7 endpoints migrated
 
 ## Telegram Bot & Patient Messaging
 
-Two purposes: (1) patient intake via bot-generated form links, (2) bidirectional doctor-patient messaging. The Go bot lives in `apps/notifications-server/`, messaging UI in both web and mobile patient charts.
+Two purposes: (1) patient intake via bot-generated form links, (2) bidirectional doctor-patient messaging. The Go bot lives in `apps/telegram-bots/`, messaging UI in both web and mobile patient charts.
 
 ### Architecture
 
@@ -195,7 +210,7 @@ Patient ↔ Telegram ↔ Go Bot (polling) ↔ Web API routes ↔ PostgreSQL
                                               Doctor (web or mobile UI)
 ```
 
-- **Go bot** (`apps/notifications-server/`): `main.go` runs Telegram polling + health server. `handlers.go` dispatches text/photo/video/audio. `api.go` calls web backend. `storage.go` uploads media to S3
+- **Go bot** (`apps/telegram-bots/`): `main.go` runs Telegram polling + health server. `handlers.go` dispatches text/photo/video/audio. `api.go` calls web backend. `storage.go` uploads media to S3
 - **Bot auth**: `FIRSTLINE_SERVICE_KEY` bearer token for Go → web backend calls
 - **Doctor auth**: NextAuth (web) or JWT (mobile) for doctor → web backend calls
 

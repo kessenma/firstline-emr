@@ -1,13 +1,15 @@
 // apps/mobile/src/i18n/__tests__/typedNumbers.test.ts
 //
-// The one strict reading of typed clinical numbers on the phone (plan D8). The rows of the
-// brief's table: what a German keyboard (`2,5`), an Arabic one (`٢٫٥`) and an English one
-// (`2.5`) type, and the forms that were read as another number before (`2,500` as 2.5,
-// `2.5.1` as 2.51).
+// The phone's wrapper of the one strict reader of typed clinical numbers (`readTypedNumber`,
+// packages/shared/src/visits/typedNumber.ts). What a German keyboard (`2,5`), an Arabic one
+// (`٢٫٥`) and an English one (`2.5`) type is read as the same number; what can't be read for
+// sure (`2,500`, `2.5.1`) gets main's help sentence, naming the field.
 import { setActiveI18n, setLanguage, stripIsolates } from '@firstline/shared/i18n';
-import { keepTyping, readTyped, refusalSentence, strictMeasureEntry, strictText } from '../typedNumbers';
+import { keepTyping, readTyped, strictMeasureEntry, strictText, typedNumberSentence } from '../typedNumbers';
 
 afterEach(() => setActiveI18n(null));
+
+const HELP = 'Weight: type a plain number, such as 2.5 or 2500, without thousands separators.';
 
 describe('readTyped', () => {
   it.each([
@@ -25,34 +27,30 @@ describe('readTyped', () => {
   });
 
   it.each([
-    ['2,500', 'ambiguous', 'Weight: 2,500 could mean 2.5 or 2500; type the number without a thousands mark.'],
-    ['2.500', 'ambiguous', 'Weight: 2.500 could mean 2.5 or 2500; type the number without a thousands mark.'],
-    ['2.5.1', 'not-a-number', 'Weight: enter a number.'],
+    ['2,500', 'unclear', HELP],
+    ['2.500', 'unclear', HELP],
+    ['2.5.1', 'unclear', HELP],
+    ['1 000', 'unclear', HELP],
+    ['١2', 'unclear', HELP],
+    ['1234567890123456', 'unclear', HELP],
     ['abc', 'not-a-number', 'Weight: enter a number.'],
     ['1e3', 'not-a-number', 'Weight: enter a number.'],
-    ['1 000', 'grouping', 'Weight: type the number without a thousands mark.'],
-    ['١2', 'mixed-digits', 'Weight: type the number in one kind of digits.'],
-    ['1234567890123456', 'too-long', 'Weight: the number has too many digits.'],
   ])('refuses %p (%s) with one sentence', (typed, reason, sentence) => {
     expect(readTyped('Weight', typed)).toEqual({ ok: false, reason, error: sentence });
   });
 
   it('the refusal is translated where a catalog is loaded', () => {
     setLanguage('de', {
-      '{label}: {typed} could mean {first} or {second}; type the number without a thousands mark.':
-        '{label}: {typed} kann {first} oder {second} heißen; die Zahl ohne Tausendertrennzeichen eingeben.',
+      '{label}: type a plain number, such as 2.5 or 2500, without thousands separators.':
+        '{label}: eine einfache Zahl eingeben, etwa 2.5 oder 2500, ohne Tausendertrennzeichen.',
     });
     const read = readTyped('Gewicht', '2,500');
     expect(read.ok).toBe(false);
-    expect(stripIsolates(!read.ok ? read.error : '')).toBe(
-      'Gewicht: 2,500 kann 2.5 oder 2500 heißen; die Zahl ohne Tausendertrennzeichen eingeben.',
-    );
+    expect(stripIsolates(!read.ok ? read.error : '')).toBe('Gewicht: eine einfache Zahl eingeben, etwa 2.5 oder 2500, ohne Tausendertrennzeichen.');
   });
 
-  it('refusalSentence names the field once', () => {
-    expect(refusalSentence('Pulse', '1.500', { ok: false, reason: 'ambiguous', readings: [1.5, 1500] })).toBe(
-      'Pulse: 1.500 could mean 1.5 or 1500; type the number without a thousands mark.',
-    );
+  it('typedNumberSentence names the field once, in English as main says it', () => {
+    expect(typedNumberSentence('Pulse')).toBe('Pulse: type a plain number, such as 2.5 or 2500, without thousands separators.');
   });
 });
 
@@ -70,10 +68,7 @@ describe('strictMeasureEntry', () => {
   it('reads the number, or feet and inches, and writes back the plain form', () => {
     expect(strictMeasureEntry({ unit: 'kg', value: '70,5' }, 'Weight')).toEqual({ ok: true, entry: { unit: 'kg', value: '70.5' } });
     expect(strictMeasureEntry({ unit: 'ft_in', feet: '5', inches: '٩٫٥' } as never, 'Height')).toMatchObject({ ok: true });
-    expect(strictMeasureEntry({ unit: 'kg', value: '2,500' }, 'Weight')).toEqual({
-      ok: false,
-      error: 'Weight: 2,500 could mean 2.5 or 2500; type the number without a thousands mark.',
-    });
+    expect(strictMeasureEntry({ unit: 'kg', value: '2,500' }, 'Weight')).toEqual({ ok: false, error: HELP });
   });
 });
 

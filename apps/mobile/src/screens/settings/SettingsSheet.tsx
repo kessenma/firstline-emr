@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { CommonActions, useNavigation } from '@react-navigation/native';
-import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler, Compass } from 'lucide-react-native';
+import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler, Compass, CalendarClock } from 'lucide-react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DataSettingsOnboardingSheet } from '../../components/DataSettingsOnboardingSheet';
 
@@ -49,7 +49,10 @@ import { useNotificationPreferences } from '../../hooks/useNotificationPreferenc
 import { useServerInfo } from '../../hooks/useServerInfo';
 import { LanguagePicker } from '../../i18n/LanguagePicker';
 import { FormatsFields } from './FormatsFields';
+import { TimeDisplaySetting } from '../../components/my-cases/TimeDisplaySetting';
+import { SURGERY_MODULE, useModule } from '../../hooks/useModule';
 import { spacing, borderRadius, typography } from '../../utils/theme';
+import { Button } from '../../components/ui/Button';
 
 interface SettingsSheetProps {
   visible: boolean;
@@ -166,6 +169,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   // sheet, so a step that leads into the app has one thing to close before the tab opens.
   const navigation = useNavigation();
   const startHere = useStartHere();
+  // Start screen, time display and the Case list notices are the surgery module's rows
+  // (org-modules seam, D9): hidden while the module is off.
+  const surgeryOn = useModule(SURGERY_MODULE);
   const [showStartHere, setShowStartHere] = useState(false);
   const startHereContent = showStartHere ? startHere.content : null;
   // Settings closed, or nothing to show any more (the organization's switch went off): the
@@ -244,6 +250,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
     prefs: notifPrefs,
     updatePref: updateNotifPref,
   } = useNotificationPreferences();
+  const startScreen = notifPrefs.startScreen;
   // A server without an Apple push key (most self-hosted ones) can't reach
   // this phone through push; Telegram notices are the way to get told.
   const { applePush } = useServerInfo();
@@ -395,6 +402,33 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             <FormatsFields />
             {/* Draws nothing unless more than one language is offered (docs/features/languages). */}
             <LanguagePicker />
+            {surgeryOn ? (
+              <>
+                <RadioCardField
+                  label="Start screen"
+                  helperText="What the app opens on. Takes effect the next time the app starts."
+                  value={startScreen}
+                  onChange={(value) => void updateNotifPref('startScreen', value)}
+                  direction="horizontal"
+                  size="small"
+                  options={[
+                    {
+                      label: 'Home',
+                      value: 'dashboard',
+                      description: 'As before',
+                      icon: <Rows3 size={20} color={colors.primary} strokeWidth={2} />,
+                    },
+                    {
+                      label: 'My cases',
+                      value: 'my_cases',
+                      description: "Today's operations",
+                      icon: <CalendarClock size={20} color={colors.primary} strokeWidth={2} />,
+                    },
+                  ]}
+                />
+                <TimeDisplaySetting userId={user?.id ? String(user.id) : null} />
+              </>
+            ) : null}
           </View>
         </View>
 
@@ -500,6 +534,20 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 />
               }
             />
+            {surgeryOn ? (
+              <SettingItem
+                icon={<CalendarClock size={20} color={notifPrefs.pushEnabled ? colors.primary : colors.textTertiary} strokeWidth={2} />}
+                label="Case list"
+                description="Put on or taken off a case, a published list, someone asking who can take a case"
+                rightElement={
+                  <ToggleSwitch
+                    value={notifPrefs.pushEnabled && notifPrefs.notifyCaseList}
+                    onValueChange={(v: boolean) => { if (notifPrefs.pushEnabled) void updateNotifPref('notifyCaseList', v); }}
+                    disabled={!notifPrefs.pushEnabled}
+                  />
+                }
+              />
+            ) : null}
             <SettingItem
               icon={<Phone size={20} color={notifPrefs.pushEnabled ? colors.primary : colors.textTertiary} strokeWidth={2} />}
               label="Staff Calls"
@@ -560,7 +608,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                     {notifPrefs.quietHoursEnd}
                   </Text>
                 </View>
-                <Text style={[styles.quietHoursTimezone, { color: colors.textTertiary }]}>
+                <Text style={[styles.quietHoursTimezone, { color: colors.textSecondary }]}>
                   {notifPrefs.quietHoursTimezone} · Tap to edit
                 </Text>
               </TouchableOpacity>
@@ -569,25 +617,25 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               <View style={[styles.quietHoursContainer, { borderColor: colors.primary }]}>
                 <View style={styles.quietHoursRow}>
                   <Text style={[styles.quietHoursLabel, { color: colors.text }]}>Start</Text>
-                  <TouchableOpacity
-                    style={[styles.timeButton, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+                  <Button
+                    variant="outline"
                     onPress={() => setShowStartPicker(true)}
+                    accessibilityLabel={`Start ${draftStart}`}
+                    testID="quiet-hours-start"
                   >
-                    <Text style={[styles.timeButtonText, { color: colors.text }]}>
-                      {draftStart}
-                    </Text>
-                  </TouchableOpacity>
+                    {draftStart}
+                  </Button>
                   <Text style={[styles.quietHoursLabel, { color: colors.text }]}>End</Text>
-                  <TouchableOpacity
-                    style={[styles.timeButton, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+                  <Button
+                    variant="outline"
                     onPress={() => setShowEndPicker(true)}
+                    accessibilityLabel={`End ${draftEnd}`}
+                    testID="quiet-hours-end"
                   >
-                    <Text style={[styles.timeButtonText, { color: colors.text }]}>
-                      {draftEnd}
-                    </Text>
-                  </TouchableOpacity>
+                    {draftEnd}
+                  </Button>
                 </View>
-                <Text style={[styles.quietHoursTimezone, { color: colors.textTertiary }]}>
+                <Text style={[styles.quietHoursTimezone, { color: colors.textSecondary }]}>
                   Timezone: {notifPrefs.quietHoursTimezone}
                 </Text>
                 {showStartPicker && (
@@ -621,21 +669,19 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                   />
                 )}
                 <View style={styles.quietHoursActions}>
-                  <TouchableOpacity
-                    style={[styles.quietHoursCancelButton, { borderColor: colors.border }]}
+                  <Button
+                    variant="outline"
+                    leftIcon={X}
                     onPress={() => {
                       setEditingQuietHours(false);
                       setShowStartPicker(false);
                       setShowEndPicker(false);
                     }}
                   >
-                    <X size={16} color={colors.textSecondary} strokeWidth={2} />
-                    <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize.sm, fontWeight: typography.fontWeight.medium }}>
-                      Cancel
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.quietHoursSaveButton, { backgroundColor: colors.primary }]}
+                    Cancel
+                  </Button>
+                  <Button
+                    leftIcon={Save}
                     onPress={() => {
                       void updateNotifPref('quietHoursStart', draftStart);
                       void updateNotifPref('quietHoursEnd', draftEnd);
@@ -644,11 +690,8 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                       setShowEndPicker(false);
                     }}
                   >
-                    <Save size={16} color={colors.background} strokeWidth={2} />
-                    <Text style={{ color: colors.background, fontSize: typography.fontSize.sm, fontWeight: typography.fontWeight.semibold }}>
-                      Save
-                    </Text>
-                  </TouchableOpacity>
+                    Save
+                  </Button>
                 </View>
               </View>
             )}
@@ -729,7 +772,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
 
         {/* Footer */}
         <View style={styles.footer}>
-          <Text style={[styles.footerText, { color: colors.textTertiary }]}>
+          <Text style={[styles.footerText, { color: colors.textSecondary }]}>
             Firstline {displayVersion}
           </Text>
         </View>
@@ -830,16 +873,6 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.medium,
   },
-  timeButton: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-  },
-  timeButtonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
-  },
   quietHoursTimezone: {
     fontSize: typography.fontSize.xs,
   },
@@ -852,22 +885,5 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: spacing.sm,
     marginTop: spacing.xs,
-  },
-  quietHoursCancelButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-  },
-  quietHoursSaveButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
   },
 });

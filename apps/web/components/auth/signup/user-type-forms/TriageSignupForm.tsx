@@ -95,6 +95,7 @@ const TriageSignupForm: React.FC = () => {
                         label="Date of Birth"
                         type="past"
                         dateOnly
+                        form="sign_up"
                         className="mb-8"
                     />
                     <MultiChoiceFormField

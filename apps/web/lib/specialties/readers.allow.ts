@@ -34,6 +34,7 @@ export const ALLOWED_LIST_USES: readonly AllowedListUse[] = [
 
   // Writes that do not go through assign.ts (each is in WRITES_NOT_THROUGH_ASSIGN below).
   { file: "lib/demo/seed.ts", kind: "write", count: 3, why: "The demo seed writes whole made-up rows; see WRITES_NOT_THROUGH_ASSIGN." },
+  { file: "lib/demo/telehealthClinicians.ts", kind: "write", count: 1, why: "A telehealth demo visitor's made-up clinicians, written whole; see WRITES_NOT_THROUGH_ASSIGN." },
   { file: "scripts/fix-malformed-patient-data.ts", kind: "write", count: 2, why: "A repair script for lists that are not lists; see WRITES_NOT_THROUGH_ASSIGN." },
   { file: "scripts/fix-malformed-patient-data.ts", kind: "column", count: 1, why: "The same repair script reads the list it repairs: the list itself is its subject, not what a patient holds." },
 
@@ -87,8 +88,13 @@ export const WRITES_NOT_THROUGH_ASSIGN: readonly WriteNotThroughAssign[] = [
   },
   {
     file: "lib/demo/visitors.ts",
-    why: "A demo visitor's account starts as a copy of a seeded account's whole row, its list included (`...template`); the specialty chosen at the entry is then given through assign.ts.",
-    holds: ["...template,", "giveCopyOneSpecialty(tx, userId, choice.specialty, now)"],
+    why: "A demo visitor's account starts as a copy of a seeded account's whole row, its list included (`...template`); the specialty chosen at the entry is then given through assign.ts, with the fields of the entry's setup answer.",
+    holds: ["...template,", "giveCopyOneSpecialty(tx, userId, choice.specialty, now, choice.setup)"],
+  },
+  {
+    file: "lib/demo/telehealthClinicians.ts",
+    why: "A telehealth demo visitor's made-up clinicians are written whole in the visitor's own space, one built-in Medicine or mental health name each (a test holds which). assign.ts would refuse those names: the demo server keeps those fields off, only that visitor's narrowing puts them in use.",
+    holds: ["doctorSpecialty: [c.specialty]"],
   },
   {
     file: "lib/demo/spaces.ts",

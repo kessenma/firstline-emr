@@ -18,9 +18,10 @@ import { useLimitSettings } from '../../hooks/useAnesthesiaLimits';
 import { BigButton } from '../../components/patient-chart/anesthesia/parts';
 import { limitChoiceLine } from '../../utils/anesthesia/limitChoice';
 import { templateFor, type AnesthesiaLists } from '../../utils/anesthesia/lists';
+import { staffingAsStored } from '../../utils/anesthesia/rows';
 import { unsentMark } from '../../utils/anesthesia/unsent';
 import { borderRadius, spacing, typography } from '../../utils/theme';
-import { formatClock, formatDay, staffingLine } from '@firstline/shared/anesthesia';
+import { formatClock, formatDay, staffingLineOfCase } from '@firstline/shared/anesthesia';
 import { AnesthesiaScreen, useHideTabBar } from './anesthesiaScreen';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 
@@ -49,7 +50,7 @@ const CaseRow: React.FC<{ listed: ListedCase; lists: AnesthesiaLists; onOpen: ()
         <Badge variant={signed ? 'secondary' : 'outline'}>{recordWord(STATUS_LABELS[anesCase.status] ?? 'Running')}</Badge>
       </View>
       <Text style={[styles.rowText, { color: colors.textSecondary }]}>
-        {`${formatDay(anesCase.createdAt)} ${formatClock(anesCase.createdAt)} · ${staffingLine(anesCase.staffingMode, anesCase, screenReader())}`}
+        {`${formatDay(anesCase.createdAt)} ${formatClock(anesCase.createdAt)} · ${staffingLineOfCase(staffingAsStored(anesCase), screenReader())}`}
       </Text>
       <Text style={[styles.rowText, { color: colors.textSecondary }]}>
         {`${recordWord(anesCase.technique)} · ${recordWord(templateFor(lists, anesCase.templateKey).name)}`}

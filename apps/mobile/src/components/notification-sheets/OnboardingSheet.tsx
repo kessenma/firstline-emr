@@ -1,5 +1,6 @@
 // apps/mobile/src/components/notification-sheets/OnboardingSheet.tsx
-// Welcome sheet shown when a user taps a profile_update_approved notification.
+// Welcome sheet shown when a user taps the notice that their account (or a profile change) was
+// approved.
 // Offers a "Contact Admin" button that creates a group thread with all admins.
 
 import React, { useState } from 'react';
@@ -16,20 +17,21 @@ import axios from 'axios';
 import { BottomSheet } from '../BottomSheet';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
-import { useNavigation, CommonActions } from '@react-navigation/native';
+import { typeStyles } from '../../theme/typography';
 
 interface OnboardingSheetProps {
   visible: boolean;
   onClose: () => void;
+  /** Opens the new thread with the admins (through the notice router: Messages, that thread). */
+  onOpenThread: (threadId: string) => void;
 }
 
-export function OnboardingSheet({ visible, onClose }: OnboardingSheetProps) {
+export function OnboardingSheet({ visible, onClose, onOpenThread }: OnboardingSheetProps) {
   const colors = useThemeColors();
   const { user } = useAuth();
-  const navigation = useNavigation();
   const [isCreatingThread, setIsCreatingThread] = useState(false);
 
   const handleContactAdmin = async () => {
@@ -47,14 +49,7 @@ export function OnboardingSheet({ visible, onClose }: OnboardingSheetProps) {
 
       const threadId = res.data.threadId;
       onClose();
-
-      // Navigate to Messages tab with the thread open
-      navigation.dispatch(
-        CommonActions.navigate({
-          name: 'Messages',
-          params: { openThreadId: threadId },
-        }),
-      );
+      onOpenThread(String(threadId));
     } catch {
       Alert.alert(
         'Unable to reach admin',
@@ -104,7 +99,7 @@ export function OnboardingSheet({ visible, onClose }: OnboardingSheetProps) {
           disabled={isCreatingThread}
         >
           {isCreatingThread ? (
-            <ActivityIndicator size="small" color={colors.textInverse} />
+            <ActivityIndicator size="small" color={colors.primaryForeground} />
           ) : (
             <>
               <MessageCircle size={18} color={colors.textInverse} />
@@ -143,14 +138,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   welcomeTitle: {
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.sectionTitle,
     marginBottom: spacing.sm,
     textAlign: 'center',
   },
   welcomeBody: {
-    fontSize: typography.fontSize.base,
-    lineHeight: 22,
+    ...typeStyles.body,
     textAlign: 'center',
   },
   contactButton: {
@@ -163,8 +156,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
   },
   contactButtonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
   dismissButton: {
     alignItems: 'center',
@@ -172,6 +164,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   dismissText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
 });

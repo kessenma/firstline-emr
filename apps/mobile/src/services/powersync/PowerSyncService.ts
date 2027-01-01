@@ -24,12 +24,28 @@ import {
   UploadRefusedError,
   type ServerErrorClock,
 } from './uploadOutcome';
-import { refusedEntryLabel, uploadRefusalStore, type UploadRefusal } from './uploadRefusals';
+import {
+  OFFLINE_LINK_CODE_NOT_SENT,
+  refusedEntryLabel,
+  uploadRefusalStore,
+  type UploadRefusal,
+} from './uploadRefusals';
 import { sessionEvents } from '../sessionEvents';
+import { phoneAppHeaders } from '../phoneApp';
+import { updateRequired } from '../updateRequired';
+import { claimEvents } from '../offlineClaimEvents';
+import { lostClaimText, readClaimAnswer } from '../../utils/offlineClaims';
 import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
 import { ENCOUNTERS_TABLE, OBSERVATIONS_TABLE, uploadVisitChange, type VisitTable } from './visitUpload';
 import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpload';
-import { holdStatements } from '../../utils/anesthesia/unsent';
+import { buildDraftRequest, sendDraftRequest, DRAFTS_TABLE, DRAFT_SEEN_TABLE, type DraftLocalRow } from './draftUpload';
+import {
+  holdStatements,
+  UNSENT_ALL_SQL,
+  unsentFromRows,
+  type UnsentChange,
+} from '../../utils/anesthesia/unsent';
+import { UNSENT_TABLE } from '../../utils/anesthesia/rows';
 import { readingUndoStore, visitUndoStore } from '../../utils/visitUndo';
 import { ListenerRegistry } from '../../utils/listenerRegistry';
 import {
@@ -40,14 +56,41 @@ import {
 } from '../../utils/unsentOnPhone';
 import { errorForLog } from '../../utils/logSafe';
 
-/** The two counts behind PowerSyncService.readUnsentOnDisk, from an open database. */
+/** The counts behind PowerSyncService.readUnsentOnDisk, from an open database. */
 async function readUnsent(db: Pick<PowerSyncDatabase, 'getAll'>): Promise<UnsentOnPhone> {
   const crud = await db.getAll<{ count: number }>('SELECT COUNT(*) as count FROM ps_crud');
   const queued = await db.getAll<QueuedSendCount>(
     `SELECT operation, table_name AS tableName, COUNT(*) AS count
      FROM ${OFFLINE_QUEUE_TABLE} GROUP BY operation, table_name`,
   );
-  return { changes: crud[0]?.count || 0, queued };
+  // Refused anesthesia changes the phone holds until they are sent again (utils/anesthesia/unsent.ts).
+  const held = await db.getAll<{ count: number }>(`SELECT COUNT(*) as count FROM ${UNSENT_TABLE}`);
+  return { changes: crud[0]?.count || 0, queued, heldAnesthesia: held[0]?.count || 0 };
+}
+
+/** The held anesthesia changes and what names them, behind readHeldAnesthesiaOnDisk. */
+export interface HeldAnesthesiaOnDisk {
+  held: UnsentChange[];
+  patients: Record<string, unknown>[];
+  cases: Record<string, unknown>[];
+}
+
+const NO_HELD_ANESTHESIA: HeldAnesthesiaOnDisk = { held: [], patients: [], cases: [] };
+
+/** Only the columns the copy names a patient and a case by: no contact details, no notes. */
+async function readHeldAnesthesia(db: Pick<PowerSyncDatabase, 'getAll'>): Promise<HeldAnesthesiaOnDisk> {
+  const held = unsentFromRows(await db.getAll<Record<string, unknown>>(UNSENT_ALL_SQL));
+  if (held.length === 0) return NO_HELD_ANESTHESIA;
+  const cases = await db.getAll<Record<string, unknown>>(
+    `SELECT id, patient_id, operation, planned_on, started_at, created_at FROM surgical_cases
+     WHERE id IN (SELECT case_id FROM ${UNSENT_TABLE})`,
+  );
+  const patients = await db.getAll<Record<string, unknown>>(
+    `SELECT id, first_name, last_name, mrn FROM patients
+     WHERE id IN (SELECT patient_id FROM ${UNSENT_TABLE})
+        OR id IN (SELECT patient_id FROM surgical_cases WHERE id IN (SELECT case_id FROM ${UNSENT_TABLE}))`,
+  );
+  return { held, patients, cases };
 }
 
 /**
@@ -97,6 +140,13 @@ const DB_READY_TIMEOUT_MS = 45_000;
 // database, and the SDK retries on its own — so this only stops a hang from
 // blocking the steps that run after initialize().
 const CONNECT_TIMEOUT_MS = 60_000;
+
+// Sign-out and "remove data" wait this long for the sync to stop and the database to close.
+// The SDK's disconnect() waits for the running sync attempt to end; with SDK 2.1.0 an attempt
+// whose connection closed while opening never ended, so sign-out waited forever and the
+// data was never removed (fixed in the SDK since; __tests__/syncSdkWebSocket.test.ts).
+// Past this, sign-out goes on without it.
+const RELEASE_TIMEOUT_MS = 10_000;
 
 // PowerSync Service Events
 export interface PowerSyncServiceEvents {
@@ -534,7 +584,7 @@ export class PowerSyncService {
     }
 
     try {
-      const { getApiUrl } = await import('../../config');
+      const getApiUrl = await this.loadGetApiUrl();
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
       const response = await fetch(getApiUrl('/auth/refresh-powersync'), {
@@ -542,12 +592,18 @@ export class PowerSyncService {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${authToken}`,
+          ...phoneAppHeaders(),
         },
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
 
       if (!response.ok) {
+        // Below the server's minimum build: the update notice holds and no token is used.
+        if (await updateRequired.noteAnswer(response)) {
+          TokenStorage.clearPowerSyncToken();
+          return null;
+        }
         console.error('❌ PowerSync token refresh failed:', response.status);
         // The session token was refused: let AuthContext ask the server why.
         if (response.status === 401) sessionEvents.emitUnauthorized();
@@ -580,18 +636,22 @@ export class PowerSyncService {
     if (!this.config) {
       throw new Error('PowerSyncService not configured');
     }
+    // Below the server's minimum build: no token until the app is updated.
+    updateRequired.stopSyncIfHeld();
 
     // Get PowerSync-specific token from secure storage
     let token: string | undefined =
       TokenStorage.getPowerSyncToken() || undefined;
 
-    // If no token or token needs refresh, try to refresh it
-    if (!token || TokenStorage.needsPowerSyncRefresh()) {
+    // If no token or token needs refresh, try to refresh it (and once per launch anyway, so
+    // the server sees this build and can say it is below its minimum)
+    if (!token || TokenStorage.needsPowerSyncRefresh() || updateRequired.askServerOnce()) {
       console.log('🔄 PowerSync token missing or needs refresh, refreshing...');
       const refreshedToken = await this.refreshPowerSyncToken();
       if (refreshedToken) {
         token = refreshedToken;
       }
+      updateRequired.stopSyncIfHeld();
     }
 
     // Fallback 1: Try config token (for backward compatibility)
@@ -781,17 +841,21 @@ export class PowerSyncService {
   ): Promise<Pick<UploadRefusal, 'entry' | 'patientName'>> {
     if (table !== LIST_ITEMS_TABLE && table !== ENCOUNTERS_TABLE && table !== OBSERVATIONS_TABLE) return {};
     const row = await this.localRowOrNull(table, change.id);
-    const patientId = change.opData?.patient_id ?? row?.patient_id;
-    // The chart, or its row in the patient list when the chart is no longer on this phone.
-    const patient =
-      typeof patientId === 'string'
-        ? (await this.localRowOrNull('patients', patientId)) ?? (await this.localRowOrNull('patient_list', patientId))
-        : null;
-    const patientName = [patient?.first_name, patient?.last_name].filter(Boolean).join(' ');
+    const patientName = await this.localPatientName(change.opData?.patient_id ?? row?.patient_id);
     return {
       entry: refusedEntryLabel(table, change.op, change.opData, row),
       ...(patientName ? { patientName } : {}),
     };
+  }
+
+  // The name of a patient as this phone holds it: the chart, or its row in the patient list
+  // when the chart is no longer on this phone. Empty when neither is there.
+  private async localPatientName(patientId: unknown): Promise<string> {
+    const patient =
+      typeof patientId === 'string'
+        ? (await this.localRowOrNull('patients', patientId)) ?? (await this.localRowOrNull('patient_list', patientId))
+        : null;
+    return [patient?.first_name, patient?.last_name].filter(Boolean).join(' ');
   }
 
   private async localRowOrNull(table: string, id: string): Promise<Record<string, unknown> | null> {
@@ -840,8 +904,9 @@ export class PowerSyncService {
         case 'patient_care_team':
           await this.processCareTeamChange(change, headers, getApiUrl);
           return;
+        // Link codes: only the server makes them; a row an earlier build queued is not sent
         case 'telegram_link_codes':
-          await this.processTelegramLinkCodeChange(change, headers, getApiUrl);
+          await this.processTelegramLinkCodeChange(change);
           return;
         // Clinical list items: /patient/{patientId}/list-items (listItemUpload.ts)
         case 'patient_list_items':
@@ -855,6 +920,10 @@ export class PowerSyncService {
         // The anesthesia record: /anesthesia/cases and /anesthesia/{entries} (anesthesiaUpload.ts)
         case 'anesthesia':
           await this.processAnesthesiaChange(table, change, headers, getApiUrl);
+          return;
+        // A planner's case-list draft: PUT /my-cases/drafts, or discard (draftUpload.ts)
+        case 'case_list_drafts':
+          await this.processDraftChange(change, headers, getApiUrl);
           return;
       }
     }
@@ -942,27 +1011,54 @@ export class PowerSyncService {
     };
   }
 
-  // Telegram link codes: POST to /patient/{patientId}/generate-telegram-link-code
-  private async processTelegramLinkCodeChange(
+  // My cases drafts: the request rules live in draftUpload.ts. The draft is read from the local
+  // row (a PATCH carries only changed columns); a discard takes its mission and day from the
+  // local `case_draft_seen` row, which is removed once the server has the discard.
+  private async processDraftChange(
     change: CrudEntry,
     headers: Record<string, string>,
     getApiUrl: (path: string) => string,
   ): Promise<void> {
-    const { op, opData } = change;
-    if (op === 'PUT') {
-      const patientId = opData?.patient_id;
-      if (!patientId) {
-        console.warn('⚠️ telegram_link_codes record missing patient_id, skipping');
-        return;
-      }
-      const { send, fail } = this.uploadIo(change, 'telegram_link_codes');
-      const url = getApiUrl(`/patient/${patientId}/generate-telegram-link-code`);
-      console.log(`📤 Syncing link code for patient ${patientId}`);
-      const response = await send(url, { method: 'POST', headers });
-      if (!response.ok) await fail(response);
-      console.log(`✅ Link code synced for patient ${patientId}`);
+    const localRow = await this.localRowOrNull(DRAFTS_TABLE, change.id);
+    const seen = await this.localRowOrNull(DRAFT_SEEN_TABLE, change.id);
+    const seenAt = typeof seen?.seen_edited_at === 'string' ? seen.seen_edited_at : null;
+    const seenIso = seenAt ? new Date(Date.parse(seenAt.includes('T') ? seenAt : seenAt.replace(' ', 'T'))) : null;
+    const plan = buildDraftRequest(change.op, {
+      localRow: localRow as DraftLocalRow | null,
+      opData: change.opData ?? null,
+      seenEditedAt: seenIso && !Number.isNaN(seenIso.getTime()) ? seenIso.toISOString() : null,
+      discardOf:
+        seen && typeof seen.day === 'string'
+          ? { missionId: typeof seen.mission_id === 'string' && seen.mission_id ? seen.mission_id : null, day: seen.day }
+          : null,
+    });
+    const outcome = await sendDraftRequest(`${change.op} ${DRAFTS_TABLE}/${change.id}`, plan, {
+      fetch: (url, init) => fetch(url, init),
+      apiUrl: getApiUrl,
+      headers,
+    });
+    if (outcome === 'done' && change.op === 'DELETE' && this.db) {
+      await this.db.execute(`DELETE FROM ${DRAFT_SEEN_TABLE} WHERE id = ?`, [change.id]);
     }
-    // PATCH/DELETE not needed for link codes — server manages state
+  }
+
+  // Telegram link codes: only the server makes them (rig finding F2). A row here was queued by
+  // an earlier build, which made a code offline and showed it. Sending the row only asked the
+  // server for a new, different code, so the code read out never worked. It is not sent; the
+  // sync sheet says that code will not work. The server manages the rows' state otherwise.
+  private async processTelegramLinkCodeChange(change: CrudEntry): Promise<void> {
+    if (change.op !== 'PUT') return;
+    console.warn(`⚠️ telegram_link_codes/${change.id}: a code made offline by an earlier build; not sent`);
+    const patientName = await this.localPatientName(change.opData?.patient_id);
+    uploadRefusalStore.record({
+      table: 'telegram_link_codes',
+      op: change.op,
+      recordId: change.id,
+      status: 0,
+      message: OFFLINE_LINK_CODE_NOT_SENT,
+      at: new Date().toISOString(),
+      ...(patientName ? { patientName } : {}),
+    });
   }
 
   // Clinical list items: the request, retry and refusal rules live in listItemUpload.ts.
@@ -1186,8 +1282,13 @@ export class PowerSyncService {
         });
         if (!response.ok) await fail(response);
         const result = await response.json().catch(() => ({}));
-        if (result?.conflict) {
-          console.warn(`⚠️ Care team conflict detected for patient ${opData?.patient_id}`);
+        // Taking the lead is a claim (utils/offlineClaims.ts): the same answer reader and notice
+        // as "I can take it" on a case call. Lost = another clinician took the lead meanwhile;
+        // the server keeps the care team conflict and the person is told.
+        const answer = readClaimAnswer('lead', response.status, result);
+        if (answer.kind === 'lost' && opData?.patient_id) {
+          console.warn('⚠️ Care team conflict detected for a patient');
+          claimEvents.notice({ recordId: String(opData.patient_id), ...lostClaimText('lead', '', null) });
         }
         console.log(`✅ Care team synced successfully: ${recordId}`);
         break;
@@ -1637,7 +1738,19 @@ export class PowerSyncService {
       }
 
       console.log('[PowerSync] Reconnecting sync stream...');
-      await this.db.connect(this.buildConnector(), this.buildConnectOptions());
+      // Bounded like connect(): the SDK keeps trying on its own, and a connect that never
+      // returned would leave isReconnecting set, so every later reconnect (foreground,
+      // Wi-Fi back) would be skipped.
+      try {
+        await withTimeout(
+          this.db.connect(this.buildConnector(), this.buildConnectOptions()),
+          CONNECT_TIMEOUT_MS,
+          'Reconnect',
+        );
+      } catch (connectError) {
+        if (!(connectError instanceof PowerSyncTimeoutError)) throw connectError;
+        console.warn('[PowerSync] Reconnect timed out — the SDK will keep retrying');
+      }
       this.reconnectAttempts = 0;
       this.eventListeners.emit('onConnected');
       console.log('[PowerSync] Sync stream reconnected');
@@ -1702,8 +1815,9 @@ export class PowerSyncService {
 
   /**
    * What this phone still has to send, even when nobody is signed in: unsent changes
-   * (ps_crud rows) and the rows other features keep in the shared `offline_queue` until
-   * they can send them (queued messages, photos, …; utils/unsentOnPhone.ts names them).
+   * (ps_crud rows), the rows other features keep in the shared `offline_queue` until
+   * they can send them (queued messages, photos, …; utils/unsentOnPhone.ts names them) and
+   * the anesthesia changes the server refused, held in `anesthesia_unsent`.
    *
    * Signed in, the open database is read. Signed out there is no handle, so the file is
    * opened just long enough to count, without connecting, and closed again. Used before
@@ -1711,10 +1825,29 @@ export class PowerSyncService {
    * plan, D3). An unreadable database counts as nothing unsent: it can't be sent anyway.
    */
   async readUnsentOnDisk(schema: any): Promise<UnsentOnPhone> {
+    return this.readOnDisk(schema, readUnsent, NOTHING_UNSENT, 'count what is unsent');
+  }
+
+  /**
+   * The held anesthesia changes themselves, with the patients and cases they belong to, for
+   * the copy the person can share before discarding them (utils/anesthesia/heldCopy.ts).
+   * Signed in or not, like readUnsentOnDisk; nothing when the database can't be read.
+   */
+  async readHeldAnesthesiaOnDisk(schema: any): Promise<HeldAnesthesiaOnDisk> {
+    return this.readOnDisk(schema, readHeldAnesthesia, NO_HELD_ANESTHESIA, 'read the held anesthesia changes');
+  }
+
+  /** Read the open database, or open the file just long enough to read it, without connecting. */
+  private async readOnDisk<T>(
+    schema: any,
+    read: (db: Pick<PowerSyncDatabase, 'getAll'>) => Promise<T>,
+    fallback: T,
+    what: string,
+  ): Promise<T> {
     let probe: PowerSyncDatabase | null = null;
     try {
-      if (this.db) return await readUnsent(this.db);
-      if (!(await this.localDatabaseExists())) return NOTHING_UNSENT;
+      if (this.db) return await read(this.db);
+      if (!(await this.localDatabaseExists())) return fallback;
 
       const encryptionKey = await getOrCreateEncryptionKey();
       probe = new PowerSyncDatabase({
@@ -1723,10 +1856,10 @@ export class PowerSyncService {
         logger: this.createSdkLogger(),
       });
       await withTimeout(probe.waitForReady(), 15_000, 'Opening the local database');
-      return await readUnsent(probe);
+      return await read(probe);
     } catch (error) {
-      console.warn('[PowerSync] Could not count what is unsent on disk:', errorForLog(error));
-      return NOTHING_UNSENT;
+      console.warn(`[PowerSync] Could not ${what} on disk:`, errorForLog(error));
+      return fallback;
     } finally {
       try {
         await probe?.close();
@@ -1788,8 +1921,17 @@ export class PowerSyncService {
     uploadRefusalStore.dismissAll();
 
     if (db) {
-      try { await db.disconnect(); } catch { /* ignore */ }
-      try { await db.close(); } catch { /* ignore */ }
+      // Bounded: a disconnect that never returns must not hold up sign-out (RELEASE_TIMEOUT_MS).
+      try {
+        await withTimeout(db.disconnect(), RELEASE_TIMEOUT_MS, 'Disconnect');
+      } catch (error) {
+        console.warn('[PowerSync] Sync did not stop cleanly; closing anyway:', errorForLog(error));
+      }
+      try {
+        await withTimeout(db.close(), RELEASE_TIMEOUT_MS, 'Closing the database');
+      } catch (error) {
+        console.warn('[PowerSync] Database did not close cleanly:', errorForLog(error));
+      }
       this.eventListeners.emit('onDisconnected');
     }
   }

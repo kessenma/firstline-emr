@@ -15,6 +15,8 @@ import {
   incrementUnreadCount,
 } from "@/lib/telegram-db-helpers";
 import type { TelegramMessage } from "@/db/schema";
+import { telegramMessages } from "@/db/schema";
+import { enumValueProblem } from "@/lib/enumField";
 import { isDemo } from "@/lib/demo/config";
 import { messageCarriesMedia } from "@/lib/demo/mediaMessages";
 import { demoBlockedBody } from "@firstline/shared/demo";
@@ -86,6 +88,15 @@ export async function PATCH(request: NextRequest) {
         { error: fieldValidation.error },
         { status: 400 },
       );
+    }
+
+    // type goes into an enum column: a value outside the database's list is a 400 that names
+    // the field (lib/enumField.ts), not a 500. Not sent or empty is a text message, as before.
+    const typeProblem = messageData.type
+      ? enumValueProblem("type", messageData.type, telegramMessages.type)
+      : null;
+    if (typeProblem) {
+      return NextResponse.json({ error: typeProblem, field: "type" }, { status: 400 });
     }
 
     // Check if thread exists

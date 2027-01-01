@@ -3,13 +3,17 @@
 // One organization's data on the phone at a time (organization sign-in plan, D3).
 // Before a server switch or a sign-in:
 //   1. decide (utils/localDataDecision) whether the local database stays or goes;
-//   2. if it holds anything unsent (changes, or what other features queued to send: messages,
-//      photos, …; utils/unsentOnPhone), ask: Send now (only while their owner is signed in and
+//   2. if it holds anything unsent (changes, what other features queued to send: messages,
+//      photos, …, and anesthesia changes the server refused and the phone holds;
+//      utils/unsentOnPhone), ask: Send now (only while their owner is signed in and
 //      online), or Discard after a second confirmation that names what goes;
 //   3. clear the database (PowerSyncService.clearForNewAccount) and forget its owner.
+// When refused anesthesia changes are among them, the question also offers "Share a copy": a
+// text of those changes (utils/anesthesia/heldCopy) for the system share sheet, so what was
+// charted can be kept. Sharing deletes nothing; the same question comes back afterwards.
 // The same person signing in again on the same server keeps their data.
 
-import { Alert, type AlertButton } from 'react-native';
+import { Alert, Platform, Share, type AlertButton } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import {
   clearLocalDataOwner,
@@ -28,10 +32,13 @@ import {
   type LocalDataChoice,
   type LocalDataDecision,
 } from '../utils/localDataDecision';
+import { HELD_COPY_TITLE, heldCopyText } from '../utils/anesthesia/heldCopy';
+import { errorForLog } from '../utils/logSafe';
 import { hostLabel, isSameServer } from '../utils/serverAddress';
 import { signOutQuestion, type SignOutChoice, type SignOutQuestion } from '../utils/signOutData';
 import {
   canSendSomeNow,
+  hasHeldAnesthesia,
   hasQueuedChatSends,
   unsentCount,
   unsentLabel,
@@ -50,6 +57,9 @@ export interface LocalDataCheck {
   ownerSignedIn: boolean;
 }
 
+/** An answer to an "unsent" question: the decision's choices, or sharing a copy first. */
+type UnsentAnswer = LocalDataChoice | 'share';
+
 const SEND_TIMEOUT_MS = 30_000;
 
 async function isOnline(): Promise<boolean> {
@@ -67,10 +77,59 @@ export function readUnsent(): Promise<UnsentOnPhone> {
 }
 
 const CHAT_SENDS_HINT = ' Messages and other chat items are sent when their chat is opened online.';
+const HELD_ANESTHESIA_HINT = ' Refused anesthesia record changes are sent again from their case.';
 
-/** The end of a "still not sent" message: the chat hint, and what the buttons offer. */
+const SHARE_COPY = 'Share a copy';
+/** The question's one line about the copy: it leaves the app with patient details in it. */
+const SHARE_COPY_NOTE = '\n\nShare a copy keeps them as text. The copy includes patient details.';
+
+/**
+ * Offer "Share a copy" when refused anesthesia changes are held. Android shows three buttons at
+ * most: next to Cancel, Discard and Send now it is left out there, and comes with the next
+ * question (after sending, the held changes are what is left).
+ */
+function offersCopy(unsent: UnsentOnPhone, canSend: boolean): boolean {
+  return hasHeldAnesthesia(unsent) && !(canSend && Platform.OS === 'android');
+}
+
+/** Cancel, Discard, then Send now / Try again and Share a copy when they apply. */
+function unsentButtons(
+  canSend: boolean,
+  afterFailedSend: boolean,
+  copy: boolean,
+): { text: string; value: UnsentAnswer; style?: AlertButton['style'] }[] {
+  const buttons: { text: string; value: UnsentAnswer; style?: AlertButton['style'] }[] = [
+    { text: 'Cancel', value: 'cancel', style: 'cancel' },
+    { text: 'Discard', value: 'discard', style: 'destructive' },
+  ];
+  if (canSend) buttons.push({ text: afterFailedSend ? 'Try again' : 'Send now', value: 'send' });
+  if (copy) buttons.push({ text: SHARE_COPY, value: 'share' });
+  return buttons;
+}
+
+/**
+ * Open the share sheet with a text copy of the held anesthesia changes. Never deletes
+ * anything; the caller asks its question again afterwards.
+ */
+export async function shareHeldAnesthesiaCopy(): Promise<void> {
+  try {
+    const onDisk = await PowerSyncService.getInstance().readHeldAnesthesiaOnDisk(powerSyncSchema);
+    const message = heldCopyText(onDisk.held, {
+      patients: onDisk.patients,
+      cases: onDisk.cases,
+      copiedAt: new Date().toISOString(),
+    });
+    await Share.share({ title: HELD_COPY_TITLE, message }, { subject: HELD_COPY_TITLE });
+  } catch (error) {
+    console.warn('[LocalDataGuard] Sharing the held anesthesia changes failed:', errorForLog(error));
+    await ask('Could not share', 'The copy could not be shared. Nothing was deleted.', [{ text: 'OK', value: 'ok' }], 'ok');
+  }
+}
+
+/** The end of a "still not sent" message: what waiting can't send, and what the buttons offer. */
 function stillUnsentAdvice(unsent: UnsentOnPhone, canSend: boolean, discard: string): string {
-  const hint = hasQueuedChatSends(unsent) ? CHAT_SENDS_HINT : '';
+  const hint =
+    (hasQueuedChatSends(unsent) ? CHAT_SENDS_HINT : '') + (hasHeldAnesthesia(unsent) ? HELD_ANESTHESIA_HINT : '');
   return canSend ? `${hint} Try again, or ${discard}.` : `${hint} Cancel to go back, or ${discard}.`;
 }
 
@@ -145,7 +204,7 @@ function askAboutUnsent(
   ownerServer: string,
   check: LocalDataCheck,
   afterFailedSend: boolean,
-): Promise<LocalDataChoice> {
+): Promise<UnsentAnswer> {
   const changes = unsentLabel(unsent);
   const from = serverName(ownerServer);
   const canSend = decision.choices.includes('send') && canSendSomeNow(unsent);
@@ -178,12 +237,9 @@ function askAboutUnsent(
       `To send them, sign in to ${hostLabel(ownerServer)} first. Or discard them.`;
   }
 
-  const buttons: { text: string; value: LocalDataChoice; style?: AlertButton['style'] }[] = [
-    { text: 'Cancel', value: 'cancel', style: 'cancel' },
-    { text: 'Discard', value: 'discard', style: 'destructive' },
-  ];
-  if (canSend) buttons.push({ text: afterFailedSend ? 'Try again' : 'Send now', value: 'send' });
-  return ask(title, message, buttons, 'cancel');
+  const copy = offersCopy(unsent, canSend);
+  if (copy) message += SHARE_COPY_NOTE;
+  return ask(title, message, unsentButtons(canSend, afterFailedSend, copy), 'cancel');
 }
 
 function confirmDiscard(unsent: UnsentOnPhone): Promise<boolean> {
@@ -223,6 +279,10 @@ export async function prepareLocalData(check: LocalDataCheck): Promise<LocalData
   while (decision.action === 'ask') {
     const choice = await askAboutUnsent(decision, unsent, owner.server ?? '', check, afterFailedSend);
     if (choice === 'cancel') return 'cancel';
+    if (choice === 'share') {
+      await shareHeldAnesthesiaCopy();
+      continue;
+    }
     if (choice === 'discard') {
       if (await confirmDiscard(unsent)) return 'clear';
       continue;
@@ -290,7 +350,7 @@ function askUnsentBeforeRemoval(
   unsent: UnsentOnPhone,
   canSend: boolean,
   afterFailedSend: boolean,
-): Promise<LocalDataChoice> {
+): Promise<UnsentAnswer> {
   const changes = unsentLabel(unsent);
   let message: string;
   if (afterFailedSend) {
@@ -308,12 +368,9 @@ function askUnsentBeforeRemoval(
       `${changes} on this phone haven't been sent yet, and can't be sent right now. ` +
       'Connect to the internet and try again, or discard them with the data.';
   }
-  const buttons: { text: string; value: LocalDataChoice; style?: AlertButton['style'] }[] = [
-    { text: 'Cancel', value: 'cancel', style: 'cancel' },
-    { text: 'Discard', value: 'discard', style: 'destructive' },
-  ];
-  if (canSend) buttons.push({ text: afterFailedSend ? 'Try again' : 'Send now', value: 'send' });
-  return ask(afterFailedSend ? 'Not sent yet' : 'Unsent changes', message, buttons, 'cancel');
+  const copy = offersCopy(unsent, canSend);
+  if (copy) message += SHARE_COPY_NOTE;
+  return ask(afterFailedSend ? 'Not sent yet' : 'Unsent changes', message, unsentButtons(canSend, afterFailedSend, copy), 'cancel');
 }
 
 /**
@@ -341,6 +398,10 @@ export async function askSignOut(
       canSendSomeNow(unsent) && PowerSyncService.getInstance().isReady() && (await isOnline());
     const answer = await askUnsentBeforeRemoval(unsent, canSend, afterFailedSend);
     if (answer === 'cancel') return null;
+    if (answer === 'share') {
+      await shareHeldAnesthesiaCopy();
+      continue;
+    }
     if (answer === 'discard') {
       if (await confirmDiscard(unsent)) break;
       continue;

@@ -25,6 +25,16 @@ export const USER_SETTINGS_FIELDS = [
   "notifyPatientMessages",
   "notifyPatientActions",
   "notifyCalls",
+  "notifyCaseList",
+  // What the app opens on (My cases D14): 'dashboard' or 'my_cases' (START_SCREENS); clients
+  // read any other stored value as 'dashboard' (startScreenOf in @firstline/shared/my-cases).
+  "startScreen",
+  // How times show (My cases round 2, Q33): 'auto' | '12h' | '24h', the zone ('mission' |
+  // 'device' | 'home') and the home zone's IANA name; the route checks them
+  // (validateTimeDisplayPatch in @firstline/shared/my-cases).
+  "timeFormat",
+  "timeZoneMode",
+  "homeTimeZone",
   // Quiet hours
   "quietHoursEnabled",
   "quietHoursStart",

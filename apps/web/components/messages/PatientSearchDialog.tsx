@@ -20,8 +20,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Search, Filter, Loader2, X, MessageSquare, UserPlus } from "lucide-react";
-import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
-import { PatientStatuses } from "@/data/patientStatus.enum";
+import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 import { PRIORITIES } from "@/components/ui/Table/filters";
 
 export interface PatientSearchResult {
@@ -57,10 +57,14 @@ export function PatientSearchDialog({
   const [source, setSource] = useState<string>("");
   const [specialty, setSpecialty] = useState<string>("");
   const [status, setStatus] = useState<string>("");
+  // The status filter offers the organization's status set (org-modules D5).
+  const statusSet = usePatientStatusSet();
   const [priority, setPriority] = useState<string>("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [idSearch, setIdSearch] = useState("");
+  // The organization's specialties for patients (org-modules D7), and the one searched for.
+  const specialtyOptions = useSpecialtyChoices("patients", [specialty]);
 
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -141,10 +145,11 @@ export function PatientSearchDialog({
 
   const getStatusColor = (s: string | null) => {
     if (!s) return "secondary";
-    if (s.includes("Pre-Op / Not Cleared")) return "destructive";
+    if (s.includes("Pre-Op / Not Cleared") || s === "New") return "destructive";
     if (s.includes("Pre-Op / Cleared")) return "default";
     if (s.includes("Peri-Op")) return "default";
     if (s.includes("Post-Op / In-Patient")) return "default";
+    if (s === "In care" || s === "Follow-up") return "default";
     if (s.includes("Discharged")) return "secondary";
     return "secondary";
   };
@@ -247,7 +252,7 @@ export function PatientSearchDialog({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Any</SelectItem>
-                    {DoctorSpecialties.map((s) => (
+                    {specialtyOptions.map((s) => (
                       <SelectItem key={s} value={s}>{s}</SelectItem>
                     ))}
                   </SelectContent>
@@ -261,7 +266,7 @@ export function PatientSearchDialog({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Any</SelectItem>
-                    {PatientStatuses.map((s) => (
+                    {statusSet.map((s) => (
                       <SelectItem key={s} value={s}>{s}</SelectItem>
                     ))}
                   </SelectContent>
@@ -339,17 +344,17 @@ export function PatientSearchDialog({
                       )}
                       <div className="flex flex-wrap gap-1 mt-1.5">
                         {patient.status && (
-                          <Badge variant={getStatusColor(patient.status)} className="text-[10px] px-1.5 py-0">
+                          <Badge variant={getStatusColor(patient.status)} className="px-1.5 py-0">
                             {patient.status}
                           </Badge>
                         )}
                         {patient.priority && patient.priority !== "Not Selected" && (
-                          <Badge variant={getPriorityColor(patient.priority)} className="text-[10px] px-1.5 py-0">
+                          <Badge variant={getPriorityColor(patient.priority)} className="px-1.5 py-0">
                             {patient.priority}
                           </Badge>
                         )}
                         {patient.hasTelegram && (
-                          <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                          <Badge variant="outline" className="px-1.5 py-0">
                             <MessageSquare className="h-2.5 w-2.5 mr-0.5" />
                             TG
                           </Badge>
@@ -358,14 +363,14 @@ export function PatientSearchDialog({
                       {patient.specialties && patient.specialties.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1">
                           {patient.specialties.map((s) => (
-                            <span key={s} className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                            <span key={s} className="text-caption text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                               {s}
                             </span>
                           ))}
                         </div>
                       )}
                     </div>
-                    <div className="text-[10px] text-muted-foreground whitespace-nowrap">
+                    <div className="text-caption text-muted-foreground whitespace-nowrap">
                       {clinicalDateOr(new Date(patient.createdAt).toLocaleDateString(), new Date(patient.createdAt))}
                     </div>
                   </div>

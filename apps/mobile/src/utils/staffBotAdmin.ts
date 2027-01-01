@@ -121,3 +121,22 @@ export function statsSentence(s: StaffBotAdminOverview['stats']): string {
 export function formatWhen(iso: string | null): string {
   return iso ? clinicalDateOr(new Date(iso).toLocaleString(), new Date(iso), 'dateTime') : '—';
 }
+
+/** The web's "Let staff approve sign-ins in Telegram" switch, word for word. */
+export const SIGN_IN_APPROVAL_TEXT = {
+  label: 'Let staff approve sign-ins in Telegram',
+  help:
+    'Staff who connected Telegram can approve a sign-in there instead of typing an ' +
+    'authenticator code. They tap the number shown on the sign-in screen.',
+};
+
+/**
+ * The name the bot uses in its messages: the organization's name from Organization Profile,
+ * else the bot's own stored name, as the web section shows it (`org.name ?? orgDisplayName`).
+ */
+export function staffBotOrgName(
+  profileName: string | null | undefined,
+  storedName: string | null | undefined,
+): string {
+  return profileName?.trim() || storedName?.trim() || 'no name';
+}

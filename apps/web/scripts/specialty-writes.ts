@@ -20,7 +20,8 @@
 // demo (a demo blocks sign-up and account creation). Never a server with real patients.
 // It signs its own session tokens the way the server does, so it needs the server's token
 // secret in its environment; it reads the database directly and writes only through the
-// server. Ids, times and one-time codes are replaced by placeholders in the file, in the
+// server, apart from one short session row per account it acts as (every session token names
+// an open session, lib/sessions/; scripts/scriptSessions.ts), ended when it finishes. Ids, times and one-time codes are replaced by placeholders in the file, in the
 // order they first appear, so two runs on two copies of one database compare equal.
 //
 // Not performed here (each has a database test instead, lib/specialties/assign.db.test.ts or
@@ -31,6 +32,7 @@ import { writeFileSync } from "node:fs";
 import { Client } from "pg";
 import { CLINICIAN } from "@firstline/shared/user";
 import { signSessionToken } from "../lib/sessionToken";
+import { endScriptSessions, startScriptSession } from "./scriptSessions";
 
 const args = process.argv.slice(2);
 const option = (name: string) => {
@@ -88,11 +90,15 @@ if (!D) {
   process.exit(2);
 }
 
-const tokenOf = (account: Pick<Account, "id" | "email" | "account_type" | "is_admin" | "token_version">) =>
-  signSessionToken(
-    { id: account.id, email: account.email, accountType: account.account_type, isAdmin: account.is_admin },
+const started: string[] = [];
+const tokenOf = async (account: Pick<Account, "id" | "email" | "account_type" | "is_admin" | "token_version">) => {
+  const sessionId = await startScriptSession(client, account.id, "specialty-writes script");
+  started.push(sessionId);
+  return signSessionToken(
+    { id: account.id, email: account.email, accountType: account.account_type, isAdmin: account.is_admin, sessionId },
     account.token_version ?? 0,
   );
+};
 const accountByEmail = async (email: string) => (await one<Account>(`${ACCOUNT} WHERE u.email = $1`, [email]))!;
 
 const lines: string[] = [];
@@ -125,8 +131,8 @@ async function send(
 }
 
 const TAG = "specialty-writes";
-const adminToken = tokenOf(admin);
-const triageToken = tokenOf(triage);
+const adminToken = await tokenOf(admin);
+const triageToken = await tokenOf(triage);
 
 // --- A person's specialties ---------------------------------------------------------------
 // Sign-up.
@@ -153,7 +159,7 @@ const invited = await accountByEmail(invitedEmail);
 if (invited) {
   await send("admin", adminToken, "PATCH", `/api/user/${invited.id}`, { doctorSpecialty: [B, C] });
   // The person takes one off, asks for another, and an admin approves.
-  const own = tokenOf(invited);
+  const own = await tokenOf(invited);
   await send("the person", own, "PATCH", `/api/user/${invited.id}`, { removeSpecialty: C });
   const asked = await send("the person", own, "POST", "/api/profile-update-requests", {
     fieldName: "doctorSpecialty",
@@ -236,6 +242,7 @@ const unsorted = await one<{ n: number }>(
   "SELECT count(*)::int AS n FROM specialties s JOIN specialty_fields f ON f.id = s.field_id WHERE f.key = 'unsorted'",
 );
 lines.push(`### lists and rows out of step: ${outOfStep?.n}; made-up specialties in the catalogue: ${unsorted?.n}`);
+await endScriptSessions(client, started);
 await client.end();
 
 // Ids, times and one-time codes: placeholders, numbered in the order they first appear.

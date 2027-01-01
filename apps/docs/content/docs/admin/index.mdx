@@ -5,6 +5,9 @@ code:
   - apps/web/app/admin/
   - apps/web/components/adminDashboard/AdminDashboardView.tsx
   - apps/web/components/adminDashboard/sectionRegistry.ts
+  - apps/web/components/adminDashboard/sectionSearch.ts
+  - apps/web/components/adminDashboard/refreshSection.ts
+  - apps/web/lib/signInReturn.ts
   - apps/web/components/adminDashboard/shared/
   - apps/web/components/adminDashboard/context/
   - apps/web/components/adminDashboard/setup-checklist/
@@ -18,6 +21,8 @@ code:
   - apps/mobile/src/components/admin/
   - apps/mobile/src/screens/admin/AdminDashboardScreen.tsx
   - apps/mobile/src/navigation/AdminStackNavigator.tsx
+  - apps/mobile/src/utils/adminSections.ts
+  - apps/mobile/src/utils/admin/webOnlyParts.ts
   - apps/mobile/src/utils/admin/adminApi.ts
   - apps/web/components/adminDashboard/CLAUDE.md
   - docs/features/admin-first-class-plan.md
@@ -52,25 +57,34 @@ usually an IT manager and one or two executives.
 ## Open the dashboard
 
 Sign in to the web app (built for a desktop browser) with an admin account and click **Admin
-Dashboard** in the bottom menu (`/admin`). **Search sections...** filters the sections; the grid and
-list buttons change the layout.
+Dashboard** in the bottom menu (`/admin`). **Search sections...** matches a section's name, the
+short line under it or its category; the grid and list buttons change the layout. The round
+arrows reload the open section's data (on the grid, the cards at the top).
+
+A link to one section (`/admin?section=…`) opens that section, also when you have to sign in
+first.
 
 <Shot id="admin-01-dashboard-grid" where="web" alt="The admin dashboard in grid view, with section tiles grouped by category"
   marks={[
-    { title: 'Search', text: 'Filters the tiles by section name.' },
+    { title: 'Search', text: "Matches a section's name, the line under it or its category." },
     { title: 'Grid or list', text: 'Tiles that open a section, or a list that expands in place.' },
     { title: 'Categories', text: 'User Management, Notifications, Clinical Operations and so on.' },
   ]}>
   Local demo, signed in as amira@demo.firstline.local. Click Admin Dashboard in the bottom menu.
-  Grid view, nothing typed in search, scrolled so User Management through System Tools are visible.
-  No staff names or emails should be on screen; blur any that are.
+  Grid view, nothing typed in search, setup checklist hidden, from the title through Analytics &
+  Statistics. No staff names or emails should be on screen; blur any that are.
+</Shot>
+
+<Shot id="admin-02-search" where="web" alt="The dashboard search with 'patients' typed, showing four sections whose short lines mention patients">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard, grid view, type
+  "patients" in Search sections.
 </Shot>
 
 ## Map of the dashboard
 
 | Category | Section | What it's for | Page |
 | --- | --- | --- | --- |
-| User Management | **Create New Clinician, Triage, or Evac User** | Create an approved account | [Users](/admin/users/#create-an-account) |
+| User Management | **Create New Clinician or Triage User** | Create an approved account | [Users](/admin/users/#create-an-account) |
 | | **New Signups** | Approve or deny sign-ups | [Users](/admin/users/#new-signups) |
 | | **Existing Clinicians & Triage** | Edit approved staff, assign missions | [Users](/admin/users/#existing-clinicians--triage) |
 | | **Denied Clinicians & Triage** | Re-approve denied accounts | [Users](/admin/users/#denied-clinicians--triage) |
@@ -83,13 +97,14 @@ list buttons change the layout.
 | | **Care Team Conflicts** | Pick the lead clinician | [Clinical](/admin/clinical/#care-team-conflicts) |
 | | **Chart Access Record** | Who opened or changed which chart, and 24-hour looks with their reasons | [Open a chart](/clinicians/doctor/#open-a-chart) |
 | Patient Intake | **Telegram Bot Settings** | The bot's message to new patients | [Clinical](/admin/clinical/#telegram-bot-settings) |
-| Organization | **Organization Profile** | Name, logo, contact details, patient page colors | [Organization](/admin/organization/#organization-profile) |
+| Organization | **Organization Profile** | Name, contact details, phones, two-factor resets | [Organization](/admin/organization/#organization-profile) |
+| | **Appearance** | Logos and colors for staff pages, phones and patient pages, with a light and dark preview | [Organization](/admin/organization/#appearance) |
 | | **Privacy Settings** | What pushes say about patients, screenshots on phones, who may delete patients | [Data and privacy](/leadership/data-and-privacy/#on-staff-phones) |
 | | **Legal Documents** | Terms, privacy policy, patient agreement | [Organization](/admin/organization/#legal-documents) |
 | | **Beta Features** | Switch on features that are still being tried | [Beta features](/admin/beta-features/) |
-| Missions | **Missions Management** | Missions, members, hospitals | [Missions](/admin/missions/) |
+| Missions | **Missions Management** | Missions, members, hospitals, and each mission's **Cases** settings | [Missions](/admin/missions/) |
 | | **Mission Join Requests** | Approve staff joining a mission | [Missions](/admin/missions/#mission-join-requests) |
-| Analytics & Statistics | **Statistics** | Clinicians and patients per specialty | [Analytics](/admin/analytics/) |
+| Analytics & Statistics | **Statistics** | Account counts, sign-ups, specialties, CSV export | [Analytics](/admin/analytics/) |
 | | **Analytics Dashboard** | Database browser (IT only) | [Analytics](/admin/analytics/#analytics-dashboard) |
 | System Tools | **Server Setup** | Server settings, checks, updates, diagnostic report | [Running your server](/self-hosting/running-your-server/) |
 | | **PowerSync Service**, **Translation Service**, **Media Storage**, **Database Backups**, **Verify Auth Migration**, **Data Exchange** | Service health, stored files, backups, FHIR files | [System tools](/admin/system/), [Data exchange](/admin/data-exchange/) |
@@ -98,13 +113,52 @@ list buttons change the layout.
 
 ## On the iPhone app
 
-Admins also get an **Admin** tab in the iPhone app with most of the same sections, plus **Patient
-Media**. **Edit** on a user saves name changes (the email can't be changed there), and **Create New
-User** makes accounts as on the web. **Media Storage** is browse-only on the phone. **Telegram
-Intake Messages** edits what the web's **Telegram Bot Settings** edits. Use the web
-dashboard for **Clear Test Data**, **Care Team Conflicts**, **Mission Join Requests** and restoring
-backups (iPhone backups copy the phone's own offline data). On a self-hosted server the iPhone app
-needs offline sync: see [The iPhone app with your server](/self-hosting/mobile-app/).
+Admins also get an **Admin** tab in the iPhone app. It has every section of the web dashboard,
+under the same categories and with the same names. On a self-hosted server the iPhone app needs
+offline sync: see [The iPhone app with your server](/self-hosting/mobile-app/).
+
+<Shots>
+  <Shot id="admin-02-phone-dashboard" where="ios-sim" alt="The Admin tab in the iPhone app: the search box, the Jump to a section row and the first category with its sections"
+    marks={[
+      { title: 'Search', text: 'Looks at section names, their descriptions and their category.', x: 225, y: 177 },
+      { title: 'Jump to a section', text: 'Lists every section by category.', x: 215, y: 256 },
+      { title: 'Categories', text: 'The same headings as on the web.', x: 180, y: 307 },
+    ]}>
+    iOS app in the simulator, local demo, signed in as amira@demo.firstline.local. Admin tab, at the
+    top of the list, nothing typed in search, setup checklist hidden.
+  </Shot>
+  <Shot id="admin-03-phone-jump-sheet" where="ios-sim" alt="The Jump to a section sheet, listing the sections under each category">
+    Same session. Tap Jump to a section and scroll so several categories show.
+  </Shot>
+</Shots>
+
+- **Jump to a section**, the first row of the list, opens a sheet with every section by category.
+  Tap one to open it. The row scrolls away with the list.
+- A section opens in place, under its name. Long tables show as cards, and long forms open on
+  their own screen.
+- Pull down on the list, or tap the refresh button, to load the open section again.
+- Sections that read the server say so when the phone has no connection. Lists the phone has
+  synced, such as the users, care team conflicts and join requests, open without one.
+
+Only in the iPhone app:
+
+- **Patient Media** (System Tools): every patient's photos and documents.
+- **Edit and Call Logs** (User Management): everyone's profile changes and the staff call log. On
+  the web they are under **Existing Clinicians & Triage**.
+- **PDF** in **Medical Orders** and **Statistics** shares the list as a PDF file. When the
+  organization [blocks screenshots](/leadership/data-and-privacy/#on-staff-phones), the Medical
+  Orders PDF shows patients as initials.
+
+These parts stay on the web. Their row in the app says why and opens the web dashboard at that
+section:
+
+- **Database Backups**: restoring a backup, and a backup that includes sign-in data (passkeys, 2FA
+  and Zitadel).
+- **Missions Management**: a mission's **Cases** settings and its anesthesia settings.
+- **Beta Features**: the anesthesia drug list and case templates.
+- **Data Exchange**: connecting and signing in to OpenEMR, sending patients and automatic sending,
+  API clients and command-line keys.
+- **Testing**: removing a set of test accounts.
 
 ## What the dashboard records
 

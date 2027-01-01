@@ -23,8 +23,8 @@ import DateTimePicker, {
 import { Calendar, X, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
+import { digitsOnly } from '../../utils/numberTyping';
 import { format, parse, isValid, startOfDay } from 'date-fns';
-import { latinTyping } from '../../i18n/typedDigits';
 
 interface DatePickerFieldProps {
   label?: string;
@@ -40,6 +40,11 @@ interface DatePickerFieldProps {
   placeholder?: string;
   disabled?: boolean;
   type?: 'future' | 'past' | 'any';
+  /**
+   * Called by the clear buttons instead of `onChange(today)`, for an optional date that can
+   * be left empty. Without it a clear still sets today (older callers rely on that).
+   */
+  onClear?: () => void;
 }
 
 type PickerView = 'calendar' | 'year' | 'month';
@@ -58,6 +63,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
   placeholder = 'MM/DD/YYYY',
   disabled = false,
   type = 'any',
+  onClear,
 }) => {
   const colors = useThemeColors();
   const [showPicker, setShowPicker] = useState(false);
@@ -104,6 +110,9 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
 
     if (type === 'future') {
       return Array.from({ length: yearsToShow }, (_, i) => currentYear + i);
+    } else if (type === 'any') {
+      // Planning dates (a mission's start and end) look ahead as well as back.
+      return Array.from({ length: 61 }, (_, i) => currentYear - 50 + i);
     } else {
       return Array.from({ length: yearsToShow }, (_, i) => currentYear - i).reverse();
     }
@@ -151,15 +160,16 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
   };
 
   const handleClear = () => {
-    onChange?.(new Date());
+    if (onClear) onClear();
+    else onChange?.(new Date());
     setInputValue('');
     setShowPicker(false);
     setPickerView('calendar');
   };
 
   const handleTextChange = (text: string) => {
-    // Only allow numbers and slashes
-    const cleaned = latinTyping(text).replace(/[^0-9]/g, '');
+    // Only digits (Arabic-Indic shown as 0-9); slashes are added below
+    const cleaned = digitsOnly(text);
     let formatted = cleaned;
 
     if (cleaned.length > 2) {
@@ -253,7 +263,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
             <Text
               style={[
                 styles.yearText,
-                { color: year === selectedYear ? colors.white : colors.text },
+                { color: year === selectedYear ? colors.primaryForeground : colors.text },
               ]}
             >
               {year}
@@ -295,7 +305,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
             <Text
               style={[
                 styles.monthText,
-                { color: index === selectedMonth ? colors.white : colors.text },
+                { color: index === selectedMonth ? colors.primaryForeground : colors.text },
               ]}
             >
               {month}
@@ -505,7 +515,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
           value={inputValue}
           onChangeText={handleTextChange}
           placeholder={placeholder}
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.placeholder}
           keyboardType="number-pad"
           maxLength={10}
           onFocus={() => setIsFocused(true)}
@@ -516,6 +526,8 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
         {inputValue ? (
           <TouchableOpacity
             style={styles.clearIconContainer}
+            accessibilityRole="button"
+            accessibilityLabel={label ? `Clear ${label}` : 'Clear the date'}
             onPress={() => {
               handleClear();
               setInputValue('');

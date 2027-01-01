@@ -17,6 +17,7 @@ import {
 } from '@react-native-documents/picker';
 import { useSignupContext } from '../SignupContext';
 import { palette } from '../../../utils/colors';
+import { signInGround as ground } from '../../../theme/signInGround';
 
 export const LicenseUploadStep: React.FC = () => {
   const { formData, updateFormData } = useSignupContext();
@@ -130,12 +131,12 @@ export const LicenseUploadStep: React.FC = () => {
           <View key={specialty} style={styles.specialtyCard}>
             <View style={styles.cardHeader}>
               <Text style={styles.specialtyName}>{specialty}</Text>
-              {license && <Check size={18} color={palette.teal[400]} />}
+              {license && <Check size={18} color={ground.accent} />}
             </View>
 
             {license ? (
               <View style={styles.uploadedRow}>
-                <FileText size={20} color={palette.teal[400]} />
+                <FileText size={20} color={ground.accent} />
                 <View style={styles.uploadedInfo}>
                   <Text style={styles.uploadedName} numberOfLines={1}>
                     {license.name}
@@ -177,7 +178,7 @@ export const LicenseUploadStep: React.FC = () => {
 
       {allUploaded && (
         <View style={styles.completeBanner}>
-          <Check size={20} color={palette.teal[400]} />
+          <Check size={20} color={ground.accent} />
           <Text style={styles.completeText}>
             All licenses uploaded. You can proceed.
           </Text>
@@ -214,7 +215,7 @@ const styles = StyleSheet.create({
   },
   progressText: {
     fontSize: 12,
-    color: palette.teal[400],
+    color: ground.accent,
     marginBottom: 6,
   },
   progressTrack: {
@@ -225,7 +226,7 @@ const styles = StyleSheet.create({
   progressFill: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: palette.teal[500],
+    backgroundColor: ground.fill,
   },
   specialtyCard: {
     borderRadius: 12,
@@ -254,7 +255,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 14,
     gap: 10,
-    backgroundColor: 'rgba(53,157,152,0.08)',
+    backgroundColor: ground.accentWash,
   },
   uploadedInfo: {
     flex: 1,
@@ -294,14 +295,14 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 12,
     borderRadius: 10,
-    backgroundColor: 'rgba(53,157,152,0.1)',
+    backgroundColor: ground.accentWash,
     borderWidth: 1,
-    borderColor: 'rgba(53,157,152,0.2)',
+    borderColor: ground.accentWash,
     marginBottom: 12,
   },
   completeText: {
     fontSize: 13,
-    color: palette.teal[400],
+    color: ground.accent,
     flex: 1,
   },
   note: {

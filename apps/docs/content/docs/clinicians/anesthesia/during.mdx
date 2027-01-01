@@ -1,6 +1,8 @@
 ---
 title: During surgery, on the phone (beta)
 description: Start a case in the iPhone app and chart rounds, doses, fluids and steps, correct an entry, hand over charting, open the emergency manual, and keep charting without a connection.
+modules:
+  - anesthesia_record
 keyFiles:
   - apps/mobile/src/screens/anesthesia/AnesthesiaCaseScreen.tsx
   - apps/mobile/src/services/anesthesiaCases.ts
@@ -19,6 +21,7 @@ code:
   - apps/web/lib/anesthesia/rows.ts
   - apps/web/db/schema/anesthesia.ts
   - apps/powersync-server/config/sync-rules.yaml
+  - packages/shared/src/anesthesia/listLine.ts
   - packages/shared/src/anesthesia/steps.ts
   - packages/shared/src/anesthesia/rounds.ts
   - packages/shared/src/anesthesia/timers.ts
@@ -36,6 +39,7 @@ code:
 A case is charted in the iPhone app, one tap at a time, with or without a connection.
 
 ## Start a case
+<Tags of="syncs-later anesthesia" />
 
 On a patient's chart, the **Anesthesia record** bar has **Start a case** and **Cases**. The bar
 stays in place under the patient's name. **Emergency manual** is the first row of the chart's
@@ -61,6 +65,7 @@ stays in place under the patient's name. **Emergency manual** is the first row o
 - Mark each monitor **In use** or **Not in use**, with a short reason.
 
 ## The Now tab
+<Tags of="syncs-later anesthesia" />
 
 <Shot id="anesduring-03-now" where="ios-sim" alt="The Now tab of a running case: the Beta line, the patient header, the trend strip, the last readings, a reminder chip and the buttons Round, Dose, Fluid / loss and Note">
   Same app, a running case after one round and one dose: header, trend strip, last readings, the
@@ -83,12 +88,14 @@ stays in place under the patient's name. **Emergency manual** is the first row o
 The **Page** tab shows the record in the paper form's layout, as a view only.
 
 ## Emergency manual
+<Tags of="offline anesthesia" />
 
-**Emergency manual** opens the Stanford Emergency Manual in the app, without a connection. The
-button is the first row of a patient chart's **Info** tab, above **Demographics**; scroll the
-tab back to its top to find it. In the chart's **Dashboard** layout, open **Patient Info**: it
-is the first row there. It is not on the **Anesthesia record** bar and not on the case's own
-screens: from an open case, go back to the chart first. Clinician accounts also have it without a
+**Emergency manual** opens the Stanford Emergency Manual in the app, without a connection. On
+an open case the button is the first row of the **Now**, **Watcher**, **After** and **Summary**
+tabs, under the tab names. It scrolls away with the page: scroll the tab back to its top to find
+it. The **Page** tab has none. On a patient chart it is the first row of the **Info** tab, above
+**Demographics**. In the chart's **Dashboard** layout, open **Patient Info**: it is the first
+row there. It is not on the **Anesthesia record** bar. Clinician accounts also have it without a
 chart, under **Settings** → [**Start here**](/clinicians/anesthesia/#start-here).
 
 <Shot id="anesduring-08-emergency-manual" where="ios-sim" alt="The Stanford Emergency Manual open in the iPhone app: the X that closes it, Contents, the credit naming Stanford, the edition and the licence, and the manual's cover page">
@@ -99,8 +106,8 @@ chart, under **Settings** → [**Start here**](/clinicians/anesthesia/#start-her
 
 - It is Stanford's own PDF, unchanged. Find your way with its contents page and its own links;
   **Contents** goes back to page 1. Pinch to zoom.
-- The **X** closes it and you are back on the chart. While the chart stays open, the manual
-  reopens on the page you left.
+- The **X** closes it and you are back where you opened it: the chart, or the same tab of the
+  case. While the chart or the case stays open, the manual reopens on the page you left.
 - Opening it charts nothing, and nothing in the record opens it for you: no reading leads to a
   page.
 - The manual is not part of the record and was not written or reviewed by Firstline. The copy
@@ -108,6 +115,7 @@ chart, under **Settings** → [**Start here**](/clinicians/anesthesia/#start-her
   licence: [Sources and credits](/about/sources-and-credits/#stanford-emergency-manual).
 
 ## Correct an entry
+<Tags of="syncs-later anesthesia" />
 
 On **Summary**, **Strike** an entry: it stays on the record, struck through with your name and
 the time, and stops counting in totals. **Strike and chart the right one** opens its
@@ -120,6 +128,7 @@ Nothing is deleted.
 </Shot>
 
 ## Who is charting
+<Tags of="syncs-later anesthesia" />
 
 One person charts a case, on one phone, at a time.
 
@@ -140,7 +149,17 @@ One person charts a case, on one phone, at a time.
   </Shot>
 </Shots>
 
+## On the Theatre list
+<Tags of="partly anesthesia cases" />
+
+On the web, a running case's row on My cases and the Theatre list carries one line read from this
+record: time since anesthesia start, who is charting, how many lines are missing, and the last
+round with its age. Only people who can open the record see it. See
+[A running case's line](/clinicians/my-cases/#a-running-cases-line-beta). On the phone the line
+shows without a connection when the patient's chart is on your phone; for other cases it needs one.
+
 ## Offline and "Not on the server"
+<Tags of="syncs-later anesthesia" />
 
 - Offline, entries are saved on the phone, show **Waiting to sync** and go up by themselves.
 - If the server refuses an entry (the feature was switched off, or the record was signed on

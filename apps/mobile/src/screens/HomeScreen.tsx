@@ -15,6 +15,7 @@ import {
   Activity,
   Bell,
   ClipboardList,
+  CalendarClock,
   MessageSquare,
   Plus,
   Settings,
@@ -29,6 +30,7 @@ import { useDeviceType } from '../hooks/useDeviceType';
 import { DataSettingsOnboardingSheet } from '../components/DataSettingsOnboardingSheet';
 import { hasCompletedDataOnboarding } from '../utils/dataOnboarding';
 import { useIsDemo } from '../hooks/useOrgProfile';
+import { SURGERY_MODULE, useModule } from '../hooks/useModule';
 import { androidStatusBarInset } from '../utils/statusBarInset';
 import { useBottomChromeInset } from '../hooks/useBottomChrome';
 import { accountTypeWord } from '@firstline/shared/patient';
@@ -37,6 +39,11 @@ import { useSetUpAgain } from '../hooks/useSetUpAgain';
 import { openSheetAtOnce, setUpAgainCard } from '../utils/setUpAgain';
 import { SetUpAgainNotice } from '../components/auth/SetUpAgainNotice';
 import { TotpManagementSheet } from './user-profile/components/TotpManagementSheet';
+import { typeStyles } from '../theme/typography';
+import { Heading } from '../components/ui/Heading';
+
+/** Room beside the welcome title: header padding (2 x 20), the icon (32) and its gap (12). */
+const WELCOME_TITLE_INSET = 2 * 20 + 32 + 12;
 
 interface QuickAction {
   icon: any;
@@ -46,7 +53,9 @@ interface QuickAction {
   screen: string;
   /** Nested navigator params, e.g. `{ screen: 'AdminDashboard' }` for the Admin tab */
   params?: Record<string, unknown>;
-  color: string;
+  /** Icon tile fill and the icon on it: primary for the main actions, the quiet grey otherwise */
+  fill: string;
+  iconColor: string;
 }
 
 export default function HomeScreen() {
@@ -56,6 +65,7 @@ export default function HomeScreen() {
   const [showDataOnboarding, setShowDataOnboarding] = useState(false);
 
   const isDemo = useIsDemo();
+  const surgeryOn = useModule(SURGERY_MODULE);
   const demoSyncStartedRef = useRef(false);
 
   // Show data settings onboarding once after first login
@@ -121,21 +131,24 @@ export default function HomeScreen() {
         title: t('Messages'),
         description: t('Check your messages and communicate with team'),
         screen: 'Messages',
-        color: colors.primary,
+        fill: colors.primary,
+        iconColor: colors.primaryForeground,
       },
       {
         icon: Bell,
         title: t('Notifications'),
         description: t('View your recent notifications'),
         screen: 'Notifications',
-        color: colors.accent,
+        fill: colors.secondary,
+        iconColor: colors.secondaryForeground,
       },
       {
         icon: Settings,
         title: t('Settings'),
         description: t('Manage your account settings'),
         screen: 'Profile',
-        color: colors.secondary,
+        fill: colors.secondary,
+        iconColor: colors.secondaryForeground,
       },
     ];
 
@@ -147,8 +160,24 @@ export default function HomeScreen() {
         title: t('Patient Dashboard'),
         description: t('View and manage patient cases'),
         screen: 'Dashboard',
-        color: colors.primary,
+        fill: colors.primary,
+        iconColor: colors.primaryForeground,
       });
+      // My cases (docs/features/my-cases D14): the operations this person is on, by day. The
+      // surgery module's tile (org-modules seam): hidden while the module is off.
+      if (surgeryOn) {
+        roleSpecific.push({
+          icon: CalendarClock,
+          title: 'My cases',
+          description: "Today's operations you are on, and the Theatre list",
+          screen: 'Dashboard',
+          // initial: false keeps the patient dashboard under My cases when the tab wasn't open yet,
+          // so Back and the tab lead to it (without it My cases became the tab's only screen).
+          params: { screen: 'MyCases', initial: false },
+          fill: colors.secondary,
+          iconColor: colors.secondaryForeground,
+        });
+      }
     }
 
     if (user.isAdmin) {
@@ -158,7 +187,8 @@ export default function HomeScreen() {
         description: t('Manage users and system settings'),
         screen: 'Admin',
         params: { screen: 'AdminDashboard' },
-        color: colors.secondary,
+        fill: colors.secondary,
+        iconColor: colors.secondaryForeground,
       });
     }
 
@@ -197,9 +227,9 @@ export default function HomeScreen() {
           <View style={styles.headerLeft}>
             <Activity size={32} color={colors.primary} />
             <View style={styles.headerText}>
-              <Text style={[styles.welcomeTitle, { color: colors.text }]}>
+              <Heading horizontalInset={WELCOME_TITLE_INSET} style={styles.welcomeTitle}>
                 Welcome back, {user.firstName}!
-              </Text>
+              </Heading>
               {/* The demo mark sits beside the line under the title while the demo banner is
                   closed; it renders nothing anywhere else. */}
               <View style={styles.subtitleRow}>
@@ -244,7 +274,7 @@ export default function HomeScreen() {
                 },
               ]}
             >
-              <UserCog size={14} color={colors.secondary} />
+              <UserCog size={14} color={colors.textSecondary} />
               <Text style={[styles.chipText, { color: colors.text }]}>
                 Administrator
               </Text>
@@ -304,10 +334,10 @@ export default function HomeScreen() {
                   <View
                     style={[
                       styles.actionIcon,
-                      { backgroundColor: action.color },
+                      { backgroundColor: action.fill },
                     ]}
                   >
-                    <action.icon size={26} color={colors.textInverse} />
+                    <action.icon size={26} color={action.iconColor} />
                   </View>
                   <Text
                     style={[styles.actionTitle, { color: colors.text }]}
@@ -346,7 +376,7 @@ export default function HomeScreen() {
         accessibilityRole="button"
         accessibilityLabel="Create patient"
       >
-        <Plus size={24} color={colors.textInverse} />
+        <Plus size={24} color={colors.primaryForeground} />
       </TouchableOpacity>
 
       {/* First-login data settings onboarding */}
@@ -398,15 +428,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerText: {
+    flexShrink: 1,
     marginLeft: 12,
   },
   welcomeTitle: {
-    fontSize: 28,
-    fontWeight: 'bold',
     marginBottom: 4,
   },
   welcomeSubtitle: {
-    fontSize: 16,
+    ...typeStyles.reading,
   },
   subtitleRow: {
     flexDirection: 'row',

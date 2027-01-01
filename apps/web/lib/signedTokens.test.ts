@@ -61,7 +61,9 @@ describe("the photo capture token", () => {
       expect(verifyCaptureToken(jwt.sign(claims, SECRET, { algorithm: "HS384", expiresIn: 60 }))).toBeNull();
       expect(verifyCaptureToken(jwt.sign(claims, SECRET, { algorithm: "HS512", expiresIn: 60 }))).toBeNull();
     } finally {
-      process.env.JWT_SECRET = saved;
+      // Assigning undefined would leave the string "undefined" behind for later files.
+      if (saved === undefined) delete process.env.JWT_SECRET;
+      else process.env.JWT_SECRET = saved;
     }
   });
 });

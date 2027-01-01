@@ -1,4 +1,4 @@
-import type { DemoRole } from '@firstline/shared/demo';
+import { isDemoSetup, type DemoRole } from '@firstline/shared/demo';
 import type { PublicOrgProfile } from '@firstline/shared/org';
 import { storageUtils } from '../utils/storage';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
@@ -79,8 +79,9 @@ const DEMO_UNREACHABLE_MESSAGE = "Couldn't reach the demo. Check your connection
 /**
  * The fields of an entry request, and only those the server's entry reads
  * (apps/web/lib/demo/entryChoice.ts): `resume` alone; or `role` with `adminRights` and, for a
- * kind that has names, `specialty`; or `role` alone, as before the entry asked questions.
- * Anything else a caller hands in is not sent.
+ * kind that has names, `specialty`; or `role` alone, as before the entry asked questions. Any of
+ * them may carry `setup` ("Surgical missions or telehealth?", org-modules D14) when the server
+ * asked it. Anything else a caller hands in is not sent.
  */
 export function demoEntryFields(wanted: DemoRole | DemoEntryRequest | undefined): Record<string, unknown> {
   if (!wanted) return {};
@@ -91,6 +92,7 @@ export function demoEntryFields(wanted: DemoRole | DemoEntryRequest | undefined)
     role: wanted.role,
     adminRights: wanted.adminRights,
     ...(typeof wanted.specialty === 'string' ? { specialty: wanted.specialty } : {}),
+    ...(isDemoSetup(wanted.setup) ? { setup: wanted.setup } : {}),
   };
 }
 

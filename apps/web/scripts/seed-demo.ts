@@ -6,7 +6,7 @@
  * screenshots.
  *
  *   pnpm db:check-pending -- --apply   # fresh database: installs the baseline schema
- *   pnpm db:seed-demo                  # then this
+ *   pnpm db:seed-demo                  # then this (add -- --my-cases for the case lists)
  *   bun scripts/load-codes.ts --startup  # bundled code lists (the migrate service runs this)
  *
  * The data itself lives in lib/demo/seed.ts; this script checks the target
@@ -74,6 +74,8 @@ async function main() {
   const seeded = await rootDb.transaction(async (tx) => {
     const result = await seedDemo(tx, {
       password: { mode: "shared", password: DEMO_PASSWORD },
+      // The two missions' case lists, as a demo server has them (lib/demo/myCasesSample.ts).
+      myCases: process.argv.includes("--my-cases"),
     });
     await writeDemoMarker(tx);
     return result;

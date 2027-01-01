@@ -34,6 +34,8 @@ jest.mock('react-native-safe-area-context', () => {
 jest.mock('../../../../BottomSheet', () => ({
   BottomSheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? children : null),
 }));
+// The rows to the web admin read the server's address (admin parity M5b).
+jest.mock('../../../../../config', () => ({ getBaseUrl: () => 'https://clinic.example.test' }));
 
 import BetaFeaturesView from '../BetaFeaturesView';
 
@@ -68,6 +70,16 @@ describe('phone admin, the limit-table form: Android’s Back', () => {
       limitError: null,
       saveLimit,
       clearLimitError: jest.fn(),
+      settingsLoading: false,
+      settingsError: null,
+      reloadSettings: jest.fn(),
+      clearance: { rule: 'triage', applied: true },
+      savingClearance: false,
+      setClearance: jest.fn(),
+      leadsMayChange: false,
+      savingLeads: false,
+      setLeadsSwitch: jest.fn(),
+      settingsNotice: null,
     };
   });
   afterEach(() => alert.mockRestore());

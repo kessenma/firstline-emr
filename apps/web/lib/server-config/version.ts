@@ -3,7 +3,10 @@
 // Which version this server runs and whether its branch has newer commits
 // (docs/features/admin-first-class-plan.md, D3). Coolify puts SOURCE_COMMIT and
 // COOLIFY_BRANCH in the container. The server asks GitHub's compare API at
-// most once a day; it sends only the repository, branch and commit.
+// most once a day; it sends only the repository, branch and commit. The version
+// number itself comes from serverVersion.ts and is never sent.
+
+import { serverVersion } from "./serverVersion";
 
 export interface UpdateCommit {
   sha: string;
@@ -14,6 +17,8 @@ export interface UpdateCommit {
 }
 
 export interface VersionInfo {
+  /** This server's version number (serverVersion.ts): "1.2.0", "1.2.0+12.abc1234", "0.0.0-abc1234". */
+  version: string;
   commit: string | null;
   shortCommit: string | null;
   branch: string | null;
@@ -89,7 +94,7 @@ export async function getVersionInfo(
   const commit = env.SOURCE_COMMIT?.trim() || null;
   const branch = cleanBranch(env.COOLIFY_BRANCH);
   const repo = env.FIRSTLINE_UPDATE_REPO?.trim() || DEFAULT_REPO;
-  const base = { commit, shortCommit: commit ? commit.slice(0, 7) : null, branch, repo };
+  const base = { version: serverVersion(env), commit, shortCommit: commit ? commit.slice(0, 7) : null, branch, repo };
 
   if (env.FIRSTLINE_UPDATE_CHECK?.trim().toLowerCase() === "off") return { ...base, status: "off" };
   if (!commit || !branch || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return { ...base, status: "unknown" };

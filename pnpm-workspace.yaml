@@ -1,9 +1,30 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+  # The sync rig: test code only, never built into an image. A workspace package so its
+  # dependency (@powersync/node) is in pnpm-lock.yaml, where Dependabot and updates see it.
+  - 'scripts/sync-rig'
 
 # Wait seven days (in minutes) before installing a newly published version, so a bad
-# release has time to be noticed and pulled first. Read by pnpm 10.16 and later; the
-# pnpm this repo pins (8.15.4, see "packageManager" in package.json) skips the line,
-# so it starts to apply when that version moves up.
+# release has time to be noticed and pulled first (pnpm 10.16 and later; this repo pins
+# pnpm in "packageManager" in package.json).
 minimumReleaseAge: 10080
+
+# Taken before they were seven days old, on purpose: the Radix releases with the React 19 ref
+# fixes the web app moved to on 28 Dec 2026 (published 26 Dec). Remove this entry from
+# 3 Jan 2027 on, when they are old enough.
+minimumReleaseAgeExclude:
+  - "@radix-ui/*"
+
+# Packages whose install scripts may run (pnpm 10 runs none unless listed). These are the ones
+# pnpm 8 ran for this lockfile; pnpm 10 lists any new one as "Ignored build scripts".
+onlyBuiltDependencies:
+  - "@tailwindcss/oxide"
+  - esbuild
+  - protobufjs
+  - react-native-nitro-modules
+
+# Command shims (node_modules/.bin) set NODE_PATH to the hoisted packages, as pnpm 8 did. The
+# phone's jest resolves helpers that babel adds to @firstline/shared's files
+# (@babel/runtime) through it.
+extendNodePath: true

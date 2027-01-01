@@ -11,7 +11,9 @@ import {
 import { Eye, EyeOff, Fingerprint } from 'lucide-react-native';
 import { useSignupContext } from '../SignupContext';
 import { palette } from '../../../utils/colors';
+import { signInGround as ground } from '../../../theme/signInGround';
 import { usePasskey } from '../../../hooks/usePasskey';
+import { typeStyles, fontForWeight } from '../../../theme/typography';
 
 interface CredentialsStepProps {
   onOpenTerms: () => void;
@@ -79,9 +81,9 @@ export const CredentialsStep: React.FC<CredentialsStepProps> = ({ onOpenTerms })
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             {showPassword ? (
-              <EyeOff size={20} color={palette.teal[400]} />
+              <EyeOff size={20} color={ground.accent} />
             ) : (
-              <Eye size={20} color={palette.teal[400]} />
+              <Eye size={20} color={ground.accent} />
             )}
           </TouchableOpacity>
         </View>
@@ -109,9 +111,9 @@ export const CredentialsStep: React.FC<CredentialsStepProps> = ({ onOpenTerms })
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             {showConfirm ? (
-              <EyeOff size={20} color={palette.teal[400]} />
+              <EyeOff size={20} color={ground.accent} />
             ) : (
-              <Eye size={20} color={palette.teal[400]} />
+              <Eye size={20} color={ground.accent} />
             )}
           </TouchableOpacity>
         </View>
@@ -149,7 +151,7 @@ export const CredentialsStep: React.FC<CredentialsStepProps> = ({ onOpenTerms })
             <View style={styles.passkeyInfo}>
               <Fingerprint
                 size={20}
-                color={formData.passkeyEnabled ? palette.teal[400] : 'rgba(255,255,255,0.5)'}
+                color={formData.passkeyEnabled ? ground.accent : 'rgba(255,255,255,0.5)'}
               />
               <View style={styles.passkeyTextContainer}>
                 <Text style={styles.passkeyLabel}>Enable Passkey Login</Text>
@@ -163,9 +165,9 @@ export const CredentialsStep: React.FC<CredentialsStepProps> = ({ onOpenTerms })
               onValueChange={(val) => updateFormData({ passkeyEnabled: val })}
               trackColor={{
                 false: 'rgba(255,255,255,0.15)',
-                true: palette.teal[500],
+                true: ground.switchOn,
               }}
-              thumbColor={Platform.OS === 'android' ? '#fff' : undefined}
+              thumbColor={Platform.OS === 'android' ? ground.text : undefined}
             />
           </View>
           {formData.passkeyEnabled && (
@@ -185,9 +187,8 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#fff',
+    ...typeStyles.pageTitle,
+    color: ground.text,
     marginBottom: 24,
     textAlign: 'center',
   },
@@ -195,20 +196,19 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   label: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.label,
     color: 'rgba(255,255,255,0.85)',
     marginBottom: 8,
   },
   input: {
+    ...typeStyles.reading,
     height: 48,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
     backgroundColor: 'rgba(255,255,255,0.08)',
     paddingHorizontal: 16,
-    color: '#fff',
-    fontSize: 16,
+    color: ground.text,
   },
   inputError: {
     borderColor: palette.red[400],
@@ -230,8 +230,8 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   errorText: {
+    ...typeStyles.caption,
     color: palette.red[400],
-    fontSize: 12,
     marginTop: 4,
   },
   termsRow: {
@@ -251,23 +251,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxChecked: {
-    backgroundColor: palette.teal[500],
-    borderColor: palette.teal[500],
+    backgroundColor: ground.fill,
+    borderColor: ground.fill,
   },
   checkmark: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '700',
+    ...typeStyles.bodyStrong,
+    color: ground.fillForeground,
   },
   termsText: {
+    ...typeStyles.body,
     flex: 1,
-    fontSize: 13,
     color: 'rgba(255,255,255,0.7)',
-    lineHeight: 18,
   },
   termsLink: {
-    color: palette.teal[400],
-    fontWeight: '600',
+    ...fontForWeight('sans', 600),
+    color: ground.accent,
   },
   passkeyContainer: {
     borderRadius: 12,
@@ -277,8 +275,8 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   passkeyContainerActive: {
-    borderColor: palette.teal[500] + '50',
-    backgroundColor: 'rgba(53,157,152,0.08)',
+    borderColor: ground.accent + '50',
+    backgroundColor: ground.accentWash,
   },
   passkeyRow: {
     flexDirection: 'row',
@@ -295,18 +293,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   passkeyLabel: {
-    fontSize: 14,
-    fontWeight: '500',
+    ...typeStyles.label,
     color: 'rgba(255,255,255,0.85)',
   },
   passkeyDescription: {
-    fontSize: 12,
+    ...typeStyles.caption,
     color: 'rgba(255,255,255,0.5)',
     marginTop: 1,
   },
   passkeyNote: {
-    fontSize: 12,
-    color: palette.teal[400],
+    ...typeStyles.caption,
+    color: ground.accent,
     marginTop: 10,
     paddingLeft: 30,
   },

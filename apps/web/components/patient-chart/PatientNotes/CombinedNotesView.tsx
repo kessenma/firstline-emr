@@ -449,6 +449,7 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
                         ) : (
                           <ProcedureNoteView
                             note={procedureNote}
+                            patientId={patientId}
                             onChange={(name, value) =>
                               setNoteField("procedure", name, value)
                             }

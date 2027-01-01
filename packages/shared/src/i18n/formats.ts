@@ -10,7 +10,10 @@
 //   arabicMonths (one per organization, set by an admin)
 //            "gulf" يناير (default) | "levant" كانون الثاني | "both" كانون الثاني / يناير
 //
-// No imports and only erasable TypeScript, like numbers.ts.
+// Only erasable TypeScript. The Arabic month names come from main's one table of month names
+// (patient-utils/monthNames.ts, CLDR 48): this file only picks the set.
+
+import { monthNames } from "../patient-utils/monthNames";
 
 export type NumberFormat = "point" | "comma" | "arabic";
 export type DateFormat = "month" | "dmy" | "mdy" | "iso";
@@ -99,21 +102,14 @@ export function shownNumber(latin: string, format: NumberFormat): string {
 }
 
 /**
- * Arabic month names, January first, from CLDR 48 as Node 26.12.1 (ICU 78.3) gives them with
- * `new Intl.DateTimeFormat(locale, { month: "long" })`: "gulf" from ar-EG (also ar-SA, ar-AE,
- * ar), "levant" from ar-SY (also ar-IQ, ar-LB, ar-JO, ar-PS). Written out here because the
- * phone's engine does not carry this data (README F5). formats.test.ts compares the table with
- * Intl wherever the tests run.
+ * Arabic month names, January first: "gulf" is main's "ar" set (CLDR ar, ar-EG, ar-SA, ar-AE),
+ * "levant" its "ar-levant" set (CLDR ar-SY, ar-IQ, ar-LB, ar-JO, ar-PS). One source of month
+ * names for the whole app (patient-utils/monthNames.ts); formats.test.ts still compares them
+ * with Intl wherever the tests run.
  */
 export const ARABIC_MONTH_NAMES: Readonly<Record<"gulf" | "levant", readonly string[]>> = Object.freeze({
-  gulf: Object.freeze([
-    "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
-    "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
-  ]),
-  levant: Object.freeze([
-    "كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران",
-    "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول",
-  ]),
+  gulf: monthNames("ar") as readonly string[],
+  levant: monthNames("ar-levant") as readonly string[],
 });
 
 /** The Arabic name of a month (1 to 12) in the organization's set; "both" is "Levant / Gulf". */

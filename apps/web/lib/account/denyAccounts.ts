@@ -5,7 +5,8 @@
 //
 // - the account is not approved any more (every session check refuses it:
 //   lib/dal.ts), its phone tokens (token_version) and web cookies
-//   (web_session_version) stop working, also if it is approved again later;
+//   (web_session_version) stop working, also if it is approved again later,
+//   and its staff sessions end (lib/sessions/, after the commit);
 // - its push devices are removed, so nothing more reaches its phones;
 // - it leaves the care teams, patient conversations and staff conversations it
 //   was in (care-team rows are soft-removed, so the history stays), which also
@@ -30,6 +31,7 @@ import {
 import { nextTokenVersion } from "@/lib/sessionTokenAccount";
 import { nextWebSessionVersion } from "@/lib/webSessions";
 import { disconnectStaffBot } from "@/lib/staff-bot/linking";
+import { endStaffSessionsAfter } from "@/lib/sessions";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -186,6 +188,8 @@ export async function denyAccounts(userIds: unknown[], deniedBy: string): Promis
     }
   }
   await disconnectStaffBot(ids);
+  // The version numbers above already refuse every token; a failure here is logged.
+  await endStaffSessionsAfter(ids, { reason: "ended_by_admin", now });
 
   return { denied: ids, careTeamPatientIds: patientIds };
 }

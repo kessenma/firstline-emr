@@ -124,6 +124,7 @@ export const RoundPanel: React.FC<{
       scrollRef={scrollRef}
       typingRef={refusal}
       typingError={error}
+      footerHoldsPad
       testID="anesthesia-round-panel"
       footer={
         <>

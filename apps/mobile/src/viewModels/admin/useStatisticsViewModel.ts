@@ -23,6 +23,7 @@ import {
 } from '../../db/specialtySql';
 import { accountIsClinicianSql, accountIsTriageSql } from '../../db/accountTypeSql';
 import { errorForLog } from '../../utils/logSafe';
+import { statisticsPdfReport } from '../../utils/admin/statisticsPdf';
 
 interface UseStatisticsViewModelResult {
   // Data
@@ -39,7 +40,10 @@ interface UseStatisticsViewModelResult {
   // Loading states
   isLoading: boolean;
   isRefreshing: boolean;
+  /** The text export (Export) is being made. */
   isExporting: boolean;
+  /** The PDF is being made: its own flag, so the spinner shows on PDF, not on Export (M7). */
+  isExportingPdf: boolean;
 
   // Error state
   error: string | null;
@@ -52,6 +56,8 @@ interface UseStatisticsViewModelResult {
   fetchStatistics: () => Promise<void>;
   refreshStatistics: () => Promise<void>;
   exportData: () => Promise<void>;
+  /** The numbers of each card and chart as a PDF (share sheet / Downloads). */
+  exportPdf: () => Promise<void>;
   clearError: () => void;
 
   // Computed values
@@ -62,13 +68,20 @@ interface UseStatisticsViewModelResult {
 
 // Single reactive UNION ALL query for all user counts (same pattern as
 // useSyncDataSummary). db.watch() re-runs it whenever users/admins change.
+// - New signups are pending accounts: sign-up writes `authorized` NULL
+//   (apps/web/app/api/auth/signup/route.ts); a denial writes false with a denial date.
+// - Last week / last month signups: accounts created in the last 7 / 30 days. julianday()
+//   reads synced timestamps with a space or a T.
+// - Text is in single quotes: a double-quoted "" is an identifier to SQLite.
 const USER_COUNTS_SQL = `
   SELECT 'totalUsers' as k, COUNT(*) as cnt FROM users WHERE authorized = 1
-  UNION ALL SELECT 'newSignups', COUNT(*) FROM users WHERE authorized = 0 AND (denial_date IS NULL OR denial_date = "")
-  UNION ALL SELECT 'deniedUsers', COUNT(*) FROM users WHERE authorized = 0 AND denial_date IS NOT NULL AND denial_date != ""
+  UNION ALL SELECT 'newSignups', COUNT(*) FROM users WHERE authorized IS NULL
+  UNION ALL SELECT 'deniedUsers', COUNT(*) FROM users WHERE authorized = 0 AND denial_date IS NOT NULL AND denial_date != ''
   UNION ALL SELECT 'doctorCount', COUNT(*) FROM users WHERE authorized = 1 AND ${accountIsClinicianSql()}
   UNION ALL SELECT 'triageCount', COUNT(*) FROM users WHERE authorized = 1 AND ${accountIsTriageSql()}
   UNION ALL SELECT 'adminUsers', COUNT(*) FROM admins
+  UNION ALL SELECT 'lastWeekSignups', COUNT(*) FROM users WHERE julianday(created_at) >= julianday('now', '-7 days')
+  UNION ALL SELECT 'lastMonthSignups', COUNT(*) FROM users WHERE julianday(created_at) >= julianday('now', '-30 days')
 `;
 
 const DOCTOR_SPECIALTY_SQL = `SELECT ${userSpecialtiesColumn()} FROM users WHERE authorized = 1 AND ${userHasSpecialties()}`;
@@ -78,8 +91,8 @@ const PATIENT_SPECIALTY_SQL = `SELECT ${patientSpecialtiesColumn()} FROM patient
 const DEFAULT_ACTIVITY_METRICS: ActivityMetrics = {
   medicalOrdersCount: 0,
   notificationsCount: 0,
-  lastWeekSignups: 0,
-  lastMonthSignups: 0,
+  lastWeekSignups: null,
+  lastMonthSignups: null,
 };
 
 export function useStatisticsViewModel(): UseStatisticsViewModelResult {
@@ -97,6 +110,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
   const [isFetching, setIsFetching] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Date range state (default to last 30 days)
@@ -126,7 +140,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
   );
 
   // Aggregate the UNION ALL count rows into a UserCountStatistics object
-  const powerSyncUserCounts: UserCountStatistics | null = useMemo(() => {
+  const localCounts = useMemo(() => {
     const rows = countsQuery.data;
     if (!rows) return null;
 
@@ -136,7 +150,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
     }
 
     const totalUsers = byKey.totalUsers || 0;
-    return {
+    const userCounts: UserCountStatistics = {
       totalUsers,
       newSignups: byKey.newSignups || 0,
       existingUsers: totalUsers, // Same as totalUsers for authorized users
@@ -144,6 +158,11 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
       adminUsers: byKey.adminUsers || 0,
       doctorCount: byKey.doctorCount || 0,
       triageCount: byKey.triageCount || 0,
+    };
+    return {
+      userCounts,
+      lastWeekSignups: byKey.lastWeekSignups || 0,
+      lastMonthSignups: byKey.lastMonthSignups || 0,
     };
   }, [countsQuery.data]);
 
@@ -204,16 +223,21 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
 
   // Build final statistics object — PowerSync when available, API fallback otherwise
   const statistics: StatisticsData | null = useMemo(() => {
-    if (powerSyncUserCounts) {
+    if (localCounts) {
       return {
-        userCounts: powerSyncUserCounts,
+        userCounts: localCounts.userCounts,
         specialtyBreakdown: doctorSpecialtyBreakdown,
-        activityMetrics: apiActivityMetrics,
+        // Orders and notifications come from the server; signups by date from the local rows.
+        activityMetrics: {
+          ...apiActivityMetrics,
+          lastWeekSignups: localCounts.lastWeekSignups,
+          lastMonthSignups: localCounts.lastMonthSignups,
+        },
         lastUpdated: new Date().toISOString(),
       };
     }
     return apiStatistics;
-  }, [powerSyncUserCounts, doctorSpecialtyBreakdown, apiActivityMetrics, apiStatistics]);
+  }, [localCounts, doctorSpecialtyBreakdown, apiActivityMetrics, apiStatistics]);
 
   // ─── API fallbacks ────────────────────────────────────────────────────────
 
@@ -282,14 +306,11 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
         return;
       }
 
-      // Try to get activity metrics from API (non-blocking)
+      // Local rows give the user counts and specialties; ask the server only for the two
+      // counts it alone has (two calls instead of seven).
       try {
-        console.log('[Statistics] Fetching activity metrics from API...');
-        const apiData = await adminApi.getStatistics();
-        if (apiData?.activityMetrics) {
-          setApiActivityMetrics(apiData.activityMetrics);
-          console.log('[Statistics] Activity metrics received from the API');
-        }
+        const counts = await adminApi.getActivityCounts();
+        setApiActivityMetrics(prev => ({ ...prev, ...counts }));
       } catch (apiError) {
         console.warn('[Statistics] Could not fetch activity metrics from API:', errorForLog(apiError));
         // Continue with default/zero values
@@ -334,6 +355,26 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
       Alert.alert('Export Failed', 'Failed to export statistics data.');
     } finally {
       setIsExporting(false);
+    }
+  }, [statistics, patientSpecialties]);
+
+  // The same numbers as a PDF file (admin parity M5c)
+  const exportPdf = useCallback(async () => {
+    if (!statistics) {
+      Alert.alert('No Data', 'No statistics data available to export.');
+      return;
+    }
+    try {
+      setIsExportingPdf(true);
+      // Loaded on use: it brings the PDF maker and file-system modules (utils/admin/sharePdfFile.ts).
+      const { sharePdfReport } =
+        require('../../utils/admin/sharePdfFile') as typeof import('../../utils/admin/sharePdfFile');
+      await sharePdfReport(statisticsPdfReport({ statistics, patientSpecialties, madeAt: new Date() }));
+    } catch (err) {
+      console.error('Error making the statistics PDF:', errorForLog(err));
+      Alert.alert('Export Failed', 'The PDF file could not be made.');
+    } finally {
+      setIsExportingPdf(false);
     }
   }, [statistics, patientSpecialties]);
 
@@ -398,6 +439,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
     isLoading,
     isRefreshing,
     isExporting,
+    isExportingPdf,
 
     // Error state
     error,
@@ -410,6 +452,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
     fetchStatistics,
     refreshStatistics,
     exportData,
+    exportPdf,
     clearError,
 
     // Computed values
@@ -474,8 +517,8 @@ function formatStatisticsForExport(
   text += '--- ACTIVITY METRICS ---\n';
   text += `Medical Orders: ${activityMetrics.medicalOrdersCount}\n`;
   text += `Notifications: ${activityMetrics.notificationsCount}\n`;
-  text += `Last Week Signups: ${activityMetrics.lastWeekSignups}\n`;
-  text += `Last Month Signups: ${activityMetrics.lastMonthSignups}\n\n`;
+  text += `Last Week Signups: ${activityMetrics.lastWeekSignups ?? 'unknown'}\n`;
+  text += `Last Month Signups: ${activityMetrics.lastMonthSignups ?? 'unknown'}\n\n`;
 
   text += '=== END OF REPORT ===\n';
 

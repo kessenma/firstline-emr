@@ -120,7 +120,13 @@ function struckNoteOf(e: EntryBase, i18n: I18n): string {
   return time ? t('Struck through by someone at {time}', { time }) : t('Struck through by someone');
 }
 
-function line(table: EntryTable, e: EntryBase, text: string, i18n: I18n): RecordLine {
+/** One entry as a line of the record, for any of its tables. */
+export function lineOfEntry<T extends string>(
+  table: T,
+  e: EntryBase,
+  text: string,
+  i18n: I18n = RECORD_ENGLISH,
+): Omit<RecordLine, 'table'> & { table: T } {
   const struck = isStruck(e);
   return {
     id: e.id,
@@ -133,6 +139,8 @@ function line(table: EntryTable, e: EntryBase, text: string, i18n: I18n): Record
     struckNote: struck ? struckNoteOf(e, i18n) : null,
   };
 }
+
+const line = (table: EntryTable, e: EntryBase, text: string, i18n: I18n): RecordLine => lineOfEntry(table, e, text, i18n);
 
 /**
  * Every entry on the record, struck ones included, oldest first. In the record's own English

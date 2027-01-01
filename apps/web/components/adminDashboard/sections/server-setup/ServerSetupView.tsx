@@ -22,6 +22,7 @@ import { useServerSetup, type ServerSetupFilter } from "./ServerSetupViewModel";
 import VersionCard from "./VersionCard";
 import CoolifyCard from "../../coolify/CoolifyCard";
 import DiagnosticReport from "./DiagnosticReport";
+import EncryptionCard from "./EncryptionCard";
 import { useSetupChecklist } from "../../setup-checklist/SetupChecklistViewModel";
 
 const DOCS = "https://docs.firstline.care";
@@ -194,7 +195,7 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-semibold text-foreground">Checks</h3>
-          <Button variant="outline" size="sm" onClick={() => vm.refetch()} disabled={vm.isFetching}>
+          <Button intent="outline" size="sm" onClick={() => vm.refetch()} disabled={vm.isFetching}>
             <RefreshCw className={`mr-1 h-3.5 w-3.5 ${vm.isFetching ? "animate-spin" : ""}`} /> Check again
           </Button>
         </div>
@@ -211,22 +212,22 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
         </ul>
       </section>
 
+      <EncryptionCard />
+
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter settings">
         {FILTERS.map((f) => (
-          <button
+          <Button
             key={f.id}
             type="button"
             role="tab"
+            intent={vm.filter === f.id ? "primary" : "outline"}
+            size="sm"
+            shape="round"
             aria-selected={vm.filter === f.id}
             onClick={() => vm.setFilter(f.id)}
-            className={`rounded-full border px-3 py-1 text-sm ${
-              vm.filter === f.id
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border text-muted-foreground hover:text-foreground"
-            }`}
           >
             {f.label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -268,15 +269,17 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
         </p>
         <DiagnosticReport />
         {checklist.data && !checklist.data.visible && (
-          <button
+          <Button
             type="button"
+            intent="link"
+            size="sm"
             onClick={() => checklist.act({ action: "show" })}
-            className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+            className="-ml-3 self-start"
           >
             {checklist.data.complete
               ? `Show the setup checklist again (all ${checklist.data.total} done)`
               : `Show the setup checklist again (${checklist.data.doneCount} of ${checklist.data.total} done)`}
-          </button>
+          </Button>
         )}
       </section>
     </div>

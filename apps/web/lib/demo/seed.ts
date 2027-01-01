@@ -20,20 +20,39 @@
  * prescription links (create a prescription in the app to get those).
  *
  * The anesthesia record is a beta feature, off by default. A demo server has it on
- * (SeedDemoOptions.anesthesiaRecord): the seed then writes its switch and one signed, made-up
- * case (lib/demo/anesthesiaSample.ts). The local script's seed leaves both out, as before.
+ * (SeedDemoOptions.anesthesiaRecord): the seed then writes its switch, one signed, made-up
+ * case with where the patient went after it, the assessment before it, one signed short
+ * case with no dose (lib/demo/anesthesiaSample.ts), and one open request for anesthesia on a
+ * patient with no case (lib/demo/anesthesiaRequestSample.ts). No drip is seeded. The local
+ * script's seed leaves all of it out, as before. With the case lists as well (below), three
+ * sample lines of the history of the drug list and the case templates
+ * (lib/demo/anesthesiaListHistorySample.ts); the two lists themselves stay the built-in ones.
+ *
+ * My cases (SeedDemoOptions.myCases, on for a demo server): both missions get a case list
+ * (lib/demo/myCasesSample.ts): today's list published and tomorrow in draft at Amman (the
+ * seeded doctor is its planner), five planned days at Irbid.
  */
+import { noticeKind, type NoticeKindId } from "@firstline/shared/notifications";
 import bcrypt from "bcryptjs";
 import { and, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { createHash, randomBytes } from "crypto";
+import { randomBytes } from "crypto";
+import { seedId } from "./seedId";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
-import { anesthesiaSampleCase } from "./anesthesiaSample";
+import { orgModuleRowId } from "@/lib/orgModuleRowId";
+import { anesthesiaListHistorySample } from "./anesthesiaListHistorySample";
+import { anesthesiaRequestSample } from "./anesthesiaRequestSample";
+import { anesthesiaRunningSample, anesthesiaSampleAssessment, anesthesiaSampleCase, anesthesiaSampleShortCase } from "./anesthesiaSample";
+import { MY_CASES_SAMPLE_TIME_ZONE, myCasesSample } from "./myCasesSample";
+import { careTeamRoleFor, startStaffRole } from "@firstline/shared/my-cases";
+import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 import { builtinProviderKindId } from "@/lib/providerKinds/builtin";
 import { planRxItems } from "@/lib/rx/items";
 import { BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
+import { ANESTHESIA_SPECIALTY_NAME } from "@firstline/shared/anesthesia";
+import { switchedModules } from "@firstline/shared/modules";
 import {
   CODE_SYSTEMS,
   LEGACY_COLUMNS,
@@ -65,6 +84,14 @@ export const DEMO_ADMIN_KEY = "amira";
  */
 export const DEMO_DOCTOR_KEY = "sara";
 
+/**
+ * The seeded anesthesia clinician a visitor becomes when they enter the demo as "anesthesia"
+ * (the entry's Anesthesia field, lib/demo/info.ts): an approved clinician who holds Anesthesia,
+ * leads the Amman mission's anesthesia, and is on the care team of the patient with the signed
+ * sample case and of the patient whose case is running, so both charts open without a question.
+ */
+export const DEMO_ANESTHESIA_KEY = "rana";
+
 /** The private account for app-store reviewers (see SeedDemoOptions.reviewerPassword). */
 export const DEMO_REVIEWER_EMAIL = `reviewer@${DEMO_DOMAIN}`;
 
@@ -86,7 +113,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-22.1";
+export const SEED_VERSION = "2026-12-31.2";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -108,7 +135,7 @@ export interface SeedDemoOptions {
   /**
    * Also write the made-up organization (DEMO_ORGANIZATION). The reset of a
    * demo server sets this; the local script leaves the profile unset, as it
-   * always has.
+   * always has. With it come the demo's module switches (every module on).
    */
   organization?: boolean;
   /**
@@ -118,6 +145,12 @@ export interface SeedDemoOptions {
    * leaves the feature off, as on any organization's server.
    */
   anesthesiaRecord?: boolean;
+  /**
+   * Also write the two missions' case lists (lib/demo/myCasesSample.ts). The reset of a demo
+   * server sets this; the local script only with --my-cases, so its seed holds no case unless
+   * asked (the anesthesia record's planned cases live in the same table).
+   */
+  myCases?: boolean;
   /**
    * When set, also create one admin account, DEMO_REVIEWER_EMAIL, with this
    * password (hashed like any other). The same row with the same id on every
@@ -141,34 +174,8 @@ export interface SeedDemoResult {
   intakePath: string;
 }
 
-// Built from a phrase at load time, so no long constant sits in the source.
-const SEED_NAMESPACE = createHash("sha1")
-  .update("firstline-demo-seed")
-  .digest()
-  .subarray(0, 16);
-
-/**
- * The id of a seeded row: a UUID (version 5 layout) worked out from the table
- * and the row's key. The same key gives the same id on every server and after
- * every reset, so sessions, open charts, links and phone sync survive a reset.
- */
-export function seedId(table: string, key: string): string {
-  const bytes = createHash("sha1")
-    .update(SEED_NAMESPACE)
-    .update(`${table}:${key}`)
-    .digest()
-    .subarray(0, 16);
-  bytes[6] = (bytes[6] & 0x0f) | 0x50;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = bytes.toString("hex");
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    hex.slice(12, 16),
-    hex.slice(16, 20),
-    hex.slice(20, 32),
-  ].join("-");
-}
+// seedId lives in ./seedId.ts (no seed data there, so the profile and list routes can use it).
+export { seedId };
 
 /**
  * seedId() for one run of the seed. A key used twice in the same table gets
@@ -243,6 +250,9 @@ export async function seedDemo(
       admin?: boolean;
       authorized: boolean | null;
       approvedDaysAgo?: number;
+      // A made-up picture (abstract colour art under public/assets/demo/staff, nothing of a
+      // real person), so lists show photos and initials side by side. Patients never get one.
+      image?: string;
     };
     const staffSeed: StaffSeed[] = [
       {
@@ -258,6 +268,7 @@ export async function seedDemo(
       },
       {
         key: "omar",
+        image: "/assets/demo/staff/omar.png",
         firstName: "Omar",
         lastName: "Khalil",
         accountType: CLINICIAN,
@@ -271,6 +282,7 @@ export async function seedDemo(
       },
       {
         key: "sara",
+        image: "/assets/demo/staff/sara.png",
         firstName: "Sara",
         lastName: "Nasser",
         accountType: CLINICIAN,
@@ -295,6 +307,7 @@ export async function seedDemo(
       },
       {
         key: "lina",
+        image: "/assets/demo/staff/lina.png",
         firstName: "Lina",
         lastName: "Mansour",
         accountType: CLINICIAN,
@@ -307,6 +320,7 @@ export async function seedDemo(
       },
       {
         key: "james",
+        image: "/assets/demo/staff/james.png",
         firstName: "James",
         lastName: "Whitfield",
         accountType: CLINICIAN,
@@ -337,6 +351,21 @@ export async function seedDemo(
         languages: ["Arabic", "English", "Pashto"],
         authorized: true,
         approvedDaysAgo: 30,
+      },
+      // The anesthesia clinician (DEMO_ANESTHESIA_KEY): the account the entry's Anesthesia field
+      // copies, and Amman's anesthesia lead (lib/demo/myCasesSample.ts). Holds the built-in
+      // specialty of the Anesthesia field (lib/specialties/builtin.ts).
+      {
+        key: "rana",
+        firstName: "Rana",
+        lastName: "Barakat",
+        accountType: CLINICIAN,
+        specialties: [ANESTHESIA_SPECIALTY_NAME],
+        kind: ["doctor", "qualified"],
+        gender: "Female",
+        languages: ["Arabic", "English"],
+        authorized: true,
+        approvedDaysAgo: 70,
       },
       // Admin queues: one waiting for approval, one denied.
       {
@@ -374,6 +403,7 @@ export async function seedDemo(
           accountType: s.accountType,
           password: await passwordHash(),
           doctorSpecialty: s.specialties ?? [],
+          image: s.image ?? null,
           providerKindId: s.kind ? builtinProviderKindId(s.kind[0]) : null,
           trainingStage: s.kind ? s.kind[1] : null,
           languages: s.languages,
@@ -435,6 +465,10 @@ export async function seedDemo(
     }
     if (options.organization) {
       await writeOrgProfile(db, { ...DEMO_ORGANIZATION }, staff[DEMO_ADMIN_KEY].id);
+      // Organization modules (docs/features/org-modules/README.md, D14): the demo has every
+      // module with its own switch on, written as switches so a reset puts them back. Visitors
+      // can't move them (the policy blocks the route). Beta modules follow their Beta switch.
+      await db.insert(t.orgModules).values(switchedModules().map((key) => ({ key, id: orgModuleRowId(key), enabled: true })));
     }
 
     // ── Mission ──────────────────────────────────────────────────────────────
@@ -799,6 +833,10 @@ export async function seedDemo(
       { patient: "Mahmoud", user: "sara", role: "consulting", isLead: false, assignedBy: "omar" },
       { patient: "Gul", user: "huda", role: "triage", isLead: false, assignedBy: "huda" },
       { patient: "Samir", user: "omar", role: "surgeon", isLead: true, assignedBy: "omar" },
+      // The anesthesia clinician on the sample case's patient and on the patient whose case is
+      // running (Daniel, today's Amman list), so a visitor's anesthesia copy opens both records.
+      { patient: "Mahmoud", user: DEMO_ANESTHESIA_KEY, role: "consulting", isLead: false, assignedBy: "omar" },
+      { patient: "Daniel", user: DEMO_ANESTHESIA_KEY, role: "consulting", isLead: false, assignedBy: "sara" },
     ];
     const careTeamCopy = (p: PatientSeed) =>
       [
@@ -1239,15 +1277,16 @@ export async function seedDemo(
     ]);
 
     // ── Anesthesia record (demo servers only) ───────────────────────────────
-    // The switch, on for every visitor, and one finished, signed case on Mahmoud: after the
-    // fracture clinic weighed him, before the pre-op visit for the nailing. No limit-table
+    // The switch, on for every visitor, and one finished, signed case on Mahmoud with the
+    // assessment before it: after the fracture clinic weighed him, before the pre-op visit for
+    // the nailing. No limit-table
     // choice, no drug list and no templates: the built-in drafts are in use and the local
     // anesthetic check stays off until someone picks a table.
     if (options.anesthesiaRecord) {
       await db
         .insert(t.orgFeatureFlags)
         .values(BETA_FEATURES_ON_IN_DEMO.map((key) => ({ key, enabled: true })));
-      const sample = anesthesiaSampleCase({
+      const sampleInput = {
         id,
         patientId: mahmoud.id,
         weightKg: MAHMOUD_WEIGHT_KG,
@@ -1255,7 +1294,11 @@ export async function seedDemo(
         missionId: mission.id,
         hospital: "Al-Amal Field Hospital",
         day: daysAgo(3),
-      });
+        // A short case is listed under its day on the mission's case list's clock, when the
+        // seed writes that list (below).
+        timeZone: options.myCases ? MY_CASES_SAMPLE_TIME_ZONE : null,
+      };
+      const sample = anesthesiaSampleCase(sampleInput);
       await db.insert(t.surgicalCases).values(sample.surgicalCase);
       await db.insert(t.caseStaff).values(sample.staff);
       await db.insert(t.caseChecklist).values(sample.checklist);
@@ -1263,6 +1306,186 @@ export async function seedDemo(
       await db.insert(t.caseReadings).values(sample.readings);
       await db.insert(t.caseDoses).values(sample.doses);
       await db.insert(t.caseFluids).values(sample.fluids);
+      // Round 2: where the patient went and who took over, and a signed short case (a line
+      // placed, no dose) on the same patient earlier that morning. No drip: no rate is cited.
+      await db.insert(t.caseHandoffs).values(sample.handoffs);
+      const short = anesthesiaSampleShortCase(sampleInput);
+      await db.insert(t.surgicalCases).values(short.surgicalCase);
+      await db.insert(t.caseEvents).values(short.events);
+      // The assessment before, an hour ahead of that case: the open case's key facts read it.
+      await db.insert(t.anesthesiaAssessments).values(anesthesiaSampleAssessment(sampleInput));
+      // One open request for anesthesia, for later, on a patient of the mission who has no
+      // case: the Theatre list's "Asked for, no case yet" and the chart's card have a line to
+      // show. Asked by the patient's lead surgeon; held by nobody; no notice (later sends none).
+      const asked = anesthesiaRequestSample({
+        id,
+        patientId: byName("Gul").id,
+        missionId: mission.id,
+        askedBy: { id: staff.omar.id, name: name("omar") },
+        now: new Date(),
+        timeZone: MY_CASES_SAMPLE_TIME_ZONE,
+      });
+      await db.insert(t.anesthesiaRequests).values(asked.request);
+      await db.insert(t.anesthesiaRequestEvents).values(asked.events);
+    }
+
+    // ── My cases: the two missions' case lists (lib/demo/myCasesSample.ts) ──────
+    if (options.myCases) {
+      const person = (key: "amira" | "sara" | "omar" | "james" | "youssef" | "lina" | "huda" | "rana") => ({
+        id: staff[key].id,
+        name: name(key),
+      });
+      const mc = myCasesSample({
+        id,
+        now: new Date(),
+        missions: {
+          amman: { id: mission.id },
+          irbid: { id: seedId("missions", "irbid"), startDate: daysFromNow(30) },
+        },
+        staff: {
+          amira: person("amira"),
+          sara: person("sara"),
+          omar: person("omar"),
+          james: person("james"),
+          youssef: person("youssef"),
+          lina: person("lina"),
+          huda: person("huda"),
+          rana: person(DEMO_ANESTHESIA_KEY),
+        },
+        patients: {
+          rania: byName("Rania"),
+          daniel: byName("Daniel"),
+          mahmoud: byName("Mahmoud"),
+          hassan: byName("Hassan"),
+          yusuf: byName("Yusuf"),
+          mariam: byName("Mariam"),
+          fatima: byName("Fatima"),
+          omid: byName("Omid"),
+          ahmad: byName("Ahmad"),
+        },
+      });
+      await db.insert(t.missionCaseSettings).values(mc.settings);
+      await db.insert(t.missionRoles).values(mc.roles);
+      await db.insert(t.missionLocalStaff).values(mc.localStaff);
+      await db.insert(t.surgicalCases).values(mc.cases);
+      await db.insert(t.caseAssignments).values(mc.assignments);
+      // D8 (contract: Care team): a live, published assignment puts its person on the patient's
+      // care team, as putting someone on a case does in the app. Without it the person's phone
+      // holds the chart (reason 'case') while the web's chart rule refuses it. The patient rows'
+      // copy of the care team (written above, the same people as the care-team rows) gains them.
+      const staffById = new Map(Object.values(staff).map((s) => [s.id, s]));
+      type CareTeamCopy = CareTeamMemberJSON[];
+      const copies = new Map<string, CareTeamCopy>();
+      for (const a of mc.assignments) {
+        if (!a.userId || a.state !== "on" || !a.publishedAt || a.removedAt) continue;
+        const patient = patients.find((p) => p.id === a.patientId);
+        const member = staffById.get(a.userId);
+        if (!patient || !member) continue;
+        const copy = copies.get(patient.id) ?? [...((patient.careTeam as CareTeamCopy | null) ?? [])];
+        copies.set(patient.id, copy);
+        if (copy.some((m) => m.userId === a.userId)) continue;
+        const place = careTeamRoleFor(a.role, copy.some((m) => m.isLead));
+        await db.insert(t.patientCareTeam).values({
+          id: id("patient_care_team", `${patient.id}:${a.userId}`),
+          patientId: patient.id,
+          userId: a.userId,
+          role: place.role,
+          isLead: place.isLead,
+          assignedBy: a.addedById ?? null,
+          assignedAt: a.publishedAt,
+        });
+        copy.push({
+          userId: member.id,
+          firstName: member.firstName ?? "",
+          lastName: member.lastName ?? "",
+          email: member.email,
+          role: place.role,
+          isLead: place.isLead,
+        });
+      }
+      for (const [patientId, copy] of copies) {
+        await db.update(t.patients).set({ careTeam: copy }).where(eq(t.patients.id, patientId));
+      }
+      await db.insert(t.caseListPublications).values(mc.publications);
+      await db.insert(t.caseListDrafts).values(mc.drafts);
+      await db.insert(t.caseRoomTeams).values(mc.roomTeams);
+      for (const plan of mc.clearingPlans) {
+        await db
+          .update(t.patients)
+          .set({ plannedOperation: plan.plannedOperation, plannedMinutes: plan.plannedMinutes })
+          .where(eq(t.patients.id, plan.patientId));
+      }
+      // Mission members (team_members; a trigger keeps users.missions as their copy): who a
+      // call for someone to take a case can reach, and who reads and changes a mission's list.
+      // Amira is the account a demo visitor's Triage and Admin copies are made from: a member of
+      // both, so a visitor's triage copy without admin rights can use My cases too.
+      const irbidId = seedId("missions", "irbid");
+      const joinedFrom = Date.now() - 7 * 86_400_000;
+      let joinedN = 0;
+      for (const [key, missionIds] of [
+        ["amira", [mission.id, irbidId]],
+        ["omar", [mission.id, irbidId]],
+        ["sara", [mission.id, irbidId]],
+        ["james", [mission.id, irbidId]],
+        ["youssef", [mission.id]],
+        ["lina", [mission.id, irbidId]],
+        // The anesthesia clinician leads Amman's anesthesia: a member of that mission.
+        [DEMO_ANESTHESIA_KEY, [mission.id]],
+      ] as const) {
+        for (const missionId of missionIds) {
+          await db.insert(t.teamMembers).values({
+            id: id("team_members", `${key}:${missionId === mission.id ? "amman" : "irbid"}`),
+            kind: "mission",
+            missionId,
+            userId: staff[key].id,
+            joinedAt: new Date(joinedFrom + joinedN++ * 1000),
+            how: "seed",
+          });
+        }
+      }
+
+      // ── A case that is running now (lib/demo/anesthesiaSample.ts) ─────────────
+      // With the anesthesia record on: the seeded doctor's case of today's Amman list is started
+      // the way Start on the list starts it, and has the "Anesthesia start" step and rounds, so
+      // the Theatre list has a line from the record to show. No dose is seeded on it.
+      if (options.anesthesiaRecord) {
+        const doctor = staff[DEMO_DOCTOR_KEY];
+        const planned = mc.cases.find(
+          (c) =>
+            c.missionId === mission.id &&
+            c.status === "planned" &&
+            mc.assignments.some((a) => a.caseId === c.id && a.userId === doctor.id && a.role === "surgeon"),
+        );
+        if (planned?.id) {
+          const running = anesthesiaRunningSample({
+            id,
+            caseId: planned.id,
+            patientId: planned.patientId,
+            surgeon: { id: doctor.id, name: name(DEMO_DOCTOR_KEY) },
+            others: mc.assignments
+              .filter((a) => a.caseId === planned.id && a.userId !== doctor.id && a.state === "on" && !a.removedAt)
+              .map((a) => ({ userId: a.userId ?? null, name: a.name, role: startStaffRole(a.role) })),
+            now: new Date(),
+          });
+          await db.update(t.surgicalCases).set(running.caseUpdate).where(eq(t.surgicalCases.id, planned.id));
+          await db.update(t.patients).set({ status: running.patientStatus }).where(eq(t.patients.id, planned.patientId));
+          await db.insert(t.caseStaff).values(running.staff);
+          await db.insert(t.caseEvents).values(running.events);
+          await db.insert(t.caseReadings).values(running.readings);
+        }
+        // Three sample lines of the two lists' History: one made as an admin, two as the
+        // person marked above to lead Amman's anesthesia. A name or a place in the list each,
+        // on made-up rows. Neither list gets a row: the built-in ones stay in use.
+        await db.insert(t.anesthesiaListChanges).values(
+          anesthesiaListHistorySample({
+            id,
+            now: new Date(),
+            admin: person(DEMO_ADMIN_KEY),
+            lead: person(DEMO_ANESTHESIA_KEY),
+            missionId: mission.id,
+          }),
+        );
+      }
     }
 
     // ── Medications ──────────────────────────────────────────────────────────
@@ -1653,21 +1876,27 @@ export async function seedDemo(
     });
 
     // ── Notifications ────────────────────────────────────────────────────────
+    // Notices of the seeded clinic's other staff, each stored as its kind in the notice catalog
+    // stores it (packages/shared/src/notifications): row type, link and category. The accounts
+    // visitors copy (amira, sara) get none here: each visitor gets one sample of every kind
+    // their role gets instead, pointing at their own copies (./sampleNotices.ts).
     const notify = async (
+      kind: NoticeKindId,
       message: string,
-      type: typeof t.notifications.$inferInsert.type,
       userKeys: string[],
       patient?: (typeof patients)[number],
       hoursAgo = 1,
     ) => {
+      const entry = noticeKind(kind);
       const [n] = await db
         .insert(t.notifications)
         .values({
           id: id("notifications", message),
           message,
-          type,
+          type: entry.rowType!,
           patientId: patient?.id,
-          redirectTo: patient ? `/patient/${patient.id}` : undefined,
+          redirectTo: entry.link ? entry.link(patient ? { patientId: patient.id } : {}) : undefined,
+          category: entry.category,
           createdAt: daysAgo(0, hoursAgo),
         })
         .returning();
@@ -1683,37 +1912,37 @@ export async function seedDemo(
         );
     };
     await notify(
+      "patient.intake_form",
       "New patient registration: Yusuf Saad via Telegram",
-      "patient_update",
-      ["huda", "karim", "amira"],
+      ["huda", "karim"],
       byName("Yusuf"),
       3,
     );
     await notify(
+      "patient.intake_form",
       "New patient registration: Mariam Haddad via Telegram",
-      "patient_update",
-      ["huda", "karim", "amira"],
+      ["huda", "karim"],
       byName("Mariam"),
       2,
     );
     await notify(
-      `New ${S.ONCOLOGY} patient: Fatima Noori. No doctors with this specialty yet.`,
-      "specialty_no_doctors",
-      ["amira", "omar"],
+      "patient.specialty_no_doctors",
+      `Patient Fatima Noori has been assigned the specialty "${S.ONCOLOGY}" which currently has no clinicians available in the system.`,
+      ["huda", "omar"],
       byName("Fatima"),
       20,
     );
     await notify(
-      `New ${S.TRAUMA} patient assigned: Mahmoud Qasem`,
-      "patient_update",
+      "patient.specialty_case",
+      `New ${S.TRAUMA} case. Patient Mahmoud Qasem.`,
       ["omar"],
       byName("Mahmoud"),
       26,
     );
     await notify(
-      "New sign-up waiting for approval: Nadia Fares (Doctor)",
-      "new_user_signup",
-      ["amira", "omar"],
+      "admin.new_signup",
+      `New Clinician signup: Nadia Fares (nadia@${DEMO_DOMAIN})`,
+      ["omar"],
       undefined,
       6,
     );
@@ -1770,7 +1999,7 @@ export async function seedDemo(
     // ── Staff Telegram bot ───────────────────────────────────────────────────
     // A made-up bot, a few connected staff and recent deliveries, so the admin
     // section and profile card have something to show. No bot actually runs:
-    // with no notifications server, the section shows "Not running" after
+    // with no telegram-bots container, the section shows "Not running" after
     // two minutes and nothing is sent.
     const DEMO_BOT_ID = 7000000001;
     await db.insert(t.staffBotSettings).values({

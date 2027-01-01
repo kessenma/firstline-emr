@@ -131,6 +131,7 @@ import { PowerSyncService } from '../../../services/powersync/PowerSyncService';
 import { useUploadRefusals } from '../../../hooks/useUploadRefusals';
 import { useSecureScreen } from '../../../hooks/useSecureScreen';
 import { gatherSyncDiagnostics, type SyncDiagnosticSnapshot } from '../../../utils/gatherSyncDiagnostics';
+import { tabularNums } from '../../../theme/typography';
 
 interface SyncStatusSheetProps {
   visible: boolean;
@@ -582,7 +583,7 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
               LOCAL DATA
             </Text>
           </View>
-          <Text style={[styles.sectionSubtitle, { color: colors.textTertiary }]}>
+          <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
             Synced in the last 24 hours
           </Text>
         </View>
@@ -811,6 +812,7 @@ const styles = StyleSheet.create({
   countValue: {
     fontSize: typography.fontSize.base,
     fontWeight: typography.fontWeight.bold,
+    ...tabularNums,
     minWidth: 40,
     textAlign: 'right',
   },

@@ -3,7 +3,7 @@ import { patientStatusLabel } from "@/lib/i18n/labels";
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { STATUS } from '@/components/ui/Table/filters';
+import { usePatientStatusSet } from '@/hooks/usePatientStatusSet';
 import { ChevronDown } from 'lucide-react';
 import { CircleLoader } from "react-spinners";
 import useDashboardStore from '@/stores/useDashboardStore';
@@ -21,6 +21,9 @@ interface StatusDropdownProps {
 
 export function StatusDropdown({ status, onChange, isHeader = false, isLoading = false, disabled = false, filteredOptions, loadingState }: StatusDropdownProps) {
     const { filters, updateFilters } = useDashboardStore();
+    // The organization's status set (org-modules D5): the header filter offers it, and a row
+    // offers it unless the caller passes the options a person may pick.
+    const statusSet = usePatientStatusSet();
     
     // Track hover state & mouse position for tooltip
     const [isHovered, setIsHovered] = useState(false);
@@ -39,8 +42,8 @@ export function StatusDropdown({ status, onChange, isHeader = false, isLoading =
         ? `Please wait for ${loadingState} to update.`
         : null;
 
-    // Use filtered options if provided, otherwise use all STATUS options
-    const statusOptions = filteredOptions || STATUS;
+    // Use filtered options if provided, otherwise the organization's status set
+    const statusOptions = filteredOptions || statusSet;
 
     const handleChange = (value: string) => {
         console.log("🔴 StatusDropdown onChange triggered:", { value, isHeader });
@@ -67,7 +70,7 @@ export function StatusDropdown({ status, onChange, isHeader = false, isLoading =
                             <CircleLoader size={16} color="#888888" />
                         ) : (
                             <>
-                                {isHeader ? null : patientStatusLabel(status ?? 'Pre-Op / Not Cleared')}
+                                {isHeader ? null : patientStatusLabel(status ?? statusSet[0])}
                                 <ChevronDown className={`h-4 w-4 ${isHeader ? '':'ml-2'}`} />
                             </>
                         )}

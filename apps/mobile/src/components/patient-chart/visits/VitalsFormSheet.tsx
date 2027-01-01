@@ -45,7 +45,7 @@ const NumberInput: React.FC<{
     value={value}
     onChangeText={(t) => onChange(cleanDecimalTyping(t))}
     placeholder={placeholder}
-    placeholderTextColor={colors.textTertiary}
+    placeholderTextColor={colors.placeholder}
     keyboardType="decimal-pad"
     maxLength={8}
     accessibilityLabel={label}

@@ -12,7 +12,7 @@ import { TelegramIcon } from "@/components/icons/TelegramIcon";
 
 export const intakeBotMeta = {
   id: "intake-bot",
-  title: "Telegram Intake Bot",
+  title: "Telegram intake bot",
   description:
     "Patients message the bot on Telegram, receive a secure registration link, and complete their intake form in their own language. Their chart is created automatically — ready for triage.",
 };
@@ -515,7 +515,7 @@ export function IntakeBotVisual({ isActive }: { isActive?: boolean }) {
               <ArrowLeft className="w-4 h-4 text-muted-foreground" />
             </div>
             <div className="flex-1">
-              <div className="font-bold text-sm font-aleo text-foreground">Patient Registration</div>
+              <div className="font-bold text-sm text-foreground">Patient Registration</div>
               <div className="text-[10px] text-muted-foreground">firstline.care</div>
             </div>
           </div>

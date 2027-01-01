@@ -29,6 +29,7 @@ import {
   getFilteredStatusOptions,
   getFilteredPriorityOptions,
 } from "./business-rules";
+import { SURGICAL_STATUSES, type StatusSet } from "@firstline/shared/patient";
 
 export function getTableColumns({
   rows,
@@ -51,6 +52,7 @@ export function getTableColumns({
   isAllExpanded,
   setToast,
   refreshData,
+  statusSet = SURGICAL_STATUSES,
 }: {
   rows: PatientWithMessages[];
   allData: PatientWithMessages[];
@@ -86,6 +88,8 @@ export function getTableColumns({
   isAllExpanded: boolean;
   setToast: (options: ToastProps) => void;
   refreshData: () => Promise<void>;
+  /** The organization's status set (org-modules D5); the surgical set when left out. */
+  statusSet?: StatusSet;
 }): TableColumn<PatientWithMessages>[] {
   return [
     {
@@ -117,7 +121,7 @@ export function getTableColumns({
       key: "lastName",
       header: t("Name"),
       render: (_lastName: string, patient: PatientWithMessages) => (
-        <PatientNameCell firstName={patient.firstName ?? undefined} lastName={patient.lastName ?? undefined} />
+        <PatientNameCell firstName={patient.firstName ?? undefined} lastName={patient.lastName ?? undefined} patientId={patient.id ? String(patient.id) : undefined} />
       ),
       width: "100px",
     },
@@ -178,7 +182,7 @@ export function getTableColumns({
 
         return (
           <StatusDropdown
-            status={value || "Pre-Op / Not Cleared"}
+            status={value || statusSet[0]}
             onChange={(newStatus) => {
               console.log("🔵 Desktop handleStatusChange called:", {
                 newStatus,
@@ -193,7 +197,7 @@ export function getTableColumns({
             }}
             isLoading={isStatusLoading}
             disabled={isRowLoading && !isStatusLoading}
-            filteredOptions={getFilteredStatusOptions(session)}
+            filteredOptions={getFilteredStatusOptions(session, statusSet, value)}
             loadingState={loadingState}
           />
         );
@@ -283,7 +287,7 @@ export function getTableColumns({
           <SpecialtyCell
             specialty={currentSpecialties[0] || "Not Selected"}
             patientId={rowId}
-            status={item.status || "Pre-Op / Not Cleared"}
+            status={item.status || statusSet[0]}
             priority={item.priority || "Not Selected"}
             onChange={(newSpecialties) =>
               handleSpecialtyChangeWithNotification(rowId, newSpecialties)
@@ -341,7 +345,7 @@ export function getTableColumns({
       header: t("Clinician"),
       render: (_: any, item: PatientWithMessages) => (
         <TakeCaseCell
-          status={item.status || "Pre-Op / Not Cleared"}
+          status={item.status || statusSet[0]}
           careTeam={item.careTeam}
           session={session}
           onTakeCase={(role) => handleTakeCase(rows.indexOf(item), role)}
@@ -356,7 +360,7 @@ export function getTableColumns({
       key: "createdAt",
       header: t("Created At"),
       render: (value: string) =>
-        value ? clinicalDateOr(new Date(value).toLocaleString(), new Date(value), "dateTime") : "",
+        value ? <span className="tabular-nums">{clinicalDateOr(new Date(value).toLocaleString(), new Date(value), "dateTime")}</span> : "",
       width: "150px",
     },
   ];

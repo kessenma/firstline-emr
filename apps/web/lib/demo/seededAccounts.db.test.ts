@@ -110,12 +110,13 @@ describe.skipIf(!url)("seeded staff stay as seeded, on a scratch database", () =
 
     const { NextRequest } = await import("next/server");
     const { signSessionToken } = await import("@/lib/sessionToken");
+    const { startedSessionId } = await import("@/lib/testing/sessionTokens");
     bearer = async (userId) => {
       const [row] = await q<{ email: string; token_version: number }>(
         "select email, token_version from users where id = $1",
         [userId],
       );
-      return signSessionToken({ id: userId, email: row.email }, row.token_version);
+      return signSessionToken({ id: userId, email: row.email, sessionId: await startedSessionId(userId) }, row.token_version);
     };
     const headers = async (as: string) => ({
       "content-type": "application/json",

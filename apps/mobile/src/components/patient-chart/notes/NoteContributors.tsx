@@ -8,6 +8,9 @@ import { usePowerSyncQuery } from '../../../hooks/powersync';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { TABLES } from '../../../db/powerSyncSchema';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { careTeamRoleBadge } from '@firstline/shared/care-team';
+import { useModules } from '../../../hooks/useModule';
+import { typeStyles } from '../../../theme/typography';
 
 interface Contributor {
   editorId: string;
@@ -23,6 +26,8 @@ interface NoteContributorsProps {
 
 export const NoteContributors: React.FC<NoteContributorsProps> = React.memo(({ noteId }) => {
   const colors = useThemeColors();
+  // The lead's stored role reads "lead clinician" with surgery off (org-modules D8).
+  const modules = useModules();
 
   const query = usePowerSyncQuery<any>(
     `SELECT editor_id, editor_name, editor_account_type, editor_care_team_role, COUNT(*) as edit_count
@@ -61,7 +66,7 @@ export const NoteContributors: React.FC<NoteContributorsProps> = React.memo(({ n
               {c.editorName}
               {(c.editorAccountType || c.editorCareTeamRole) && (
                 <Text style={[styles.role, { color: colors.textSecondary }]}>
-                  {' '}({[accountTypeWord(c.editorAccountType), c.editorCareTeamRole].filter(Boolean).join(' / ')})
+                  {' '}({[accountTypeWord(c.editorAccountType), c.editorCareTeamRole ? careTeamRoleBadge(c.editorCareTeamRole, modules) : null].filter(Boolean).join(' / ')})
                 </Text>
               )}
             </Text>
@@ -92,8 +97,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   headerText: {
-    fontSize: 12,
-    fontWeight: '600',
+    ...typeStyles.label,
   },
   list: {
     gap: 4,
@@ -105,13 +109,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   name: {
-    fontSize: 12,
-    fontWeight: '500',
+    ...typeStyles.label,
     flex: 1,
   },
   role: {
-    fontSize: 11,
-    fontWeight: '400',
+    ...typeStyles.caption,
   },
   badge: {
     borderRadius: 8,
@@ -120,7 +122,6 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   badgeText: {
-    fontSize: 10,
-    fontWeight: '600',
+    ...typeStyles.overline,
   },
 });

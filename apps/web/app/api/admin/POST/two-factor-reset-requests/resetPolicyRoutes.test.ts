@@ -4,7 +4,9 @@
 // request routes; the request routes check what they are sent. The flow
 // itself (ask, approve, make the code) runs against a real database in
 // lib/twoFactorResetPolicy.db.test.ts.
-import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+// Every session token names an open staff session (lib/sessions/).
+import { stopTestSessions, testSessionId } from "@/lib/testing/sessionTokens";
 import { getTableName } from "drizzle-orm";
 import { CLINICIAN } from "@firstline/shared/user";
 
@@ -79,7 +81,7 @@ beforeAll(async () => {
   routes.code = wrap((await import("./code/route")).POST);
   routes.list = wrap((await import("../../GET/two-factor-reset-requests/route")).GET);
   const { signSessionToken } = await import("@/lib/sessionToken");
-  bearer = signSessionToken({ id: ADMIN, email: "admin@example.test" }, 0);
+  bearer = signSessionToken({ id: ADMIN, email: "admin@example.test", sessionId: testSessionId(ADMIN) }, 0);
 });
 
 beforeEach(() => {
@@ -153,13 +155,15 @@ describe("two-factor reset setting at the routes", () => {
     expect(await res.json()).toEqual({ policy: "off", requests: [] });
   });
 
-  test("signed out: 403 everywhere", async () => {
+  test("signed out: 401 everywhere", async () => {
     const res = await routes.ask(
       new Request("http://localhost/api/admin/POST/two-factor-reset-requests", {
         method: "POST",
         body: JSON.stringify({ userId: PERSON, identityConfirmed: true }),
       }),
     );
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
   });
 });
+
+afterAll(() => stopTestSessions());

@@ -3,11 +3,12 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Many-phone sync test rig (test code only). Not a pnpm workspace package: see README.md.",
+  "description": "Many-phone sync test rig (test code only, never deployed). See README.md.",
   "scripts": {
     "rig": "bun rig.ts"
   },
-  "dependencies": {
-    "@powersync/node": "0.21.0"
+  "devDependencies": {
+    "@powersync/common": "2.5.1",
+    "@powersync/node": "1.4.1"
   }
 }

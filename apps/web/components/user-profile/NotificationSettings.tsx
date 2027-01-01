@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import {
   Bell,
   MessageSquare,
@@ -13,9 +14,11 @@ import {
   Clock,
   Globe,
   Info,
+  CalendarClock,
 } from "lucide-react";
 import { useUserSettings } from "./settings/UserSettingsViewModel";
 import { StaffBotCard } from "./StaffBotCard";
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
 
 interface NotificationToggleProps {
   icon: React.ReactNode;
@@ -56,6 +59,8 @@ function NotificationToggle({
 
 export function NotificationSettings() {
   const { settings, updateSettings, isLoading } = useUserSettings();
+  // Case-list notices are the surgery module's (org-modules seam).
+  const surgeryOn = useModule(SURGERY_MODULE);
 
   // Timezone change detection
   const [showTimezoneDialog, setShowTimezoneDialog] = useState(false);
@@ -160,24 +165,15 @@ export function NotificationSettings() {
             {s.quietHoursStart}–{s.quietHoursEnd} ({s.quietHoursTimezone}).
           </p>
           <div className="flex flex-wrap gap-2">
-            <button
-              onClick={handleKeepSameLocalTimes}
-              className="px-3 py-1.5 text-xs font-medium rounded-md border hover:bg-muted transition-colors"
-            >
+            <Button type="button" intent="outline" size="sm" onClick={handleKeepSameLocalTimes}>
               Keep same local times
-            </button>
-            <button
-              onClick={handleKeepAbsoluteTimes}
-              className="px-3 py-1.5 text-xs font-medium rounded-md border hover:bg-muted transition-colors"
-            >
+            </Button>
+            <Button type="button" intent="outline" size="sm" onClick={handleKeepAbsoluteTimes}>
               Keep same absolute times
-            </button>
-            <button
-              onClick={() => setShowTimezoneDialog(false)}
-              className="px-3 py-1.5 text-xs font-medium rounded-md text-muted-foreground hover:text-foreground transition-colors"
-            >
+            </Button>
+            <Button type="button" intent="ghost" size="sm" onClick={() => setShowTimezoneDialog(false)}>
               Dismiss
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -225,6 +221,16 @@ export function NotificationSettings() {
           }
           disabled={!pushEnabled}
         />
+        {surgeryOn && (
+          <NotificationToggle
+            icon={<CalendarClock className="h-4 w-4" />}
+            label="Case list"
+            description="Put on, taken off or moved on a case, a published list, and calls for someone to take a case"
+            checked={s.notifyCaseList !== false}
+            onCheckedChange={(checked) => handleUpdate("notifyCaseList", checked)}
+            disabled={!pushEnabled}
+          />
+        )}
         <NotificationToggle
           icon={<Phone className="h-4 w-4" />}
           label="Staff Calls"

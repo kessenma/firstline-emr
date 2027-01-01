@@ -5,16 +5,25 @@ keyFiles:
   - apps/web/components/adminDashboard/sections/database-backups/DatabaseBackupsViewModel.ts
   - apps/web/components/adminDashboard/sections/image-storage/useImageStorageViewModel.ts
   - apps/web/components/adminDashboard/sections/powersync/PowerSyncViewModel.ts
+  - apps/web/components/adminDashboard/sections/phone-builds/PhoneBuildsViewModel.ts
+  - apps/web/components/adminDashboard/sections/verify-auth-migration/AuthMigrationStatusCard.tsx
 code:
   - apps/web/components/adminDashboard/sections/database-backups/
   - apps/web/components/adminDashboard/sections/image-storage/
   - apps/web/components/adminDashboard/sections/powersync/
+  - apps/web/components/adminDashboard/sections/phone-builds/
+  - apps/web/app/api/admin/GET/phone-builds/route.ts
+  - apps/web/lib/sessions/phoneBuilds.ts
+  - packages/shared/src/version/phoneBuild.ts
+  - apps/mobile/src/screens/UpdateRequiredScreen.tsx
+  - apps/mobile/src/components/admin/sections/phoneBuilds/
   - apps/web/components/adminDashboard/sections/translation-service/
   - apps/web/components/adminDashboard/sections/verify-auth-migration/
   - apps/web/app/api/admin/GET/backups/
   - apps/web/app/api/admin/POST/backups/
   - apps/web/app/api/admin/GET/image-storage/
   - apps/web/app/api/admin/GET/auth-migration/status/route.ts
+  - apps/web/lib/admin/authMigrationRows.ts
   - apps/web/app/api/powersync/
   - apps/web/app/api/translation/
   - apps/web/app/verify-auth/page.tsx
@@ -40,7 +49,7 @@ Backups are made by hand, not on a schedule: agree who takes them and how often.
 
 <Shot id="system-01-create-backup" where="web" alt="The Create Server Backup card with a passphrase entered and both backup buttons"
   marks={[
-    { title: 'Passphrase', text: 'At least 12 characters. Without one the backup is stored unencrypted.' },
+    { title: 'Passphrase', text: 'At least 12 characters. Without one the downloaded file is unencrypted.' },
     { title: 'Include authentication', text: 'Full Migration only; needs a passphrase.' },
     { title: 'Two kinds', text: 'Clinical Backup or Full Migration.' },
   ]}>
@@ -52,7 +61,8 @@ Backups are made by hand, not on a schedule: agree who takes them and how often.
 ### Take a backup
 
 1. Type an **Encryption Passphrase** (at least 12 characters) and keep it somewhere other than the
-   server. Without one the file is unencrypted: while the box is empty the card says so in red,
+   server. Without one the downloaded file is unencrypted (in file storage it is encrypted with the
+   server's file encryption key either way): while the box is empty the card says so in red,
    and a backup button then asks **Make this backup without a passphrase?** first. Only **Make it
    without a passphrase** makes it; **Add a passphrase** goes back to the box.
 2. Moving servers? Also tick **Include authentication (passkeys, 2FA, Zitadel SSO)**, plus **Embed
@@ -109,30 +119,106 @@ On each backup:
 
 Code: <Source path="apps/web/lib/backup/" />, <Source path="apps/web/components/adminDashboard/sections/database-backups/" />.
 
+### On the iPhone app
+
+**Admin** tab → **Database Backups**:
+
+- **Server backup** comes first: the server makes it from its own database, as on the web.
+  Pick **Clinical Backup** or **Full Migration** at the top.
+- **A copy from this phone** is the second choice: it holds only what that phone has synced.
+- One passphrase box serves both. The rules are the web's: at least 12 characters, or none, and
+  without one the same red warning and the same **Make this backup without a passphrase?**
+  question. The phone does not keep the passphrase.
+- Each backup in the list has **Export Encrypted** and **Delete** (after a confirmation).
+- Restoring, and a backup that includes authentication, are done on the web: their rows open the
+  web admin at Database Backups.
+
+<Shot id="system-03-phone-backups" where="ios-sim" alt="Database Backups in the iPhone app: the backup list with Export Encrypted and Delete, and the Restore a backup row that opens the web admin">
+  iOS app in the simulator, local demo, signed in as amira@demo.firstline.local. Admin tab →
+  Database Backups. Make one Clinical Backup first (on the web or the phone), then scroll so a
+  backup in the list and the Restore a backup row show. Blur admin names.
+</Shot>
+
 ## Media Storage
 
 A read-only browser for every file in object storage, including every patient photo and medical
 license: treat it as sensitive. A usage bar appears if IT set `OBJECT_STORAGE_QUOTA_BYTES`, and
 **RustFS Console** opens the storage console if your install runs it behind Admin SSO.
 
+On the iPhone app the same browser has search by file name, the thumbnail switch and each file's
+owner. The storage console opens in the phone's browser.
+
 ## PowerSync Service
 
-Health of the iPhone app's offline sync service and sync problems users reported. The **Pending
-Queue** and **Processed Queue** tabs aren't connected to real sync data yet. On a self-hosted install the service runs once offline sync is turned on: see [Service: offline sync](/services/offline-sync/).
+Health of the iPhone app's offline sync service and sync problems users reported, with **Sync
+Stats**, **Replication**, **Processed Queue** and **Details** tabs. The iPhone app has the same
+parts, read-only, and its overview shows that phone's own sync state. On a self-hosted install the
+service runs once offline sync is turned on: see [Service: offline sync](/services/offline-sync/).
+
+## Phone Builds
+
+Which Firstline app build each signed-in phone runs, and when it last reached this server. Each
+person's phones are listed with the version and build (for example `1.0.142 (143)`: the number in
+brackets is the build) and **Last seen**. The phone admin dashboard has the same list.
+
+Two counts sit on top:
+
+- **Phones on a build older than the minimum.** These phones have been asked to update: they show
+  a full-screen **Update Firstline** notice with a link to get the update, and stop syncing until
+  they are updated. Nothing on the phone is deleted; changes not yet sent go out after the update.
+- **Phones on an unknown build (older than 1.0.142).** Builds from before phones stated their
+  build. They are never refused, because they can't show the notice: ask their owners to update.
+  A phone nobody uses any more can be signed out from
+  [Existing Clinicians & Triage](/admin/users/#existing-clinicians--triage) (**End sessions**,
+  **Sign out of all phones**), which takes it off the list.
+
+Only phones of approved accounts with an open sign-in are listed. A phone sign-in lasts at most 30
+days, so a phone that hasn't been used for longer drops off by itself.
+
+### Set the minimum build
+
+The minimum is a server setting, one per platform, so IT sets it where the server's other settings
+live (Coolify, or the `.env` file of the install), then restarts the web app:
+
+| Setting | Value |
+| --- | --- |
+| `PHONE_MIN_BUILD_IOS` | The lowest iPhone build allowed to sync, the number in brackets: `143` for `1.0.142 (143)` |
+| `PHONE_MIN_BUILD_ANDROID` | The same for Android |
+
+Empty, the default, means no minimum. **Server Setup** shows both under *Addresses and app links*.
+The notice links to `APP_STORE_URL` or `PLAY_STORE_URL` when they are set, and to
+[firstline.care/download](https://firstline.care/download/) otherwise. Raise the minimum only once
+the build is in the store or TestFlight, or phones are asked to install an update they can't get
+yet. A phone sees a new minimum the next time the app starts and syncs.
 
 ## Translation Service
 
 Health of the Arabic–English translation service for patient messages. **Testing** checks a phrase;
-**Clear Cache** loses nothing, it only slows the next translations.
+**Clear Cache** asks first, loses nothing, and only slows the next translations. The iPhone app
+has the same parts under tabs, with the service's configuration, model downloads and sample
+phrases.
 
 ## Verify Auth Migration
 
 After moving servers with **Include authentication**, these checks (also at `/verify-auth`) test
 that passkeys, Admin SSO (Zitadel) and 2FA codes work on the new server. They don't sign you in.
-They are for administrators only: `/verify-auth` (also what the iPhone app's admin card opens in the
-browser) asks you to sign in first and then brings you back. A wrong 2FA code counts toward that
+They are for administrators only: `/verify-auth` asks you to sign in first and then brings you back.
+The iPhone app runs the 2FA code and Zitadel checks itself; the passkey check opens `/verify-auth`
+in the phone's browser. A wrong 2FA code counts toward that
 account's [limit on tries](/self-hosting/security-checklist/#limits-on-tries), and a code that
 worked here is used up, as at sign-in.
+
+**Status on this server**, above the checks, reads the server's side without testing anything:
+how many passkeys and 2FA secrets the database holds, whether the Zitadel masterkey and the TOTP
+encryption key are set, and whether Zitadel answers. Each line says **OK** or **Check**. A new
+server with no passkeys or 2FA yet shows **Check** on those lines too, so read them against what
+you moved. **Refresh** reads them again.
+
+<Shot id="system-03-auth-status" where="web" alt="Status on this server: five checks marked OK or Check, and the WebAuthn RP-ID">
+  Local scratch stack (no Zitadel, no passkeys), signed in as amira@demo.firstline.local. Admin
+  Dashboard → Verify Auth Migration; capture the title and the status card. Blur the Zitadel
+  address.
+</Shot>
 
 ## Related
 

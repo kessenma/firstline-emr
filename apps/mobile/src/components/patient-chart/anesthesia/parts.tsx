@@ -5,7 +5,7 @@
 // Built for a gloved hand or a phone in a sterile bag (plan F14): targets are at least 48 pt
 // high, nothing needs a swipe or a long press, and text wraps instead of clipping at large
 // text sizes. Colors come from the theme only; none of them says anything about a value.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   BackHandler,
@@ -20,8 +20,9 @@ import {
 } from 'react-native';
 import { Delete, X } from 'lucide-react-native';
 import { Button } from '../../ui/Button';
-import { KeyboardForm } from './KeyboardForm';
+import { FooterTextScale, KeyboardForm } from './KeyboardForm';
 import { useThemeColors } from '../../../contexts/ThemeContext';
+import { CHROME_MAX_FONT_SCALE } from '../../../utils/textScale';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ButtonVariant } from '../../../utils/buttonColors';
 import { BETA_BADGE, BETA_LINE } from '../../../utils/anesthesia/feature';
@@ -32,7 +33,12 @@ import type { PadKey } from '@firstline/shared/anesthesia';
 
 export type Colors = ReturnType<typeof useThemeColors>;
 
-/** The slim line every screen of the record carries while the feature is a beta. */
+/**
+ * The slim line every screen of the record carries while the feature is a beta. It stays on
+ * screen above everything, so its text stops growing at the largest standard size, as the
+ * chart's header does: at the largest accessibility size it took 150 pt of a small phone's 667
+ * on every screen of the record. The words are the same at every size.
+ */
 export const BetaLine: React.FC = () => {
   const colors = useThemeColors();
   return (
@@ -41,12 +47,18 @@ export const BetaLine: React.FC = () => {
       accessibilityRole="text"
       testID="anesthesia-beta-line"
     >
-      <Text style={[styles.bannerText, { color: colors.text }]}>{said(BETA_LINE)}</Text>
+      <Text style={[styles.bannerText, { color: colors.text }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
+        {said(BETA_LINE)}
+      </Text>
     </View>
   );
 };
 
-/** The shared Button, sized for theatre: tall, wrapping, larger label. */
+/**
+ * The shared Button at `size="lg"` (52 pt, 17 pt label), kept at least 56 pt tall for theatre;
+ * `compact` is `size="md"` held at 48 pt. Labels wrap at large text sizes. In a form's fixed
+ * footer the label stops growing at the largest standard size (KeyboardForm, FooterTextScale).
+ */
 export const BigButton: React.FC<{
   label: string;
   onPress: () => void;
@@ -58,19 +70,26 @@ export const BigButton: React.FC<{
   compact?: boolean;
   /** Extra text style, for the one or two buttons that are larger still. */
   labelStyle?: StyleProp<TextStyle>;
-}> = ({ label, onPress, variant = 'default', disabled, style, testID, compact, labelStyle }) => (
-  <Button
-    variant={variant}
-    onPress={onPress}
-    disabled={disabled}
-    style={[compact ? styles.bigButtonCompact : styles.bigButton, style]}
-    textStyle={StyleSheet.flatten([compact ? styles.bigButtonCompactText : styles.bigButtonText, labelStyle])}
-    // Button spreads the rest onto its TouchableOpacity.
-    {...({ accessibilityRole: 'button', accessibilityLabel: label, testID } as object)}
-  >
-    {label}
-  </Button>
-);
+  /** Text-scale cap (fixed chrome such as the chart's anesthesia row). */
+  maxFontSizeMultiplier?: number;
+}> = ({ label, onPress, variant = 'primary', disabled, style, testID, compact, labelStyle, maxFontSizeMultiplier }) => {
+  const footerScale = useContext(FooterTextScale);
+  return (
+    <Button
+      variant={variant}
+      size={compact ? 'md' : 'lg'}
+      maxFontSizeMultiplier={maxFontSizeMultiplier ?? footerScale}
+      onPress={onPress}
+      disabled={disabled}
+      style={[compact ? styles.bigButtonCompact : styles.bigButton, style]}
+      textStyle={labelStyle}
+      accessibilityLabel={label}
+      testID={testID}
+    >
+      {label}
+    </Button>
+  );
+};
 
 export const SectionLabel: React.FC<{ children: string; hint?: string }> = ({ children, hint }) => {
   const colors = useThemeColors();
@@ -319,6 +338,7 @@ export function useUnsavedBack(unsaved: boolean, onLeave: (() => void) | undefin
 /**
  * A full-height form inside the case screen: title, close, scrolling body, fixed footer. The
  * body and footer stay clear of the system keyboard (KeyboardForm): Save is never under it.
+ * The title is fixed above the body like the Beta line, and stops growing where that does.
  * Android's Back closes the form, and asks first once the form was touched (useFormBack).
  */
 export const Panel: React.FC<{
@@ -337,6 +357,8 @@ export const Panel: React.FC<{
   typingRef?: React.RefObject<View | null>;
   /** Why the form did not save, shown inside `typingRef`: the body scrolls there when it appears. */
   typingError?: string | null;
+  /** The footer holds a number pad of its own, not handed over as `pad`: it never scrolls. */
+  footerHoldsPad?: boolean;
   /**
    * Android's Back only steps back to the form this one came from, where everything entered is
    * kept (the read-back of a dose): it never asks.
@@ -344,7 +366,7 @@ export const Panel: React.FC<{
   backOnlyStepsBack?: boolean;
   /** The form was already worked in before it was shown again (back from the read-back). */
   startsTouched?: boolean;
-}> = ({ title, onClose, children, footer, accessory, testID, scrollRef, pad, typingRef, typingError, backOnlyStepsBack = false, startsTouched = false }) => {
+}> = ({ title, onClose, children, footer, accessory, testID, scrollRef, pad, typingRef, typingError, footerHoldsPad = false, backOnlyStepsBack = false, startsTouched = false }) => {
   const colors = useThemeColors();
   // A touch anywhere on the form counts: a chip chosen, a key of the number pad, a field tapped
   // to type in. (The header's Cancel closes the form at once, so counting it changes nothing.)
@@ -362,7 +384,12 @@ export const Panel: React.FC<{
       }}
     >
       <View style={[styles.panelHeader, { borderBottomColor: colors.border }]}>
-        <Text style={[styles.panelTitle, { color: colors.text }]} accessibilityRole="header">
+        <Text
+          style={[styles.panelTitle, { color: colors.text }]}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+          testID="anesthesia-panel-title"
+        >
           {title}
         </Text>
         {accessory}
@@ -381,6 +408,7 @@ export const Panel: React.FC<{
         pad={pad}
         typingRef={typingRef}
         typingError={typingError}
+        footerStays={footerHoldsPad}
         footer={footer}
         footerStyle={[styles.panelFooter, { borderTopColor: colors.border }]}
       >
@@ -391,10 +419,14 @@ export const Panel: React.FC<{
 };
 
 /** The small "Beta" badge beside the feature's name (chart entry point, admin section). */
-export const BetaBadge: React.FC<{ testID?: string }> = ({ testID }) => {
+export const BetaBadge: React.FC<{ testID?: string; maxFontSizeMultiplier?: number }> = ({
+  testID,
+  maxFontSizeMultiplier,
+}) => {
   const colors = useThemeColors();
   return (
     <Text
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
       style={[styles.betaBadge, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surfaceTertiary }]}
       accessibilityLabel={said(BETA_BADGE)}
       testID={testID ?? 'anesthesia-beta-badge'}
@@ -470,28 +502,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   bigButton: {
-    height: undefined,
     minHeight: 56,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.base,
-  },
-  bigButtonText: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
-    textAlign: 'center',
-    flexShrink: 1,
   },
   bigButtonCompact: {
-    height: undefined,
     minHeight: 48,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  bigButtonCompactText: {
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.medium,
-    textAlign: 'center',
-    flexShrink: 1,
   },
   sectionLabel: {
     marginTop: spacing.base,

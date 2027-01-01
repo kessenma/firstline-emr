@@ -30,6 +30,7 @@ import { CodePickerField } from './CodePickerField';
 import { useProblemCodeSearch } from './useProblemCodeSearch';
 import { useOrgProfile } from '../../../hooks/useOrgProfile';
 import { phoneCodeListOr } from '@firstline/shared/org';
+import { Button } from '../../ui/Button';
 
 type Colors = ReturnType<typeof useThemeColors>;
 
@@ -55,7 +56,7 @@ const Field: React.FC<{
       value={value}
       onChangeText={onChange}
       placeholder={placeholder}
-      placeholderTextColor={colors.textTertiary}
+      placeholderTextColor={colors.placeholder}
       maxLength={maxLength}
       multiline={multiline}
       autoFocus={autoFocus}
@@ -83,28 +84,18 @@ const DateField: React.FC<{
         value={value}
         onChangeText={(t) => onChange(formatDateTyping(t))}
         placeholder="YYYY-MM-DD"
-        placeholderTextColor={colors.textTertiary}
+        placeholderTextColor={colors.placeholder}
         keyboardType="number-pad"
         maxLength={10}
         accessibilityLabel={`${label}, year month day`}
       />
-      <TouchableOpacity
-        style={[styles.smallButton, { borderColor: colors.border }]}
-        onPress={() => onChange(todayISO())}
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: today`}
-      >
-        <Text style={[styles.smallButtonText, { color: colors.primary }]}>Today</Text>
-      </TouchableOpacity>
+      <Button variant="outline" onPress={() => onChange(todayISO())} accessibilityLabel={`${label}: today`}>
+        Today
+      </Button>
       {value !== '' && (
-        <TouchableOpacity
-          style={[styles.smallButton, { borderColor: colors.border }]}
-          onPress={() => onChange('')}
-          accessibilityRole="button"
-          accessibilityLabel={`Clear ${label}`}
-        >
-          <Text style={[styles.smallButtonText, { color: colors.textSecondary }]}>Clear</Text>
-        </TouchableOpacity>
+        <Button variant="outline" onPress={() => onChange('')} accessibilityLabel={`Clear ${label}`}>
+          Clear
+        </Button>
       )}
     </View>
   </View>
@@ -336,17 +327,6 @@ const styles = StyleSheet.create({
   },
   dateInput: {
     flex: 1,
-  },
-  smallButton: {
-    borderWidth: 1,
-    borderRadius: borderRadius.md,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    justifyContent: 'center',
-  },
-  smallButtonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.medium,
   },
   codeBox: {
     borderWidth: 1,

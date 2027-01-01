@@ -3,48 +3,43 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { parseMeasureNumber } from "../visits/units";
 import { createI18n, setActiveI18n, stripIsolates, FSI, LRI, PDI } from "./core";
 import { clinicalDate, clinicalDateOr, MONTHS } from "./dates";
-import { clinicalNumber, parseClinicalNumber } from "./numbers";
+import { clinicalNumber } from "./numbers";
+import { readTypedNumber } from "../visits/typedNumber";
 import { CLINICAL_NUMBER_CASES } from "./numbers.cases";
 
 afterEach(() => setActiveI18n(null));
 
-describe("parseClinicalNumber", () => {
+describe("readTypedNumber (the one reader) on the languages table", () => {
   test("every row of the table: the value or a refusal, never a guess", () => {
     const wrong: string[] = [];
     for (const [typed, read, note] of CLINICAL_NUMBER_CASES) {
-      const got = parseClinicalNumber(typed);
-      const shown = got.ok ? got.value : got.reason;
+      const got = readTypedNumber(typed);
+      const shown = got.ok ? got.value : got.unclear ? "unclear" : "not-a-number";
       if (!Object.is(shown, read)) wrong.push(`${JSON.stringify(typed)} (${note}): expected ${read}, got ${shown}`);
     }
     expect(wrong).toEqual([]);
     expect(CLINICAL_NUMBER_CASES.length).toBeGreaterThan(60);
   });
 
-  test("an accepted number comes with the text that was understood", () => {
-    expect(parseClinicalNumber("1,50")).toEqual({ ok: true, value: 1.5, text: "1.5" });
-    expect(parseClinicalNumber("\u0661\u066b\u0665")).toEqual({ ok: true, value: 1.5, text: "1.5" });
-    expect(parseClinicalNumber(",5")).toEqual({ ok: true, value: 0.5, text: "0.5" });
-    expect(parseClinicalNumber("")).toEqual({ ok: true, value: null, text: "" });
-    expect(parseClinicalNumber(null)).toEqual({ ok: true, value: null, text: "" });
-    expect(parseClinicalNumber(undefined)).toEqual({ ok: true, value: null, text: "" });
+  test("a decimal comma and Arabic digits read as the point; empty is null", () => {
+    expect(readTypedNumber("1,50")).toEqual({ ok: true, value: 1.5 });
+    expect(readTypedNumber("\u0661\u066b\u0665")).toEqual({ ok: true, value: 1.5 });
+    expect(readTypedNumber(",5")).toEqual({ ok: true, value: 0.5 });
+    expect(readTypedNumber("")).toEqual({ ok: true, value: null });
+    expect(readTypedNumber(null)).toEqual({ ok: true, value: null });
+    expect(readTypedNumber(undefined)).toEqual({ ok: true, value: null });
   });
 
-  test("an ambiguous number comes with both readings, smaller first", () => {
-    expect(parseClinicalNumber("1.500")).toEqual({ ok: false, reason: "ambiguous", readings: [1.5, 1500] });
-    expect(parseClinicalNumber("12,500")).toEqual({ ok: false, reason: "ambiguous", readings: [12.5, 12500] });
-    expect(parseClinicalNumber("-1.500")).toEqual({ ok: false, reason: "ambiguous", readings: [-1500, -1.5] });
-  });
-
-  test("something that is not text is refused", () => {
-    expect(parseClinicalNumber(5 as unknown as string)).toEqual({ ok: false, reason: "not-a-number" });
-    expect(parseClinicalNumber({} as unknown as string)).toEqual({ ok: false, reason: "not-a-number" });
+  test("a number copied from a right-to-left screen, isolates and all, reads as typed", () => {
+    expect(readTypedNumber("\u20661.5\u2069")).toEqual({ ok: true, value: 1.5 });
+    expect(readTypedNumber("\u2068\u0661\u066b\u0665\u2069")).toEqual({ ok: true, value: 1.5 });
   });
 
   test("agrees with the vitals parser on that parser's own test cases", () => {
     // packages/shared/src/visits/units.test.ts: "36,8" is 36.8, blank is empty, "tall" is refused.
     for (const typed of ["36,8", "36.8", "  ", "", "tall", "179.7", "5", "-1", "67"]) {
       const old = parseMeasureNumber(typed);
-      const now = parseClinicalNumber(typed);
+      const now = readTypedNumber(typed);
       if (old === null) expect(now).toMatchObject({ ok: true, value: null });
       else if (Number.isNaN(old)) expect(now.ok).toBe(false);
       else expect(now).toMatchObject({ ok: true, value: old });
@@ -53,7 +48,7 @@ describe("parseClinicalNumber", () => {
 
   test("what is read prints back as the same number", () => {
     for (const typed of ["0.125", "1.5", "36.8", "0.005", "123456789012345", "-2.5", "100", "0.1"]) {
-      const got = parseClinicalNumber(typed);
+      const got = readTypedNumber(typed);
       expect(got.ok && clinicalNumber(got.value as number)).toBe(typed);
     }
   });

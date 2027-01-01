@@ -10,7 +10,6 @@ import {
   clinicalDate,
   clinicalNumber,
   getLanguage,
-  parseClinicalNumber,
   plural,
   pluralCategory,
   setActiveI18n,
@@ -18,6 +17,7 @@ import {
   stripIsolates,
   t,
 } from '@firstline/shared/i18n';
+import { readTypedNumber } from '@firstline/shared/visits';
 import { __t, __tx } from '@firstline/shared/i18n/auto';
 import { Clinical, T } from '@firstline/shared/i18n/react';
 
@@ -99,9 +99,10 @@ describe('shared i18n facade on the phone', () => {
       expect(clinicalNumber(1.5)).toBe('1.5');
       // Arabic names the month from the organization's set (Q21); digits are Latin everywhere.
       expect(stripIsolates(clinicalDate('2026-03-04'))).toBe(lang === 'ar' ? '4 مارس 2026' : '4 Mar 2026');
-      expect(parseClinicalNumber('1,5')).toEqual({ ok: true, value: 1.5, text: '1.5' });
-      expect(parseClinicalNumber('١٫٥')).toEqual({ ok: true, value: 1.5, text: '1.5' });
-      expect(parseClinicalNumber('1.500')).toMatchObject({ ok: false, reason: 'ambiguous' });
+      // Typed numbers: the one reader (visits/typedNumber.ts) reads the same in every language.
+      expect(readTypedNumber('1,5')).toEqual({ ok: true, value: 1.5 });
+      expect(readTypedNumber('١٫٥')).toEqual({ ok: true, value: 1.5 });
+      expect(readTypedNumber('1.500')).toMatchObject({ ok: false, unclear: true });
     }
   });
 });

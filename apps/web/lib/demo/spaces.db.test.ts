@@ -155,12 +155,20 @@ describe.skipIf(!url)("demo visitors' own patients, on a scratch database", () =
     expect(spaceA).toBeTruthy();
     expect(took).toBeLessThan(3000);
 
+    // Membership rows are an account's, not the clinic's: the space holds the copies of the
+    // template account's own (Amira's, the admin entry's template), the seeded rows stay.
+    const { n: adminTemplateMemberships } = await one<{ n: number }>(
+      "select count(*)::int as n from team_members where user_id = $1 and demo_space is null and left_at is null",
+      [seedId("users", "amira")],
+    );
+    expect(adminTemplateMemberships).toBeGreaterThan(0);
     for (const table of SPACE_TABLES) {
       const { n } = await one<{ n: number }>(
         `select count(*)::int as n from "${table}" where demo_space = $1`,
         [spaceA],
       );
-      expect(`${table} ${n}`).toBe(`${table} ${templateCounts[table]}`);
+      const expected = table === "team_members" ? adminTemplateMemberships : templateCounts[table];
+      expect(`${table} ${n}`).toBe(`${table} ${expected}`);
     }
     // Every copied patient is the copy of a seeded one; record numbers are new.
     const copies = await q<{ id: string; mrn: number }>(
@@ -266,6 +274,31 @@ describe.skipIf(!url)("demo visitors' own patients, on a scratch database", () =
     expect(team.t).not.toContain(sara);
   });
 
+  test("My cases: the space has its own planner marker and draft, naming its own cases and patients", async () => {
+    // The seeded doctor plans Amman (lib/demo/myCasesSample.ts): in the space the marker is the
+    // visitor's doctor (docs/features/my-cases/contract.md, Demo spaces).
+    const marker = await q<{ user_id: string }>(
+      "select user_id from mission_roles where demo_space = $1 and role = 'planner'",
+      [spaceA],
+    );
+    expect(marker.map((m) => m.user_id)).toContain(doctorA);
+    const template = await one<{ data: { cases: Record<string, { new?: { patientId: string } }> } }>(
+      "select data from case_list_drafts where demo_space is null",
+    );
+    const copy = await one<{ data: { cases: Record<string, { new?: { patientId: string } }>; assignments: Record<string, { caseId: string }> } }>(
+      "select data from case_list_drafts where demo_space = $1",
+      [spaceA],
+    );
+    const templateKeys = Object.keys(template.data.cases);
+    expect(templateKeys.length).toBeGreaterThan(0);
+    expect(Object.keys(copy.data.cases).sort()).toEqual(templateKeys.map((k) => spaces.demoCopyId(spaceA, k)).sort());
+    for (const [key, change] of Object.entries(copy.data.cases)) {
+      const original = templateKeys.find((k) => spaces.demoCopyId(spaceA, k) === key)!;
+      expect(change.new?.patientId).toBe(spaces.demoCopyId(spaceA, template.data.cases[original].new!.patientId));
+    }
+    for (const a of Object.values(copy.data.assignments)) expect(Object.keys(copy.data.cases)).toContain(a.caseId);
+  });
+
   test("a second visitor gets a space of their own; nothing is shared between the two", async () => {
     const b = await enter("admin", "198.51.100.2", null);
     adminB = b.user.id;
@@ -276,6 +309,174 @@ describe.skipIf(!url)("demo visitors' own patients, on a scratch database", () =
     const heldB = await held(adminB);
     expect(heldB.length).toBe(templatePatients.length);
     expect(heldA.filter((k) => heldB.includes(k))).toEqual([]);
+  });
+
+  let adminC = "";
+  let spaceC = "";
+  test("telehealth: a visitor who answers it gets telehealth clinicians in their own space, nobody else sees them", async () => {
+    const tele = await import("./telehealthClinicians");
+    const setupMod = await import("./visitorSetup");
+    const { recipientsInPatientsSpace } = await import("./notificationSpace");
+    const { notAnotherVisitor } = await import("./visitorLists");
+    const { namesAnotherVisitor } = await import("./visitorTargets");
+    const { demoAccountFilter } = await import("./spaceFilter");
+    const { db } = await import("@/db/connection");
+    const { users } = await import("@/db/schema");
+    const accountsOf = async (space: string) =>
+      (await q<{ id: string }>("select id from users where demo_space = $1 and demo_visitor_id is null order by id", [space])).map(
+        (r) => r.id,
+      );
+    // The seed has none: no account outside a visitor's own is in a space.
+    expect((await one<{ n: number }>("select count(*)::int as n from users where demo_space is not null and demo_visitor_id is null")).n).toBe(0);
+
+    const c = await enter("admin", "198.51.100.4", null);
+    adminC = c.user.id;
+    spaceC = (await spaceOf(adminC))!;
+    // Surgical (or not asked): none.
+    expect(await accountsOf(spaceC)).toEqual([]);
+    expect((await setupMod.writeVisitorSetup(adminC, "telehealth")).ok).toBe(true);
+    const expected = tele.TELEHEALTH_CLINICIANS.map((x) => tele.telehealthClinicianId(spaceC, x.key)).sort();
+    expect(await accountsOf(spaceC)).toEqual(expected);
+    expect(await tele.telehealthCliniciansIn(db, spaceC)).toEqual(expected);
+    // Again (the banner's switch back and forth): nothing new.
+    expect((await setupMod.writeVisitorSetup(adminC, "surgical")).ok).toBe(true);
+    expect((await setupMod.writeVisitorSetup(adminC, "telehealth")).ok).toBe(true);
+    expect(await accountsOf(spaceC)).toEqual(expected);
+    const cardiology = tele.telehealthClinicianId(spaceC, "samir");
+    const row = await one<{ authorized: boolean; specialties: string[]; countries: string[]; scope: string }>(
+      `select u.authorized, u.countries,
+              array(select s.name from user_specialties us join specialties s on s.id = us.specialty_id
+                     where us.user_id = u.id) as specialties,
+              (select scope from sync_scope where user_id = u.id) as scope
+         from users u where u.id = $1`,
+      [cardiology],
+    );
+    expect(row).toMatchObject({ authorized: true, specialties: ["Cardiology"], scope: "chart" });
+    expect(row.countries).toContain("Palestine - Gaza");
+    // A phone of theirs would hold charts of their own space only.
+    for (const k of await held(cardiology)) {
+      const p = await one<{ s: string | null }>("select demo_space as s from patients where id = $1", [k.split("|")[0]]);
+      expect(p.s).toBe(spaceC);
+    }
+
+    // Lists: the visitor sees their own clinicians; another visitor and the reviewer don't.
+    const listed = async (viewerId: string) =>
+      new Set((await db.select({ id: users.id }).from(users).where(notAnotherVisitor(viewerId))).map((r) => r.id));
+    const named = async (viewerId: string) =>
+      new Set((await db.select({ id: users.id }).from(users).where(demoAccountFilter(await sessionOf(viewerId)))).map((r) => r.id));
+    for (const [viewer, sees] of [
+      [adminC, true],
+      [adminB, false],
+      [reviewer, false],
+    ] as const) {
+      const inList = await listed(viewer);
+      const inLookup = await named(viewer);
+      for (const id of expected) {
+        expect(`${viewer} lists ${id}: ${inList.has(id)}`).toBe(`${viewer} lists ${id}: ${sees}`);
+        expect(`${viewer} names ${id}: ${inLookup.has(id)}`).toBe(`${viewer} names ${id}: ${sees}`);
+      }
+      expect(inList.has(seedId("users", "omar"))).toBe(true);
+    }
+    // By id: another visitor's clinician answers as missing; one's own doesn't.
+    expect(await namesAnotherVisitor(adminB, [cardiology])).toBe(true);
+    expect(await namesAnotherVisitor(adminC, [cardiology])).toBe(false);
+
+    // A notification about a patient of the space reaches its clinicians, and only theirs.
+    const patientC = spaces.demoCopyId(spaceC, templatePatients[0]);
+    const omar = seedId("users", "omar");
+    expect(await recipientsInPatientsSpace([omar, cardiology], patientC)).toEqual([cardiology]);
+
+    // Visitor B answers telehealth too: clinicians of their own, other ids.
+    expect((await setupMod.writeVisitorSetup(adminB, "telehealth")).ok).toBe(true);
+    const inB = await accountsOf(spaceB);
+    expect(inB).toHaveLength(expected.length);
+    expect(inB.filter((id) => expected.includes(id))).toEqual([]);
+  });
+
+  test("telehealth: the visitor's lists leave out the surgical seed copies; surgical lists keep them", async () => {
+    const { patientListPage } = await import("@/lib/patient/listPage");
+    const { clearSetupCache } = await import("./visitorSetup");
+    const setupMod = await import("./visitorSetup");
+    clearSetupCache();
+    const listed = async (space: string) =>
+      new Set((await patientListPage({ demoSpace: space }, undefined, null, 500)).data.map((p: { id: string }) => p.id));
+    const seededCopiesC = templatePatients.map((id) => spaces.demoCopyId(spaceC, id));
+    // A patient of the visitor's own (not a copy) stays on the list.
+    const own = (
+      await one<{ id: string }>(
+        `insert into patients (first_name, last_name, demo_space) values ('Own', 'Patient', $1) returning id`,
+        [spaceC],
+      )
+    ).id;
+    const forC = await listed(spaceC);
+    for (const id of seededCopiesC) expect(forC.has(id)).toBe(false);
+    expect(forC.has(own)).toBe(true);
+    // The phone's half: the profile a telehealth visitor's session reads names the same copies
+    // (demo.leftOutPatients), and nothing the list keeps.
+    const { withLeftOutPatients } = await import("./setupPatients");
+    const base = { roles: [], notice: "x" };
+    const leftOut = (await withLeftOutPatients({ ...base, setup: "telehealth" }, { demoSpace: spaceC })).leftOutPatients ?? [];
+    for (const id of seededCopiesC) expect(leftOut).toContain(id);
+    for (const id of forC) expect(leftOut).not.toContain(id);
+    expect((await withLeftOutPatients({ ...base, setup: "surgical" }, { demoSpace: spaceC })).leftOutPatients).toBeUndefined();
+    expect((await withLeftOutPatients({ ...base, setup: "telehealth" }, { demoSpace: null })).leftOutPatients).toBeUndefined();
+    // Switched back to surgical: every copy is on the list again, as it was left.
+    expect((await setupMod.writeVisitorSetup(adminC, "surgical")).ok).toBe(true);
+    clearSetupCache();
+    const surgicalC = await listed(spaceC);
+    for (const id of seededCopiesC) expect(surgicalC.has(id)).toBe(true);
+    // A visitor who never answered telehealth (A) and the reviewer (no space) are unchanged.
+    const forA = await listed(spaceA);
+    for (const id of templatePatients.map((t) => spaces.demoCopyId(spaceA, t))) expect(forA.has(id)).toBe(true);
+    const noSpace = new Set((await patientListPage({ demoSpace: null }, undefined, null, 500)).data.map((p: { id: string }) => p.id));
+    for (const id of templatePatients) expect(noSpace.has(id)).toBe(true);
+    expect((await setupMod.writeVisitorSetup(adminC, "telehealth")).ok).toBe(true);
+    clearSetupCache();
+  });
+
+  test("telehealth: the visitor's mission lists leave out the seeded surgical missions; surgical keeps them", async () => {
+    const { db } = await import("@/db");
+    const { missions } = await import("@/db/schema/missions");
+    const { clearSetupCache } = await import("./visitorSetup");
+    const setupMod = await import("./visitorSetup");
+    const m = await import("./setupMissions");
+    clearSetupCache();
+    const seeded = m.surgicalSeedMissionIds();
+    // Every mission the seed wrote is one of them (and both are there).
+    const inDb = (await q<{ id: string }>("select id from missions order by id")).map((r) => r.id);
+    expect([...seeded].sort()).toEqual(inDb.filter((id) => seeded.includes(id)).sort());
+    expect(seeded.every((id) => inDb.includes(id))).toBe(true);
+    // A mission someone made on the demo stays on every list.
+    const made = (
+      await one<{ id: string }>(
+        `insert into missions (name, country, status) values ('Made-up Telehealth Program', 'Jordan', 'active') returning id`,
+      )
+    ).id;
+    const listed = async (space: string | null) =>
+      (await db.select({ id: missions.id }).from(missions).where(await m.setupMissionFilter({ demoSpace: space }))).map((r) => r.id);
+    const forC = await listed(spaceC);
+    for (const id of seeded) expect(forC).not.toContain(id);
+    expect(forC).toContain(made);
+    expect(await m.missionIdsForSetup([...seeded, made], { demoSpace: spaceC })).toEqual([made]);
+    expect(await m.rowsForSetup([{ missionId: seeded[0] }, { missionId: made }], { demoSpace: spaceC })).toEqual([{ missionId: made }]);
+    // The phone's half: the profile names the same ids.
+    const base = { roles: [], notice: "x" };
+    expect(m.withLeftOutMissions({ ...base, setup: "telehealth" }, { demoSpace: spaceC }).leftOutMissions).toEqual(seeded);
+    expect(m.withLeftOutMissions({ ...base, setup: "surgical" }, { demoSpace: spaceC }).leftOutMissions).toBeUndefined();
+    expect(m.withLeftOutMissions({ ...base, setup: "telehealth" }, { demoSpace: null }).leftOutMissions).toBeUndefined();
+    // A visitor who never answered telehealth (A) and the reviewer (no space) see every mission.
+    for (const space of [spaceA, null]) {
+      const all = await listed(space);
+      for (const id of [...seeded, made]) expect(all).toContain(id);
+      expect(await m.missionIdsForSetup(seeded, { demoSpace: space })).toEqual(seeded);
+    }
+    // Switched back to surgical: both are on C's list again.
+    expect((await setupMod.writeVisitorSetup(adminC, "surgical")).ok).toBe(true);
+    clearSetupCache();
+    for (const id of seeded) expect(await listed(spaceC)).toContain(id);
+    expect((await setupMod.writeVisitorSetup(adminC, "telehealth")).ok).toBe(true);
+    clearSetupCache();
+    await pool.query("delete from missions where id = $1", [made]);
   });
 
   test("by id: a visitor opens their own copies only; others answer as missing", async () => {
@@ -365,6 +566,20 @@ describe.skipIf(!url)("demo visitors' own patients, on a scratch database", () =
       expect(`${table} ${seeded}`).toBe(`${table} ${templateCounts[table]}`);
     }
     expect(await held(reviewer)).toEqual(reviewerHeldBefore);
+    // Telehealth clinicians: a space still in use keeps its own (same ids, specialty rows made
+    // again); the space that went takes its own with it.
+    const tele = await import("./telehealthClinicians");
+    const { db: appDb } = await import("@/db/connection");
+    expect(await tele.telehealthCliniciansIn(appDb, spaceC)).toEqual(
+      tele.TELEHEALTH_CLINICIANS.map((x) => tele.telehealthClinicianId(spaceC, x.key)).sort(),
+    );
+    expect(await tele.telehealthCliniciansIn(appDb, spaceB)).toEqual([]);
+    const { n: cardiologyRows } = await one<{ n: number }>(
+      `select count(*)::int as n from user_specialties us join specialties s on s.id = us.specialty_id
+        where us.user_id = $1 and s.name = 'Cardiology'`,
+      [tele.telehealthClinicianId(spaceC, "samir")],
+    );
+    expect(cardiologyRows).toBe(1);
     // The visitor's notifications about patients point at their own copies.
     const links = await q<{ patient_id: string | null; demo_space: string | null }>(
       `select n.patient_id, p.demo_space from user_notifications un

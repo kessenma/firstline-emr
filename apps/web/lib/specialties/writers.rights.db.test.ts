@@ -102,10 +102,11 @@ describe.skipIf(!url)("who may write specialties, on a scratch database", () => 
 
     pool = new Pool({ connectionString: url, max: 2 });
     const { signSessionToken } = await import("@/lib/sessionToken");
+    const { startedSessionId } = await import("@/lib/testing/sessionTokens");
     const { NextRequest } = await import("next/server");
     tokenFor = async (id) => {
       const [row] = await q<{ email: string; token_version: number }>("select email, token_version from users where id = $1", [id]);
-      return signSessionToken({ id, email: row.email }, row.token_version ?? 0);
+      return signSessionToken({ id, email: row.email, sessionId: await startedSessionId(id) }, row.token_version ?? 0);
     };
     call = async (handler, method, path, token, body, params) => {
       const response = await handler(
@@ -144,9 +145,17 @@ describe.skipIf(!url)("who may write specialties, on a scratch database", () => 
         doctorSpecialty: [SPINE, NOT_A_SPECIALTY],
       };
       const before = await everythingHeld();
-      for (const token of [null, clinician, triage]) {
-        await refused(call(POST, "POST", "/api/admin/POST/create-user", token, body), before, 403, {
-          message: "Unauthorized access",
+      // The admin rule (lib/org/http.ts): signed out 401, signed in but not an admin 403.
+      const signedOut = "Your session has ended. Sign in again.";
+      const adminsOnly = "Only an admin can do this.";
+      for (const [token, status, text] of [
+        [null, 401, signedOut],
+        [clinician, 403, adminsOnly],
+        [triage, 403, adminsOnly],
+      ] as const) {
+        await refused(call(POST, "POST", "/api/admin/POST/create-user", token, body), before, status, {
+          error: text,
+          message: text,
         });
       }
     });
@@ -238,12 +247,16 @@ describe.skipIf(!url)("who may write specialties, on a scratch database", () => 
       const triage = await tokenFor(await person(null, { type: TRIAGE }));
       const before = await everythingHeld();
       const [status] = await q("select status from user_profile_update_requests where id = $1", [request.id]);
-      for (const token of [null, await tokenFor(asker), triage]) {
+      for (const [token, code, error] of [
+        [null, 401, "Your session has ended. Sign in again."],
+        [await tokenFor(asker), 403, "Only an admin can do this."],
+        [triage, 403, "Only an admin can do this."],
+      ] as const) {
         await refused(
           call(PATCH, "PATCH", `/api/admin/profile-update-requests/${request.id}`, token, { action: "approve" }, { requestId: request.id }),
           before,
-          401,
-          { error: "Unauthorized" },
+          code,
+          { error, message: error },
         );
       }
       expect(await q("select status from user_profile_update_requests where id = $1", [request.id])).toEqual([status]);

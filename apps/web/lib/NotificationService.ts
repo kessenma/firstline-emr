@@ -1,4 +1,6 @@
+// Docs: https://docs.firstline.care/developers/notifications/
 // apps/web/lib/NotificationService.ts
+import { noticeLinks } from "@firstline/shared/notifications";
 import { db } from "@/db";
 import {
   notifications,
@@ -14,6 +16,9 @@ import { deliverExternal, type NotificationCategory } from "./delivery";
 import { type StoredAccountType, CLINICIAN } from "@firstline/shared/user";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 import { recipientsInPatientsSpace } from "@/lib/demo/notificationSpace";
+import { rowPushData } from "@/lib/notifications/pushData";
+import { isModuleEnabled, noticeModule } from "@/lib/modules";
+import type { NoticeKindId } from "@firstline/shared/notifications";
 
 // Notification types from the schema
 export type NotificationType =
@@ -43,6 +48,11 @@ export interface SendNotificationOptions {
   redirectTo?: string;
   sourceId?: string;
   category?: NotificationCategory;
+  /**
+   * The catalog kind (@firstline/shared/notifications). Its module decides whether the notice
+   * goes out at all (org-modules plan, D12); without it a case-list notice counts as surgery.
+   */
+  notice?: NoticeKindId;
   /**
    * Extra fields for the push payload, merged over the defaults (type,
    * notificationId, patientId, redirectTo). The app routes taps and some
@@ -91,8 +101,14 @@ export interface SendToAdminsOptions {
   redirectTo?: string;
   sourceId?: string;
   category?: NotificationCategory;
+  /** The catalog kind; see SendNotificationOptions.notice. */
+  notice?: NoticeKindId;
   /** Admins who don't get this one (e.g. the admin who handed a run over to the others). */
   excludeUserIds?: readonly string[];
+  /** false: in-app only; see SendNotificationOptions.external. */
+  external?: boolean;
+  /** Extra push fields; see SendNotificationOptions.pushData. */
+  pushData?: Record<string, unknown>;
 }
 
 export interface SendToSpecialtyOptions {
@@ -135,6 +151,12 @@ class NotificationService {
       pushData,
       external = true,
     } = options;
+    // A notice of a module that is switched off is not sent (org-modules plan, D12): one check
+    // here, asked of the modules seam (lib/modules.ts). Nothing is written, nothing is pushed.
+    const module = noticeModule({ notice: options.notice, category });
+    if (module && !(await isModuleEnabled(module))) {
+      return { notification: {} as Notification, totalCount: 0, pushSentCount: 0 };
+    }
     // On a demo, a notification about a patient goes only to the accounts of that patient's
     // space (lib/demo/notificationSpace.ts). Any other server: the list as it was given.
     const recipientIds = await recipientsInPatientsSpace(options.recipientIds, patientId);
@@ -193,20 +215,17 @@ class NotificationService {
           userIds: recipientIds,
           title: title || this.getDefaultTitle(type),
           body: message,
-          data: {
-            type,
-            notificationId: notification.id,
-            patientId,
-            redirectTo,
-            ...pushData,
-          },
+          data: rowPushData(
+            { id: notification.id, type, patientId, redirectTo },
+            pushData,
+          ),
           category,
           kind: (pushData?.type as string | undefined) ?? category ?? type,
           notificationId: notification.id,
           senderId: options.senderId !== undefined ? options.senderId : sourceId,
           coalesceKey: options.coalesceKey,
           targetPath:
-            redirectTo ?? (patientId ? `/patient/${patientId}` : "/notifications"),
+            redirectTo ?? (patientId ? noticeLinks.patient(patientId) : noticeLinks.notifications()),
           skipBotFor: options.skipBotFor,
         })
       : { pushUserIds: [] as string[] };
@@ -353,27 +372,7 @@ class NotificationService {
    * Increment user's notification unread count
    */
   private async incrementUserNotificationCount(userId: string): Promise<void> {
-    const [existing] = await db
-      .select()
-      .from(userMessages)
-      .where(eq(userMessages.userId, userId))
-      .limit(1);
-
-    if (existing) {
-      await db
-        .update(userMessages)
-        .set({
-          unreadCount: (existing.unreadCount || 0) + 1,
-          updatedAt: new Date(),
-        })
-        .where(eq(userMessages.userId, userId));
-    } else {
-      await db.insert(userMessages).values({
-        userId,
-        unreadCount: 1,
-        lastReadAt: new Date(),
-      });
-    }
+    await incrementUnreadCounts([userId]);
   }
 
   /**
@@ -409,3 +408,33 @@ class NotificationService {
 
 // Export singleton instance
 export const notificationService = new NotificationService();
+
+/**
+ * One more unread notice for each person (user_messages.unread_count), as every sender does
+ * for the rows it writes. Senders that write their rows themselves call this too.
+ */
+export async function incrementUnreadCounts(userIds: readonly string[]): Promise<void> {
+  for (const userId of userIds) {
+    const [existing] = await db
+      .select()
+      .from(userMessages)
+      .where(eq(userMessages.userId, userId))
+      .limit(1);
+
+    if (existing) {
+      await db
+        .update(userMessages)
+        .set({
+          unreadCount: (existing.unreadCount || 0) + 1,
+          updatedAt: new Date(),
+        })
+        .where(eq(userMessages.userId, userId));
+    } else {
+      await db.insert(userMessages).values({
+        userId,
+        unreadCount: 1,
+        lastReadAt: new Date(),
+      });
+    }
+  }
+}

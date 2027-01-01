@@ -3,9 +3,11 @@
 // HYBRID APPROACH: Reads from PowerSync via reactive watch (offline-first), writes via API (reliable)
 
 import { useState, useCallback, useMemo } from 'react';
+import { Alert } from 'react-native';
 import { adminApi } from '../../utils/admin/adminApi';
+import { existingUsersCsv, existingUsersCsvFileName } from '../../utils/admin/existingUsersCsv';
+import { errorForLog } from '../../utils/logSafe';
 import type { ExistingUserSummary } from '../../types/admin';
-import type { AdminUserChanges } from '../../utils/adminUserEdit';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import { TokenStorage } from '../../services/TokenStorage';
 import { hiddenFromDemoViewer } from '@firstline/shared/demo';
@@ -38,10 +40,10 @@ interface UseExistingUsersViewModelReturn {
   loadUsers: () => Promise<void>;
   refreshUsers: () => Promise<void>;
   moveUserToDenied: (userId: string) => Promise<void>;
-  updateUser: (
-    userId: string,
-    changes: AdminUserChanges,
-  ) => Promise<void>;
+
+  /** The people the screen lists (search and filter applied) as a CSV file. */
+  exportCsv: () => Promise<void>;
+  isExporting: boolean;
 
   // Computed
   doctorCount: number;
@@ -130,28 +132,18 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
     [isInitialized, usersQuery.error],
   );
 
-  // Move user to denied status (via API - hybrid approach). The reactive
-  // watch drops the row automatically once the authorized flag change syncs
-  // back from the server.
+  // Move an approved user to denied: POST deny-existing-users, as the web's Existing users
+  // does (deny-users is for pending sign-ups). The reactive watch drops the row once the
+  // authorized flag change syncs back from the server.
   const moveUserToDenied = useCallback(async (userId: string) => {
     try {
-      await adminApi.denyUsers({ userIds: [userId] });
+      await adminApi.denyExistingUsers({ userIds: [userId] });
     } catch (err) {
       const denyError = err as Error;
       console.error('[ExistingUsers] Error denying user:', denyError);
       throw denyError;
     }
   }, []);
-
-  // Update user: PATCH /api/user/{id} with the changed names only. Throws when the server
-  // refuses, so the screen shows the failure. The reactive watch picks up the change once it
-  // syncs back.
-  const updateUser = useCallback(
-    async (userId: string, changes: AdminUserChanges) => {
-      await adminApi.updateUser(userId, changes);
-    },
-    [],
-  );
 
   // Filter users by account type and search query
   const filteredUsers = useMemo(() => {
@@ -183,6 +175,27 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
     return filtered;
   }, [users, accountTypeFilter, searchQuery]);
 
+  const [isExporting, setIsExporting] = useState(false);
+  const exportCsv = useCallback(async () => {
+    if (filteredUsers.length === 0) {
+      Alert.alert('Nothing to export', 'No users are listed.');
+      return;
+    }
+    setIsExporting(true);
+    try {
+      // Loaded on use: it brings the file-system modules (utils/admin/shareCsvFile.ts), which
+      // suites that load this view model for other reasons can't parse.
+      const { shareCsvFile } =
+        require('../../utils/admin/shareCsvFile') as typeof import('../../utils/admin/shareCsvFile');
+      await shareCsvFile(existingUsersCsvFileName(new Date()), existingUsersCsv(filteredUsers));
+    } catch (err) {
+      console.error('[ExistingUsers] Export error:', errorForLog(err));
+      Alert.alert('Export failed', 'The CSV file could not be made.');
+    } finally {
+      setIsExporting(false);
+    }
+  }, [filteredUsers]);
+
   // Computed counts
   const doctorCount = useMemo(
     () => users.filter(u => isClinician(u.accountType)).length,
@@ -207,7 +220,8 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
     loadUsers: usersQuery.refetch,
     refreshUsers: usersQuery.refetch,
     moveUserToDenied,
-    updateUser,
+    exportCsv,
+    isExporting,
     doctorCount,
     triageCount,
   };

@@ -3,9 +3,8 @@
 
 import type React from "react";
 
-import { aleo, dmSerifText, figtree } from "./fonts";
+import { fontVariables } from "./fonts";
 import "@/styles/globals.css";
-import "@/styles/fonts.css";
 import LayoutWrapper from "@/components/nav/LayoutWrapper";
 import { Providers } from "@/components/hooks/Providers";
 import {
@@ -69,6 +68,8 @@ export default function ClientLayout({
   org,
   i18n,
   formats,
+  orgThemeCss,
+  notice,
 }: {
   children: React.ReactNode;
   initialHtmlClass?: string;
@@ -80,6 +81,13 @@ export default function ClientLayout({
   i18n?: I18nBoot;
   /** The signed-in person's display formats (README D21); absent when all are defaults. */
   formats?: DisplayFormats;
+  /**
+   * The organization's colours for every page (components/org/OrgBrandStyle.tsx), or "" when
+   * none is set. Server-rendered into <head>, so there is no flash of Firstline's colours.
+   */
+  orgThemeCss?: string;
+  /** A line the server rendered for the top of every page; most servers send none. */
+  notice?: React.ReactNode;
 }) {
   const toastState = useToastState();
   const api = createApiWrapper(toastState.setToast);
@@ -101,11 +109,12 @@ export default function ClientLayout({
       lang={i18n ? i18n.lang : "en"}
       dir={i18n ? i18n.dir : undefined}
       data-theme={initialDataTheme || undefined}
-      className={`h-full w-full ${dmSerifText.variable} ${aleo.variable} ${figtree.variable} ${initialHtmlClass || ""}`}
+      className={`h-full w-full ${fontVariables} ${initialHtmlClass || ""}`}
     >
       <head>
         {/* The document title comes from the metadata export in app/layout.tsx.
             A hardcoded <title> here would silently override it. */}
+        {orgThemeCss ? <style data-org-theme="staff" dangerouslySetInnerHTML={{ __html: orgThemeCss }} /> : null}
         <Script id="theme-boot" strategy="beforeInteractive">
           {`(function(){
   try {
@@ -145,6 +154,7 @@ export default function ClientLayout({
                 <ToastContext.Provider value={{ ...toastState, api }}>
                   {/* Only on a demo server; nothing is rendered anywhere else. */}
                   <DemoBanner />
+                  {notice}
                   {/* After a sign-in with a backup code: set up the authenticator again. */}
                   <SetUpAgainBanner />
                   {/* Keeps the fl_formats cookie in step with the account. Draws nothing. */}

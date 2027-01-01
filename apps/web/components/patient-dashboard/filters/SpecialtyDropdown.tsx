@@ -1,9 +1,7 @@
 // apps/web/components/patient-dashboard/filters/SpecialtyDropdown.tsx
 import React, { useState, useMemo } from "react";
-import {
-  DoctorSpecialties,
-  DoctorSpecialtyList,
-} from "@/data/doctorSpecialty.enum";
+import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
+import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties";
 import { CircleLoader } from "react-spinners";
 import {
   DropdownMenu,
@@ -13,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { ChevronDown, Check, ChevronsUpDown, Pencil, X } from "lucide-react";
 import {
   Dialog,
@@ -73,15 +71,19 @@ export function SpecialtyDropdown({
   const hasAvailableDoctors = (specialty: string) =>
     availableSet.has(specialty);
 
+  // The organization's specialties for patients (fields in use, org-modules D7), with the
+  // names this patient (or the filter) already holds kept in the list.
+  const choices = useSpecialtyChoices("patients", isHeader ? [filters.specialty] : specialties) as DoctorSpecialtyList[];
+
   // Filter specialties based on search query
   const filteredSpecialties = useMemo(() => {
     if (!searchQuery.trim()) {
-      return DoctorSpecialties;
+      return choices;
     }
-    return DoctorSpecialties.filter((specialty) =>
+    return choices.filter((specialty) =>
       specialty.toLowerCase().includes(searchQuery.toLowerCase()),
     );
-  }, [searchQuery]);
+  }, [searchQuery, choices]);
 
   if (isLoading) {
     return <CircleLoader size={16} color="#888888" />;
@@ -91,7 +93,7 @@ export function SpecialtyDropdown({
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" disabled={isLoading || disabled}>
+          <Button aria-label="Choose specialty" intent="ghost" disabled={isLoading || disabled}>
             {isLoading ? (
               <CircleLoader size={16} color="#888888" />
             ) : (
@@ -107,7 +109,7 @@ export function SpecialtyDropdown({
             value={filters.specialty ?? ""}
             onValueChange={(value) => updateFilters({ specialty: value || undefined })}
           >
-            {DoctorSpecialties.map((s) => (
+            {choices.map((s) => (
               <DropdownMenuRadioItem key={s} value={s}>
                 {s}
               </DropdownMenuRadioItem>
@@ -178,17 +180,14 @@ export function SpecialtyDropdown({
         {specialties.length === 0 && (
           <DialogTrigger asChild>
             <Button
-              variant="outline"
+              intent="outline"
               role="combobox"
               aria-expanded={open}
-              className={cn(
-                "w-full justify-between",
-                disabled && "opacity-50 cursor-not-allowed",
-              )}
+              className="w-full justify-between"
               disabled={disabled}
             >
               <span className="truncate">{displayValue}</span>
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </DialogTrigger>
         )}
@@ -280,16 +279,16 @@ export function SpecialtyDropdown({
           </div>
           <div className="flex justify-between items-center pt-4 border-t">
             <div className="flex items-center gap-2">
-              <Button variant="destructive" size="sm" onClick={handleClear}>
-                <X className="mr-1 h-3 w-3" />
+              <Button intent="destructive" size="sm" onClick={handleClear}>
+                <X className="h-3 w-3" />
                 Clear
               </Button>
               <span className="text-sm text-muted-foreground">
                 {tempSpecialties.length}/2 specialties selected
               </span>
             </div>
-            <Button onClick={handleDone}>
-              <Check className="mr-2 h-4 w-4" />
+            <Button intent="primary" onClick={handleDone}>
+              <Check className="h-4 w-4" />
               Done
             </Button>
           </div>
@@ -321,6 +320,8 @@ export function SpecialtyDropdown({
                       {specialty}
                     </span>
                     <button
+                      type="button"
+                      aria-label={`Remove ${specialty}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleRemove(specialty);
@@ -340,16 +341,11 @@ export function SpecialtyDropdown({
             ))}
           </div>
           {/* Edit icon */}
-          <Button
-            variant="outline"
-            size="sm"
+          <IconButton label="Edit specialties" icon={<Pencil className="h-5 w-5 text-muted-foreground" />}
+            intent="outline"
+            size="icon"
             onClick={() => setOpen(true)}
-            disabled={disabled}
-            className="h-10 w-10 p-0"
-            title="Edit specialties"
-          >
-            <Pencil className="h-5 w-5 text-muted-foreground" />
-          </Button>
+            disabled={disabled} />
         </div>
       )}
     </div>

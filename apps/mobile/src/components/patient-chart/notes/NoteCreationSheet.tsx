@@ -316,6 +316,7 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
             <ProcedureNoteForm
               note={vm.procedureNote}
               onChange={handleProcedureChange}
+              patientId={patientId}
               focusField={focusField}
               onFieldLayout={handleFieldLayout}
               onPublish={handleFormPublish}

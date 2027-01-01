@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "name": "held-anesthesia-asked-on-account-switch",
+  "note": "A doctor's phone holds anesthesia changes the server refused for good (anesthesia_unsent: held until sent again from their case). The doctor signs out and another person signs in. The phone must ask before it clears its database for the new person; here the answer is Cancel, so the sign-in stops and the held changes stay. Before the fix it asked only about unsent changes and queued sends, and the held changes went without a question.",
+  "phones": ["doctorB"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "settle" },
+    { "do": "queueForeign", "phone": 0, "count": 2, "held": true },
+    { "do": "signOut", "phone": 0, "remove": false, "unsent": "send" },
+    { "do": "signIn", "phone": 0, "as": "doctorA", "unsent": "cancel" },
+    { "do": "settle" }
+  ]
+}

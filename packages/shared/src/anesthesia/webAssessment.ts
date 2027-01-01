@@ -57,13 +57,36 @@ export const TEETH_OPTIONS: readonly AssessmentChoice[] = [
   { value: 'missing', label: 'Teeth missing' },
 ];
 
+export const YES_NO_OPTIONS: readonly AssessmentChoice[] = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'No' },
+];
+
+/**
+ * The key of the one airway item that is a person's own verdict: "Airway expected to be
+ * difficult". It is the only source of an airway mark anywhere in the app. Nothing works it out
+ * from the other findings, and an assessment that has no answer for it says nothing about it
+ * (it does not say "no").
+ */
+export const AIRWAY_EXPECTED_DIFFICULT_KEY = 'expected_difficult';
+
 /** The airway findings the form asks for, each stored under its key in `airway`. */
 export const AIRWAY_ITEMS: readonly { key: string; label: string; options: readonly AssessmentChoice[] }[] = [
   { key: 'mallampati', label: 'Mallampati class', options: MALLAMPATI_OPTIONS },
   { key: 'mouth_opening', label: 'Mouth opening', options: NORMAL_LIMITED_OPTIONS },
   { key: 'neck_movement', label: 'Neck movement', options: NORMAL_LIMITED_OPTIONS },
   { key: 'teeth', label: 'Teeth', options: TEETH_OPTIONS },
+  { key: AIRWAY_EXPECTED_DIFFICULT_KEY, label: 'Airway expected to be difficult', options: YES_NO_OPTIONS },
 ];
+
+/**
+ * The tick as it was given: 'yes', 'no', or null when the assessment has no answer for it (every
+ * assessment made before the question existed).
+ */
+export function expectedDifficultAirway(row: Pick<AnesthesiaAssessmentRow, 'airway'>): PlusMinus | null {
+  const v = row.airway?.[AIRWAY_EXPECTED_DIFFICULT_KEY];
+  return v === 'yes' || v === 'no' ? v : null;
+}
 
 /** Free text beside the airway findings and beside the history, stored under this key. */
 export const ASSESSMENT_NOTE_KEY = 'note';

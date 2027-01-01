@@ -3,16 +3,14 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { getPartUploads } from "@/lib/backup/parts/server";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: Request) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json({ message: "Unauthorized access" }, { status: 403 });
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
     const input = await request.json().catch(() => null);
     const result = await getPartUploads().start(session, input);
     return NextResponse.json(result.body, { status: result.status });

@@ -1,3 +1,7 @@
+- 2026-12-31: Specialty lists offer the specialty fields in use; Medicine (eight names) and Psychiatry and Psychotherapy are built in. (9437807d)
+- 2026-12-31: In an organization without surgery, patients use the telehealth statuses (New, In care, Follow-up, Closed), and picking a specialty moves New to In care. (af2a7028)
+- 2026-12-28: Clearing a patient asks for the planned operation and minutes. (83e144f2)
+- 2026-12-28: The Theatre list shows cleared patients with no case, and a mission's planners build and publish the day's list. (bc0df738)
 - 2026-12-14: Triage staff, coordinators and admins change a patient's specialties from the dashboard, on the web and the phone. (a88458a7)
 - 2026-12-13: The web create-patient form asks for the patient's gender. (cd3c9c2f)
 - 2026-12-13: The create-patient form and the CSV upload send problems, surgeries, family history, allergies and medicines as list rows. (8657e2f7)

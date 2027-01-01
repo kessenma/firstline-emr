@@ -79,9 +79,15 @@ any name and logo.
 **D3. One organization's data on the phone at a time.**
 Changing organization, or a different person signing in on the same organization:
 
-1. Count unsent changes, and what other features queued to send (`offline_queue`: messages,
-   photos, …). If there are any, offer **Send now** (connect and upload first), or
-   **Discard and switch** after a second confirmation that names the count.
+1. Count unsent changes, what other features queued to send (`offline_queue`: messages,
+   photos, …) and the anesthesia changes the server refused that the phone holds
+   (`anesthesia_unsent`). If there are any, offer **Send now** (connect and upload first), or
+   **Discard and switch** after a second confirmation that names the count. When refused
+   anesthesia changes are held, the question also offers **Share a copy**: the system share
+   sheet with a text of them (patient, case, section, what changed, when, why refused;
+   `utils/anesthesia/heldCopy.ts`). It deletes nothing and the same question comes back. The
+   question says the copy includes patient details. Android shows three buttons at most, so
+   next to Send now the copy is offered in the question after sending (PR-Q9).
 2. Disconnect and clear the local database. The old server's organization profile stays (it
    holds no patient data).
 3. The same person signing in again on the same server keeps their data (offline use depends on

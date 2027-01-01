@@ -5,6 +5,7 @@ keyFiles:
   - apps/web/app/rx-order/pharmacy/[uuid]/page.tsx
   - apps/web/components/rxQrCode/PharmacyView.tsx
   - apps/web/app/api/rx-order-qr-code/pharmacy/[uuid]/route.ts
+  - apps/web/lib/rx/pharmacyMode.ts
 code:
   - apps/web/app/rx-order/layout.tsx
   - apps/web/app/api/rx-order-qr-code/pharmacy/
@@ -19,6 +20,9 @@ code:
   - apps/web/lib/rx-order-helpers.ts
   - packages/shared/src/medications/patient-rx-translations.ts
   - packages/shared/src/medications/cancellation.ts
+  - packages/shared/src/medications/validity.ts
+  - apps/web/lib/rx/pharmacyWrite.ts
+  - apps/web/components/rxQrCode/ExpiredNotices.tsx
 ---
 
 The patient shows you a QR code on their phone. You scan it, check who the patient is, and record
@@ -67,6 +71,11 @@ The **Pharmacist RX View** shows the diagnosis and each medicine.
 </Shot>
 
 **Completed** is final. You can't change it, and the QR code stops working at any pharmacy.
+
+## If it has expired
+
+After its **Valid Till** day, the page shows **Expired** and you can't save a status: the patient
+needs a new prescription from their clinician. You can still cancel it (below).
 
 ## If you can't fill it
 

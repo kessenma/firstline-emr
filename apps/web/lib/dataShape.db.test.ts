@@ -181,8 +181,11 @@ describe.skipIf(!url)("the data shape number, on a scratch database with the rea
 
   test("server at 1: a token as the release before signed it (no number in it) is accepted everywhere", async () => {
     const [{ token_version }] = (await pool.query("select token_version from users where id = $1", [huda])).rows;
+    // Every session token names an open staff session (lib/sessions/): this one names a real row.
+    const { startedSessionId } = await import("@/lib/testing/sessionTokens");
+    const sid = await startedSessionId(huda);
     const fromBefore = jwt.sign(
-      { id: huda, email: EMAIL, accountType: "Triage", isAdmin: false, doctorSpecialty: [], purpose: "api_session", tv: token_version },
+      { id: huda, email: EMAIL, accountType: "Triage", isAdmin: false, doctorSpecialty: [], purpose: "api_session", tv: token_version, sid },
       process.env.JWT_SECRET!,
       { algorithm: "HS256", expiresIn: "30d" },
     );
@@ -220,20 +223,29 @@ describe.skipIf(!url)("the data shape number, on a scratch database with the rea
     expect(Object.keys(body)).toEqual(["success", "authToken", "powerSyncToken", "token", "user"]);
   });
 
-  test("the public profile gains the server's number as its last field, and nothing else", async () => {
+  test("the public profile gains the server's number and its version as its last fields, and nothing else", async () => {
     const { getOrgProfile, toPublicProfile } = await import("@/lib/org/profile");
     const { getStaffDocumentVersionIds } = await import("@/lib/org/legal");
-    const { enabledBetaFeatures } = await import("@/lib/betaFeatures");
+    const { profileSwitches } = await import("@/lib/modules");
+    const { specialtyFieldsProfileField } = await import("@/lib/specialties/offered");
     const { surgeryClearanceProfileField } = await import("@/lib/org/surgeryClearance");
-    const betaFeatures = await enabledBetaFeatures();
+    const { serverVersion } = await import("@/lib/server-config/serverVersion");
+    const org = await getOrgProfile();
+    const switches = await profileSwitches();
+    // Organization modules (docs/features/org-modules) add `modules`, `specialtyFields` and
+    // `missionWord` after `betaFeatures`; the shape number and version still come last.
     const asBefore = {
-      ...toPublicProfile(await getOrgProfile(), await getStaffDocumentVersionIds()),
-      betaFeatures,
-      ...(await surgeryClearanceProfileField(betaFeatures)),
+      ...toPublicProfile(org, await getStaffDocumentVersionIds()),
+      betaFeatures: switches.betaFeatures,
+      modules: switches.modules,
+      ...(await specialtyFieldsProfileField()),
+      missionWord: org.work.missionWord,
+      ...(await surgeryClearanceProfileField(switches.modules)),
     };
     const now = await profile();
-    expect(Object.keys(now)).toEqual([...Object.keys(asBefore), "dataShape"]);
-    expect(now).toEqual({ ...JSON.parse(JSON.stringify(asBefore)), dataShape: 1 });
+    // The version number (docs/features/versions-and-whats-new/plan.md, D12) follows the shape.
+    expect(Object.keys(now)).toEqual([...Object.keys(asBefore), "dataShape", "version"]);
+    expect(now).toEqual({ ...JSON.parse(JSON.stringify(asBefore)), dataShape: 1, version: serverVersion() });
     force(2);
     expect((await profile()).dataShape).toBe(2);
   });
@@ -252,8 +264,8 @@ describe.skipIf(!url)("the data shape number, on a scratch database with the rea
       expect(res.status).toBe(200);
       expect((await res.json()).user.id).toBe(entered.user.id);
     }
-    // On a demo the profile says the number too, after the demo's own field.
-    expect(Object.keys(await profile()).slice(-2)).toEqual(["demo", "dataShape"]);
+    // On a demo the profile says the number too, after the demo's own field, then the version.
+    expect(Object.keys(await profile()).slice(-3)).toEqual(["demo", "dataShape", "version"]);
 
     force(2);
     for (const extra of stated([1, ...junk])) {

@@ -1,375 +1,349 @@
 // apps/mobile/src/components/admin/sections/existingUsers/UserDetailsModal.tsx
-// Modal for viewing and editing user details
+// Admin → Existing Users → a person: one sheet with pages instead of the web's wide table and
+// dialogs (plan D13). The first page shows the person and the actions; edit, the long lists,
+// a mission, ending sessions and the license each open as a page of the same sheet, with a
+// back arrow. Data and calls: viewModels/admin/useExistingUserDetailsViewModel.ts.
 
-import React, { useState, useEffect, useRef } from 'react';
-import { clinicalDateOr } from '@firstline/shared/i18n';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useKeyboardOverlap } from '../../../form/keyboard';
 import {
-  Modal,
-  View,
-  Text,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  TouchableWithoutFeedback,
   Alert,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableWithoutFeedback,
+  View,
 } from 'react-native';
-import { X, Save, User, Mail, MapPin, Calendar, Briefcase } from 'lucide-react-native';
+import { ChevronLeft, X } from 'lucide-react-native';
+import { CountriesList, DoctorSpecialties, LanguagesList } from '@firstline/shared/constants';
+import { specialtyChoices } from '@firstline/shared/org';
+import { useOfferedSpecialtyNames } from '../../../../hooks/useSpecialtyChoices';
+import { MAX_DOCTOR_SPECIALTIES } from '@firstline/shared/user';
+import { useKeyboardOverlap } from '../../../form/keyboard';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { spacing, typography, borderRadius, shadows } from '../../../../utils/theme';
+import { borderRadius, shadows, spacing } from '../../../../utils/theme';
+import { typeStyles } from '../../../../theme/typography';
+import { Button } from '../../../ui/Button';
+import { FullScreenMediaViewer } from '../../../ui/FullScreenMediaViewer';
 import type { ExistingUserSummary } from '../../../../types/admin';
-import { adminUserEdit, type AdminUserChanges } from '../../../../utils/adminUserEdit';
-import { accountTypeWord } from '@firstline/shared/patient';
+import type { AdminUserForm } from '../../../../utils/adminUserEdit';
+import { failedActionAlert } from '../../../../utils/demoBlocked';
+import {
+  END_SESSIONS_DONE,
+  type SessionKindChoice,
+} from '../../../../utils/admin/existingUserActions';
+import { licenseViewerItems } from '../../../../utils/admin/medicalLicenseAnswer';
+import { useExistingUserDetailsViewModel } from '../../../../viewModels/admin/useExistingUserDetailsViewModel';
+import { OptionPickerPage } from './OptionPickerPage';
+import { AssignMissionPage, EndSessionsPage, LicensesPage } from './UserActionPages';
+import { UserEditPage, type PickerField } from './UserEditPage';
+import { UserSummaryPage } from './UserSummaryPage';
 
 interface UserDetailsModalProps {
   visible: boolean;
   user: ExistingUserSummary;
   onClose: () => void;
-  onSave: (userId: string, changes: AdminUserChanges) => Promise<void>;
 }
 
-export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
-  visible,
-  user,
-  onClose,
-  onSave,
-}) => {
+type Page =
+  | { kind: 'summary' }
+  | { kind: 'edit' }
+  | { kind: 'pick'; field: PickerField }
+  | { kind: 'mission' }
+  | { kind: 'sessions' }
+  | { kind: 'licenses' };
+
+const PICKERS: Record<PickerField, { title: string; options: readonly string[]; max?: number; search: string }> = {
+  doctorSpecialty: {
+    title: 'Specialties',
+    // Replaced by the organization's names when the page opens (offeredSpecialties).
+    options: DoctorSpecialties,
+    max: MAX_DOCTOR_SPECIALTIES,
+    search: 'Search specialties',
+  },
+  languages: { title: 'Languages', options: LanguagesList, search: 'Search languages' },
+  countries: { title: 'Countries', options: CountriesList, search: 'Search countries' },
+};
+
+function pageTitle(page: Page): string {
+  switch (page.kind) {
+    case 'summary':
+      return 'User Details';
+    case 'edit':
+      return 'Edit profile';
+    case 'pick':
+      return PICKERS[page.field].title;
+    case 'mission':
+      return 'Add to a mission';
+    case 'sessions':
+      return 'End sessions';
+    case 'licenses':
+      return 'Medical license';
+  }
+}
+
+export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, user, onClose }) => {
   const colors = useThemeColors();
+  // The organization's specialty names for people (cached profile, org-modules D7).
+  const offeredSpecialties = useOfferedSpecialtyNames('people');
   // The sheet sits on the keyboard while it is up, above the home indicator / navigation bar
   // while it is down, so its footer (Save) stays in reach (UI-14).
   const insets = useSafeAreaInsets();
   const overlayRef = useRef<View>(null);
   const { shown: keyboardShown, overlap, place } = useKeyboardOverlap(overlayRef);
-  const [isEditing, setIsEditing] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  
-  // Form state
-  const [firstName, setFirstName] = useState(user.firstName);
-  const [lastName, setLastName] = useState(user.lastName);
-  const [accountType, setAccountType] = useState(user.accountType);
 
-  // Reset form when user changes
+  const details = useExistingUserDetailsViewModel(visible ? user.id : null);
+  const [page, setPage] = useState<Page>({ kind: 'summary' });
+  const [form, setForm] = useState<AdminUserForm | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [sessionsBusy, setSessionsBusy] = useState<SessionKindChoice | null>(null);
+  const [assigning, setAssigning] = useState(false);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+
+  // Another person, or the sheet opened again: back to the first page.
   useEffect(() => {
-    setFirstName(user.firstName);
-    setLastName(user.lastName);
-    setAccountType(user.accountType);
-    setIsEditing(false);
-  }, [user]);
+    setPage({ kind: 'summary' });
+    setForm(null);
+    setSaveError(null);
+    setViewerIndex(null);
+  }, [user.id, visible]);
+
+  const name = `${user.firstName} ${user.lastName}`.trim();
+  const loaded = details.profile.status === 'ready' ? details.profile.value : null;
+
+  const openEdit = () => {
+    if (!loaded) return;
+    setForm({
+      firstName: loaded.firstName,
+      lastName: loaded.lastName,
+      accountType: loaded.accountType,
+      doctorSpecialty: loaded.doctorSpecialty,
+      languages: loaded.languages,
+      countries: loaded.countries,
+      gender: loaded.gender,
+      dob: loaded.dob,
+    });
+    setSaveError(null);
+    setPage({ kind: 'edit' });
+  };
+
+  const openMission = () => {
+    setPage({ kind: 'mission' });
+    if (details.missions.status !== 'ready') void details.loadMissions();
+  };
+
+  const openLicenses = () => {
+    setPage({ kind: 'licenses' });
+    void details.loadLicenses();
+  };
+
+  const back = () => {
+    if (page.kind === 'pick') setPage({ kind: 'edit' });
+    else setPage({ kind: 'summary' });
+  };
 
   const handleSave = async () => {
-    const edit = adminUserEdit(user, { firstName, lastName });
-    if (edit.kind === 'invalid') {
-      Alert.alert('Validation Error', edit.message);
+    if (!form) return;
+    setSaving(true);
+    setSaveError(null);
+    const result = await details.save(form);
+    setSaving(false);
+    if (!result.ok) {
+      setSaveError(result.message);
       return;
     }
-    if (edit.kind === 'unchanged') {
-      setIsEditing(false);
-      return;
-    }
+    setPage({ kind: 'summary' });
+    if (result.changed) Alert.alert('Saved', 'The change shows in the list once it has synced.');
+  };
 
+  const handleEndSessions = async (kind: SessionKindChoice) => {
+    setSessionsBusy(kind);
     try {
-      setIsSaving(true);
-      await onSave(user.id, edit.changes);
-      setIsEditing(false);
-    } catch {
-      // The parent showed the failure; the form keeps the edits.
+      await details.endSessions(kind);
+      setPage({ kind: 'summary' });
+      Alert.alert(END_SESSIONS_DONE[kind].title, END_SESSIONS_DONE[kind].message);
+    } catch (err) {
+      Alert.alert(...failedActionAlert(err, err instanceof Error ? err.message : 'Could not sign this user out.'));
     } finally {
-      setIsSaving(false);
+      setSessionsBusy(null);
     }
   };
 
-  const handleCancel = () => {
-    // Reset form
-    setFirstName(user.firstName);
-    setLastName(user.lastName);
-    setAccountType(user.accountType);
-    setIsEditing(false);
+  const handleAssign = async (missionId: string) => {
+    setAssigning(true);
+    try {
+      await details.assignMission(missionId);
+      setPage({ kind: 'summary' });
+      Alert.alert('Mission assigned', `${name || 'This person'} is now a member of the mission.`);
+    } catch (err) {
+      Alert.alert(...failedActionAlert(err, err instanceof Error ? err.message : 'Failed to assign mission.'));
+    } finally {
+      setAssigning(false);
+    }
   };
 
-  const formatDate = (date: string | Date | undefined) => {
-    if (!date) return 'N/A';
-    const d = new Date(date);
-    return clinicalDateOr(d.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    }), d);
+  const viewerItems =
+    details.licenses.status === 'ready' ? licenseViewerItems(details.licenses.value, name) : [];
+
+  const renderBody = () => {
+    switch (page.kind) {
+      case 'pick': {
+        const picker = PICKERS[page.field];
+        // Specialties: the organization's names, plus the ones this person holds now.
+        const options =
+          page.field === 'doctorSpecialty'
+            ? specialtyChoices(offeredSpecialties, form?.doctorSpecialty ?? [])
+            : picker.options;
+        return (
+          <OptionPickerPage
+            options={options}
+            selected={form?.[page.field] ?? []}
+            onChange={(next) => form && setForm({ ...form, [page.field]: next })}
+            max={picker.max}
+            searchPlaceholder={picker.search}
+            testID={`picker-${page.field}`}
+          />
+        );
+      }
+      case 'edit':
+        return form ? (
+          <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+            <UserEditPage
+              form={form}
+              email={user.email}
+              onChange={setForm}
+              onOpenPicker={(field) => setPage({ kind: 'pick', field })}
+              error={saveError}
+            />
+          </ScrollView>
+        ) : null;
+      case 'mission':
+        return (
+          <ScrollView>
+            <AssignMissionPage
+              name={name}
+              missions={details.missions}
+              onRetry={details.loadMissions}
+              busy={assigning}
+              onAssign={handleAssign}
+            />
+          </ScrollView>
+        );
+      case 'sessions':
+        return (
+          <ScrollView>
+            <EndSessionsPage
+              name={name}
+              busy={sessionsBusy}
+              onChoose={handleEndSessions}
+              onCancel={() => setPage({ kind: 'summary' })}
+            />
+          </ScrollView>
+        );
+      case 'licenses':
+        return (
+          <ScrollView>
+            <LicensesPage licenses={details.licenses} onRetry={details.loadLicenses} onOpen={setViewerIndex} />
+          </ScrollView>
+        );
+      default:
+        return (
+          <ScrollView keyboardShouldPersistTaps="handled">
+            <UserSummaryPage
+              user={user}
+              details={details}
+              onEdit={openEdit}
+              onAssignMission={openMission}
+              onEndSessions={() => setPage({ kind: 'sessions' })}
+              onLicenses={openLicenses}
+            />
+          </ScrollView>
+        );
+    }
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
-      <TouchableWithoutFeedback onPress={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={page.kind === 'summary' ? onClose : back}>
+      <View
+        ref={overlayRef}
+        style={[styles.overlay, { paddingBottom: keyboardShown ? overlap : 0 }]}
+        onLayout={place}
+        collapsable={false}
+      >
+        <TouchableWithoutFeedback onPress={onClose} accessibilityLabel="Close">
+          <View style={styles.backdrop} />
+        </TouchableWithoutFeedback>
+        {/* The sheet runs to the bottom edge; its own padding keeps the content above the home bar. */}
         <View
-          ref={overlayRef}
-          style={[styles.overlay, { paddingBottom: keyboardShown ? overlap : insets.bottom }]}
-          onLayout={place}
-          collapsable={false}
+          style={[
+            styles.sheet,
+            { backgroundColor: colors.surface, paddingBottom: keyboardShown ? 0 : insets.bottom },
+            shadows.xl,
+          ]}
+          testID="user-details-sheet"
         >
-          <TouchableWithoutFeedback>
-            <View
-              style={[
-                styles.modal,
-                { backgroundColor: colors.surface },
-                shadows.xl,
-              ]}
-            >
-              {/* Header */}
-              <View style={[styles.header, { borderBottomColor: colors.border }]}>
-                <Text style={[styles.title, { color: colors.text }]}>
-                  User Details
-                </Text>
-                <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                  <X size={24} color={colors.textSecondary} />
-                </TouchableOpacity>
+          <View style={[styles.header, { borderBottomColor: colors.border }]}>
+            {page.kind !== 'summary' ? (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                icon={ChevronLeft}
+                accessibilityLabel="Back"
+                onPress={back}
+                testID="user-sheet-back"
+              />
+            ) : (
+              <View style={styles.headerSide} />
+            )}
+            <Text style={[typeStyles.cardTitle, styles.title, { color: colors.text }]} numberOfLines={1}>
+              {pageTitle(page)}
+            </Text>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              icon={X}
+              accessibilityLabel="Close"
+              onPress={onClose}
+              testID="user-sheet-close"
+            />
+          </View>
+
+          <View style={styles.body}>{renderBody()}</View>
+
+          {page.kind === 'edit' && (
+            <View style={[styles.footer, { borderTopColor: colors.border }]}>
+              <View style={styles.footerCell}>
+                <Button variant="secondary" onPress={back} disabled={saving}>
+                  Cancel
+                </Button>
               </View>
-
-              {/* Content */}
-              <ScrollView
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
-                style={styles.content}
-                showsVerticalScrollIndicator={false}
-              >
-                {/* Avatar */}
-                <View style={styles.avatarContainer}>
-                  <View style={[styles.avatar, { backgroundColor: colors.primary + '20' }]}>
-                    <User size={48} color={colors.primary} />
-                  </View>
-                </View>
-
-                {/* Form Fields */}
-                <View style={styles.section}>
-                  <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                    Basic Information
-                  </Text>
-
-                  {/* First Name */}
-                  <View style={styles.field}>
-                    <Text style={[styles.label, { color: colors.textSecondary }]}>
-                      First Name *
-                    </Text>
-                    <TextInput
-                      style={[
-                        styles.input,
-                        {
-                          backgroundColor: colors.backgroundSecondary,
-                          color: colors.text,
-                          borderColor: colors.border,
-                        },
-                      ]}
-                      value={firstName}
-                      onChangeText={setFirstName}
-                      editable={isEditing}
-                      placeholder="Enter first name"
-                      placeholderTextColor={colors.textSecondary}
-                    />
-                  </View>
-
-                  {/* Last Name */}
-                  <View style={styles.field}>
-                    <Text style={[styles.label, { color: colors.textSecondary }]}>
-                      Last Name *
-                    </Text>
-                    <TextInput
-                      style={[
-                        styles.input,
-                        {
-                          backgroundColor: colors.backgroundSecondary,
-                          color: colors.text,
-                          borderColor: colors.border,
-                        },
-                      ]}
-                      value={lastName}
-                      onChangeText={setLastName}
-                      editable={isEditing}
-                      placeholder="Enter last name"
-                      placeholderTextColor={colors.textSecondary}
-                    />
-                  </View>
-
-                  {/* Email */}
-                  <View style={styles.field}>
-                    <Text style={[styles.label, { color: colors.textSecondary }]}>
-                      Email
-                    </Text>
-                    <View style={styles.fieldWithIcon}>
-                      <Mail size={16} color={colors.textSecondary} />
-                      <TextInput
-                        style={[
-                          styles.inputWithIcon,
-                          {
-                            backgroundColor: colors.backgroundSecondary,
-                            color: colors.text,
-                            borderColor: colors.border,
-                          },
-                        ]}
-                        value={user.email}
-                        editable={false}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                      />
-                    </View>
-                    {isEditing && (
-                      <Text style={[styles.fieldNote, { color: colors.textSecondary }]}>
-                        The email address can't be changed here.
-                      </Text>
-                    )}
-                  </View>
-
-                  {/* Account Type */}
-                  <View style={styles.field}>
-                    <Text style={[styles.label, { color: colors.textSecondary }]}>
-                      Account Type
-                    </Text>
-                    <View style={[styles.badge, { backgroundColor: colors.primary + '20' }]}>
-                      <Briefcase size={14} color={colors.primary} />
-                      <Text style={[styles.badgeText, { color: colors.primary }]}>
-                        {accountTypeWord(accountType)}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-
-                {/* Additional Info */}
-                <View style={styles.section}>
-                  <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                    Additional Information
-                  </Text>
-
-                  {/* Location */}
-                  {user.countries && user.countries.length > 0 && (
-                    <View style={styles.infoRow}>
-                      <MapPin size={16} color={colors.textSecondary} />
-                      <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-                        {user.countries.join(', ')}
-                      </Text>
-                    </View>
-                  )}
-
-                  {/* Specialties */}
-                  {user.doctorSpecialty && user.doctorSpecialty.length > 0 && (
-                    <View style={styles.field}>
-                      <Text style={[styles.label, { color: colors.textSecondary }]}>
-                        Specialties
-                      </Text>
-                      <View style={styles.specialtyContainer}>
-                        {user.doctorSpecialty.map((specialty, index) => (
-                          <View
-                            key={index}
-                            style={[
-                              styles.specialtyBadge,
-                              { backgroundColor: colors.backgroundSecondary },
-                            ]}
-                          >
-                            <Text style={[styles.specialtyText, { color: colors.text }]}>
-                              {specialty}
-                            </Text>
-                          </View>
-                        ))}
-                      </View>
-                    </View>
-                  )}
-
-                  {/* Approval Date */}
-                  {user.approvalDate && (
-                    <View style={styles.infoRow}>
-                      <Calendar size={16} color={colors.textSecondary} />
-                      <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-                        Approved on {formatDate(user.approvalDate)}
-                      </Text>
-                    </View>
-                  )}
-
-                  {/* Authorization Status */}
-                  <View style={styles.infoRow}>
-                    <View
-                      style={[
-                        styles.statusBadge,
-                        {
-                          backgroundColor: user.authorized
-                            ? colors.success + '20'
-                            : colors.error + '20',
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.statusText,
-                          { color: user.authorized ? colors.success : colors.error },
-                        ]}
-                      >
-                        {user.authorized ? 'Authorized' : 'Pending'}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-              </ScrollView>
-
-              {/* Actions */}
-              <View style={[styles.actions, { borderTopColor: colors.border }]}>
-                {isEditing ? (
-                  <>
-                    <TouchableOpacity
-                      onPress={handleCancel}
-                      disabled={isSaving}
-                      style={[
-                        styles.button,
-                        styles.cancelButton,
-                        {
-                          backgroundColor: colors.backgroundSecondary,
-                          opacity: isSaving ? 0.5 : 1,
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.buttonText, { color: colors.text }]}>
-                        Cancel
-                      </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      onPress={handleSave}
-                      disabled={isSaving}
-                      style={[
-                        styles.button,
-                        styles.saveButton,
-                        {
-                          backgroundColor: colors.primary,
-                          opacity: isSaving ? 0.5 : 1,
-                        },
-                      ]}
-                    >
-                      <Save size={16} color={colors.textInverse} />
-                      <Text style={[styles.buttonText, styles.saveButtonText, { color: colors.textInverse }]}>
-                        {isSaving ? 'Saving...' : 'Save Changes'}
-                      </Text>
-                    </TouchableOpacity>
-                  </>
-                ) : (
-                  <TouchableOpacity
-                    onPress={() => setIsEditing(true)}
-                    style={[
-                      styles.button,
-                      styles.editButton,
-                      { backgroundColor: colors.primary },
-                    ]}
-                  >
-                    <Text style={[styles.buttonText, styles.editButtonText, { color: colors.textInverse }]}>
-                      Edit User
-                    </Text>
-                  </TouchableOpacity>
-                )}
+              <View style={styles.footerCell}>
+                <Button onPress={handleSave} loading={saving} testID="user-edit-save">
+                  {saving ? 'Saving...' : 'Save changes'}
+                </Button>
               </View>
             </View>
-          </TouchableWithoutFeedback>
+          )}
+          {page.kind === 'pick' && (
+            <View style={[styles.footer, { borderTopColor: colors.border }]}>
+              <View style={styles.footerCell}>
+                <Button onPress={back} testID="picker-done">
+                  Done
+                </Button>
+              </View>
+            </View>
+          )}
         </View>
-      </TouchableWithoutFeedback>
+
+        <FullScreenMediaViewer
+          visible={viewerIndex !== null && viewerItems.length > 0}
+          items={viewerItems}
+          initialIndex={viewerIndex ?? 0}
+          onClose={() => setViewerIndex(null)}
+        />
+      </View>
     </Modal>
   );
 };
@@ -380,146 +354,41 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'flex-end',
   },
-  modal: {
-    maxHeight: '90%',
+  backdrop: {
+    flex: 1,
+  },
+  sheet: {
+    height: '90%',
     borderTopLeftRadius: borderRadius.xl,
     borderTopRightRadius: borderRadius.xl,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.base,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     borderBottomWidth: 1,
   },
+  headerSide: {
+    width: 36,
+  },
   title: {
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
-  },
-  content: {
-    maxHeight: 600,
-  },
-  avatarContainer: {
-    alignItems: 'center',
-    paddingVertical: spacing.xl,
-  },
-  avatar: {
-    width: 96,
-    height: 96,
-    borderRadius: borderRadius.full,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  section: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
-  },
-  sectionTitle: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
-    marginBottom: spacing.md,
-  },
-  field: {
-    marginBottom: spacing.md,
-  },
-  label: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
-    marginBottom: spacing.xs,
-  },
-  fieldNote: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: Math.round(typography.fontSize.sm * 1.25),
-    marginTop: spacing.xs,
-  },
-  input: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    fontSize: typography.fontSize.base,
-  },
-  fieldWithIcon: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  inputWithIcon: {
     flex: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    fontSize: typography.fontSize.base,
+    textAlign: 'center',
   },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-    gap: spacing.xs,
+  body: {
+    flex: 1,
   },
-  badgeText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  infoText: {
-    fontSize: typography.fontSize.base,
-  },
-  specialtyContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  specialtyBadge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.sm,
-  },
-  specialtyText: {
-    fontSize: typography.fontSize.sm,
-  },
-  statusBadge: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-  },
-  statusText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
-  },
-  actions: {
+  footer: {
     flexDirection: 'row',
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.base,
     borderTopWidth: 1,
   },
-  button: {
+  footerCell: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.md,
-    borderRadius: borderRadius.md,
-    gap: spacing.xs,
   },
-  cancelButton: {},
-  saveButton: {},
-  editButton: {},
-  buttonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
-  },
-  saveButtonText: {},
-  editButtonText: {},
 });

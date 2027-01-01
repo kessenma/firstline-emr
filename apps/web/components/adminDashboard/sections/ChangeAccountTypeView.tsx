@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Check } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import StackedLoader from "@/components/ui/StackedLoader";
-import { RoleIcon, getRoleButtonVariant } from "@/components/ui/RoleIcon";
+import { RoleIcon } from "@/components/ui/RoleIcon";
 import { getRoleTheme } from "@firstline/shared/theme";
 import { type StoredAccountType, CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
@@ -54,12 +54,12 @@ export default function ChangeAccountTypeView({
   }, [onClose, isDialog]);
 
   const handleTypeChange = async (newType: AccountType) => {
-    if (!session?.user?._id || newType === accountType) return;
+    if (!session?.user?.id || newType === accountType) return;
 
     const oldType = accountType;
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/user/${session.user._id}`, {
+      const response = await fetch(`/api/user/${session.user.id}`, {
         method: "PATCH",
         body: JSON.stringify({ accountType: newType }),
         headers: { "Content-Type": "application/json" },
@@ -117,9 +117,6 @@ export default function ChangeAccountTypeView({
       {([CLINICIAN, TRIAGE] as const).map((type) => {
         const role = getRoleTheme(type);
         const isSelected = accountType === type;
-        const variant = isSelected
-          ? (getRoleButtonVariant(type, "background") as any)
-          : "ghost";
 
         return (
           <motion.div
@@ -128,15 +125,19 @@ export default function ChangeAccountTypeView({
             whileHover={{ scale: 1.02 }}
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
           >
+            {/* The current role reads as the selected row (secondary); its colour stays on the icon
+                only (role colours are not a button intent, Q12). */}
             <Button
-              variant={variant}
-              className="w-full justify-start text-sm h-auto py-3 relative"
+              intent={isSelected ? "secondary" : "ghost"}
+              size="lg"
+              aria-pressed={isSelected}
+              className="w-full justify-start relative"
               onClick={() => handleTypeChange(type)}
               disabled={isLoading}
             >
               <RoleIcon
                 accountType={type}
-                colored={!isSelected}
+                colored
                 className="mr-3 h-5 w-5 shrink-0"
               />
               <div className="flex-1 text-left">
@@ -215,31 +216,20 @@ export default function ChangeAccountTypeView({
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div
-                        className={`p-2 rounded-lg ${
-                          isSelected ? "bg-primary-foreground/20" : "bg-muted"
-                        }`}
-                      >
+                      <div className="p-2 rounded-lg bg-muted">
                         <RoleIcon
                           accountType={type}
-                          colored={!isSelected}
-                          className={`h-6 w-6 ${
-                            isSelected ? "text-primary-foreground" : ""
-                          }`}
+                          colored
+                          className="h-6 w-6"
                         />
                       </div>
-                      <span
-                        className={
-                          isSelected
-                            ? "text-primary-foreground"
-                            : "text-foreground"
-                        }
-                      >
+                      {/* Was primary-foreground when selected: white on the white card. */}
+                      <span className="text-foreground">
                         {role.label}
                       </span>
                     </div>
                     {isSelected && (
-                      <Check className="h-5 w-5 text-primary-foreground" />
+                      <Check className="h-5 w-5 text-foreground" />
                     )}
                   </CardTitle>
                 </CardHeader>
@@ -251,7 +241,7 @@ export default function ChangeAccountTypeView({
 
       <div className="flex justify-end gap-4">
         <Button
-          variant="outline"
+          intent="outline"
           onClick={() =>
             setAccountType(session?.user?.accountType as AccountType)
           }
@@ -260,7 +250,7 @@ export default function ChangeAccountTypeView({
           Cancel
         </Button>
         <Button
-          variant="default"
+          intent="primary"
           onClick={() => handleTypeChange(accountType as AccountType)}
           disabled={isLoading || accountType === session?.user?.accountType}
         >

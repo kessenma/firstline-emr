@@ -20,6 +20,10 @@ const i18nTurbopackRule = i18nMarker
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // The repository root, where pnpm-lock.yaml and the installed packages are. Set rather than
+  // inferred so a local build and the image (apps/web/Dockerfile) trace the same way: the
+  // standalone output keeps the monorepo layout (.next/standalone/apps/web/server.js).
+  outputFileTracingRoot: path.join(__dirname, "../.."),
   // `next dev` would otherwise write an AGENTS.md into this folder.
   agentRules: false,
   transpilePackages: ["@firstline/shared"],
@@ -60,16 +64,11 @@ const nextConfig = {
 
   images: {
     unoptimized: true, // Bypass Next.js image optimization
+    // Stored files come through this server's own file links (lib/storage/fileLinks.ts).
     remotePatterns: [
       {
         protocol: "http",
         hostname: "localhost",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "storage.firstline.care",
-        port: "",
         pathname: "/**",
       },
     ],

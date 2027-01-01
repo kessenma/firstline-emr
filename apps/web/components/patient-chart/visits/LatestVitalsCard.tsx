@@ -11,6 +11,7 @@ import { useOptionalVisits } from "./VisitsContext";
 import { useUnitSystem } from "@/hooks/useUnitSystem";
 import { MeasureValue } from "@/components/units/MeasureValue";
 import { Clinical } from "@firstline/shared/i18n/react";
+import { Value } from "@/components/ui/value";
 import {
   CLASS_LABELS,
   formatNumber,
@@ -57,20 +58,19 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
           {latest.map(({ key, obs }) => {
             const flag = isObservationOutsideRange(obs);
             return (
-              <div key={key} className="flex flex-col">
-                <dt className="text-xs text-muted-foreground">{shown(obs.text)}</dt>
-                <dd
-                  className={`flex items-center gap-1 font-medium ${flag ? "text-amber-600" : "text-foreground"}`}
-                  title={formatVisitDate(obs.effectiveAt)}
-                >
-                  {flag && <AlertTriangle className="h-3.5 w-3.5" aria-label="Outside the usual range" />}
-                  {isMeasureVital(key) && obs.valueNum != null ? (
-                    <MeasureValue value={obs.valueNum} unit={obs.unit} system={unitSystem} fallback={formatObservationValue(obs)} />
-                  ) : (
-                    <Clinical>{formatObservationValue(obs)}</Clinical>
-                  )}
-                </dd>
-              </div>
+              <Value
+                key={key}
+                label={shown(obs.text)}
+                tone={flag ? "warning" : "default"}
+                title={formatVisitDate(obs.effectiveAt)}
+                icon={flag && <AlertTriangle className="h-3.5 w-3.5" aria-label="Outside the usual range" />}
+              >
+                {isMeasureVital(key) && obs.valueNum != null ? (
+                  <MeasureValue value={obs.valueNum} unit={obs.unit} system={unitSystem} fallback={formatObservationValue(obs)} />
+                ) : (
+                  <Clinical>{formatObservationValue(obs)}</Clinical>
+                )}
+              </Value>
             );
           })}
         </dl>

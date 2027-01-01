@@ -17,6 +17,7 @@ import { Languages, LanguagesList } from "@/data/languages.enum";
 import { Countries } from "@/data/countries.enum";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { storageService } from "@/lib/storage";
+import { isSiteAsset } from "@/lib/profile/imageUrl";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import {
@@ -28,11 +29,19 @@ import {
   useSecondStepProofOnce,
 } from "@/lib/signInLimits";
 import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
+import {
+  NOT_APPROVED_YET,
+  WRONG_EMAIL_OR_PASSWORD,
+  checkPasswordWithoutAccount,
+} from "@/lib/signInAnswers";
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 import { signSessionToken } from "@/lib/sessionToken";
-import { currentWebSessionRights } from "@/lib/webSessions";
-import { sessionAccountType, type SessionAccountType } from "@firstline/shared/user";
+import { SESSION_NOT_STARTED, endStaffSession, signInHeaders, startStaffSession } from "@/lib/sessions";
+import { WebSessionEndedError, currentWebSession, type WebSessionRights } from "@/lib/webSessions";
+import { leaveSessionEndNotice } from "@/lib/sessions/endNotice";
+import { sessionAccountType, sessionEndCode, type SessionAccountType } from "@firstline/shared/user";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
 
 // What a session shows for a stored account type: sessionAccountType() in
 // @firstline/shared/user. A word it does not know is shown as "Unknown", never as triage.
@@ -67,6 +76,10 @@ interface ExtendedJWT {
   accessToken?: string;
   /** Web session version (lib/webSessions.ts). */
   wv?: number;
+  /** The staff session this sign-in started (lib/sessions/). */
+  sid?: string;
+  /** This read could not read the staff session: no session is answered for it. */
+  unread?: boolean;
 }
 
 interface SessionUser extends NextAuthUser {
@@ -88,6 +101,8 @@ interface SessionUser extends NextAuthUser {
   userSettingsId?: string;
   tokenVersion?: number;
   webSessionVersion?: number;
+  /** The staff session the sign-in started (createSessionUser, lib/sessions/). */
+  sessionId?: string;
 }
 
 interface Credentials {
@@ -96,12 +111,26 @@ interface Credentials {
   passkeyToken?: string; // JWT token from passkey verification
 }
 
+/**
+ * The session user of a sign-in that passed every check, with the staff
+ * session it starts (lib/sessions/): the cookie and its API token name it.
+ * Both providers end here, with the sign-in request's headers (device label
+ * and address). A row that can't be written fails the sign-in with the
+ * generic answer, before any cookie is made (plan, Q25).
+ */
 async function createSessionUser(
   user: any,
   isAdmin: boolean,
   accountType: AccountType,
   settings: any,
+  requestHeaders?: unknown,
 ): Promise<SessionUser> {
+  const sessionId = await startStaffSession({
+    userId: user.id,
+    kind: "web",
+    headers: signInHeaders(requestHeaders as Record<string, unknown> | undefined),
+  });
+  if (!sessionId) throw new Error(SESSION_NOT_STARTED);
   return {
     id: user.id,
     _id: user.id,
@@ -133,6 +162,7 @@ async function createSessionUser(
     userSettingsId: settings?.id,
     tokenVersion: user.tokenVersion ?? 0,
     webSessionVersion: user.webSessionVersion ?? 0,
+    sessionId,
   };
 }
 
@@ -156,33 +186,30 @@ export const authOptions: NextAuthOptions = {
         const { email, password, passkeyToken } = credentials;
         const isDev = process.env.NODE_ENV !== "production";
         if (isDev) console.log("🔐 Sign-in attempt");
+        if (!email || (!password && !passkeyToken)) {
+          throw new Error("Password or passkey token required");
+        }
         const address = signInAddress(req?.headers);
 
         // Find user by email (case-insensitive)
-        const user = await db.query.users.findFirst({
+        const found = await db.query.users.findFirst({
           where: eq(users.email, email.toLowerCase()),
           with: {
             admin: true,
             settings: true,
+            testAccount: TEST_ACCOUNT_GATE,
           },
           extras: personSpecialtiesExtra(),
         });
+        // A temporary test account past its time is answered like an address
+        // with no account, with the same work (lib/testAccounts/gate.ts).
+        const user = found && !testAccountEnded(found) ? found : undefined;
 
-        if (!user) {
-          if (isDev) console.log("❌ Sign-in refused: no such account");
-          if (password && address) {
-            const attempt = await startSignInTry({ address });
-            await noteSignIn(attempt, "failure", { path: "web", factor: "password" });
-          }
-          throw new Error("That email does not exist in our database.");
-        }
-
-        if (!user.authorized) {
-          if (isDev) console.log("❌ Sign-in refused: account not approved");
-          throw new Error("Your account has not been approved yet.");
-        }
-
-        // Every try ends in noteSignIn (lib/signInLimits.ts).
+        // Until the password (or second-step proof) is right, the answer and
+        // the work are the same for every address: with an account or
+        // without, with a password or without, approved or not
+        // (lib/signInAnswers.ts). Every try ends in noteSignIn
+        // (lib/signInLimits.ts).
         let attempt: SignInTry;
 
         // Passkey authentication path
@@ -190,9 +217,10 @@ export const authOptions: NextAuthOptions = {
           // A finished second step (passkey, authenticator code or Telegram
           // approval) for this account, issued in the last 5 minutes, used
           // once.
-          attempt = uncountedTry(user.id);
+          attempt = uncountedTry(user?.id ?? null);
           const proof = readSecondStepToken(passkeyToken, { secret: JWT_SECRET });
           if (
+            !user ||
             !proof ||
             proof.userId !== user.id ||
             proof.email.toLowerCase() !== email.toLowerCase() ||
@@ -205,25 +233,43 @@ export const authOptions: NextAuthOptions = {
           if (isDev) console.log("✅ Second step accepted:", proof.authMethod);
         }
         // Password authentication path
-        else if (password) {
-          if (!user.password) {
-            if (isDev) console.log("❌ Sign-in refused: account has no password");
-            throw new Error("Please reset your password.");
+        else {
+          // An email with no account counts on the client address only (when
+          // addresses are counted); an account without a password counts on
+          // the account like any wrong password. Both do the work of a
+          // password check.
+          if (!user?.password) {
+            attempt = user
+              ? await startSignInTry({ account: user.id, address })
+              : address
+                ? await startSignInTry({ address })
+                : uncountedTry(null);
+            await checkPasswordWithoutAccount(password);
+            if (isDev) console.log("❌ Sign-in refused: wrong email or password");
+            await noteSignIn(attempt, "failure", { path: "web", factor: "password" });
+            throw new Error(WRONG_EMAIL_OR_PASSWORD);
           }
 
           // While the account waits after too many wrong tries, the answer is
           // the one for a wrong password, after the same work.
           attempt = await startSignInTry({ account: user.id, address });
-          const isPasswordValid = await bcrypt.compare(password, user.password);
+          const isPasswordValid = await bcrypt.compare(password!, user.password);
           if (!isPasswordValid || !attempt.allowed) {
-            if (isDev) console.log("❌ Sign-in refused: wrong password or waiting");
+            if (isDev) console.log("❌ Sign-in refused: wrong email or password, or waiting");
             await noteSignIn(attempt, "failure", { path: "web", factor: "password" });
-            throw new Error("Invalid password");
+            throw new Error(WRONG_EMAIL_OR_PASSWORD);
           }
         }
-        // Neither password nor passkey token provided
-        else {
-          throw new Error("Password or passkey token required");
+
+        // The password or proof was right: now the account's state may be
+        // told. The try is given back, as at admin sign-in.
+        if (!user.authorized) {
+          if (isDev) console.log("❌ Sign-in refused: account not approved");
+          await noteSignIn(attempt, "refused", {
+            path: "web",
+            factor: passkeyToken ? "passkey-or-proof" : "password",
+          });
+          throw new Error(NOT_APPROVED_YET);
         }
 
         // Second step for password sign-ins (passkey and code sign-ins come
@@ -279,6 +325,7 @@ export const authOptions: NextAuthOptions = {
           isAdmin,
           accountType,
           user.settings,
+          req?.headers,
         );
       },
     }),
@@ -286,13 +333,30 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async jwt({ token, user, account, profile, trigger, session }) {
       const extendedToken = token as unknown as ExtendedJWT;
+      // Set below for this read only: the session row could not be read.
+      delete extendedToken.unread;
 
       // An existing session ends once the account's web session version has
-      // moved on (password change); NextAuth then clears the cookie. The same
-      // read gives the account's current rights (below).
-      const currentRights = user
-        ? undefined
-        : await currentWebSessionRights(extendedToken);
+      // moved on (password change), or once its staff session (lib/sessions/)
+      // has ended (sign-out, an admin, a password change) or when it names
+      // none (cookies from before sessions were written). NextAuth then clears
+      // the cookie, and the sign-in page is left the reason's code. The same
+      // read gives the account's current rights (below). A row that could not
+      // be read accepts nothing for this read and keeps the cookie (the
+      // session callback answers no session).
+      let currentRights: WebSessionRights | undefined;
+      if (!user) {
+        try {
+          const current = await currentWebSession(extendedToken);
+          currentRights = current.rights;
+          if (current.unread) extendedToken.unread = true;
+        } catch (error) {
+          if (error instanceof WebSessionEndedError) {
+            await leaveSessionEndNotice(sessionEndCode(error.reason));
+          }
+          throw error;
+        }
+      }
 
       if (trigger === "update" && session?.user?.languages) {
         extendedToken.languages = (session.user.languages as string[]).filter(
@@ -325,6 +389,9 @@ export const authOptions: NextAuthOptions = {
         extendedToken.gender = sessionUser.gender;
         extendedToken.userSettingsId = sessionUser.userSettingsId;
         extendedToken.wv = sessionUser.webSessionVersion ?? 0;
+        // The staff session the sign-in started (createSessionUser): the
+        // cookie and its API token both name it (lib/sessions/).
+        if (sessionUser.sessionId) extendedToken.sid = sessionUser.sessionId;
         // Same kind of session token as the phone's (purpose and token
         // version included), still signed with NEXTAUTH_SECRET as before.
         extendedToken.accessToken = signSessionToken(
@@ -332,6 +399,7 @@ export const authOptions: NextAuthOptions = {
             id: sessionUser.id,
             email: sessionUser.email,
             isAdmin: sessionUser.isAdmin,
+            sessionId: sessionUser.sessionId,
           },
           sessionUser.tokenVersion ?? 0,
           process.env.NEXTAUTH_SECRET!,
@@ -364,7 +432,8 @@ export const authOptions: NextAuthOptions = {
             if (
               dbUser?.image &&
               !dbUser.image.startsWith("http") &&
-              !dbUser.image.startsWith("https")
+              // The app's own /assets/ pictures (demo staff) are not storage keys.
+              !isSiteAsset(dbUser.image)
             ) {
               extendedToken.storageImage = dbUser.image;
             }
@@ -388,7 +457,7 @@ export const authOptions: NextAuthOptions = {
       } else if (
         extendedToken.image &&
         !extendedToken.image.startsWith("http") &&
-        !extendedToken.image.startsWith("https")
+        !isSiteAsset(extendedToken.image)
       ) {
         try {
           const originalPath = extendedToken.image;
@@ -419,6 +488,9 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       const extendedToken = token as unknown as ExtendedJWT;
+      // The staff session could not be read: no session for this read (an
+      // empty answer is "no session" to getServerSession and useSession).
+      if (extendedToken?.unread) return {} as typeof session;
       if (extendedToken && session.user) {
         (session.user as SessionUser) = {
           ...session.user,
@@ -456,6 +528,23 @@ export const authOptions: NextAuthOptions = {
   pages: {
     signIn: "/auth/login",
   },
+
+  events: {
+    /**
+     * Web sign-out ends the browser's staff session (lib/sessions/): its
+     * cookie and the cookie's API token are refused from the next request on,
+     * also if a copy of either is kept somewhere. With the JWT strategy
+     * NextAuth v4 passes the decoded session cookie as `token` (core/routes/
+     * signout.js); an error here is logged by NextAuth and the browser's cookie
+     * is cleared all the same.
+     */
+    async signOut(message) {
+      const token = (message as { token?: { sid?: unknown } | null }).token;
+      // The sign-in page says "You signed out." (lib/sessions/endNotice.ts).
+      await leaveSessionEndNotice("SIGNED_OUT");
+      await endStaffSession(token?.sid, "signed_out");
+    },
+  },
 };
 
 /**
@@ -486,17 +575,19 @@ export function withDemoProvider(options: NextAuthOptions): NextAuthOptions {
           adminRights: { label: "Admin rights", type: "text" },
           specialty: { label: "Specialty", type: "text" },
           resume: { label: "Resume", type: "text" },
+          setup: { label: "Surgical missions or telehealth", type: "text" },
         },
         async authorize(credentials, req): Promise<SessionUser | null> {
           // Imported here so the demo code (and its seed data) is loaded only
           // when someone actually enters a demo.
           const { authorizeDemoVisitor } = await import("@/lib/demo/session");
-          // Only these four fields are passed on, whatever else the form carried.
+          // Only these five fields are passed on, whatever else the form carried.
           const wanted = {
             role: credentials?.role,
             adminRights: credentials?.adminRights,
             specialty: credentials?.specialty,
             resume: credentials?.resume,
+            setup: credentials?.setup,
           };
           const user = await authorizeDemoVisitor(wanted, {
             get: (name) => {
@@ -506,7 +597,7 @@ export function withDemoProvider(options: NextAuthOptions): NextAuthOptions {
           });
           if (!user) return null;
           const accountType: AccountType = sessionAccountType(user.accountType);
-          return createSessionUser(user, !!user.admin, accountType, user.settings);
+          return createSessionUser(user, !!user.admin, accountType, user.settings, req?.headers);
         },
       }),
     ],

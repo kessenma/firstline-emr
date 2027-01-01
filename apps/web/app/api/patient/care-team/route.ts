@@ -5,6 +5,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { hiddenFromDemoViewer } from "@firstline/shared/demo";
@@ -17,6 +18,7 @@ import {
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { notificationService } from "@/lib/NotificationService";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
+import { lockCareTeamPlace } from "@/lib/server/careTeamPlace";
 import {
   addUserToPatientTelegramThread,
   removeUserFromPatientTelegramThread,
@@ -28,7 +30,9 @@ import {
   PATIENT_NOT_FOUND,
 } from "@/lib/patient/chartAccessDb";
 import { careTeamChangeRefusal } from "@/lib/patient/careTeamChanges";
+import { enumValueProblem } from "@/lib/enumField";
 import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
+import { tellCareTeamAdded } from "@/lib/my-cases/notices";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -144,6 +148,11 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+    // The role goes into an enum column: a value outside its list is a 400, not a 500.
+    const roleProblem = enumValueProblem("role", role, patientCareTeam.role);
+    if (roleProblem) {
+      return NextResponse.json({ error: roleProblem, field: "role" }, { status: 400 });
+    }
 
     if (typeof patientId !== "string" || !UUID_REGEX.test(patientId)) {
       return NextResponse.json({ error: "Valid patientId is required" }, { status: 400 });
@@ -164,35 +173,43 @@ export async function POST(request: NextRequest) {
     // Convert isLead to boolean (mobile sends 0/1 integers from SQLite)
     const isLeadBool = Boolean(isLead);
 
-    // Check for existing active or removed record for this patient+user
-    const existing = await db
-      .select()
-      .from(patientCareTeam)
-      .where(
-        and(
-          eq(patientCareTeam.patientId, patientId),
-          eq(patientCareTeam.userId, userId),
-        ),
-      )
-      .orderBy(sql`${patientCareTeam.removedAt} IS NULL DESC`)
-      .limit(1);
+    // Check for existing active or removed record for this patient+user, and
+    // write, under the pair's lock: the same request twice at the same moment
+    // (a phone's retry, an edit that enrols the person) must not add two rows.
+    let joined = false;
+    const inserted = await db.transaction(async (tx) => {
+      await lockCareTeamPlace(tx, patientId, userId);
 
-    let inserted;
-    if (existing.length > 0) {
-      // Update existing record (re-activate if previously removed)
-      [inserted] = await db
-        .update(patientCareTeam)
-        .set({
-          role,
-          isLead: isLeadBool,
-          removedAt: null,
-          updatedAt: new Date(),
-        })
-        .where(eq(patientCareTeam.id, existing[0].id))
-        .returning();
-    } else {
+      const existing = await tx
+        .select()
+        .from(patientCareTeam)
+        .where(
+          and(
+            eq(patientCareTeam.patientId, patientId),
+            eq(patientCareTeam.userId, userId),
+          ),
+        )
+        .orderBy(sql`${patientCareTeam.removedAt} IS NULL DESC`)
+        .limit(1);
+
+      if (existing.length > 0) {
+        joined = existing[0].removedAt != null;
+        // Update existing record (re-activate if previously removed)
+        const [row] = await tx
+          .update(patientCareTeam)
+          .set({
+            role,
+            isLead: isLeadBool,
+            removedAt: null,
+            updatedAt: new Date(),
+          })
+          .where(eq(patientCareTeam.id, existing[0].id))
+          .returning();
+        return row;
+      }
       // Insert new record
-      [inserted] = await db
+      joined = true;
+      const [row] = await tx
         .insert(patientCareTeam)
         .values({
           ...(id ? { id } : {}),
@@ -204,7 +221,8 @@ export async function POST(request: NextRequest) {
           assignedBy: assignedBy || session.userId,
         })
         .returning();
-    }
+      return row;
+    });
 
     // Conflict detection: check for multiple active leads on the same patient
     let conflict = null;
@@ -264,7 +282,7 @@ export async function POST(request: NextRequest) {
               recipientIds: conflictingIds,
               title: "Care Team Conflict",
               patientId,
-              redirectTo: `/patient/${patientId}`,
+              redirectTo: noticeLink("care_team.lead_conflict", { patientId }),
             });
           } catch (notifError) {
             console.error(
@@ -280,7 +298,7 @@ export async function POST(request: NextRequest) {
               message: `Care team conflict: ${conflictingIds.length} clinicians claimed lead for a patient. Resolution needed.`,
               title: "Care Team Conflict (Admin)",
               patientId,
-              redirectTo: `/patient/${patientId}`,
+              redirectTo: noticeLink("care_team.lead_conflict_admin", { patientId }),
             });
           } catch (notifError) {
             console.error(
@@ -311,6 +329,11 @@ export async function POST(request: NextRequest) {
       await addUserToPatientTelegramThread(patientId, userId);
     } catch (syncError) {
       console.error("[care-team POST] Telegram thread sync failed (non-fatal):", syncError);
+    }
+
+    // Added by someone else: they are told (My cases D6, F2; category case_list).
+    if (joined && String(userId) !== session.userId) {
+      await tellCareTeamAdded(patientId, String(userId), String(role), session);
     }
 
     return NextResponse.json({
@@ -359,7 +382,14 @@ export async function PATCH(request: NextRequest) {
 
     const updateData: Record<string, unknown> = { updatedAt: new Date() };
     if (isLead !== undefined) updateData.isLead = Boolean(isLead);
-    if (role !== undefined) updateData.role = role;
+    if (role !== undefined) {
+      // The role goes into an enum column: a value outside its list is a 400, not a 500.
+      const roleProblem = enumValueProblem("role", role, patientCareTeam.role);
+      if (roleProblem) {
+        return NextResponse.json({ error: roleProblem, field: "role" }, { status: 400 });
+      }
+      updateData.role = role;
+    }
     if (removedAt !== undefined)
       updateData.removedAt = removedAt ? new Date(removedAt) : null;
 

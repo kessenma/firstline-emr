@@ -54,11 +54,34 @@ function updateXcodeProject(version) {
   fs.writeFileSync(PROJECT_FILE, projectContent);
 }
 
-function bumpVersion(type = 'patch') {
+function bumpVersion(type = 'build') {
   const currentVersion = readCurrentVersion();
+  const newVersion = nextVersion(currentVersion, type);
+
+  const oldVersionString = `${currentVersion.major}.${currentVersion.minor}.${currentVersion.patch} (${currentVersion.build})`;
+  const newVersionString = `${newVersion.major}.${newVersion.minor}.${newVersion.patch} (${newVersion.build})`;
+
+  console.log(`🚀 Bumping version from ${oldVersionString} to ${newVersionString}`);
+
+  // Update files
+  writeVersion(newVersion);
+  updateXcodeProject(newVersion);
+
+  return newVersion;
+}
+
+/**
+ * The version after a bump. `build` (the default, one per upload) raises only the build number;
+ * `patch`, `minor` and `major` move the marketing version for a release and raise the build
+ * number too, since every upload needs a new one
+ * (docs/features/versions-and-whats-new/plan.md, D2).
+ */
+function nextVersion(currentVersion, type = 'build') {
   const newVersion = { ...currentVersion };
 
   switch (type) {
+    case 'build':
+      break;
     case 'major':
       newVersion.major += 1;
       newVersion.minor = 0;
@@ -69,22 +92,14 @@ function bumpVersion(type = 'patch') {
       newVersion.patch = 0;
       break;
     case 'patch':
-    default:
       newVersion.patch += 1;
       break;
+    default:
+      throw new Error(`Unknown bump type "${type}": use build, patch, minor or major`);
   }
 
   // Always increment build number
   newVersion.build += 1;
-
-  const oldVersionString = `${currentVersion.major}.${currentVersion.minor}.${currentVersion.patch} (${currentVersion.build})`;
-  const newVersionString = `${newVersion.major}.${newVersion.minor}.${newVersion.patch} (${newVersion.build})`;
-
-  console.log(`🚀 Bumping version from ${oldVersionString} to ${newVersionString}`);
-
-  // Update files
-  writeVersion(newVersion);
-  updateXcodeProject(newVersion);
 
   return newVersion;
 }
@@ -102,38 +117,52 @@ function displayCurrentVersion() {
   console.log(`📋 Full Version: ${versionString} (${version.build})`);
 }
 
-// CLI interface
-const command = process.argv[2];
-const bumpType = process.argv[3] || 'patch';
-
-switch (command) {
-  case 'bump':
-    bumpVersion(bumpType);
-    break;
-  case 'current':
-    displayCurrentVersion();
-    break;
-  case 'init':
-    // Initialize version file from current Xcode project
-    const version = readCurrentVersion();
-    writeVersion(version);
-    updateXcodeProject(version);
-    console.log(`📋 Initialized version tracking at ${getCurrentVersionString()}`);
-    break;
-  default:
-    console.log(`
+const USAGE = `
 Usage: node bump-ios-version.js <command> [type]
 
 Commands:
-  bump [patch|minor|major]  Bump version (default: patch)
-  current                   Show current version
-  init                      Initialize version tracking
+  bump [build|patch|minor|major]  Bump (default: build)
+  current                         Show current version
+  init                            Initialize version tracking
+
+Every upload raises the build number; the marketing version moves only at a release.
 
 Examples:
-  node bump-ios-version.js bump patch    # 1.0.0 -> 1.0.1
-  node bump-ios-version.js bump minor    # 1.0.1 -> 1.1.0
-  node bump-ios-version.js bump major    # 1.1.0 -> 2.0.0
+  node bump-ios-version.js bump          # 1.0.141 (142) -> 1.0.141 (143)
+  node bump-ios-version.js bump patch    # 1.0.0 (5) -> 1.0.1 (6)
+  node bump-ios-version.js bump minor    # 1.0.1 (6) -> 1.1.0 (7)
+  node bump-ios-version.js bump major    # 1.1.0 (7) -> 2.0.0 (8)
   node bump-ios-version.js current       # Show current version
-`);
-    process.exit(1);
+`;
+
+// CLI interface
+function main() {
+  const command = process.argv[2];
+  const bumpType = process.argv[3] || 'build';
+
+  switch (command) {
+    case 'bump':
+      bumpVersion(bumpType);
+      break;
+    case 'current':
+      displayCurrentVersion();
+      break;
+    case 'init': {
+      // Initialize version file from current Xcode project
+      const version = readCurrentVersion();
+      writeVersion(version);
+      updateXcodeProject(version);
+      console.log(`📋 Initialized version tracking at ${getCurrentVersionString()}`);
+      break;
+    }
+    default:
+      console.log(USAGE);
+      process.exit(1);
+  }
 }
+
+if (require.main === module) {
+  main();
+}
+
+module.exports = { nextVersion };

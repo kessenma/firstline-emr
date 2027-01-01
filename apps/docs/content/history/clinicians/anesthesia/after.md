@@ -1,3 +1,5 @@
+- 2026-12-29: A case on the web and its printed sheet show drips with the totals a person entered, where the patient went and who took over, paper pages, and short cases in a short layout.
+- 2026-12-28: An open case on the web, and its printed sheet, show the assessment's key facts on one line. (f000b595)
 - 2026-12-20: The Missing list counts a dose of a drug the organization marked as an antibiotic. (6834e2da)
 - 2026-12-20: The web chart shows the finished record and prints it as a paper-style page. (4befd221)
 - 2026-12-19: Backups, restores and the patient export data include the anesthesia record. (262853a2)

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
@@ -10,7 +10,7 @@ import {
   Platform,
   RefreshControl,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   useNotificationsViewModel,
@@ -24,17 +24,29 @@ import { androidStatusBarInset } from '../utils/statusBarInset';
 import { Card, CardContent } from '../components/ui/Card';
 import { Skeleton } from '../components/ui/Skeleton';
 import { Tabs, TabsList, TabsTrigger } from '../components/ui/Tabs';
-import { getApiUrl, setEnvironment, getEnvironment } from '../config';
+import { getApiUrl, getBaseUrl, setEnvironment, getEnvironment } from '../config';
 import { storageUtils } from '../utils/storage';
 import { Alert } from 'react-native';
-import { NotificationSheetRouter } from '../components/notification-sheets/NotificationSheetRouter';
+import {
+  NotificationSheetHost,
+  type OpenNotice,
+} from '../components/notification-sheets/NotificationSheetHost';
 import { useSecureScreen } from '../hooks/useSecureScreen';
 import {
-  shouldOpenSheet,
-  getNotificationRoute,
-  getNotificationActionText,
-  type NotificationRoute,
-} from '../utils/notificationRouting';
+  targetActionText,
+  targetFor,
+  type SheetTarget,
+  type Target,
+  type TargetContext,
+} from '../utils/notifications/target';
+import {
+  openTarget,
+  type NoticeForSheet,
+  type NoticeSheetRequest,
+} from '../utils/notifications/openTarget';
+import { openServerLinkOrSay } from '../utils/serverLinks';
+import { useModules } from '../hooks/useModule';
+import { noticeEvents } from '../utils/notifications/noticeEvents';
 
 import {
   MessageSquare,
@@ -55,6 +67,11 @@ import {
   Megaphone,
   ShieldAlert,
 } from 'lucide-react-native';
+import { fontForWeight } from '../theme/typography';
+import { Heading } from '../components/ui/Heading';
+
+/** Room the title leaves for the screen padding, the demo mark and the read-all button. */
+const TITLE_INSET = 160;
 
 type TabValue = 'all' | 'unread' | 'read' | 'admin';
 
@@ -142,65 +159,61 @@ export default function NotificationsScreen() {
     [notificationsPages],
   );
 
-  // Sheet state
-  const [activeNotification, setActiveNotification] =
-    useState<Notification | null>(null);
+  // The quick sheet open over the list (NotificationSheetHost, D5).
+  const [openNotice, setOpenNotice] = useState<OpenNotice | null>(null);
+  const openCount = useRef(0);
+  const openSheet = useCallback((target: SheetTarget, notice: NoticeForSheet) => {
+    openCount.current += 1;
+    setOpenNotice({ target, notice, count: openCount.current });
+  }, []);
+  const closeSheet = useCallback(() => setOpenNotice(null), []);
 
-  const navigateToRoute = useCallback(
-    (route: NotificationRoute) => {
-      if (!route) return;
-      switch (route.tab) {
-        case 'Dashboard':
-          (navigation as any).navigate('Dashboard', {
-            screen: route.screen,
-            params: route.params,
-          });
-          break;
-        case 'Admin':
-          (navigation as any).navigate('Admin', {
-            screen: route.screen,
-            params: route.params,
-          });
-          break;
-        case 'Messages':
-          (navigation as any).navigate('Messages', route.params);
-          break;
-        case 'Profile':
-          (navigation as any).navigate('Profile');
-          break;
-      }
-    },
-    [navigation],
+  // What a tap opens: one router for the list, push taps and go-links (utils/notifications).
+  // `modules`: notices of a switched-off module open the switched-off screen (org-modules D12).
+  const modules = useModules();
+  const targetContext = useMemo<TargetContext>(
+    () => ({ isAdmin, serverBase: getBaseUrl(), modules }),
+    [isAdmin, modules],
+  );
+
+  const open = useCallback(
+    (target: Target, notice?: NoticeForSheet) =>
+      openTarget(
+        target,
+        {
+          navigate: (name, params) => (navigation as any).navigate(name, params),
+          openWeb: (url) => void openServerLinkOrSay(url),
+          openSheet,
+          serverBase: targetContext.serverBase,
+        },
+        notice,
+      ),
+    [navigation, openSheet, targetContext],
   );
 
   const handleNotificationTap = useCallback(
     (notification: Notification) => {
       handleNotificationClick(notification);
-      if (shouldOpenSheet(notification, isAdmin)) {
-        setActiveNotification(notification);
-      } else {
-        const route = getNotificationRoute(notification);
-        if (route) {
-          navigateToRoute(route);
-        }
-      }
+      open(targetFor(notification, targetContext), notification);
     },
-    [handleNotificationClick, isAdmin, navigateToRoute],
+    [handleNotificationClick, open, targetContext],
   );
 
-  const handleSheetClose = useCallback(() => {
-    setActiveNotification(null);
-  }, []);
+  // A push or a go-link whose notice opens a sheet comes here with the sheet to show.
+  const route = useRoute<any>();
+  const sheetRequest = route.params?.noticeSheet as NoticeSheetRequest | undefined;
+  const sheetRequestAt = route.params?.at as number | undefined;
+  useEffect(() => {
+    if (!sheetRequest) return;
+    openSheet(sheetRequest.target, sheetRequest.notice);
+    (navigation as any).setParams({ noticeSheet: undefined, at: undefined });
+  }, [sheetRequest, sheetRequestAt, openSheet, navigation]);
 
-  const handleSheetNavigate = useCallback(
-    (route: NotificationRoute) => {
-      setActiveNotification(null);
-      if (route) {
-        navigateToRoute(route);
-      }
-    },
-    [navigateToRoute],
-  );
+  // Leaving the tab closes the sheet: it would otherwise stay over the next tab.
+  useFocusEffect(useCallback(() => () => setOpenNotice(null), []));
+
+  // A tapped notification closes the open sheet before it opens (services/noticeTaps.ts).
+  useEffect(() => noticeEvents.onCloseSheet(() => setOpenNotice(null)), []);
 
   useEffect(() => {
     if (user?.id) {
@@ -291,7 +304,7 @@ export default function NotificationsScreen() {
 
   const renderNotification = ({ item }: { item: Notification }) => {
     const Icon = getNotificationIcon(item.type);
-    const actionText = getNotificationActionText(item, isAdmin);
+    const actionText = targetActionText(targetFor(item, targetContext), item);
     const isAdminNotif = !!item.isAdminNotification;
     const accentColor = isAdminNotif ? colors.warning : colors.primary;
 
@@ -460,9 +473,7 @@ export default function NotificationsScreen() {
       <View style={styles.headerRow}>
         {/* The demo mark beside the title, only on a demo while its banner is closed. */}
         <View style={styles.titleGroup}>
-          <Text style={[styles.title, { color: colors.text }]}>
-            Notifications
-          </Text>
+          <Heading horizontalInset={TITLE_INSET}>Notifications</Heading>
           <DemoHeaderMark />
         </View>
         {unreadCount > 0 && (
@@ -614,7 +625,7 @@ export default function NotificationsScreen() {
                 { backgroundColor: colors.primary },
               ]}
             >
-              <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>
+              <Text style={{ color: colors.primaryForeground, fontWeight: '600' }}>
                 Switch to Production (firstline.care)
               </Text>
             </TouchableOpacity>
@@ -658,11 +669,11 @@ export default function NotificationsScreen() {
         )}
       </View>
 
-      <NotificationSheetRouter
-        notification={activeNotification}
-        onClose={handleSheetClose}
-        onNavigate={handleSheetNavigate}
-        isAdmin={isAdmin}
+      <NotificationSheetHost
+        current={openNotice}
+        onClose={closeSheet}
+        onOpen={open}
+        context={targetContext}
       />
     </SafeAreaView>
   );
@@ -686,10 +697,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 12,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
   },
   titleGroup: {
     flexDirection: 'row',
@@ -862,12 +869,12 @@ const styles = StyleSheet.create({
   errorListItem: {
     fontSize: 13,
     marginBottom: 8,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    ...fontForWeight('mono', 400),
   },
   errorDetails: {
     fontSize: 12,
     textAlign: 'center',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    ...fontForWeight('mono', 400),
     marginTop: 8,
   },
   switchButton: {

@@ -156,7 +156,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="w-32 text-sm text-muted-foreground">{shown(obs.text)}</span>
-        <span className={`font-medium ${flag ? "text-amber-600" : "text-foreground"}`}>
+        <span className={`font-medium tabular-nums ${flag ? "text-warning-text" : "text-foreground"}`}>
           {isMeasureVital(vitalKeyOf(obs)) && obs.valueNum != null ? (
             <MeasureValue value={obs.valueNum} unit={obs.unit} system={vm.unitSystem} fallback={formatObservationValue(obs)} />
           ) : (
@@ -164,15 +164,15 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
           )}
         </span>
         {flag && (
-          <span className="flex items-center gap-1 text-xs text-amber-600">
+          <span className="flex items-center gap-1 text-xs text-warning-text">
             <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
             outside the usual range
           </span>
         )}
         {obs.referenceRangeText && (
-          <span className="text-xs text-muted-foreground">{`Range ${obs.referenceRangeText}`}</span>
+          <span className="text-xs text-muted-foreground tabular-nums">{`Range ${obs.referenceRangeText}`}</span>
         )}
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs text-muted-foreground tabular-nums">
           {[formatVisitDate(obs.effectiveAt), obs.recordedByName].filter(Boolean).join(" · ")}
         </span>
       </div>
@@ -414,7 +414,7 @@ function VisitRow({
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span id={headingId} className="font-medium text-foreground">
+            <span id={headingId} className="font-medium text-foreground tabular-nums">
               {formatVisitDate(visit.startAt)}
             </span>
             <Badge variant="outline" className="gap-1 text-xs font-normal">
@@ -426,7 +426,7 @@ function VisitRow({
             </Badge>
             {visit.reasonText && <span className="break-words text-sm text-foreground">{visit.reasonText}</span>}
           </div>
-          <span className="text-sm text-muted-foreground">
+          <span className="text-sm text-muted-foreground tabular-nums">
             {visit.recordedByName ? (
               <>
                 <bdi>{visit.recordedByName}</bdi>

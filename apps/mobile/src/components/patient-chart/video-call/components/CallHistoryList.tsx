@@ -72,7 +72,7 @@ export const CallHistoryList: React.FC<CallHistoryListProps> = ({
 
   if (sessions.length === 0) {
     return (
-      <Text style={[styles.empty, { color: colors.textTertiary }]}>
+      <Text style={[styles.empty, { color: colors.textSecondary }]}>
         No video calls with this patient yet.
       </Text>
     );
@@ -134,7 +134,7 @@ export const CallHistoryList: React.FC<CallHistoryListProps> = ({
                   value={draft}
                   onChangeText={setDraft}
                   placeholder="What was discussed?"
-                  placeholderTextColor={colors.textTertiary}
+                  placeholderTextColor={colors.placeholder}
                   multiline
                   style={[
                     styles.input,
@@ -152,7 +152,7 @@ export const CallHistoryList: React.FC<CallHistoryListProps> = ({
                     disabled={saving}
                   >
                     <Text
-                      style={[styles.saveText, { color: colors.textInverse }]}
+                      style={[styles.saveText, { color: colors.primaryForeground }]}
                     >
                       {saving ? 'Saving…' : 'Save'}
                     </Text>

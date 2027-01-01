@@ -39,6 +39,7 @@ import {
 import { askForSetupNow, setUpAgainAfterBackupCode } from "@/lib/setUpAgain";
 import { nextTokenVersion } from "@/lib/sessionTokenAccount";
 import { nextWebSessionVersion } from "@/lib/webSessions";
+import { endStaffSessionsAfter } from "@/lib/sessions";
 
 const BCRYPT_ROUNDS = 10;
 
@@ -344,6 +345,10 @@ export async function adminResetTwoFactor(input: {
       ],
     });
   });
+
+  // And its staff sessions end (lib/sessions/), after the commit. The version
+  // numbers already refuse every token; a failure here is logged.
+  await endStaffSessionsAfter(input.userId, { reason: "ended_by_admin", now });
 
   return {
     code: formatRecoveryCode(code),

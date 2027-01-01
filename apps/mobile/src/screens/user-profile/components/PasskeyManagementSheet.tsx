@@ -151,7 +151,7 @@ export const PasskeyManagementSheet: React.FC<PasskeyManagementSheetProps> = ({
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               No passkeys registered yet
             </Text>
-            <Text style={[styles.emptySubtext, { color: colors.textTertiary }]}>
+            <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
               Add a passkey to sign in without a password
             </Text>
           </View>
@@ -188,7 +188,7 @@ export const PasskeyManagementSheet: React.FC<PasskeyManagementSheetProps> = ({
                     </Text>
                     {passkey.lastUsedAt && (
                       <Text
-                        style={[styles.passkeyDate, { color: colors.textTertiary }]}
+                        style={[styles.passkeyDate, { color: colors.textSecondary }]}
                       >
                         Last used {formatDate(passkey.lastUsedAt)}
                       </Text>

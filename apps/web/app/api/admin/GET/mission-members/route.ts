@@ -1,22 +1,18 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { users } from "@/db/schema/users";
-import { and, sql } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { and } from "drizzle-orm";
 import { demoVisitorFilter } from "@/lib/demo/visitorTargets";
+import { memberOfMissionSql } from "@/lib/missions/membership";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { searchParams } = new URL(request.url);
     const missionId = searchParams.get("missionId");
@@ -39,7 +35,7 @@ export async function GET(request: NextRequest) {
       })
       .from(users)
       // A demo shows each visitor the seeded clinic, not other visitors' own accounts.
-      .where(and(sql`${users.missions} @> ARRAY[${missionId}]`, await demoVisitorFilter(session.userId)));
+      .where(and(memberOfMissionSql(users.id, missionId), await demoVisitorFilter(session.userId)));
 
     return NextResponse.json({ members }, { status: 200 });
   } catch (error) {

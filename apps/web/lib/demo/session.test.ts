@@ -23,6 +23,18 @@ import {
 } from "./session";
 import { CLINICIAN } from "@firstline/shared/user";
 
+/** The built-in Medicine names (lib/specialties/builtin.ts), written out: the telehealth list. */
+const MEDICINE_NAMES = [
+  "Family medicine",
+  "Internal medicine",
+  "Pediatrics",
+  "Obstetrics and gynecology",
+  "Dermatology",
+  "Rheumatology",
+  "Endocrinology and diabetes",
+  "Cardiology",
+];
+
 let savedMode: string | undefined;
 let lookups = 0;
 
@@ -60,10 +72,13 @@ describe("the demo field of the public profile", () => {
       roles: ["admin", "doctor"],
       notice: DEMO_NOTICE,
       entry: demoEntryInfo(),
+      setups: ["surgical", "telehealth"],
     });
     // What clients from before `entry` read is where it was, in the same order. The second
-    // entry line (`entryNote`) is no longer sent: the notice says the same.
-    expect(Object.keys((await demoInfo())!)).toEqual(["roles", "notice", "entry"]);
+    // entry line (`entryNote`) is no longer sent: the notice says the same. `setups` (the
+    // entry's "Surgical missions or telehealth?", org-modules D14) comes after; `setup` only
+    // with a visitor's own session.
+    expect(Object.keys((await demoInfo())!)).toEqual(["roles", "notice", "entry", "setups"]);
     const field = await demoProfileField();
     expect(isDemoProfile(field)).toBe(true);
   });
@@ -128,16 +143,27 @@ describe("roles", () => {
     expect(demoAccountId("doctor")).not.toBe(demoAccountId("admin"));
     // The entry's Triage kind copies the same triage account as `admin`.
     expect(demoAccountId("triage")).toBe(seedId("users", "amira"));
+    // The entry's Anesthesia field copies the seeded anesthesia clinician.
+    expect(demoAccountId("anesthesia")).toBe(seedId("users", "rana"));
     // Known to the shared type, not offered yet: no account behind it.
-    expect(demoAccountId("anesthesia")).toBeNull();
     expect(demoAccountId("mental")).toBeNull();
   });
 
-  test("the entry's kinds: Triage, and Clinician in orthopedics with the eight names", () => {
+  test("the entry's kinds: Triage, and Clinician in orthopedics with the eight names (Medicine after Telehealth) or anesthesia", () => {
     expect(demoEntryInfo()).toEqual({
       kinds: [
         { role: "triage", label: "Triage" },
-        { role: "doctor", label: "Clinician", field: "Orthopedics", specialties: [...DoctorSpecialties] },
+        {
+          role: "doctor",
+          label: "Clinician",
+          field: "Orthopedics",
+          specialties: [...DoctorSpecialties],
+          // A visitor who answered "Telehealth" picks from the built-in Medicine field (org-modules D14).
+          forSetup: { telehealth: { field: "Medicine", specialties: MEDICINE_NAMES } },
+        },
+        // The anesthesia clinician: the field's one specialty comes with the seeded account, so
+        // no name is asked; not offered after "Telehealth" (the anesthesia record needs surgery).
+        { role: "anesthesia", label: "Clinician", field: "Anesthesia", beta: true, notFor: ["telehealth"] },
       ],
       guides: DEMO_GUIDES,
     });
@@ -146,19 +172,22 @@ describe("roles", () => {
     for (const kind of DEMO_KINDS) expect(typeof demoAccountId(kind.role)).toBe("string");
     expect(demoKind("triage")?.accountType).toBe("Triage");
     expect(demoKind("doctor")?.accountType).toBe(CLINICIAN);
-    for (const word of ["admin", "anesthesia", "mental", CLINICIAN, "", null, undefined, 1, ["doctor"]]) {
+    expect(demoKind("anesthesia")?.accountType).toBe(CLINICIAN);
+    for (const word of ["admin", "mental", CLINICIAN, "", null, undefined, 1, ["doctor"]]) {
       expect(`${String(word)}: ${demoKind(word)}`).toBe(`${String(word)}: null`);
     }
   });
 
   test("each guide is a page of the docs", () => {
     const docs = join(import.meta.dir, "..", "..", "..", "docs", "content", "docs");
-    expect(Object.keys(DEMO_GUIDES).sort()).toEqual(["admin", "doctor", "triage"]);
+    expect(Object.keys(DEMO_GUIDES).sort()).toEqual(["admin", "anesthesia", "doctor", "triage"]);
     for (const address of Object.values(DEMO_GUIDES)) {
       const path = address!.replace("https://docs.firstline.care/", "").replace(/\/$/, "");
       const [folder, page] = path.split("/");
       const files = readdirSync(join(docs, folder));
-      expect(`${address}: ${files.includes(page ? `${page}.mdx` : "index.mdx")}`).toBe(`${address}: true`);
+      // A page is a file of its own, or a folder with its index (clinicians/anesthesia/).
+      const found = page ? files.includes(`${page}.mdx`) || (files.includes(page) && readdirSync(join(docs, folder, page)).includes("index.mdx")) : files.includes("index.mdx");
+      expect(`${address}: ${found}`).toBe(`${address}: true`);
     }
   });
 
@@ -299,7 +328,8 @@ describe("POST /api/demo/session (enterDemoFromBody)", () => {
       // Choices outside the server's lists.
       { role: "triage", adminRights: "true" },
       { role: "admin", adminRights: true },
-      { role: "anesthesia", adminRights: true },
+      { role: "mental", adminRights: true },
+      { role: "anesthesia", adminRights: true, setup: "telehealth" },
       { role: "doctor", adminRights: true },
       { role: "doctor", adminRights: true, specialty: "Cardiology" },
       { role: "doctor", adminRights: true, specialty: ["Spine"] },
@@ -400,8 +430,18 @@ describe("POST /api/demo/session (enterDemoFromBody)", () => {
 describe("the demo's own routes", () => {
   test("each answers 404 first on a server that isn't a demo", () => {
     const folder = join(import.meta.dir, "..", "..", "app", "api", "demo");
-    const routes = readdirSync(folder);
+    // Every route.ts under the folder, at any depth ("patients/add" too).
+    const routes: string[] = [];
+    const walk = (rel: string) => {
+      for (const entry of readdirSync(join(folder, rel), { withFileTypes: true })) {
+        const path = rel ? `${rel}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) walk(path);
+        else if (entry.name === "route.ts") routes.push(rel);
+      }
+    };
+    walk("");
     expect(routes).toContain("session");
+    expect(routes).toContain("patients/add");
     for (const name of routes) {
       const source = readFileSync(join(folder, name, "route.ts"), "utf8");
       const handlers = source.split(/^export async function (?:GET|POST|PUT|PATCH|DELETE)\b.*$/m).slice(1);
@@ -434,7 +474,8 @@ describe("on a demo", () => {
       { role: "doctor", adminRights: "true" },
       { role: "doctor", adminRights: "true", specialty: "Cardiology" },
       { role: "triage", adminRights: "false", specialty: "Spine" },
-      { role: "anesthesia", adminRights: "true" },
+      { role: "mental", adminRights: "true" },
+      { role: "anesthesia", adminRights: "true", setup: "telehealth" },
       { resume: "1" },
     ]) {
       await expect(authorizeDemoVisitor(form, headers())).rejects.toThrow(

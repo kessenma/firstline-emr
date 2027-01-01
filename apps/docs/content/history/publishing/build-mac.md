@@ -1,3 +1,4 @@
+- 2026-12-27: Each upload raises only the build number; the version moves at a release. (b5a4a85c)
 - 2026-12-11: The app opens invite links from the public connect page. (c2e0cf85)
 - 2026-12-09: The iPhone app ships as a new app with the bundle ID care.firstline. (9e0907e8)
 - 2026-12-06: The app registers the firstline:// link scheme. (218b7162)

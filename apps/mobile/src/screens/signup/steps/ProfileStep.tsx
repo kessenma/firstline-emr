@@ -10,12 +10,12 @@ import {
 import { BottomSheetFlatList, BottomSheetModal } from '@gorhom/bottom-sheet';
 import { ChevronDown, Check, X } from 'lucide-react-native';
 import { useSignupContext } from '../SignupContext';
-import { DoctorSpecialties } from '../../../data/doctorSpecialty';
+import { useSpecialtyChoices } from '../../../hooks/useSpecialtyChoices';
 import { LanguagesList } from '../../../data/languages';
 import { CountriesList } from '../../../data/countries';
-import { palette } from '../../../utils/colors';
+import { digitsOnly } from '../../../utils/numberTyping';
+import { signInGround as ground } from '../../../theme/signInGround';
 import { isClinician } from '@firstline/shared/user';
-import { latinTyping } from '../../../i18n/typedDigits';
 
 // Inline date picker for DOB
 const DateInput: React.FC<{
@@ -32,7 +32,7 @@ const DateInput: React.FC<{
         value={value}
         onChangeText={(text) => {
           // Auto-format as user types
-          const cleaned = latinTyping(text).replace(/\D/g, '');
+          const cleaned = digitsOnly(text);
           let formatted = cleaned;
           if (cleaned.length > 2) {
             formatted = cleaned.slice(0, 2) + '/' + cleaned.slice(2);
@@ -189,7 +189,7 @@ const MultiSelectPicker: React.FC<{
                 >
                   {item}
                 </Text>
-                {isSelected && <Check size={18} color={palette.teal[500]} />}
+                {isSelected && <Check size={18} color={ground.fill} />}
               </TouchableOpacity>
             );
           }}
@@ -236,6 +236,8 @@ const GenderSelector: React.FC<{
 export const ProfileStep: React.FC = () => {
   const { formData, updateFormData } = useSignupContext();
   const isDoctor = isClinician(formData.accountType);
+  // The server's specialty names for people (its profile, org-modules D7).
+  const specialtyOptions = useSpecialtyChoices('people', formData.doctorSpecialty);
 
   return (
     <View style={styles.container}>
@@ -300,7 +302,7 @@ export const ProfileStep: React.FC = () => {
             <MultiSelectPicker
               label="Clinician Specialty (max 2)"
               placeholder="Select specialties"
-              options={DoctorSpecialties}
+              options={specialtyOptions}
               value={formData.doctorSpecialty}
               onChange={(val) =>
                 updateFormData({
@@ -381,7 +383,7 @@ const styles = StyleSheet.create({
   tag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(53,157,152,0.2)',
+    backgroundColor: ground.accentWash,
     borderRadius: 16,
     paddingVertical: 4,
     paddingHorizontal: 10,
@@ -390,7 +392,7 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 12,
-    color: palette.teal[300],
+    color: ground.accent,
   },
   genderRow: {
     flexDirection: 'row',
@@ -407,8 +409,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   genderButtonSelected: {
-    borderColor: palette.teal[500],
-    backgroundColor: 'rgba(53,157,152,0.15)',
+    borderColor: ground.fill,
+    backgroundColor: ground.accentWash,
   },
   genderText: {
     fontSize: 16,
@@ -416,11 +418,11 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   genderTextSelected: {
-    color: palette.teal[400],
+    color: ground.accent,
   },
   // Bottom sheet
   modalContent: {
-    backgroundColor: '#1a1a2e',
+    backgroundColor: ground.sheet,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
   },
@@ -444,7 +446,7 @@ const styles = StyleSheet.create({
   modalDone: {
     fontSize: 16,
     fontWeight: '600',
-    color: palette.teal[400],
+    color: ground.accent,
   },
   searchContainer: {
     paddingHorizontal: 16,
@@ -460,7 +462,7 @@ const styles = StyleSheet.create({
   },
   maxNote: {
     fontSize: 12,
-    color: palette.teal[400],
+    color: ground.accent,
     paddingHorizontal: 16,
     paddingBottom: 8,
   },
@@ -474,7 +476,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.08)',
   },
   optionRowSelected: {
-    backgroundColor: 'rgba(53,157,152,0.1)',
+    backgroundColor: ground.accentWash,
   },
   optionText: {
     flex: 1,
@@ -483,7 +485,7 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   optionTextSelected: {
-    color: palette.teal[400],
+    color: ground.accent,
     fontWeight: '500',
   },
 });

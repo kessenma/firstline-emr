@@ -28,12 +28,13 @@ import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
 import { BottomSheet } from '../../../components/BottomSheet';
 import { RadioCardField } from '../../../components/form/RadioCardField';
 import { useThemeColors } from '../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../utils/theme';
+import { spacing, borderRadius } from '../../../utils/theme';
 import {
   useFeedback,
   FEEDBACK_CATEGORIES,
   type FeedbackAttachment,
 } from '../hooks/useFeedback';
+import { typeStyles } from '../../../theme/typography';
 
 interface AppSectionGroup {
   id: string;
@@ -339,7 +340,7 @@ export const FeedbackSheet: React.FC<FeedbackSheetProps> = ({
           value={title}
           onChangeText={setTitle}
           placeholder="Brief summary"
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.placeholder}
           maxLength={255}
         />
 
@@ -359,7 +360,7 @@ export const FeedbackSheet: React.FC<FeedbackSheetProps> = ({
           value={description}
           onChangeText={setDescription}
           placeholder="Describe the issue, feature, or feedback in detail..."
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.placeholder}
           multiline
           numberOfLines={4}
           textAlignVertical="top"
@@ -370,7 +371,7 @@ export const FeedbackSheet: React.FC<FeedbackSheetProps> = ({
           Which part of the app? (optional)
         </Text>
         <Text
-          style={[styles.sectionHint, { color: colors.textTertiary }]}
+          style={[styles.sectionHint, { color: colors.textSecondary }]}
         >
           Tap to select all areas your feedback relates to
         </Text>
@@ -432,7 +433,7 @@ export const FeedbackSheet: React.FC<FeedbackSheetProps> = ({
                       ]}
                     >
                       {isSelected && (
-                        <Check size={12} color="#fff" />
+                        <Check size={12} color={colors.primaryForeground} />
                       )}
                     </View>
                   )}
@@ -490,7 +491,7 @@ export const FeedbackSheet: React.FC<FeedbackSheetProps> = ({
                             ]}
                           >
                             {childSelected && (
-                              <Check size={12} color="#fff" />
+                              <Check size={12} color={colors.primaryForeground} />
                             )}
                           </View>
                           <Text
@@ -639,8 +640,7 @@ export const FeedbackSheet: React.FC<FeedbackSheetProps> = ({
 
 const styles = StyleSheet.create({
   label: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
     marginBottom: spacing.sm,
     marginTop: spacing.md,
   },
@@ -657,11 +657,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   categoryChipText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.label,
   },
   input: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     borderRadius: borderRadius.md,
@@ -669,7 +668,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   textArea: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     borderRadius: borderRadius.md,
@@ -695,8 +694,8 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.sm,
   },
   attachmentName: {
+    ...typeStyles.caption,
     flex: 1,
-    fontSize: typography.fontSize.sm,
   },
   attachButtons: {
     flexDirection: 'row',
@@ -713,11 +712,10 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   attachButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.label,
   },
   sectionHint: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     marginBottom: spacing.sm,
   },
   sectionList: {
@@ -744,12 +742,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   sectionRowText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     flex: 1,
   },
   selectedBadge: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   checkbox: {
     width: 18,
@@ -770,8 +767,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   diagnosticsBannerText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.label,
     flex: 1,
   },
   submitButton: {
@@ -785,8 +781,7 @@ const styles = StyleSheet.create({
     marginBottom: 48,
   },
   submitButtonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
 });
 

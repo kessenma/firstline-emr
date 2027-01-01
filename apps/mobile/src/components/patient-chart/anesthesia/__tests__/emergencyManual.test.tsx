@@ -78,7 +78,7 @@ beforeEach(() => {
 });
 
 describe('where the manual is offered', () => {
-  it('feature on: the record’s own screens carry the Beta line and no manual button (Kyle, Q38)', () => {
+  it('feature on: the frame of the record’s screens carries the Beta line and no manual button; the button is in each view’s scrolling content (Kyle, Q38, Q64)', () => {
     const view = render(frame);
     expect(view.getByText(BETA_LINE)).toBeTruthy();
     expect(view.getByTestId('a-screen-of-the-record')).toBeTruthy();

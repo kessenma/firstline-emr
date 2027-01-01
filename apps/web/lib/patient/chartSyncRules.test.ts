@@ -100,7 +100,14 @@ describe("chart-scoped sync rules", () => {
   test("no bucket every approved account gets sends chart rows", () => {
     // Buckets with the `authorized = true` rule (every approved account) and no per-user key.
     const everyone = bucketNames.filter((n) => parameters(n).includes("authorized = true"));
-    expect(everyone.sort()).toEqual(["demo_org", "demo_space", "org_reference", "staff_directory"]);
+    expect(everyone.sort()).toEqual([
+      "case_list",
+      "demo_case_list",
+      "demo_org",
+      "demo_space",
+      "org_reference",
+      "staff_directory",
+    ]);
     const chartTables = new Set(chart.map((q) => q.table));
     for (const name of everyone) {
       for (const q of dataQueries(name)) {

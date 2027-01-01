@@ -25,6 +25,38 @@ export const ANESTHESIA_BACKUP_TABLES = [
   "case_readings",
   "case_checklist",
   "case_controlled_drugs",
+  // Round 2 (docs/features/anesthesia/round-2/contract.md): drips and the handoff after a case,
+  // entry tables like the six above.
+  "case_infusion_steps",
+  "case_handoffs",
+] as const;
+
+/**
+ * Anesthesia round 2, the tables that are not entries of a case, parents first: a mission's
+ * Anesthesia settings, requests for anesthesia with their history, the history of the two lists
+ * a lead may change, and the drugs sheet of a mission with its history.
+ */
+export const ANESTHESIA_ROUND2_BACKUP_TABLES = [
+  "mission_anesthesia_settings",
+  "anesthesia_requests",
+  "anesthesia_request_events",
+  "anesthesia_list_changes",
+  "mission_drug_sheet_rows",
+  "mission_drug_sheet_changes",
+] as const;
+
+/** My cases (docs/features/my-cases/contract.md), parents first. */
+export const MY_CASES_BACKUP_TABLES = [
+  "mission_case_settings",
+  "mission_roles",
+  "mission_local_staff",
+  "case_assignments",
+  "case_calls",
+  "case_list_drafts",
+  "case_list_publications",
+  // Round 2: room teams (after mission_local_staff) and mission membership.
+  "case_room_teams",
+  "team_members",
 ] as const;
 
 /** The patient portal's backed-up tables, parents first. */
@@ -59,6 +91,14 @@ export const PATIENT_PORTAL_BACKUP_TABLES = [
  * notice already sent; a restored waiting job is not announced again). A destructive restore
  * that includes `users` truncates it with CASCADE, which also empties `cli_keys` (and with it
  * the tokens and assertions): every key must be paired again after such a restore.
+ *
+ * Temporary test accounts (`test_accounts`, lib/testAccounts) are left out as well: the table
+ * says which accounts are test accounts and when they run out, and a restore must not bring
+ * that back. A test account that arrives with `users` therefore has no row here and is refused
+ * at sign-in by its e-mail (lib/testAccounts/gate.ts).
+ *
+ * Staff sessions (`staff_sessions`, lib/sessions/) are left out of every mode: a restore starts
+ * with no sessions, so everyone signs in again. The same CASCADE empties them with `users`.
  */
 export const SERVER_ONLY_BACKUP_TABLES = [
   "external_identifiers",
@@ -76,12 +116,27 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   // Clearance marks given by hand (anesthesia plan D16). They go with their patient, like the
   // record above; the organization's setting itself is a column of `organization_profile`.
   "patient_clearances",
+  // My cases: each mission's case settings, markers and local staff, the plan's people, calls,
+  // drafts and what was published. Server-only like the anesthesia record they plan.
+  ...MY_CASES_BACKUP_TABLES,
+  // Anesthesia round 2: the mission's settings, requests, the drugs sheet and the three
+  // histories. Server-only like the record; the switch that lets leads edit two lists is a
+  // column of `organization_profile`.
+  ...ANESTHESIA_ROUND2_BACKUP_TABLES,
   // The specialty catalogue (fields and the specialties under them, with the `unsorted` ones
   // made for names that match nothing). What each person and patient holds is NOT here: the
   // database makes those rows from users.doctor_specialty and patients.specialties, which the
   // backup has, as they land and once more at the end of every restore.
   "specialty_fields",
   "specialties",
+  // Organization modules (docs/features/org-modules/README.md, D2): the switches an admin set
+  // (Surgery and theatre off for a telehealth organization). Restored, unlike `org_feature_flags`
+  // above: a module switch hides or shows parts of the app the organization already chose, and
+  // a server restored without it would show surgery to a telehealth organization. A Beta switch
+  // turns on a feature still being tried, so it stays an admin's act after a restore. The preset
+  // itself is a column of `organization_profile`. Ids are worked out from the module key, so a
+  // switch lands on the same module's row on any server.
+  "org_modules",
   // The kinds of care provider (db/schema/providerKinds.ts): built-in rows, the same on every
   // server. In the backup so that a person's kind finds its row on a server whose release has
   // fewer kinds; a restore adds rows and never empties this table (restoreService.ts).
@@ -93,6 +148,10 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   // Links to accounts (`updated_by`, `actor_user_id`) are not in the column maps: a clinical
   // backup carries no accounts, and `actor_name` keeps who made a change.
   ...PATIENT_PORTAL_BACKUP_TABLES,
+  // MedGemma's record of suggestions (docs/features/medgemma, D8): patient data, so it goes with
+  // its patient. `medgemma_settings` is left out on purpose: where a model runs belongs to one
+  // server, and a restore must not point batches at another.
+  "medgemma_suggestions",
 ] as const;
 
 /**

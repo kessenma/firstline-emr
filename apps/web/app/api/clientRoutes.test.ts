@@ -45,9 +45,16 @@ const NOT_CALLS: { file: string; path: string; why: string }[] = [
     why: "the data exchange client's request(): each caller's path is appended",
   },
   { file: "lib/oidc-provider.ts", path: "/api/oidc", why: "the OIDC issuer's mount path (a catch-all handler)" },
-  { file: "lib/pushNotifications.ts", path: "/api/push/send", why: "the notifications server's API" },
-  { file: "lib/pushNotifications.ts", path: "/api/push/send-batch", why: "the notifications server's API" },
-  { file: "lib/voipPush.ts", path: "/api/push/voip", why: "the notifications server's API" },
+  {
+    file: "lib/testAccounts/paths.ts",
+    path: "/api/cli/no-such-route",
+    why: "an address that must never have a route: what test accounts answer as while they are off",
+  },
+  {
+    file: "lib/testAccounts/paths.ts",
+    path: "/api/cli/no-such",
+    why: "an address that must never have a route: what test notices (/api/cli/notices) answer as while test accounts are off",
+  },
 ];
 
 const isNotCall = (c: { file: string; path: string }) =>

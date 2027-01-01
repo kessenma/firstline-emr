@@ -2,6 +2,7 @@ import { demoBlockedMessage } from '../utils/demoBlocked';
 import { TokenStorage } from './TokenStorage';
 import { getBaseUrl } from '../config';
 import { sessionEvents } from './sessionEvents';
+import { phoneAppHeaders } from './phoneApp';
 import { addressForLog, errorForLog } from '../utils/logSafe';
 
 interface RequestOptions extends RequestInit {
@@ -52,6 +53,8 @@ class ApiClient {
     const url = `${this.getBaseUrl()}${endpoint}`;
     const baseHeaders: Record<string, string> = {
       'Content-Type': 'application/json',
+      // This build, for the server's Phone Builds list (services/phoneApp.ts).
+      ...phoneAppHeaders(),
     };
     const extraHeaders = Array.isArray(headers)
       ? {}

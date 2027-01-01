@@ -1,32 +1,23 @@
 // apps/mobile/src/i18n/typedNumbers.ts
 //
-// Every clinical number a person types on the phone is read here, through the one strict
-// parser of the plan (D8, `parseClinicalNumber` in @firstline/shared/i18n). It reads `2,5`,
-// `٢٫٥` and `2.5` as 2.5 and refuses what it cannot read for sure (`2,500`, `2.5.1`). A
-// refusal is one translated sentence that names the field; the form then saves nothing.
+// Every clinical number a person types on the phone is read by the one strict reader,
+// `readTypedNumber` (@firstline/shared/visits, typedNumber.ts). It reads `2,5`, `٢٫٥` and
+// `2.5` as 2.5 and refuses what it cannot read for sure (`2,500`, `2.5.1`). A refusal is one
+// translated sentence that names the field; the form then saves nothing. The sentences are
+// main's: an unclear number gets `plainNumberHelp` (`typedNumberHelp` in the reader's
+// language), text that is no number gets "enter a number".
 //
-// Before this, each form read its own way: `parseFloat`, `Number()` and small regexes that
-// turned the first comma into a point. `2,500` was stored as 2.5, and a typing filter that
-// dropped a second point turned `2.5.1` into 2.51 (docs/features/languages/seen-phone.md →
-// Phase 5).
-//
-// What the parser lacks for the phone, wrapped here (numbers.ts is not the phone's file):
-// - a sentence for each refusal (the parser gives a reason code only);
+// What the reader lacks for the phone screens of the languages branch, wrapped here:
+// - a sentence that names the field in the reader's language;
 // - a check of several fields of one entry (feet and inches, a row of the limits table);
 // - normalizing text for the shared readers that still read only Latin digits and a point
-//   (`padNumber`, `readMeasureEntry`, `readPositive`): they get `parsed.text`, which they read
-//   as the same number.
+//   (`padNumber`, `readMeasureEntry`, `readPositive`): they get `text`, which they read as
+//   the same number.
 //
 // Callers name the field in English (a listed label or a marked text); it is drawn here, so
 // no translated text travels between files (the stored-value guard follows it no further).
-import {
-  clinicalNumber,
-  parseClinicalNumber,
-  t,
-  type MessageDescriptor,
-  type ParsedClinicalNumber,
-} from '@firstline/shared/i18n';
-import { FEET_INCHES, type MeasureEntry } from '@firstline/shared/visits';
+import { clinicalNumber, currentI18n, t, type MessageDescriptor } from '@firstline/shared/i18n';
+import { FEET_INCHES, readTypedNumber, typedNumberHelp, type MeasureEntry } from '@firstline/shared/visits';
 import { shown } from './words';
 
 const ARABIC_INDIC_ZERO = 0x0660;
@@ -63,41 +54,21 @@ export function keepTyping(input: string, max = 12): string {
     .slice(0, max);
 }
 
-type Refusal = Extract<ParsedClinicalNumber, { ok: false }>;
-
-/** One translated sentence for a refused number, naming the field. */
-export function refusalSentence(field: FieldLabel, typed: string, refusal: Refusal): string {
-  const label = labelText(field);
-  switch (refusal.reason) {
-    case 'ambiguous': {
-      const [first, second] = refusal.readings ?? [];
-      return t('{label}: {typed} could mean {first} or {second}; type the number without a thousands mark.', {
-        label,
-        typed: typed.trim(),
-        first: clinicalNumber(first),
-        second: clinicalNumber(second),
-      });
-    }
-    case 'grouping':
-      return t('{label}: type the number without a thousands mark.', { label });
-    case 'mixed-digits':
-      return t('{label}: type the number in one kind of digits.', { label });
-    case 'too-long':
-      return t('{label}: the number has too many digits.', { label });
-    default:
-      return t('{label}: enter a number.', { label });
-  }
+/** The sentence for an unclear number in a field named in English, in the reader's language. */
+export function typedNumberSentence(field: FieldLabel): string {
+  return typedNumberHelp(labelText(field), currentI18n());
 }
 
 export type TypedRead =
   | { ok: true; value: number | null; text: string }
-  | { ok: false; error: string; reason: Refusal['reason'] };
+  | { ok: false; error: string; reason: 'unclear' | 'not-a-number' };
 
 /** One typed clinical number, read strictly. Empty is `value: null`. */
 export function readTyped(field: FieldLabel, typed: string | null | undefined): TypedRead {
-  const parsed = parseClinicalNumber(typed ?? '');
-  if (parsed.ok) return parsed;
-  return { ok: false, reason: parsed.reason, error: refusalSentence(field, typed ?? '', parsed) };
+  const read = readTypedNumber(typed);
+  if (read.ok) return { ok: true, value: read.value, text: read.value === null ? '' : clinicalNumber(read.value) };
+  if (read.unclear) return { ok: false, reason: 'unclear', error: typedNumberSentence(field) };
+  return { ok: false, reason: 'not-a-number', error: t('{label}: enter a number.', { label: labelText(field) }) };
 }
 
 /**

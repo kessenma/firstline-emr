@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { isUnitSystem } from "@firstline/shared/visits";
 import { isDateFormat, isNumberFormat, isTimeFormat } from "@firstline/shared/i18n";
 import { preferenceFieldsOf } from "@/lib/userSettingsFields";
+import { validateTimeDisplayPatch } from "@firstline/shared/my-cases";
 import { personRowColumns, personSpecialtyNames } from "@/lib/specialties/read";
 
 /** `user_settings` holds preferences only; these fields live on `users`. They
@@ -231,6 +232,11 @@ export async function PATCH(
       const { countries: incomingCountries, languages: incomingLanguages } =
         body.settings;
       const settingsToUpdate = preferenceFieldsOf(body.settings);
+      // How times show (My cases round 2, Q33): checked values only.
+      const timeCheck = validateTimeDisplayPatch(settingsToUpdate as Record<string, unknown>);
+      if (!timeCheck.ok) {
+        return NextResponse.json({ error: "Invalid request", details: timeCheck.details }, { status: 400 });
+      }
 
       await writeUserFields({
         countries: incomingCountries,

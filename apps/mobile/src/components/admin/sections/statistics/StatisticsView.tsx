@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   Dimensions,
   ActivityIndicator,
+  Switch,
 } from 'react-native';
 import {
   Download,
@@ -30,10 +31,19 @@ import {
 } from 'lucide-react-native';
 import { BarChart, PieChart, LineChart } from 'react-native-chart-kit';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { spacing, borderRadius, lightColors } from '../../../../utils/theme';
 import { useStatisticsViewModel } from '../../../../viewModels/admin/useStatisticsViewModel';
 import ErrorState from '../../shared/ErrorState';
 import { LoadingState } from '../../shared/LoadingState';
+import { typeStyles } from '../../../../theme/typography';
+import { Button } from '../../../ui/Button';
+import {
+  chartWidth,
+  comparisonLineData,
+  mergeSpecialties,
+  showingAllText,
+  specialtyBarData,
+} from '../../../../utils/admin/statisticsCharts';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const CHART_WIDTH = SCREEN_WIDTH - spacing.base * 4;
@@ -47,9 +57,11 @@ export function StatisticsView() {
     isLoading,
     isRefreshing,
     isExporting,
+    isExportingPdf,
     error,
     refreshStatistics,
     exportData,
+    exportPdf,
     clearError,
     topSpecialties,
     hasData,
@@ -63,6 +75,8 @@ export function StatisticsView() {
     doctorSpread: false,
     patientSpread: false,
   });
+  // The web's "Spread out view": wider charts with fuller names, scrolled sideways.
+  const [spread, setSpread] = useState(false);
 
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections(prev => ({
@@ -150,98 +164,40 @@ export function StatisticsView() {
     }));
   }, [topSpecialties, colors.text]);
 
-  // Prepare doctor specialty bar chart data (top 10 for readability)
-  const doctorSpecialtyChartData = useMemo(() => {
-    const filteredSpecialties = doctorSpecialties
-      .filter(item => item.count > 0)
-      .slice(0, 10);
+  // Prepare doctor specialty bar chart data: every specialty (no top-10 cut)
+  const doctorSpecialtyChartData = useMemo(
+    () => specialtyBarData(doctorSpecialties, spread),
+    [doctorSpecialties, spread],
+  );
 
-    if (filteredSpecialties.length === 0) return null;
+  // Prepare patient specialty bar chart data: every specialty (no top-10 cut)
+  const patientSpecialtyChartData = useMemo(
+    () => specialtyBarData(patientSpecialties, spread),
+    [patientSpecialties, spread],
+  );
 
-    return {
-      labels: filteredSpecialties.map(item =>
-        item.specialty.length > 8
-          ? item.specialty.substring(0, 8) + '...'
-          : item.specialty
-      ),
-      datasets: [
-        {
-          data: filteredSpecialties.map(item => item.count),
-        },
-      ],
-    };
-  }, [doctorSpecialties]);
-
-  // Prepare patient specialty bar chart data (top 10 for readability)
-  const patientSpecialtyChartData = useMemo(() => {
-    const filteredSpecialties = patientSpecialties
-      .filter(item => item.count > 0)
-      .slice(0, 10);
-
-    if (filteredSpecialties.length === 0) return null;
-
-    return {
-      labels: filteredSpecialties.map(item =>
-        item.specialty.length > 8
-          ? item.specialty.substring(0, 8) + '...'
-          : item.specialty
-      ),
-      datasets: [
-        {
-          data: filteredSpecialties.map(item => item.count),
-        },
-      ],
-    };
-  }, [patientSpecialties]);
-
-  // Prepare comparison line chart data (merge doctor and patient specialties)
+  // Comparison line chart over every specialty, merged as the web merges them (no top-8 cut)
   const comparisonChartData = useMemo(() => {
-    // Get all unique specialties from both doctors and patients
-    const allSpecialties = new Set<string>();
-    doctorSpecialties.forEach(item => allSpecialties.add(item.specialty));
-    patientSpecialties.forEach(item => allSpecialties.add(item.specialty));
-
-    // Convert to array and take top 8 by combined count for readability
-    const specialtyArray = Array.from(allSpecialties);
-    const mergedData = specialtyArray.map(specialty => {
-      const doctorItem = doctorSpecialties.find(d => d.specialty === specialty);
-      const patientItem = patientSpecialties.find(p => p.specialty === specialty);
-      return {
-        specialty,
-        doctors: doctorItem?.count || 0,
-        patients: patientItem?.count || 0,
-        total: (doctorItem?.count || 0) + (patientItem?.count || 0),
-      };
-    });
-
-    // Sort by total and take top 8
-    const topMerged = mergedData
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 8);
-
-    if (topMerged.length === 0) return null;
-
+    const line = comparisonLineData(mergeSpecialties(doctorSpecialties, patientSpecialties), spread);
+    if (!line) return null;
     return {
-      labels: topMerged.map(item =>
-        item.specialty.length > 6
-          ? item.specialty.substring(0, 6) + '...'
-          : item.specialty
-      ),
+      labels: line.labels,
       datasets: [
         {
-          data: topMerged.map(item => item.doctors),
+          data: line.clinicians,
           color: (opacity = 1) => `rgba(59, 130, 246, ${opacity})`, // blue for doctors
           strokeWidth: 2,
         },
         {
-          data: topMerged.map(item => item.patients),
+          data: line.patients,
           color: (opacity = 1) => `rgba(16, 185, 129, ${opacity})`, // green for patients
           strokeWidth: 2,
         },
       ],
       legend: ['Clinicians', 'Patients'],
+      count: line.count,
     };
-  }, [doctorSpecialties, patientSpecialties]);
+  }, [doctorSpecialties, patientSpecialties, spread]);
 
   // Loading state
   if (isLoading && !hasData) {
@@ -273,7 +229,7 @@ export function StatisticsView() {
           style={[styles.retryButton, { backgroundColor: colors.primary }]}
           onPress={refreshStatistics}
         >
-          <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Load Statistics</Text>
+          <Text style={[styles.retryButtonText, { color: colors.primaryForeground }]}>Load Statistics</Text>
         </TouchableOpacity>
       </View>
     );
@@ -304,24 +260,41 @@ export function StatisticsView() {
               : 'Not yet updated'}
           </Text>
         </View>
-        <TouchableOpacity
-          style={[
-            styles.exportButton,
-            { backgroundColor: colors.primary },
-            isExporting && styles.exportButtonDisabled,
-          ]}
-          onPress={exportData}
-          disabled={isExporting}
-        >
-          {isExporting ? (
-            <ActivityIndicator size="small" color={colors.textInverse} />
-          ) : (
-            <>
-              <Download size={16} color={colors.textInverse} />
-              <Text style={[styles.exportButtonText, { color: colors.textInverse }]}>Export</Text>
-            </>
-          )}
-        </TouchableOpacity>
+        <View style={styles.headerButtons}>
+          {/* Each export shows its own spinner; neither starts while the other runs. */}
+          <TouchableOpacity
+            style={[
+              styles.exportButton,
+              { backgroundColor: colors.primary },
+              (isExporting || isExportingPdf) && styles.exportButtonDisabled,
+            ]}
+            onPress={exportData}
+            disabled={isExporting || isExportingPdf}
+            accessibilityRole="button"
+            accessibilityLabel="Export"
+            testID="statistics-export"
+          >
+            {isExporting ? (
+              <ActivityIndicator size="small" color={colors.textInverse} />
+            ) : (
+              <>
+                <Download size={16} color={colors.textInverse} />
+                <Text style={[styles.exportButtonText, { color: colors.textInverse }]}>Export</Text>
+              </>
+            )}
+          </TouchableOpacity>
+          <Button
+            size="sm"
+            leftIcon={FileText}
+            onPress={exportPdf}
+            disabled={isExporting || isExportingPdf}
+            loading={isExportingPdf}
+            accessibilityLabel="Export PDF"
+            testID="statistics-export-pdf"
+          >
+            PDF
+          </Button>
+        </View>
       </View>
 
       {/* Summary Cards */}
@@ -432,6 +405,23 @@ export function StatisticsView() {
         </View>
       )}
 
+      {/* The web's spread view, for the three specialty charts below */}
+      <View style={[styles.spreadRow, { backgroundColor: colors.surface }]}>
+        <View style={styles.spreadText}>
+          <Text style={[styles.spreadLabel, { color: colors.text }]}>Spread out view</Text>
+          <Text style={[styles.spreadNote, { color: colors.textSecondary }]}>
+            Wider charts with fuller specialty names. Scroll sideways to see them all.
+          </Text>
+        </View>
+        <Switch
+          value={spread}
+          onValueChange={setSpread}
+          trackColor={{ false: colors.border, true: colors.primary + '80' }}
+          thumbColor={spread ? colors.primary : colors.textSecondary}
+          accessibilityLabel="Spread out view"
+        />
+      </View>
+
       {/* Specialty Spread Comparison (Collapsible) */}
       <CollapsibleSection
         title="Clinician vs Patient Specialty Comparison"
@@ -443,9 +433,10 @@ export function StatisticsView() {
       >
         {comparisonChartData ? (
           <View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <LineChart
               data={comparisonChartData}
-              width={CHART_WIDTH}
+              width={chartWidth(comparisonChartData.count, CHART_WIDTH, spread)}
               height={280}
               chartConfig={{
                 ...chartConfig,
@@ -459,6 +450,7 @@ export function StatisticsView() {
               withShadow={false}
               fromZero
             />
+            </ScrollView>
             <View style={styles.legendContainer}>
               <View style={styles.legendItem}>
                 <View style={[styles.legendDot, { backgroundColor: '#3B82F6' }]} />
@@ -469,6 +461,9 @@ export function StatisticsView() {
                 <Text style={[styles.legendText, { color: colors.text }]}>Patients</Text>
               </View>
             </View>
+            <Text style={[styles.chartSubtitle, { color: colors.textSecondary }]}>
+              {showingAllText(comparisonChartData.count)}
+            </Text>
           </View>
         ) : (
           <Text style={[styles.noDataText, { color: colors.textSecondary }]}>
@@ -491,7 +486,7 @@ export function StatisticsView() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <BarChart
                 data={doctorSpecialtyChartData}
-                width={Math.max(CHART_WIDTH, doctorSpecialtyChartData.labels.length * 60)}
+                width={chartWidth(doctorSpecialtyChartData.count, CHART_WIDTH, spread)}
                 height={250}
                 yAxisLabel=""
                 yAxisSuffix=""
@@ -509,7 +504,7 @@ export function StatisticsView() {
               />
             </ScrollView>
             <Text style={[styles.chartSubtitle, { color: colors.textSecondary }]}>
-              Showing top {doctorSpecialtyChartData.labels.length} specialties • Scroll horizontally for more
+              {`${showingAllText(doctorSpecialtyChartData.count)} • Scroll sideways for more`}
             </Text>
           </View>
         ) : (
@@ -533,7 +528,7 @@ export function StatisticsView() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <BarChart
                 data={patientSpecialtyChartData}
-                width={Math.max(CHART_WIDTH, patientSpecialtyChartData.labels.length * 60)}
+                width={chartWidth(patientSpecialtyChartData.count, CHART_WIDTH, spread)}
                 height={250}
                 yAxisLabel=""
                 yAxisSuffix=""
@@ -551,7 +546,7 @@ export function StatisticsView() {
               />
             </ScrollView>
             <Text style={[styles.chartSubtitle, { color: colors.textSecondary }]}>
-              Showing top {patientSpecialtyChartData.labels.length} specialties • Scroll horizontally for more
+              {`${showingAllText(patientSpecialtyChartData.count)} • Scroll sideways for more`}
             </Text>
           </View>
         ) : (
@@ -610,8 +605,8 @@ export function StatisticsView() {
       {/* Info Banner */}
       <View style={[styles.infoBanner, { backgroundColor: colors.surface }]}>
         <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-          Statistics are updated in real-time. Pull down to refresh or tap
-          export to share this data.
+          Statistics are updated in real-time. Pull down to refresh, tap Export to share
+          the numbers as text, or PDF for a file.
         </Text>
       </View>
     </ScrollView>
@@ -641,7 +636,7 @@ function SummaryCard({
   return (
     <View style={[styles.summaryCard, { backgroundColor }]}>
       <View style={[styles.summaryIconContainer, { backgroundColor: color }]}>
-        <Icon size={20} color={iconColor || '#fff'} />
+        <Icon size={20} color={iconColor || lightColors.white} />
       </View>
       <Text style={[styles.summaryValue, { color: textColor }]}>{value}</Text>
       <Text style={[styles.summaryLabel, { color: textColor }]}>{label}</Text>
@@ -653,7 +648,8 @@ function SummaryCard({
 interface MetricRowProps {
   icon: React.ComponentType<any>;
   label: string;
-  value: number;
+  /** null: not known on this path (shown as "Unknown"). */
+  value: number | null;
   color: string;
   textColor: string;
   secondaryColor: string;
@@ -675,7 +671,9 @@ function MetricRow({
           {label}
         </Text>
       </View>
-      <Text style={[styles.metricValue, { color: textColor }]}>{value}</Text>
+      <Text style={[styles.metricValue, { color: value === null ? secondaryColor : textColor }]}>
+        {value === null ? 'Unknown' : value}
+      </Text>
     </View>
   );
 }
@@ -743,9 +741,15 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.sm,
     marginBottom: spacing.base,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    gap: spacing.sm,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -753,7 +757,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   lastUpdated: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   exportButton: {
     flexDirection: 'row',
@@ -764,8 +768,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
   },
   exportButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   exportButtonDisabled: {
     opacity: 0.6,
@@ -792,11 +795,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   summaryValue: {
-    fontSize: typography.fontSize.xxl,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.pageTitle,
   },
   summaryLabel: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     opacity: 0.7,
   },
   chartCard: {
@@ -804,12 +806,29 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.lg,
     marginBottom: spacing.base,
   },
+  spreadRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.base,
+    borderRadius: borderRadius.lg,
+    marginBottom: spacing.base,
+  },
+  spreadText: {
+    flex: 1,
+    gap: 2,
+  },
+  spreadLabel: {
+    ...typeStyles.bodyStrong,
+  },
+  spreadNote: {
+    ...typeStyles.caption,
+  },
   chartHeader: {
     marginBottom: spacing.sm,
   },
   chartTitle: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.sectionTitle,
   },
   chart: {
     marginVertical: spacing.xs,
@@ -827,8 +846,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.base,
   },
   metricsTitle: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.sectionTitle,
   },
   metricsList: {
     gap: spacing.sm,
@@ -845,20 +863,18 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   metricLabel: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
   },
   metricValue: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.value,
   },
   infoBanner: {
     padding: spacing.base,
     borderRadius: borderRadius.lg,
   },
   infoText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
-    lineHeight: typography.fontSize.sm * 1.5,
   },
   emptyContainer: {
     flex: 1,
@@ -868,7 +884,7 @@ const styles = StyleSheet.create({
     gap: spacing.base,
   },
   emptyText: {
-    fontSize: typography.fontSize.lg,
+    ...typeStyles.reading,
     textAlign: 'center',
   },
   retryButton: {
@@ -878,8 +894,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   retryButtonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
   // Collapsible section styles
   collapsibleCard: {
@@ -903,11 +918,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   collapsibleTitle: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.sectionTitle,
   },
   collapsibleSubtitle: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     marginTop: 2,
   },
   collapsibleContent: {
@@ -932,16 +946,16 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   legendText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   // Additional chart styles
   chartSubtitle: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     textAlign: 'center',
     marginTop: spacing.sm,
   },
   noDataText: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
     textAlign: 'center',
     paddingVertical: spacing.lg,
   },

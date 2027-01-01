@@ -8,17 +8,24 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { spacing, typography, borderRadius } from '../../../../utils/theme';
+import { spacing, borderRadius, SHADOW_COLOR } from '../../../../utils/theme';
 import { useAnalyticsViewModel } from '../../../../viewModels/admin/useAnalyticsViewModel';
-import { BarChart3, ExternalLink, Copy, Info, TrendingUp, Users, Activity } from 'lucide-react-native';
+import { BarChart3, ExternalLink, Copy, Info, TrendingUp, Users, Activity, WifiOff, AlertCircle } from 'lucide-react-native';
 import { Card, CardContent, Button } from '../../../ui';
+import { typeStyles } from '../../../../theme/typography';
 
 export function AnalyticsView() {
   const colors = useThemeColors();
   const {
     analyticsUrl,
+    isHttps,
+    isLoading,
+    loadError,
+    offline,
+    reload,
     isOpening,
     openAnalytics,
     copyUrlToClipboard,
@@ -61,23 +68,59 @@ export function AnalyticsView() {
             <Text style={[styles.infoText, { color: colors.textSecondary }]}>
               Use your Firstline account credentials (same login as the app) to access the analytics dashboard.
             </Text>
+            <Text style={[styles.infoText, styles.passphraseNote, { color: colors.textSecondary }]}>
+              If the console asks for a passphrase, it is shown on the web admin (Analytics). It is
+              not sent to the app.
+            </Text>
           </View>
 
           <View style={styles.urlContainer}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Dashboard URL
+              Dashboard URL (from this server)
             </Text>
-            <View style={[styles.urlBox, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
-              <Text style={[styles.urlText, { color: colors.text }]} numberOfLines={1}>
-                {analyticsUrl}
+            {isLoading && !analyticsUrl ? (
+              <View style={styles.statusRow}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text style={[styles.infoText, { color: colors.textSecondary }]}>Loading the address…</Text>
+              </View>
+            ) : loadError && !analyticsUrl ? (
+              <View style={[styles.problemBox, { backgroundColor: colors.error + '15' }]} accessibilityRole="alert">
+                <View style={styles.statusRow}>
+                  {offline ? <WifiOff size={16} color={colors.error} /> : <AlertCircle size={16} color={colors.error} />}
+                  <Text style={[styles.problemText, { color: colors.error }]}>
+                    {offline ? `No connection. ${loadError}` : loadError}
+                  </Text>
+                </View>
+                <Button variant="outline" size="sm" onPress={() => void reload()} style={styles.retry}>
+                  Try again
+                </Button>
+              </View>
+            ) : analyticsUrl ? (
+              <>
+                <View style={[styles.urlBox, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
+                  <Text style={[styles.urlText, { color: colors.text }]} numberOfLines={2} selectable>
+                    {analyticsUrl}
+                  </Text>
+                  <TouchableOpacity
+                    style={[styles.copyButton, { backgroundColor: colors.primary }]}
+                    onPress={copyUrlToClipboard}
+                    accessibilityRole="button"
+                    accessibilityLabel="Copy the analytics address"
+                  >
+                    <Copy size={16} color={colors.primaryForeground} />
+                  </TouchableOpacity>
+                </View>
+                {!isHttps ? (
+                  <Text style={[styles.helpText, styles.leftText, { color: colors.textSecondary }]}>
+                    Not encrypted (http).
+                  </Text>
+                ) : null}
+              </>
+            ) : (
+              <Text style={[styles.infoText, { color: colors.textSecondary }]}>
+                No analytics address is set on this server (NEXT_PUBLIC_ANALYTICS_URL in Server Setup).
               </Text>
-              <TouchableOpacity
-                style={[styles.copyButton, { backgroundColor: colors.primary }]}
-                onPress={copyUrlToClipboard}
-              >
-                <Copy size={16} color={colors.textInverse} />
-              </TouchableOpacity>
-            </View>
+            )}
           </View>
         </CardContent>
       </Card>
@@ -133,8 +176,8 @@ export function AnalyticsView() {
             </View>
 
             <View style={styles.featureItem}>
-              <View style={[styles.featureIcon, { backgroundColor: colors.secondary + '20' }]}>
-                <BarChart3 size={24} color={colors.secondary} />
+              <View style={[styles.featureIcon, { backgroundColor: colors.secondary }]}>
+                <BarChart3 size={24} color={colors.secondaryForeground} />
               </View>
               <View style={styles.featureContent}>
                 <Text style={[styles.featureTitle, { color: colors.text }]}>
@@ -153,7 +196,7 @@ export function AnalyticsView() {
       <View style={styles.actionContainer}>
         <Button
           onPress={openAnalytics}
-          disabled={isOpening}
+          disabled={isOpening || !analyticsUrl}
           style={styles.openButton}
         >
           <ExternalLink size={20} color={colors.textInverse} />
@@ -188,7 +231,7 @@ const styles = StyleSheet.create({
     margin: spacing.md,
     padding: spacing.lg,
     borderRadius: borderRadius.lg,
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -199,15 +242,13 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   title: {
-    fontSize: typography.fontSize.xxl,
-    fontWeight: typography.fontWeight.bold as any,
+    ...typeStyles.pageTitle,
     textAlign: 'center',
     marginBottom: spacing.sm,
   },
   description: {
-    fontSize: typography.fontSize.md,
+    ...typeStyles.reading,
     textAlign: 'center',
-    lineHeight: 22,
   },
   infoHeader: {
     flexDirection: 'row',
@@ -216,8 +257,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   sectionTitle: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold as any,
+    ...typeStyles.sectionTitle,
   },
   infoBox: {
     padding: spacing.md,
@@ -225,15 +265,36 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   infoText: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
   },
   urlContainer: {
     marginTop: spacing.sm,
   },
+  passphraseNote: {
+    marginTop: spacing.sm,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  problemBox: {
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    gap: spacing.sm,
+  },
+  problemText: {
+    ...typeStyles.body,
+    flex: 1,
+  },
+  retry: {
+    alignSelf: 'flex-start',
+  },
+  leftText: {
+    textAlign: 'left',
+  },
   label: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium as any,
+    ...typeStyles.label,
     marginBottom: spacing.xs,
   },
   urlBox: {
@@ -245,8 +306,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   urlText: {
+    ...typeStyles.caption,
     flex: 1,
-    fontSize: typography.fontSize.sm,
   },
   copyButton: {
     padding: spacing.sm,
@@ -271,13 +332,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   featureTitle: {
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.semibold as any,
+    ...typeStyles.cardTitle,
     marginBottom: spacing.xs,
   },
   featureDescription: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 18,
+    ...typeStyles.body,
   },
   actionContainer: {
     margin: spacing.md,
@@ -293,11 +352,10 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   openButtonText: {
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.semibold as any,
+    ...typeStyles.cardTitle,
   },
   helpText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
     marginTop: spacing.sm,
   },
@@ -307,12 +365,10 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
   },
   noteTitle: {
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.semibold as any,
+    ...typeStyles.cardTitle,
     marginBottom: spacing.xs,
   },
   noteText: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
   },
 });

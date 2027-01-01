@@ -21,7 +21,7 @@ import { ANESTHESIA_BETA_NOTE } from "@firstline/shared/beta-features";
 import { hasSpecialtyOverlap, isCareTeamMember } from "@firstline/shared/care-team";
 import { DoctorSpecialties } from "@firstline/shared/constants";
 import { demoVisitorRole, isDemoVisitorEmail } from "@firstline/shared/demo";
-import { accountTypeWord } from "@firstline/shared/patient";
+import { IN_CARE_STATUS, NEW_STATUS, accountTypeWord, isTelehealthSet, type StatusSet } from "@firstline/shared/patient";
 import { CLINICIAN, TRIAGE, isClinician, isTriage } from "@firstline/shared/user";
 
 // ─── The words around the steps ─────────────────────────────────────────────────────────────
@@ -60,7 +60,7 @@ export const START_HERE_TEXT = {
 export type StartHereKind = "triage" | "clinician" | "anesthesia" | "anesthesia_demo" | "mental";
 
 /** The fields a clinician's specialties belong to (the built-in specialty fields). */
-export type StartHereField = "orthopedics" | "anesthesia" | "mental_health";
+export type StartHereField = "orthopedics" | "anesthesia" | "mental_health" | "medicine";
 
 /**
  * The built-in specialty names by field (apps/web/lib/specialties/builtin.ts, which a browser
@@ -70,7 +70,18 @@ export type StartHereField = "orthopedics" | "anesthesia" | "mental_health";
 export const FIELD_SPECIALTIES: Readonly<Record<StartHereField, readonly string[]>> = {
   orthopedics: DoctorSpecialties,
   anesthesia: ["Anesthesia"],
-  mental_health: ["Mental health"],
+  mental_health: ["Mental health", "Psychiatry", "Psychotherapy"],
+  // Medicine has no row of its own: its clinicians get the clinician row (org-modules D7).
+  medicine: [
+    "Family medicine",
+    "Internal medicine",
+    "Pediatrics",
+    "Obstetrics and gynecology",
+    "Dermatology",
+    "Rheumatology",
+    "Endocrinology and diabetes",
+    "Cardiology",
+  ],
 };
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -102,6 +113,11 @@ export interface StartHereServer {
   demoRoles: readonly string[] | null;
   /** The organization has the anesthesia record switched on. */
   anesthesiaOn: boolean;
+  /**
+   * The status set the organization's patients follow (org-modules D5). Telehealth: the triage
+   * steps name New and the priority-first gate (D6). Missing: the surgical set.
+   */
+  statusSet?: StatusSet;
 }
 
 /**
@@ -298,7 +314,13 @@ const CONTENT: Record<StartHereKind, StartHereContent> = {
     steps: [
       { key: "signed-sample", text: "Open the signed sample case and read the page." },
       { key: "running-case", text: "Open the case that is running and add a reading." },
-      { key: "anesthesia-wanted", text: 'Find a patient marked "Anesthesia wanted" and write the assessment.' },
+      // A request for anesthesia took the place of the "Anesthesia wanted" tag (the anesthesia
+      // record's second round, Phase 9, which seeds one open request on the demo).
+      {
+        key: "asked-for-anesthesia",
+        text: 'Open the Theatre list and find "Asked for, no case yet".',
+        where: "On the web: My cases, then Theatre list.",
+      },
       {
         key: "limit-table",
         text: "Pick a limit table (Admin, with admin rights), then type a made-up local anesthetic dose to see the check.",
@@ -328,6 +350,33 @@ const CONTENT: Record<StartHereKind, StartHereContent> = {
     guide: { label: "Guide: Mental health (beta)", url: null },
   },
 };
+
+/**
+ * The triage steps where patients follow the telehealth set (org-modules D5, D6): a new patient
+ * is New, and triage gives the priority before the specialty, which moves the patient to In
+ * care. The plan's table was written for the surgical set (the CONTENT row above, which a test
+ * reads word for word); these are the same steps for the other set.
+ */
+export const TELEHEALTH_TRIAGE_STEPS: readonly StartHereStep[] = [
+  {
+    key: "find-new",
+    text: `Open the Patient Dashboard and find a patient who is ${NEW_STATUS}.`,
+    where: `A new patient has the status "${NEW_STATUS}".`,
+    link: { type: "page", href: DASHBOARD_PATH, label: OPEN_DASHBOARD },
+  },
+  {
+    key: "specialty-and-priority",
+    text: "Give a patient a specialty and a priority.",
+    where: `On the patient's row of the Patient Dashboard: Priority first, then Specialty. The status then moves to ${IN_CARE_STATUS}.`,
+  },
+  CONTENT.triage.steps[2],
+];
+
+/** The steps of a kind on this server: the triage steps follow the status set. */
+function stepsOf(kind: StartHereKind, server: Pick<StartHereServer, "statusSet">): readonly StartHereStep[] {
+  if (kind === "triage" && server.statusSet && isTelehealthSet(server.statusSet)) return TELEHEALTH_TRIAGE_STEPS;
+  return CONTENT[kind].steps;
+}
 
 /** What admin rights add to any kind. */
 export const ADMIN_STEP: StartHereStep = {
@@ -481,7 +530,9 @@ export function shownStartHere(
   if (!kind) return null;
   const onDemo = server.demoRoles !== null;
   const content = CONTENT[kind];
-  const steps = content.steps.filter((step) => onDemo || !step.demoOnly).map((step) => shownStep(step, viewer, onDemo, patients));
+  const steps = stepsOf(kind, server)
+    .filter((step) => onDemo || !step.demoOnly)
+    .map((step) => shownStep(step, viewer, onDemo, patients));
   const admin = viewer.isAdmin
     ? { step: strip(shownStep(ADMIN_STEP, viewer, onDemo, patients)), guide: guideFor(ADMIN_GUIDE, server.demoGuides) }
     : null;

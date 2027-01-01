@@ -24,6 +24,10 @@
 #   JWT_SECRET     the web's token secret. Unset: up.sh makes throwaway web secrets and
 #                  writes them to web.env (mode 600), so the dev server and PowerSync agree.
 #   PG_BIN         Postgres binaries               default: initdb on PATH, else Homebrew 17
+#   PS_PG_LISTEN   Postgres listen_addresses       default 127.0.0.1 (Linux: add Docker's
+#                  bridge address, e.g. 127.0.0.1,172.17.0.1, so the container can connect)
+#   PS_PG_HBA_NET  a network allowed to log in with a password (Linux: Docker's bridge
+#                  network, e.g. 172.17.0.0/16)        default: none, loopback only
 #
 # Needs: Postgres 15+ binaries, Docker, bun, python3, openssl. Scratch use only: never point it
 # at a shared or deployed database. Stop with down.sh.
@@ -40,7 +44,7 @@ PS_PORT="${PS_PORT:-6096}"
 WEB_PORT="${PS_WEB_PORT:-3418}"
 CONTAINER="${PS_CONTAINER:-fl-p5-powersync}"
 # Same pin as the FROM line of apps/powersync-server/Dockerfile; change both together.
-IMAGE="${PS_IMAGE:-journeyapps/powersync-service:1.31.1@sha256:c08305a4f413291589de54b1b0ab08dcf41cac8eeb6bb07c81713271f65db62d}"
+IMAGE="${PS_IMAGE:-journeyapps/powersync-service:1.32.4@sha256:4b6ea04c510abac8fd3854690cfa0445224cc8327afa3328b125e60adfc91a77}"
 REPL_ROLE="fl_ps_repl"
 FRESH=0
 if [[ "${1:-}" == "--fresh" ]]; then FRESH=1; fi
@@ -75,12 +79,17 @@ if [[ ! -f "$PGDATA/PG_VERSION" ]]; then
 
 # fl local PowerSync stack
 port = $PG_PORT
-listen_addresses = '127.0.0.1'
+listen_addresses = '${PS_PG_LISTEN:-127.0.0.1}'
 unix_socket_directories = '$STATE'
 wal_level = logical
 max_replication_slots = 10
 max_wal_senders = 10
 EOF
+  # On Linux the container reaches the host through Docker's bridge, not loopback: the caller
+  # adds the bridge's address to PS_PG_LISTEN and its network here (password logins only).
+  if [[ -n "${PS_PG_HBA_NET:-}" ]]; then
+    echo "host all all $PS_PG_HBA_NET scram-sha-256" >>"$PGDATA/pg_hba.conf"
+  fi
 fi
 if ! "$PG_BIN/pg_ctl" -D "$PGDATA" status >/dev/null 2>&1; then
   "$PG_BIN/pg_ctl" -D "$PGDATA" -l "$STATE/pg.log" -w start >/dev/null

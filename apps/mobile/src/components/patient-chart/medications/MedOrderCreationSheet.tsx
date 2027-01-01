@@ -16,6 +16,7 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing } from '../../../utils/theme';
 import { useMedOrderForm } from './useMedOrderForm';
 import { usePatientChart } from '../PatientChartContext';
+import { Button } from '../../ui/Button';
 
 interface MedOrderCreationSheetProps {
   visible: boolean;
@@ -59,7 +60,7 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
               Dr. {vm.form.prescribingDr} ({vm.form.doctorSpecialty})
             </Text>
           </View>
-          <Text style={[styles.infoText, { color: colors.textTertiary }]}>
+          <Text style={[styles.infoText, { color: colors.textSecondary }]}>
             {t('Patient: {name} | City: {city}', {
               name: patientInfo?.patientName || t('Unknown'),
               city: vm.form.patientCity || t('N/A'),
@@ -106,7 +107,7 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
                 value={medication.diagnosis}
                 onChangeText={v => vm.updateMedication(index, 'diagnosis', v)}
                 placeholder="Diagnosis"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
                 multiline
               />
 
@@ -116,7 +117,7 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
                 value={medication.medication}
                 onChangeText={v => vm.updateMedication(index, 'medication', v)}
                 placeholder="Medication name"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
 
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Dosage</Text>
@@ -125,7 +126,7 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
                 value={medication.dosage}
                 onChangeText={v => vm.updateMedication(index, 'dosage', v)}
                 placeholder="Dosage"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
 
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Frequency</Text>
@@ -134,7 +135,7 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
                 value={medication.frequency}
                 onChangeText={v => vm.updateMedication(index, 'frequency', v)}
                 placeholder="Frequency"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
 
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Quantity</Text>
@@ -143,21 +144,15 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
                 value={medication.quantity}
                 onChangeText={v => vm.updateMedication(index, 'quantity', v)}
                 placeholder="Quantity"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
             </View>
           ))}
 
           {/* Add Medication Button */}
-          <TouchableOpacity
-            style={[styles.addMedicationButton, { borderColor: colors.primary }]}
-            onPress={vm.addMedication}
-          >
-            <Plus size={18} color={colors.primary} />
-            <Text style={[styles.addMedicationText, { color: colors.primary }]}>
-              Add Medication
-            </Text>
-          </TouchableOpacity>
+          <Button variant="outline" leftIcon={Plus} onPress={vm.addMedication} style={styles.addMedicationButton}>
+            Add Medication
+          </Button>
 
         </FormLayout>
       </View>
@@ -222,18 +217,6 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   addMedicationButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderRadius: 10,
     marginBottom: 16,
-  },
-  addMedicationText: {
-    fontSize: 14,
-    fontWeight: '500',
   },
 });

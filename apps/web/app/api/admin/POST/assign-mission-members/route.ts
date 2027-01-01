@@ -1,25 +1,22 @@
 export const dynamic = "force-dynamic";
 
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { users } from "@/db/schema/users";
 import { missions } from "@/db/schema/missions";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
 import { eq, inArray } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { addParticipantsToThread } from "@/lib/internal-messages-helpers";
 import { notificationService } from "@/lib/NotificationService";
 import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
+import { addMember, removeMember } from "@/lib/missions/membership";
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { missionId, userIds, action = "add" } = await request.json();
 
@@ -37,7 +34,7 @@ export async function POST(request: NextRequest) {
 
     // Fetch users to update
     const usersToUpdate = await db
-      .select({ id: users.id, missions: users.missions, firstName: users.firstName, lastName: users.lastName })
+      .select({ id: users.id, firstName: users.firstName, lastName: users.lastName })
       .from(users)
       .where(inArray(users.id, userIds));
 
@@ -50,29 +47,15 @@ export async function POST(request: NextRequest) {
     const newlyRemovedUserIds: string[] = [];
 
     for (const user of usersToUpdate) {
-      const currentMissions = user.missions || [];
-      let newMissions: string[];
-
-      if (action === "remove") {
-        if (currentMissions.includes(missionId)) {
-          newlyRemovedUserIds.push(user.id);
-        }
-        newMissions = currentMissions.filter((id: string) => id !== missionId);
-      } else {
-        // Add - avoid duplicates
-        if (!currentMissions.includes(missionId)) {
-          newlyAddedUserIds.push(user.id);
-        }
-        newMissions = currentMissions.includes(missionId)
-          ? currentMissions
-          : [...currentMissions, missionId];
-      }
-
-      // Update user's missions array
-      await db
-        .update(users)
-        .set({ missions: newMissions, updatedAt: new Date() })
-        .where(eq(users.id, user.id));
+      // Membership goes through its one module (lib/missions/membership.ts); users.missions
+      // follows by trigger.
+      const change =
+        action === "remove"
+          ? await removeMember(db, { userId: user.id, missionId, byId: session.userId })
+          : await addMember(db, { userId: user.id, missionId, how: "admin", byId: session.userId });
+      if (change.changed) (action === "remove" ? newlyRemovedUserIds : newlyAddedUserIds).push(user.id);
+      const currentMissions = change.before;
+      const newMissions = change.after;
 
       // Log the change in userProfileLogs
       await db.insert(userProfileLogs).values({
@@ -130,6 +113,7 @@ export async function POST(request: NextRequest) {
           .join(" ") || "An admin";
 
         const isRemove = action === "remove";
+        const kind = isRemove ? "mission.member_removed" : "mission.member_added";
         const subject = isRemove ? "Removed from Mission" : "Added to Mission";
         const notifMessage = isRemove
           ? `You've been removed from ${missionLabel} by ${adminName}.`
@@ -142,9 +126,9 @@ export async function POST(request: NextRequest) {
           title: subject,
           subject,
           sourceId: session.userId,
-          redirectTo: "/my-profile",
+          redirectTo: noticeLink(kind),
           pushData: {
-            type: isRemove ? "mission_member_removed" : "mission_member_added",
+            type: noticePushType(kind),
             missionId,
           },
         });

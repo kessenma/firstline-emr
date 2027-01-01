@@ -2,8 +2,9 @@
 "use client"
 
 import { useCentralNotifications } from "./CentralNotificationsViewModel"
+import { CENTRAL_NOTIFICATION_CATEGORIES } from "./centralNotificationCategories"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { Button, IconButton } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import React, { useState } from "react"
@@ -65,11 +66,11 @@ export function CentralNotificationsView() {
         <Card className="w-full">
             <CardHeader>
                 <div className="flex justify-between items-center">
-                    <CardTitle className="text-xl">Central Notifications</CardTitle>
+                    <CardTitle>Central Notifications</CardTitle>
                     <div className="flex space-x-2">
                         {/* Filter toggle button */}
                         <Button
-                            variant="outline"
+                            intent="outline"
                             size="sm"
                             onClick={() => setShowFilters(!showFilters)}
                             className="flex items-center gap-2"
@@ -80,14 +81,14 @@ export function CentralNotificationsView() {
                         </Button>
 
                         {/* Refresh button */}
-                        <Button variant="outline" size="sm" onClick={() => refetch()} className="flex items-center gap-2">
+                        <Button intent="outline" size="sm" onClick={() => refetch()} className="flex items-center gap-2">
                             <RefreshCw className="h-4 w-4" />
                             <span className="hidden sm:inline">Refresh</span>
                         </Button>
 
                         {/* Toggle pagination mode button - hide on mobile */}
                         {!isMobile && (
-                            <Button variant="outline" size="sm" onClick={togglePaginationMode} className="flex items-center gap-2">
+                            <Button intent="outline" size="sm" onClick={togglePaginationMode} className="flex items-center gap-2">
                 <span className="hidden sm:inline">
                   {paginationMode === "infinite" ? "Use Paged" : "Use Infinite Scroll"}
                 </span>
@@ -114,16 +115,12 @@ export function CentralNotificationsView() {
                                         value={tempPatientId}
                                         onChange={(e) => setTempPatientId(e.target.value)}
                                     />
-                                    <Button variant="outline" onClick={handlePatientSearch}>
-                                        <Search className="h-4 w-4" />
-                                    </Button>
+                                    <IconButton intent="outline" label="Search by patient ID" onClick={handlePatientSearch} icon={<Search />} />
                                 </div>
 
                                 <div className="flex space-x-2">
                                     <Input placeholder="User ID" value={tempUserId} onChange={(e) => setTempUserId(e.target.value)} />
-                                    <Button variant="outline" onClick={handleUserSearch}>
-                                        <User className="h-4 w-4" />
-                                    </Button>
+                                    <IconButton intent="outline" label="Search by user ID" onClick={handleUserSearch} icon={<User />} />
                                 </div>
 
                                 <Select value={filters.type || ""} onValueChange={(value) => filters.setType(value || null)}>
@@ -131,11 +128,9 @@ export function CentralNotificationsView() {
                                         <SelectValue placeholder="Notification Category" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">All Categories</SelectItem>
-                                        <SelectItem value="message">Message</SelectItem>
-                                        <SelectItem value="alert">Alert</SelectItem>
-                                        <SelectItem value="announcement">Announcement</SelectItem>
-                                        <SelectItem value="reminder">Reminder</SelectItem>
+                                        {CENTRAL_NOTIFICATION_CATEGORIES.map((c) => (
+                                            <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -172,7 +167,7 @@ export function CentralNotificationsView() {
                                     </SelectContent>
                                 </Select>
 
-                                <Button variant="outline" onClick={resetFilters} className="w-full">
+                                <Button intent="outline" onClick={resetFilters} className="w-full">
                                     Reset Filters
                                 </Button>
                             </div>

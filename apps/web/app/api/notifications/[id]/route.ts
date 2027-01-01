@@ -40,6 +40,11 @@ export async function GET(
     );
   }
 
+  // Only the caller's own notifications, as in /api/user-notifications/[userId].
+  if (userId !== session.userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+
   // Use query parameters for pagination
   const { searchParams } = new URL(request.url);
   const skip = Number(searchParams.get("skip")) || 0;

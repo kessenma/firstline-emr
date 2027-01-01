@@ -3,6 +3,7 @@ title: "Service: web app"
 description: The Firstline web app and API, how to deploy it in Coolify, and the settings it needs.
 keyFiles:
   - apps/web/Dockerfile
+  - .github/workflows/web-image.yml
   - packages/shared/src/server-config/registry.ts
   - apps/web/app/api/health/route.ts
 code:
@@ -16,6 +17,8 @@ code:
   - apps/web/lib/storage/storage-index.ts
   - apps/web/components/adminDashboard/sections/image-storage/
   - apps/web/lib/server-config/registry.test.ts
+  - apps/web/lib/server-config/serverVersion.ts
+  - scripts/release/version.sh
   - docs/features/easy-install-env-audit.md
 ---
 
@@ -37,7 +40,7 @@ admin dashboard, the patient intake form, and the API the iPhone app and the Tel
 | Item | Details |
 | --- | --- |
 | Compose file | <Source path="docker-compose.web.yml" /> |
-| Image | <Source path="apps/web/Dockerfile" /> (Next.js on Bun, with the PostgreSQL 17 client) |
+| Image | <Source path="apps/web/Dockerfile" /> (Next.js on Bun, with the PostgreSQL 17 client). Packages are installed from <Source path="pnpm-lock.yaml" />, so every build uses the versions the tests ran with |
 | Services | `migrate` (one-time database check, see [Updating](/self-hosting/updating/#the-database-check-on-every-deploy)), then `web` |
 | Listens on | `PORT_ENV` (e.g. `3000`), on Coolify's `coolify` network |
 | Needs | [PostgreSQL 17](/self-hosting/requirements/#external-postgresql) and [object storage](/services/object-storage/) |
@@ -83,11 +86,13 @@ in the compose file.
 | Feature | Variables |
 | --- | --- |
 | Email (sign-up, approval, password reset) | `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS` |
-| Telegram | `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TELEGRAM_BOT_NAME` (see [Telegram bot](/services/telegram-bot/)) |
-| Notifications server (Telegram bots, push) | `FIRSTLINE_SERVICE_KEY`, shared with the notifications server |
+| Telegram | `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TELEGRAM_BOT_NAME` (see [Telegram bots](/services/telegram-bot/)) |
+| Telegram bots container | `FIRSTLINE_SERVICE_KEY`, shared with the `telegram-bots` container |
+| iPhone push | `PUSH_GATEWAY_ENABLED`, `PUSH_GATEWAY_URL`, `PUSH_GATEWAY_KEY`. Usually none: an admin turns push on in the dashboard (see [Push gateway](/services/push-gateway/#environment-variables)) |
 | App sign-in tokens | `JWT_SECRET` (uses `NEXTAUTH_SECRET` when unset) |
 | Video calls | `LIVEKIT_URL`, `NEXT_PUBLIC_LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (see [Video calls](/services/video-calls/)) |
 | Translation | `TRANSLATION_API_KEY`, `TRANSLATION_SERVICE_URL` (see [Translation](/services/translation/)) |
+| MedGemma (optional model) | `MEDGEMMA_URL`, `MEDGEMMA_API_KEY`, `MEDGEMMA_MODEL` (see [MedGemma](/admin/medgemma/#set-it-up)) |
 | OpenEMR connection | `FHIR_CONNECTION_KEY`: `openssl rand -hex 32`, or any random string of at least 32 characters (see [Connect an OpenEMR server](/openemr/connect/#for-whoever-runs-the-server)) |
 | iPhone app | `PUBLIC_POWERSYNC_URL`: the offline sync address the app should use, when it isn't `sync.` in front of your domain |
 | Storage usage bar | `OBJECT_STORAGE_QUOTA_BYTES`: your intended storage budget, in bytes |
@@ -102,6 +107,22 @@ in the compose file.
 
 `NEXT_PUBLIC_*` variables are **build-time**: they're compiled into the app, so redeploy after
 changing one.
+
+### The version number
+
+The server shows its version in **Admin → Server Setup** and in `/api/org/profile`: `1.2.0` on a
+release, `1.2.0+12.abc1234` twelve commits after one, `0.0.0-abc1234` before the first release.
+Coolify builds without git history, so the server reads the release number written into
+<Source path="apps/web/package.json" /> at each release. If you build the image yourself, you can
+pass the exact version from your checkout's tags:
+
+```bash
+docker build -f apps/web/Dockerfile \
+  --build-arg FIRSTLINE_VERSION="$(scripts/release/version.sh)" .
+```
+
+Don't set `FIRSTLINE_VERSION` on the Coolify resource: a value typed there would stay the same
+through later updates. The server ignores it at run time.
 
 ## Check it works
 

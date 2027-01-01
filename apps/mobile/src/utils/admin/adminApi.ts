@@ -11,7 +11,6 @@ import {
 } from './adminHelpers';
 import {
   AdminListResponse,
-  AdminSearchResponse,
   AdminMgmtAddRequest,
   AdminMgmtRemoveRequest,
   ExistingUsersResponse,
@@ -20,11 +19,6 @@ import {
   ApproveUsersRequest,
   DenyUsersRequest,
   ReApproveUsersRequest,
-  ForgotPasswordUserSearchResponse,
-  GenerateForgotPasswordLinkRequest,
-  GenerateForgotPasswordLinkResponse,
-  SendUserEmailRequest,
-  SendPasswordResetEmailRequest,
   UserNotificationsResponse,
   PatientIntakeGetResponse,
   PatientIntakeUpdateRequest,
@@ -51,6 +45,7 @@ import type {
   TwoFactorResetRequestView,
 } from '@firstline/shared/2fa';
 import { serverAnswerError } from '../logSafe';
+import { sessionEvents } from '../../services/sessionEvents';
 
 class AdminApiClient {
   private getAuthHeaders(): Record<string, string> {
@@ -72,6 +67,11 @@ class AdminApiClient {
       },
     });
     if (!response.ok) {
+      // 401: the session is missing or has ended (every admin route answers so; a signed-in
+      // non-admin gets 403). AuthContext asks the server about the session and signs out
+      // through its one path only when it really is over, so an admin whose session is fine
+      // stays signed in.
+      if (response.status === 401) sessionEvents.emitUnauthorized();
       const text = await response.text().catch(() => '');
       // A demo server's "not allowed": its plain text, not the raw JSON body.
       const demoMessage = demoBlockedMessage(response.status, text);
@@ -99,14 +99,6 @@ class AdminApiClient {
   async getExistingAdmins(): Promise<AdminListResponse> {
     const data = await this.request<AdminListResponse>(
       '/admin/GET/existing-admins',
-    );
-    return { admins: data.admins.map(normalizeAdmin) };
-  }
-
-  async searchAdmins(search: string): Promise<AdminSearchResponse> {
-    const qs = buildQueryParams({ search });
-    const data = await this.request<AdminSearchResponse>(
-      `/admin/GET/admin-mgmt-search${qs}`,
     );
     return { admins: data.admins.map(normalizeAdmin) };
   }
@@ -192,10 +184,6 @@ class AdminApiClient {
     return this.request(`/admin/GET/search-users${qs}`);
   }
 
-  async getDoctorSpecialtyBreakdown(): Promise<SpecialtyBreakdownResponse> {
-    return this.request('/admin/GET/doctor-specialty-breakdown');
-  }
-
   async getStatisticsDoctorSpecialtySpread(): Promise<SpecialtyBreakdownResponse> {
     return this.request('/admin/GET/statistics/doctor-specialty-spread');
   }
@@ -236,40 +224,6 @@ class AdminApiClient {
     const { page, limit } = validatePagination(params);
     const qs = buildQueryParams({ page, limit });
     return this.request(`/admin/GET/med-orders${qs}`);
-  }
-
-  async forgotPasswordUserSearch(
-    email: string,
-  ): Promise<ForgotPasswordUserSearchResponse> {
-    const qs = buildQueryParams({ email });
-    return this.request(`/admin/GET/forgot-password/user-search${qs}`);
-  }
-
-  async generateForgotPasswordLink(
-    req: GenerateForgotPasswordLinkRequest,
-  ): Promise<GenerateForgotPasswordLinkResponse> {
-    return this.request('/admin/POST/forgot-password-link', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
-  }
-
-  async sendUserEmail(
-    req: SendUserEmailRequest,
-  ): Promise<{ success?: boolean; message: string }> {
-    return this.request('/admin/POST/send-user-email', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
-  }
-
-  async sendPasswordResetEmail(
-    req: SendPasswordResetEmailRequest,
-  ): Promise<{ message: string }> {
-    return this.request('/admin/POST/send-password-reset-email', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
   }
 
   /**
@@ -355,21 +309,25 @@ class AdminApiClient {
       u => isTriage(u.accountType),
     ).length;
 
+    // The list routes answer totalPages = ceil(count / limit): asked for one row per page, that
+    // is the number of pending (and of denied) accounts.
     const userCounts: UserCountStatistics = {
       totalUsers: existingUsers.users.length,
-      newSignups: newUsers.totalPages * 10, // Estimate based on pagination
+      newSignups: newUsers.totalPages,
       existingUsers: existingUsers.users.length,
-      deniedUsers: deniedUsers.totalPages * 10, // Estimate based on pagination
+      deniedUsers: deniedUsers.totalPages,
       adminUsers: admins.admins.length,
       doctorCount,
       triageCount,
     };
 
+    // No route gives signups by date: unknown here. The screen counts them from the phone's
+    // own rows when it has them.
     const activityMetrics: ActivityMetrics = {
       medicalOrdersCount: medOrders.totalOrders || 0,
       notificationsCount: notifications.totalCount || 0,
-      lastWeekSignups: 0, // Will be calculated if we have date filtering
-      lastMonthSignups: 0, // Will be calculated if we have date filtering
+      lastWeekSignups: null,
+      lastMonthSignups: null,
     };
 
     return {
@@ -382,6 +340,22 @@ class AdminApiClient {
 
   async getPatientSpecialtyBreakdown(): Promise<SpecialtyBreakdownResponse> {
     return this.request('/admin/GET/statistics/patient-specialty-spread');
+  }
+
+  /**
+   * Only the two counts the phone can't make from its own rows: medical orders and
+   * notifications (one row asked per list, the totals read from the answer). Used once the
+   * local database is open, instead of getStatistics' seven calls.
+   */
+  async getActivityCounts(): Promise<Pick<ActivityMetrics, 'medicalOrdersCount' | 'notificationsCount'>> {
+    const [medOrders, notifications] = await Promise.all([
+      this.getMedOrders({ page: 1, limit: 1 }),
+      this.getUserNotifications({ page: 1, limit: 1 }),
+    ]);
+    return {
+      medicalOrdersCount: medOrders.totalOrders || 0,
+      notificationsCount: notifications.totalCount || 0,
+    };
   }
 
   // Image Storage endpoints
@@ -404,6 +378,8 @@ class AdminApiClient {
     group?: StorageCategoryGroup;
     search?: string;
     refresh?: boolean;
+    /** Also list the derived thumbnail files (hidden by default, as on the web). */
+    includeThumbs?: boolean;
   }): Promise<ImageStorageListResponse> {
     const { page, limit } = validatePagination(params);
     const qs = buildQueryParams({
@@ -415,6 +391,7 @@ class AdminApiClient {
       group: params?.group,
       search: params?.search,
       refresh: params?.refresh ? 'true' : undefined,
+      includeThumbs: params?.includeThumbs ? 'true' : undefined,
     });
     return this.request(`/admin/GET/image-storage/list${qs}`);
   }

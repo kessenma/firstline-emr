@@ -38,7 +38,11 @@ import {
   MapPin,
   Eye,
   EyeOff,
+  CalendarClock,
 } from "lucide-react";
+import { MissionCasesDialog } from "./cases/MissionCasesDialog";
+import { AnesthesiaSettingsLink } from "@/components/anesthesia-settings/AnesthesiaSettingsLink";
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -61,10 +65,16 @@ import type { MissionAttachment } from "@/db/schema/missionAttachments";
 import type { TableColumn } from "@/components/ui/Table/types";
 import { dobToDateOnly, formatDob } from "@firstline/shared/patient-utils";
 import { missionStatusLabel } from "@/lib/i18n/labels";
+import { missionWord } from "@firstline/shared/org";
+import { useOrg } from "@/components/org/OrgProvider";
 
 const MISSION_DATE: Intl.DateTimeFormatOptions = { year: "numeric", month: "numeric", day: "numeric" };
 
 export default function MissionsManagementView() {
+  // The organisation's word for "mission" (programs D2; a telehealth demo visitor reads Program).
+  const wordKey = useOrg().missionWord;
+  const one = missionWord(wordKey);
+  const other = missionWord(wordKey, { plural: true });
   const {
     missionsData,
     isLoading,
@@ -94,6 +104,9 @@ export default function MissionsManagementView() {
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
   const [editingMission, setEditingMission] = useState<MissionWithCount | null>(null);
   const [deletingMission, setDeletingMission] = useState<MissionWithCount | null>(null);
+  const [casesMission, setCasesMission] = useState<MissionWithCount | null>(null);
+  // A mission's Cases settings are the surgery module's (org-modules seam).
+  const surgeryOn = useModule(SURGERY_MODULE);
   const [archiveChat, setArchiveChat] = useState(true);
   const [editConfirmChanges, setEditConfirmChanges] = useState<string[] | null>(null);
   const [selectedUsersToAdd, setSelectedUsersToAdd] = useState<Array<{ id: string; firstName: string | null; lastName: string | null; email: string; accountType: string | null }>>([]);
@@ -323,7 +336,7 @@ export default function MissionsManagementView() {
   const columns: TableColumn<MissionWithCount>[] = [
     {
       key: "name",
-      header: "Mission Name",
+      header: `${one} Name`,
       width: "w-40",
     },
     {
@@ -424,13 +437,19 @@ export default function MissionsManagementView() {
       header: "Actions",
       width: "w-40",
       render: (_value, mission) => (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => openEdit(mission)}>
             <Pencil className="w-4 h-4" />
           </Button>
           <Button size="sm" variant="outline" onClick={() => openMembers(mission.id)}>
             <Users className="w-4 h-4" />
           </Button>
+          {surgeryOn && (
+            <Button intent="outline" size="sm" onClick={() => setCasesMission(mission)} aria-label={`Cases settings for ${mission.name}`} title="Cases">
+              <CalendarClock className="w-4 h-4" />
+            </Button>
+          )}
+          <AnesthesiaSettingsLink missionId={mission.id} show iconOnly missionName={mission.name} />
           <Button
             size="sm"
             variant="outline"
@@ -454,17 +473,17 @@ export default function MissionsManagementView() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="mb-4 flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-foreground">Missions Management</h1>
+      {/* The section title above (admin page h1) already names the page (W9). */}
+      <div className="mb-4 flex justify-end items-center">
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
             <Button>
-              <Plus className="w-4 h-4 mr-2" /> Create Mission
+              <Plus className="w-4 h-4 mr-2" /> Create {one}
             </Button>
           </DialogTrigger>
           <DialogContent className="shadow-sm max-w-lg">
             <DialogHeader>
-              <DialogTitle>Create New Mission</DialogTitle>
+              <DialogTitle>Create New {one}</DialogTitle>
             </DialogHeader>
               <div className="space-y-4">
                 <div>
@@ -513,7 +532,7 @@ export default function MissionsManagementView() {
                                   <Hospital className="w-4 h-4 text-muted-foreground" />
                                   <span className="text-sm font-medium">{hospital.name || "Unnamed Hospital"}</span>
                                   {hospital.visibility === "private" && (
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200">Private</span>
+                                    <span className="px-1.5 py-0.5 rounded text-caption font-medium bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200">Private</span>
                                   )}
                                 </div>
                                 <div className="flex items-center gap-1">
@@ -776,7 +795,7 @@ export default function MissionsManagementView() {
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" /> {createProgress || "Creating..."}
                     </>
                   ) : (
-                    "Create Mission"
+                    `Create ${one}`
                   )}
                 </Button>
               </div>
@@ -786,8 +805,8 @@ export default function MissionsManagementView() {
 
       {missionsData.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
-          <p className="text-lg">No missions yet.</p>
-          <p className="text-sm mt-1">Create your first mission to get started.</p>
+          <p className="text-lg">No {other.toLowerCase()} yet.</p>
+          <p className="text-sm mt-1">Create your first {one.toLowerCase()} to get started.</p>
         </div>
       ) : (
         <div className="rounded-lg overflow-hidden border border-border">
@@ -810,7 +829,7 @@ export default function MissionsManagementView() {
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent className="shadow-sm max-w-lg">
           <DialogHeader>
-            <DialogTitle>Edit Mission</DialogTitle>
+            <DialogTitle>Edit {one}</DialogTitle>
           </DialogHeader>
             <div className="space-y-4">
               <div>
@@ -856,10 +875,10 @@ export default function MissionsManagementView() {
                                 <Hospital className="w-4 h-4 text-muted-foreground" />
                                 <span className="text-sm font-medium">{hospital.name || "Unnamed Hospital"}</span>
                                 {hospital.visibility === "private" && (
-                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200">Private</span>
+                                  <span className="px-1.5 py-0.5 rounded text-caption font-medium bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200">Private</span>
                                 )}
                                 {(hospital.images?.length ?? 0) > 0 && (
-                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200">
+                                  <span className="px-1.5 py-0.5 rounded text-caption font-medium bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200">
                                     {hospital.images!.length} img
                                   </span>
                                 )}
@@ -965,7 +984,7 @@ export default function MissionsManagementView() {
                                     {(hospital.images || []).map((img, imgIdx) => (
                                       <div key={imgIdx} className="relative group w-16 h-16 rounded border border-border overflow-hidden bg-muted">
                                         <ImageIcon className="w-6 h-6 text-muted-foreground absolute inset-0 m-auto" />
-                                        <p className="absolute bottom-0 left-0 right-0 text-[8px] text-center bg-black/50 text-white truncate px-0.5">
+                                        <p className="absolute bottom-0 left-0 right-0 text-caption text-center bg-black/50 text-white truncate px-0.5">
                                           {img.fileName}
                                         </p>
                                         <button
@@ -1194,6 +1213,15 @@ export default function MissionsManagementView() {
         </DialogContent>
       </Dialog>
 
+      {/* Cases settings (docs/features/my-cases: D2, D5, D9-D13, D17); the surgery module's */}
+      {surgeryOn && (
+        <MissionCasesDialog
+          mission={casesMission}
+          missions={missionsData.map((m) => ({ id: m.id, name: m.name, startDate: m.startDate }))}
+          onOpenChange={(open) => !open && setCasesMission(null)}
+        />
+      )}
+
       {/* Mission Members Dialog */}
       <Dialog open={isMembersOpen} onOpenChange={setIsMembersOpen}>
         <DialogContent className="shadow-sm max-w-lg">
@@ -1380,7 +1408,7 @@ export default function MissionsManagementView() {
               ))}
             </ul>
             {editingMission && (editingMission.memberCount ?? 0) > 0 && (
-              <p className="text-sm text-amber-600 dark:text-amber-400 font-medium">
+              <p className="text-sm text-warning-text font-medium">
                 A notification about these changes will be sent to {editingMission.memberCount} mission member(s).
               </p>
             )}

@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Globe, Check, RefreshCw, MapPin } from 'lucide-react-native';
 import { useSignupContext } from '../SignupContext';
-import { palette } from '../../../utils/colors';
+import { signInGround as ground } from '../../../theme/signInGround';
 import { getApiUrl } from '../../../config';
 import { errorForLog } from '../../../utils/logSafe';
 
@@ -76,7 +76,7 @@ export const MissionSelectStep: React.FC = () => {
 
       {isLoading ? (
         <View style={styles.centerBox}>
-          <ActivityIndicator size="small" color={palette.teal[400]} />
+          <ActivityIndicator size="small" color={ground.accent} />
           <Text style={styles.centerText}>Loading missions...</Text>
         </View>
       ) : hasError ? (
@@ -90,7 +90,7 @@ export const MissionSelectStep: React.FC = () => {
             onPress={fetchMissions}
             activeOpacity={0.7}
           >
-            <RefreshCw size={16} color={palette.teal[400]} />
+            <RefreshCw size={16} color={ground.accent} />
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>
@@ -115,7 +115,7 @@ export const MissionSelectStep: React.FC = () => {
               <View
                 style={[styles.checkbox, isSelected && styles.checkboxSelected]}
               >
-                {isSelected && <Check size={14} color="#fff" />}
+                {isSelected && <Check size={14} color={ground.fillForeground} />}
               </View>
               <View style={styles.missionInfo}>
                 <Text style={styles.missionName} numberOfLines={1}>
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   retryText: {
     fontSize: 13,
     fontWeight: '600',
-    color: palette.teal[400],
+    color: ground.accent,
   },
   missionCard: {
     flexDirection: 'row',
@@ -220,8 +220,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   missionCardSelected: {
-    borderColor: palette.teal[400],
-    backgroundColor: 'rgba(53,157,152,0.10)',
+    borderColor: ground.accent,
+    backgroundColor: ground.accentWash,
   },
   checkbox: {
     width: 22,
@@ -233,8 +233,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   checkboxSelected: {
-    borderColor: palette.teal[500],
-    backgroundColor: palette.teal[500],
+    borderColor: ground.fill,
+    backgroundColor: ground.fill,
   },
   missionInfo: {
     flex: 1,
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   statusActive: {
-    backgroundColor: 'rgba(53,157,152,0.2)',
+    backgroundColor: ground.accentWash,
   },
   statusPlanned: {
     backgroundColor: 'rgba(79,142,201,0.2)',
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     textTransform: 'capitalize',
   },
   statusTextActive: {
-    color: palette.teal[400],
+    color: ground.accent,
   },
   statusTextPlanned: {
     color: '#7fb3e3',

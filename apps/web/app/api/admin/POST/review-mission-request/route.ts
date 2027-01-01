@@ -1,26 +1,23 @@
 export const dynamic = "force-dynamic";
 
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { missionRequests } from "@/db/schema/missionRequests";
 import { missions } from "@/db/schema/missions";
 import { users } from "@/db/schema/users";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
 import { eq } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { addParticipantsToThread } from "@/lib/internal-messages-helpers";
 import { notificationService } from "@/lib/NotificationService";
 import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
+import { addMember } from "@/lib/missions/membership";
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { requestId, action, reviewNotes } = await request.json();
 
@@ -71,19 +68,17 @@ export async function POST(request: NextRequest) {
       // If approved, add user to the mission
       if (action === "approve") {
         const user = await tx
-          .select({ id: users.id, missions: users.missions })
+          .select({ id: users.id })
           .from(users)
           .where(eq(users.id, missionRequest.userId))
           .then((rows) => rows[0]);
 
         if (user) {
-          const currentMissions = user.missions || [];
-          if (!currentMissions.includes(missionRequest.missionId)) {
-            const newMissions = [...currentMissions, missionRequest.missionId];
-            await tx
-              .update(users)
-              .set({ missions: newMissions, updatedAt: new Date() })
-              .where(eq(users.id, user.id));
+          // Membership goes through its one module (lib/missions/membership.ts).
+          const change = await addMember(tx, { userId: user.id, missionId: missionRequest.missionId, how: "request", byId: session.userId });
+          const currentMissions = change.before;
+          if (change.changed) {
+            const newMissions = change.after;
 
             // Log the change
             await tx.insert(userProfileLogs).values({
@@ -156,9 +151,9 @@ export async function POST(request: NextRequest) {
         title: subject,
         subject,
         sourceId: missionRequest.userId,
-        redirectTo: "/my-profile",
+        redirectTo: noticeLink("mission.join_request_reviewed"),
         pushData: {
-          type: "mission_request_review",
+          type: noticePushType("mission.join_request_reviewed"),
           action,
           missionId: missionRequest.missionId,
           requestId: missionRequest.id,

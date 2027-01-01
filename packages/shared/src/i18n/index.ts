@@ -44,8 +44,7 @@ export type {
   PluralForms,
   UiLanguage,
 } from "./core";
-export { clinicalNumber, parseClinicalNumber } from "./numbers";
-export type { ClinicalNumberRefusal, ParsedClinicalNumber } from "./numbers";
+export { clinicalNumber } from "./numbers";
 export { CLOCK_HALVES, MONTHS, clinicalDate, clinicalDateOr, readShownDate } from "./dates";
 export type { ClinicalDateStyle, ShownDate } from "./dates";
 export { displayNumber } from "./shown";

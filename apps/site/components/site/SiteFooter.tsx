@@ -1,5 +1,5 @@
 import { FirstlineMark } from '@/components/icons/FirstlineMark';
-import { DOCS_URL, GITHUB_URL } from '@/lib/links';
+import { DOCS_URL, GITHUB_URL, RESEARCH_URL } from '@/lib/links';
 
 export function SiteFooter() {
   return (
@@ -15,6 +15,9 @@ export function SiteFooter() {
           </a>
           <a href={DOCS_URL} className="hover:text-foreground">
             Self-hosting docs
+          </a>
+          <a href={RESEARCH_URL} className="hover:text-foreground">
+            Research
           </a>
           <a href={GITHUB_URL} className="hover:text-foreground" target="_blank" rel="noopener noreferrer">
             GitHub

@@ -4,9 +4,12 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
-import { notifications, notificationRecipients } from "@/db/schema";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { notifications, notificationRecipients, userNotifications } from "@/db/schema";
+import { incrementUnreadCounts } from "@/lib/NotificationService";
+import { enumValueProblem } from "@/lib/enumField";
+import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
 
 interface CreateNotificationRequest {
   message: string;
@@ -20,13 +23,8 @@ interface CreateNotificationRequest {
 export async function POST(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Parse request body
     const {
@@ -35,8 +33,10 @@ export async function POST(request: NextRequest) {
       subject,
       patientId,
       redirectTo,
-      recipients = [],
+      recipients: asked = [],
     }: CreateNotificationRequest = await request.json();
+    // Each person once.
+    const recipients = Array.isArray(asked) ? [...new Set(asked.filter((id) => typeof id === "string" && id))] : [];
 
     // Validate required fields
     if (!message) {
@@ -44,6 +44,18 @@ export async function POST(request: NextRequest) {
         { error: "Message is required" },
         { status: 400 },
       );
+    }
+
+    // type goes into an enum column: a value outside the database's list is a 400 that names
+    // the field (lib/enumField.ts), not a 500.
+    const typeProblem = enumValueProblem("type", type, notifications.type);
+    if (typeProblem) {
+      return NextResponse.json({ error: typeProblem, field: "type" }, { status: 400 });
+    }
+
+    // A demo answers another visitor's own account like a missing one.
+    if (await namesAnotherVisitor(session.userId, recipients)) {
+      return NextResponse.json({ error: "No users found" }, { status: 404 });
     }
 
     // Use a transaction for multi-table insert
@@ -60,7 +72,8 @@ export async function POST(request: NextRequest) {
         })
         .returning();
 
-      // Create notification recipient records if recipients provided
+      // The intended recipients, and a row in each person's list (user_notifications), as every
+      // other sender writes (lib/NotificationService.ts). In the app only: no push.
       if (recipients.length > 0) {
         const recipientRecords = recipients.map((userId) => ({
           notificationId: newNotification.id,
@@ -68,10 +81,13 @@ export async function POST(request: NextRequest) {
         }));
 
         await tx.insert(notificationRecipients).values(recipientRecords);
+        await tx.insert(userNotifications).values(recipientRecords.map((r) => ({ ...r, read: false })));
       }
 
       return newNotification;
     });
+
+    await incrementUnreadCounts(recipients);
 
     return NextResponse.json(
       {

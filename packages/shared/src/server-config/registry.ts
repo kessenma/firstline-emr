@@ -22,7 +22,7 @@ export type ConfigLevel = "required" | "recommended" | "optional";
 export type ConfigSource = "generated" | "domain" | "fixed" | "you";
 
 /** Container that reads the variable. */
-export type ConfigService = "web" | "notifications" | "migrate";
+export type ConfigService = "web" | "telegram-bots" | "migrate";
 
 export type ConfigFeatureId =
   | "core"
@@ -39,7 +39,8 @@ export type ConfigFeatureId =
   | "sign-in-policy"
   | "app-links"
   | "deploy-alerts"
-  | "openemr";
+  | "openemr"
+  | "medgemma";
 
 export interface ConfigFeature {
   id: ConfigFeatureId;
@@ -71,6 +72,13 @@ export interface ConfigVar {
   example?: string;
   /** What the app does when the variable is empty. */
   fallback?: string;
+  /**
+   * Shown only as set or not, never as a hint of its value (a key whose fingerprint
+   * Server Setup shows among its checks instead).
+   */
+  noHint?: boolean;
+  /** Another variable that stands in for this one when set (a key file instead of the key). */
+  orSetting?: string;
 }
 
 export const CONFIG_FEATURES: readonly ConfigFeature[] = [
@@ -121,9 +129,9 @@ export const CONFIG_FEATURES: readonly ConfigFeature[] = [
     label: "iPhone push notifications",
     level: "optional",
     summary:
-      "Apple accepts pushes to the App Store app only when signed with the publisher's key, which stays on Firstline's own servers, so a self-hosted server can't push to it.",
-    whenOff: "Use the staff Telegram bot instead.",
-    docs: "/services/telegram-bot/#push-notifications",
+      "Staff iPhones get notices and call rings through Firstline's push gateway, which signs them for Apple. Off until an admin turns it on (Notifications → iPhone Push).",
+    whenOff: "Staff get their notices through the staff Telegram bot, or only while Firstline is open.",
+    docs: "/services/push-gateway/",
   },
   {
     id: "video-calls",
@@ -177,7 +185,7 @@ export const CONFIG_FEATURES: readonly ConfigFeature[] = [
     id: "app-links",
     label: "Addresses and app links",
     level: "optional",
-    summary: "Extra addresses for the app; all have working defaults.",
+    summary: "Extra addresses for the app, store links and the oldest app build allowed; all have working defaults.",
     whenOff: "Defaults are used.",
   },
   {
@@ -194,16 +202,25 @@ export const CONFIG_FEATURES: readonly ConfigFeature[] = [
     summary: "Connect an OpenEMR server to pull its patients and send patients to it.",
     whenOff: "Export and import by file still work; connecting to a server is off.",
     docs: "/openemr/",
+  },  {
+    id: "medgemma",
+    label: "MedGemma (optional model)",
+    level: "optional",
+    summary:
+      "Suggests a specialty at triage from your organization's list, from a model you run on your own machine. Suggestions only: a person picks.",
+    whenOff: "MedGemma buttons show greyed with a link to the docs; triage picks by hand.",
+    docs: "/admin/medgemma/",
   },
+
 ];
 
 const W: ConfigService[] = ["web"];
-const N: ConfigService[] = ["notifications"];
-const WN: ConfigService[] = ["web", "notifications"];
+const B: ConfigService[] = ["telegram-bots"];
+const WN: ConfigService[] = ["web", "telegram-bots"];
 
 export const CONFIG_VARS: readonly ConfigVar[] = [
   // core
-  { name: "DATABASE_URL", feature: "core", need: "required", source: "generated", secret: true, services: ["web", "notifications", "migrate"], description: "Postgres connection string.", example: "postgresql://firstline:…@postgres:5432/firstline" },
+  { name: "DATABASE_URL", feature: "core", need: "required", source: "generated", secret: true, services: ["web", "telegram-bots", "migrate"], description: "Postgres connection string.", example: "postgresql://firstline:…@postgres:5432/firstline" },
   { name: "NEXTAUTH_SECRET", feature: "core", need: "required", source: "generated", secret: true, services: W, description: "Signs sign-in sessions." },
   { name: "NEXTAUTH_URL", feature: "core", need: "required", source: "domain", secret: false, services: W, description: "The address people use to open Firstline.", example: "https://emr.example.org" },
   { name: "TOTP_ENCRYPTION_KEY", feature: "core", need: "required", source: "generated", secret: true, services: W, description: "Encrypts authenticator-app secrets. 64 hex characters, or any random string of 32+ characters.", fallback: "Two-factor setup fails." },
@@ -214,7 +231,7 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "NEXT_PUBLIC_API_URL", feature: "core", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Public address, compiled into the app.", example: "https://emr.example.org", fallback: "NEXTAUTH_URL where it matters." },
   { name: "NEXTAUTH_URL_INTERNAL", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "Address the server uses to reach itself.", fallback: "NEXTAUTH_URL." },
   { name: "SEND_HSTS", feature: "core", need: "optional", source: "you", secret: false, services: W, description: "Set to false to stop telling browsers that this address is https-only (the Strict-Transport-Security header). Only for an address that must also answer over plain http.", example: "false", fallback: "On: sent with every answer to a request that arrived over https." },
-  { name: "FIRSTLINE_SERVICE_KEY", feature: "core", need: "required", source: "generated", secret: true, services: WN, description: "Shared key between the web app and the notifications server." },
+  { name: "FIRSTLINE_SERVICE_KEY", feature: "core", need: "required", source: "generated", secret: true, services: WN, description: "Shared key between the web app and the telegram-bots container." },
   { name: "JWT_SECRET", feature: "core", need: "optional", source: "generated", secret: true, services: W, description: "Signs iPhone app sign-in tokens.", fallback: "NEXTAUTH_SECRET." },
   { name: "FIRSTLINE_SETUP_CODE", feature: "core", need: "optional", source: "generated", secret: true, services: W, description: "One-time code the first admin enters on the Setup page.", fallback: "Anyone who opens the empty server first can become admin." },
   { name: "SOURCE_COMMIT", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "The commit this server runs. Coolify sets it on every deploy.", fallback: "Server Setup shows the version as unknown." },
@@ -227,6 +244,7 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "UI_LANGUAGES", feature: "core", need: "optional", source: "you", secret: false, services: W, description: "Languages offered to staff next to English, as codes: en, ar, de. Read when the app is built and when it runs. Still being built: leave it unset.", example: "en,ar,de", fallback: "English only." },
   { name: "PATIENT_DRAFT_LANGUAGES", feature: "core", need: "optional", source: "you", secret: false, services: W, description: "Patient languages that are still machine drafts and may be offered to patients anyway, by name. Today only German. Read when the app runs. Leave it unset until a native speaker has read the texts.", example: "German", fallback: "None: patients get the eight reviewed languages." },
   { name: "DEMO_REVIEWER_PASSWORD", feature: "core", need: "optional", source: "you", secret: true, services: W, description: "Only on a public demo server: the password of one extra admin account for app-store reviewers, recreated at every reset. Ignored everywhere else.", fallback: "No reviewer account." },
+  { name: "ALLOW_TEST_ACCOUNTS_ON", feature: "core", need: "optional", source: "you", secret: false, services: W, description: "Only for a test server that holds no real patients: set it to that server's own address to let the firstline command make temporary test accounts there. Leave it unset on your server. Ignored on a demo server and when it names another address.", example: "https://test.emr.example.org", fallback: "Off: no test accounts can be made or used." },
 
   // storage
   { name: "OBJECT_STORAGE_ENDPOINT", feature: "storage", need: "required", source: "domain", secret: false, services: WN, description: "Storage host name, without https://.", example: "storage.emr.example.org" },
@@ -234,6 +252,10 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "OBJECT_STORAGE_SECRET", feature: "storage", need: "required", source: "generated", secret: true, services: WN, description: "Storage secret key (same value in the storage service)." },
   { name: "OBJECT_STORAGE_BUCKET", feature: "storage", need: "required", source: "fixed", secret: false, services: WN, description: "Bucket name.", example: "firstline-media" },
   { name: "OBJECT_STORAGE_REGION", feature: "storage", need: "optional", source: "fixed", secret: false, services: WN, description: "Storage region.", example: "us-east-1", fallback: "us-east-1." },
+  { name: "FIRSTLINE_STORAGE_KEY", feature: "storage", need: "required", source: "generated", secret: true, noHint: true, orSetting: "FIRSTLINE_STORAGE_KEY_FILE", services: WN, description: "Encrypts every file the server stores (each file's own key is locked with it). 64 hex characters, or any random string of 32+ characters. The same value in the web app and the telegram-bots container. Keep a copy offline: stored files can't be opened without it. Server Setup shows its fingerprint.", fallback: "New files are refused; files stored before still open." },
+  { name: "FIRSTLINE_STORAGE_KEY_FILE", feature: "storage", need: "optional", source: "you", secret: false, services: WN, description: "Instead of FIRSTLINE_STORAGE_KEY: the path of a file that holds the key (a Docker secret or a separate volume). Set one of the two, not both.", example: "/run/secrets/firstline_storage_key", fallback: "FIRSTLINE_STORAGE_KEY." },
+  { name: "FIRSTLINE_STORAGE_KEY_PREVIOUS", feature: "storage", need: "optional", source: "you", secret: true, noHint: true, services: W, description: "Only while rotating the file encryption key: the key used before. Files on it still open while a background job moves each of them to FIRSTLINE_STORAGE_KEY. Remove it when Server Setup says no file is left on it.", fallback: "Files open only with FIRSTLINE_STORAGE_KEY." },
+  { name: "FIRSTLINE_STORAGE_JOB_MB_PER_SECOND", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "How fast the background job that encrypts stored files may read from storage, in megabytes a second. 0 means no limit.", example: "8", fallback: "8 megabytes a second." },
   { name: "OBJECT_STORAGE_QUOTA_BYTES", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Storage budget for the admin usage bar, in bytes.", example: "53687091200" },
   { name: "BACKUP_UPLOAD_MAX_GB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest backup the admin dashboard accepts, in gigabytes. It is sent in parts, so no request holds the whole file.", example: "50", fallback: "50." },
   { name: "BACKUP_SINGLE_UPLOAD_MAX_MB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest backup accepted in one request (the Setup page, the iPhone app), in megabytes. The server holds such a file in memory while it reads it.", example: "500", fallback: "500." },
@@ -248,23 +270,20 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
 
   // staff bot
   { name: "STAFF_BOT_TOKEN", feature: "staff-bot", need: "required", source: "you", secret: true, services: WN, description: "Token of a bot you create in Telegram's @BotFather, separate from the patient bot. Its name is read from Telegram, so there's no name setting." },
-  { name: "STAFF_BOT_MAX_PER_SECOND", feature: "staff-bot", need: "optional", source: "fixed", secret: false, services: N, description: "Sending limit.", fallback: "25 messages a second." },
+  { name: "STAFF_BOT_MAX_PER_SECOND", feature: "staff-bot", need: "optional", source: "fixed", secret: false, services: B, description: "Sending limit.", fallback: "25 messages a second." },
   { name: "PUBLIC_URL", feature: "staff-bot", need: "required", source: "domain", secret: false, services: WN, description: "Address used in the bots' Open buttons.", example: "https://emr.example.org" },
 
   // patient Telegram
   { name: "TELEGRAM_BOT_TOKEN", feature: "patient-telegram", need: "required", source: "you", secret: true, services: WN, description: "Token of the patient bot from @BotFather." },
   { name: "NEXT_PUBLIC_TELEGRAM_BOT_NAME", feature: "patient-telegram", need: "required", source: "you", secret: false, buildTime: true, services: W, description: "The patient bot's username, without @. The installer reads it from Telegram.", example: "ExampleClinicBot" },
   { name: "TELEGRAM_BOT_API_URL", feature: "patient-telegram", need: "optional", source: "you", secret: false, services: WN, description: "Your own Telegram Bot API server, if you run one.", fallback: "api.telegram.org." },
-  { name: "NOTIFICATIONS_SERVER_URL", feature: "patient-telegram", need: "optional", source: "fixed", secret: false, services: W, description: "Where the web app reaches the notifications server.", fallback: "http://notifications-server:8080." },
+  { name: "TELEGRAM_BOTS_URL", feature: "patient-telegram", need: "optional", source: "fixed", secret: false, services: W, description: "Where the web app reaches the telegram-bots container (its health check).", fallback: "http://telegram-bots:8080." },
 
-  // push (Firstline-run servers)
-  { name: "APNS_KEY_BASE64", feature: "push", need: "required", source: "you", secret: true, services: WN, description: "Apple push key (.p8), base64. Only the app's publisher has it." },
-  { name: "GORUSH_IOS_KEY_ID", feature: "push", need: "required", source: "you", secret: false, services: N, description: "Apple push key ID." },
-  { name: "GORUSH_IOS_TEAM_ID", feature: "push", need: "required", source: "you", secret: false, services: N, description: "Apple team ID." },
-  { name: "APNS_BUNDLE_TOPIC", feature: "push", need: "optional", source: "fixed", secret: false, services: N, description: "App bundle ID for push." },
-  { name: "GORUSH_URL", feature: "push", need: "optional", source: "fixed", secret: false, services: WN, description: "Push gateway address.", fallback: "http://gorush:8088." },
-  { name: "GORUSH_SANDBOX_URL", feature: "push", need: "optional", source: "fixed", secret: false, services: N, description: "Push gateway for development builds." },
-  { name: "NEXT_PUBLIC_NOTIFICATIONS_SERVER_URL", feature: "push", need: "optional", source: "fixed", secret: false, buildTime: true, services: W, description: "Notifications server address for test pushes." },
+  // push through the push gateway (docs/features/push-gateway)
+  { name: "PUSH_GATEWAY_ENABLED", feature: "push", need: "optional", source: "fixed", secret: false, services: W, description: "true turns iPhone push on at start (the installer sets it when you say yes); otherwise the admin's switch decides.", fallback: "Off until an admin turns it on." },
+  { name: "PUSH_GATEWAY_KEY", feature: "push", need: "optional", source: "you", secret: true, services: W, description: "A push gateway key issued by hand. Wins over the key the server gets by registering itself." },
+  { name: "PUSH_GATEWAY_URL", feature: "push", need: "optional", source: "fixed", secret: false, services: W, description: "The push gateway's address.", fallback: "https://push.firstline.care." },
+  { name: "PUSH_TOPIC", feature: "push", need: "optional", source: "you", secret: false, services: W, description: "The bundle id of your own copy of the iPhone app, if you publish one. The push gateway must allow it too.", example: "org.example.emr", fallback: "care.firstline (the App Store app)." },
 
   // video calls
   { name: "LIVEKIT_URL", feature: "video-calls", need: "required", source: "you", secret: false, services: W, description: "Your LiveKit server, server side.", example: "wss://calls.example.org" },
@@ -315,11 +334,18 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "NEXT_PUBLIC_SITE_URL", feature: "app-links", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Public address used by a few links.", fallback: "NEXTAUTH_URL (some older links use firstline.care)." },
   { name: "APP_STORE_URL", feature: "app-links", need: "optional", source: "fixed", secret: false, services: W, description: "iPhone app link on the 'Use the app' page." },
   { name: "PLAY_STORE_URL", feature: "app-links", need: "optional", source: "fixed", secret: false, services: W, description: "Android app link on the 'Use the app' page." },
+  { name: "PHONE_MIN_BUILD_IOS", feature: "app-links", need: "optional", source: "you", secret: false, services: W, description: "Lowest iPhone app build allowed to sync: the number in brackets (143 in 1.0.142 (143)). A phone on a lower build is asked to update. Admin dashboard, Phone Builds, shows each phone's build.", example: "143", fallback: "No minimum: every build syncs." },
+  { name: "PHONE_MIN_BUILD_ANDROID", feature: "app-links", need: "optional", source: "you", secret: false, services: W, description: "Lowest Android app build allowed to sync (the number in brackets). A phone on a lower build is asked to update.", example: "143", fallback: "No minimum: every build syncs." },
   { name: "NEXT_PUBLIC_NEXTAUTH_URL", feature: "app-links", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Address used in patient intake links.", fallback: "The browser's address." },
 
   // deploy alerts
   { name: "TELEGRAM_OPS_BOT_TOKEN", feature: "deploy-alerts", need: "required", source: "you", secret: true, services: ["migrate"], description: "Bot that posts deploy problems." },
   { name: "FHIR_CONNECTION_KEY", feature: "openemr", need: "required", source: "generated", secret: true, services: W, description: "Encrypts the connected server's key and sign-in. 64 hex characters, or any random string of 32+ characters.", fallback: "Connecting to another server is off." },
+
+  // MedGemma (docs/features/medgemma, D2): the one model connection. Where it runs, the schedule and the switches are admin settings.
+  { name: "MEDGEMMA_URL", feature: "medgemma", need: "required", source: "you", secret: false, services: W, description: "Address of an OpenAI-compatible model server running MedGemma (llama.cpp server or Ollama), without /v1.", example: "http://10.0.0.5:8080", fallback: "MedGemma is not connected: its buttons show greyed." },
+  { name: "MEDGEMMA_API_KEY", feature: "medgemma", need: "optional", source: "you", secret: true, services: W, description: "Key the model server asks for, sent as a Bearer token.", fallback: "No key is sent." },
+  { name: "MEDGEMMA_MODEL", feature: "medgemma", need: "optional", source: "you", secret: false, services: W, description: "Model name sent with each request (Ollama needs it; llama.cpp server ignores it).", example: "medgemma2:e4b", fallback: "The server's own model." },
   { name: "TELEGRAM_OPS_CHAT_ID", feature: "deploy-alerts", need: "required", source: "you", secret: false, services: ["migrate"], description: "Chat the deploy alerts go to." },
 ];
 

@@ -203,6 +203,17 @@ const commands: Record<string, (a: any) => Promise<unknown>> = {
     net.apiBase = a.apiBase;
     net.syncBase = a.syncBase;
     config.chooseServer(a.apiBase, { powersyncOverride: a.syncBase });
+    // Refuse to start when the app would talk to anything but the rig's own stack (a release
+    // rule that drops the address, a guess, a built-in default): no quiet fallback.
+    const trim = (u: string) => String(u ?? '').replace(/\/+$/, '');
+    const syncUrl = trim(config.API_CONFIG.current.POWERSYNC_URL);
+    const apiUrl = trim(config.getApiUrl(''));
+    if (syncUrl !== trim(a.syncBase) || !apiUrl.startsWith(trim(a.apiBase))) {
+      throw new Error(
+        `sync rig: the phone would use ${apiUrl} and sync with ${syncUrl}, not the rig's own stack ` +
+          `(${trim(a.apiBase)} / ${trim(a.syncBase)}). Refusing to start.`,
+      );
+    }
     await TokenStorage.load();
     const stored = TokenStorage.getUser();
     if (stored?.id && TokenStorage.getAuthToken()) {
@@ -293,7 +304,23 @@ const commands: Record<string, (a: any) => Promise<unknown>> = {
   },
 
   async write(a: { op: any }) {
-    return applyWrite(a.op, { mobileSrc: MOBILE, service: service(), user: user as any });
+    return applyWrite(a.op, {
+      mobileSrc: MOBILE,
+      service: service(),
+      user: user as any,
+      // The screens' useSyncConnection follows the sync stream.
+      connected: net.sync === 'up',
+      // An online-only screen's request with the phone's own session (TelegramLinkCode.tsx).
+      request: async (path, init) => {
+        const token = TokenStorage.getAuthToken();
+        const res = await fetch(config.getApiUrl(path), {
+          method: init.method,
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: init.body === undefined ? undefined : JSON.stringify(init.body),
+        });
+        return { status: res.status, body: await res.json().catch(() => null) };
+      },
+    });
   },
 
   /** A request from one of the phone's online-only screens, with the phone's own session. */
@@ -322,9 +349,22 @@ const commands: Record<string, (a: any) => Promise<unknown>> = {
    * Rows other features keep in the shared offline queue, with the operation and table their
    * own inserts write, so the app names them as it would on a phone (utils/unsentOnPhone.ts).
    */
-  async queueForeign(a: { ids: string[] }) {
+  async queueForeign(a: { ids: string[]; held?: boolean }) {
     const db = service().getDatabase();
     if (!db) return { queued: 0, skipped: 'the local database is not open' };
+    if (a.held) {
+      // Anesthesia changes the server refused for good, held the way the upload connector
+      // holds them (utils/anesthesia/unsent.ts, holdStatements): a dose on a signed case.
+      const { holdStatements } = await import(`${MOBILE}/utils/anesthesia/unsent.ts`);
+      for (const id of a.ids) {
+        const change = {
+          table: 'case_doses', rowId: id, caseId: null, patientId: null, op: 'PUT',
+          data: { drug: 'rig drug', dose: 1 }, code: 'case_signed', message: 'This record is signed.', status: 409,
+        };
+        for (const s of holdStatements(change, new Date().toISOString())) await db.execute(s.sql, s.params);
+      }
+      return { queued: a.ids.length };
+    }
     const shapes = [
       // screens/messages/threads/useThreadDetailViewModel.ts (a staff message typed offline)
       { operation: 'send_message', table: 'internal_message_threads', data: { text: 'rig staff message', type: 'text' } },

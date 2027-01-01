@@ -15,6 +15,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useRoomContext } from "@livekit/components-react";
 import { RoomEvent } from "livekit-client";
 import { FileText, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getVideoCallTranslation } from "./video-call-patient-translations";
 
 interface PatientTranscriptionConsentProps {
@@ -120,13 +121,15 @@ export const PatientTranscriptionConsent: React.FC<
       <span className="flex-1 text-sm text-amber-900 dark:text-amber-200">
         {t("transcriptionActiveBanner")}
       </span>
-      <button
+      <Button
         type="button"
+        intent="outline"
+        size="sm"
         onClick={() => void handleStop()}
-        className="shrink-0 rounded border border-amber-700 px-2 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-200 dark:border-amber-400 dark:text-amber-200 dark:hover:bg-amber-900"
+        className="shrink-0"
       >
         {t("transcriptionStop")}
-      </button>
+      </Button>
     </div>
   );
 };

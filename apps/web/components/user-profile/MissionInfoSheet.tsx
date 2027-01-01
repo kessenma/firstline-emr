@@ -4,7 +4,9 @@ import { accountTypeWord } from "@firstline/shared/patient";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { formatDob } from "@firstline/shared/patient-utils";
+import { leadLabelOf } from "@firstline/shared/my-cases";
 import {
   Sheet,
   SheetContent,
@@ -13,6 +15,9 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { Avatar } from "@/components/ui/avatar";
+import { LeadLabel } from "@/components/ui/lead-label";
+import { getSettings } from "@/components/my-cases/casesApi";
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
 import {
   MessageSquare,
   Loader2,
@@ -27,7 +32,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { getMediaUrl } from "@/lib/media";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { MediaViewer, type ViewerMedia } from "@/components/ui/MediaViewer";
 import {
   ASK_TO_JOIN_MISSION,
@@ -219,6 +224,17 @@ export function MissionInfoSheet({
 
   const currentUserId = (session?.user as any)?.id;
 
+  // The mission's markers (an admin sets them in its Cases settings): a lead carries a label
+  // after the name. The same read the case lists make; without it the names show as before.
+  // Case settings are the surgery module's (org-modules seam): off, the names show plain.
+  const surgeryOn = useModule(SURGERY_MODULE);
+  const markers = useQuery({
+    queryKey: ["case-settings", missionId],
+    queryFn: () => getSettings(missionId),
+    enabled: isOpen && !!missionId && surgeryOn,
+    staleTime: 30_000,
+  }).data?.roles;
+
   const statusColors: Record<string, string> = {
     planned: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
     active: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
@@ -276,7 +292,7 @@ export function MissionInfoSheet({
                       <Hospital className="w-4 h-4 shrink-0 text-muted-foreground" />
                       <span className="font-medium text-foreground">{hospital.name}</span>
                       {hospital.visibility === "private" && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200 inline-flex items-center gap-0.5">
+                        <span className="px-1.5 py-0.5 rounded text-caption font-medium bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200 inline-flex items-center gap-0.5">
                           <EyeOff className="w-2.5 h-2.5" /> Private
                         </span>
                       )}
@@ -386,14 +402,14 @@ export function MissionInfoSheet({
                       </p>
                     ) : (
                       <div>
-                        <Button
+                        <Button intent="primary"
                           type="button"
                           size="sm"
                           onClick={handleAskToJoin}
                           disabled={joinState.status === "sending"}
                         >
                           {joinState.status === "sending" && (
-                            <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                            <Loader2 className="h-3 w-3 animate-spin" />
                           )}
                           {ASK_TO_JOIN_MISSION}
                         </Button>
@@ -481,13 +497,16 @@ export function MissionInfoSheet({
                         className="h-10 w-10 shrink-0"
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">
-                          {member.firstName} {member.lastName}
-                          {isCurrentUser && (
-                            <span className="text-xs text-muted-foreground ml-1">
-                              (you)
-                            </span>
-                          )}
+                        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-medium">
+                          <span className="min-w-0 truncate">
+                            {member.firstName} {member.lastName}
+                            {isCurrentUser && (
+                              <span className="text-xs text-muted-foreground ml-1">
+                                (you)
+                              </span>
+                            )}
+                          </span>
+                          <LeadLabel label={leadLabelOf(markers, member.id)} />
                         </p>
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs text-muted-foreground">
@@ -501,19 +520,16 @@ export function MissionInfoSheet({
                         </div>
                       </div>
                       {!isCurrentUser && (
-                        <button
+                        <IconButton
                           type="button"
+                          label={`Message ${member.firstName}`}
+                          icon={<MessageSquare />}
+                          size="icon-sm"
+                          shape="round"
+                          loading={creatingDmFor === member.id}
                           onClick={() => handleStartDm(member.id)}
                           disabled={creatingDmFor !== null}
-                          className="p-2 rounded-full hover:bg-muted transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
-                          title={`Message ${member.firstName}`}
-                        >
-                          {creatingDmFor === member.id ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <MessageSquare className="w-4 h-4" />
-                          )}
-                        </button>
+                        />
                       )}
                     </div>
                   );

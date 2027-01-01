@@ -245,9 +245,9 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
             style={[styles.retryButton, { backgroundColor: colors.primary }]}
             onPress={retry}
           >
-            <RefreshCw size={18} color={colors.textInverse} />
+            <RefreshCw size={18} color={colors.primaryForeground} />
             <Text
-              style={[styles.retryButtonText, { color: colors.textInverse }]}
+              style={[styles.retryButtonText, { color: colors.primaryForeground }]}
             >
               Try Again
             </Text>

@@ -5,10 +5,16 @@ import { TextInputField } from '../../../form/TextInputField';
 import { TextAreaField } from '../../../form/TextAreaField';
 import { Tooltip } from '../../../ui/Tooltip';
 import type { ProcedureNoteContent } from '../../../../types/notes';
+import { useThemeColors } from '../../../../contexts/ThemeContext';
+import { FillFromCase } from './FillFromCase';
+import { leadWord } from '@firstline/shared/care-team';
+import { useModules } from '../../../../hooks/useModule';
 
 interface ProcedureNoteFormProps {
   note: ProcedureNoteContent;
   onChange: (name: keyof ProcedureNoteContent, value: string) => void;
+  /** The chart's patient. With it, "Fill from the case" is offered (anesthesia record, beta). */
+  patientId?: string;
   focusField?: string;
   /** Reports field Y offset (relative to form container) for auto-scroll */
   onFieldLayout?: (fieldName: string, y: number) => void;
@@ -19,10 +25,14 @@ interface ProcedureNoteFormProps {
 export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
   note,
   onChange,
+  patientId,
   focusField,
   onFieldLayout,
   onPublish,
 }) => {
+  const colors = useThemeColors();
+  // "lead surgeon" with surgery on, "lead clinician" with it off (org-modules D8).
+  const modules = useModules();
   const procedureNameRef = useRef<TextInput>(null);
   const diagnosisRef = useRef<TextInput>(null);
   const notesRef = useRef<TextInput>(null);
@@ -67,9 +77,9 @@ export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
 
   return (
     <View style={styles.container}>
-      {/* Read-only: resolved from care team lead surgeon */}
+      {/* Read-only: resolved from the care team's lead */}
       <Tooltip
-        tooltipText="Auto-filled from the care team's lead surgeon"
+        tooltipText={`Auto-filled from the care team's ${leadWord(modules)}`}
         position="bottom"
         maxWidth={240}
       >
@@ -79,9 +89,17 @@ export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
           placeholder="Not set"
           containerStyle={styles.field}
           readOnly
-          rightIcon={<Lock size={14} color="#999" />}
+          rightIcon={<Lock size={14} color={colors.textTertiary} />}
         />
       </Tooltip>
+      {/* Draws nothing unless the anesthesia record is on and the patient has a started case. */}
+      {patientId ? (
+        <FillFromCase
+          patientId={patientId}
+          note={{ procedureName: note.procedureName ?? '', notes: note.notes ?? '' }}
+          onChange={onChange}
+        />
+      ) : null}
       <View onLayout={(e) => onFieldLayout?.('procedureName', e.nativeEvent.layout.y)}>
         <TextAreaField
           ref={procedureNameRef}

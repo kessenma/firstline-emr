@@ -3,7 +3,7 @@
 // data only.
 //
 //   BASE_URL=http://localhost:3466 DATABASE_URL=postgres://… FHIR_CONNECTION_KEY=… \
-//     FIRSTLINE_SERVICE_KEY=… E2E_TICKER_BIN=<built apps/notifications-server> \
+//     FIRSTLINE_SERVICE_KEY=… E2E_TICKER_BIN=<built apps/telegram-bots> \
 //     bun scripts/openemr-test/e2e/phase-6.ts
 //
 // What it does, in order: turns automatic sending on through the admin routes for one new
@@ -27,7 +27,7 @@
 //                         are checked there).
 //   E2E_EMAIL / E2E_PASSWORD   the admin sign-in (mobile login), as phase-4.ts.
 //   E2E_OTHER_EMAIL       a non-admin for the 403 check (default huda@demo.firstline.local).
-//   E2E_TICKER_BIN        a built notifications server (`go build` in apps/notifications-server).
+//   E2E_TICKER_BIN        a built notifications server (`go build` in apps/telegram-bots).
 //                         The script starts it with API_BASE_URL = BASE_URL, the server's
 //                         FIRSTLINE_SERVICE_KEY and no bot tokens, stops it with SIGTERM for the
 //                         "stopped" step and starts it again. Unset: a notifications server that
@@ -366,7 +366,7 @@ function startTicker() {
       HOME: process.env.HOME ?? "",
       API_BASE_URL: BASE_URL,
       FIRSTLINE_SERVICE_KEY: SERVICE_KEY,
-      NOTIFICATIONS_PORT: TICKER_PORT,
+      TELEGRAM_BOTS_PORT: TICKER_PORT,
       NODE_ENV: "development",
     },
     stdio: ["ignore", fd, fd],

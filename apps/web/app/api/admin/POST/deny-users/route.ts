@@ -3,10 +3,10 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { and, inArray, isNull } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { denyAccounts } from "@/lib/account/denyAccounts";
 import { isDemo } from "@/lib/demo/config";
 import { demoBlocked } from "@/lib/demo/http";
@@ -15,13 +15,8 @@ import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
 export async function POST(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Parse request body to get user IDs
     const { userIds } = await request.json();

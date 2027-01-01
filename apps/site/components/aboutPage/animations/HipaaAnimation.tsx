@@ -64,7 +64,7 @@ export function HipaaAnimation() {
   return (
     <div className="w-full" ref={containerRef}>
       <div className="mx-auto max-w-5xl text-center px-4 sm:px-6 lg:px-8">
-        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">Self-Hosted Infrastructure</h2>
+        <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em]">Self-hosted infrastructure</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           These services run on a server your organization controls. Some data still goes to outside
           services, such as Telegram and Apple.{" "}
@@ -83,7 +83,7 @@ export function HipaaAnimation() {
           </SheetTrigger>
           <SheetContent side="bottom">
             <SheetHeader>
-              <SheetTitle>Infrastructure Services</SheetTitle>
+              <SheetTitle>Infrastructure services</SheetTitle>
               <SheetDescription>
                 Firstline runs on a fully self-hosted infrastructure stack designed for medical mission environments.
               </SheetDescription>
@@ -161,13 +161,13 @@ export function HipaaAnimation() {
                   </AccordionContent>
                 </AccordionItem>
 
-                <AccordionItem value="stack-gorush">
+                <AccordionItem value="stack-push">
                   <AccordionTrigger>
-                    <span className="flex items-center gap-2 text-foreground"><Bell className="w-4 h-4" /> Gorush Notifications</span>
+                    <span className="flex items-center gap-2 text-foreground"><Bell className="w-4 h-4" /> iPhone Push</span>
                   </AccordionTrigger>
                   <AccordionContent>
                     <p className="text-sm text-muted-foreground">
-                      iOS APNs push notification server. Real-time alerts for patient updates and mission-critical notifications.
+                      Notices and call rings to staff iPhones through Firstline&apos;s push gateway, which signs them for Apple. Off until an admin turns it on.
                     </p>
                     <p className="mt-2 text-xs text-muted-foreground italic">
                       Keeps mission teams informed even when not actively using the app.

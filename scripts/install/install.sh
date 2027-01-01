@@ -6,7 +6,7 @@
 #
 # Run it on the server, as root. It uses the Coolify already on the server, or
 # installs Coolify first if there isn't one. Then it deploys Firstline (web app,
-# database, file storage, notifications server) as one Coolify resource and
+# database, file storage, Telegram bots) as one Coolify resource and
 # prints the address and setup code for the first admin.
 #
 # On a server that already runs Coolify it only adds a "Firstline" project: it
@@ -22,6 +22,7 @@
 #   --docker-version VER     install exactly this Docker Engine and hold it (e.g. 29.10.0)
 #   --patient-bot-token TOKEN  patient Telegram bot token (needed for patients to reach you)
 #   --staff-bot-token TOKEN  staff Telegram bot token (recommended)
+#   --push                   turn on iPhone push through Firstline's push gateway (default: off)
 #   --resend-key KEY --email-from ADDRESS               email through Resend
 #   --project NAME           Coolify project name (default: Firstline)
 #   --repo URL --branch NAME source to deploy (default: the public repo, main)
@@ -55,6 +56,7 @@ STORAGE_DOMAIN="${FIRSTLINE_STORAGE_DOMAIN:-}"
 SYNC_DOMAIN="${FIRSTLINE_SYNC_DOMAIN:-}"
 ADMIN_EMAIL="${FIRSTLINE_EMAIL:-}"
 STAFF_BOT_TOKEN="${FIRSTLINE_STAFF_BOT_TOKEN:-}"
+PUSH="${FIRSTLINE_PUSH:-0}"
 PATIENT_BOT_TOKEN="${FIRSTLINE_PATIENT_BOT_TOKEN:-}"
 PATIENT_BOT_NAME="${FIRSTLINE_PATIENT_BOT_NAME:-}"
 RESEND_KEY="${FIRSTLINE_RESEND_KEY:-}"
@@ -90,6 +92,7 @@ Firstline installer. Run on the server as root:
   --docker-version VER     install exactly this Docker Engine and hold it (e.g. 29.10.0)
   --patient-bot-token TOKEN  patient Telegram bot token (needed for patients to reach you)
   --staff-bot-token TOKEN  staff Telegram bot token (recommended)
+  --push                   turn on iPhone push through Firstline's push gateway (default: off)
   --resend-key KEY --email-from ADDRESS               email through Resend
   --project NAME           Coolify project name (default: Firstline)
   --repo URL --branch NAME source to deploy (default: the public repo, main)
@@ -112,6 +115,7 @@ while [ $# -gt 0 ]; do
     --sync-domain) SYNC_DOMAIN="$2"; shift 2 ;;
     --email) ADMIN_EMAIL="$2"; shift 2 ;;
     --staff-bot-token) STAFF_BOT_TOKEN="$2"; shift 2 ;;
+    --push) PUSH=1; shift ;;
     --patient-bot-token) PATIENT_BOT_TOKEN="$2"; shift 2 ;;
     --patient-bot-name) PATIENT_BOT_NAME="$2"; shift 2 ;;
     --resend-key) RESEND_KEY="$2"; shift 2 ;;
@@ -448,7 +452,7 @@ run_doctor() {
     echo "---- disk"; df -h /
     echo "---- os"; . /etc/os-release && echo "$PRETTY_NAME, $(uname -m), kernel $(uname -r)"
     if [ "$WITH_LOGS" = 1 ]; then
-      for n in $(docker ps -a --format '{{.Names}}' | grep -E '^(web|migrate|notifications-server)-[a-z0-9]{24}-'); do
+      for n in $(docker ps -a --format '{{.Names}}' | grep -E '^(web|migrate|telegram-bots)-[a-z0-9]{24}-'); do
         echo "---- last 100 log lines: $n"
         docker logs --tail 100 "$n" 2>&1 | scrub
       done
@@ -631,12 +635,20 @@ if [ "$INTERACTIVE" = 1 ]; then
   [ -n "$PATIENT_BOT_TOKEN" ] || ask_bot PATIENT_BOT_TOKEN PATIENT_BOT_NAME "Patient bot"
   [ -n "$PATIENT_BOT_TOKEN" ] || warn "No patient bot: patients can't message you until you add one in Coolify."
   echo
-  info "Staff notifications. iPhone push goes through Firstline's central push server,"
-  info "which only serves organizations Firstline hosts: Apple accepts pushes only from"
-  info "the app's publisher. On your own server, staff get their notices through a staff"
-  info "Telegram bot instead (recommended). Make it a second bot, not the patient bot."
+  info "Staff notifications. Staff can get their notices two ways; each is off unless you"
+  info "say yes, and you can change both later in the admin dashboard:"
+  info "  - a staff Telegram bot (recommended). Make it a second bot, not the patient bot."
+  info "  - iPhone push through Firstline's push gateway at push.firstline.care, which signs"
+  info "    notices for Apple. Your server registers itself with it on first start."
   if [ -z "$STAFF_BOT_TOKEN" ] && confirm "Set up the staff Telegram bot?" Y; then
     ask_bot STAFF_BOT_TOKEN STAFF_BOT_NAME "Staff bot"
+  fi
+  if [ "$PUSH" != 1 ]; then
+    info "With iPhone push on, this leaves your server for each notice: the phone's device"
+    info "token, the notice text at your privacy level (by default only what happened, no"
+    info "patient name or message text) and, for calls, the caller's name. It goes to"
+    info "Firstline's push gateway, then to Apple. The gateway keeps no copy of it."
+    if confirm "Turn on iPhone push?" N; then PUSH=1; fi
   fi
   echo
   if [ -z "$RESEND_KEY" ] && confirm "Send email (sign-up confirmations, password resets) through Resend?" Y; then
@@ -858,7 +870,7 @@ else
       instant_deploy: false}')"
   resp="$(api POST /applications/public "$body")" || fail "Couldn't create the resource (HTTP $API_STATUS): $resp"
   APP_UUID="$(printf '%s' "$resp" | jq -r .uuid)"
-  ok "resource 'firstline' (web, database, storage, notifications)"
+  ok "resource 'firstline' (web, database, storage, telegram-bots)"
 fi
 
 # Offline sync: route the powersync service at --sync-domain. Coolify keeps a domain only for
@@ -888,6 +900,9 @@ set_env() { # set_env KEY VALUE: create or update one variable on the resource
     fail "Couldn't set $1 (HTTP $API_STATUS)"
 }
 set_env STAFF_BOT_TOKEN "$STAFF_BOT_TOKEN"
+# iPhone push (off unless the admin said yes): the web app registers itself with the push
+# gateway once its address answers.
+[ "$PUSH" != 1 ] || set_env PUSH_GATEWAY_ENABLED true
 # Where admins open Coolify from Firstline's admin dashboard: Coolify's own
 # domain if it has one, otherwise the server's address on port 8000.
 coolify_fqdn="$(cq "select coalesce(fqdn, '') from instance_settings limit 1" || true)"
@@ -942,6 +957,19 @@ ok "online, with a certificate"
 # ---------------------------------------------------------------- 6. summary
 
 SETUP_CODE="$(api GET "/applications/$APP_UUID/envs" | jq -r '[.[] | select(.key == "SERVICE_PASSWORD_SETUPCODE")][0].value // empty')"
+# The storage key Coolify made for this install (FIRSTLINE_STORAGE_KEY): every stored file is
+# encrypted with it. Its fingerprint is what Server Setup shows; the key itself goes only
+# into the root-only summary file, for a printed copy kept offline.
+STORAGE_KEY="$(api GET "/applications/$APP_UUID/envs" | jq -r '[.[] | select(.key == "SERVICE_PASSWORD_64_STORAGEKEY")][0].value // empty')"
+storage_key_fingerprint() { # the key id, as apps/web/lib/storage/storageKey.ts computes it
+  local hex
+  if printf '%s' "$1" | grep -Eq '^[0-9a-fA-F]{64}$'; then hex="$1"
+  else hex="$(printf '%s' "$1" | openssl dgst -sha256 -r | cut -c1-64)"; fi
+  printf '%s' "firstline storage key id" | openssl dgst -sha256 -mac HMAC -macopt "hexkey:$hex" -r |
+    cut -c1-16 | sed -E 's/(....)(....)(....)(....)/\1 \2 \3 \4/'
+}
+STORAGE_KEY_FP=""
+[ -z "$STORAGE_KEY" ] || STORAGE_KEY_FP="$(storage_key_fingerprint "$STORAGE_KEY")"
 COOLIFY_URL="http://$PUBLIC_IP:8000"
 if [ "$NEW_COOLIFY" = 1 ] && coolify_password_changed; then COOLIFY_LOGGED_IN=1; fi
 umask 077
@@ -961,6 +989,15 @@ umask 077
   echo
   echo "Keep a copy of /data/coolify/source/.env somewhere safe: Coolify needs it to"
   echo "read its own stored secrets after a restore."
+  echo
+  if [ -n "$STORAGE_KEY" ]; then
+    echo "Storage key (FIRSTLINE_STORAGE_KEY): $STORAGE_KEY"
+    echo "Fingerprint: $STORAGE_KEY_FP (Admin → Server setup shows the same)"
+    echo "Every stored file is encrypted with this key. Print this page and keep it offline:"
+    echo "without the key, stored files and stored backups can't be opened."
+  else
+    echo "Storage key: not found. Open Admin → Server setup: it says how to add FIRSTLINE_STORAGE_KEY."
+  fi
 } > "$INSTALL_TXT"
 
 printf '\n%s  Firstline is ready.%s\n\n' "$G$B" "$N"
@@ -971,8 +1008,14 @@ bot_line() { # bot_line TOKEN NAME OFF_TEXT
 }
 printf '  Patient bot %s\n' "$(bot_line "$PATIENT_BOT_TOKEN" "$PATIENT_BOT_NAME" "${R}off: patients can't message you. Add TELEGRAM_BOT_TOKEN and NEXT_PUBLIC_TELEGRAM_BOT_NAME in Coolify${N}")"
 printf '  Staff bot   %s\n' "$(bot_line "$STAFF_BOT_TOKEN" "$STAFF_BOT_NAME" "off (recommended: add STAFF_BOT_TOKEN in Coolify)")"
+printf '  iPhone push %s\n' "$([ "$PUSH" = 1 ] && echo "on (registers with push.firstline.care on first start)" || echo "off (turn it on in Admin → Notifications → iPhone Push)")"
 printf '  Sync        %s\n' "$([ -n "$SYNC_DOMAIN" ] && echo "on (https://$SYNC_DOMAIN)" || echo "off: the iPhone app needs it (run again with --sync-domain)")"
 printf '  Email       %s\n\n' "$([ -n "$RESEND_KEY" ] && echo "on" || echo "off (add RESEND_API_KEY in Coolify)")"
+if [ -n "$STORAGE_KEY_FP" ]; then
+  printf '  %sStorage key%s fingerprint %s. Files are stored encrypted with it.\n' "$B" "$N" "$STORAGE_KEY_FP"
+  info "Print the key from $INSTALL_TXT and keep it offline: stored files can't be opened without it."
+  echo
+fi
 info "Saved to $INSTALL_TXT (only root can read it)."
 echo
 printf '  %sChanging settings later%s\n' "$B" "$N"

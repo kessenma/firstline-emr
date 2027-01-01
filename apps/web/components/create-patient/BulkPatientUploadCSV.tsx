@@ -6,18 +6,23 @@ import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Download, Upload, X, AlertCircle, AlertTriangle, CheckCircle2, Pencil, Check, LayoutGrid, Table2, Hospital } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
+import { ToggleGroup } from "@/components/ui/toggle-group";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table } from "@/components/ui/Table/Table";
 import type { TableColumn } from "@/components/ui/Table/types";
 import { useToast } from "@/components/hooks/useToast";
 import { useMissions, type MissionOption } from "@/hooks/useMissions";
-import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
+import { defaultStatusFor } from "@firstline/shared/patient";
+import { useOfferedSpecialtyNames } from "@/hooks/useOfferedSpecialties";
 import { LanguagesList } from "@/data/languages.enum";
 import { CountriesList, CountryCodesList } from "@/data/countries.enum";
 import { csvListCells } from "@firstline/shared/clinical";
 import { csvRowListItems } from "./listItemPayload";
 import { csvGender, CSV_GENDERS, readCsvRecords, TEMPLATE_DATA } from "./csvTemplate";
+import { findCaseInsensitiveMatch, findClosestMatch, validateDOB, type ValidationIssue } from "./csvMatch";
+import { EditableDateCell, EditableSelectCell, EditableTextCell, RowIssuesPanel } from "./csvRowFix";
 
 
 // Valid enum values for validation (cast to string[] for includes() checks)
@@ -26,147 +31,6 @@ const VALID_COUNTRIES = CountriesList as string[];
 const VALID_COUNTRY_CODES = CountryCodesList as string[];
 const VALID_GENDERS = CSV_GENDERS;
 
-// Case-insensitive match helper - returns the correctly-cased value or null if no match
-function findCaseInsensitiveMatch(value: string, validOptions: string[]): string | null {
-  // First try exact match
-  if (validOptions.includes(value)) {
-    return value;
-  }
-  // Try case-insensitive match
-  const lowerValue = value.toLowerCase();
-  const match = validOptions.find((opt) => opt.toLowerCase() === lowerValue);
-  return match || null;
-}
-
-// Find the closest matching option using various heuristics
-function findClosestMatch(value: string, validOptions: string[]): string | null {
-  if (!value || validOptions.length === 0) return null;
-
-  const lowerValue = value.toLowerCase().trim();
-
-  // 1. Try adding "+" prefix (common for country codes)
-  if (!value.startsWith("+")) {
-    const withPlus = "+" + value;
-    if (validOptions.includes(withPlus)) {
-      return withPlus;
-    }
-  }
-
-  // 2. Try removing "+" prefix
-  if (value.startsWith("+")) {
-    const withoutPlus = value.slice(1);
-    const match = validOptions.find((opt) => opt === withoutPlus || opt === "+" + withoutPlus);
-    if (match) return match;
-  }
-
-  // 3. Check if value is contained within an option (e.g., "Gaza" matches "Palestine - Gaza")
-  const containsMatch = validOptions.find((opt) =>
-    opt.toLowerCase().includes(lowerValue) || lowerValue.includes(opt.toLowerCase())
-  );
-  if (containsMatch) return containsMatch;
-
-  // 4. Calculate Levenshtein distance for closest match
-  let bestMatch: string | null = null;
-  let bestDistance = Infinity;
-
-  for (const option of validOptions) {
-    const distance = levenshteinDistance(lowerValue, option.toLowerCase());
-    // Only suggest if reasonably close (less than half the length difference)
-    if (distance < bestDistance && distance <= Math.max(value.length, option.length) / 2) {
-      bestDistance = distance;
-      bestMatch = option;
-    }
-  }
-
-  return bestMatch;
-}
-
-// Levenshtein distance algorithm for fuzzy matching
-function levenshteinDistance(a: string, b: string): number {
-  const matrix: number[][] = [];
-
-  for (let i = 0; i <= b.length; i++) {
-    matrix[i] = [i];
-  }
-  for (let j = 0; j <= a.length; j++) {
-    matrix[0][j] = j;
-  }
-
-  for (let i = 1; i <= b.length; i++) {
-    for (let j = 1; j <= a.length; j++) {
-      if (b.charAt(i - 1) === a.charAt(j - 1)) {
-        matrix[i][j] = matrix[i - 1][j - 1];
-      } else {
-        matrix[i][j] = Math.min(
-          matrix[i - 1][j - 1] + 1, // substitution
-          matrix[i][j - 1] + 1,     // insertion
-          matrix[i - 1][j] + 1      // deletion
-        );
-      }
-    }
-  }
-
-  return matrix[b.length][a.length];
-}
-
-// Validate DOB format (YYYY-MM-DD) and check if it's a valid date
-function validateDOB(value: string): { valid: boolean; suggestedValue?: string } {
-  if (!value) return { valid: true }; // Empty is allowed
-
-  // Check format: YYYY-MM-DD
-  const dateRegex = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
-  const match = value.match(dateRegex);
-
-  if (!match) {
-    return { valid: false };
-  }
-
-  const year = parseInt(match[1], 10);
-  const month = parseInt(match[2], 10);
-  const day = parseInt(match[3], 10);
-
-  // Check if values are in valid ranges
-  if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1900 || year > new Date().getFullYear()) {
-    return { valid: false };
-  }
-
-  // Try to create a date and verify it's valid
-  const date = new Date(year, month - 1, day);
-  const isValidDate =
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day;
-
-  if (!isValidDate) {
-    // Try to suggest a corrected date (e.g., pad single digits)
-    const paddedMonth = month.toString().padStart(2, "0");
-    const paddedDay = day.toString().padStart(2, "0");
-    const suggested = `${year}-${paddedMonth}-${paddedDay}`;
-
-    // Verify the suggested date is valid
-    const suggestedDate = new Date(year, month - 1, day);
-    if (
-      suggestedDate.getFullYear() === year &&
-      suggestedDate.getMonth() === month - 1 &&
-      suggestedDate.getDate() === day
-    ) {
-      return { valid: false, suggestedValue: suggested };
-    }
-
-    return { valid: false };
-  }
-
-  // Check if date needs padding (e.g., "1990-1-5" -> "1990-01-05")
-  const paddedMonth = month.toString().padStart(2, "0");
-  const paddedDay = day.toString().padStart(2, "0");
-  const paddedValue = `${year}-${paddedMonth}-${paddedDay}`;
-
-  if (paddedValue !== value) {
-    return { valid: true, suggestedValue: paddedValue };
-  }
-
-  return { valid: true };
-}
 
 interface PatientRow {
   id: number; // Row number for Table component
@@ -208,159 +72,6 @@ interface UploadResult {
   error?: string;
 }
 
-interface ValidationIssue {
-  row: number;
-  field: string;
-  originalValue: string;
-  correctedValue?: string; // If auto-corrected
-  suggestedValue?: string; // For errors - closest match suggestion
-  message?: string; // For errors - a sentence instead of `field = "value"` (empty required cell)
-  type: "error" | "corrected";
-}
-
-// Cell components defined OUTSIDE the main component to prevent re-creation on each render
-interface EditableCellProps {
-  value: string;
-  rowId: number;
-  field: string;
-  onUpdate: (rowId: number, field: string, value: string) => void;
-  issue?: ValidationIssue;
-  className?: string;
-  numericOnly?: boolean; // Shows numeric keyboard and filters non-digit input
-}
-
-function EditableTextCell({ value, rowId, field, onUpdate, issue, className = "", numericOnly = false }: EditableCellProps) {
-  const isError = issue?.type === "error";
-  const isCorrected = issue?.type === "corrected";
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let newValue = e.target.value;
-    if (numericOnly) {
-      // Strip non-digit characters
-      newValue = newValue.replace(/[^0-9]/g, "");
-    }
-    onUpdate(rowId, field, newValue);
-  };
-
-  return (
-    <input
-      type="text"
-      inputMode={numericOnly ? "tel" : undefined}
-      pattern={numericOnly ? "[0-9]*" : undefined}
-      value={value}
-      onChange={handleChange}
-      onKeyDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-      onFocus={(e) => e.stopPropagation()}
-      className={`w-full px-2 py-1 text-sm border-0 focus:ring-1 focus:ring-primary rounded ${
-        isError
-          ? "bg-red-50 dark:bg-red-900/30 text-red-800 dark:text-red-200"
-          : isCorrected
-            ? "bg-blue-50 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200"
-            : "bg-transparent"
-      } ${className}`}
-    />
-  );
-}
-
-interface EditableDateCellProps {
-  value: string;
-  rowId: number;
-  onUpdate: (rowId: number, field: string, value: string) => void;
-  issue?: ValidationIssue;
-}
-
-function EditableDateCell({ value, rowId, onUpdate, issue }: EditableDateCellProps) {
-  const isError = issue?.type === "error";
-  const isCorrected = issue?.type === "corrected";
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const inputValue = e.target.value;
-
-    // Remove all non-digit characters to re-format
-    const cleaned = inputValue.replace(/[^0-9]/g, "");
-
-    // Auto-format as YYYY-MM-DD
-    let formatted = cleaned;
-    if (cleaned.length > 4) {
-      formatted = cleaned.slice(0, 4) + "-" + cleaned.slice(4);
-    }
-    if (cleaned.length > 6) {
-      formatted = formatted.slice(0, 7) + "-" + formatted.slice(7, 9);
-    }
-
-    // Limit to 10 characters (YYYY-MM-DD)
-    if (formatted.length > 10) {
-      formatted = formatted.slice(0, 10);
-    }
-
-    onUpdate(rowId, "dob", formatted);
-  };
-
-  return (
-    <input
-      type="text"
-      inputMode="numeric"
-      pattern="[0-9]*"
-      value={value}
-      onChange={handleChange}
-      onKeyDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-      onFocus={(e) => e.stopPropagation()}
-      placeholder="YYYY-MM-DD"
-      maxLength={10}
-      className={`w-full px-2 py-1 text-sm border-0 focus:ring-1 focus:ring-primary rounded ${
-        isError
-          ? "bg-red-50 dark:bg-red-900/30 text-red-800 dark:text-red-200"
-          : isCorrected
-            ? "bg-blue-50 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200"
-            : "bg-transparent"
-      }`}
-    />
-  );
-}
-
-interface EditableSelectCellProps {
-  value: string;
-  rowId: number;
-  field: string;
-  options: string[];
-  onUpdate: (rowId: number, field: string, value: string) => void;
-  issue?: ValidationIssue;
-}
-
-function EditableSelectCell({ value, rowId, field, options, onUpdate, issue }: EditableSelectCellProps) {
-  const isError = issue?.type === "error";
-  const isCorrected = issue?.type === "corrected";
-
-  return (
-    <select
-      value={value}
-      onChange={(e) => onUpdate(rowId, field, e.target.value)}
-      onKeyDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-      onFocus={(e) => e.stopPropagation()}
-      className={`w-full px-1 py-1 text-sm border-0 rounded focus:ring-1 focus:ring-primary cursor-pointer ${
-        isError
-          ? "bg-yellow-50 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-200"
-          : isCorrected
-            ? "bg-blue-50 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200"
-            : "bg-transparent"
-      }`}
-    >
-      {!options.includes(value) && value && (
-        <option value={value} className="text-yellow-600">
-          {value} (invalid)
-        </option>
-      )}
-      {options.map((opt) => (
-        <option key={opt} value={opt}>
-          {opt}
-        </option>
-      ))}
-    </select>
-  );
-}
 
 // Mobile card component for displaying patient data
 interface MobilePatientCardProps {
@@ -774,6 +485,8 @@ export function BulkPatientUploadCSV() {
   const { setToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { missions } = useMissions();
+  // New rows start at the first value of the organization's status set (org-modules D5).
+  const statusSet = usePatientStatusSet();
 
   const [file, setFile] = useState<File | null>(null);
   const [patients, setPatients] = useState<PatientRow[]>([]);
@@ -811,7 +524,8 @@ export function BulkPatientUploadCSV() {
     }
   };
 
-  const specialtyOptions = DoctorSpecialties;
+  // The organization's specialties for patients (org-modules D7): what a row may name.
+  const specialtyOptions = useOfferedSpecialtyNames("patients");
 
   const downloadTemplate = () => {
     const blob = new Blob([TEMPLATE_DATA], { type: "text/csv" });
@@ -924,7 +638,9 @@ export function BulkPatientUploadCSV() {
           phoneNumber: row.phoneNumber || "",
         },
         specialty: specialty || specialtyOptions[0],
-        status: "Pre-Op / Not Cleared",
+        // The start of the organization's status set (org-modules D5): "New" in a telehealth
+        // organization. The server turns a surgical default into it as well.
+        status: defaultStatusFor(statusSet),
         missionId: "",  // Will be set by batch assignment bar or per-row
         hospital: "",
       });
@@ -1380,18 +1096,16 @@ export function BulkPatientUploadCSV() {
         <div className="flex gap-2">
           <Button
             type="button"
-            variant="outline"
+            intent="outline"
             onClick={downloadTemplate}
-            className="flex items-center gap-2"
           >
             <Download className="w-4 h-4" />
             Download Template
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            intent="ghost"
             onClick={() => setShowAllowedValues(!showAllowedValues)}
-            className="text-sm"
           >
             {showAllowedValues ? "Hide" : "Show"} Allowed Values
           </Button>
@@ -1450,15 +1164,11 @@ export function BulkPatientUploadCSV() {
         ) : (
           <div className="flex items-center justify-between p-4 border border-border rounded-lg bg-muted/30">
             <span className="text-sm font-medium truncate">{file.name}</span>
-            <Button
+            <IconButton label="Remove file" icon={<X className="w-4 h-4" />}
               type="button"
-              variant="ghost"
-              size="sm"
+              size="icon-sm"
               onClick={clearFile}
-              className="ml-2"
-            >
-              <X className="w-4 h-4" />
-            </Button>
+              className="ml-2" />
           </div>
         )}
       </div>
@@ -1472,97 +1182,8 @@ export function BulkPatientUploadCSV() {
       )}
 
       {/* Validation Issues */}
-      {validationIssues.length > 0 && !showResults && (
-        <div className="space-y-3">
-          {/* Corrections (auto-fixed) */}
-          {validationIssues.filter((i) => i.type === "corrected").length > 0 && (
-            <div className="p-4 border border-blue-500/50 rounded-lg bg-blue-50 dark:bg-blue-900/20 space-y-2">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />
-                <span className="font-medium text-blue-800 dark:text-blue-200">
-                  {validationIssues.filter((i) => i.type === "corrected").length} value{validationIssues.filter((i) => i.type === "corrected").length !== 1 ? "s" : ""} auto-corrected
-                </span>
-              </div>
-              <p className="text-sm text-blue-700 dark:text-blue-300">
-                Case mismatches were automatically fixed:
-              </p>
-              <ul className="text-sm text-blue-700 dark:text-blue-300 space-y-1 max-h-24 overflow-y-auto">
-                {validationIssues
-                  .filter((i) => i.type === "corrected")
-                  .map((i, idx) => (
-                    <li key={idx}>
-                      Row {i.row}: <span className="font-medium">{i.field}</span> &quot;{i.originalValue}&quot; → &quot;{i.correctedValue}&quot;
-                    </li>
-                  ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Errors (no match found) */}
-          {validationIssues.filter((i) => i.type === "error").length > 0 && (
-            <div className="p-4 border border-red-500/50 rounded-lg bg-red-50 dark:bg-red-900/20 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
-                  <span className="font-medium text-red-800 dark:text-red-200">
-                    {validationIssues.filter((i) => i.type === "error").length} validation error{validationIssues.filter((i) => i.type === "error").length !== 1 ? "s" : ""} - upload blocked
-                  </span>
-                </div>
-                {validationIssues.filter((i) => i.type === "error" && i.suggestedValue).length > 0 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={applyAllSuggestions}
-                    className="text-xs border-red-300 text-red-700 hover:bg-red-100 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-900/50"
-                  >
-                    Apply All Fixes ({validationIssues.filter((i) => i.type === "error" && i.suggestedValue).length})
-                  </Button>
-                )}
-              </div>
-              <p className="text-sm text-red-700 dark:text-red-300">
-                The following values don&apos;t match any allowed options. Fix them before uploading.
-              </p>
-              <ul className="text-sm text-red-700 dark:text-red-300 space-y-2 max-h-32 overflow-y-auto">
-                {validationIssues
-                  .filter((i) => i.type === "error")
-                  .map((i, idx) => (
-                    <li key={idx} className="flex items-center gap-2 flex-wrap">
-                      <span>
-                        {i.message ? (
-                          `Row ${i.row}: ${i.message}`
-                        ) : (
-                          <>
-                            Row {i.row}: <span className="font-medium">{i.field}</span> = &quot;{i.originalValue}&quot;
-                          </>
-                        )}
-                      </span>
-                      {i.suggestedValue ? (
-                        <button
-                          type="button"
-                          onClick={() => applySuggestion(i)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/50 dark:text-green-300 dark:hover:bg-green-900"
-                        >
-                          Fix: &quot;{i.suggestedValue}&quot;
-                        </button>
-                      ) : (
-                        <span className="text-xs text-red-500 dark:text-red-400 italic">
-                          (no suggestion - edit in table)
-                        </span>
-                      )}
-                    </li>
-                  ))}
-              </ul>
-              <button
-                type="button"
-                onClick={() => setShowAllowedValues(true)}
-                className="text-sm text-red-800 dark:text-red-200 underline"
-              >
-                View allowed values
-              </button>
-            </div>
-          )}
-        </div>
+      {!showResults && (
+        <RowIssuesPanel issues={validationIssues} onApply={(i) => applySuggestion(i)} onApplyAll={applyAllSuggestions} onShowAllowed={() => setShowAllowedValues(true)} />
       )}
 
       {/* Mission & Hospital Assignment Bar */}
@@ -1622,7 +1243,7 @@ export function BulkPatientUploadCSV() {
 
             <Button
               type="button"
-              variant="outline"
+              intent="outline"
               onClick={handleApplyMissionToAll}
               disabled={!globalMissionId}
               className="shrink-0"
@@ -1651,32 +1272,15 @@ export function BulkPatientUploadCSV() {
             </h3>
 
             {/* View Mode Toggle */}
-            <div className="inline-flex rounded-lg border border-border p-0.5 bg-muted/30">
-              <button
-                type="button"
-                onClick={() => setViewMode("cards")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                  viewMode === "cards"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                Cards
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("table")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                  viewMode === "table"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Table2 className="w-3.5 h-3.5" />
-                Table
-              </button>
-            </div>
+            <ToggleGroup
+              label="View"
+              value={viewMode}
+              onValueChange={setViewMode}
+              options={[
+                { value: "cards", label: "Cards", icon: <LayoutGrid /> },
+                { value: "table", label: "Table", icon: <Table2 /> },
+              ]}
+            />
           </div>
 
           {/* Card View - shown when viewMode is "cards" */}
@@ -1753,7 +1357,7 @@ export function BulkPatientUploadCSV() {
           {failCount > 0 && (
             <Button
               type="button"
-              variant="outline"
+              intent="outline"
               onClick={() => {
                 setShowResults(false);
                 setResults([]);
@@ -1773,11 +1377,11 @@ export function BulkPatientUploadCSV() {
               Fix all validation errors before uploading
             </p>
           )}
-          <Button
+          <Button shape="square" intent="primary"
             type="button"
             onClick={handleUpload}
             disabled={uploading || hasValidationErrors}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 py-2 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="disabled:cursor-not-allowed"
           >
             <Upload className="w-4 h-4" />
             {uploading ? "Uploading..." : `Upload ${patients.length} Patient${patients.length !== 1 ? "s" : ""}`}

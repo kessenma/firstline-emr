@@ -336,7 +336,7 @@ describe("the language in use", () => {
 
   test("the public entry holds what the contract promises", () => {
     const names = [
-      "t", "msg", "plural", "getLanguage", "dirOf", "isRtl", "clinicalNumber", "parseClinicalNumber", "clinicalDate",
+      "t", "msg", "plural", "getLanguage", "dirOf", "isRtl", "clinicalNumber", "clinicalDate",
       "uiLanguageOf", "stripIsolates", "createI18n", "setActiveI18n", "setLanguage", "offeredLanguages", "messageKey",
       "pluralMessage", "clinicalDateOr", "pluralCategory", "parseMessage", "placeholdersOf", "LANGUAGE_NAMES", "UI_LANGUAGES",
     ];

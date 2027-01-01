@@ -19,6 +19,7 @@ import { resolve } from "node:path";
 import { Pool } from "pg";
 import type { UserSession } from "@/lib/dal";
 import type { DemoChoice } from "./entryChoice";
+import { DEMO_SAMPLE_SOURCE } from "./sampleNotices";
 import { seedId } from "./seed";
 import { SPACE_TABLES } from "./spaces";
 import { hashVisitorKey } from "./visitorRules";
@@ -154,9 +155,11 @@ describe.skipIf(!url)("the entry's choices and visitors' own patients, on a scra
   const listed = async (userId: string) =>
     (await listPage.patientListPage(await sessionOf(userId), undefined, null, 500)).data.map((p) => p.id).sort();
   /** Every chart row of a space, as a count and a hash per table: what must not move. */
+  // The chart tables of a space: every space table but team_members, whose rows are the
+  // accounts' own (each account that joins brings its memberships; checked on their own).
   const chartsOf = async (space: string) => {
     const out: Record<string, string> = {};
-    for (const table of SPACE_TABLES) {
+    for (const table of SPACE_TABLES.filter((t) => t !== "team_members")) {
       const row = await one<{ n: number; h: string }>(
         `select count(*)::int as n, md5(coalesce(string_agg(t::text, '|' order by t.id::text), '')) as h
            from "${table}" t where t.demo_space = $1`,
@@ -265,6 +268,17 @@ describe.skipIf(!url)("the entry's choices and visitors' own patients, on a scra
         ),
       ).toEqual([]);
       expect((await q("select 1 from admins where user_id = any($1::uuid[])", [[triageA, clinicianA, adminA]])).length).toBe(2);
+      // Each account holds copies of its template's memberships (Amira for triage and admin, Sara
+      // for the clinician), in the space, so the visitor can use My cases on the missions.
+      const templateRows = async (key: string) =>
+        (await one<{ n: number }>("select count(*)::int as n from team_members where user_id = $1 and demo_space is null and left_at is null", [seedId("users", key)])).n;
+      const memberships = await q<{ user_id: string; n: number }>(
+        "select user_id, count(*)::int as n from team_members where demo_space = $1 and left_at is null group by user_id",
+        [spaceA],
+      );
+      const byUser = Object.fromEntries(memberships.map((r) => [r.user_id, r.n]));
+      expect([byUser[triageA], byUser[clinicianA], byUser[adminA]]).toEqual([await templateRows("amira"), await templateRows("sara"), await templateRows("amira")]);
+      expect(await templateRows("amira")).toBeGreaterThan(0);
     });
 
     test("entering again with other choices, and resuming, never moves an account to another space", async () => {
@@ -591,18 +605,34 @@ describe.skipIf(!url)("the entry's choices and visitors' own patients, on a scra
       expect((await q("select 1 from users where id = any($1::uuid[])", [[triageA, clinicianA, adminA]])).length).toBe(0);
       expect((await q("select 1 from patient_access where user_id = any($1::uuid[])", [[triageA, clinicianA, adminA]])).length).toBe(0);
       // What is in use came through: the three accounts, their rights, their space as it was.
+      // Seeded notices (none for the accounts visitors copy) and the copy's own samples
+      // (./sampleNotices.ts), counted apart.
       const notices = async (userId: string) =>
-        (await one<{ n: number }>("select count(*)::int as n from user_notifications where user_id = $1", [userId])).n;
-      const amirasNotices = await notices(seedId("users", "amira"));
-      expect(amirasNotices).toBeGreaterThan(0);
+        (
+          await one<{ n: number }>(
+            `select count(*)::int as n from user_notifications l join notifications n on n.id = l.notification_id
+              where l.user_id = $1 and n.source_id is distinct from $2`,
+            [userId, DEMO_SAMPLE_SOURCE],
+          )
+        ).n;
+      const samples = async (userId: string) =>
+        (
+          await one<{ n: number }>(
+            `select count(*)::int as n from user_notifications l join notifications n on n.id = l.notification_id
+              where l.user_id = $1 and n.source_id = $2`,
+            [userId, DEMO_SAMPLE_SOURCE],
+          )
+        ).n;
       for (const [id, seeded] of [
         [fresh.user.id, sara],
         [second.user.id, seedId("users", "amira")],
         [third.user.id, seedId("users", "amira")],
       ]) {
         expect(await spaceOf(id)).toBe(freshSpace);
-        // Each account has its seeded account's notices again, the two copies of one alike.
+        // Each account has its seeded account's notices again, the two copies of one alike,
+        // and its samples back.
         expect(await notices(id)).toBe(await notices(seeded));
+        expect(await samples(id)).toBeGreaterThan(0);
       }
       expect(await chartsOf(freshSpace)).toEqual(chartsBefore);
       expect(await q("select 1 from admins where user_id = $1", [second.user.id])).toEqual([]);

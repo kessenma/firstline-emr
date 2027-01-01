@@ -1,3 +1,4 @@
+import { noticeLink } from "@firstline/shared/notifications";
 import { groupChatTitleWord } from "@firstline/shared/messaging";
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
@@ -9,6 +10,8 @@ import {
   addMessageToInternalThread,
 } from "@/lib/internal-messages-helpers";
 import { notificationService } from "@/lib/NotificationService";
+import { internalMessages } from "@/db/schema";
+import { enumValueProblem } from "@/lib/enumField";
 import { isDemo } from "@/lib/demo/config";
 import { messageCarriesMedia } from "@/lib/demo/mediaMessages";
 import { demoBlockedBody } from "@firstline/shared/demo";
@@ -161,6 +164,13 @@ export async function POST(
     );
   }
 
+  // type goes into an enum column: a value outside the database's list is a 400 that names
+  // the field (lib/enumField.ts), not a 500. Not sent or empty is a text message, as before.
+  const typeProblem = type ? enumValueProblem("type", type, internalMessages.type) : null;
+  if (typeProblem) {
+    return NextResponse.json({ error: typeProblem, field: "type" }, { status: 400 });
+  }
+
   // `patient-card` carries a JSON payload in `text`. Validate it here so a
   // malformed card can't reach the DB and both renderers, and store the
   // canonical form so every consumer sees identically normalised fields.
@@ -219,7 +229,7 @@ export async function POST(
           message: `${sender}: ${preview}`,
           recipientIds: otherParticipants,
           title: groupChatTitleWord(thread.title) || "New Message",
-          redirectTo: `/messages/${thread.id}`,
+          redirectTo: noticeLink("messages.staff_message", { threadId: thread.id }),
           sourceId: thread.id,
           senderId: session.userId,
           coalesceKey: `imsg:${thread.id}`,

@@ -1,5 +1,5 @@
 {
-  "id": "d9b4c407-d238-4a1f-9c2b-73aac713e67e",
+  "id": "99c280d5-57ef-43c0-98fc-f66984af2b29",
   "prevId": "cf57d0ee-6ec3-469a-9de5-e065c0a5942e",
   "version": "7",
   "dialect": "postgresql",
@@ -2847,27 +2847,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'metric'"
-        },
-        "number_format": {
-          "name": "number_format",
-          "type": "varchar(10)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'point'"
-        },
-        "date_format": {
-          "name": "date_format",
-          "type": "varchar(10)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'month'"
-        },
-        "time_format": {
-          "name": "time_format",
-          "type": "varchar(10)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'24h'"
         },
         "push_notifications_enabled": {
           "name": "push_notifications_enabled",
@@ -7913,6 +7892,28 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "pct_patient_user_active_idx": {
+          "name": "pct_patient_user_active_idx",
+          "columns": [
+            {
+              "expression": "patient_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"patient_care_team\".\"removed_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -10105,20 +10106,6 @@
           "notNull": true,
           "default": "'any_admin'"
         },
-        "arabic_month_names": {
-          "name": "arabic_month_names",
-          "type": "varchar(10)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'gulf'"
-        },
-        "patient_languages_off": {
-          "name": "patient_languages_off",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
         "updated_by": {
           "name": "updated_by",
           "type": "uuid",
@@ -10201,13 +10188,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'[]'::jsonb"
-        },
-        "draft_text": {
-          "name": "draft_text",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "intake_token_id": {
           "name": "intake_token_id",

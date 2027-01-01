@@ -32,10 +32,17 @@ const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases }) => {
         <Text style={[styles.title, { color: colors.textSecondary }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
           {said(FEATURE_TITLE)}
         </Text>
-        <BetaBadge testID="anesthesia-chart-entry-beta" />
+        <BetaBadge testID="anesthesia-chart-entry-beta" maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE} />
       </View>
       <View style={styles.buttons}>
-        <BigButton label="Start a case" compact onPress={onStartCase} style={styles.button} testID="anesthesia-start-a-case" />
+        <BigButton
+          label="Start a case"
+          compact
+          onPress={onStartCase}
+          style={styles.button}
+          testID="anesthesia-start-a-case"
+          maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+        />
         <BigButton
           label={count > 0 ? `Cases (${count})` : 'Cases'}
           variant="outline"
@@ -43,6 +50,7 @@ const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases }) => {
           onPress={onOpenCases}
           style={styles.button}
           testID="anesthesia-open-cases"
+          maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
         />
       </View>
     </View>

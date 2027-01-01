@@ -1,0 +1,217 @@
+---
+title: My cases and the Theatre list
+description: See the operations you're on and a mission's Theatre list, get onto a case, and answer a call when a case is missing a person.
+modules:
+  - surgery
+keyFiles:
+  - apps/web/components/my-cases/MyCasesView.tsx
+  - apps/web/components/my-cases/TheatreListView.tsx
+  - apps/web/components/my-cases/caseListView.ts
+code:
+  - apps/web/app/my-cases/page.tsx
+  - apps/web/app/theatre-list/page.tsx
+  - apps/web/components/my-cases/
+  - apps/web/components/patient-chart/cases/
+  - apps/web/components/adminDashboard/sections/missions/cases/
+  - apps/web/components/user-profile/settings/view/StartScreenSetting.tsx
+  - apps/web/components/user-profile/settings/view/TimeDisplaySetting.tsx
+  - packages/shared/src/my-cases/
+  - apps/web/components/anesthesia-list/
+  - apps/web/lib/anesthesia/listFacts.ts
+  - apps/web/app/api/anesthesia/list-facts/route.ts
+  - packages/shared/src/anesthesia/listLine.ts
+  - apps/web/lib/missions/membership.ts
+  - apps/mobile/src/utils/offlineClaims.ts
+  - docs/features/my-cases/
+---
+
+**My cases** lists the operations you're on, in order: today first, tomorrow one tap away. The
+**Theatre list** shows every room of a mission. **My cases** is in the bottom menu, both are in the
+menu under your picture, and each page links to the other. Planners: see
+[Building the list](/clinicians/building-the-list/).
+
+## My cases
+<Tags of="partly cases" />
+
+<Shot id="mycases-01-my-cases" where="web" alt="My cases for a surgeon: Today with and a face, Month, Week and Day, and today's case with its place in the day, the patient's initials and record number, the operation, an about time, the faces of the people on it and a status"
+  marks={[
+    { title: 'Today with', text: 'The people you operate with today.', x: 212, y: 203 },
+    { title: 'Month, Week, Day', text: 'Today by default. Tomorrow is one tap away.', x: 212, y: 290 },
+    { title: 'A row', text: 'Place in the day, patient initials and record number, operation, about time, faces, status.', x: 212, y: 470 },
+  ]}>
+  Local demo seeded with --my-cases, signed in as sara@demo.firstline.local. My cases, Day
+  view, today. Amman Orthopedic Mission has today's list published, so her case shows in OR 1.
+</Shot>
+
+- A row's status is **Planned**, **Asked for**, **To confirm**, **Ready**, **Running**,
+  **Recovery**, **Signed** or **Cancelled**.
+- A case that moves or that you're taken off stays on the list for the rest of the day with a
+  line saying so ("Moved to Room 2", "Taken off by …"). Signed cases fold under **Done**.
+- The **…** menu opens the case on the Theatre list or the chart, and offers **Confirm**,
+  **Start the case** and **Take me off** when they apply.
+
+On the phone the list opens without a connection; **Confirm** and **Start the case** need one.
+
+**Start the case** turns the plan into the record: the people on it become the case's staff, and
+the patient moves to **Peri-Op / In Surgery**. Choosing **Peri-Op / In Surgery** in a patient's
+status menu starts today's case, or makes one and starts it.
+
+The **(i)** button on both pages explains the four steps every case goes through: **Plan**,
+**Publish**, **Confirm** (the surgeon has seen the patient), **Start**.
+
+## A running case's line (beta)
+<Tags of="partly anesthesia cases" />
+
+<BetaNote />
+
+While a case is **Running** or in **Recovery**, its row carries one more line, read from the
+[anesthesia record](/clinicians/anesthesia/during/).
+
+<Shot id="mycases-09-facts-line" where="web" alt="My cases with one running case: under the people on the case, a grey line with the time since anesthesia start, who is charting, the number of missing lines, and the last round with its time and how long ago it was taken"
+  marks={[
+    { title: 'Beta', text: "The record's Beta sentence shows while a row has the line.", x: 212, y: 184 },
+    { title: 'The line', text: 'Time since anesthesia start, who is charting, missing lines, the last round and its age.', x: 212, y: 475 },
+  ]}>
+  Local demo seeded like a demo server (case lists and the anesthesia record on), signed in as
+  sara@demo.firstline.local. My cases, Day view, today: her running case in OR 1. The readings are
+  made up.
+</Shot>
+
+- **Time since anesthesia start** counts from the charted step. Until it is charted the line says
+  "started … ago", from the moment the case began to run.
+- **Who is charting**, with a lead's label after the name when they hold one on that mission,
+  and how many lines the record's **Missing** list has.
+- **ASA** shows when the assessment recorded class IV or higher. **Airway expected to be
+  difficult** shows when the assessment has that tick answered yes.
+- **The last round** comes with its time and how long ago it was taken. Read the age first: the
+  list is read again once a minute, not live.
+
+You see the line only for a case whose record you can open; otherwise the row is as it always
+was. Nothing is coloured, sorted or flagged by a value. On the Theatre list the Week and Whole
+mission views show it under the case, and the Day view lists it under the title.
+
+On the phone the line is in the case's card on both lists, above the card's buttons. See
+[My cases on the phone](/clinicians/mobile-app/#my-cases-on-the-phone) for what it needs there.
+It shows without a connection when the patient's chart is on your phone; for other cases it
+needs one.
+
+<Shot id="mycases-10-facts-line-phone" where="ios-sim" alt="The Theatre list on the iPhone with one running case: at the foot of its card, a grey line with how long ago the case started, who is charting, the number of missing lines, and the last round with its time and how long ago it was taken">
+  iOS app in the simulator, local stack with the My cases demo seed and the anesthesia record on,
+  signed in as james@demo.firstline.local. Start his case of today from My cases, chart one round
+  on it, then open the Theatre list. The readings are made up.
+</Shot>
+
+## Faces
+<Tags of="offline cases" />
+
+Staff show as their picture, or initials without one: surgeon, anesthesia, then assistant, with a
+dashed circle for an empty place. Point at the faces for the names. Patients get no picture here.
+
+## Month, Week and Day
+<Tags of="offline cases" />
+
+Both pages have **Month · Week · Day**, **Today**, and a mission button (**Whole mission** on the
+Theatre list) for all of the mission's dates. On My cases they show only your own cases.
+
+<Shot id="mycases-05-week-faces" where="web" alt="The Theatre list in Week view: one column per day, rooms inside each day, each case with the faces of its people">
+  Local demo seeded with --my-cases, signed in as amira@demo.firstline.local. Theatre list,
+  Amman Orthopedic Mission, Week view of this week.
+</Shot>
+
+- **Month**: per day the number of cases, faces, and a dot for **Draft not published** or **Needs a
+  surgeon**. Click a day to open it.
+- **Week**: a column per day, rooms inside.
+- **Day**: rooms side by side, cases down an hour scale.
+
+<Shot id="mycases-06-month" where="web" alt="The Theatre list in Month view: a calendar grid with case counts, faces and draft dots on the mission's days">
+  Same session. Theatre list, Amman Orthopedic Mission, Month view.
+</Shot>
+
+### "About" times
+
+Cases show a time such as **about 09:30**, worked out from the mission's day start and the planned
+minutes of the cases before. The order is what counts.
+
+<Shot id="mycases-07-day-times" where="web" alt="The Day view: rooms side by side, cases as blocks down an hour scale, each marked with an about time">
+  Same session. Theatre list, Amman Orthopedic Mission, Day view, today.
+</Shot>
+
+The **12 h / 24 h** switch and the time zone menu above the Day view ask after a change: **Only
+here for now** or **Save as my default** ([Settings](#settings)).
+
+## Who sees and changes a mission's list
+<Tags of="offline cases" />
+
+A mission's list is open to its members, its planners and anesthesia lead, and admins; others
+don't see it. What each may do follows the mission's case style (below). Someone on a case can
+always start it and take themselves off it, and answering a [call](#calling-for-someone) makes you
+a member. Admins add members in [Missions](/admin/missions/#members).
+
+## How you get onto a case
+<Tags of="online cases" />
+
+An admin picks one of three styles for each mission (see [Missions](/admin/missions/#cases)):
+
+| Style | What you do |
+| --- | --- |
+| **Pick your own** (default) | **Put me on** from the Theatre list, or **Plan a case** from a patient's chart. You're on at once. |
+| **Picks need the planner's OK** | **Ask to be on this case**. It shows as **Asked for** until a planner accepts it. |
+| **Planner assigns** | The planners put people on cases. You get one notice when a list with your cases is published. |
+
+Being on a case adds you to the patient's care team, and the chart reaches your phone.
+
+## Calling for someone
+<Tags of="partly cases notifications" />
+
+When a case is missing a surgeon, an assistant or anesthesia, **Ask who can take this** (in its
+**…** menu) tells the clinicians who could fill the place. Answer **I can take it**: under Pick your
+own that puts you on; otherwise the planner decides. On the phone this works offline too: the
+answer goes out once you're back online, and you're told if someone else took the place first.
+**Ask who can take this** needs a connection.
+
+## Asked for, no case yet (beta) [#asked-for]
+<Tags of="web-only anesthesia cases" />
+
+While the anesthesia record is switched on, the Theatre list's gaps card also lists the open
+[requests for anesthesia](/clinicians/anesthesia/asking-for-anesthesia/): patients someone
+asked anesthesia for who have no case for it yet.
+
+- A line says the patient's initials and record number, the reason, now or later, who asked
+  and how long ago. It opens no chart.
+- Whoever may take a request sees **I'll take it**.
+
+## Printing and the mission chat
+<Tags of="online cases messaging" />
+
+**Print** gives the day's list for the wall, with initials and record numbers only. Planners and
+admins can **Send to mission chat**, or tick it when publishing.
+
+<Shot id="mycases-04-day-list" where="web" alt="The printable day list: rooms, order, initials, record number, operation, surgeons and anesthesia, with Send to mission chat and Print">
+  Local demo seeded with --my-cases, signed in as amira@demo.firstline.local. Theatre list,
+  Amman Orthopedic Mission, today, Print. Capture the dialog before printing.
+</Shot>
+
+## Settings
+<Tags of="online cases account notifications" />
+
+In **Profile → Settings**:
+
+- **Start screen**: open on the patient dashboard or My cases.
+- **Time display**: **Clock** (**Automatic**, **12-hour** or **24-hour**) and **Time zone**
+  (**Mission time**, **This device** or **Home time**) for the case lists.
+- **Case list** under notifications switches these notices off; quiet hours apply.
+
+<Shot id="mycases-08-time-display" where="web" alt="The Time display card in Settings: Clock and Time zone choices and an example time">
+  Local demo, signed in as sara@demo.firstline.local. Profile, Settings, the Time display card.
+  Browser time zone set to Asia/Amman, so "This device" shows the mission's zone, not the capture machine's.
+</Shot>
+
+## Related
+
+- [Building the list](/clinicians/building-the-list/)
+- [Asking for anesthesia](/clinicians/anesthesia/asking-for-anesthesia/)
+- [Planner tools](/clinicians/planner-tools/)
+- [Getting started: clinicians](/clinicians/doctor/)
+- [Getting started: triage](/clinicians/triage/)
+- [The patient chart](/clinicians/patient-chart/#cases)
+- [Missions](/admin/missions/#cases)

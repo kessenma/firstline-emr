@@ -3,25 +3,26 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { approveAccounts } from "@/lib/account/approveAccounts";
 import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
+import { isValidUuid } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
-    // Retrieve the userIds from the request body
+    // Retrieve the userIds from the request body: every entry must be an account id. A list
+    // with an empty or made-up entry is a client mistake, so nobody is approved.
     const { userIds } = await request.json();
 
-    if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
+    if (
+      !Array.isArray(userIds) ||
+      userIds.length === 0 ||
+      !userIds.every((id) => typeof id === "string" && isValidUuid(id))
+    ) {
       return NextResponse.json(
         { message: "User IDs are required" },
         { status: 400 },

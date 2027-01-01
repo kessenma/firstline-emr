@@ -1,55 +1,55 @@
 {
   "source": {
-    "texts": 5709,
-    "toTranslate": 5681,
+    "texts": 6554,
+    "toTranslate": 6526,
     "nothingToTranslate": 28,
-    "safety": 1724,
+    "safety": 1818,
     "audience": {
-      "patient": 241,
-      "clinical": 3560,
-      "admin": 1158,
-      "it": 722
+      "patient": 242,
+      "clinical": 4001,
+      "admin": 1551,
+      "it": 732
     }
   },
   "languages": {
     "ar": {
       "draft": true,
-      "rows": 5941,
-      "unreadPatientOrSafety": 1932,
+      "rows": 6781,
+      "unreadPatientOrSafety": 2023,
       "all": {
-        "new": 785,
-        "machine": 5156,
+        "new": 1855,
+        "machine": 4926,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
-        "new": 68,
-        "machine": 1746,
+        "new": 199,
+        "machine": 1709,
         "reviewed": 0,
         "question": 0
       },
       "audience": {
         "patient": {
-          "new": 0,
-          "machine": 241,
+          "new": 3,
+          "machine": 239,
           "reviewed": 0,
           "question": 0
         },
         "clinical": {
-          "new": 66,
-          "machine": 3729,
+          "new": 553,
+          "machine": 3683,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
-          "new": 48,
-          "machine": 1135,
+          "new": 628,
+          "machine": 943,
           "reviewed": 0,
           "question": 0
         },
         "it": {
           "new": 671,
-          "machine": 51,
+          "machine": 61,
           "reviewed": 0,
           "question": 0
         }
@@ -57,42 +57,42 @@
     },
     "de": {
       "draft": true,
-      "rows": 5733,
-      "unreadPatientOrSafety": 1860,
+      "rows": 6577,
+      "unreadPatientOrSafety": 1951,
       "all": {
-        "new": 785,
-        "machine": 4948,
+        "new": 1855,
+        "machine": 4722,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
-        "new": 68,
-        "machine": 1674,
+        "new": 199,
+        "machine": 1637,
         "reviewed": 0,
         "question": 0
       },
       "audience": {
         "patient": {
-          "new": 0,
-          "machine": 241,
+          "new": 3,
+          "machine": 239,
           "reviewed": 0,
           "question": 0
         },
         "clinical": {
-          "new": 66,
-          "machine": 3541,
+          "new": 553,
+          "machine": 3495,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
-          "new": 48,
-          "machine": 1115,
+          "new": 628,
+          "machine": 927,
           "reviewed": 0,
           "question": 0
         },
         "it": {
           "new": 671,
-          "machine": 51,
+          "machine": 61,
           "reviewed": 0,
           "question": 0
         }

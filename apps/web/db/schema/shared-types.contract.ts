@@ -114,7 +114,8 @@ export type ObservationSourceMatches = Same<DrizzleObservation["source"], Observ
 // phone can send that the server can't store would fail the upload. The column-by-column match
 // of each row is in lib/anesthesia/rows.ts, which fails `tsc` if a column goes missing.
 export type SurgicalCaseStatusMatches = Same<DrizzleSurgicalCase["status"], SharedCaseStatus>;
-export type StaffingModeMatches = Same<DrizzleSurgicalCase["staffingMode"], SharedStaffingMode>;
+// Null on a case planned on the case list (My cases contract) until it starts.
+export type StaffingModeMatches = Same<DrizzleSurgicalCase["staffingMode"], SharedStaffingMode | null>;
 export type CaseEntryStatusMatches = Same<DrizzleCaseEvent["status"], SharedEntryStatus>;
 // What a client needs on every entry to show who charted it and whether it still counts.
 type HasEntryFields = Extends<
@@ -135,3 +136,40 @@ type HasEntryFields = Extends<
   }
 >;
 export type CaseDoseRowHasEntryFields = HasEntryFields;
+
+// The anesthesia record, round 2 (docs/features/anesthesia/round-2/contract.md). The draft lists
+// are text in the database and lists in shared code: the column's type must be the shared list,
+// both ways. The row a phone reads must have every stored field the shared row type names.
+import type {
+  AnesthesiaRequestDb,
+  CaseHandoffDb,
+  CaseInfusionStepDb,
+  MissionAnesthesiaSettingsDb,
+} from "./anesthesiaRound2";
+import type {
+  CaseHandoff as SharedCaseHandoff,
+  CaseInfusionStep as SharedInfusionStep,
+  CaseKind as SharedCaseKind,
+  EntryBase as SharedEntryBase,
+  InfusionStepKind as SharedInfusionStepKind,
+  InfusionTotalSource as SharedInfusionTotalSource,
+  MissionAnesthesiaSettings as SharedMissionSettings,
+  RequestCloseReason as SharedRequestCloseReason,
+  RequestReason as SharedRequestReason,
+  RequestUrgency as SharedRequestUrgency,
+  ShortCaseKind as SharedShortCaseKind,
+} from "@firstline/shared/anesthesia";
+
+export type CaseKindMatches = Same<DrizzleSurgicalCase["kind"], SharedCaseKind>;
+export type ShortCaseKindMatches = Same<DrizzleSurgicalCase["shortKind"], SharedShortCaseKind | null>;
+export type InfusionStepKindMatches = Same<CaseInfusionStepDb["step"], SharedInfusionStepKind>;
+export type InfusionTotalSourceMatches = Same<CaseInfusionStepDb["totalSource"], SharedInfusionTotalSource | null>;
+export type RequestReasonMatches = Same<AnesthesiaRequestDb["reason"], SharedRequestReason>;
+export type RequestUrgencyMatches = Same<AnesthesiaRequestDb["urgency"], SharedRequestUrgency>;
+export type RequestCloseReasonMatches = Same<AnesthesiaRequestDb["closeReason"], SharedRequestCloseReason | null>;
+
+/** The table's own fields of a shared entry type: every one must be a stored column of that type. */
+type OwnFields<T> = Omit<T, keyof SharedEntryBase>;
+export type InfusionStepRowHasItsFields = Extends<CaseInfusionStepDb, OwnFields<SharedInfusionStep>>;
+export type HandoffRowHasItsFields = Extends<CaseHandoffDb, OwnFields<SharedCaseHandoff>>;
+export type MissionSettingsRowHasItsFields = Extends<MissionAnesthesiaSettingsDb, SharedMissionSettings>;

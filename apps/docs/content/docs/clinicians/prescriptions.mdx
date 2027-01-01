@@ -5,6 +5,8 @@ keyFiles:
   - apps/web/components/patient-chart/Medications/rx/RXOrderViewModel.ts
   - apps/web/components/patient-chart/Medications/rx/RxOrderDrawerViewModel.ts
   - apps/web/app/api/patient/[id]/medications/rx-order/[rxOrderId]/send-to-patient/route.ts
+  - apps/web/app/api/anesthesia/given/route.ts
+  - apps/mobile/src/components/patient-chart/medications/GivenInTheatre.tsx
 code:
   - apps/web/components/patient-chart/Medications/
   - apps/web/app/api/patient/[id]/medications/rx-order/
@@ -25,6 +27,7 @@ code:
   - apps/web/db/migrations/0072_publish_rx_order_items.sql
   - apps/mobile/src/components/patient-chart/medications/
   - packages/shared/src/medications/
+  - packages/shared/src/anesthesia/facts.ts
 ---
 
 Only Clinician accounts write and send prescriptions, and each one names the clinician who was signed in
@@ -49,9 +52,11 @@ chart's **Medications** section has two kinds of order:
 </Callout>
 
 ## Write a prescription
+<Tags of="online prescriptions" />
 
 1. In the chart, open **Medications** and choose **Create Medication Prescription Referral**.
-2. Check **Valid Till** (one month from today by default).
+2. Check **Valid Till** (one month from today by default). It is the last day the pharmacy may
+   dispense it: today or a later day; a day already over is refused.
 3. Fill in **Diagnosis**, **Medication**, **Dosage** and **Frequency** for each medicine (**+** adds
    one).
 4. Click **Submit Medication Prescription Referral**. It stays greyed out until every field is
@@ -66,6 +71,7 @@ chart's **Medications** section has two kinds of order:
 </Shot>
 
 ## Send it to the patient
+<Tags of="online prescriptions messaging" />
 
 Click the prescription's share icon to open **Export Rx**, then **Send on Telegram**. The patient
 gets the link and a separate **6-digit access code**. **Copy Link** alone isn't enough: the page
@@ -86,6 +92,7 @@ A line under the prescription shows whether it was sent and opened. After too ma
 link locks; press **Send on Telegram** again to send a new code and clear the lock.
 
 ## What the pharmacy does
+<Tags of="web-only prescriptions" />
 
 The pharmacist scans the QR code and confirms the patient's **last name** and **date of birth**, so
 make sure both are correct in **Patient Info**. They then record **Not Reviewed**, **Partially
@@ -95,6 +102,7 @@ the pharmacist cancels it with a reason, and the patient and care team are told.
 [For pharmacists](/patients/for-pharmacists/).
 
 ## Cancel a prescription
+<Tags of="online prescriptions" />
 
 1. In **Export Rx**, click **Cancel Rx**.
 2. Add a reason if you want. **The patient gets it word for word** on Telegram.
@@ -105,6 +113,7 @@ notified. Patients can also cancel from their page; you'll see **Cancelled by th
 their reason.
 
 ## Request unavailable medications
+<Tags of="online prescriptions" />
 
 1. In **Medications**, choose **Make Request for Unavailable Medications**.
 2. Check the patient's details, then fill in each medicine, including **Quantity**.
@@ -117,10 +126,36 @@ their reason.
   the patient fields at the top and the Submit Medical Order button.
 </Shot>
 
+## Given in theatre <Beta /> [#given-in-theatre]
+<Tags of="offline anesthesia prescriptions" />
+
+When the [anesthesia record](/clinicians/anesthesia/) is switched on, the foot of **Medications**
+lists what was charted as given during each of the patient's cases. The anesthesia record needs
+**Surgery and theatre** on (see [Modules](/admin/modules/)): with surgery switched off this list
+is hidden too. Prescriptions and the pharmacy page work the same in every organization.
+
+<Shot id="rx-05-given-in-theatre" where="web" alt="Given in theatre at the foot of Medications, with its Beta badge: one case with its day, and one line with the time, the drug with its dose and unit, and the route">
+  Local demo, entered as a clinician. Mahmoud Qasem's chart, Medications, scrolled to the foot:
+  the Given in theatre list with the sample case and its one made-up dose line.
+</Shot>
+
+- One line per dose: the time, the drug, the dose and unit as typed, and the route. Lines sit
+  under their case and its day, newest case first.
+- It is read from the record. Nothing here is a prescription or a medication order, nothing is
+  added up, and no unit is converted.
+- A dose that was struck on the record isn't listed.
+- Whoever can open the chart can read it; nobody changes anything here. With no dose charted it
+  says **Nothing charted in theatre.**
+- In the iPhone app it is the last thing on the chart's **Meds** tab, under the orders. It is
+  read from the phone's own copy of the chart, so it is there without a connection. If the
+  chart isn't on the phone it says so; that doesn't mean nothing was given.
+
 ## On the iPhone
+<Tags of="partly prescriptions" />
 
 The chart's **Meds** tab has the same orders (**Add** → **RX Prescription** or **Med Request**).
 It needs a connection and has had less testing than the web; if one doesn't save, use the web app.
+Orders already on the phone can be read offline.
 
 <Shot id="rx-04-iphone-details" where="ios-sim" alt="RX Prescription Details on the iPhone, with the pharmacy QR code and Send on Telegram">
   iOS app in the simulator, signed in to the local demo as omar@demo.firstline.local. Open Noor

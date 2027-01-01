@@ -11,6 +11,9 @@ import {
   DRAFT_PATIENT_LANGUAGE_NAMES,
   isPatientLanguageSwitchedOn,
 } from "../constants/patientDraftLanguages";
+import type { MonthNameSettings } from "../patient-utils/monthNames";
+import type { ProfileSpecialtyField } from "./specialtyFields";
+import type { MissionWordKey } from "./workStyle";
 
 /**
  * The 8 languages the patient intake form always offers. English is the base.
@@ -145,6 +148,14 @@ export interface PublicOrgProfile {
   /** Organization colors on patient pages (intake form, prescription, call). */
   brandPatientPages: boolean;
   showPoweredBy: boolean;
+  /**
+   * Changes whenever the colours or a logo change (`orgThemeVersion()`, Q20). Staff pages and
+   * phones follow the colours automatically (Q9); a client rebuilds its theme only when this
+   * differs from its cached copy. Absent on older servers.
+   */
+  themeVersion?: string;
+  /** Extra logos (Q8), each only when uploaded: wide (bars, headers) and for dark backgrounds. */
+  logoVariants?: { wide?: string; dark?: Record<`${LogoSize}`, string> };
   /** Version ids of the current staff documents; null when only the built-in text exists. */
   staffDocumentVersions: {
     staff_terms: string | null;
@@ -170,6 +181,11 @@ export interface PublicOrgProfile {
    * recordings (admin Privacy Settings; default on). Absent on older servers: phones block.
    */
   blockScreenshots?: boolean;
+  /**
+   * Which month names each form's date field shows by default (admin, Organization Profile;
+   * open-prs board PR-Q20), defaults filled in. Absent on older servers: CLDR's default names.
+   */
+  monthNames?: MonthNameSettings;
   /**
    * Keys of the beta features an admin has switched on (`@firstline/shared/beta-features`).
    * Absent on older servers: every beta feature is then off.
@@ -197,6 +213,25 @@ export interface PublicOrgProfile {
    */
   arabicMonthNames?: "levant" | "both";
   /**
+   * Keys of the modules that are on (`@firstline/shared/modules`), worked out on the server: the
+   * anesthesia record only when surgery and its Beta switch are both on. Read it with
+   * `modulesOn` / `isModuleOn`. Absent on older servers: the defaults (surgery on), today's app.
+   */
+  modules?: string[];
+  /**
+   * The specialty fields in use, each with the specialties it offers (not retired), in the
+   * catalogue's order (`ProfileSpecialtyField` in ./specialtyFields). Pickers read it with
+   * `offeredSpecialtyNames`. Absent on older servers (and when the catalogue could not be read):
+   * the eight orthopedic names, as before.
+   */
+  specialtyFields?: ProfileSpecialtyField[];
+  /**
+   * The organisation's word for "mission" (programs D2), a key of `MISSION_WORD_KEYS`; show it with
+   * `missionWord(key, { plural })`. On a demo, a visitor who answered "Telehealth" gets the
+   * Telehealth preset's word (org-modules D14). Absent on older servers: Mission.
+   */
+  missionWord?: MissionWordKey;
+  /**
    * Present when this server is a public demo with made-up data. Absent or
    * null everywhere else, and on older servers: treat missing as "not a demo".
    */
@@ -206,6 +241,12 @@ export interface PublicOrgProfile {
    * lower number is refused at sign-in. Absent on older servers: treat missing as 1.
    */
   dataShape?: number;
+  /**
+   * This server's version number (docs/features/versions-and-whats-new/plan.md, D12): "1.2.0" on
+   * a release, "1.2.0+12.abc1234" twelve commits after one, "0.0.0-abc1234" before the first
+   * release. Read it with `versionLabel` from @firstline/shared/version. Absent on older servers.
+   */
+  version?: string;
 }
 
 /** The offline code lists the phone app carries (Q93). */

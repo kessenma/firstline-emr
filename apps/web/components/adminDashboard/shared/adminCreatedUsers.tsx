@@ -15,12 +15,12 @@ import { useSession } from 'next-auth/react';
 import { type StoredAccountType } from "@firstline/shared/user";
 
 interface AdminCreatedUser {
-  _id: string;
+  id: string;
   firstName: string;
   lastName: string;
   email: string;
-  accountType: StoredAccountType | 'Evac';
-  doctorSpecialty?: string;
+  accountType: StoredAccountType;
+  doctorSpecialty?: string[] | null;
   emailSentDate?: string;
   confirmationTokenExpiry?: Date;
   adminCreatedBy?: {
@@ -167,8 +167,8 @@ export function AdminCreatedUsers({
       render: (value: string, user: AdminCreatedUser) => (
         <div className="flex flex-col gap-1">
           <Badge variant="outline">{accountTypeLabel(accountTypeWord(value))}</Badge>
-          {user.doctorSpecialty && (
-            <Badge variant="secondary" className="text-xs">{user.doctorSpecialty}</Badge>
+          {user.doctorSpecialty && user.doctorSpecialty.length > 0 && (
+            <Badge variant="secondary" className="text-xs">{user.doctorSpecialty.join(', ')}</Badge>
           )}
         </div>
       )
@@ -243,11 +243,11 @@ export function AdminCreatedUsers({
         <Button
           variant="outline"
           size="sm"
-          onClick={() => handleSendFollowUp(user._id)}
-          disabled={sendingFollowUp === user._id}
+          onClick={() => handleSendFollowUp(user.id)}
+          disabled={sendingFollowUp === user.id}
           className="flex gap-2 items-center"
         >
-          {sendingFollowUp === user._id ? (
+          {sendingFollowUp === user.id ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
               Sending...

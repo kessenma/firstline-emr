@@ -322,12 +322,18 @@ $$;
 
 -- Built-in fields and specialties: the same keys and ids on every server (an id is worked out
 -- from its key). Orthopedics holds the eight names in use today, unchanged. Anesthesia and
--- Mental health arrive not in use and Beta, each with one specialty of its own name.
+-- Mental health arrive not in use and Beta; Anesthesia has one specialty of its own name.
+-- Medicine (no Beta mark) and the two more Mental health names came with migration 0112
+-- (docs/features/org-modules/README.md, D7): each name is from the UK's list of recognised
+-- medical specialties (SI 2010/473; "Built-in names and their source" in that plan), and their
+-- keys carry the field (`pediatrics` is Pediatric Orthopedics). They arrive not in use; the
+-- Telehealth preset switches Medicine and Mental health on.
 -- `unsorted` holds what rule 2 makes and is empty on a new server.
 INSERT INTO "specialty_fields" ("id", "key", "name", "beta", "in_use", "sort") VALUES
   (md5('firstline:specialty_field:orthopedics')::uuid, 'orthopedics', 'Orthopedics', false, true, 10),
   (md5('firstline:specialty_field:anesthesia')::uuid, 'anesthesia', 'Anesthesia', true, false, 20),
   (md5('firstline:specialty_field:mental_health')::uuid, 'mental_health', 'Mental health', true, false, 30),
+  (md5('firstline:specialty_field:medicine')::uuid, 'medicine', 'Medicine', false, false, 40),
   (md5('firstline:specialty_field:unsorted')::uuid, 'unsorted', 'Unsorted', false, false, 900)
 ON CONFLICT DO NOTHING;
 --> statement-breakpoint
@@ -343,7 +349,17 @@ SELECT md5('firstline:specialty:' || v.key)::uuid, f.id, v.key, v.name, true, v.
     ('orthopedics', 'oncology', 'Orthopedic Oncology', 70),
     ('orthopedics', 'total_joints_arthroplasty', 'Total Joints & Arthroplasty', 80),
     ('anesthesia', 'anesthesia', 'Anesthesia', 10),
-    ('mental_health', 'mental_health', 'Mental health', 10)
+    ('mental_health', 'mental_health', 'Mental health', 10),
+    ('mental_health', 'mental_health_psychiatry', 'Psychiatry', 20),
+    ('mental_health', 'mental_health_psychotherapy', 'Psychotherapy', 30),
+    ('medicine', 'medicine_family', 'Family medicine', 10),
+    ('medicine', 'medicine_internal', 'Internal medicine', 20),
+    ('medicine', 'medicine_pediatrics', 'Pediatrics', 30),
+    ('medicine', 'medicine_obstetrics_gynecology', 'Obstetrics and gynecology', 40),
+    ('medicine', 'medicine_dermatology', 'Dermatology', 50),
+    ('medicine', 'medicine_rheumatology', 'Rheumatology', 60),
+    ('medicine', 'medicine_endocrinology_diabetes', 'Endocrinology and diabetes', 70),
+    ('medicine', 'medicine_cardiology', 'Cardiology', 80)
   ) AS v(field, key, name, sort)
   JOIN specialty_fields f ON f.key = v.field
 ON CONFLICT DO NOTHING;

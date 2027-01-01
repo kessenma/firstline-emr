@@ -286,12 +286,27 @@ export function validateRequiredFields(
     }
   }
 
-  if (missingFields.length > 0) {
-    return {
-      valid: false,
-      error: `Missing required fields: ${missingFields.join(", ")}`,
-    };
-  }
-
   return { valid: true };
+}
+
+/**
+ * A date a request sends for a date column: `null` for none (missing, null or ""), the Date
+ * when it parses, or "invalid". A route answers 400 for text that is not a date instead of
+ * handing `Invalid Date` to the database, which answered 500.
+ */
+export function readDateField(value: unknown): Date | null | "invalid" {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string" && typeof value !== "number") return "invalid";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "invalid" : date;
+}
+
+/** The sentence for a 400 when a date field does not parse. */
+export function dateFieldProblem(field: string): string {
+  return `${field} must be a date (YYYY-MM-DD)`;
+}
+
+/** The sentence for a 400 when an id field is not an id (uuid). */
+export function idFieldProblem(field: string): string {
+  return `${field} must be an id`;
 }

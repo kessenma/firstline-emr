@@ -3,6 +3,7 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { Heading } from "@/components/ui/text";
 import { ToastProvider } from "@/components/ui/toast";
 import { PatientTable } from "./PatientTable";
 import * as Toast from "@radix-ui/react-toast";
@@ -38,6 +39,11 @@ import { useConflictCount } from "@/hooks/useConflictCount";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle } from "lucide-react";
 import { isClinician, isKnownAccountType, isTriage } from "@firstline/shared/user";
+import { initialsOf } from "@firstline/shared/my-cases";
+import { CLEARED_STATUS, ClearingPlanDialog, canClear, type ClearingTarget } from "../my-cases/ClearingPlanDialog";
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
+import { LookFirstContext } from "@/components/medgemma/useLookFirst";
+import { AddDemoPatients } from "@/components/demo/AddDemoPatients";
 
 interface Props {
   session: Session | null;
@@ -77,7 +83,22 @@ const DashboardView: React.FC<Props> = ({
     refetch,
     loadingStates,
     setLoadingStates,
+    lookFirstIds,
   } = useDashboardViewModel(initialPatients);
+  // Q41 (My cases): marking a patient cleared asks for the planned operation and minutes. The
+  // dialog is the surgery module's (org-modules seam).
+  const surgeryOn = useModule(SURGERY_MODULE);
+  const [clearing, setClearing] = React.useState<ClearingTarget | null>(null);
+  const onStatusChange = React.useCallback(
+    (newStatus: Parameters<typeof handleStatusChange>[0], patient: PatientWithMessages, index: number) => {
+      void Promise.resolve(handleStatusChange(newStatus, patient, index)).then(() => {
+        if (surgeryOn && newStatus === CLEARED_STATUS && patient.status !== CLEARED_STATUS && canClear(viewModelSession?.user?.accountType)) {
+          setClearing({ patientId: String(patient.id), label: initialsOf(patient.firstName, patient.lastName) });
+        }
+      });
+    },
+    [handleStatusChange, viewModelSession?.user?.accountType, surgeryOn],
+  );
 
   const { filters, updateFilters } = useDashboardStore();
 
@@ -213,9 +234,9 @@ const DashboardView: React.FC<Props> = ({
 
             {/* Center: Title + Info */}
             <div className="flex items-center">
-              <h1 className="text-center font-bold text-[22px]">
-                <span className="text-foreground">{getPageTitle()}</span>
-              </h1>
+              <Heading level={1} className="text-center">
+                {getPageTitle()}
+              </Heading>
               <DashboardHelpDialog
                 className="ml-2"
                 accountType={session?.user?.accountType}
@@ -229,6 +250,7 @@ const DashboardView: React.FC<Props> = ({
               <Button
                 onClick={() => router.replace("/create-patient")}
                 variant="default"
+                aria-label="Create patient"
               >
                 <Plus size={16} />
               </Button>
@@ -243,11 +265,13 @@ const DashboardView: React.FC<Props> = ({
               <ViewModeTabs />
             </div>
 
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CareTeamScopeToggle
-                  accountType={session?.user?.accountType}
-                />
+            {/* Wraps below ~400 px: the scope toggle on one line, tools and "+" on the next
+                (the row used to run 25 px past a 390 px screen and widen the whole page). */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CareTeamScopeToggle
+                accountType={session?.user?.accountType}
+              />
+              <div className="flex items-center gap-2 ml-auto">
                 <FilterSheetTrigger
                   allPatients={patients as PatientWithMessages[]}
                   accountType={session?.user?.accountType}
@@ -271,17 +295,17 @@ const DashboardView: React.FC<Props> = ({
                   />
                   <span className="sr-only">Refresh</span>
                 </Button>
+                {!showAlternativeView &&
+                  isKnownAccountType(session?.user?.accountType) && (
+                    <Button
+                      onClick={() => router.push("/create-patient")}
+                      variant="default"
+                      aria-label="Create patient"
+                    >
+                      <Plus />
+                    </Button>
+                  )}
               </div>
-
-              {!showAlternativeView &&
-                isKnownAccountType(session?.user?.accountType) && (
-                  <Button
-                    onClick={() => router.push("/create-patient")}
-                    variant="default"
-                  >
-                    <Plus />
-                  </Button>
-                )}
             </div>
           </div>
         </div>
@@ -289,6 +313,8 @@ const DashboardView: React.FC<Props> = ({
         {/* Preset chips + Filter bar + Result count */}
         {!showAlternativeView && (
           <>
+            {/* Demo visitors only: 5 made-up patients from the pool, then MedGemma (DP1-DP5). */}
+            <AddDemoPatients onAdded={() => void refetch()} />
             <PresetChips />
             <FilterBar />
             <ResultCount
@@ -312,26 +338,28 @@ const DashboardView: React.FC<Props> = ({
             <EmptyPatientsState />
           ) : (
             <>
-              <PatientTable
-                rows={sortedAndFilteredRows}
-                allData={patients as PatientWithMessages[]}
-                session={viewModelSession}
-                handleStatusChange={handleStatusChange}
-                handleTakeCase={handleTakeCase}
-                handleArchive={handleArchive}
-                updatePatient={updatePatient}
-                userType={
-                  isTriage(viewModelSession?.user?.accountType)
-                    ? "triage"
-                    : isClinician(viewModelSession?.user?.accountType)
-                      ? "doctor"
-                      : "triage"
-                }
-                handleSpecialtyChangeWithNotification={handleSpecialtyChange}
-                loadingStates={loadingStates}
-                setLoadingStates={setLoadingStates}
-                recentlyChangedIds={recentlyChangedIds}
-              />
+              <LookFirstContext.Provider value={lookFirstIds}>
+                <PatientTable
+                  rows={sortedAndFilteredRows}
+                  allData={patients as PatientWithMessages[]}
+                  session={viewModelSession}
+                  handleStatusChange={onStatusChange}
+                  handleTakeCase={handleTakeCase}
+                  handleArchive={handleArchive}
+                  updatePatient={updatePatient}
+                  userType={
+                    isTriage(viewModelSession?.user?.accountType)
+                      ? "triage"
+                      : isClinician(viewModelSession?.user?.accountType)
+                        ? "doctor"
+                        : "triage"
+                  }
+                  handleSpecialtyChangeWithNotification={handleSpecialtyChange}
+                  loadingStates={loadingStates}
+                  setLoadingStates={setLoadingStates}
+                  recentlyChangedIds={recentlyChangedIds}
+                />
+              </LookFirstContext.Provider>
               <div
                 ref={observerTarget}
                 className="h-10 flex items-center justify-center"
@@ -357,6 +385,7 @@ const DashboardView: React.FC<Props> = ({
         </Toast.Root>
         <Toast.Viewport className="fixed bottom-5 left-1/2 transform -translate-x-1/2" />
       </Toast.Provider>
+      {surgeryOn && <ClearingPlanDialog target={clearing} onOpenChange={(o) => !o && setClearing(null)} />}
     </ToastProvider>
   );
 };

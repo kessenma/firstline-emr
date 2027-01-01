@@ -17,13 +17,13 @@ import {
 } from '@firstline/shared/visits';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../utils/theme';
+import { numberTyping } from '../../utils/numberTyping';
 import { UnitToggle } from './UnitToggle';
 import { keepsLtr } from '../../i18n/neverMirrors';
-import { keepTyping } from '../../i18n/typedNumbers';
 
-/** What the field keeps as it is typed: Latin digits, every mark as typed (read strictly on save). */
+/** What the field keeps as it is typed: digits as 0-9, every point and comma (read strictly on save). */
 export function cleanMeasureTyping(input: string): string {
-  return keepTyping(input, 8);
+  return numberTyping(input);
 }
 
 export const MeasureEntryField: React.FC<{
@@ -49,7 +49,7 @@ export const MeasureEntryField: React.FC<{
     keyboardType: 'decimal-pad',
     maxLength: 8,
     editable: !disabled,
-    placeholderTextColor: colors.textTertiary,
+    placeholderTextColor: colors.placeholder,
   };
   return (
     // The number, then its unit (feet before inches), in every language (i18n/neverMirrors.ts).

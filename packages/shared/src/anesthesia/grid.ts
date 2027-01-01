@@ -10,6 +10,7 @@ import type { I18n } from '../i18n';
 import { FLUID_KINDS, STEP_LABELS, STEP_MARKS } from './catalog';
 import { MINUTE_MS, formatClock, isoAt, toMs } from './clock';
 import { active, byHappened } from './entries';
+import { infusionsOf, numberAsTyped, type CaseInfusionStep } from './infusions';
 import { stepTimes } from './steps';
 import { drugId, formatAmount } from './totals';
 import type { CaseRecord, EntryBase, FluidKind, StepKind } from './types';
@@ -56,6 +57,27 @@ export interface PageEvent {
   time: string;
 }
 
+/**
+ * A drip on the page (round 2): a bar from its start to its stop, with the rate written where
+ * it was set. Nothing is worked out: the marks are the rates as typed and the total is the one
+ * a person entered.
+ */
+export interface PageDripRow {
+  id: string;
+  /** "Ketamine drip" */
+  label: string;
+  /** Minutes from the left edge. Null: the start is not on the record. */
+  fromMinute: number | null;
+  /** Null: no stop on the record, so the bar runs on to the page's end. */
+  toMinute: number | null;
+  /** The bar reached this stretch from the one before, or runs on into the next (a printed page cut in stretches). */
+  continues?: { before: boolean; after: boolean };
+  /** The rate as typed, where it was set: "5 ml/h". */
+  marks: { minute: number; text: string }[];
+  /** The total as typed with its unit ("120 mg"), "no total" for a stop without one, '' while not stopped. */
+  total: string;
+}
+
 export interface PageModel {
   columns: PageColumn[];
   drugRows: PageRow[];
@@ -66,6 +88,8 @@ export interface PageModel {
   events: PageEvent[];
   /** Events per column, for the row under the graph. */
   eventCells: PageEvent[][];
+  /** Round 2: one row per drip. Left out when the case has none, so a page from before is as it was. */
+  dripRows?: PageDripRow[];
 }
 
 export function floorToColumn(ms: number): number {
@@ -103,8 +127,8 @@ function allTimes(record: CaseRecord): number[] {
 }
 
 /** The columns: from the first entry to the last one (or to now while the case runs). */
-export function pageColumns(record: CaseRecord, nowMs: number): PageColumn[] {
-  const times = allTimes(record);
+export function pageColumns(record: CaseRecord, nowMs: number, alsoAt: readonly number[] = []): PageColumn[] {
+  const times = alsoAt.length > 0 ? [...allTimes(record), ...alsoAt] : allTimes(record);
   const ended = stepTimes(record).anesthesia_end !== undefined;
   const first = floorToColumn(times.length ? Math.min(...times) : nowMs);
   const lastSeen = times.length ? Math.max(...times) : nowMs;
@@ -148,10 +172,35 @@ export function trendPoints(
   return { windowMin, points };
 }
 
-export function buildPage(record: CaseRecord, nowMs: number, i18n: I18n = RECORD_ENGLISH): PageModel {
+/** The drips of a case as rows of the page. Struck entries do not count. */
+function dripRowsOf(steps: readonly CaseInfusionStep[], minuteOf: (iso: string) => number): PageDripRow[] {
+  return infusionsOf(steps).map((drip) => {
+    const stop = drip.stops[0] ?? null;
+    const totals = drip.stops.map((s) => (s.total === null ? 'no total' : `${numberAsTyped(s.total)} ${(s.totalUnit ?? '').trim()}`.trim()));
+    const rates = [...(drip.start ? [drip.start] : []), ...drip.rates];
+    return {
+      id: drip.infusionId,
+      label: `${drip.drug.trim()} drip`,
+      fromMinute: drip.start ? minuteOf(drip.start.happenedAt) : null,
+      toMinute: stop ? minuteOf(stop.happenedAt) : null,
+      marks: rates.map((s) => ({ minute: minuteOf(s.happenedAt), text: `${numberAsTyped(s.rate)} ${(s.rateUnit ?? '').trim()}`.trim() })),
+      total: totals.join(' / '),
+    };
+  });
+}
+
+export function buildPage(
+  record: CaseRecord,
+  nowMs: number,
+  infusionSteps: readonly CaseInfusionStep[] = [],
+  i18n: I18n = RECORD_ENGLISH,
+): PageModel {
   // Row names and event names for the reader; drug rows, units, numbers and the short marks stay as they are.
   const { t, word } = i18nFor(i18n);
-  const columns = pageColumns(record, nowMs);
+  const dripTimes = active(infusionSteps)
+    .map((s) => toMs(s.happenedAt))
+    .filter((ms): ms is number => ms !== null);
+  const columns = pageColumns(record, nowMs, dripTimes);
   const count = columns.length;
   const firstMs = columns[0].startMs;
   const col = (iso: string) => {
@@ -254,5 +303,6 @@ export function buildPage(record: CaseRecord, nowMs: number, i18n: I18n = RECORD
     points,
     events,
     eventCells,
+    ...(infusionSteps.length > 0 ? { dripRows: dripRowsOf(infusionSteps, minuteOf) } : {}),
   };
 }

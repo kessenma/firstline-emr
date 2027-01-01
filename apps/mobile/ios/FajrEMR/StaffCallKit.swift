@@ -190,7 +190,7 @@ extension StaffCallManager: PKPushRegistryDelegate {
       return
     }
 
-    // Payload shape is set by apps/notifications-server/voip.go.
+    // Payload shape is set by apps/push-gateway/apns.go (voip items).
     let call = payload.dictionaryPayload["call"] as? [String: Any] ?? [:]
     let callId = call["callId"] as? String ?? ""
     let event = call["event"] as? String ?? "invite"

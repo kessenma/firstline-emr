@@ -127,7 +127,7 @@ const ConfirmationContent = ({
 
                     {isSubmitting || (!agreement && !loadError) ? (
                         <div className="flex flex-col items-center justify-center p-12 gap-4">
-                            <CircleLoader color="var(--org-secondary, #359d98)" size={60} />
+                            <CircleLoader color="var(--org-secondary, hsl(var(--border-strong)))" size={60} />
                             {isSubmitting && <p className="text-primary font-medium text-center"><bdi>{"Submitting..."}</bdi></p>}
                         </div>
                     ) : loadError || !agreement ? (

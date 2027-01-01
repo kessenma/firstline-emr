@@ -15,7 +15,8 @@ describe("registry", () => {
       (f) => !CONFIG_VARS.some((v) => v.feature === f.id && v.need === "required"),
     ).map((f) => f.id);
     expect(settingsOnly.sort()).toEqual(
-      ["admin-consoles", "app-links", "offline-sync", "sign-in-policy"].sort(),
+      // push: off until an admin turns it on; every setting has a default (push gateway).
+      ["admin-consoles", "app-links", "offline-sync", "push", "sign-in-policy"].sort(),
     );
     for (const id of settingsOnly) {
       expect(CONFIG_FEATURES.find((f) => f.id === id)!.level).toBe("optional");
@@ -69,5 +70,20 @@ describe("serverConfigStatus", () => {
 
   test("short secrets don't reveal characters", () => {
     expect(secretHint("abc")).toBe("set");
+  });
+
+  test("the storage key shows no characters, and its key file stands in for it", () => {
+    const value = `${"k".repeat(20)}-made-up-${"z".repeat(20)}`;
+    const withKey = serverConfigStatus({ FIRSTLINE_STORAGE_KEY: value }).flatMap((f) => f.vars);
+    expect(withKey.find((v) => v.name === "FIRSTLINE_STORAGE_KEY")!.display).toBe("set");
+    const viaFile = Object.fromEntries(
+      serverConfigStatus({ FIRSTLINE_STORAGE_KEY_FILE: "/run/secrets/k" }).map((f) => [f.id, f]),
+    );
+    const key = viaFile.storage.vars.find((v) => v.name === "FIRSTLINE_STORAGE_KEY")!;
+    expect(key.set).toBe(true);
+    expect(key.display).toBe("via FIRSTLINE_STORAGE_KEY_FILE");
+    expect(viaFile.storage.missing).not.toContain("FIRSTLINE_STORAGE_KEY");
+    const none = Object.fromEntries(serverConfigStatus({}).map((f) => [f.id, f]));
+    expect(none.storage.missing).toContain("FIRSTLINE_STORAGE_KEY");
   });
 });

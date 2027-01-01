@@ -5,7 +5,7 @@ keyFiles:
   - apps/web/components/user-profile/StaffBotCard.tsx
   - apps/web/lib/staff-bot/linking.ts
 code:
-  - apps/notifications-server/staffbot.go
+  - apps/telegram-bots/staffbot.go
   - apps/web/app/api/staff-bot/
   - apps/web/lib/staff-bot/
   - apps/web/lib/delivery/
@@ -19,7 +19,7 @@ code:
   - apps/web/db/migrations/0048_staff_bot.sql
   - apps/web/db/migrations/0049_staff_bot_delete_on_read.sql
   - apps/web/db/migrations/0051_staff_confirmations.sql
-  - apps/notifications-server/outbox.go
+  - apps/telegram-bots/outbox.go
   - apps/mobile/src/components/StaffBotCard.tsx
   - apps/mobile/src/hooks/useStaffBot.ts
   - apps/mobile/src/services/StaffBotService.ts
@@ -41,6 +41,7 @@ which is the case on most self-hosted servers.
 You only see this option if your admin has turned it on.
 
 ## Connect
+<Tags of="online notifications" />
 
 1. Open **Telegram notices**: on the web in **Profile** → **Notification Settings**; in the iPhone app
    in **Settings**, under the notification settings. Tap **Connect Telegram**.
@@ -59,6 +60,7 @@ The bot sends a welcome message. It never asks for passwords or codes.
 </Shot>
 
 ## What you get
+<Tags of="online notifications" />
 
 - The same notices as in the app, following your own **Notification Settings** and **Quiet Hours**.
 - By default they say only that something happened, without names. Tap **Open** to see the details
@@ -69,6 +71,7 @@ The bot sends a welcome message. It never asks for passwords or codes.
 - Your admin may have set notices to disappear from Telegram once you've read them in Firstline.
 
 ## Approve sign-ins
+<Tags of="online account notifications" />
 
 If your organization allows it, you can approve a sign-in in Telegram instead of typing an
 authenticator code. The sign-in screen shows a number; tap the same number in Telegram. If you
@@ -77,6 +80,7 @@ didn't try to sign in, tap **Not me** and change your password.
 Send **/app** to the bot to get the page that sets up the iPhone app.
 
 ## Pause or stop
+<Tags of="online notifications" />
 
 - **Pause Telegram notices** in the same card stops them for a while.
 - **Disconnect**, or send `/stop` to the bot, stops them for good.
@@ -86,3 +90,4 @@ Send **/app** to the bot to get the page that sets up the iPhone app.
 ## Related
 
 - [The iPhone app](/clinicians/mobile-app/) and its [notifications](/clinicians/mobile-app/notifications-calls-dictation/#notifications)
+- [How notifications work](/developers/notifications/) (for developers)

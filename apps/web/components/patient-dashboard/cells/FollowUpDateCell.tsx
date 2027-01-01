@@ -12,6 +12,6 @@ export const FollowUpDateCell: React.FC<FollowUpDateCellProps> = ({ value, item 
     // Format the date for display
     const formattedDate = clinicalDateOr(new Date(value).toLocaleString(), new Date(value), "dateTime")
 
-    return <div className="whitespace-nowrap text-sm">{formattedDate}</div>
+    return <div className="whitespace-nowrap text-sm tabular-nums">{formattedDate}</div>
 }
 

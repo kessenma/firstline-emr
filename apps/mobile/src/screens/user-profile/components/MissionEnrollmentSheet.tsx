@@ -29,6 +29,7 @@ import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { getApiUrl } from '../../../config';
 import { getStoredToken } from '../../../utils/storage';
 import { useSyncStatus } from '../../../hooks/powersync';
+import { useMissionPhrases } from '../../../hooks/useMissionPhrases';
 import type { MissionOption } from '../../../hooks/useMissions';
 import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
 
@@ -58,6 +59,8 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
   onOpenMission,
 }) => {
   const colors = useThemeColors();
+  // Missions in the organisation's word (a telehealth demo visitor reads Program).
+  const words = useMissionPhrases();
   const { isConnected } = useSyncStatus({
     pollInterval: 2500,
     enableDetailedLogging: false,
@@ -68,7 +71,7 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [leavingId, setLeavingId] = useState<string | null>(null);
-  // Optimistic — covers the gap until PowerSync syncs users.missions back
+  // Optimistic: covers the gap until PowerSync syncs the team_members row back
   const [locallyLeftIds, setLocallyLeftIds] = useState<Set<string>>(new Set());
 
   const fetchPendingRequests = useCallback(async () => {
@@ -129,7 +132,7 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
 
   const handleLeave = (mission: MissionOption) => {
     Alert.alert(
-      'Leave Mission',
+      words.leaveTitle,
       `Leave "${mission.name}"? You will be removed from its group chat.`,
       [
         { text: 'Cancel', style: 'cancel' },
@@ -149,13 +152,13 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
               );
               if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
-                throw serverAnswerError(data.message || 'Failed to leave mission', res.status);
+                throw serverAnswerError(data.message || words.leaveFailed, res.status);
               }
               setLocallyLeftIds((prev) => new Set(prev).add(mission.id));
             } catch (err) {
               Alert.alert(
                 'Error',
-                err instanceof Error ? err.message : 'Failed to leave mission',
+                err instanceof Error ? err.message : words.leaveFailed,
               );
             } finally {
               setLeavingId(null);
@@ -187,7 +190,7 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
       await fetchPendingRequests();
       Alert.alert(
         'Requests Sent',
-        'Your mission join requests were sent for admin approval.',
+        words.requestsSent,
       );
     } catch (err) {
       Alert.alert(
@@ -205,13 +208,13 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
       visible={visible}
       onClose={onClose}
       snapPoint={90}
-      title="Edit Missions"
+      title={words.sheetTitle}
     >
       <View style={styles.container}>
         {!isConnected && (
           <View style={[styles.offlineBanner, { backgroundColor: colors.warning + '15' }]}>
             <Text style={[styles.offlineBannerText, { color: colors.warningDark }]}>
-              You're offline — joining and leaving missions requires a connection.
+              {words.sheetOffline}
             </Text>
           </View>
         )}
@@ -219,11 +222,11 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
         {/* Current Missions */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            My Missions
+            {words.myTitle}
           </Text>
           {currentMissions.length === 0 ? (
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              You're not enrolled in any missions yet.
+              {words.notEnrolled}
             </Text>
           ) : (
             currentMissions.map((mission) => (
@@ -299,14 +302,14 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
         {/* Available Missions */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Available Missions
+            {words.availableTitle}
           </Text>
           <Text style={[styles.sectionHint, { color: colors.textSecondary }]}>
-            Select missions and request to join. Requests are reviewed by an admin.
+            {words.availableHint}
           </Text>
           {availableMissions.length === 0 ? (
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              No missions are open for enrollment right now.
+              {words.availableNonePhone}
             </Text>
           ) : (
             availableMissions.map((mission) => {

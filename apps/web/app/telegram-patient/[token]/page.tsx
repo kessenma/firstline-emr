@@ -25,10 +25,10 @@ export default function TelegramPatientPage() {
 
   return (
     <div className="bg-background w-full min-h-full relative">
-      {/* Spotlight: the organization's secondary color when set, else teal */}
+      {/* Spotlight: the organization's secondary color when set, else a neutral grey */}
       <Spotlight
         className="fixed -top-20 -left-20 md:-left-40 md:-top-40"
-        fill="var(--org-secondary, #359D98)"
+        fill="var(--org-secondary, hsl(var(--border-strong)))"
         isInView={true}
       />
       <div className="relative z-10 w-full">

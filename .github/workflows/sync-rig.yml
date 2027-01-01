@@ -1,0 +1,96 @@
+name: Sync rig
+
+# Runs the sync rig's fixed small set (scripts/sync-rig, README there) on pull requests that
+# touch sync code: headless phones running the phone app's own sync code against a fresh
+# local stack (its own Postgres, the PowerSync container, a web dev server), then the rig's
+# invariants. Every case plus three short seeds; about 6 to 9 minutes in all.
+#
+# Green: every case as expected, and no seed failed in a new way. Failures whose cause is
+# already written down in scripts/sync-rig/findings.json count as known (green); anything
+# else fails the job. The steps are in scripts/sync-rig/ci.sh, which runs the same way from
+# a clean local checkout.
+#
+# The rig makes only made-up accounts and rows on a stack that lives inside the job. No
+# secrets are used, so it runs from a fork's pull request as well.
+
+on:
+  pull_request:
+    paths:
+      # The phone's sync and upload code, its schema, and what decides where it connects.
+      - "apps/mobile/src/services/powersync/**"
+      - "apps/mobile/src/db/**"
+      - "apps/mobile/src/services/LocalDataGuard.ts"
+      - "apps/mobile/src/services/TokenStorage.ts"
+      - "apps/mobile/src/services/localLeftovers.ts"
+      - "apps/mobile/src/services/sessionRights.ts"
+      - "apps/mobile/src/config/index.ts"
+      - "apps/mobile/src/utils/encryptedTransport.ts"
+      - "apps/mobile/src/utils/serverRegistry.ts"
+      - "apps/mobile/package.json"
+      # The routes the phone uploads to and signs in with.
+      - "apps/web/app/api/patient/**"
+      - "apps/web/app/api/anesthesia/**"
+      - "apps/web/app/api/user/**"
+      - "apps/web/app/api/auth/mobile-login/**"
+      - "apps/web/app/api/auth/refresh-powersync/**"
+      # The sync rules, the database triggers that decide chart access, the stack script.
+      - "apps/powersync-server/**"
+      - "apps/web/db/migrations/**"
+      - "scripts/openemr-test/powersync/**"
+      # The rig itself.
+      - "scripts/sync-rig/**"
+      - ".github/workflows/sync-rig.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: sync-rig-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  fixed-set:
+    name: sync rig (fixed small set)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 📦 Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        # No version: the action reads "packageManager" in package.json.
+
+      - name: ⬢ Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # The version the other workflows pin; the rig's phones run under it.
+      - name: 🥟 Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.5.0
+
+      # Installs web, mobile and the rig, builds the stack, runs the set, takes it down.
+      - name: 🔁 Run the fixed small set
+        env:
+          RIG_STATE_DIR: ${{ runner.temp }}/sync-rig
+        run: scripts/sync-rig/ci.sh
+
+      # Kept run folders (journal, requests, phone logs) of scenarios that went wrong, and
+      # the web server's log. Made-up data from the job's own stack only.
+      - name: 📎 Keep the failed runs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sync-rig-runs
+          path: |
+            ${{ runner.temp }}/sync-rig/runs
+            ${{ runner.temp }}/sync-rig/smoke.log
+            ${{ runner.temp }}/sync-rig/stack1/web.log
+          retention-days: 7
+          if-no-files-found: ignore

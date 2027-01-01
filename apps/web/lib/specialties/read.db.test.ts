@@ -30,6 +30,7 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
   let schema: typeof import("@/db/schema");
   let read: typeof import("./read");
   let orm: typeof import("drizzle-orm");
+  let realAuth: typeof import("@/lib/auth");
   const ENV = ["DEMO_MODE", "JWT_SECRET", "NEXTAUTH_SECRET"] as const;
   const saved = Object.fromEntries(ENV.map((name) => [name, process.env[name]]));
 
@@ -78,6 +79,9 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
     mock.module("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
     mock.module("next-auth/next", () => ({ getServerSession: async () => null }));
     mock.module("next-auth", () => ({ getServerSession: async () => null }));
+    // The real sign-in callbacks, taken before "@/lib/auth" is replaced below: from Bun 1.5 a
+    // module mocked in this file stays mocked for a later `?real` import here too.
+    realAuth = (await import(`${new URL("../auth.ts", import.meta.url).pathname}?real`)) as typeof import("@/lib/auth");
     mock.module("@/lib/auth", () => ({ authOptions: {} }));
 
     pool = new Pool({ connectionString: url, max: 2 });
@@ -343,10 +347,11 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
 
     beforeAll(async () => {
       const { signSessionToken } = await import("@/lib/sessionToken");
+      const { startedSessionId } = await import("@/lib/testing/sessionTokens");
       const { NextRequest } = await import("next/server");
       tokenFor = async (id) => {
         const [row] = await q<{ email: string; token_version: number }>("select email, token_version from users where id = $1", [id]);
-        return signSessionToken({ id, email: row.email }, row.token_version ?? 0);
+        return signSessionToken({ id, email: row.email, sessionId: await startedSessionId(id) }, row.token_version ?? 0);
       };
       call = async (handler, method, path, token, body, params) => {
         const response = await handler(
@@ -424,12 +429,13 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
     test("every request's session (lib/dal.ts) holds them, in order; no list is still `undefined`", async () => {
       const { verifySessionFromRequest } = await import("@/lib/dal");
       const { signSessionToken } = await import("@/lib/sessionToken");
+      const { startedSessionId } = await import("@/lib/testing/sessionTokens");
       const { NextRequest } = await import("next/server");
       const sessionOf = async (id: string) => {
         const [row] = await q<{ email: string; token_version: number }>("select email, token_version from users where id = $1", [id]);
         return verifySessionFromRequest(
           new NextRequest("http://localhost/api/anything", {
-            headers: { authorization: `Bearer ${signSessionToken({ id, email: row.email }, row.token_version ?? 0)}` },
+            headers: { authorization: `Bearer ${signSessionToken({ id, email: row.email, sessionId: await startedSessionId(id) }, row.token_version ?? 0)}` },
           }),
         );
       };
@@ -449,11 +455,12 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
       expect((await currentWebSessionRights({ id, wv: 0 }))?.doctorSpecialty).toEqual(["Anesthesia", eight[0], name]);
 
       // The real sign-in callbacks (other test files replace "@/lib/auth" for the whole run).
-      const real = await import(`${new URL("../auth.ts", import.meta.url).pathname}?real`);
-      const { authOptions } = real as typeof import("@/lib/auth");
+      const { authOptions } = realAuth;
+      // Every cookie names an open staff session (lib/sessions/).
+      const { startedSessionId } = await import("@/lib/testing/sessionTokens");
       // A later read of the cookie: the rights are read again from the database.
       const later = (await authOptions.callbacks!.jwt!({
-        token: { id, email: "x@example.test", wv: 0, doctorSpecialty: [] },
+        token: { id, email: "x@example.test", wv: 0, doctorSpecialty: [], sid: await startedSessionId(id, "web") },
       } as never)) as { doctorSpecialty?: string[] };
       expect(later.doctorSpecialty).toEqual(["Anesthesia", eight[0], name]);
       // What a browser's useSession() then gets.
@@ -465,7 +472,7 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
       // A person holding only the eight: as before.
       const ofTheEight = await person([eight[1], eight[0]]);
       const same = (await authOptions.callbacks!.jwt!({
-        token: { id: ofTheEight, email: "y@example.test", wv: 0 },
+        token: { id: ofTheEight, email: "y@example.test", wv: 0, sid: await startedSessionId(ofTheEight, "web") },
       } as never)) as { doctorSpecialty?: string[] };
       expect(same.doctorSpecialty).toEqual([eight[1], eight[0]]);
     });

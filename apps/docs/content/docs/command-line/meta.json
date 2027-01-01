@@ -4,7 +4,10 @@
     "index",
     "keys",
     "commands",
+    "cases",
     "automation",
+    "test-accounts",
+    "notices",
     "troubleshooting"
   ]
 }

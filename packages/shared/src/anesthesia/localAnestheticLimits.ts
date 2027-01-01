@@ -49,6 +49,11 @@ export interface LimitTable {
   /** Things the source says that this check does not do, shown with the table. */
   notes: readonly string[];
   rows: readonly LimitRow[];
+  /**
+   * Rows of "our own table" that were saved but can't be read now (a number like 2,500 that
+   * could mean 2.5 or 2500). Their drugs are not checked, and the screens say so.
+   */
+  unreadable?: readonly { key: string; name: string }[];
 }
 
 /**
@@ -207,7 +212,7 @@ export function serializeLimitSettings(settings: LimitSettings): string {
 }
 
 /** A typed number above 0, or null. Reads a decimal comma and Arabic digits; a number that
- * could be read two ways ("2,500": 2.5 or 2500) is null (`readTypedNumber`, plan D8). */
+ * could be read two ways ("2,500": 2.5 or 2500?) is null (`readTypedNumber`). */
 export function readPositive(typed: string): number | null {
   const read = readTypedNumber(typed);
   return read.ok && read.value !== null && read.value > 0 ? read.value : null;
@@ -227,10 +232,9 @@ export function readOwnRow(draft: OwnRowDraft, i18n: I18n = RECORD_ENGLISH): { o
   const name = draft.name.trim();
   if (name === '') return { ok: false, error: t('Type the drug.') };
   const typed = [draft.mgPerKg, draft.maxMg, draft.epiMgPerKg, draft.epiMaxMg];
-  if (typed.some((text) => isUnclearNumber(readTypedNumber(text)))) {
-    return { ok: false, error: typedNumberHelp(name, i18n) };
-  }
-  if (typed.some((text) => text.trim() !== '' && readPositive(text) === null)) {
+  if (typed.some((text) => isUnclearNumber(readTypedNumber(text)))) return { ok: false, error: typedNumberHelp(name, i18n) };
+  const bad = (text: string) => text.trim() !== '' && readPositive(text) === null;
+  if (typed.some(bad)) {
     return { ok: false, error: t('{name}: use numbers above 0.', { name }) };
   }
   const plain: Limit = { mgPerKg: readPositive(draft.mgPerKg), maxMg: readPositive(draft.maxMg) };
@@ -263,16 +267,51 @@ export function readOwnRows(drafts: readonly OwnRowDraft[], i18n: I18n = RECORD_
   return { rows, errors };
 }
 
-/** The table the setting points at, or null when the check is off (or the own table is empty). */
+/**
+ * The table the setting points at, or null when the check is off (or the own table has no
+ * row at all). Rows of the own table that can't be read any more (saved earlier as 2,500,
+ * which could mean 2.5 or 2500) are left out of the check, listed in `unreadable` and named in
+ * a note, so the screens say which drugs are not checked instead of going quiet. When no row
+ * can be read the table still comes back, with no rows, for the same reason.
+ */
 export function activeTable(settings: LimitSettings): LimitTable | null {
   if (settings.tableId === 'load_calc') return LOAD_CALC_TABLE;
   if (settings.tableId === 'statpearls') return STATPEARLS_TABLE;
   if (settings.tableId === 'own') {
     const { rows } = readOwnRows(settings.ownRows);
-    if (rows.length === 0) return null;
-    return { id: 'own', name: 'Our own table', source: 'Typed on this phone.', sourceUrl: null, notes: [], rows };
+    const unreadable = unreadableOwnRows(settings.ownRows).filter((u) => !rows.some((r) => r.key === u.key));
+    if (rows.length === 0 && unreadable.length === 0) return null;
+    const notes = unreadable.map((u) => unreadableRowNote(u.name));
+    return {
+      id: 'own',
+      name: 'Our own table',
+      source: 'Typed on this phone.',
+      sourceUrl: null,
+      notes,
+      rows,
+      ...(unreadable.length > 0 ? { unreadable } : {}),
+    };
   }
   return null;
+}
+
+/** Said for a saved row of the own table that can't be read any more. */
+export function unreadableRowNote(name: string): string {
+  return `${name}: this row of your own table can't be read (a number such as 2,500 could mean 2.5 or 2500), so ${name.toLowerCase()} is not checked. An admin can type it again as a plain number.`;
+}
+
+/** Rows of the own table with a number that could be read two ways, by drug. */
+function unreadableOwnRows(drafts: readonly OwnRowDraft[]): { key: string; name: string }[] {
+  const out: { key: string; name: string }[] = [];
+  for (const draft of drafts) {
+    const name = draft.name.trim();
+    if (name === '') continue;
+    const typed = [draft.mgPerKg, draft.maxMg, draft.epiMgPerKg, draft.epiMaxMg];
+    if (!typed.some((text) => isUnclearNumber(readTypedNumber(text)))) continue;
+    const key = canonicalDrugKey({ drug: name, drugKey: null });
+    if (!out.some((u) => u.key === key)) out.push({ key, name });
+  }
+  return out;
 }
 
 // --- Matching a charted drug to a row ---

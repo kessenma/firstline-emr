@@ -11,7 +11,7 @@
 // - feet and inches: whole feet, inches to one decimal, 12 in carries to the next foot;
 // - a height typed as feet and inches is stored as total inches rounded to two decimals.
 //
-// Typed numbers are read by `readTypedNumber` (the i18n facade's strict reader, plan D8).
+// Typed numbers are read strictly by `readTypedNumber` (typedNumber.ts).
 
 import { createI18n, currentI18n, msg, shownNumbersIn, type I18n } from "../i18n";
 import { isUnclearNumber, readTypedNumber, typedNumberHelp, type TypedNumberRead } from "./typedNumber";
@@ -284,8 +284,8 @@ export function emptyMeasureEntry(kind: MeasureKind, system: UnitSystem): Measur
   return unit === FEET_INCHES ? { unit, value: "", feet: "", inches: "" } : { unit, value: "" };
 }
 
-/** A typed number ("36,8" and Arabic digits accepted): null for empty, NaN for anything else.
- * A number that could be read two ways ("2,500": 2.5 or 2500) is NaN too (`readTypedNumber`). */
+/** A typed number ("36,8" and Arabic digits accepted): null for empty, NaN for anything else,
+ * including a number that could be read two ways ("2,500": 2.5 or 2500?). See typedNumber.ts. */
 export function parseMeasureNumber(text: string | null | undefined): number | null {
   const read = readTypedNumber(text);
   return read.ok ? read.value : NaN;
@@ -300,7 +300,8 @@ const ABOVE_ZERO = msg("{label}: enter a number above zero");
 
 /**
  * The value and UCUM unit to store for what was typed. Empty gives `value: null`. Feet and
- * inches give total inches ([in_i]). Numbers must be above zero (inches may be zero). The
+ * inches give total inches ([in_i]). Numbers must be above zero (inches may be zero). An
+ * unclear number ("2,500") is refused with the sentence that says what to type. The
  * sentences are English unless a reader's translator is passed.
  */
 export function readMeasureEntry(entry: MeasureEntry, label: string, i18n: I18n = ENGLISH): EntryRead {
@@ -311,8 +312,8 @@ export function readMeasureEntry(entry: MeasureEntry, label: string, i18n: I18n 
   const aboveZero: EntryRead = { ok: false, error: i18n.t(ABOVE_ZERO, { label }) };
   if (entry.unit === FEET_INCHES) {
     const ftRead = readTypedNumber(entry.feet);
-    const inRead = readTypedNumber(entry.inches);
     if (!ftRead.ok) return refused(ftRead);
+    const inRead = readTypedNumber(entry.inches);
     if (!inRead.ok) return refused(inRead);
     const ft = ftRead.value;
     const inch = inRead.value;
@@ -418,7 +419,9 @@ export function readTypedMeasures(body: Record<string, unknown>): TypedMeasuresR
       out[uKey] = null;
       continue;
     }
-    const n = typeof raw === "number" ? raw : typeof raw === "string" ? parseMeasureNumber(raw) : NaN;
+    const read = typeof raw === "string" ? readTypedNumber(raw) : null;
+    if (read && isUnclearNumber(read)) return { ok: false, error: typedNumberHelp(vKey) };
+    const n = typeof raw === "number" ? raw : read?.ok ? read.value : NaN;
     if (n === null || !Number.isFinite(n) || n <= 0 || n >= 10000) {
       return { ok: false, error: `${vKey} must be a number above zero` };
     }

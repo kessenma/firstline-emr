@@ -25,6 +25,7 @@ import { active } from '@firstline/shared/anesthesia';
 import { t } from '@firstline/shared/i18n';
 import { recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, ChoiceChips, Notes, SectionLabel, useUnsavedBack } from './parts';
+import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { KeyboardForm } from './KeyboardForm';
 
 export const AfterView: React.FC<{
@@ -86,6 +87,7 @@ export const AfterView: React.FC<{
   return (
     // The note's field and its Save button stay in sight above the keyboard (KeyboardForm).
     <KeyboardForm contentContainerStyle={styles.content} revealRef={noteBox} testID="anesthesia-after-view">
+      <EmergencyManualEntry row testID="anesthesia-after-emergency-manual" />
       <SectionLabel hint="What was done and what was given, as charted. Read it out at handover.">
         Handover to recovery
       </SectionLabel>

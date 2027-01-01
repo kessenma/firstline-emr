@@ -13,8 +13,9 @@ import { column, Table } from '@powersync/react-native';
 
 // What every charted entry carries (plan D8): when it happened, when it was typed, who typed
 // it, on which device, whether it was struck, and what the server adds (`received_at` is null
-// until the server has stored the row).
-const caseEntryColumns = {
+// until the server has stored the row). Exported for the round 2 entry tables
+// (anesthesiaRound2Schema.ts).
+export const caseEntryColumns = {
   case_id: column.text,
   patient_id: column.text,
   happened_at: column.text, // ISO timestamp
@@ -33,7 +34,7 @@ const caseEntryColumns = {
   updated_at: column.text, // ISO timestamp
 };
 
-const caseEntryOptions = {
+export const caseEntryOptions = {
   indexes: {
     case_idx: ['case_id'],
   },
@@ -64,8 +65,32 @@ const surgical_cases = new Table(
     signed_at: column.text, // ISO timestamp
     signed_by_id: column.text,
     signed_by_name: column.text,
+    // Set once by the server when the case starts and ends (My cases round 2, Q38).
+    started_at: column.text,
+    ended_at: column.text,
     received_at: column.text, // set by the server
     updated_at: column.text, // ISO timestamp
+    // The plan (My cases, docs/features/my-cases/contract.md); read-only on the phone, changed
+    // through /api/my-cases routes. Dates as text (YYYY-MM-DD), booleans as 0/1.
+    planned_on: column.text,
+    room: column.text,
+    list_position: column.integer,
+    planned_minutes: column.integer,
+    standby: column.integer,
+    confirmed_at: column.text,
+    confirmed_by_id: column.text,
+    confirmed_by_name: column.text,
+    cancelled_at: column.text,
+    cancelled_by_id: column.text,
+    cancelled_by_name: column.text,
+    cancel_reason: column.text,
+    plan_changed_at: column.text,
+    plan_changed_by_name: column.text,
+    // Round 2 (docs/features/anesthesia/round-2/contract.md): 'operation' or 'short', and what
+    // a short case was for. Read with caseKindOf (@firstline/shared/anesthesia): null on a row
+    // made on this phone, and a value this build does not know, both read as an operation.
+    kind: column.text,
+    short_kind: column.text,
   },
   {
     indexes: {

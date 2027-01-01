@@ -44,10 +44,9 @@ export const userSettings = pgTable(
     // README D21; @firstline/shared/i18n formats.ts). Shown only: stored values and typing
     // are never changed by them. number: 'point' 1.5 | 'comma' 1,5 | 'arabic' ١٫٥;
     // date: 'month' 4 Mar 2026 | 'dmy' 04.03.2026 | 'mdy' 03/04/2026 | 'iso' 2026-03-04;
-    // time: '24h' | '12h'.
+    // the clock is main's time_format below ('auto' | '12h' | '24h'; 'auto' reads as '24h' here).
     numberFormat: varchar("number_format", { length: 10 }).default("point").notNull(),
     dateFormat: varchar("date_format", { length: 10 }).default("month").notNull(),
-    timeFormat: varchar("time_format", { length: 10 }).default("24h").notNull(),
 
     // Notification preferences
     pushNotificationsEnabled: boolean("push_notifications_enabled").default(
@@ -60,6 +59,18 @@ export const userSettings = pgTable(
     // above, a caller cannot override it. See lib/quietHours.ts for how this
     // interacts with quiet hours (live calls deliberately bypass them).
     notifyCalls: boolean("notify_calls").default(true),
+    // Case list notices (My cases D6): put on, taken off, moved, published, calls, reminders.
+    // Quiet hours apply as for every category.
+    notifyCaseList: boolean("notify_case_list").default(true),
+
+    // What the app opens on (My cases D14): 'dashboard' (the patient list) or 'my_cases'.
+    startScreen: varchar("start_screen", { length: 16 }).default("dashboard").notNull(),
+
+    // How times show (My cases round 2, Q33): 'auto' | '12h' | '24h', and which zone
+    // ('mission' | 'device' | 'home', with the home zone's IANA name).
+    timeFormat: varchar("time_format", { length: 8 }).default("auto").notNull(),
+    timeZoneMode: varchar("time_zone_mode", { length: 8 }).default("mission").notNull(),
+    homeTimeZone: varchar("home_time_zone", { length: 64 }),
 
     // Quiet hours
     quietHoursEnabled: boolean("quiet_hours_enabled").default(false),

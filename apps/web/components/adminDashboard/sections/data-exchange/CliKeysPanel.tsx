@@ -40,20 +40,39 @@ import {
 import { formatWhen, Panel, StatusBadge } from "./parts";
 import type { DataExchangeViewModel } from "./DataExchangeViewModel";
 import { useCliKeysViewModel, type CliKeysViewModel } from "./useCliKeysViewModel";
+import { useDemo } from "@/components/demo/useDemo";
+import { DemoBlockedSection } from "@/components/adminDashboard/shared/DemoBlockedSection";
+import { demoBlockedPart } from "@/lib/demo/adminSections";
 
 export function CliKeysPanel({ vm }: { vm: DataExchangeViewModel }) {
+  // On a demo the policy blocks the keys (lib/demo/adminSections.ts): say so, load nothing.
+  const demo = useDemo();
+  const off = demo ? demoBlockedPart("data-exchange/cli-keys") : null;
+  if (off) {
+    return (
+      <Panel title={CLI_KEYS_TITLE}>
+        <DemoBlockedSection section={off} />
+      </Panel>
+    );
+  }
+  return <CliKeysPanelLive vm={vm} />;
+}
+
+function CliKeysPanelLive({ vm }: { vm: DataExchangeViewModel }) {
   const kvm = useCliKeysViewModel(vm);
   return <CliKeysPanelView kvm={kvm} now={new Date()} />;
 }
 
+const CLI_KEYS_TITLE = "Command-line keys";
+
 export function CliKeysPanelView({ kvm, now }: { kvm: CliKeysViewModel; now: Date }) {
   return (
     <Panel
-      title="Command-line keys"
+      title={CLI_KEYS_TITLE}
       description="Let the firstline command run exports, imports and OpenEMR work from a terminal or a scheduled job. Each key acts as the admin who made it; runs show in Past runs as from the command line."
       actions={
         !kvm.formOpen ? (
-          <Button type="button" size="sm" onClick={kvm.openForm}>
+          <Button intent="primary" type="button" size="sm" onClick={kvm.openForm}>
             <Plus className="mr-1 h-4 w-4" aria-hidden />
             New key
           </Button>
@@ -151,11 +170,11 @@ function NewKeyForm({ kvm }: { kvm: CliKeysViewModel }) {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={kvm.saving}>
+        <Button intent="primary" type="submit" size="sm" disabled={kvm.saving}>
           {kvm.saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden />}
           Make key
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={kvm.closeForm} disabled={kvm.saving}>
+        <Button type="button" size="sm" intent="outline" onClick={kvm.closeForm} disabled={kvm.saving}>
           Cancel
         </Button>
       </div>
@@ -199,7 +218,7 @@ function PairingCode({ kvm }: { kvm: CliKeysViewModel }) {
         </>
       )}
       <div>
-        <Button type="button" size="sm" variant="outline" onClick={kvm.dismissCreated}>
+        <Button type="button" size="sm" intent="outline" onClick={kvm.dismissCreated}>
           Done
         </Button>
       </div>
@@ -226,7 +245,7 @@ function KeyRow({ k, kvm, now }: { k: CliKeyView; kvm: CliKeysViewModel; now: Da
           <StatusBadge status={keyBadge(k, now)} />
         </div>
         {k.state !== "revoked" && (
-          <Button type="button" size="sm" variant="outline" onClick={() => kvm.askRevoke(k.id)}>
+          <Button type="button" size="sm" intent="outline" onClick={() => kvm.askRevoke(k.id)}>
             <Ban className="mr-1 h-4 w-4" aria-hidden />
             Revoke
           </Button>
@@ -259,10 +278,10 @@ function RevokeDialog({ kvm }: { kvm: CliKeysViewModel }) {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={kvm.cancelRevoke}>
+          <Button type="button" intent="outline" onClick={kvm.cancelRevoke}>
             Cancel
           </Button>
-          <Button type="button" variant="destructive" onClick={kvm.confirmRevoke} disabled={kvm.revoking}>
+          <Button type="button" intent="destructive" onClick={kvm.confirmRevoke} disabled={kvm.revoking}>
             Revoke
           </Button>
         </DialogFooter>

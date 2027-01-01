@@ -8,7 +8,8 @@
 //   (hooks/useBottomChrome.ts). A screen that already ends above its own bar (the patient chart)
 //   passes `bottomInset`.
 // - Keyboard up: the footer rides just above the keyboard, with a "Hide keyboard" button (a number
-//   pad has no key to put itself away), and the field being typed in is scrolled into sight.
+//   pad has no key to put itself away), and the field being typed in is scrolled into sight
+//   (again when an error joins the footer and makes it taller).
 //   The keyboard's place is measured against the form (components/form/keyboard.ts,
 //   utils/keyboard.ts) instead of assumed, so it works under a header, the demo banner and in
 //   a Modal, and it adds nothing where the system has already made the room.
@@ -30,10 +31,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
   type NativeScrollEvent,
+  type LayoutChangeEvent,
   type NativeSyntheticEvent,
   type ScrollViewProps,
   type StyleProp,
@@ -47,13 +48,12 @@ import { useInsideBottomSheet } from '../BottomSheet';
 import { Button, buttonContentColor } from '../ui/Button';
 import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { borderRadius, spacing, typography } from '../../utils/theme';
-import { revealOffset } from '../../utils/keyboard';
 import { formBottomPad } from '../../utils/formLayout';
 import {
   HIDE_KEYBOARD_LABEL,
-  SETTLE_MS,
-  measureInWindow,
   useKeyboardOverlap,
+  usePageSheetTop,
+  useRevealFocusedInput,
 } from './keyboard';
 import { SheetFollower } from './SheetFollower';
 import { scrollsUpright } from '../../i18n/neverMirrors';
@@ -112,33 +112,51 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
   const restingInset = bottomInset ?? (inSheet ? insets.bottom : chromeInset);
 
   const frameRef = useRef<View>(null);
-  const { shown, overlap, place } = useKeyboardOverlap(frameRef);
+  // In a page sheet (a Modal with presentationStyle="pageSheet" and its own SafeAreaProvider)
+  // the form is measured from the sheet's top: add that, or Save stays under the keyboard (M7).
+  const sheetTop = usePageSheetTop();
+  const { shown, overlap, place } = useKeyboardOverlap(frameRef, { offsetY: sheetTop });
   const bodyRef = useRef<View>(null);
   const ownScrollRef = useRef<any>(null);
   const scroll = scrollRef ?? ownScrollRef;
   const offset = useRef(0);
 
-  /** Scrolls the body so the field that has the keyboard is in sight. */
-  const reveal = useCallback(() => {
-    const input = TextInput.State.currentlyFocusedInput?.();
-    if (!input) return;
-    measureInWindow(bodyRef.current, view => {
-      measureInWindow(input, field => {
-        const next = revealOffset({ view, field, offset: offset.current });
-        if (next !== null)
-          scroll.current?.scrollTo?.({ y: next, animated: true });
-      });
-    });
-  }, [scroll]);
-  useEffect(() => {
-    if (!shown) return undefined;
-    const timer = setTimeout(reveal, 50);
-    const settled = setTimeout(reveal, SETTLE_MS + 50);
-    return () => {
-      clearTimeout(timer);
-      clearTimeout(settled);
-    };
-  }, [shown, overlap, reveal]);
+  /** Scrolls the body so the field that has the keyboard is in sight (components/form/keyboard.ts). */
+  const scrollBodyTo = useCallback(
+    (y: number) => scroll.current?.scrollTo?.({ y, animated: true }),
+    [scroll],
+  );
+  const reveal = useRevealFocusedInput({
+    shown,
+    overlap,
+    viewRef: bodyRef,
+    offset,
+    scrollTo: scrollBodyTo,
+  });
+
+  // The footer grows when an error joins it (a refused Save) and the body shrinks by as much:
+  // with the keyboard up, the field being typed in would end up under the footer, error and
+  // all. Bring it back into sight once the new footer is laid out.
+  const footerHeight = useRef<number | null>(null);
+  const footerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (footerTimer.current) clearTimeout(footerTimer.current);
+    },
+    [],
+  );
+  const onFooterLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      const height = e?.nativeEvent?.layout?.height;
+      if (typeof height !== 'number') return;
+      const before = footerHeight.current;
+      footerHeight.current = height;
+      if (!shown || before === null || height <= before) return;
+      if (footerTimer.current) clearTimeout(footerTimer.current);
+      footerTimer.current = setTimeout(reveal, 50);
+    },
+    [shown, reveal],
+  );
 
   const ownOnScroll = scrollProps?.onScroll;
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -195,6 +213,7 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
             footerStyle,
           ]}
           testID={testID ? `${testID}-footer` : 'form-footer'}
+          onLayout={onFooterLayout}
         >
           {error ? (
             <Text
@@ -384,6 +403,5 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.semibold,
   },
 });

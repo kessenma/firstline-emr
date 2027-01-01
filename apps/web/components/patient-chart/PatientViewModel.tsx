@@ -4,9 +4,11 @@ import { t } from "@firstline/shared/i18n";
 import { useState, useEffect, useRef, ComponentType } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { Clinical } from "@firstline/shared/i18n/react";
+import { fontVariables } from '@/app/fonts';
+import { printWithFonts } from '@/lib/print/printWithFonts';
 import { useRouter, useParams } from 'next/navigation';
 import { PatientDashboardProvider, usePatientDashboard } from './PatientViewModelContext';
-import { User, FileText, LoaderPinwheel, PanelTopOpen, PillBottle, ImageIcon, VideoIcon, FileDown, SendHorizontal, Loader2, Users, ClipboardList, HeartPulse, Syringe } from 'lucide-react';
+import { User, FileText, LoaderPinwheel, PanelTopOpen, PillBottle, ImageIcon, VideoIcon, FileDown, SendHorizontal, Loader2, Users, ClipboardList, HeartPulse, Syringe, CalendarClock } from 'lucide-react';
 import PatientInfoView from './patient-info/PatientInfoView';
 import { ClinicalListsProvider } from './clinical-lists/ClinicalListsContext';
 import ClinicalListsView from './clinical-lists/ClinicalListsView';
@@ -43,10 +45,11 @@ import { exportReadyToPrint, renderedExportOf, type PrintRequest } from './expor
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { buildPatientCardPayload, serializePatientCard, getPrimarySpecialty, type RecipientUser } from '@firstline/shared/patient-share';
 import { SendPatientRecipientPicker } from './SendPatientRecipientPicker';
-import { ANESTHESIA_RECORD_FEATURE } from '@firstline/shared/beta-features';
-import { useOrg } from '@/components/org/OrgProvider';
+import { ANESTHESIA_RECORD_MODULE, SURGERY_MODULE, useModule } from '@/components/modules/useModule';
 import AnesthesiaSectionView from './anesthesia/AnesthesiaSectionView';
+import PatientCasesSection from './cases/PatientCasesSection';
 import { ChartSectionBetaBadge } from './anesthesia/BetaBadge';
+import { RecordId } from '@/components/ui/code';
 
 type InternalThreadOption = {
     id?: string;
@@ -73,8 +76,10 @@ const PatientDashboardContent: React.FC = () => {
         chartLookEndsAt,
     } = usePatientDashboard();
     const { focus: visitFocus } = useVisits();
-    // The anesthesia record is a beta feature: without it the chart has no such section.
-    const anesthesiaOn = (useOrg().betaFeatures ?? []).includes(ANESTHESIA_RECORD_FEATURE);
+    // Organization modules (components/modules): the Cases section is the surgery module's, the
+    // anesthesia record (a Beta module, which needs surgery) adds its own section.
+    const surgeryOn = useModule(SURGERY_MODULE);
+    const anesthesiaOn = useModule(ANESTHESIA_RECORD_MODULE);
 
     const [openSections, setOpenSections] = useState<string[]>(['patient-dashboard', 'clinical-lists']);
     const printRef = useRef<HTMLDivElement>(null);
@@ -196,6 +201,14 @@ const PatientDashboardContent: React.FC = () => {
             return <VisitsSectionView />;
         } else if (section === 'anesthesia') {
             return <AnesthesiaSectionView patientId={patientId} />;
+        } else if (section === 'cases') {
+            return (
+                <PatientCasesSection
+                    patientId={patientId}
+                    patientMissionId={patientInfo?.missionId ?? null}
+                    patientLabel={patientInfo?.patientName?.trim() || 'this patient'}
+                />
+            );
         } else if (section === 'notes') {
             return <CombinedNotesView patientId={patientViewModel?.getPrimaryDetails().patientID?.toString() || ''} />;
         } else if (section === 'medications') {
@@ -251,6 +264,17 @@ const PatientDashboardContent: React.FC = () => {
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
+        ...(surgeryOn
+            ? [
+                  {
+                      id: 'cases',
+                      icon: CalendarClock,
+                      label: 'Cases',
+                      color: 'bg-card border border-border',
+                      textColor: 'text-primary'
+                  },
+              ]
+            : []),
         {
             id: 'notes',
             icon: FileText,
@@ -356,8 +380,11 @@ const PatientDashboardContent: React.FC = () => {
     const triggerPrint = useReactToPrint({
         contentRef: printRef,
         documentTitle: `${patientId || 'patient'}_${exportDate}`,
-        pageStyle: "@page { size: auto; margin: 12mm; }\n* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }",
+        // White paper whatever the screen theme (design-system Phase 10, Q19).
+        pageStyle: "@page { size: auto; margin: 12mm; }\n* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }\nbody { background: #fff; }",
         onBeforePrint: handleBeforePrint,
+        // Prints once the frame has loaded Inter, so the PDF is never in the fallback face.
+        print: (frame) => printWithFonts(frame),
         onAfterPrint: handleAfterPrint,
         onPrintError: () => {
             // Nothing printed: leave the export view so the chart shows again.
@@ -574,7 +601,9 @@ const PatientDashboardContent: React.FC = () => {
     }
 
     return (
-        <div ref={printRef} className="container mx-auto px-4 py-8 overflow-hidden pt-24">
+        // The font classes travel with the element react-to-print copies: the print frame has
+        // none of the page's <html> classes, so without them the PDF fell back to the system face.
+        <div ref={printRef} className={`container mx-auto px-4 py-8 overflow-hidden pt-24 ${fontVariables} print-fonts`}>
             {chartLookEndsAt && !isExporting && (
                 <ChartLookBanner endsAt={chartLookEndsAt} onJoin={() => setIsCareTeamModalOpen(true)} />
             )}
@@ -779,13 +808,10 @@ const PatientDashboardContent: React.FC = () => {
                                     {/* The anesthesia record is marked as beta wherever it shows. */}
                                     <ChartSectionBetaBadge sectionId={section.id} />
                                     {section.id === 'patient-dashboard' && patientViewModel && !loadingPatientInfo && patientViewModel.getPrimaryDetails().recordNumber && (
-                                        <span
-                                            className="ml-3 rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-sm text-muted-foreground"
-                                            aria-label={t('Record number {number}', { number: patientViewModel.getPrimaryDetails().recordNumber })}
-                                        >
-                                            {'Record no. '}
-                                            <Clinical>{patientViewModel.getPrimaryDetails().recordNumber}</Clinical>
-                                        </span>
+                                        <RecordId
+                                            className="ml-3 rounded-md border border-border bg-muted px-2 py-0.5 text-muted-foreground"
+                                            value={patientViewModel.getPrimaryDetails().recordNumber}
+                                        />
                                     )}
                                 </div>
                                 <span

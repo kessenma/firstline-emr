@@ -15,7 +15,20 @@
 // system has already resized the window around the keyboard. The Android app draws edge to
 // edge, so the system resizes nothing there and the form makes the room itself; the form is
 // measured in the keyboard's own coordinates on each platform (measureOnScreen).
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+//
+// Very large text (from the first accessibility size on): the footer does not scroll with the
+// body, so everything in it takes room from the field being filled in. On a small phone at the
+// largest size the pad and a full-grown Save left the body no room at all (seen on an iPhone
+// SE: the fields of the round, dose and fluid forms could not be brought into sight). Two
+// rules, both here so every form gets them:
+//   - The labels of the footer's own buttons, and Hide keyboard, stop growing at the largest
+//     standard size (FooterTextScale), as the chart's header and tabs do.
+//   - The body keeps a share of the form's height. A footer that needs more than the rest (an
+//     error line at full size above Save, with the keyboard up) gives way and scrolls by itself.
+//     Never a footer that holds a number pad (`pad`, or `footerStays`): a pad must not come to
+//     rest half out of sight, and such a footer holds nothing else that grows.
+// Below that text size the footer is the plain view it always was.
+import React, { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   ScrollView,
@@ -24,6 +37,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type StyleProp,
@@ -32,6 +46,7 @@ import {
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import { fieldWithButton, keyboardOverlap, revealOffset } from '../../../utils/keyboard';
+import { CHROME_MAX_FONT_SCALE, stacksAtFontScale } from '../../../utils/textScale';
 import { HIDE_KEYBOARD_LABEL, measureInWindow, measureOnScreen, useKeyboardTop } from '../../form/keyboard';
 import { shown as inLanguage } from '../../../i18n/words';
 import { scrollsUpright } from '../../../i18n/neverMirrors';
@@ -40,6 +55,16 @@ import { scrollsUpright } from '../../../i18n/neverMirrors';
 // anesthesia record's own imports and tests.
 export { HIDE_KEYBOARD_LABEL, measureOnScreen, useKeyboardTop };
 const measure = measureInWindow;
+
+/**
+ * The largest text scale for a button's label inside a form's fixed footer; undefined anywhere
+ * else. The record's BigButton reads it (parts.tsx), so a form's Save follows the rule without
+ * saying so itself. What scrolls in the body keeps the person's text size.
+ */
+export const FooterTextScale = createContext<number | undefined>(undefined);
+
+/** The share of the form's height its scrolling body keeps at very large text. */
+export const BODY_MIN_SHARE = '25%';
 
 export const KeyboardForm: React.FC<{
   children: React.ReactNode;
@@ -71,12 +96,16 @@ export const KeyboardForm: React.FC<{
    * the body scrolls there too: a refusal to save must not happen out of sight.
    */
   typingError?: string | null;
+  /** The footer holds a number pad of its own (the round's): it never scrolls, at any text size. */
+  footerStays?: boolean;
   /** testID of the scrolling body. */
   testID?: string;
-}> = ({ children, footer, scrollRef, contentContainerStyle, footerStyle, revealRef, pad, typingRef, typingError, testID }) => {
+}> = ({ children, footer, scrollRef, contentContainerStyle, footerStyle, revealRef, pad, typingRef, typingError, footerStays = false, testID }) => {
   const colors = useThemeColors();
   const keyboardTop = useKeyboardTop();
   const shown = keyboardTop !== null;
+  // Very large text: the body keeps its share and the footer gives way (see the top of the file).
+  const givesWay = stacksAtFontScale(useWindowDimensions().fontScale) && !pad && !footerStays;
   const [overlap, setOverlap] = useState(0);
   const frameRef = useRef<View>(null);
   const bodyRef = useRef<View>(null);
@@ -155,10 +184,36 @@ export const KeyboardForm: React.FC<{
   const shownPad = shown ? null : pad;
   // Right to left, this scroll view lost its content after a redraw (i18n/neverMirrors.ts).
   const upright = scrollsUpright();
+  const footerLook = footer || shownPad ? footerStyle : [styles.bareFooter, { borderTopColor: colors.border }];
+  const footerParts = (
+    <>
+      {shown ? (
+        <TouchableOpacity
+          onPress={() => Keyboard.dismiss()}
+          style={[styles.hide, { borderColor: colors.borderStrong }]}
+          accessibilityRole="button"
+          accessibilityLabel={inLanguage(HIDE_KEYBOARD_LABEL)}
+          testID="anesthesia-hide-keyboard"
+        >
+          <Text style={[styles.hideText, { color: colors.text }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
+            {inLanguage(HIDE_KEYBOARD_LABEL)}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
+      {shownPad ? (
+        <View style={styles.pad} onTouchEnd={showTyped} testID="anesthesia-form-pad">
+          {shownPad}
+        </View>
+      ) : null}
+      {footer}
+    </>
+  );
+  // The line above the footer stays where it is while the footer scrolls under it.
+  const { borderTopWidth, borderTopColor, ...footerInside }: ViewStyle = StyleSheet.flatten(footerLook) ?? {};
 
   return (
     <View ref={frameRef} style={[styles.frame, { paddingBottom: overlap }]} onLayout={place}>
-      <View ref={bodyRef} style={styles.body}>
+      <View ref={bodyRef} style={[styles.body, givesWay && styles.bodyKept]} testID="anesthesia-form-body">
         <ScrollView
           ref={scroll}
           style={upright ? [styles.body, upright.outer] : styles.body}
@@ -174,25 +229,23 @@ export const KeyboardForm: React.FC<{
         </ScrollView>
       </View>
       {footer || shownPad || shown ? (
-        <View style={footer || shownPad ? footerStyle : [styles.bareFooter, { borderTopColor: colors.border }]}>
-          {shown ? (
-            <TouchableOpacity
-              onPress={() => Keyboard.dismiss()}
-              style={[styles.hide, { borderColor: colors.borderStrong }]}
-              accessibilityRole="button"
-              accessibilityLabel={inLanguage(HIDE_KEYBOARD_LABEL)}
-              testID="anesthesia-hide-keyboard"
+        <FooterTextScale.Provider value={CHROME_MAX_FONT_SCALE}>
+          {givesWay ? (
+            <ScrollView
+              style={[styles.footerGivesWay, { borderTopWidth, borderTopColor }]}
+              contentContainerStyle={footerInside}
+              keyboardShouldPersistTaps="handled"
+              bounces={false}
+              testID="anesthesia-form-footer"
             >
-              <Text style={[styles.hideText, { color: colors.text }]}>{inLanguage(HIDE_KEYBOARD_LABEL)}</Text>
-            </TouchableOpacity>
-          ) : null}
-          {shownPad ? (
-            <View style={styles.pad} onTouchEnd={showTyped} testID="anesthesia-form-pad">
-              {shownPad}
+              {footerParts}
+            </ScrollView>
+          ) : (
+            <View style={footerLook} testID="anesthesia-form-footer">
+              {footerParts}
             </View>
-          ) : null}
-          {footer}
-        </View>
+          )}
+        </FooterTextScale.Provider>
       ) : null}
     </View>
   );
@@ -204,6 +257,15 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
+  },
+  // Very large text: the body's share of the form, whatever the footer holds.
+  bodyKept: {
+    minHeight: BODY_MIN_SHARE,
+  },
+  // As tall as what it holds; shorter, and scrolling by itself, when the body needs its share.
+  footerGivesWay: {
+    flexGrow: 0,
+    flexShrink: 1,
   },
   // A little more than the footer's own gap between the pad's last row and the button that saves.
   pad: {

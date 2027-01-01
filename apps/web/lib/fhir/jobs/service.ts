@@ -2,6 +2,7 @@
 // What the admin data-exchange routes do (shapes in api.ts). Each mutating action writes one
 // data_exchange_log row (D19): who, what, counts, no patient content.
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { recordPullDone, recordPullUndone } from "@/lib/fhir/pull";
 import { desc, eq, and, inArray, isNull, lt, ne, or, asc, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -348,7 +349,7 @@ async function afterTransition(actor: Actor, job: FhirJob, t: Transition): Promi
         type: "system_notification",
         title: "Import finished",
         message: importSummaryMessage(job),
-        redirectTo: "/admin",
+        redirectTo: noticeLink("admin.fhir_import_finished"),
         sourceId: job.id,
       });
     }

@@ -4,39 +4,25 @@
 import { useSession } from "next-auth/react";
 import { useState } from "react";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import type { AdminUserNotificationRow } from "@/lib/notifications/adminUserNotificationRow";
 
-export interface UserNotification {
-  _id: string;
-  userId: string;
-  notificationId: string;
-  read: boolean;
-  methods: string[];
-  emailAddress?: string;
-  message: string;
-  type: "message" | "alert";
-  subject?: string;
-  createdAt: string;
-  patientId?: string;
-  redirectTo?: string;
-}
+/** One row as GET /api/admin/GET/user-notifications returns it. */
+export type UserNotification = AdminUserNotificationRow;
 
 interface NotificationsResponse {
   notifications: UserNotification[];
   totalCount: number;
   totalPages: number;
-  unreadCount: number;
-  lastReadAt: string;
+  currentPage: number;
 }
 
 export function useNotificationsViewModel() {
   const { data: session } = useSession();
   const token = session?.user?.token;
 
-  // Filter states
+  // Filter states (the route filters by user id and type)
   const [userId, setUserId] = useState<string | null>(null);
   const [type, setType] = useState<string | null>(null);
-  const [method, setMethod] = useState<string | null>(null);
-  const [read, setRead] = useState<string | null>(null);
   const [pageSize, setPageSize] = useState(15);
   const [paginationMode, setPaginationMode] = useState<"infinite" | "paged">(
     "infinite",
@@ -48,8 +34,6 @@ export function useNotificationsViewModel() {
     const params = new URLSearchParams();
     if (userId) params.append("userId", userId);
     if (type && type !== "all") params.append("type", type);
-    if (method && method !== "all") params.append("method", method);
-    if (read !== null) params.append("read", read);
     params.append("page", page.toString());
     params.append("limit", limit.toString());
     return params.toString();
@@ -65,8 +49,6 @@ export function useNotificationsViewModel() {
       "admin-user-notifications-paged",
       userId,
       type,
-      method,
-      read,
       pageSize,
       currentPage,
     ],
@@ -94,14 +76,7 @@ export function useNotificationsViewModel() {
     isLoading: isInfiniteLoading,
     refetch: refetchInfinite,
   } = useInfiniteQuery({
-    queryKey: [
-      "admin-user-notifications-infinite",
-      userId,
-      type,
-      method,
-      read,
-      pageSize,
-    ],
+    queryKey: ["admin-user-notifications-infinite", userId, type, pageSize],
     queryFn: async ({ pageParam = 1 }) => {
       const queryString = buildQueryString(pageParam);
       const response = await fetch(
@@ -126,8 +101,6 @@ export function useNotificationsViewModel() {
   const resetFilters = () => {
     setUserId(null);
     setType(null);
-    setMethod(null);
-    setRead(null);
     setCurrentPage(1);
   };
 
@@ -182,10 +155,6 @@ export function useNotificationsViewModel() {
       setUserId,
       type,
       setType,
-      method,
-      setMethod,
-      read,
-      setRead,
       pageSize,
       setPageSize,
     },

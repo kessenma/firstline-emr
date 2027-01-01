@@ -4,6 +4,8 @@
 
 import { column, Schema, Table } from '@powersync/react-native';
 import { anesthesiaLocalTables, anesthesiaSyncedTables } from './anesthesiaSchema';
+import { anesthesiaRound2SyncedTables } from './anesthesiaRound2Schema';
+import { myCasesLocalTables, myCasesSyncedTables } from './myCasesSchema';
 
 /**
  * Core Tables - Synced from PostgreSQL
@@ -22,6 +24,8 @@ const users = new Table(
     account_type: column.text, // 'Doctor' | 'Triage'
     doctor_specialty: column.text, // JSON array as text
     countries: column.text, // JSON array as text
+    // The old copy of mission membership: synced for installed builds that read it; this build
+    // reads team_members instead (PRG9, utils/__tests__/missionMembership.guard.test.ts).
     missions: column.text, // JSON array of mission UUIDs as text
     image: column.text,
     authorized: column.integer, // boolean as 0/1
@@ -499,6 +503,9 @@ const patient_media = new Table(
     source: column.text, // 'upload' | 'video_call' | null for rows predating the column
     video_call_session_id: column.text, // set when source is 'video_call'
     uploaded_at: column.text, // ISO timestamp
+    // Anesthesia round 2: the case a paper page belongs to (source 'anesthesia_paper'); null
+    // on every other photo. Nothing reads it yet.
+    case_id: column.text,
   },
   {
     indexes: {
@@ -732,6 +739,9 @@ const missions = new Table(
     urls: column.text, // JSON array of {url, displayName} objects
     group_chat_thread_id: column.text, // UUID foreign key to internal_message_threads.id
     created_by: column.text, // UUID foreign key to users.id
+    // 'mission' or 'program' (docs/features/programs/README.md D1). Synced now so builds know it
+    // before any program exists; nothing reads it yet (Phase 1).
+    kind: column.text,
     created_at: column.text, // ISO timestamp
     updated_at: column.text, // ISO timestamp
   },
@@ -792,7 +802,7 @@ const user_settings = new Table(
     // How numbers, dates and times are shown (docs/features/languages README D21)
     number_format: column.text, // 'point' | 'comma' | 'arabic'
     date_format: column.text, // 'month' | 'dmy' | 'mdy' | 'iso'
-    time_format: column.text, // '24h' | '12h'
+    // time_format is main's (below): 'auto' reads as '24h' for the formats.
 
     // Notification preferences
     push_notifications_enabled: column.integer, // boolean as 0/1, default 1 (true)
@@ -804,6 +814,15 @@ const user_settings = new Table(
     // the only way to be unreachable by call, and it makes the caller see
     // "not reachable" rather than a ring that never lands.
     notify_calls: column.integer, // boolean as 0/1, default 1 (true)
+    // Case list notices (My cases D6); quiet hours apply.
+    notify_case_list: column.integer, // boolean as 0/1, default 1 (true)
+    // What the app opens on (My cases D14): 'dashboard' or 'my_cases'.
+    start_screen: column.text,
+    // How times show (My cases round 2, Q33): 'auto' | '12h' | '24h'; 'mission' | 'device' |
+    // 'home'; an IANA name for 'home'.
+    time_format: column.text,
+    time_zone_mode: column.text,
+    home_time_zone: column.text,
 
     // Quiet hours
     quiet_hours_enabled: column.integer, // boolean as 0/1, default 0 (false)
@@ -1088,6 +1107,88 @@ const telegram_link_codes = new Table(
 );
 
 /**
+ * Tables an admin's phone backup reads that nothing else on the phone uses (admin-api-fixes
+ * plan, P3B). The `global` bucket sends them to admins only (`demo_admin` all but
+ * patient_consents to a demo visitor's admin), with the columns a server backup holds
+ * (apps/web/lib/backup/columnMaps.ts). Read-only: uploadRoutes.ts lists them as server-written.
+ * Booleans are 0/1 integers and jsonb columns JSON text, as everywhere in this file.
+ */
+// One row per kind and language: the draft and the version in use.
+const legal_documents = new Table({
+  kind: column.text, // 'staff_terms' | 'staff_privacy' | 'patient_agreement' | 'patient_privacy'
+  language: column.text,
+  draft_markdown: column.text,
+  draft_checkboxes: column.text, // JSON as text
+  template_id: column.text,
+  translation_checked_by: column.text,
+  translation_checked_at: column.text,
+  current_version_id: column.text,
+  updated_by: column.text,
+  updated_at: column.text,
+});
+
+// Published versions (never changed once published).
+const legal_document_versions = new Table(
+  {
+    document_id: column.text,
+    version: column.integer,
+    markdown: column.text,
+    source_markdown: column.text,
+    source_checkboxes: column.text, // JSON as text
+    content: column.text, // JSON as text
+    checkboxes: column.text, // JSON as text
+    requires_reacceptance: column.integer,
+    translation_checked: column.integer,
+    base_version_id: column.text,
+    effective_at: column.text,
+    published_by: column.text,
+    published_at: column.text,
+  },
+  { indexes: { document_id_idx: ['document_id'] } },
+);
+
+// Which staff document version each person accepted.
+const user_agreements = new Table(
+  {
+    user_id: column.text,
+    version_id: column.text,
+    kind: column.text,
+    template_id: column.text,
+    platform: column.text,
+    accepted_at: column.text,
+  },
+  { indexes: { user_id_idx: ['user_id'] } },
+);
+
+// Which patient agreement version each patient accepted on the intake form.
+const patient_consents = new Table(
+  {
+    patient_id: column.text,
+    version_id: column.text,
+    template_id: column.text,
+    language: column.text,
+    checked: column.text, // JSON array of checkbox keys, as text
+    accepted_at: column.text,
+  },
+  { indexes: { patient_id_idx: ['patient_id'] } },
+);
+
+// Mission join requests.
+const mission_requests = new Table(
+  {
+    user_id: column.text,
+    mission_id: column.text,
+    status: column.text, // 'pending' | 'approved' | 'denied' | ...
+    reviewed_by: column.text,
+    reviewed_at: column.text,
+    review_notes: column.text,
+    created_at: column.text,
+    updated_at: column.text,
+  },
+  { indexes: { mission_id_idx: ['mission_id'], user_id_idx: ['user_id'] } },
+);
+
+/**
  * PowerSync Schema Export
  * This schema will be used to initialize the PowerSync database
  */
@@ -1140,6 +1241,13 @@ export const powerSyncSchema = new Schema({
   user_profile_update_requests,
   user_feedback,
 
+  // Read by the admin's phone backup (P3B)
+  legal_documents,
+  legal_document_versions,
+  user_agreements,
+  patient_consents,
+  mission_requests,
+
   // Local-only tables
   patient_drafts,
   ui_state,
@@ -1150,6 +1258,13 @@ export const powerSyncSchema = new Schema({
   // Anesthesia record (docs/features/anesthesia/contract.md): synced, then local-only
   ...anesthesiaSyncedTables,
   ...anesthesiaLocalTables,
+  // Round 2 (docs/features/anesthesia/round-2/contract.md): names only, nothing reads them yet
+  ...anesthesiaRound2SyncedTables,
+
+  // My cases (docs/features/my-cases/contract.md): the case list, its people, calls, drafts and
+  // each mission's case settings, markers and local staff
+  ...myCasesSyncedTables,
+  ...myCasesLocalTables,
 });
 
 /**
@@ -1193,6 +1308,11 @@ export const TABLES = {
   USER_PROFILE_LOGS: 'user_profile_logs',
   USER_PROFILE_UPDATE_REQUESTS: 'user_profile_update_requests',
   USER_FEEDBACK: 'user_feedback',
+  LEGAL_DOCUMENTS: 'legal_documents',
+  LEGAL_DOCUMENT_VERSIONS: 'legal_document_versions',
+  USER_AGREEMENTS: 'user_agreements',
+  PATIENT_CONSENTS: 'patient_consents',
+  MISSION_REQUESTS: 'mission_requests',
   PATIENT_DRAFTS: 'patient_drafts',
   UI_STATE: 'ui_state',
   OFFLINE_QUEUE: 'offline_queue',

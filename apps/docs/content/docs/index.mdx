@@ -1,16 +1,25 @@
 ---
 title: Welcome
-description: Documentation for Firstline EMR, an open-source medical records system for surgical missions and clinics.
+description: Documentation for Firstline EMR, an open-source medical records system for surgical missions and clinics, with a staff app that keeps working offline.
 code:
   - README.md
   - apps/web/
   - apps/mobile/
+  - apps/mobile/ios/FajrEMR/PrivacyInfo.xcprivacy
+  - apps/powersync-server/config/powersync.yaml
   - docs/SYSTEM_SUMMARY.md
 ---
 
 Firstline is an open-source electronic medical records (EMR) system for surgical missions and the
-clinics that run them. Patients reach the team through a Telegram bot. Staff work in a web app and an
-iPhone app that keeps working offline. Everything runs on a server the organization controls.
+clinics that run them. Staff work in a web app and an iPhone app that keeps working without a
+connection. Patients reach the team through a Telegram bot. Everything runs on a server your
+organization controls.
+
+Two places to start:
+
+<Highlights />
+
+<RepoLink />
 
 <Illustration
   name="welcome"
@@ -19,12 +28,42 @@ iPhone app that keeps working offline. Everything runs on a server the organizat
 />
 
 Today Firstline is built for **orthopedic surgery**: its specialties, patient statuses and notes
-follow an orthopedic mission from first contact to discharge.
+follow an orthopedic mission from first contact to discharge. An organization can also switch
+surgery off and use it for telehealth ([Modules](/admin/modules/)).
 
 <Shot id="home-01-dashboard" where="web" alt="The patient dashboard, with patients sorted by status and priority">
   Patient dashboard on the local demo, signed in as amira@demo.firstline.local (admin). Default view,
   so the status columns all have demo patients in them.
 </Shot>
+
+## How it's built
+
+- **Offline on the phone.** The iPhone app works from an encrypted copy of the records on the
+  phone, so staff keep working where the signal is weak. Changes upload when it's back.
+  [Offline capabilities](/offline-capabilities/) lists what works offline, feature by feature.
+- **No telemetry.** The web app and the iPhone app have no analytics, crash reporting or usage
+  tracking, and the bundled services that have telemetry (Next.js, PowerSync) have it switched
+  off. The outside
+  services it does talk to, such as Telegram, are listed in [Data and
+  privacy](/leadership/data-and-privacy/#what-leaves-your-server).
+- **Open source.** The apps and the server are in one public repository. Run it as it is, or fork
+  it and change it.
+
+## One app, or your own
+
+Staff phones can run the shared app or your organization's own copy. Both are built from the
+same code.
+
+<Cards>
+  <Card title="The shared Firstline app" href="/self-hosting/mobile-app/">
+    Published by Firstline. Staff connect it to your server with an invite link. Nothing to
+    build or publish. Testers use TestFlight until it's in the App Store.
+  </Card>
+  <Card title="Your own copy" href="/publishing/">
+    Build the app from the repository and publish it under your organization's name, with your
+    own push gateway.
+  </Card>
+</Cards>
 
 ## Who are you?
 
@@ -40,7 +79,7 @@ follow an orthopedic mission from first contact to discharge.
     Install Firstline on your own server and keep it running.
   </Card>
   <Card title="Mobile developers" href="/publishing/">
-    Publish the app under your organization's name, with your own push server.
+    Publish the app under your organization's name, with your own push gateway.
   </Card>
   <Card title="Admins" href="/admin/">
     The admin dashboard, section by section: accounts, notifications, missions and system tools.

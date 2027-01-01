@@ -6,6 +6,8 @@ import { getBaseUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
 import { readFailure } from '../../utils/apiFailure';
 import { errorForLog, serverAnswerError } from '../../utils/logSafe';
+import { useThemeColors } from '../../contexts/ThemeContext';
+import type { DownloadProgress, TranslationConfig } from '../../utils/admin/translationAdmin';
 
 // The translation routes answer staff only (cache stats and clear: admins), so every call
 // carries the session.
@@ -35,11 +37,9 @@ interface HealthData {
   uptime_seconds: number;
   cache_size: number;
   timestamp: string;
-  config?: {
-    port: number;
-    cache_max_size: number;
-    cache_eviction_time_seconds: number;
-  };
+  config?: TranslationConfig;
+  /** Model download progress, sent by the service since admin-api-fixes P2. */
+  download_progress?: DownloadProgress;
 }
 
 interface CacheStats {
@@ -49,6 +49,7 @@ interface CacheStats {
   hits: number;
   misses: number;
   evictions: number;
+  /** Already a percentage (0-100), rounded to two places by the service. */
   hit_rate: number;
 }
 
@@ -97,6 +98,7 @@ interface UseTranslationServiceViewModelReturn {
 }
 
 export function useTranslationServiceViewModel(): UseTranslationServiceViewModelReturn {
+  const colors = useThemeColors();
   // State
   const [healthData, setHealthData] = useState<HealthData | null>(null);
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
@@ -271,16 +273,16 @@ export function useTranslationServiceViewModel(): UseTranslationServiceViewModel
   const getStatusColor = useCallback((status: string): string => {
     switch (status.toLowerCase()) {
       case 'healthy':
-        return '#10b981';
+        return colors.success;
       case 'loading':
-        return '#f59e0b';
+        return colors.warning;
       case 'unhealthy':
       case 'error':
-        return '#ef4444';
+        return colors.error;
       default:
-        return '#6b7280';
+        return colors.textSecondary;
     }
-  }, []);
+  }, [colors]);
 
   // Auto-refresh effect
   useEffect(() => {

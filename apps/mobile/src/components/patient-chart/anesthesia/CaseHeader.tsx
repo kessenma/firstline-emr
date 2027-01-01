@@ -2,6 +2,8 @@
 // The top of the "now" view and the watcher's screen: who the patient is (initials only), the
 // weight with when it was measured, allergies from the chart's list, the technique and how long
 // the case has run. A surgeon-led case with nobody else watching says so here, plainly.
+// Under them, when the screen hands it one, the assessment's key facts on one line
+// (KeyFactsLine.tsx). The box is part of the tab's scrolling content: it scrolls away with it.
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
@@ -14,13 +16,16 @@ import type { CaseTimers } from '@firstline/shared/anesthesia';
 import type { AnesCase } from '@firstline/shared/anesthesia';
 import { t } from '@firstline/shared/i18n';
 import { recordWord } from '../../../utils/anesthesia/reader';
+import { KeyFactsLine } from './KeyFactsLine';
 
 export const CaseHeader: React.FC<{
   anesCase: AnesCase;
   facts: ChartFacts;
   timers: CaseTimers;
   nowMs: number;
-}> = ({ anesCase, facts, timers, nowMs }) => {
+  /** The assessment's key facts as one line; left out, no line is drawn. */
+  keyFacts?: string | null;
+}> = ({ anesCase, facts, timers, nowMs, keyFacts }) => {
   const colors = useThemeColors();
   const elapsed =
     timers.sinceStartMs === null
@@ -43,6 +48,7 @@ export const CaseHeader: React.FC<{
           {recordWord(NO_SEPARATE_WATCHER)}
         </Text>
       ) : null}
+      {keyFacts ? <KeyFactsLine line={keyFacts} /> : null}
     </View>
   );
 };

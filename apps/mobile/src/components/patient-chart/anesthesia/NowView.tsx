@@ -28,6 +28,7 @@ import { t } from '@firstline/shared/i18n';
 import { scrollsUpright } from '../../../i18n/neverMirrors';
 import { recordValue, recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { CaseHeader } from './CaseHeader';
+import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { CaseLimitCheck } from './LimitCheck';
 import { stepsLeft } from '../../../utils/anesthesia/stepsLeft';
 import { BigButton, BulletLine, QuietChip, TimeChoice } from './parts';
@@ -97,6 +98,8 @@ export const NowView: React.FC<{
   template: CaseTemplate;
   record: CaseRecord;
   facts: ChartFacts;
+  /** The assessment's key facts as one line, for the header. */
+  keyFacts?: string | null;
   nowMs: number;
   readOnly: boolean;
   /** The chosen table of local anesthetic limits; null: no limit check. */
@@ -107,7 +110,7 @@ export const NowView: React.FC<{
   /** Chart a step at `happenedAtMs`. Checklist pauses open their items instead. */
   onStep: (step: StepKind, happenedAtMs: number) => void;
   onSkip: (step: StepKind) => void;
-}> = ({ anesCase, template, record, facts, nowMs, readOnly, limitTable = null, drugs, onOpenPanel, onStep, onSkip }) => {
+}> = ({ anesCase, template, record, facts, keyFacts, nowMs, readOnly, limitTable = null, drugs, onOpenPanel, onStep, onSkip }) => {
   const colors = useThemeColors();
   const [earlier, setEarlier] = useState(false);
   const [minutesAgo, setMinutesAgo] = useState(0);
@@ -168,7 +171,8 @@ export const NowView: React.FC<{
       contentContainerStyle={upright ? [styles.content, upright.inner] : styles.content}
       testID="anesthesia-now-view"
     >
-      <CaseHeader anesCase={anesCase} facts={facts} timers={timers} nowMs={nowMs} />
+      <EmergencyManualEntry row testID="anesthesia-now-emergency-manual" />
+      <CaseHeader anesCase={anesCase} facts={facts} timers={timers} nowMs={nowMs} keyFacts={keyFacts} />
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <TrendStrip record={record} nowMs={nowMs} />
@@ -231,7 +235,7 @@ export const NowView: React.FC<{
                     ? t('NEXT: {step} at {time}', { step: recordWord(stepLabel(next)), time: earlierAt })
                     : t('NEXT: {step}', { step: recordWord(stepLabel(next)) })
                 }
-                variant="teal"
+                variant="primary"
                 onPress={() => chart(next)}
                 style={styles.next}
                 testID="anesthesia-next-step"

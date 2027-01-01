@@ -233,7 +233,7 @@ export default function PreviousMedicationsView({
                       <p>
                         <strong>Medication:</strong> <Clinical>{med.medication}</Clinical>
                       </p>
-                      <p>
+                      <p className="tabular-nums">
                         <strong>Dosage:</strong> <Clinical>{med.dosage}</Clinical>
                       </p>
                       <p>
@@ -256,7 +256,7 @@ export default function PreviousMedicationsView({
                       <p>
                         <strong>Medication:</strong> <Clinical>{med.medication}</Clinical>
                       </p>
-                      <p>
+                      <p className="tabular-nums">
                         <strong>Dosage:</strong> <Clinical>{med.dosage}</Clinical>
                       </p>
                       <p>

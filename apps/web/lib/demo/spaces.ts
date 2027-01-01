@@ -61,9 +61,63 @@ export const SPACE_TABLES = [
   "telegram_thread_participants",
   "telegram_messages",
   "patient_follow_ups",
+  // My cases (docs/features/my-cases/contract.md, Demo spaces): the plan's people and calls
+  // belong to their patient; the five mission-keyed tables to no patient (MISSION_KEYED).
+  "case_assignments",
+  "case_calls",
+  "mission_case_settings",
+  "mission_roles",
+  "mission_local_staff",
+  "case_list_drafts",
+  "case_list_publications",
+  // My cases round 2 (contract: Round 2, Backup, delete, demo): room teams are mission-keyed;
+  // membership rows take their member's space by trigger, so only the rows of the role
+  // accounts a visitor copies land in the space (the others meet the seeded row and are
+  // skipped by `on conflict do nothing`).
+  "case_room_teams",
+  "team_members",
+  // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md, Demo): drips, handoffs
+  // and requests belong to their patient; a request's history to its request (BY_PARENT); the
+  // settings and the drugs sheet, with its history, to no patient (MISSION_KEYED).
+  // anesthesia_list_changes is not here: the two lists cannot be saved on a demo.
+  "case_infusion_steps",
+  "case_handoffs",
+  "anesthesia_requests",
+  "anesthesia_request_events",
+  "mission_anesthesia_settings",
+  "mission_drug_sheet_rows",
+  "mission_drug_sheet_changes",
+  // MedGemma's record of suggestions (docs/features/medgemma, D8): belongs to its patient.
+  "medgemma_suggestions",
 ] as const;
 
 export type SpaceTable = (typeof SPACE_TABLES)[number];
+
+/**
+ * Space tables that belong to no patient (My cases, and anesthesia round 2's settings and drugs
+ * sheet): a copy takes the seeded clinic's rows (demo_space null), and the routes fill
+ * demo_space from the caller's session.
+ */
+const MISSION_KEYED: ReadonlySet<SpaceTable> = new Set([
+  "mission_case_settings",
+  "mission_roles",
+  "mission_local_staff",
+  "case_list_drafts",
+  "case_list_publications",
+  "case_room_teams",
+  "team_members",
+  "mission_anesthesia_settings",
+  "mission_drug_sheet_rows",
+  "mission_drug_sheet_changes",
+]);
+
+/**
+ * Tables that belong to a patient through a parent row of another table: the column naming the
+ * parent, and the parent's table (which has `patient_id`).
+ */
+const BY_PARENT: Partial<Record<SpaceTable, { column: string; parent: SpaceTable }>> = {
+  anesthesia_request_events: { column: "request_id", parent: "anesthesia_requests" },
+};
 
 /** Tables that belong to a patient through a Telegram thread, and the column naming it. */
 const BY_THREAD: Partial<Record<SpaceTable, string>> = {
@@ -105,10 +159,17 @@ const TEMPLATE_PATIENTS = sql.raw(`
 /** SQL for the template rows of one table (alias `src`). */
 function templateFilter(table: SpaceTable): SQL {
   if (table === "patients") return sql`src.id in (${TEMPLATE_PATIENTS})`;
+  if (MISSION_KEYED.has(table)) return sql`src.demo_space is null`;
   const threadColumn = BY_THREAD[table];
   if (threadColumn) {
     return sql`src.${sql.identifier(threadColumn)} in (
       select t.id from telegram_threads t where t.patient_id in (${TEMPLATE_PATIENTS}))`;
+  }
+  const byParent = BY_PARENT[table];
+  if (byParent) {
+    return sql`src.${sql.identifier(byParent.column)} in (
+      select parent.id from ${sql.identifier(byParent.parent)} parent
+       where parent.patient_id in (${TEMPLATE_PATIENTS}))`;
   }
   return sql`src.patient_id in (${TEMPLATE_PATIENTS})`;
 }
@@ -298,7 +359,13 @@ function copiedValue(
   if (col.udt === "json" || col.udt === "jsonb") {
     let expr: SQL = sql`${c}::text`;
     for (const s of swaps) expr = sql`replace(${expr}, ${lit(s.templateId)}, ${lit(s.copyId)})`;
-    return swaps.length === 0 ? c : sql`(${expr})::${sql.raw(col.udt)}`;
+    const swapped = swaps.length === 0 ? c : sql`(${expr})::${sql.raw(col.udt)}`;
+    // A draft names cases, assignments and patients by id: point them at the space's copies
+    // (db/migrations/my_cases.sql).
+    if (table === "case_list_drafts" && col.column === "data") {
+      return sql`my_cases_copy_draft(${spaceLit}, ${swapped})`;
+    }
+    return swapped;
   }
   return c;
 }
@@ -384,6 +451,16 @@ async function adoptRows(tx: Tx, space: string, swap: AccountSwap): Promise<void
       }
     }
   }
+  // Membership rows of the seeded account were left out of the copy (they stay in no space),
+  // so each account made from it gets its own copies of them (team_members, round 2). Their ids
+  // are worked out from the account, not the space: a visitor's Triage and Admin accounts are
+  // both made from the same seeded account, in the same space.
+  await tx.execute(sql`
+    insert into team_members (id, kind, mission_id, user_id, joined_at, how)
+    select demo_copy_id(${to}::uuid, t.id), t.kind, t.mission_id, ${to}::uuid, t.joined_at, t.how
+      from team_members t
+     where t.user_id = ${from}::uuid and t.demo_space is null and t.left_at is null
+    on conflict do nothing`);
   await rebuildCareTeams(tx, space);
 }
 

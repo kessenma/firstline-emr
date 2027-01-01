@@ -20,8 +20,8 @@ import { FormFooter, FormLayout } from '../../../components/form/FormLayout';
 import { Button } from '../../../components/ui/Button';
 import { RoleIcon } from '../../../components/ui/RoleIcon';
 import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
-import { DoctorSpecialties } from '../../../data';
-import { borderRadius, spacing, typography } from '../../../utils/theme';
+import { useSpecialtyChoices } from '../../../hooks/useSpecialtyChoices';
+import { borderRadius, spacing } from '../../../utils/theme';
 import {
   choiceState,
   initialChoice,
@@ -31,6 +31,7 @@ import {
   type SendRequestResult,
 } from '../../../utils/profileChangeRequests';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { typeStyles } from '../../../theme/typography';
 
 export interface ProfileChangeRequestSheetProps {
   /** The field to ask about; null = closed. */
@@ -40,8 +41,6 @@ export interface ProfileChangeRequestSheetProps {
   pending?: ProfileRequestSummary | null;
   onSubmit: (field: AdminGatedProfileField, value: GatedChoice) => Promise<SendRequestResult>;
 }
-
-const lineHeight = (size: number) => Math.round(size * 1.25);
 
 export const ProfileChangeRequestSheet: React.FC<ProfileChangeRequestSheetProps> = ({
   field,
@@ -56,6 +55,12 @@ export const ProfileChangeRequestSheet: React.FC<ProfileChangeRequestSheetProps>
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // The organization's names for people (cached profile, org-modules D7), plus the ones the
+  // person holds now, so a name no longer offered can still be taken off.
+  const specialtyNames = useSpecialtyChoices(
+    'people',
+    Array.isArray(currentValue) ? (currentValue as unknown[]).filter((v): v is string => typeof v === 'string') : null,
+  );
 
   // Start from the open request's value (or the profile's) each time the sheet opens.
   useEffect(() => {
@@ -121,7 +126,7 @@ export const ProfileChangeRequestSheet: React.FC<ProfileChangeRequestSheetProps>
   const specialtyOptions = (
     <View>
       <Text style={[styles.small, muted]}>Choose up to {MAX_DOCTOR_SPECIALTIES}.</Text>
-      {DoctorSpecialties.map(specialty => {
+      {specialtyNames.map(specialty => {
         const selected = picked.includes(specialty);
         const full = !selected && picked.length >= MAX_DOCTOR_SPECIALTIES;
         return (
@@ -207,13 +212,11 @@ export const ProfileChangeRequestSheet: React.FC<ProfileChangeRequestSheetProps>
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.md },
-  intro: { fontSize: typography.fontSize.sm, lineHeight: lineHeight(typography.fontSize.sm) },
+  intro: typeStyles.caption,
   now: {
-    fontSize: typography.fontSize.md,
-    lineHeight: lineHeight(typography.fontSize.md),
-    fontWeight: '600',
+    ...typeStyles.cardTitle,
   },
-  small: { fontSize: typography.fontSize.sm, lineHeight: lineHeight(typography.fontSize.sm) },
+  small: typeStyles.caption,
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   pill: {
     flexDirection: 'row',
@@ -224,7 +227,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.full,
     borderWidth: 1,
   },
-  pillText: { fontSize: typography.fontSize.md, lineHeight: lineHeight(typography.fontSize.md) },
+  pillText: typeStyles.reading,
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -232,11 +235,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  rowText: { fontSize: typography.fontSize.md, lineHeight: lineHeight(typography.fontSize.md), flex: 1 },
+  rowText: { ...typeStyles.reading, flex: 1 },
   done: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg },
   doneText: {
-    fontSize: typography.fontSize.md,
-    lineHeight: lineHeight(typography.fontSize.md),
+    ...typeStyles.reading,
     textAlign: 'center',
   },
 });

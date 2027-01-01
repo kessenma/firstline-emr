@@ -125,7 +125,10 @@ npm run deploy:ios:upload-testflight
 # Show current version
 node scripts/bump-ios-version.js current
 
-# Bump patch version (1.0.0 -> 1.0.1)
+# Raise only the build number (what every upload does)
+node scripts/bump-ios-version.js bump
+
+# Bump patch version for a release (1.0.0 -> 1.0.1)
 node scripts/bump-ios-version.js bump patch
 
 # Bump minor version (1.0.1 -> 1.1.0)
@@ -135,7 +138,8 @@ node scripts/bump-ios-version.js bump minor
 node scripts/bump-ios-version.js bump major
 ```
 
-Note: Build number is automatically incremented with each version bump.
+Note: every bump raises the build number; the marketing version moves only with `patch`,
+`minor` or `major`, at a release.
 
 ### Full Deploy with Version Bump
 

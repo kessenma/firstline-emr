@@ -28,10 +28,9 @@ export const ChatIdCell: React.FC<ChatIdCellProps> = ({ chatId }) => {
     <div className="flex items-center gap-2">
       <span className="truncate max-w-[120px]">{chatId}</span>
       <Button
-        variant="outline"
+        intent="outline"
         size="sm"
         onClick={handleViewChat}
-        className="flex items-center gap-1"
       >
         <MessageSquare className="h-4 w-4" />
         <span>View</span>

@@ -10,6 +10,7 @@ import { getStoredToken } from '../../../../utils/storage';
 import { CTranslate2 } from '../../../../native/CTranslate2/NativeCTranslate2';
 import { TranslationModelService } from '../../../../services/TranslationModelService';
 import { TABLES } from '../../../../db';
+import { updateTranslationsBody, type UpdateTranslationsAnswer } from '@firstline/shared/messaging';
 import type { TelegramMessage } from '../utils/telegramTypes';
 import { errorForLog } from '../../../../utils/logSafe';
 
@@ -215,12 +216,20 @@ export function useTelegramTranslation({
       const translationsToSave = translations.filter((t) => t.translatedText);
       if (translationsToSave.length > 0) {
         const encodedChatId = encodeURIComponent(telegramChatId);
-        const payload = JSON.stringify({ translations: translationsToSave });
+        // The body the route reads, from the one shared definition (each message named `id`).
+        const payload = JSON.stringify(
+          updateTranslationsBody(
+            translationsToSave.map((t) => ({
+              id: t.messageId,
+              translatedText: t.translatedText as string,
+            }))
+          )
+        );
 
         if (isConnected) {
           // Online: save directly via API
           try {
-            await fetch(
+            const response = await fetch(
               getApiUrl(`/telegram-thread/${encodedChatId}/update-translations`),
               {
                 method: 'PATCH',
@@ -231,7 +240,18 @@ export function useTelegramTranslation({
                 body: payload,
               }
             );
-            console.log('[Translation] Saved translations to database');
+            // "Saved" only when the server says it stored every one of them.
+            const answer: Partial<UpdateTranslationsAnswer> | null = response.ok
+              ? await response.json().catch(() => null)
+              : null;
+            const storedCount = answer?.updatedCount ?? 0;
+            if (response.ok && storedCount === translationsToSave.length) {
+              console.log('[Translation] Saved translations to database');
+            } else {
+              console.warn(
+                `[Translation] The server stored ${storedCount} of ${translationsToSave.length} translations (status ${response.status})`
+              );
+            }
           } catch (err) {
             console.warn('[Translation] Failed to save to database:', errorForLog(err));
           }

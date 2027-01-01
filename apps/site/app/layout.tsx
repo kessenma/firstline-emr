@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { aleo, dmSerifText, figtree, inter } from './fonts';
+import { fontVariables } from './fonts';
 import { SITE_URL } from '@/lib/links';
 import '@/styles/globals.css';
 import '@/styles/aboutPage.css';
 
-// Same fonts as the web app (apps/web/app/fonts)
+// Fonts: packages/shared/assets/fonts, copied into app/fonts (same Inter as the web app)
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -21,11 +21,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${dmSerifText.variable} ${aleo.variable} ${figtree.variable}`}
-    >
-      <body className={`${inter.className} bg-background text-foreground antialiased`}>{children}</body>
+    <html lang="en" className={fontVariables}>
+      <body className="bg-background text-foreground antialiased">{children}</body>
     </html>
   );
 }

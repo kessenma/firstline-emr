@@ -176,19 +176,18 @@ export default function AdminManagementView() {
           Add New Admin
         </Text>
         <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
-          Search for users by email to grant admin access
+          Search by name or email to grant admin access
         </Text>
 
         {/* Search Input */}
         <View style={styles.searchInputContainer}>
           <View style={styles.searchInputWrapper}>
             <Input
-              placeholder="Enter user email..."
+              placeholder="Name or email..."
               value={searchQuery}
               onChangeText={setSearchQuery}
               onSubmitEditing={handleSearch}
               autoCapitalize="none"
-              keyboardType="email-address"
               autoCorrect={false}
               returnKeyType="search"
             />
@@ -284,7 +283,7 @@ export default function AdminManagementView() {
           style={[styles.retryButton, { backgroundColor: colors.primary }]}
           onPress={refreshAdmins}
         >
-          <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Retry</Text>
+          <Text style={[styles.retryButtonText, { color: colors.primaryForeground }]}>Retry</Text>
         </TouchableOpacity>
       </View>
     );

@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { missions } from "@/db/schema/missions";
 import { desc } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { setupMissionFilter } from "@/lib/demo/setupMissions";
 
 export async function GET(request: NextRequest) {
   try {
@@ -32,6 +33,8 @@ export async function GET(request: NextRequest) {
         isActiveIntake: missions.isActiveIntake,
       })
       .from(missions)
+      // A telehealth demo visitor's lists leave the seeded surgical missions out (lib/demo/setupMissions.ts).
+      .where(await setupMissionFilter(session))
       .orderBy(desc(missions.createdAt));
 
     return NextResponse.json({ missions: allMissions }, { status: 200 });

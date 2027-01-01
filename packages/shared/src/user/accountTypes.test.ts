@@ -4,7 +4,6 @@ import { describe, expect, test } from 'bun:test';
 import {
   CLINICIAN,
   CLINICIAN_WORDS,
-  EVAC,
   STORED_ACCOUNT_TYPES,
   TRIAGE,
   UNKNOWN_ACCOUNT_TYPE,
@@ -63,12 +62,12 @@ describe('the stored account words', () => {
     expect(sessionAccountType('Doctor')).toBe(CLINICIAN);
     expect(sessionAccountType('Clinician')).toBe(CLINICIAN);
     expect(sessionAccountType('Triage')).toBe(TRIAGE);
-    expect(sessionAccountType('Evac')).toBe(EVAC);
-    for (const value of ['Nurse', 'Admin', 'doctor', '', null, undefined]) {
+    // Evac was never a stored type; an old session or token that still says it has no rights.
+    for (const value of ['Evac', 'Nurse', 'Admin', 'doctor', '', null, undefined]) {
       expect(sessionAccountType(value)).toBe(UNKNOWN_ACCOUNT_TYPE);
     }
     // What "unknown" is shown as opens nothing.
     expect(isKnownAccountType(UNKNOWN_ACCOUNT_TYPE)).toBe(false);
-    expect(isKnownAccountType(EVAC)).toBe(false);
+    expect(isKnownAccountType('Evac')).toBe(false);
   });
 });

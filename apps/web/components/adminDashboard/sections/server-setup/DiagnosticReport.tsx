@@ -40,12 +40,12 @@ export default function DiagnosticReport() {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+        <Button intent="outline" size="sm" onClick={load} disabled={loading}>
           {loading ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FileText className="mr-1 h-3.5 w-3.5" />}
           {text ? "Build it again" : "Build a diagnostic report"}
         </Button>
         {text && (
-          <Button size="sm" onClick={copy}>
+          <Button intent="primary" size="sm" onClick={copy}>
             {copied ? <Check className="mr-1 h-3.5 w-3.5" /> : <ClipboardCopy className="mr-1 h-3.5 w-3.5" />}
             {copied ? "Copied" : "Copy"}
           </Button>

@@ -6,7 +6,7 @@ This folder is the clinician-facing Telegram chart UI. It sits in the middle of 
 - `apps/web/lib/telegram-db-helpers.ts`
 - `apps/web/components/patient-chart/media-gallery/*`
 - `apps/mobile/src/components/patient-chart/messaging/*`
-- `apps/notifications-server/*`
+- `apps/telegram-bots/*`
 
 The Telegram system is in transition from a legacy `chatId == patient thread` model to a safer `telegram account != patient thread` model.
 
@@ -121,7 +121,7 @@ Check these areas before finalizing changes:
 - web chart messaging UI
 - web media gallery
 - telegram thread APIs
-- bot routing in `apps/notifications-server`
+- bot routing in `apps/telegram-bots`
 - mobile Telegram messaging and offline queue
 - intake token validation and patient delete flows
 

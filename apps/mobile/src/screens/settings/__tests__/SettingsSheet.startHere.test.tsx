@@ -9,6 +9,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 
 let mockUser: { accountType?: string; isAdmin?: boolean } | null;
 let mockBetaFeatures: string[] | undefined;
+let mockQuietHours = false;
 const mockStartDataSync = jest.fn();
 jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser, startDataSync: mockStartDataSync }) }));
 jest.mock('../../../hooks/useOrgProfile', () => ({
@@ -44,6 +45,7 @@ jest.mock('../../../components/DataSettingsOnboardingSheet', () => ({ DataSettin
 jest.mock('../../../components/AccountSwitcher', () => ({ AccountSwitcher: () => null }));
 jest.mock('../../../components/DeviceRegistration', () => ({ DeviceRegistration: () => null }));
 jest.mock('../../../components/StaffBotCard', () => ({ StaffBotCard: () => null }));
+jest.mock('../../../components/my-cases/TimeDisplaySetting', () => ({ TimeDisplaySetting: () => null }));
 jest.mock('../../../components/ServerSwitcher', () => ({ ServerSwitcher: () => null }));
 jest.mock('../../../components/ui/NetworkModeSwitch', () => ({ NetworkModeSwitch: () => null }));
 jest.mock('../../../components/ui/ToggleSwitch', () => ({ ToggleSwitch: () => null }));
@@ -80,7 +82,7 @@ jest.mock('../../../hooks/useNotificationPreferences', () => ({
       notifyPatientMessages: true,
       notifyPatientActions: true,
       notifyCalls: true,
-      quietHoursEnabled: false,
+      quietHoursEnabled: mockQuietHours,
       quietHoursStart: '22:00',
       quietHoursEnd: '07:00',
       quietHoursTimezone: 'UTC',
@@ -122,6 +124,7 @@ function pressBack(): boolean {
 beforeEach(() => {
   mockUser = { accountType: CLINICIAN, isAdmin: false };
   mockBetaFeatures = ['anesthesia_record'];
+  mockQuietHours = false;
   mockDispatch.mockClear();
   backListeners = [];
   addBackListener = jest.spyOn(BackHandler, 'addEventListener').mockImplementation(((_name: string, listener: BackListener) => {
@@ -252,5 +255,20 @@ describe('Start here in Settings', () => {
     view.rerender(<SettingsSheet visible onClose={jest.fn()} />);
     expect(view.getByText('Start here')).toBeTruthy();
     expect(view.queryByTestId('start-here-anesthesia')).toBeNull();
+  });
+});
+
+describe('Quiet hours editor (design-system Phase 5d: the shared Button)', () => {
+  it('start, end, Cancel and Save are shared Buttons with their names and the button role', () => {
+    mockQuietHours = true;
+    const view = open();
+    fireEvent.press(view.getByText(/Tap to edit/));
+    for (const name of ['Start 22:00', 'End 07:00', 'Cancel', 'Save']) {
+      const button = view.getByLabelText(name);
+      expect(button.props.accessibilityRole).toBe('button');
+    }
+    // Cancel closes the editor again; nothing is saved.
+    fireEvent.press(view.getByLabelText('Cancel'));
+    expect(view.queryByLabelText('Save')).toBeNull();
   });
 });

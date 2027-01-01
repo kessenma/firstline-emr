@@ -8,10 +8,12 @@ import { usePatientViewModel } from './PatientRxViewModel';
 import { ClinicalValue, patientPrescriptionColumns } from './ClinicalValue';
 import { AccessCodeGate, AccessLockedCard } from './AccessCodeGate';
 import PatientCancelSection from './PatientCancelSection';
+import { PatientExpiredNotice } from './ExpiredNotices';
 import {
     hasPharmacyQrCode,
     describePrescriptionCancellation,
     getPatientRxTranslator,
+    isPrescriptionExpired,
     isRtlLanguage,
     type PatientRxTranslationKey,
 } from '@firstline/shared/medications';
@@ -89,6 +91,10 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
     const missingQrKey: PatientRxTranslationKey = rxOrder?.submitted
         ? 'qrCodeDispensed'
         : 'qrCodeNotAvailable';
+
+    // Past its valid-till date a pharmacy may not dispense it (the server refuses too), so the
+    // page says so where the QR code would be, and offers no cancelling.
+    const expired = isPrescriptionExpired(rxOrder, new Date());
 
     // Nullable on the wire, and an order can legitimately carry none.
     const prescriptions = rxOrder?.prescriptions ?? [];
@@ -187,6 +193,9 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                     </div>
                 ) : (
                     <>
+                        {expired ? (
+                            <PatientExpiredNotice t={t} />
+                        ) : (
                         <div className="flex justify-center">
                             <div className="relative inline-block">
                                 <Dialog>
@@ -240,6 +249,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                 )}
                             </div>
                         </div>
+                        )}
 
                         <div className="space-y-4">
                             <h3 className="text-lg font-semibold mb-2">{t('prescriptions')}</h3>
@@ -335,13 +345,15 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                             </AccordionItem>
                         </Accordion>
 
-                        <PatientCancelSection
-                            t={t}
-                            language={language}
-                            submitting={cancelling}
-                            error={cancelError ? t('cancelFailed') : null}
-                            onCancel={cancelPrescription}
-                        />
+                        {!expired && (
+                            <PatientCancelSection
+                                t={t}
+                                language={language}
+                                submitting={cancelling}
+                                error={cancelError ? t('cancelFailed') : null}
+                                onCancel={cancelPrescription}
+                            />
+                        )}
                     </>
                 )}
             </CardContent>

@@ -3,6 +3,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { type NextRequest, NextResponse } from "next/server";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
@@ -12,6 +13,7 @@ import { db } from "@/db";
 import { userFeedback, users } from "@/db/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
 import type { FeedbackAttachment } from "@/db/schema/userFeedback";
+import { enumValueProblem } from "@/lib/enumField";
 import { notificationService } from "@/lib/NotificationService";
 import { demoBlocked, demoBlockedResponse } from "@/lib/demo/http";
 import { isDemo } from "@/lib/demo/config";
@@ -232,7 +234,7 @@ export async function POST(request: NextRequest) {
         message: `New ${categoryLabel} from ${session.email}: "${title}"`,
         title: "New User Feedback",
         sourceId: created.id,
-        redirectTo: "/admin/user-feedback",
+        redirectTo: noticeLink("admin.feedback"),
       });
     } catch (notifError) {
       console.error("[feedback] Failed to send admin notification:", notifError);
@@ -271,6 +273,14 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(parseInt(searchParams.get("limit") || "50"), 100);
     const offset = parseInt(searchParams.get("offset") || "0");
     const isAdmin = session.isAdmin;
+
+    // status and category are compared with enum columns: a value outside the database's list
+    // is a 400 that names the filter (lib/enumField.ts), not a 500.
+    for (const [field, value] of [["status", status], ["category", category]] as const) {
+      if (!value) continue;
+      const problem = enumValueProblem(field, value, userFeedback[field]);
+      if (problem) return NextResponse.json({ error: problem, field }, { status: 400 });
+    }
 
     // Build conditions
     const conditions = [];

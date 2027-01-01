@@ -7,6 +7,7 @@
 // runs here. Where the write lives inside a React hook, the statement is copied from the hook
 // and the comment names it; those copies are the stand-ins listed in README.md.
 import type { WriteOp } from '../scenario';
+import { applyAnesthesiaWrite } from './anesthesia';
 
 export interface LocalWrite {
   table: string;
@@ -28,6 +29,10 @@ export interface WriteDeps {
   mobileSrc: string;
   service: any; // the app's PowerSyncService instance
   user: { id: string; email: string; firstName?: string; lastName?: string; accountType?: string } | null;
+  /** The sync stream is up: what the screens read as `useSyncConnection().isConnected`. */
+  connected?: boolean;
+  /** A request to the web API with the phone's own session (online-only screens). Throws without a connection. */
+  request?: (path: string, init: { method: string; body?: unknown }) => Promise<{ status: number; body: any }>;
 }
 
 const skip = (reason: string): WriteResult => ({ applied: false, skipped: reason, writes: [] });
@@ -47,6 +52,9 @@ export async function applyWrite(op: WriteOp, deps: WriteDeps): Promise<WriteRes
     ((await service.query(sql, params)) as Row[])[0] ?? null;
   const nowIso = new Date().toISOString();
   const fullName = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
+
+  // The anesthesia record has its own file (the app's own builders, its own screen rules).
+  if (op.kind.startsWith('anes.')) return applyAnesthesiaWrite(op as Parameters<typeof applyAnesthesiaWrite>[0], deps);
 
   switch (op.kind) {
     // hooks/usePatientDraftViewModel.ts, publish(): the patient row, then its list rows, in
@@ -293,8 +301,34 @@ export async function applyWrite(op: WriteOp, deps: WriteDeps): Promise<WriteRes
       return done({ table: 'patient_care_team', id: mine.id, kind: 'delete', cols: {}, patientId: op.patientId });
     }
 
-    // components/patient-chart/messaging/TelegramLinkCode.tsx, the offline branch.
+    // components/patient-chart/messaging/TelegramLinkCode.tsx: only the server makes link codes
+    // (finding F2, fixed). Offline the button is off and the screen says a connection is needed;
+    // online it asks the server and shows the server's code. Nothing is written on the phone.
     case 'linkcode.create': {
+      const listed =
+        (await one('SELECT id FROM patients WHERE id = ?', [op.patientId])) ??
+        (await one('SELECT id FROM patient_list WHERE id = ?', [op.patientId]));
+      if (!listed) return skip('this patient is not on this phone');
+      if (!deps.connected || !deps.request) return skip('offline: the screen makes no code and says a connection is needed');
+      let answer: { status: number; body: any };
+      try {
+        answer = await deps.request(`/patient/${op.patientId}/generate-telegram-link-code`, {
+          method: 'POST',
+          body: { language: 'English' },
+        });
+      } catch {
+        return skip('the request never reached the server: the screen says a connection is needed');
+      }
+      if (answer.status < 200 || answer.status >= 300 || typeof answer.body?.code !== 'string') {
+        return skip(`the server answered ${answer.status}: the screen shows its sentence`);
+      }
+      // The code the screen shows is the server's own: nothing local to compare.
+      return done();
+    }
+
+    // What a build before the F2 fix did offline: it made the code on the phone and queued the
+    // row. A phone updated with such a row still queued uploads it with today's code.
+    case 'linkcode.queuedByEarlierBuild': {
       const listed =
         (await one('SELECT id FROM patients WHERE id = ?', [op.patientId])) ??
         (await one('SELECT id FROM patient_list WHERE id = ?', [op.patientId]));

@@ -54,7 +54,18 @@ describe("admin sections a demo shows without running", () => {
       join(webRoot, "components/adminDashboard/sections/notifications/AdminNotificationsView.tsx"),
       "utf8",
     );
-    for (const [key] of parts.filter(([k]) => k.startsWith("notifications/"))) {
+    // Parts only the phone still has: the iPhone app's Push status tab, which the web's
+    // iPhone Push and Telegram bots cards replaced. The phone's screen asks for it instead.
+    const phoneOnly = ["notifications/push-monitoring"];
+    const phoneView = readFileSync(
+      join(webRoot, "../mobile/src/components/admin/sections/notifications/NotificationsView.tsx"),
+      "utf8",
+    );
+    for (const key of phoneOnly) {
+      expect(view).not.toContain(`demoBlockedPart("${key}")`);
+      expect(phoneView).toContain(`demoAdminPartDescription('${key}')`);
+    }
+    for (const [key] of parts.filter(([k]) => k.startsWith("notifications/") && !phoneOnly.includes(k))) {
       expect(view).toContain(`demoBlockedPart("${key}")`);
     }
     // Beta features → Anesthesia record: each part is asked for by the card that shows it.
@@ -66,11 +77,28 @@ describe("admin sections a demo shows without running", () => {
     expect(betaParts.map(([k]) => k).sort()).toEqual([
       "beta-features/clearance-setting",
       "beta-features/drug-list",
+      "beta-features/leads-edit-lists",
       "beta-features/templates",
     ]);
     for (const [key] of betaParts) expect(cards).toContain(`demoBlockedPart("${key}")`);
+    // Data exchange → Command-line keys: the panel asks before it loads the list.
+    const cliKeys = readFileSync(
+      join(webRoot, "components/adminDashboard/sections/data-exchange/CliKeysPanel.tsx"),
+      "utf8",
+    );
+    const dataExchangeParts = parts.filter(([k]) => k.startsWith("data-exchange/"));
+    expect(dataExchangeParts.map(([k]) => k)).toEqual(["data-exchange/cli-keys"]);
+    for (const [key] of dataExchangeParts) expect(cliKeys).toContain(`demoBlockedPart("${key}")`);
+    // Modules → the preset choice: the card asks before it draws its buttons.
+    const presetCard = readFileSync(
+      join(webRoot, "components/adminDashboard/sections/modules/PresetCard.tsx"),
+      "utf8",
+    );
+    const modulesParts = parts.filter(([k]) => k.startsWith("modules/"));
+    expect(modulesParts.map(([k]) => k)).toEqual(["modules/preset"]);
+    for (const [key] of modulesParts) expect(presetCard).toContain(`demoBlockedPart("${key}")`);
     // Every part is shown by some screen: none is listed for a section nobody wrote the check for.
-    expect(parts.filter(([k]) => !/^(notifications|beta-features)\//.test(k))).toEqual([]);
+    expect(parts.filter(([k]) => !/^(notifications|beta-features|data-exchange|modules)\//.test(k))).toEqual([]);
     expect(demoBlockedPart("notifications/nothing")).toBeNull();
   });
 

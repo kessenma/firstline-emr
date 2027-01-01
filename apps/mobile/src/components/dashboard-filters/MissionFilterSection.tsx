@@ -6,7 +6,7 @@ import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
 import { palette } from '../../utils/colors';
 import {
   type MissionStatusGroup,
@@ -15,6 +15,7 @@ import {
   classifyMissionStatus,
 } from '@firstline/shared/patient-dashboard';
 import type { MissionOption } from '../../hooks/useMissions';
+import { typeStyles } from '../../theme/typography';
 
 interface MissionFilterSectionProps {
   missions: MissionOption[];
@@ -77,7 +78,7 @@ export function MissionFilterSection({
             key={group}
             style={[styles.groupContainer, isCompleted && styles.completedGroup]}
           >
-            <Text style={[styles.groupHeader, { color: colors.textTertiary }]}>
+            <Text style={[styles.groupHeader, { color: colors.textSecondary }]}>
               {MISSION_GROUP_LABELS[group]}
             </Text>
 
@@ -118,7 +119,7 @@ export function MissionFilterSection({
                     ]}
                   >
                     {isSelected && (
-                      <Check size={14} color="#FFFFFF" strokeWidth={3} />
+                      <Check size={14} color={colors.primaryForeground} strokeWidth={3} />
                     )}
                   </View>
 
@@ -188,7 +189,7 @@ export function MissionFilterSection({
 
       {/* Empty state */}
       {missions.length === 0 && (
-        <Text style={[styles.emptyText, { color: colors.textTertiary }]}>
+        <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
           No missions available
         </Text>
       )}
@@ -206,14 +207,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sectionTitle: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
-    textTransform: 'uppercase',
-    letterSpacing: 1.2,
+    ...typeStyles.overline,
   },
   clearButton: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   groupContainer: {
     gap: spacing.xs,
@@ -222,8 +219,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   groupHeader: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.caption,
     marginTop: spacing.xs,
     marginBottom: spacing.xxs,
   },
@@ -254,8 +250,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   missionName: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.bodyStrong,
     flexShrink: 1,
   },
   intakeBadge: {
@@ -265,12 +260,10 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   intakeBadgeText: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   missionSubtitle: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: typography.fontSize.sm * typography.lineHeight.normal,
+    ...typeStyles.caption,
   },
   countBadge: {
     minWidth: 28,
@@ -282,11 +275,10 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   countBadgeText: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.overline,
   },
   emptyText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
     paddingVertical: spacing.lg,
   },

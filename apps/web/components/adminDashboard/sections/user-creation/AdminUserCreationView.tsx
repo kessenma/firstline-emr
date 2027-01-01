@@ -13,9 +13,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioCard } from '@/components/ui/radio-card';
-import { DoctorSpecialties } from '@/data/doctorSpecialty.enum';
+import { useOfferedSpecialtyNames } from '@/hooks/useOfferedSpecialties';
 import { LanguagesList } from '@/data/languages.enum';
-import { AlertCircle, CheckCircle, Mail, User, Calendar, Globe, Languages, Eye, EyeOff, UserCog, UserPlus } from 'lucide-react';
+import { AlertCircle, CheckCircle, Mail, User, Calendar, Languages, Eye, EyeOff, UserCog, UserPlus } from 'lucide-react';
 import { getRoleTheme } from '@firstline/shared/theme';
 import { RoleIcon } from '@/components/ui/RoleIcon';
 import { AdminCreatedUsers } from '../../shared/adminCreatedUsers';
@@ -36,11 +36,6 @@ const LANGUAGES = [
     'Arabic', 'Chinese', 'Japanese', 'Korean', 'Russian', 'Other'
 ];
 
-const COUNTRIES = [
-    'United States', 'Canada', 'United Kingdom', 'Germany', 'France',
-    'Spain', 'Italy', 'Australia', 'Japan', 'South Korea', 'Other'
-];
-
 function AdminUserCreationViewContent() {
     const {
         accountType,
@@ -52,8 +47,6 @@ function AdminUserCreationViewContent() {
         setDoctorFormCompleted,
         triageFormCompleted,
         setTriageFormCompleted,
-        evacFormCompleted,
-        setEvacFormCompleted,
         isCreatingUser,
         creationSuccess,
         setCreationSuccess,
@@ -73,6 +66,8 @@ function AdminUserCreationViewContent() {
     } = useAdminUserCreationViewModel();
 
     const { setToast } = useToast();
+    // The organization's specialties (org-modules D7).
+    const offeredSpecialties = useOfferedSpecialtyNames('people');
     const [showPassword, setShowPassword] = useState(false);
     const [showEmailConfirmation, setShowEmailConfirmation] = useState(false);
     const [isEmailSent, setIsEmailSent] = useState(false);
@@ -158,18 +153,15 @@ function AdminUserCreationViewContent() {
         } else if (isTriage(accountType)) {
             const isComplete = !!(formData.languages && formData.languages.length > 0);
             setTriageFormCompleted(isComplete);
-        } else if (accountType === 'Evac') {
-            const isComplete = !!(formData.countries && formData.countries.length > 0);
-            setEvacFormCompleted(isComplete);
         }
-    }, [formData, accountType, setDoctorFormCompleted, setTriageFormCompleted, setEvacFormCompleted]);
+    }, [formData, accountType, setDoctorFormCompleted, setTriageFormCompleted]);
 
     return (
         <div className="p-6 mx-auto space-y-6 w-full max-w-4xl">
             {/* Header */}
             <div className="flex justify-between items-center">
                 <div>
-                    <p className="mt-1 text-foreground">Add a new clinician, triage, or evac user and email them login credentials</p>
+                    <p className="mt-1 text-foreground">Add a new clinician or triage user and email them login credentials</p>
                 </div>
                 {(creationSuccess || isEmailSent) && (
                     <Button onClick={handleReset} variant="outline">
@@ -220,8 +212,8 @@ function AdminUserCreationViewContent() {
                             <CardDescription>Select the type of user account to create</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <RadioCard.Root value={accountType || ''} onValueChange={(value: StoredAccountType | 'Evac') => setAccountType(value)} className="grid grid-cols-1 gap-3">
-                                {([CLINICIAN, TRIAGE, 'Evac'] as const).map((type) => {
+                            <RadioCard.Root value={accountType || ''} onValueChange={(value: StoredAccountType) => setAccountType(value)} className="grid grid-cols-1 gap-3">
+                                {([CLINICIAN, TRIAGE] as const).map((type) => {
                                     const role = getRoleTheme(type);
                                     return (
                                         <RadioCard.Item key={type} value={type} className="p-4">
@@ -332,7 +324,7 @@ function AdminUserCreationViewContent() {
                                 <div>
                                     <Label>Medical Specialties (Maximum 2)</Label>
                                     <div className="grid overflow-y-auto grid-cols-1 gap-2 mt-2 max-h-60">
-                                        {DoctorSpecialties.map((specialty) => {
+                                        {offeredSpecialties.map((specialty) => {
                                             const current = formData.doctorSpecialty || [];
                                             const isChecked = current.includes(specialty);
                                             const isDisabled = !isChecked && current.length >= 2;
@@ -422,39 +414,6 @@ function AdminUserCreationViewContent() {
                         </Card>
                     )}
 
-                    {accountType === 'Evac' && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex gap-2 items-center">
-                                    <Globe className="w-5 h-5" />
-                                    Evacuation Information
-                                    {evacFormCompleted && <CheckCircle className="w-4 h-4 text-primary" />}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <Label>Countries of Operation (BETA-- this data is not saved yet and evac user types are not operational yet)</Label>
-                                <div className="grid grid-cols-2 gap-2 mt-2">
-                                    {COUNTRIES.map((country) => (
-                                        <div key={country} className="flex items-center space-x-2">
-                                            <Checkbox
-                                                id={country}
-                                                checked={formData.countries?.includes(country) || false}
-                                                onCheckedChange={(checked) => {
-                                                    const current = formData.countries || [];
-                                                    if (checked) {
-                                                        updateFormField('countries', [...current, country]);
-                                                    } else {
-                                                        updateFormField('countries', current.filter(c => c !== country));
-                                                    }
-                                                }}
-                                            />
-                                            <Label htmlFor={country} className="text-sm">{country}</Label>
-                                        </div>
-                                    ))}
-                                </div>
-                            </CardContent>
-                        </Card>
-                    )}
 
 
                 </div>

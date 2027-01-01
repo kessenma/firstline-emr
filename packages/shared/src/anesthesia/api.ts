@@ -23,8 +23,13 @@
 //
 // THE SERVER NEVER WORKS OUT OR RETURNS A DOSE. The limit table route stores which table the
 // organization picked (or its own rows) and nothing else; the check runs on the client.
-import { OWN_TABLE_NEEDS_A_ROW } from './limitChoiceSave';
+import { LIMIT_CHOICE_NEEDS_A_TABLE, OWN_TABLE_NEEDS_A_ROW } from './limitChoiceSave';
 import { readOwnRows, type LimitTableId, type OwnRowDraft } from './localAnestheticLimits';
+import { isUnclearNumber, plainNumberHelp, readTypedNumber } from '../visits/typedNumber';
+import type { CaseHandoffRow } from './handoffs';
+import type { CaseInfusionStepRow } from './infusions';
+import type { AnesthesiaRequestRow } from './requests';
+import type { CaseKind, ShortCaseKind } from './shortCase';
 import type {
   CaseChecklist,
   CaseDose,
@@ -199,10 +204,15 @@ export interface SurgicalCaseRow {
   missionId: string | null;
   hospital: string | null;
   operation: string;
-  staffingMode: StaffingMode;
+  /**
+   * Null on a case planned on the case list (docs/features/my-cases/contract.md) until it
+   * starts. POST /cases still requires it.
+   */
+  staffingMode: StaffingMode | null;
   technique: string;
   templateKey: string;
-  monitors: Monitors;
+  /** Null like staffingMode on a planned case. */
+  monitors: Monitors | null;
   skippedSteps: StepKind[];
   noSeparateWatcher: boolean;
   status: SurgicalCaseStatus;
@@ -220,6 +230,13 @@ export interface SurgicalCaseRow {
   signedByName: string | null;
   receivedAt: string;
   updatedAt: string;
+  /**
+   * Round 2: an operation or a short case, and what a short case was for. The routes always
+   * send both. Read them with `caseKindOf` and `shortCaseKindOf` (shortCase.ts): a row without
+   * them is an operation.
+   */
+  kind?: CaseKind;
+  shortKind?: ShortCaseKind | null;
 }
 
 export interface CaseStaffRow {
@@ -391,6 +408,13 @@ export interface CaseRecordResponse {
   checklists: CaseChecklistRow[];
   controlledDrugs: CaseControlledDrugRow[];
   assessments: AnesthesiaAssessmentRow[];
+  /**
+   * Round 2 (docs/features/anesthesia/round-2/contract.md): the case's drip entries and
+   * handoffs, struck ones included. The route always sends both; optional so a record built
+   * from first-round rows still type-checks.
+   */
+  infusionSteps?: CaseInfusionStepRow[];
+  handoffs?: CaseHandoffRow[];
 }
 
 export interface EntriesResponse<T = EntryRowByTable[EntryTableName]> {
@@ -427,12 +451,23 @@ export type AnesthesiaErrorCode =
   | 'case_signed' // 409: a signed case takes addenda only
   | 'append_only' // 409: an entry can't be changed, only struck
   | 'already_replaced' // 409: another entry already corrects that one
-  | 'status_order'; // 409: a case never goes back to an earlier status
+  | 'status_order' // 409: a case never goes back to an earlier status
+  // Round 2 (docs/features/anesthesia/round-2/contract.md, Errors)
+  | 'request_open' // 409: the patient already has an open request
+  | 'request_closed' // 409: the request is closed
+  | 'already_taken' // 409: someone else holds the request
+  | 'lists_switch_off' // 403: a lead saved a list while the admin's switch is off
+  | 'changed_meanwhile'; // 409: a list row was changed since it was read
 
 export interface AnesthesiaErrorBody {
   error: string;
   code: AnesthesiaErrorCode;
   details?: string[];
+  /** With `request_open` and `already_taken`: the request as it stands. */
+  request?: AnesthesiaRequestRow;
+  /** With `changed_meanwhile`: who changed the row since it was read, and when. */
+  changedByName?: string | null;
+  changedAt?: string;
 }
 
 // --- Inputs ---
@@ -601,6 +636,11 @@ export interface CaseTemplateInput {
   reminders: ReminderKey[];
   active: boolean;
   position: number;
+  /**
+   * The row's `updatedAt` as the editor read it. Sent: the save is refused (409
+   * `changed_meanwhile`) when the stored row was changed since. Left out: saved as before.
+   */
+  basedOnUpdatedAt?: string;
 }
 
 export interface DrugListInput {
@@ -615,6 +655,8 @@ export interface DrugListInput {
   antibiotic: boolean;
   active: boolean;
   position: number;
+  /** As on a template: the row's `updatedAt` as the editor read it. */
+  basedOnUpdatedAt?: string;
 }
 
 export interface LimitTableChoiceInput {
@@ -763,6 +805,17 @@ function oneOf<T extends string>(b: Body, key: string, values: readonly T[], err
   return values[0];
 }
 
+/**
+ * The monitors of a case as POST /cases checks them: every monitor answered (in use or not), a
+ * reason kept only for one not in use. The start of a case from the My cases list checks them the
+ * same way (validateStartInput in my-cases/api.ts), so both store the same shape.
+ */
+export function validateMonitors(v: unknown): ValidationResult<Monitors> {
+  const errors: string[] = [];
+  const value = monitorsFrom(v, errors);
+  return done(value, errors);
+}
+
 function monitorsFrom(v: unknown, errors: string[]): Monitors {
   const raw = plainObject(v) ?? {};
   const out = {} as Monitors;
@@ -888,6 +941,14 @@ function entryBase(b: Body, errors: string[], needsCase = true): EntryInputBase 
     replaces: optionalUuid(b, 'replaces', errors),
     addendum: optionalBool(b, 'addendum', errors),
   };
+}
+
+/**
+ * The fields every charted entry carries, read from a body whose keys are already camelCase.
+ * For the entry tables that are checked outside this file (round 2: serverEntries.ts).
+ */
+export function readEntryBase(body: Record<string, unknown>, errors: string[]): EntryInputBase {
+  return entryBase(body, errors);
 }
 
 function validateEvent(b: Body, errors: string[]): CaseEventInput {
@@ -1098,10 +1159,55 @@ function position(b: Body, errors: string[]): number {
   return n === null ? 0 : Math.floor(n);
 }
 
+/** What a stored list row carries that the server sets itself: read past, never stored from a body. */
+const LIST_ROW_SERVER_FIELDS = ['updatedAt', 'updatedById', 'updatedByName', 'createdAt'];
+
+/** The fields of a template. It holds no dose, and a body cannot add one: any other key is refused. */
+export const TEMPLATE_INPUT_FIELDS = [
+  'id',
+  'key',
+  'name',
+  'technique',
+  'steps',
+  'drugButtons',
+  'reminders',
+  'active',
+  'position',
+  'basedOnUpdatedAt',
+] as const;
+
+/** The fields of a drug on the pick list. Never a dose or a limit: any other key is refused. */
+export const DRUG_INPUT_FIELDS = [
+  'id',
+  'key',
+  'name',
+  'strengths',
+  'unit',
+  'route',
+  'drugClass',
+  'controlled',
+  'antibiotic',
+  'active',
+  'position',
+  'basedOnUpdatedAt',
+] as const;
+
+function refuseOtherKeys(b: Body, known: readonly string[], what: string, errors: string[]): void {
+  for (const key of Object.keys(b).sort()) {
+    if (!known.includes(key) && !LIST_ROW_SERVER_FIELDS.includes(key)) errors.push(`${key} is not a field of ${what}.`);
+  }
+}
+
+function basedOn(b: Body, errors: string[]): { basedOnUpdatedAt?: string } {
+  const t = optionalTime(b, 'basedOnUpdatedAt', errors);
+  return t === null ? {} : { basedOnUpdatedAt: t };
+}
+
 export function validateTemplateInput(body: unknown): ValidationResult<CaseTemplateInput> {
   const b = camelKeys(body);
   if (!b) return NOT_AN_OBJECT;
   const errors: string[] = [];
+  refuseOtherKeys(b, TEMPLATE_INPUT_FIELDS, 'a template', errors);
   const drugButtons = stringList(b.drugButtons, ANESTHESIA_LIMITS.listMax, 64);
   if (drugButtons === null) errors.push('drugButtons must be a list of drug keys.');
   const reminders = stringList(b.reminders, ANESTHESIA_LIMITS.listMax, ANESTHESIA_LIMITS.kindMax);
@@ -1117,6 +1223,7 @@ export function validateTemplateInput(body: unknown): ValidationResult<CaseTempl
       reminders: (reminders ?? []) as ReminderKey[],
       active: has(b, 'active') ? optionalBool(b, 'active', errors) : true,
       position: position(b, errors),
+      ...basedOn(b, errors),
     },
     errors,
   );
@@ -1126,6 +1233,7 @@ export function validateDrugInput(body: unknown): ValidationResult<DrugListInput
   const b = camelKeys(body);
   if (!b) return NOT_AN_OBJECT;
   const errors: string[] = [];
+  refuseOtherKeys(b, DRUG_INPUT_FIELDS, 'a drug on the list', errors);
   const strengths = stringList(b.strengths, ANESTHESIA_LIMITS.listMax, 64);
   if (strengths === null) errors.push('strengths must be a list of short texts.');
   return done(
@@ -1141,6 +1249,7 @@ export function validateDrugInput(body: unknown): ValidationResult<DrugListInput
       antibiotic: optionalBool(b, 'antibiotic', errors),
       active: has(b, 'active') ? optionalBool(b, 'active', errors) : true,
       position: position(b, errors),
+      ...basedOn(b, errors),
     },
     errors,
   );
@@ -1159,6 +1268,8 @@ export function validateLimitTableChoice(body: unknown): ValidationResult<LimitT
   if (!b) return NOT_AN_OBJECT;
   const errors: string[] = [];
   let tableId: LimitTableId | null = null;
+  // The choice must be said: a body without `tableId` (an empty one, or rows alone) is not "no table".
+  if (!has(b, 'tableId')) errors.push(LIMIT_CHOICE_NEEDS_A_TABLE);
   if (has(b, 'tableId') && b.tableId !== null && b.tableId !== '') tableId = oneOf(b, 'tableId', LIMIT_TABLE_IDS, errors);
   const raw = json(b.ownRows);
   const ownRows: OwnRowDraft[] = [];
@@ -1170,5 +1281,8 @@ export function validateLimitTableChoice(body: unknown): ValidationResult<LimitT
     ownRows.push(out);
   }
   if (tableId === 'own' && readOwnRows(ownRows).rows.length === 0) errors.push(OWN_TABLE_NEEDS_A_ROW);
+  // A number that could be read two ways (2,500: 2.5 or 2500?) is never stored.
+  const unclear = ownRows.find((r) => [r.mgPerKg, r.maxMg, r.epiMgPerKg, r.epiMaxMg].some((t) => isUnclearNumber(readTypedNumber(t))));
+  if (tableId === 'own' && unclear) errors.push(plainNumberHelp(unclear.name));
   return done({ id: optionalUuid(b, 'id', errors), tableId, ownRows }, errors);
 }

@@ -2,8 +2,8 @@
 // Tabbed staff picker for "send this patient to…".
 //
 // Reads the `users` table straight from PowerSync, so all three tabs work
-// offline — the staff_directory bucket already syncs account_type,
-// their specialties AND missions, so no sync-rule change was needed.
+// offline: the staff_directory bucket syncs account_type and specialties, and the mission
+// memberships come from the synced team_members rows (hooks/useMissionMembers.ts, PRG9).
 //
 // Tab config and filter predicates come from @firstline/shared/patient-share; the
 // web picker uses the same ones. Only the rendering is written twice.
@@ -12,6 +12,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, TextInput, StyleSheet } from 'react-native';
 import { Search, Users, Stethoscope, WifiOff } from 'lucide-react-native';
 import { usePowerSyncQuery } from '../../hooks/powersync';
+import { useMissionMembers } from '../../hooks/useMissionMembers';
 import { TABLES } from '../../db/powerSyncSchema';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, typography, borderRadius } from '../../utils/theme';
@@ -64,8 +65,9 @@ export const RecipientPicker: React.FC<Props> = ({
   const [tab, setTab] = React.useState<RecipientTabId>(firstEnabled);
   const [query, setQuery] = React.useState('');
 
+  const { byUser: membership } = useMissionMembers(!!currentUserId);
   const usersQuery = usePowerSyncQuery<any>(
-    `SELECT id, email, first_name, last_name, account_type, ${userSpecialtiesColumn()}, missions, image
+    `SELECT id, email, first_name, last_name, account_type, ${userSpecialtiesColumn()}, image
        FROM ${TABLES.USERS}
       WHERE authorized = 1 AND id != ?
       ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE`,
@@ -82,9 +84,9 @@ export const RecipientPicker: React.FC<Props> = ({
       accountType: row.account_type || '',
       image: row.image,
       doctorSpecialty: parseJsonArray(row.doctor_specialty),
-      missions: parseJsonArray(row.missions),
+      missions: membership.get(row.id) ?? [],
     }));
-  }, [usersQuery.data]);
+  }, [usersQuery.data, membership]);
 
   const visible = React.useMemo(() => {
     const byTab = filterRecipients(allUsers, tab, { missionId, specialty });
@@ -148,7 +150,7 @@ export const RecipientPicker: React.FC<Props> = ({
           value={query}
           onChangeText={setQuery}
           placeholder="Search staff"
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.placeholder}
           style={[styles.searchInput, { color: colors.text }]}
         />
       </View>
@@ -204,7 +206,7 @@ export const RecipientPicker: React.FC<Props> = ({
       )}
 
       {isOffline && (
-        <Text style={[styles.offlineHint, { color: colors.textTertiary }]}>
+        <Text style={[styles.offlineHint, { color: colors.textSecondary }]}>
           Offline — you can only send to people you already have a chat with.
         </Text>
       )}

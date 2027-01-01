@@ -17,8 +17,8 @@ export interface PatientTableProps {
     handleTakeCase: (index: number, role?: CareTeamRole) => void
     handleArchive: (index: number) => void
     updatePatient: (id: string, data: Partial<Patient>) => Promise<Patient>
-    userType: "triage" | "doctor" | "evac"
-    handleSpecialtyChangeWithNotification: (patientId: string, specialty: DoctorSpecialtyList) => Promise<void>
+    userType: "triage" | "doctor"
+    handleSpecialtyChangeWithNotification: (patientId: string, specialty: DoctorSpecialtyList | DoctorSpecialtyList[]) => Promise<void>
     loadingStates: Record<string, string | boolean>
     setLoadingStates: Dispatch<SetStateAction<Record<string, string | boolean>>>
     recentlyChangedIds?: Set<string>
@@ -34,6 +34,6 @@ export interface ColorMapping {
     [key: string]: ColorScheme
 }
 
-export  type AccountType = StoredAccountType | "Evac"
+export  type AccountType = StoredAccountType
 
 

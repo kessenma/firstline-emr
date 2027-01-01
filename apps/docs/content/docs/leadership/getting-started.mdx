@@ -2,7 +2,7 @@
 title: Firstline for leadership
 description: What Firstline does for a surgical mission, who uses it, and where to read next.
 code:
-  - apps/notifications-server/
+  - apps/telegram-bots/
   - apps/web/components/telegram-patient/
   - apps/web/components/patient-dashboard/
   - apps/web/components/patient-chart/
@@ -68,9 +68,11 @@ prescription.
 <Step>
 ### Surgery and discharge
 
-The patient's status moves through the mission's stages:
+The operation goes on the mission's Theatre list, planned by the surgeon or the mission's planners,
+and the people on it see it in [My cases](/clinicians/my-cases/). The patient's status moves
+through the mission's stages:
 
-<RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_STATUS_VALUES" quiet />
+<RepoValues path="packages/shared/src/patient/enums.ts" name="SURGICAL_STATUSES" quiet />
 </Step>
 </Steps>
 

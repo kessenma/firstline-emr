@@ -183,7 +183,9 @@ describe("the card on the first page", () => {
     const title = /<h2 id="([^"]+)"[^>]*>Start here<\/h2>/.exec(html)?.[1];
     expect(title).toBeTruthy();
     expect(html).toContain(`<section class="relative rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-5 " aria-labelledby="${title}" data-start-here-card="true">`);
-    expect(html).toMatch(/<button type="button" aria-label="Close Start here"[^>]*data-start-here-close="true">/);
+    const close = /<button\b[^>]*data-start-here-close="true"[^>]*>/.exec(html)?.[0] ?? "";
+    expect(close).toContain('type="button"');
+    expect(close).toContain('aria-label="Close Start here"');
     expect(text(html)).toBe(
       "Start here Where things are in this app. Reading this page charts nothing. Triage " +
         'Open the Patient Dashboard and find a patient who is Not Cleared. A new patient has the status "Pre-Op / Not Cleared". ' +

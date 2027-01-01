@@ -3,23 +3,18 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
-import { verifySessionFromRequest } from "@/lib/dal";
-import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
+import { countSpecialties, statisticsSpecialtyNames } from "@/lib/admin/doctorSpecialtyCounts";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { patientSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Get all patients with their specialties arrays
     const allPatients = await db
@@ -30,37 +25,12 @@ export async function GET(request: NextRequest) {
       // On a demo, a visitor counts their own copies (lib/demo/spaceFilter.ts).
       .where(demoSpaceFilter(patients.demoSpace, session));
 
-    console.log("Raw patients data:", allPatients);
-
-    // Create a map of all specialties with count 0
-    const allSpecialties = Object.values(DoctorSpecialtyList).reduce(
-      (acc, specialty) => {
-        acc[specialty] = 0;
-        return acc;
-      },
-      {} as Record<string, number>,
+    // Every specialty the catalogue offers for patients (fields in use, org-modules F21), with
+    // its count; 0 for none.
+    const specialtyBreakdown = countSpecialties(
+      allPatients.map((patient) => patient.specialties),
+      await statisticsSpecialtyNames("patients"),
     );
-
-    // Count specialties from the specialties arrays
-    allPatients.forEach((patient) => {
-      if (patient.specialties && Array.isArray(patient.specialties)) {
-        patient.specialties.forEach((specialty) => {
-          if (specialty && specialty in allSpecialties) {
-            allSpecialties[specialty]++;
-          }
-        });
-      }
-    });
-
-    // Create the specialty breakdown including all specialties
-    const specialtyBreakdown = Object.entries(allSpecialties).map(
-      ([specialty, count]) => ({
-        specialty,
-        count,
-      }),
-    );
-
-    console.log("Final specialty breakdown:", specialtyBreakdown);
 
     return NextResponse.json({ specialtyBreakdown });
   } catch (error) {

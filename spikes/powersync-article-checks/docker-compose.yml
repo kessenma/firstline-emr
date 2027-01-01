@@ -1,0 +1,55 @@
+# Throwaway stack for the PowerSync article checks (see README.md).
+# Everything is prefixed psart- and bound to 127.0.0.1 on spare ports. Made-up secrets only.
+# run.mjs writes ./.run/config.yaml and ./.run/sync-rules.yaml before each phase.
+name: psart
+
+x-powersync: &powersync
+  # Same image and digest Firstline pins in apps/powersync-server/Dockerfile.
+  image: journeyapps/powersync-service:1.32.4@sha256:4b6ea04c510abac8fd3854690cfa0445224cc8327afa3328b125e60adfc91a77
+  command: ["start", "-r", "unified"]
+  environment:
+    POWERSYNC_CONFIG_PATH: /config/config.yaml
+  volumes:
+    - ./.run:/config:ro
+  networks: [psart-net]
+  depends_on:
+    pg:
+      condition: service_healthy
+
+services:
+  pg:
+    image: postgres:17
+    container_name: psart-pg
+    command: ["postgres", "-c", "wal_level=logical", "-c", "max_replication_slots=10", "-c", "max_wal_senders=10"]
+    environment:
+      POSTGRES_PASSWORD: psart-made-up-pw
+      POSTGRES_DB: psart_app
+    ports: ["127.0.0.1:56432:5432"]
+    volumes:
+      - psart-pgdata:/var/lib/postgresql/data
+    networks: [psart-net]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  ps1:
+    <<: *powersync
+    container_name: psart-ps1
+    ports: ["127.0.0.1:56061:8080"]
+
+  # Second instance for check 5 (rolling-redeploy overlap). Started by run.mjs only.
+  ps2:
+    <<: *powersync
+    container_name: psart-ps2
+    ports: ["127.0.0.1:56062:8080"]
+    profiles: ["second"]
+
+networks:
+  psart-net:
+    name: psart-net
+
+volumes:
+  psart-pgdata:
+    name: psart-pgdata

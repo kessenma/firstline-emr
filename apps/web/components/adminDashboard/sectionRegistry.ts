@@ -29,9 +29,14 @@ import {
   FlaskConical,
   LockKeyhole,
   ScrollText,
+  Palette,
+  Smartphone,
+  Blocks,
+  Sparkles,
 } from "lucide-react";
 import type { AdminSectionCategory, AdminSectionId } from "@firstline/shared/admin";
-import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER } from "@firstline/shared/admin";
+import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER, adminSectionMeta } from "@firstline/shared/admin";
+import type { SectionReload } from "./refreshSection";
 
 import NewSignupsView from "./sections/new-signups/NewSignupsView";
 import DeniedDoctorsAndTriage from "./sections/denied-users/DeniedDoctorsTriageEvacView";
@@ -44,7 +49,9 @@ import { PatientIntakeView } from "@/components/adminDashboard/sections/patient-
 import AdminUserCreationView from "./sections/user-creation/AdminUserCreationView";
 import ProfileUpdateRequestsView from "./sections/profile-update-requests/ProfileUpdateRequestsView";
 import TranslationServiceView from "./sections/translation-service/TranslationServiceView";
+import MedGemmaAdminView from "./sections/medgemma/MedGemmaAdminView";
 import { PowerSyncView } from "./sections/powersync";
+import PhoneBuildsView from "./sections/phone-builds/PhoneBuildsView";
 import MissionsManagementView from "./sections/missions/MissionsManagementView";
 import CareTeamConflictsView from "./sections/care-team-conflicts/CareTeamConflictsView";
 import ChartAccessRecordView from "./sections/chart-access/ChartAccessRecordView";
@@ -59,9 +66,11 @@ import DatabaseBackupsView from "./sections/database-backups/DatabaseBackupsView
 import DataExchangeView from "./sections/data-exchange/DataExchangeView";
 import VerifyAuthMigrationView from "./sections/verify-auth-migration/VerifyAuthMigrationView";
 import OrganizationProfileView from "./sections/organization/OrganizationProfileView";
+import AppearanceView from "./sections/organization/AppearanceView";
 import ServerSetupView from "./sections/server-setup/ServerSetupView";
 import LegalDocumentsView from "./sections/organization/LegalDocumentsView";
 import BetaFeaturesView from "./sections/beta-features/BetaFeaturesView";
+import ModulesView from "./sections/modules/ModulesView";
 import PrivacySettingsView from "./sections/privacy-settings/PrivacySettingsView";
 
 /** @deprecated Use AdminSectionCategory from @firstline/shared/admin */
@@ -69,244 +78,245 @@ export type SectionCategory = AdminSectionCategory;
 
 export interface SectionDefinition {
   id: AdminSectionId;
+  /** From the shared list (ADMIN_SECTIONS), as the phone shows it. */
   title: string;
+  /** From the shared list: one line under the title on a grid tile, and matched by search. */
+  subtitle?: string;
   icon: LucideIcon;
+  /** From the shared list (ADMIN_SECTIONS). */
   category: AdminSectionCategory;
   component: React.ComponentType<{ isDialog?: boolean }>;
+  /**
+   * `queries` when all of the section's data is in React Query: refresh then fetches it again
+   * and keeps the section as it is. Left out, refresh mounts the section again
+   * (refreshSection.ts; refreshSection.test.ts checks the `queries` ones load nothing else).
+   */
+  reload?: SectionReload;
 }
+
+/** What only the web has: the icon, the view and how it reloads. Titles, subtitles and categories are shared. */
+type RegistryEntry = Pick<SectionDefinition, "id" | "icon" | "component" | "reload">;
 
 export const CATEGORY_LABELS = ADMIN_CATEGORY_LABELS;
 export const CATEGORY_ORDER = ADMIN_CATEGORY_ORDER;
 
-export const sections: SectionDefinition[] = [
+const registry: RegistryEntry[] = [
   // User Management
   {
     id: "create-user",
-    title: "Create New Clinician, Triage, or Evac User",
     icon: UserPlus,
-    category: "userManagement",
     component: AdminUserCreationView,
   },
   {
     id: "new-signups",
-    title: "New Signups",
     icon: Users,
-    category: "userManagement",
     component: NewSignupsView,
   },
   {
     id: "existing-users",
-    title: "Existing Clinicians & Triage",
     icon: UserCheck,
-    category: "userManagement",
     component: ExistingDoctorsTriageEvacView,
   },
   {
     id: "denied-users",
-    title: "Denied Clinicians & Triage",
     icon: UserX,
-    category: "userManagement",
     component: DeniedDoctorsAndTriage,
+    reload: "queries",
   },
   {
     id: "profile-update-requests",
-    title: "Profile Update Requests",
     icon: ShieldAlert,
-    category: "userManagement",
     component: ProfileUpdateRequestsView,
+    reload: "queries",
   },
   {
     id: "admin-management",
-    title: "Admin Management",
     icon: ShieldCheck,
-    category: "userManagement",
     component: AdminManagement,
   },
   {
     id: "password-reset",
-    title: "Password & 2FA Reset",
     icon: RotateCcw,
-    category: "userManagement",
     component: ForgotPasswordView,
   },
 
   // Notifications
   {
     id: "notifications",
-    title: "Notifications",
     icon: Bell,
-    category: "notifications",
     component: AdminNotificationsView,
   },
   {
     id: "staff-bot",
-    title: "Staff Telegram Bot",
     icon: Send,
-    category: "notifications",
     component: StaffBotAdminView,
+    reload: "queries",
   },
 
   // Clinical Operations
   {
     id: "medical-orders",
-    title: "Medical Orders",
     icon: BriefcaseMedical,
-    category: "clinicalOperations",
     component: MedOrdersView,
+    reload: "queries",
   },
   {
     id: "care-team-conflicts",
-    title: "Care Team Conflicts",
     icon: AlertTriangle,
-    category: "clinicalOperations",
     component: CareTeamConflictsView,
   },
   {
     id: "chart-access-record",
-    title: "Chart Access Record",
     icon: ScrollText,
-    category: "clinicalOperations",
     component: ChartAccessRecordView,
+    reload: "queries",
   },
 
   // Patient Intake
   {
     id: "telegram-bot-settings",
-    title: "Telegram Bot Settings",
     icon: BotMessageSquare,
-    category: "patientIntake",
     component: PatientIntakeView,
   },
 
   // Organization
   {
     id: "organization-profile",
-    title: "Organization Profile",
     icon: Building2,
-    category: "organization",
     component: OrganizationProfileView,
+    reload: "queries",
+  },
+  {
+    id: "appearance",
+    icon: Palette,
+    component: AppearanceView,
+    reload: "queries",
   },
   {
     id: "privacy-settings",
-    title: "Privacy Settings",
     icon: LockKeyhole,
-    category: "organization",
     component: PrivacySettingsView,
+    reload: "queries",
   },
   {
     id: "legal-documents",
-    title: "Legal Documents",
     icon: Scale,
-    category: "organization",
     component: LegalDocumentsView,
+    reload: "queries",
+  },
+  {
+    id: "modules",
+    icon: Blocks,
+    component: ModulesView,
+    reload: "queries",
   },
   {
     id: "beta-features",
-    title: "Beta Features",
     icon: FlaskConical,
-    category: "organization",
     component: BetaFeaturesView,
+    reload: "queries",
   },
 
   // Missions
   {
     id: "missions-management",
-    title: "Missions Management",
     icon: Globe,
-    category: "missions",
     component: MissionsManagementView,
   },
   {
     id: "mission-join-requests",
-    title: "Mission Join Requests",
     icon: ClipboardList,
-    category: "missions",
     component: MissionRequestsView,
   },
 
   // Analytics & Statistics
   {
     id: "statistics",
-    title: "Statistics",
     icon: ChartNoAxesColumn,
-    category: "analyticsStatistics",
     component: StatisticsView,
+    reload: "queries",
   },
   {
     id: "analytics-dashboard",
-    title: "Analytics Dashboard",
     icon: BarChart2,
-    category: "analyticsStatistics",
     component: AnalyticsView,
   },
 
   // System Tools
   {
     id: "server-setup",
-    title: "Server Setup",
     icon: SlidersHorizontal,
-    category: "systemTools",
     component: ServerSetupView,
+    reload: "queries",
   },
   {
     id: "powersync-service",
-    title: "PowerSync Service",
     icon: Database,
-    category: "systemTools",
     component: PowerSyncView,
   },
   {
+    id: "phone-builds",
+    icon: Smartphone,
+    component: PhoneBuildsView,
+    reload: "queries",
+  },
+  {
     id: "translation-service",
-    title: "Translation Service",
     icon: Languages,
-    category: "systemTools",
     component: TranslationServiceView,
   },
   {
+    id: "medgemma",
+    icon: Sparkles,
+    component: MedGemmaAdminView,
+  },
+  {
     id: "image-storage",
-    title: "Media Storage",
     icon: Image,
-    category: "systemTools",
     component: ImageStorageView,
   },
   {
     id: "clear-test-data",
-    title: "Clear Test Data",
     icon: Trash2,
-    category: "systemTools",
     component: ClearTestDataView,
   },
   {
     id: "database-backups",
-    title: "Database Backups",
     icon: HardDriveDownload,
-    category: "systemTools",
     component: DatabaseBackupsView,
   },
   {
     id: "data-exchange",
-    title: "Data Exchange",
     icon: ArrowLeftRight,
-    category: "systemTools",
     component: DataExchangeView,
   },
   {
     id: "verify-auth-migration",
-    title: "Verify Auth Migration",
     icon: ShieldCheck,
-    category: "systemTools",
     component: VerifyAuthMigrationView,
+    reload: "queries",
   },
 
   // Feedback
   {
     id: "user-feedback",
-    title: "User Feedback",
     icon: MessageSquare,
-    category: "feedback",
     component: UserFeedbackView,
   },
 ];
+
+/**
+ * Title and category of a registry entry, from the shared list. Throws on an id the
+ * shared list lacks, so a section can't be added to one dashboard only (the test in
+ * sectionRegistry.test.ts says the same without loading the views).
+ */
+function withSharedMeta(entry: RegistryEntry): SectionDefinition {
+  const meta = adminSectionMeta(entry.id);
+  if (!meta) throw new Error(`Admin section ${entry.id} is missing from @firstline/shared/admin`);
+  return { ...entry, title: meta.title, subtitle: meta.subtitle, category: meta.category };
+}
+
+export const sections: SectionDefinition[] = registry.map(withSharedMeta);
 
 export function getSectionsByCategory(): Map<AdminSectionCategory, SectionDefinition[]> {
   const grouped = new Map<AdminSectionCategory, SectionDefinition[]>();

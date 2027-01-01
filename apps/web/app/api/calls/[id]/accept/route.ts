@@ -10,7 +10,7 @@ import {
   livekitServerUrl,
   mintStaffCallToken,
 } from "@/lib/calls";
-import { sendVoipCallPush } from "@/lib/voipPush";
+import { sendRing } from "@/lib/push/gateway";
 
 export async function POST(
   req: NextRequest,
@@ -105,7 +105,7 @@ export async function POST(
 
       void Promise.all(
         cancelTargets.map((userId) =>
-          sendVoipCallPush({
+          sendRing({
             userId,
             callId,
             event: "cancel",

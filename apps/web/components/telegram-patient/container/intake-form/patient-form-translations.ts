@@ -158,7 +158,10 @@ type TranslationsType = {
   chiefComplaint: Record<LanguageString, string>;
   genderPreference: {
     label: Record<LanguageString, string>;
+    /** The words the form shows for the three choices. */
     options: Record<LanguageString, string[]>;
+    /** The word saved for each choice (patients.gender_preference), in the same order. */
+    savedAs: Record<LanguageString, string[]>;
   };
   currentMedications: {
     label: Record<LanguageString, string>;
@@ -214,7 +217,7 @@ export const translations: TranslationsType = {
   },
   lastName: {
     English: "Last Name",
-    Arabic: "العائلة اسم",
+    Arabic: "اسم العائلة",
     Farsi: "نام خانوادگی:",
     Pashto: "تخلص:",
     Turkish: "Soyadı",
@@ -223,9 +226,12 @@ export const translations: TranslationsType = {
     French: "Nom de famille",
     German: "Nachname",
   },
+  // The field is a date entry. Arabic said "age" here until this wording, taken from the
+  // prescription page's table (patient-rx-translations.ts), replaced it; Farsi and Pashto still
+  // do, until someone confirms their correction (translations-to-confirm.md).
   dob: {
     English: "Date of Birth",
-    Arabic: "العمر",
+    Arabic: "تاريخ الميلاد",
     Farsi: "سن:",
     Pashto: "عمر:",
     Turkish: "Doğum Tarihi",
@@ -290,7 +296,23 @@ export const translations: TranslationsType = {
       French: "Préférence de genre du médecin",
       German: "Bevorzugtes Geschlecht der behandelnden Person",
     },
+    // The third Arabic choice read "no". Farsi and Pashto still read "none" until someone
+    // confirms their correction (translations-to-confirm.md).
     options: {
+      English: ["Female", "Male", "No Preference"],
+      Arabic: ["أنثى", "ذكر", "بدون تفضيل"],
+      Farsi: ["زن", "مرد", "هیچ"],
+      Pashto: ["ښځه", "نارینه", "هیڅ"],
+      Turkish: ["Kadın", "Erkek", "Tercih Yok"],
+      Urdu: ["خاتون", "مرد", "کوئی ترجیح نہیں"],
+      Spanish: ["Femenino", "Masculino", "Sin preferencia"],
+      French: ["Féminin", "Masculin", "Pas de préférence"],
+      German: ["Weiblich", "Männlich", "Keine Präferenz"],
+    },
+    // The form saves a choice as a word, and these are the words it has always saved. Rows
+    // saved earlier hold them and staff screens show them, so correcting a word on screen
+    // (options, above) must not change this list.
+    savedAs: {
       English: ["Female", "Male", "No Preference"],
       Arabic: ["أنثى", "ذكر", "كلا"],
       Farsi: ["زن", "مرد", "هیچ"],

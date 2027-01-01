@@ -1,10 +1,13 @@
 ---
 title: After surgery (beta)
-description: Hand over to recovery, read the Summary and the Missing list, log controlled drugs, sign the record, and read or print it on the web.
+description: Hand over to recovery, read the Summary and the Missing list, log controlled drugs, sign the record, and read or print it on the web, with its drips, where the patient went, paper pages and short cases.
+modules:
+  - anesthesia_record
 keyFiles:
   - apps/mobile/src/components/patient-chart/anesthesia/AfterView.tsx
   - apps/web/components/patient-chart/anesthesia/CaseRecordView.tsx
   - apps/web/components/patient-chart/anesthesia/AnesthesiaPrintSheet.tsx
+  - apps/web/components/patient-chart/anesthesia/KeyFacts.tsx
 code:
   - apps/mobile/src/components/patient-chart/anesthesia/SummaryView.tsx
   - apps/mobile/src/components/patient-chart/anesthesia/ControlledDrugPanel.tsx
@@ -14,6 +17,12 @@ code:
   - apps/web/components/patient-chart/anesthesia/AnesthesiaSectionView.tsx
   - apps/web/components/patient-chart/anesthesia/AnesthesiaCaseView.tsx
   - apps/web/components/patient-chart/anesthesia/AnesthesiaPageGrid.tsx
+  - apps/web/components/patient-chart/anesthesia/InfusionLines.tsx
+  - apps/web/components/patient-chart/anesthesia/PaperPages.tsx
+  - apps/web/components/patient-chart/anesthesia/PaperPageList.tsx
+  - apps/web/lib/anesthesia/paperPagesView.ts
+  - apps/web/lib/anesthesia/paperPage.ts
+  - apps/web/lib/anesthesia/round2Export.ts
   - apps/web/app/api/anesthesia/cases/
   - apps/web/lib/anesthesia/export.ts
   - apps/web/lib/anesthesia/pageLayout.ts
@@ -23,13 +32,20 @@ code:
   - packages/shared/src/anesthesia/missing.ts
   - packages/shared/src/anesthesia/totals.ts
   - packages/shared/src/anesthesia/webRecord.ts
+  - packages/shared/src/anesthesia/webRound2.ts
+  - packages/shared/src/anesthesia/infusions.ts
+  - packages/shared/src/anesthesia/handoffs.ts
+  - packages/shared/src/anesthesia/shortCase.ts
+  - packages/shared/src/anesthesia/facts.ts
   - apps/mobile/src/utils/__tests__/anesthesiaAfter.test.ts
   - docs/features/anesthesia/contract.md
+  - docs/features/anesthesia/round-2/contract.md
 ---
 
 <BetaNote />
 
 ## The After tab
+<Tags of="syncs-later anesthesia" />
 
 The **After** tab appears once **Anesthesia end** is charted.
 
@@ -44,6 +60,7 @@ The **After** tab appears once **Anesthesia end** is charted.
 </Shot>
 
 ## Summary and Missing
+<Tags of="syncs-later anesthesia" />
 
 **Summary** is the record from top to bottom: who was on the case, the monitors, totals,
 **Controlled drugs**, **Missing** and every entry.
@@ -61,6 +78,7 @@ The **After** tab appears once **Anesthesia end** is charted.
 </Shot>
 
 ## Sign record
+<Tags of="syncs-later anesthesia" />
 
 **Sign record** is at the foot of **Summary**. A record can be signed with things missing; the
 question says how many. Signing closes the record under your name:
@@ -80,15 +98,26 @@ question says how many. Signing closes the record under your name:
 </Shots>
 
 ## On the web and on paper
+<Tags of="web-only anesthesia export" />
 
 On the web chart, **Anesthesia** → **Cases** opens a case read-only: the header, the assessment
 before, the page in the paper form's layout, every entry with struck ones beside what replaced
 them, totals, checklist pauses, controlled drugs, **Missing** and the signature.
 
-<Shot id="anesafter-05-web-case" where="web" alt="A signed case on the web chart: the operation with its Beta badge and Beta line, the header facts, who was on it and the monitors, with the buttons All cases and Print">
-  Local stack, anesthesia record on, signed in as a clinician. A made-up patient's chart →
-  Anesthesia → a signed case: the top of the case with All cases, Print, the Beta badge and
-  line, and the header.
+Under the case's name, **Key facts from the assessment** is one line read from the newest
+assessment that isn't struck:
+
+- the ASA class, each airway finding that isn't normal, and the history items answered yes;
+- **Airway expected to be difficult**, only when that question was answered yes;
+- **No assessment** when there is none.
+
+It lists what was recorded, in the form's own words, and judges nothing. The printed sheet
+carries the same line.
+
+<Shot id="anesafter-05-web-case" where="web" alt="A signed case on the web chart: the operation with its Beta badge and Beta line, the line Key facts from the assessment, the header facts, who was on it and the monitors, with the buttons All cases and Print">
+  Local demo, entered as a clinician. Mahmoud Qasem's chart → Anesthesia → the signed case: the
+  top of the case with All cases, Print, the Beta badge and line, the key facts line and the
+  header.
 </Shot>
 
 <Shot id="anesafter-07-web-page" where="web" alt="The page of a case on the web: time across in 5-minute columns, drugs and fluids with totals, the pressure and pulse graph, SpO2 and the events">
@@ -100,9 +129,47 @@ them, totals, checklist pauses, controlled drugs, **Missing** and the signature.
 line reads "Recorded with Firstline's anesthesia record (beta)." The chart's **Export PDF**
 doesn't include the anesthesia record.
 
-<Shot id="anesafter-06-print" where="web" alt="The printed sheet of a case: header facts, the page with drugs, fluids and the pressure and pulse graph, events, totals, Missing and the signature, ending with the beta line">
+<Shot id="anesafter-06-print" where="web" alt="The printed sheet of a case: the key facts line under the title, header facts, the page with drugs, fluids and the pressure and pulse graph, events, totals, Missing and the signature, ending with the beta line">
   Same case: the sheet that Print hands to the printer (A4 on its side), whole, with made-up
-  names only and the last line Recorded with Firstline's anesthesia record (beta).
+  names only, the key facts line under the title and the last line Recorded with Firstline's
+  anesthesia record (beta).
+</Shot>
+
+## Drips, after the case, paper pages
+<Tags of="web-only anesthesia" />
+
+A case shows three more parts when the record has them. The printed sheet carries the same.
+
+- **Drips**: each rate as it was typed, with its time and how long it ran, then the stop and the
+  total a person entered, marked **typed** or **taken**. A drip without one says **No total
+  entered**. No total is worked out here, and a drip's total is never added to the doses. On the
+  page a drip is a row with a line from its start to its stop; the line is the same whatever
+  the rate.
+- **After the case**: where the patient went and who took over. A lead's label stands after the
+  name when that person holds one on the case's mission.
+- **Paper pages**: photos of a paper record, kept with the chart's photos. Whoever can open the
+  record sees them and opens one in the viewer. **Add a photo of the paper record** adds one,
+  also after the signature; the page then says so. Nothing is read out of a picture. The sheet
+  says how many there are: "Paper pages: 2, kept in the chart".
+
+<Shot id="anesafter-08-web-after-the-case" where="web" alt="The parts After the case and Paper pages of a signed case on the web: the line Went to Recovery area, taken over by a named recovery nurse, and under it the paper pages part with no page and the line that none can be added on the demo">
+  Local demo, entered as a clinician, clock set to the mission's (Asia/Amman). Mahmoud Qasem's
+  chart → Anesthesia → the signed case, the parts After the case and Paper pages. Made-up names.
+  The demo seeds no drip (no rate could be cited) and takes no upload, so neither shows here.
+</Shot>
+
+## A short case
+<Tags of="web-only anesthesia" />
+
+Anesthesia work outside an operation, such as a line placed, is a **short case**. It opens in a
+short layout: its kind, where, when it started and ended, the entries, totals and **Missing**.
+There is no page, no checklist pause and no monitors, and it prints as a list on an upright
+sheet. Its **Missing** list is a draft: no start or end time, no note, and no dose where the
+kind is a nerve block or a sedation.
+
+<Shot id="anesafter-09-web-short-case" where="web" alt="A signed short case on the web chart: Line placement with its Beta badge and Beta line, the key facts line, the kind, date, where, start and end, the assessment before, three entries and empty totals">
+  Same demo and patient: Anesthesia → the case Line placement, from its title down to Totals.
+  A made-up case with a start, a note and an end, and no dose.
 </Shot>
 
 ## Related

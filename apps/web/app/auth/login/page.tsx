@@ -11,10 +11,16 @@ import { Button } from "@/components/ui/button";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import ForgotPasswordForm from "@/components/auth/forgotPassword/ForgotPasswordForm";
+import {
+  SESSION_END_NOTICE_COOKIE,
+  sessionEndCodeFromCookies,
+  sessionEndNotice,
+} from "@/components/auth/sessionEndNotice";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { EnterDemoCard, DEMO_LANDING_PATH } from "@/components/demo/EnterDemoCard";
 import { useDemo } from "@/components/demo/useDemo";
+import { postLoginPath } from "@/lib/signInReturn";
 import {
   Dialog,
   DialogContent,
@@ -41,6 +47,18 @@ export default function LoginPage() {
   // Set when the visitor clicks "Enter the demo": they land on the patient
   // dashboard rather than the home page.
   const enteringDemo = useRef(false);
+  // Why this browser was signed out, when the server said (?reason= or its
+  // short-lived cookie): shown once, then the cookie is removed.
+  const [endNotice, setEndNotice] = useState<string | null>(null);
+  const reasonParam = searchParams ? searchParams.get("reason") : null;
+  useEffect(() => {
+    const fromCookie = sessionEndCodeFromCookies(document.cookie);
+    const notice = sessionEndNotice(reasonParam) ?? sessionEndNotice(fromCookie);
+    if (fromCookie !== null) {
+      document.cookie = `${SESSION_END_NOTICE_COOKIE}=; Max-Age=0; path=/; SameSite=Lax`;
+    }
+    if (notice) setEndNotice(notice);
+  }, [reasonParam]);
 
   useEffect(() => {
     console.log("🔐 Login page - Session status:", status);
@@ -61,7 +79,9 @@ export default function LoginPage() {
       if (window.location.pathname === "/auth/login") {
         console.log("🔐 Login page - Executing FORCED redirect...");
         // Use window.location.href for a hard redirect that can't be cancelled
-        window.location.href = enteringDemo.current ? DEMO_LANDING_PATH : "/home";
+        window.location.href = enteringDemo.current
+          ? DEMO_LANDING_PATH
+          : postLoginPath(new URLSearchParams(window.location.search).get("next"));
       }
     }
   }, [status, session]);
@@ -119,6 +139,14 @@ export default function LoginPage() {
               </Button>
             </p>
           </div>
+          )}
+          {endNotice && (
+            <div
+              role="status"
+              className="relative z-[60] mb-6 rounded-md border border-border bg-card p-4 text-sm text-foreground"
+            >
+              {endNotice}
+            </div>
           )}
           <LoginForm />
           {!demo && (

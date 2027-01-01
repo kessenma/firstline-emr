@@ -8,6 +8,9 @@ import {
   BETA_FEATURES_PATH,
   BETA_LABEL,
 } from "./beta";
+import { whatsNewMarkdown } from "./whats-new";
+import { CAPABILITIES_PATH, parseTags, tagsLine, VOICE_PATH } from "./tags";
+import { gitConfig } from "./shared";
 
 function attr(tag: string, name: string) {
   return new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`)
@@ -83,6 +86,26 @@ export function codeRefsToMarkdown(markdown: string) {
           `> ${text.trim().replace(/\s+/g, " ")} [${BETA_FEATURES_LINK_TEXT}](${BETA_FEATURES_PATH})`,
       )
       .replace(/[ \t]*<Beta\s*\/>/g, ` (${BETA_LABEL})`)
+      // What's new (components/whats-new.tsx): the releases as Markdown.
+      .replace(/<WhatsNew\s*\/>/g, () => whatsNewMarkdown())
+      // Feature tags (components/tags.tsx) as one italic line; the lists they feed as pointers.
+      .replace(/<Tags\s+of="([^"]*)"(?:\s+voice="[^"]*")?\s*\/>/g, (_m, of: string) => tagsLine(parseTags(of)))
+      .replace(
+        /<OfflineCapabilities\s*\/>/g,
+        `*[The filterable list of features is on the web page: https://docs.firstline.care${CAPABILITIES_PATH}]*`,
+      )
+      .replace(
+        /<VoiceFeatures\s*\/>/g,
+        `*[The list of voice features is on the web page: https://docs.firstline.care${VOICE_PATH}]*`,
+      )
+      .replace(
+        /<Highlights\s*\/>/g,
+        `- [Offline capabilities](https://docs.firstline.care${CAPABILITIES_PATH}): what staff can do in the iPhone app without a connection.\n- [Voice features](https://docs.firstline.care${VOICE_PATH}): dictating notes, voice notes, calls and call transcripts.`,
+      )
+      .replace(
+        /<RepoLink\s*\/>/g,
+        `[github.com/${gitConfig.user}/${gitConfig.repo}](https://github.com/${gitConfig.user}/${gitConfig.repo})`,
+      )
       .replace(/\n{3,}/g, "\n\n");
 
   // Leave code (fenced blocks and inline spans: examples of the syntax) untouched.

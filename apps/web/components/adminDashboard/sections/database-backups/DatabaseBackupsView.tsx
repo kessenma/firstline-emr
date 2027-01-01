@@ -112,7 +112,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 const SOURCE_COLORS: Record<string, string> = {
   mobile: "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400",
-  server: "bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-400",
+  server: "bg-muted text-foreground",
 };
 
 const MODE_COLORS: Record<string, string> = {
@@ -159,16 +159,19 @@ export default function DatabaseBackupsView({
   if (vm.selectedBackup) {
     return (
       <div className="space-y-6">
-        <button
+        <Button
+          type="button"
+          intent="ghost"
+          size="sm"
+          className="-ml-3"
           onClick={() => {
             vm.setSelectedBackup(null);
             vm.setSelectedRestoreTables([]);
             vm.setRestoreAuth(false);
           }}
-          className="text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           &larr; Back to backup list
-        </button>
+        </Button>
 
         <div className="flex items-center justify-between">
           <div>
@@ -266,7 +269,7 @@ export default function DatabaseBackupsView({
         <div className="space-y-4">
           <div className="flex items-center gap-4">
             <Button
-              variant="outline"
+              intent="outline"
               onClick={() => vm.fetchPreview(vm.selectedBackup!.id)}
               disabled={
                 vm.isLoadingPreview ||
@@ -364,14 +367,14 @@ export default function DatabaseBackupsView({
 
           {/* Also restore authentication (passkeys, 2FA, Zitadel) */}
           {vm.selectedBackup.includesAuth && (
-            <div className="border border-teal-200 dark:border-teal-800 rounded-lg p-4 bg-teal-50 dark:bg-teal-950/30 space-y-3">
+            <div className="border border-border rounded-lg p-4 bg-muted/50 space-y-3">
               <div className="flex items-start gap-2">
-                <ShieldCheck className="h-5 w-5 text-teal-600 dark:text-teal-400 flex-shrink-0 mt-0.5" />
+                <ShieldCheck className="h-5 w-5 text-foreground flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-teal-800 dark:text-teal-200">
+                  <p className="text-sm font-medium text-foreground">
                     Authentication bundle available
                   </p>
-                  <p className="text-xs text-teal-700 dark:text-teal-300 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Includes app passkeys, 2FA (TOTP), and the Zitadel identity
                     database. Restore only on the target server — with the same
                     masterkey and domain — and with Zitadel stopped.
@@ -525,7 +528,7 @@ export default function DatabaseBackupsView({
                         (vm.confirmationPhrase !== "DELETE ALL DATA" ||
                           !vm.destructiveConfirmed))
                     }
-                    variant={vm.destructiveMode ? "destructive" : "default"}
+                    intent={vm.destructiveMode ? "destructive" : "primary"}
                   >
                     {vm.isRestoring ? (
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
@@ -563,9 +566,9 @@ export default function DatabaseBackupsView({
                   </DialogHeader>
                   <DialogFooter>
                     <DialogClose asChild>
-                      <Button variant="outline">Cancel</Button>
+                      <Button intent="outline">Cancel</Button>
                     </DialogClose>
-                    <Button
+                    <Button intent="primary"
                       onClick={() => {
                         setConfirmRestore(false);
                         vm.handleRestore();
@@ -673,7 +676,7 @@ export default function DatabaseBackupsView({
           </div>
 
           {/* Include authentication bundle (Full Migration only) */}
-          <div className="border border-teal-200 dark:border-teal-800 rounded-lg p-3 bg-teal-50 dark:bg-teal-950/30 space-y-2">
+          <div className="border border-border rounded-lg p-3 bg-muted/50 space-y-2">
             <label className="flex items-start gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -686,10 +689,10 @@ export default function DatabaseBackupsView({
               />
               <span>
                 <span className="text-sm font-medium text-foreground flex items-center gap-1">
-                  <ShieldCheck className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                  <ShieldCheck className="h-4 w-4 text-foreground" />
                   Include authentication (passkeys, 2FA, Zitadel SSO)
                 </span>
-                <span className="block text-xs text-teal-700 dark:text-teal-300 mt-0.5">
+                <span className="block text-xs text-muted-foreground mt-0.5">
                   Bundles app passkeys/TOTP and the Zitadel identity database,
                   encrypted with your passphrase. Applies to Full Migration only
                   and requires a passphrase.
@@ -726,7 +729,7 @@ export default function DatabaseBackupsView({
           </div>
 
           <div className="flex items-center gap-3">
-            <Button
+            <Button intent="primary"
               size="sm"
               onClick={() => requestServerBackup("clinical")}
               disabled={
@@ -747,7 +750,7 @@ export default function DatabaseBackupsView({
             </Button>
             <Button
               size="sm"
-              variant="outline"
+              intent="outline"
               onClick={() => requestServerBackup("full_migration")}
               disabled={
                 vm.isCreatingServer ||
@@ -763,7 +766,7 @@ export default function DatabaseBackupsView({
               )}
               Full Migration
               {vm.includeAuth ? (
-                <ShieldCheck className="h-3 w-3 ml-1 text-teal-600 dark:text-teal-400" />
+                <ShieldCheck className="h-3 w-3 ml-1 text-foreground" />
               ) : (
                 vm.createPassphrase.length >= 12 && (
                   <Lock className="h-3 w-3 ml-1" />
@@ -791,7 +794,7 @@ export default function DatabaseBackupsView({
             <DialogFooter className="gap-2">
               <Button
                 type="button"
-                variant="outline"
+                intent="outline"
                 autoFocus
                 onClick={() => {
                   setPlainBackupMode(null);
@@ -802,7 +805,7 @@ export default function DatabaseBackupsView({
               </Button>
               <Button
                 type="button"
-                variant="destructive"
+                intent="destructive"
                 onClick={() => {
                   const mode = plainBackupMode;
                   setPlainBackupMode(null);
@@ -837,7 +840,7 @@ export default function DatabaseBackupsView({
           />
           <Button
             size="sm"
-            variant="outline"
+            intent="outline"
             onClick={() => uploadInputRef.current?.click()}
             disabled={vm.isUploadingEncrypted}
           >
@@ -852,7 +855,7 @@ export default function DatabaseBackupsView({
                 onChange={(e) => setUploadPassphrase(e.target.value)}
                 className="border border-border rounded-md px-3 py-1.5 text-sm bg-background text-foreground w-48"
               />
-              <Button
+              <Button intent="primary"
                 size="sm"
                 onClick={() => {
                   vm.handleUploadEncrypted(uploadFile, uploadPassphrase).then((imported) => {
@@ -900,7 +903,7 @@ export default function DatabaseBackupsView({
           </div>
           <Button
             size="sm"
-            variant="outline"
+            intent="outline"
             onClick={() => {
               vm.setShowStorageFiles(!vm.showStorageFiles);
               if (!vm.showStorageFiles) vm.fetchStorageFiles();
@@ -992,7 +995,7 @@ export default function DatabaseBackupsView({
             ? "No backups found. Create a backup above or from the mobile app."
             : `${vm.backups.length} backup${vm.backups.length !== 1 ? "s" : ""}`}
         </p>
-        <Button variant="outline" size="sm" onClick={vm.fetchBackups}>
+        <Button intent="outline" size="sm" onClick={vm.fetchBackups}>
           <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
           Refresh
         </Button>
@@ -1019,25 +1022,25 @@ export default function DatabaseBackupsView({
                       {backup.fileName}
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${MODE_COLORS[backup.backupMode] || ""}`}
+                      className={`px-1.5 py-0.5 text-caption font-medium rounded ${MODE_COLORS[backup.backupMode] || ""}`}
                     >
                       {backup.backupMode === "full_migration"
                         ? "Migration"
                         : "Clinical"}
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${SOURCE_COLORS[backup.backupSource] || SOURCE_COLORS.mobile}`}
+                      className={`px-1.5 py-0.5 text-caption font-medium rounded ${SOURCE_COLORS[backup.backupSource] || SOURCE_COLORS.mobile}`}
                     >
                       {backup.backupSource === "server" ? "Server" : "Mobile"}
                     </span>
                     {backup.encrypted && (
-                      <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400 flex items-center gap-0.5">
+                      <span className="px-1.5 py-0.5 text-caption font-medium rounded bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400 flex items-center gap-0.5">
                         <Lock className="h-2.5 w-2.5" />
                         Encrypted
                       </span>
                     )}
                     {backup.includesAuth && (
-                      <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-400 flex items-center gap-0.5">
+                      <span className="px-1.5 py-0.5 text-caption font-medium rounded bg-muted text-foreground flex items-center gap-0.5">
                         <ShieldCheck className="h-2.5 w-2.5" />
                         Auth
                       </span>
@@ -1071,7 +1074,7 @@ export default function DatabaseBackupsView({
                   {backup.tables.map((t) => (
                     <span
                       key={t.tableName}
-                      className="px-2 py-0.5 text-[10px] bg-muted rounded text-foreground"
+                      className="px-2 py-0.5 text-caption bg-muted rounded text-foreground"
                     >
                       {t.tableName} ({t.recordCount})
                     </span>
@@ -1079,7 +1082,7 @@ export default function DatabaseBackupsView({
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
-                    variant="default"
+                    intent="primary"
                     size="sm"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -1101,7 +1104,7 @@ export default function DatabaseBackupsView({
                   >
                     <DialogTrigger asChild>
                       <Button
-                        variant="outline"
+                        intent="outline"
                         size="sm"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -1117,12 +1120,23 @@ export default function DatabaseBackupsView({
                       <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                           <Lock className="h-5 w-5 text-primary" />
-                          Encrypt & Download
+                          {backup.encrypted ? "Download" : "Encrypt & Download"}
                         </DialogTitle>
                         <DialogDescription>
-                          Enter a passphrase to encrypt this backup before
-                          downloading. You&apos;ll need this passphrase to
-                          restore it.
+                          {backup.encrypted ? (
+                            <>
+                              This backup is already encrypted. Enter the
+                              passphrase it was made with; the file downloads
+                              as stored, and restoring it asks for that
+                              passphrase.
+                            </>
+                          ) : (
+                            <>
+                              Enter a passphrase to encrypt this backup before
+                              downloading. You&apos;ll need this passphrase to
+                              restore it.
+                            </>
+                          )}
                         </DialogDescription>
                       </DialogHeader>
                       <input
@@ -1137,9 +1151,9 @@ export default function DatabaseBackupsView({
                       </p>
                       <DialogFooter>
                         <DialogClose asChild>
-                          <Button variant="outline">Cancel</Button>
+                          <Button intent="outline">Cancel</Button>
                         </DialogClose>
-                        <Button
+                        <Button intent="primary"
                           disabled={
                             vm.isDownloading || downloadPassphrase.length < 12
                           }
@@ -1167,7 +1181,7 @@ export default function DatabaseBackupsView({
                   <Dialog>
                     <DialogTrigger asChild>
                       <Button
-                        variant="outline"
+                        intent="outline"
                         size="sm"
                         onClick={(e) => e.stopPropagation()}
                       >
@@ -1185,10 +1199,10 @@ export default function DatabaseBackupsView({
                       </DialogHeader>
                       <DialogFooter>
                         <DialogClose asChild>
-                          <Button variant="outline">Cancel</Button>
+                          <Button intent="outline">Cancel</Button>
                         </DialogClose>
                         <Button
-                          variant="destructive"
+                          intent="destructive"
                           onClick={() => vm.handleDelete(backup.id)}
                           disabled={vm.isDeleting}
                         >

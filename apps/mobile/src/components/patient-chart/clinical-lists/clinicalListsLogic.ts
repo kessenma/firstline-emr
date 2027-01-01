@@ -7,6 +7,7 @@
 // Writes are local PowerSync writes (offline-first). The upload connector turns them into
 // POST / PATCH calls on /api/patient/{id}/list-items. Rows are never deleted on the phone:
 // "remove" sets status = entered_in_error, and the sync rule then drops the row from devices.
+import { digitsOnly } from '../../../utils/numberTyping';
 import {
   CHART_LIST_KINDS,
   KIND_COPY,
@@ -34,7 +35,6 @@ import {
 } from '@firstline/shared/clinical';
 import { CHART_LIST, shown } from '../../../i18n/words';
 import { t } from '@firstline/shared/i18n';
-import { latinTyping } from '../../../i18n/typedDigits';
 
 export const LIST_ITEMS_TABLE = 'patient_list_items';
 
@@ -88,9 +88,9 @@ function nkaBlocksAdd(kind: ListItemKind, items: readonly ListItemRow[]): string
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Digits typed into a date field → `YYYY-MM-DD` as far as typed. */
+/** Digits typed into a date field → `YYYY-MM-DD` as far as typed (Arabic-Indic digits too). */
 export function formatDateTyping(input: string): string {
-  const digits = latinTyping(input).replace(/\D/g, '').slice(0, 8);
+  const digits = digitsOnly(input).slice(0, 8);
   if (digits.length <= 4) return digits;
   if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
   return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;

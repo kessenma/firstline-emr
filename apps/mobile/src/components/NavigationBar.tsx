@@ -28,6 +28,8 @@ import { SettingsSheet } from '../screens/settings/SettingsSheet';
 import { useSyncDownloadBridge } from '../hooks/powersync/useSyncDownloadBridge';
 import { useSyncStatus } from '../hooks/powersync';
 import { SidebarTabBar } from './navigation/TabletNavigation';
+import { typeStyles } from '../theme/typography';
+import { SHADOW_COLOR } from '../utils/theme';
 
 interface NavigationBarProps extends BottomTabBarProps {
   onSettingsPress?: () => void;
@@ -566,7 +568,7 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingHorizontal: 8,
     paddingVertical: 4,
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: {
       width: 0,
       height: -2,
@@ -611,7 +613,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: {
       width: 0,
       height: 2,
@@ -645,8 +647,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeText: {
+    ...typeStyles.overline,
     // color set inline via colors.textInverse
-    fontSize: 12,
-    fontWeight: '600',
   },
 });

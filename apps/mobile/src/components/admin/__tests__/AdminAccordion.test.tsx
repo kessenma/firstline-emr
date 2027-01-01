@@ -54,6 +54,19 @@ describe('AdminAccordionItem', () => {
     expect(getByText('5')).toBeTruthy();
   });
 
+  it('hides the badge when there is no count', () => {
+    for (const badge of [0, undefined, '']) {
+      const { queryByText, unmount } = render(
+        <AdminAccordionItem id="test" title="Test Section" badge={badge}>
+          <Text>Content</Text>
+        </AdminAccordionItem>,
+        { wrapper }
+      );
+      expect(queryByText('0') === null).toBe(true);
+      unmount();
+    }
+  });
+
   it('should display subtitle when provided', () => {
     const { getByText } = render(
       <AdminAccordionItem

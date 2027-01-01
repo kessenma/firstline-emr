@@ -16,7 +16,7 @@ import { shown as inLanguage } from '../../i18n/words';
 import { t as say } from '@firstline/shared/i18n';
 import { recordWord, said } from '../../utils/anesthesia/reader';
 import { turnsWithDirection } from '../../i18n/neverMirrors';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
@@ -27,6 +27,7 @@ import { ChartingAsBar, ChartingBar, HandoverPanel, TakeOverDialog } from '../..
 import { ChecklistPanel } from '../../components/patient-chart/anesthesia/ChecklistPanel';
 import { ControlledDrugPanel } from '../../components/patient-chart/anesthesia/ControlledDrugPanel';
 import { DosePanel } from '../../components/patient-chart/anesthesia/DosePanel';
+import { EmergencyManualPage } from '../../components/patient-chart/anesthesia/EmergencyManualEntry';
 import { FluidPanel, NotePanel } from '../../components/patient-chart/anesthesia/FluidNotePanels';
 import { NowView } from '../../components/patient-chart/anesthesia/NowView';
 import { PageView } from '../../components/patient-chart/anesthesia/PageView';
@@ -43,6 +44,7 @@ import {
   useCurrentAuthor,
   useStaffDirectory,
 } from '../../hooks/useAnesthesiaCase';
+import { useKeyFactsLine } from '../../hooks/useAnesthesiaReadOnly';
 import { useLimitSettings } from '../../hooks/useAnesthesiaLimits';
 import {
   addControlledDrug,
@@ -68,6 +70,7 @@ import { chartingEventShown, phoneRecordLines, type PhoneLine, type ReplaceForm 
 import { toAnesCase } from '../../utils/anesthesia/rows';
 import { runningNow } from '../../utils/anesthesia/running';
 import { FEATURE_OFF, unsentMark } from '../../utils/anesthesia/unsent';
+import { CHROME_MAX_FONT_SCALE, stacksAtFontScale, wordFitFontScale } from '../../utils/textScale';
 import { spacing, typography } from '../../utils/theme';
 import {
   READ_ONLY_MESSAGE,
@@ -95,6 +98,9 @@ type OpenPanel =
 
 const REPLACE_HINT = 'This replaces the entry you are striking. Both stay on the record.';
 
+/** The share of the window's height the tab's content keeps, whatever the frame's lines need. */
+const BODY_MIN_SHARE = 0.3;
+
 const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, onBack }) => {
   const colors = useThemeColors();
   const { user } = useAuth();
@@ -102,6 +108,8 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   const data = useAnesthesiaCase(caseId);
   const { anesCase, staff, record, afterNotes, controlledDrugs, chartingEvents, unsent, unsentRows, loading } = data;
   const facts = useChartFacts(anesCase?.patientId);
+  // The assessment's key facts, read from this phone's own copy (read only; the web's words).
+  const keyFacts = useKeyFactsLine(anesCase?.id, anesCase?.patientId);
   const lists = useAnesthesiaLists();
   const directory = useStaffDirectory();
   const me = useCurrentAuthor();
@@ -112,6 +120,9 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [takeOverOpen, setTakeOverOpen] = useState(false);
+  // The text size the person has set, and the width the header's title came out with.
+  const { fontScale, height: windowHeight } = useWindowDimensions();
+  const [titleWidth, setTitleWidth] = useState(0);
   // The note typed on the After tab, kept here so it outlives that tab: a round charted from it,
   // or a look at another tab, no longer empties it. It goes when it is saved or the case is left.
   const [recoveryNote, setRecoveryNote] = useState<RecoveryNoteDraft>(emptyRecoveryNote);
@@ -303,32 +314,64 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   ];
 
   const stage = signed ? recordWord('Signed') : inLanguage(ended ? 'After' : 'During');
+  // The header and the tab names stay on screen above every tab, so their text stops growing
+  // at the largest standard size, like the chart's header and tabs (utils/textScale.ts). At
+  // the largest accessibility size on a small phone they otherwise took the whole screen:
+  // Hand over grew to two thirds of the width and the title beside it wrapped one letter to
+  // a line. What a tab shows under them keeps growing.
+  const title = `${facts.initials} · ${anesCase.operation}`;
+  // The title wraps between words and is never cut: its size stops where its longest word
+  // still fits the width it has.
+  const titleScale =
+    titleWidth > 0 ? wordFitFontScale(title, typography.fontSize.lg, titleWidth, CHROME_MAX_FONT_SCALE) : CHROME_MAX_FONT_SCALE;
+  // From the first accessibility size on, Hand over moves under the title, which gets its width.
+  const handOverBelow = stacksAtFontScale(fontScale);
+  const handOver =
+    mine && canWrite && !signed && !heldCase ? (
+      <TouchableOpacity
+        onPress={() => setPanel({ kind: 'handover' })}
+        style={[styles.headerAction, { borderColor: colors.borderStrong }]}
+        accessibilityRole="button"
+        accessibilityLabel="Hand over charting"
+        testID="anesthesia-open-handover"
+      >
+        <Text style={[styles.headerActionText, { color: colors.text }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
+          Hand over
+        </Text>
+      </TouchableOpacity>
+    ) : null;
   const sync = heldCase ? unsentMark(heldCase.code) : anesCase.receivedAt === null ? inLanguage('Waiting to sync') : null;
 
   return (
     <>
-      <View style={[styles.header, { borderBottomColor: colors.border }]}>
-        <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
-          <ChevronLeft size={28} color={colors.text} style={turnsWithDirection()} />
-        </TouchableOpacity>
-        <View style={styles.headerText}>
-          <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
-            {`${facts.initials} · ${anesCase.operation}`}
-          </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]} testID="anesthesia-case-stage">
-            {sync ? `${stage} · ${sync}` : stage}
-          </Text>
-        </View>
-        {mine && canWrite && !signed && !heldCase ? (
-          <TouchableOpacity
-            onPress={() => setPanel({ kind: 'handover' })}
-            style={[styles.headerAction, { borderColor: colors.borderStrong }]}
-            accessibilityRole="button"
-            accessibilityLabel="Hand over charting"
-            testID="anesthesia-open-handover"
-          >
-            <Text style={[styles.headerActionText, { color: colors.text }]}>Hand over</Text>
+      <View style={[styles.header, { borderBottomColor: colors.border }]} testID="anesthesia-case-frame-header">
+        <View style={styles.headerRow} testID="anesthesia-case-header-row">
+          <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
+            <ChevronLeft size={28} color={colors.text} style={turnsWithDirection()} />
           </TouchableOpacity>
+          <View style={styles.headerText} onLayout={(e) => setTitleWidth(e.nativeEvent.layout.width)}>
+            <Text
+              style={[styles.title, { color: colors.text }]}
+              accessibilityRole="header"
+              maxFontSizeMultiplier={titleScale}
+              testID="anesthesia-case-title"
+            >
+              {title}
+            </Text>
+            <Text
+              style={[styles.subtitle, { color: colors.textSecondary }]}
+              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+              testID="anesthesia-case-stage"
+            >
+              {sync ? `${stage} · ${sync}` : stage}
+            </Text>
+          </View>
+          {handOverBelow ? null : handOver}
+        </View>
+        {handOverBelow && handOver ? (
+          <View style={styles.headerBelow} testID="anesthesia-case-header-below">
+            {handOver}
+          </View>
         ) : null}
       </View>
 
@@ -343,6 +386,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
                   current === t.key && styles.tabTextActive,
                 ]}
                 accessibilityLabel={say('{label} tab', { label: t.label })}
+                maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
               >
                 {t.label}
               </Text>
@@ -351,58 +395,66 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
         </TabsList>
       </Tabs>
 
-      {charting && !signed ? (
-        <ChartingBar
-          charting={charting}
-          takeOverLine={takeOver?.detail ? `${formatClock(takeOver.happenedAt)}: ${chartingEventShown(takeOver.detail)}` : null}
-          canTakeOver={canWrite}
-          onTakeOver={() => (charting.state === 'nobody' ? void guard(() => takeCharting(anesCase.id)) : setTakeOverOpen(true))}
-        />
-      ) : null}
+      {/* The frame's lines under the tab names keep the person's text size. With very large
+          text they can be taller than the screen has room for (seen: the "charting on another
+          device" bar hid its own Take over button and the whole tab on a small phone). So
+          they share one area that gives way to the tab and scrolls by itself then. It is as
+          tall as its lines, and nothing when there are none. */}
+      <ScrollView style={styles.strips} testID="anesthesia-case-strips">
+        {charting && !signed ? (
+          <ChartingBar
+            charting={charting}
+            takeOverLine={takeOver?.detail ? `${formatClock(takeOver.happenedAt)}: ${chartingEventShown(takeOver.detail)}` : null}
+            canTakeOver={canWrite}
+            onTakeOver={() => (charting.state === 'nobody' ? void guard(() => takeCharting(anesCase.id)) : setTakeOverOpen(true))}
+          />
+        ) : null}
 
-      <ChartingAsBar line={chartingAs} />
+        <ChartingAsBar line={chartingAs} />
 
-      {!canWrite ? (
-        <Text style={[styles.strip, { color: colors.text, borderColor: colors.borderStrong }]} testID="anesthesia-read-only">
-          {said(READ_ONLY_MESSAGE)}
-        </Text>
-      ) : null}
-
-      {notice ? (
-        <Text style={[styles.strip, { color: colors.text, borderColor: colors.borderStrong }]} accessibilityRole="alert" testID="anesthesia-notice">
-          {notice}
-        </Text>
-      ) : null}
-
-      {unsent.length > 0 && current !== 'summary' ? (
-        <TouchableOpacity
-          onPress={() => setView('summary')}
-          style={[styles.unsent, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceSecondary }]}
-          accessibilityRole="button"
-          accessibilityLabel="Open the summary to see what is not on the server"
-          testID="anesthesia-unsent-strip"
-        >
-          <Text style={[styles.unsentText, { color: colors.text }]}>
-            {featureOff
-              ? `Not on the server (${unsent.length}). Your organization switched the anesthesia record off. What you chart is kept on this phone.`
-              : `Not on the server (${unsent.length}). Kept on this phone. See the summary.`}
+        {!canWrite ? (
+          <Text style={[styles.strip, { color: colors.text, borderColor: colors.borderStrong }]} testID="anesthesia-read-only">
+            {said(READ_ONLY_MESSAGE)}
           </Text>
-        </TouchableOpacity>
-      ) : null}
+        ) : null}
 
-      {error ? (
-        <Text style={[styles.error, { color: colors.text, borderColor: colors.borderStrong }]} accessibilityRole="alert">
-          {error}
-        </Text>
-      ) : null}
+        {notice ? (
+          <Text style={[styles.strip, { color: colors.text, borderColor: colors.borderStrong }]} accessibilityRole="alert" testID="anesthesia-notice">
+            {notice}
+          </Text>
+        ) : null}
 
-      <View style={styles.body}>
+        {unsent.length > 0 && current !== 'summary' ? (
+          <TouchableOpacity
+            onPress={() => setView('summary')}
+            style={[styles.unsent, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceSecondary }]}
+            accessibilityRole="button"
+            accessibilityLabel="Open the summary to see what is not on the server"
+            testID="anesthesia-unsent-strip"
+          >
+            <Text style={[styles.unsentText, { color: colors.text }]}>
+              {featureOff
+                ? `Not on the server (${unsent.length}). Your organization switched the anesthesia record off. What you chart is kept on this phone.`
+                : `Not on the server (${unsent.length}). Kept on this phone. See the summary.`}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+
+        {error ? (
+          <Text style={[styles.error, { color: colors.text, borderColor: colors.borderStrong }]} accessibilityRole="alert">
+            {error}
+          </Text>
+        ) : null}
+      </ScrollView>
+
+      <View style={[styles.body, { minHeight: Math.round(windowHeight * BODY_MIN_SHARE) }]} testID="anesthesia-case-body">
         {current === 'watcher' ? (
           <WatcherView
             anesCase={shown}
             template={template}
             record={record}
             facts={facts}
+            keyFacts={keyFacts}
             nowMs={nowMs}
             readOnly={readOnly}
             limitTable={limitTable}
@@ -417,6 +469,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             template={template}
             record={record}
             facts={facts}
+            keyFacts={keyFacts}
             nowMs={nowMs}
             readOnly={readOnly}
             limitTable={limitTable}
@@ -497,6 +550,16 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   );
 };
 
+/**
+ * Keeps the page of the Emergency manual last read from this case for as long as the case is
+ * open. The button is in the tab's view, and that view is gone while a form is open or another
+ * tab is shown; this is not.
+ */
+const ManualPageKept: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const page = useRef<number | null>(null);
+  return <EmergencyManualPage.Provider value={page}>{children}</EmergencyManualPage.Provider>;
+};
+
 export default function AnesthesiaCaseScreen() {
   // Android: no screenshots or recents picture of a chart (services/secureScreen.ts).
   useSecureScreen();
@@ -505,7 +568,15 @@ export default function AnesthesiaCaseScreen() {
   const { caseId } = route.params;
   useHideTabBar();
   const back = () => navigation.goBack();
-  return <AnesthesiaScreen onBack={back}>{() => <CaseBody caseId={caseId} onBack={back} />}</AnesthesiaScreen>;
+  return (
+    <AnesthesiaScreen onBack={back}>
+      {() => (
+        <ManualPageKept>
+          <CaseBody caseId={caseId} onBack={back} />
+        </ManualPageKept>
+      )}
+    </AnesthesiaScreen>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -521,12 +592,20 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderBottomWidth: 1,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  // Hand over on a row of its own under the title, at the edge it sits at beside the title.
+  headerBelow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
   },
   back: {
     width: 48,
@@ -601,6 +680,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     margin: spacing.md,
     padding: spacing.md,
+  },
+  // As tall as its lines; the first part of the frame to give way when the screen is short.
+  strips: {
+    flexGrow: 0,
+    flexShrink: 1,
   },
   body: {
     flex: 1,

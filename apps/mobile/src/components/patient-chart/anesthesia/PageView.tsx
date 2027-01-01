@@ -77,7 +77,7 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
   // Rebuilt when an entry is added or a new 5-minute column starts, not every second.
   const columnTick = Math.floor(nowMs / (COLUMN_MIN * 60_000));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const page = useMemo(() => buildPage(record, nowMs, screenReader()), [record, columnTick]);
+  const page = useMemo(() => buildPage(record, nowMs, [], screenReader()), [record, columnTick]);
 
   const count = page.columns.length;
   const room = Math.max(0, width - LABEL_WIDTH - TOTAL_WIDTH);

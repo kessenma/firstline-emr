@@ -387,7 +387,7 @@ function RxOrderDrawerContent({
                             <strong className="text-card-foreground mb-1">
                               Dosage:
                             </strong>
-                            <p className="break-words">
+                            <p className="break-words tabular-nums">
                               <Clinical>{prescription.dosage}</Clinical>
                             </p>
                           </div>

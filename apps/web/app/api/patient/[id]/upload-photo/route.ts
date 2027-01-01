@@ -18,6 +18,7 @@ import { db } from "@/db";
 import { patients, patientMedia, PATIENT_MEDIA_SOURCE } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { demoBlockedResponse } from "@/lib/demo/http";
+import { paperPageOf } from "@/lib/anesthesia/paperPage";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -33,7 +34,8 @@ const UUID_REGEX =
  * See: apps/web/lib/storage/storage-service.ts
  *
  * @param id - Patient ID (UUID, from URL path)
- * @body FormData with 'file' field
+ * @body FormData with 'file' field. A photo of a paper anesthesia record also sends
+ *   'source' = anesthesia_paper and 'caseId' (lib/anesthesia/paperPage.ts says who may).
  * @returns File path, signed URL, and metadata
  *
  * @example
@@ -44,7 +46,7 @@ const UUID_REGEX =
  * Response:
  * {
  *   "filePath": "dev/patient-photos/123e4567-e89b-12d3-a456-426614174000/2024-01-15T10-30-00-photo.jpg",
- *   "signedUrl": "https://storage.example.com/...",
+ *   "signedUrl": "https://emr.example.org/api/media/file/<ticket>/<name>",
  *   "fileName": "photo.jpg",
  *   "fileSize": 12345,
  *   "contentType": "image/jpeg"
@@ -122,6 +124,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: checked.message }, { status: checked.status });
     }
 
+    // A page of a paper anesthesia record names its case; any other upload is as before.
+    const paper = await paperPageOf(formData, session, patientId, req);
+    if (!paper.ok) return paper.response;
+
     console.log("[upload-photo] File received:", file.name, "size:", file.size);
 
     // Build base path for patient media
@@ -158,7 +164,8 @@ export async function POST(req: NextRequest) {
         patientId: patientId,
         url: result.filePath,
         contentType: checked.contentType,
-        source: PATIENT_MEDIA_SOURCE.UPLOAD,
+        source: paper.source ?? PATIENT_MEDIA_SOURCE.UPLOAD,
+        ...(paper.caseId ? { caseId: paper.caseId } : {}),
         uploadedAt: new Date(),
       })
       .returning();

@@ -390,8 +390,8 @@ export function emptyVitalsDraft(system: UnitSystem = DEFAULT_UNIT_SYSTEM): Vita
   };
 }
 
-/** A typed number ("36,8" and Arabic digits accepted), null for empty, NaN for anything else.
- * A number that could be read two ways ("2,500": 2.5 or 2500) is NaN too (plan D8). */
+/** A typed number ("36,8" and Arabic digits accepted), null for empty, NaN for anything else,
+ * including a number that could be read two ways ("1,200": 1.2 or 1200?). */
 export function parseDecimal(text: string): number | null {
   const read = readTypedNumber(text);
   return read.ok ? read.value : NaN;

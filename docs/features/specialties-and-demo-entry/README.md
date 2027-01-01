@@ -113,7 +113,7 @@ they are in this file's history.
 | F32 | A demo visitor's patients are copies in a "space": 26 tables in `SPACE_TABLES` carry `demo_space`, filled by triggers; a copy inserts whole patient rows; a visitor's accounts are always sync scope `chart` | `apps/web/lib/demo/spaces.ts`, `apps/web/db/migrations/demo_spaces.sql` | The two holdings tables need the column and their trigger; `patient_specialties` joins `SPACE_TABLES` at the cutover |
 | F33 | T1 as built: 420 lines of mirror SQL, 61 database tests in four files, a migration numbered 0087, which `main` has since used | `origin/feat/specialty-tables` | G3 |
 | F34 | Licence files are kept per specialty name in `users.medical_licenses`; the web form cannot be finished without one per specialty; Triage accounts upload nothing | `apps/web/components/auth/signup/4MedicalLicenseUpload.tsx`, `container/Submit.tsx` | Q49 changes the step's words and its rule, not its storage (K2, K3) |
-| F35 | Texts patients read exist in up to eight languages, in nine files | [The remaining words](#the-remaining-words-w4-and-other-languages) | English changes; other languages wait for a reader of the language (D34) |
+| F35 | Texts patients read exist in up to eight languages, in nine files | [The remaining words](#the-remaining-words-w4-and-other-languages) | English changes; other languages wait for a named person to confirm them (D34) |
 | F36 | The web session keeps only specialties from the list of eight compiled into the app | `apps/web/lib/auth.ts` (two filters on `DoctorSpecialtyList`) | G5 replaces both by the catalogue; left alone, an anesthesia clinician's web session would carry no specialty |
 
 ## Architecture decisions
@@ -153,7 +153,7 @@ D1, D3 to D7, D10 to D12, D14 to D20, repeated here in short.
 | D31 | The cutover ships with a script that undoes it, and the rehearsal runs it | [Going back](#going-back) | "Restore the backup" alone |
 | D32 | A stored name that matches no specialty becomes a specialty of a field `unsorted`, retired from the first day: not offered, kept by its holders, counted for the admin | F6; the chart rule matches such names today, so verdicts stay equal | Dropping them; refusing the migration |
 | D33 | On the phone, a patient's specialties can be changed offline (rows written locally, uploaded as one request per patient). A person's specialties change online only | Today's profile requests and admin edits need the server anyway | Offline edits of staff |
-| D34 | A text in another language changes only when someone who reads that language has confirmed the new wording. Until then it keeps today's text. The worker proposes, marks every proposal, and invents nothing | Brief; Q40 | Machine wording shipped to patients |
+| D34 | A text in another language changes only when a named person has confirmed the new wording, recorded in `translations-to-confirm.md`. A reader of that language is preferred; the owner may confirm (Kyle, Q13 of the sync-rig board: no native readers for every language yet). Until then it keeps today's text. The worker proposes, marks every proposal, and invents nothing | Brief; Q40; Q13 | Machine wording shipped to patients |
 
 ## The end state
 
@@ -541,7 +541,8 @@ has `entry`. A client draws the wizard only from `entry`.
 ```
 
 A kind is listed only when its seeded account exists, so anesthesia and mental health appear when
-phases B4 and B5 land. Triage and Clinician are the only account types: "Evac" cannot be stored.
+phases B4 and B5 land. Anesthesia is listed since 31 Dec 2026 (see "What the anesthesia kind
+built" below); mental health is not yet. Triage and Clinician are the only account types: "Evac" cannot be stored.
 Built in B1: the requests below, `entry` with `triage` and `doctor`. After the cutover the
 specialties of a kind come from the catalogue, and the entry never asks for a kind of care
 provider: seeded accounts carry one.
@@ -640,6 +641,27 @@ While entering, the button reads **Opening the demo**. Problems, under the butto
 the server already uses: "Too many tries. Wait a minute.", "Too many new demo visitors from this
 network. Try again in an hour.", "The demo is busy. Try again in a few minutes.", "The demo is not
 ready. Try again in a minute.", "The demo could not be opened. Try again in a minute."
+
+**S1a. Surgical missions or telehealth?** Added 31 Dec 2026 for the telehealth demo
+(org-modules D14, ORG24/ORG25): a server that offers `demo.setups` asks it first, so S0 counts
+four questions ("Four short questions decide what you see.") and S1 to S3 move to Question 2 to 4.
+
+> **Question 1 of 4**
+> **Surgical missions or telehealth?**
+> ( ) **Surgical missions** · Operations, theatre lists and the surgical statuses.
+> ( ) **Telehealth** · Consultations at a distance: no surgery, Medicine and mental health specialties.
+>
+> Only your own demo changes. You can switch in the demo banner.
+> [ Back ] [ **Next** ]
+
+On the fast path the same choice is one more line: The demo: [ Surgical missions ] [ Telehealth ].
+Telehealth narrows only that visitor's own demo (modules, specialty fields, statuses, and the
+word Program for Mission in the admin dashboard); the
+server stays Both. The banner then says **Showing telehealth.** with **Switch to surgical
+missions** (or the other way round).
+After Telehealth a clinician picks a specialty of the Medicine field (Family medicine, Internal
+medicine, ...) instead of the eight orthopedic ones, on S2 and on the fast path, web and phone: the
+server lists them in the kind's `forSetup.telehealth` and takes them with that answer.
 
 **Profile, on a demo**: a box above the account type, for a visitor's own account.
 
@@ -770,6 +792,42 @@ ready. Try again in a minute.", "The demo could not be opened. Try again in a mi
   take its words off `LEFT_OUT_UNTIL_START_HERE`, and set `WIZARD_QUESTIONS` to 3; the test
   then asks for the same count as the web.
 
+### What the anesthesia kind built (31 Dec, `fix/demo-entry-anesthesia`)
+
+Kyle (board answer): "when going down the surgical route it doesn't prompt you to select any
+anesthesia specialties". The first part of B4: the kind and its seeded account. The richer
+seed of the B4 row (a case in recovery, a planned one with a **Ready** assessment) is not built.
+
+- **The kind:** `{ role: "anesthesia", label: "Clinician", field: "Anesthesia", beta: true,
+  notFor: ["telehealth"] }` in `DEMO_KINDS` (`apps/web/lib/demo/info.ts`), with its guide
+  (`/clinicians/anesthesia/`). No specialty list (D5: the field has one specialty of its own
+  name), so no `specialty` is sent or taken.
+- **Its seeded account:** Rana Barakat (`rana@demo.firstline.local`, `DEMO_ANESTHESIA_KEY` in
+  `lib/demo/seed.ts`): an approved clinician, no admin, who holds `Anesthesia`, is Amman's
+  anesthesia lead (the marker moved from Lina, an orthopedic surgeon) and a member of that mission,
+  and sits on the care team (consulting) of Mahmoud Qasem (the signed sample case) and of
+  Daniel (whose case of today's Amman list is running). `ROLE_TEMPLATE.anesthesia` in
+  `lib/demo/visitors.ts` and `DEMO_TEMPLATE_EMAILS.anesthesia` in `@firstline/shared/demo` name
+  her. Each visitor gets their own copy, in their own space, which takes over her places there;
+  the copy holds `Anesthesia` because she does. `SEED_VERSION` `2026-12-31.2`.
+- **The field stays off.** The Anesthesia field is not in use on the demo (T2 is not built, so
+  D6's "the demo has all three in use" is not true yet). Holding it needs no field in use: the
+  chart rule, the anesthesia record and the request notices read the held rows. Only a visitor
+  who takes it off in Profile can't put it back. `readers.guard.test.ts` names her list as the one
+  exception to "the seed gives only specialties of a field in use".
+- **After Telehealth** the kind is not offered (`kindOfferedAfter` in
+  `packages/shared/src/demo/entrySetup.ts`, read by the web's `offeredKinds`, the phone's copy and
+  the server's `readDemoChoice`, which answers 400 for `anesthesia` with `setup: telehealth`).
+  Picked before switching to Telehealth on the fast path, it is let go (`pickSetup(answers,
+  setup, entry)`): the account type stays and the one field left is asked. "Same as last time"
+  never offers it with a telehealth answer.
+- **Words:** S2 asks the field (Orthopedics, Anesthesia `Beta`) as B2 built for two fields; the
+  fast path lists the eight names under Orthopedics and then **Anesthesia (Beta)**. "Welcome
+  back" says **Clinician · Anesthesia**: `accountWords` says a specialty that is the field's own
+  name once (web and phone). Start here gives the copy the demo's anesthesia row.
+- **Mental health** is not as easy: B5 needs its own made-up patient and a docs page, and the
+  field is not in use for a surgical visitor either. Not added.
+
 ### Start here
 
 **B6 on the web also brings back** what B2 left out: S3 as the third question, "Three short
@@ -785,7 +843,7 @@ docs.firstline.care.
 | Triage | 1. Open the Patient Dashboard and find a patient who is Not Cleared. 2. Give a patient a specialty and a priority. 3. Register a new made-up patient. · Guide: Triage |
 | Clinician, orthopedics | 1. Open a patient in your specialty. 2. Write a note. 3. Open a chart outside your specialty: join the care team, or look for 24 hours with a reason (without admin rights). · Guide: Clinicians |
 | Clinician, anesthesia `Beta`, on an organization's server | 1. Open a patient's chart and find the Anesthesia record bar. 2. Write the assessment before anesthesia. 3. Start a case. 4. The local anesthetic check is off until an admin picks a limit table. 5. Emergency manual. · Guide: Anesthesia record |
-| Clinician, anesthesia `Beta`, in the demo | 1. Open the signed sample case and read the page. 2. Open the case that is running and add a reading. 3. Find a patient marked "Anesthesia wanted" and write the assessment. 4. Pick a limit table (Admin, with admin rights), then type a made-up local anesthetic dose to see the check. 5. Emergency manual. · Guide: Anesthesia record |
+| Clinician, anesthesia `Beta`, in the demo | 1. Open the signed sample case and read the page. 2. Open the case that is running and add a reading. 3. Open the Theatre list and find "Asked for, no case yet". 4. Pick a limit table (Admin, with admin rights), then type a made-up local anesthetic dose to see the check. 5. Emergency manual. · Guide: Anesthesia record |
 | Clinician, mental health `Beta` | 1. Open the made-up patient. 2. Read the notes and the visit. 3. Write a note. 4. Send the patient a message. · "Firstline has no mental-health forms yet. This shows what exists today. Statuses are still the surgical ones." · Guide: Mental health (beta) |
 | With admin rights, added to any | Open the Admin dashboard and look at the list of users. · Guide: Admin |
 
@@ -859,6 +917,13 @@ content is quoted, listed or indexed anywhere (its licence; see the anesthesia p
   `admin/beta-features.mdx` and `clinicians/anesthesia/index.mdx`.
 
 ## "Anesthesia wanted" on a patient
+
+**Replaced by the request for anesthesia (Kyle, Q68). The tag is not built.** Asking for
+anesthesia is a request of its own, with a person who answers for it and a history: see
+[Is the request the lazy way out?](../anesthesia/round-2/README.md#is-the-request-the-lazy-way-out)
+in the anesthesia record's second round, and its
+[Phase 9](../anesthesia/round-2/phases/9-web-request-and-list.md). What follows is kept as the
+record of what was planned.
 
 | | |
 | --- | --- |
@@ -960,8 +1025,8 @@ phase that changes its text.
 - For each changed sentence the worker writes a proposal per language into
   `docs/features/specialties-and-demo-entry/translations-to-confirm.md`: the key, today's text,
   the proposed text, and "not confirmed". The app keeps today's text in that language until a
-  reader of the language has confirmed the line; then a small commit moves it into the code and
-  names who confirmed it.
+  named person has confirmed the line (a reader of the language preferred, the owner may
+  confirm); then a small commit moves it into the code and names who confirmed it.
 - A language whose word for "doctor" is also the everyday word for whoever treats you may be
   right as it is. The file says so per line instead of forcing a change.
 - The printed prescription mixes the two for a while: English "Prescriber", another language's
@@ -2069,8 +2134,8 @@ deploy before the next one.
 | B4 | `feat/demo-anesthesia-seed` | A visitor who picks Anesthesia finds a signed case, a running one, one in recovery, a planned one with a **Ready** assessment, and a patient with "Anesthesia" wanted | `apps/web/lib/demo/seed.ts`, `anesthesiaSample.ts`, `SEED_VERSION`, the role word in `ROLE_TEMPLATE` | None | No | `lib/demo/visitors.ts`, `packages/shared/src/demo/types.ts` |
 | B5 | `feat/demo-mental-health-seed` | A visitor who picks Mental health finds the made-up patient and a docs page that says what exists | The seed, `SEED_VERSION`, the role word, a docs page "Mental health (beta)" | None | No | The same two |
 | B6 | `feat/start-here` | "Start here" for every kind, web then phone | Two runs | None | Yes, for the phone run | None |
-| A1 | `feat/anesthesia-wanted` | Triage or a care-team clinician marks a patient "Anesthesia wanted" on the web | `packages/shared/src/care-team/specialty-change.ts`, `denySpecialtyChange` in `apps/web/lib/patient/chartAccessDb.ts`, the chart's Anesthesia section | None · none · **widens who may change one specialty, and through it who opens the chart: pushed alone** | No | Both files; agreed with that thread first |
-| A2 | `feat/anesthesia-wanted-phone` | The same on the phone, offline too | `AnesthesiaChartEntry.tsx`, `MobilePatientDashboardTable.tsx` | None; the server's rule decides | Yes | None |
+| A1 | `feat/anesthesia-wanted` | **Not built. Carried by the anesthesia record's second round, Phases 9 and 10.** Was: triage or a care-team clinician marks a patient "Anesthesia wanted" on the web | `packages/shared/src/care-team/specialty-change.ts`, `denySpecialtyChange` in `apps/web/lib/patient/chartAccessDb.ts`, the chart's Anesthesia section | None · none · **widens who may change one specialty, and through it who opens the chart: pushed alone** | No | Both files; agreed with that thread first |
+| A2 | `feat/anesthesia-wanted-phone` | **Not built. Carried by the anesthesia record's second round, Phases 9 and 10.** Was: the same on the phone, offline too | `AnesthesiaChartEntry.tsx`, `MobilePatientDashboardTable.tsx` | None; the server's rule decides | Yes | None |
 | W3 | `docs/clinician-word` | The user docs and the site say "Clinician"; the section "Clinicians" becomes "Staff guides" | About 200 lines in 44 pages under `apps/docs/content/docs`, 17 on the site | None | No | Wording in its pages |
 | W4 | `feat/patient-words` | English texts patients read say "clinician"; proposals for seven languages in the file to confirm | [The remaining words](#the-remaining-words-w4-and-other-languages) | None | Yes, for texts the phone carries | None |
 | X1 | `chore/drop-old-word` | The helpers stop accepting `Doctor`; the down script is retired | `accountTypes.ts`, `account_words.sql` | One (functions) | No | None |
@@ -2092,18 +2157,18 @@ The two columns of a row can run at the same time: they share no file.
 | 4 | T2, then K2 | K3 |
 | 5 | B4, B5, then B2 | T5 |
 | 6 | W4, then K4 | K4 (phone run), then B6 (phone) |
-| 7 | A1, then T3, W3 with K5 | A2 |
+| 7 | T3, W3 with K5 | |
+| | A1: not built. Carried by the anesthesia record's second round, Phases 9 and 10 | A2: the same |
 | Later | T6, B6 (web), X1 | |
 
-- Pushed alone, one at a time: G2 (tokens), G3, G4 and K1 (a migration each), the cutover, A1
-  (access).
+- Pushed alone, one at a time: G2 (tokens), G3, G4 and K1 (a migration each), the cutover.
 - What a build before the cutover sees at each stage: no difference through wave 3; from the
   cutover, the sentence.
 - Phone builds: one for the cutover. After it, builds are ordinary updates with no download,
   because no later phase changes a sync rule.
 - B3 runs before the cutover because it needs only B1; its build goes out with the cutover's.
 - G7 starts with the word helper, which needs G1, and takes the data shape once G2 is pushed.
-  A2 starts when A1 is merged.
+  A1 and A2 are not built: the request for anesthesia takes their place.
 
 ## First wave
 
@@ -2149,7 +2214,7 @@ For Kyle to paste to the edge-case audit agent:
 | Two threads in the same files | The note; the first wave touches no rule of theirs; G4, C and A1 start only after the lead has told that thread |
 | A label reads as a credential | The kinds proposal's rules: "as recorded by", the banned-words test, no licence fields |
 | Clinical: a field nobody reviewed looks finished | Beta on the field everywhere; no clinical content added; the lists of questions for clinicians |
-| Wording shipped in a language nobody read | D34 |
+| Wording shipped in a language nobody confirmed | D34 |
 | Before outside testers or a store submission | Revisit: the wording of Beta fields and of the kind beside a prescription; a real minimum-version policy; whether going back must be possible for longer than a day |
 
 ## Decided by the plan, say if you disagree
@@ -2163,8 +2228,8 @@ For Kyle to paste to the edge-case audit agent:
 - An account type the code does not know gets no chart (D23).
 - Names in the arrays that match no specialty are kept as retired `unsorted` specialties (D32).
 - On the phone a patient's specialties change offline; a person's only online (D33).
-- Texts in other languages keep today's wording until a reader of the language confirms the
-  new one (D34). The consent text's English changes and is listed for Kyle to read.
+- Texts in other languages keep today's wording until a named person confirms the new one
+  (D34; a reader of the language preferred, the owner may confirm). The consent text's English changes and is listed for Kyle to read.
 - Exports say `Clinician` and "Specialties". Log entries and notices already written stay.
 - Fajr Mission EMR 1.2 gets nothing of its own.
 - Existing accounts are never asked for a kind, so after K4 nobody is "Dr." until they state
@@ -2250,7 +2315,8 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | B6 "Start here" on the web | Built on `feat/start-here-web`, 22 Dec: the card after entering the demo when asked for, **Start here** in Profile for triage and clinician accounts on every server, the wizard's third question, the fast path's tick box, the Profile box's link; the anesthesia and mental-health rows built and not yet visible to anyone |
 | B6 "Start here" on the phone | Wave 6 |
 | W3 the docs and the site say "Clinician" | Built on `docs/clinician-word-2`, 22 Dec: 42 docs pages, the section title "Staff guides", five illustration titles, two site dialogs; what stays "doctor" and the 15 screenshots to retake are listed in [What W3 built](#what-w3-built-docs-and-site-22-dec-docsclinician-word-2). Waits for the lead's review |
-| A1, T3, K5, A2 | Wave 7 |
+| T3, K5 | Wave 7 |
+| A1, A2 | Not built. Carried by the anesthesia record's second round, Phases 9 and 10. |
 | T6, X1 | Later |
 | X2 | Not scheduled |
 

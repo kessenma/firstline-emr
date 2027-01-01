@@ -1,0 +1,10 @@
+{
+  "name": "psart-client6",
+  "private": true,
+  "type": "module",
+  "description": "Check 6 only: the real Node SDK (same versions as scripts/sync-rig) decides which columns a row in two buckets ends up with.",
+  "dependencies": {
+    "@powersync/common": "2.5.1",
+    "@powersync/node": "1.4.1"
+  }
+}

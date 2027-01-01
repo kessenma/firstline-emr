@@ -8,7 +8,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   Alert,
   ActivityIndicator,
   useWindowDimensions,
@@ -43,11 +42,13 @@ import {
   ListItemFormSheet,
 } from '../clinical-lists';
 import { VisitsProvider, VisitsView, VitalsFormSheet } from '../visits';
+import { PatientCasesBlock } from '../cases/PatientCasesBlock';
 import type { MeasureEntry } from '@firstline/shared/visits';
 import { useUnitSystem } from '../../../hooks/useUnitSystem';
 import { MeasureEntryField } from '../../units/MeasureEntryField';
 import { MeasureValue } from '../../units/MeasureValue';
 import { EmergencyManualEntry } from '../anesthesia/EmergencyManualEntry';
+import { ANESTHESIA_RECORD_MODULE, SURGERY_MODULE, useModule } from '../../../hooks/useModule';
 import {
   TYPED_ENTRY_UNITS,
   typedMeasureEntry,
@@ -55,6 +56,8 @@ import {
   type TypedKind,
 } from '../../../utils/typedMeasures';
 import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
+import { Button } from '../../ui/Button';
+import { useChartScrollHandlers } from '../chart-header/chartScroll';
 
 type EditableFields = PatientInfoForm;
 
@@ -69,6 +72,11 @@ interface PatientInfoViewProps {
 
 export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLists = true }) => {
   const colors = useThemeColors();
+  // The chart's entries of the two modules (org-modules seam): the Cases block is surgery's,
+  // the Emergency Manual row the anesthesia record's.
+  const surgeryOn = useModule(SURGERY_MODULE);
+  const anesthesiaOn = useModule(ANESTHESIA_RECORD_MODULE);
+  const chartScroll = useChartScrollHandlers();
   // Section headings wrap between words, never mid-word (Q69): the text size stops where the
   // longest word still fits the line. The header row wraps, so Edit moves below the heading
   // instead of off screen.
@@ -279,6 +287,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
     <FormLayout
       contentContainerStyle={styles.contentContainer}
       bottomInset={inSheet ? undefined : chartInset}
+      scrollProps={chartScroll}
       testID="patient-info-scroll"
       footer={
         isEditing ? (
@@ -296,7 +305,9 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
       {/* Stanford's Emergency Manual (plan D19): one row at the top of what scrolls here, so it
           leaves the screen with the page (Kyle, board Q42). It draws nothing unless the
           organization has the anesthesia record switched on, and it charts nothing. */}
-      <EmergencyManualEntry style={styles.emergencyManual} testID="patient-info-emergency-manual" />
+      {anesthesiaOn ? (
+        <EmergencyManualEntry style={styles.emergencyManual} testID="patient-info-emergency-manual" />
+      ) : null}
 
       {/* Header with edit toggle */}
       <View style={styles.sectionHeader}>
@@ -308,20 +319,15 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
           Demographics
         </Text>
         {isEditing ? null : (
-          <TouchableOpacity
+          <Button
+            variant="outline"
+            leftIcon={Edit3}
             onPress={startEditing}
-            style={[styles.actionButton, { borderColor: colors.border }]}
-            accessibilityRole="button"
+            maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
             testID="patient-info-edit"
           >
-            <Edit3 size={18} color={colors.primary} />
-            <Text
-              style={[styles.actionButtonText, { color: colors.primary }]}
-              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
-            >
-              Edit
-            </Text>
-          </TouchableOpacity>
+            Edit
+          </Button>
         )}
       </View>
 
@@ -496,6 +502,9 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
 
       {showClinicalLists && <ClinicalListsView />}
       {showClinicalLists && <VisitsView />}
+      {showClinicalLists && surgeryOn && patientInfo?.id ? (
+        <PatientCasesBlock patientId={String(patientInfo.id)} missionId={patientInfo.missionId || null} />
+      ) : null}
 
       {/* Social history: what stays text on the patient row, edited with the form above */}
       <View style={styles.sectionHeader}>
@@ -628,21 +637,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: typography.fontSize.lg,
     fontWeight: typography.fontWeight.bold,
-  },
-  actionButton: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  actionButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
   },
   card: {
     borderRadius: borderRadius.lg,

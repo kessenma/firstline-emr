@@ -20,7 +20,7 @@
  * [✓] apps/web/app/api/upload-license/route.ts
  *
  * 📝 NOTE: Legacy telegram-bot app (apps/telegram-bot) is being deprecated in
- *          favor of apps/notifications-server. The old bot does not use this
+ *          favor of apps/telegram-bots. The old bot does not use this
  *          service. Future notification uploads will integrate here.
  *
  * ═══════════════════════════════════════════════════════════════════════════
@@ -71,9 +71,12 @@ import {
   ListPartsCommand,
   CompleteMultipartUploadCommand,
   AbortMultipartUploadCommand,
+  HeadBucketCommand,
 } from "@aws-sdk/client-s3";
 import type { ListObjectsV2CommandOutput } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { Readable } from "node:stream";
+import { getSignedUrl as presignGetObject } from "@aws-sdk/s3-request-presigner";
+import { fileLink } from "./fileLinks";
 import {
   generateThumbnailBuffer,
   generatePdfThumbnailBuffer,
@@ -85,6 +88,26 @@ import {
   type ThumbStatus,
 } from "./thumbnails";
 import { FILE_START_BYTES } from "./fileRules";
+import {
+  CHUNK_BYTES,
+  ENCRYPTED_METADATA_KEY,
+  ENCRYPTED_METADATA_VALUE,
+  FileOpenError,
+  FileSealer,
+  HEADER_BYTES,
+  SEALED_CHUNK_BYTES,
+  isSealedMetadata,
+  isSealedStart,
+  openBuffer,
+  openChunks,
+  openHeader,
+  plainSizeOf,
+  planRange,
+  sealBuffer,
+  sealStream,
+  sealedSize,
+} from "./fileCrypto";
+import { noteUnknownStorageKey, requireStorageKey, storageKeyFor, storageKeyState } from "./storageKey";
 import { isDemo } from "@/lib/demo/config";
 import { DemoBlockedError } from "@/lib/demo/errors";
 
@@ -116,7 +139,7 @@ export interface UploadOptions {
   metadata?: Record<string, string>;
 
   /**
-   * Optional expiry time for signed URL in seconds
+   * Optional life of the returned file link in seconds
    * Default: 3600 (1 hour)
    */
   signedUrlExpiry?: number;
@@ -126,7 +149,7 @@ export interface UploadResult {
   /** Full path to the file in object storage (with environment prefix) */
   filePath: string;
 
-  /** Pre-signed URL for accessing the file (expires after signedUrlExpiry) */
+  /** A link to the file that this server answers (fileLinks.ts), working for signedUrlExpiry */
   signedUrl: string;
 
   /** Original filename */
@@ -143,7 +166,7 @@ export interface UploadResult {
 // STORAGE SERVICE CLASS
 // ═══════════════════════════════════════════════════════════════════════════
 
-function s3ClientConfig(): S3ClientConfig {
+export function s3ClientConfig(): S3ClientConfig {
   const endpoint = process.env.OBJECT_STORAGE_ENDPOINT!;
   return {
     // A bare host means https. A full URL (http://localhost:9100) is used as
@@ -156,6 +179,130 @@ function s3ClientConfig(): S3ClientConfig {
     },
     forcePathStyle: true, // Required for RustFS - use path-style URLs (endpoint/bucket)
   };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ENCRYPTED OBJECTS (fileCrypto.ts, storageKey.ts)
+// Every write seals the file with its own data key; every read opens it again and
+// passes files stored before (no header) through as they are. Callers see plain
+// bytes, plain sizes and plain byte ranges either way.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Metadata every encrypted object is stored with (a HEAD tells its plain size from it). */
+const SEALED_METADATA = { [ENCRYPTED_METADATA_KEY]: ENCRYPTED_METADATA_VALUE };
+
+/** What a read returns: plain bytes, whether the object was encrypted or not. */
+interface PlainRead {
+  chunks: AsyncIterable<Uint8Array>;
+  contentType: string | undefined;
+  metadata: Record<string, string> | undefined;
+  /** Bytes `chunks` yields. */
+  length: number;
+  /** The whole file's plain size. */
+  size: number;
+  sealed: boolean;
+}
+
+function statusOf(error: unknown): number | undefined {
+  return (error as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode;
+}
+
+function isMissing(error: unknown): boolean {
+  const name = (error as { name?: string })?.name;
+  return name === "NoSuchKey" || name === "NotFound" || statusOf(error) === 404;
+}
+
+/** Total object size from a Content-Range answer ("bytes 0-79/12345"). */
+function totalFromContentRange(value: string | undefined): number | null {
+  const match = value ? /\/(\d+)\s*$/.exec(value) : null;
+  return match ? Number(match[1]) : null;
+}
+
+function destroyBody(body: unknown): void {
+  (body as { destroy?: () => void } | undefined)?.destroy?.();
+}
+
+/** On the server the SDK returns a Node stream, which is async-iterable. */
+function bodyChunks(body: unknown): AsyncIterable<Uint8Array> {
+  return body as AsyncIterable<Uint8Array>;
+}
+
+async function* noChunks(): AsyncGenerator<Uint8Array> {}
+
+/** The first `n` bytes of a stream, and the whole stream again (those bytes first). */
+async function peek(
+  source: AsyncIterable<Uint8Array>,
+  n: number,
+): Promise<{ head: Buffer; all: AsyncIterable<Uint8Array>; rest: AsyncIterable<Uint8Array> }> {
+  const it = source[Symbol.asyncIterator]();
+  const parts: Buffer[] = [];
+  let got = 0;
+  while (got < n) {
+    const r = await it.next();
+    if (r.done) break;
+    const piece = Buffer.from(r.value.buffer, r.value.byteOffset, r.value.byteLength);
+    parts.push(piece);
+    got += piece.length;
+  }
+  const first = Buffer.concat(parts);
+  const head = first.subarray(0, Math.min(n, first.length));
+  async function* after(from: Buffer): AsyncGenerator<Uint8Array> {
+    try {
+      if (from.length > 0) yield from;
+      for (;;) {
+        const r = await it.next();
+        if (r.done) return;
+        yield r.value;
+      }
+    } finally {
+      await it.return?.();
+    }
+  }
+  return { head, all: after(first), rest: after(first.subarray(head.length)) };
+}
+
+/** A web stream that reads `source` only as fast as its reader takes it. */
+function toWebStream(source: AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> {
+  const it = source[Symbol.asyncIterator]();
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const r = await it.next();
+        if (r.done) controller.close();
+        else controller.enqueue(r.value);
+      } catch (error) {
+        controller.error(error);
+      }
+    },
+    async cancel() {
+      await it.return?.();
+    },
+  });
+}
+
+/** Passes a stream on and fails it when it isn't exactly `length` bytes. */
+async function* exactly(source: AsyncIterable<Uint8Array>, length: number, what: string): AsyncGenerator<Uint8Array> {
+  let got = 0;
+  for await (const chunk of source) {
+    got += chunk.length;
+    if (got > length) throw new Error(`${what}: more than the ${length} bytes stated`);
+    yield chunk;
+  }
+  if (got !== length) throw new Error(`${what}: ${got} bytes, expected ${length}`);
+}
+
+/** Open a whole encrypted object held in memory, or pass a plain one through. */
+function openIfSealed(bytes: Uint8Array, key: string): Buffer {
+  const buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (!isSealedStart(buffer)) return buffer;
+  return openBuffer(buffer, findStorageKey, key);
+}
+
+/** The storage key a file names; remembers ids this server doesn't have for Server Setup. */
+function findStorageKey(id: Buffer): Buffer | null {
+  const key = storageKeyFor(id);
+  if (!key) noteUnknownStorageKey(id);
+  return key;
 }
 
 export class StorageService {
@@ -201,11 +348,11 @@ export class StorageService {
    * - Environment prefixing (dev/staging/prod)
    * - File name sanitization and timestamping
    * - Upload execution
-   * - Signed URL generation
+   * - A file link this server answers (fileLinks.ts)
    * - Error handling
    *
    * @param options - Upload configuration options
-   * @returns Upload result with file path and signed URL
+   * @returns Upload result with file path and file link
    * @throws Error if upload fails
    *
    * @example
@@ -218,7 +365,7 @@ export class StorageService {
    * });
    *
    * console.log(result.filePath); // "dev/telegram/photos/123456789/2024-01-15T10-30-00-photo.jpg"
-   * console.log(result.signedUrl); // Pre-signed URL valid for 1 hour
+   * console.log(result.signedUrl); // "<server>/api/media/file/<ticket>/photo.jpg", valid for 1 hour
    * ```
    */
   async upload(options: UploadOptions): Promise<UploadResult> {
@@ -241,6 +388,9 @@ export class StorageService {
     // Build full path with environment prefix and timestamp
     const filePath = this.buildFilePath(basePath, fileName);
 
+    // Every file is stored encrypted; without a key nothing is stored (storageKey.ts).
+    const wrapping = requireStorageKey();
+
     // Convert file to buffer if needed
     const buffer = await this.fileToBuffer(file);
 
@@ -253,15 +403,15 @@ export class StorageService {
         contentType,
       });
 
-      // Upload to RustFS
+      // Upload to RustFS, sealed with this file's own data key (fileCrypto.ts)
       await this.s3Client.send(
         new PutObjectCommand({
           Bucket: this.bucket,
           Key: filePath,
-          Body: buffer,
+          Body: sealBuffer(buffer, wrapping, filePath),
           ContentType: contentType,
           // ACL removed - not supported by RustFS
-          Metadata: metadata,
+          Metadata: { ...metadata, ...SEALED_METADATA },
         }),
       );
 
@@ -273,7 +423,7 @@ export class StorageService {
         await this.createThumbnailQuietly(filePath, buffer, contentType);
       }
 
-      // Generate signed URL for file access
+      // A link to the file that this server answers
       const signedUrl = await this.getSignedUrl(filePath, signedUrlExpiry);
 
       return {
@@ -299,12 +449,15 @@ export class StorageService {
   }
 
   /**
-   * Generate a signed URL for accessing a file in object storage
+   * A link to a stored file that this server answers itself (fileLinks.ts):
+   * `<server address>/api/media/file/<ticket>/<file name>`. The storage service's own
+   * address never leaves the server. Whoever holds the link may open that one file
+   * until it expires, so hand it only to someone allowed to see the file.
    *
    * @param filePath - Full path to the file in object storage
-   * @param expiresIn - Expiry time in seconds (default: 3600 = 1 hour)
-   * @returns Pre-signed URL for accessing the file
-   * @throws Error if URL generation fails
+   * @param expiresIn - Seconds the link works (default: 3600 = 1 hour, at most 7 days)
+   * @returns The link
+   * @throws Error if the link can't be made (no server secret to sign it with)
    *
    * @example
    * ```typescript
@@ -319,16 +472,9 @@ export class StorageService {
     expiresIn: number = 3600,
   ): Promise<string> {
     try {
-      return await getSignedUrl(
-        this.s3Client,
-        new GetObjectCommand({
-          Bucket: this.bucket,
-          Key: filePath,
-        }),
-        { expiresIn },
-      );
+      return fileLink(filePath, expiresIn);
     } catch (error) {
-      console.error("[StorageService] Failed to generate signed URL:", {
+      console.error("[StorageService] Failed to make a file link:", {
         filePath,
         error: error instanceof Error ? error.message : error,
       });
@@ -337,6 +483,21 @@ export class StorageService {
         `Failed to generate signed URL: ${error instanceof Error ? error.message : "Unknown error"}`,
       );
     }
+  }
+
+  /**
+   * The address stored message rows have always kept for a file staff sent to a
+   * patient: the storage service's own link to `key` without its signature (it opens
+   * nothing by itself). Rows keep that one shape; clients only send it back to the
+   * media route as a key. Not for handing to clients as a link.
+   */
+  async storedMessageAddress(key: string): Promise<string> {
+    const signed = await presignGetObject(
+      this.s3Client,
+      new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      { expiresIn: 60 },
+    );
+    return signed.split("?")[0];
   }
 
   /**
@@ -527,14 +688,7 @@ export class StorageService {
           ? await generatePdfThumbnailBuffer(buffer)
           : await generateThumbnailBuffer(buffer);
 
-      await this.s3Client.send(
-        new PutObjectCommand({
-          Bucket: this.bucket,
-          Key: thumbKey,
-          Body: thumb,
-          ContentType: THUMB_CONTENT_TYPE,
-        }),
-      );
+      await this.putDerived(thumbKey, thumb, THUMB_CONTENT_TYPE);
 
       return "ready";
     } catch (error) {
@@ -571,20 +725,32 @@ export class StorageService {
         thumbnailSourceKind(contentType, originalKey) === "pdf"
           ? await generatePdfThumbnailBuffer(original)
           : await generateThumbnailBuffer(original);
-      await this.s3Client.send(
-        new PutObjectCommand({
-          Bucket: this.bucket,
-          Key: thumbKey,
-          Body: thumb,
-          ContentType: THUMB_CONTENT_TYPE,
-        }),
-      );
+      await this.putDerived(thumbKey, thumb, THUMB_CONTENT_TYPE);
     } catch (error) {
       console.warn("[StorageService] Upload-time thumbnail failed:", {
         originalKey,
         error: error instanceof Error ? error.message : error,
       });
     }
+  }
+
+  /**
+   * Store a file made from another (a thumbnail): sealed like every file when the server
+   * has its key. Without one only a thumbnail of a file stored before can get here (the
+   * original is plain, uploads are refused), and it stays plain like its original.
+   */
+  private async putDerived(key: string, body: Buffer, contentType: string): Promise<void> {
+    const state = storageKeyState();
+    const sealed = state.state === "set";
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: sealed ? sealBuffer(body, state.key, key) : body,
+        ContentType: contentType,
+        Metadata: sealed ? SEALED_METADATA : undefined,
+      }),
+    );
   }
 
   /**
@@ -601,9 +767,12 @@ export class StorageService {
       const head = await this.s3Client.send(
         new HeadObjectCommand({ Bucket: this.bucket, Key: key }),
       );
+      const stored = head.ContentLength ?? 0;
+      // An encrypted object's plain size follows from its stored size (fileCrypto.ts).
+      const size = isSealedMetadata(head.Metadata) ? (plainSizeOf(stored) ?? stored) : stored;
       return {
         exists: true,
-        size: head.ContentLength ?? 0,
+        size,
         contentType: head.ContentType,
         metadata: head.Metadata,
       };
@@ -625,41 +794,157 @@ export class StorageService {
         new GetObjectCommand({ Bucket: this.bucket, Key: key }),
       );
       if (!response.Body) return null;
-      if ((response.ContentLength ?? 0) > maxBytes) return null;
+      const cap = sealedSize(maxBytes);
+      if ((response.ContentLength ?? 0) > cap) {
+        destroyBody(response.Body);
+        return null;
+      }
       const bytes = await response.Body.transformToByteArray();
-      if (bytes.byteLength > maxBytes) return null;
-      return { body: Buffer.from(bytes), contentType: response.ContentType };
-    } catch {
+      if (bytes.byteLength > cap) return null;
+      const body = openIfSealed(bytes, key);
+      if (body.length > maxBytes) return null;
+      return { body, contentType: response.ContentType };
+    } catch (error) {
+      if (error instanceof FileOpenError) {
+        console.error("[StorageService] Can't open stored file:", { key, reason: error.reason });
+      }
       return null;
     }
   }
 
   /**
-   * Open an object for streaming to a browser (the proxied media route).
-   * Returns null when the key doesn't exist; other storage errors throw.
+   * Read an object as plain bytes: all of it, or the plain bytes `range.start` to
+   * `range.end` (inclusive; an end past the file stops at its end). An encrypted object is
+   * opened chunk by chunk, reading only the chunks the range needs; a plain one (stored
+   * before encryption) passes through. Null when the object doesn't exist, unless
+   * `throwMissing` (then the storage error is thrown, as the stream reads always did).
    */
-  async getObjectStream(key: string): Promise<{
+  private async readPlain(
+    key: string,
+    range?: { start: number; end: number },
+    throwMissing = false,
+    attempt = 1,
+  ): Promise<PlainRead | null> {
+    const get = async (byteRange?: string, ifMatch?: string) => {
+      try {
+        return await this.streamClient().send(
+          new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: byteRange, IfMatch: ifMatch }),
+        );
+      } catch (error) {
+        if (!throwMissing && isMissing(error)) return null;
+        throw error;
+      }
+    };
+    // The second read of a range names the object the header came from: when it was
+    // replaced in between (the background job encrypting it), read it again from the top
+    // instead of answering bytes of the old shape from the new one.
+    const again = (error: unknown) => {
+      if (statusOf(error) === 412 && attempt < 3) return this.readPlain(key, range, throwMissing, attempt + 1);
+      throw error;
+    };
+
+    if (!range) {
+      const res = await get();
+      if (!res) return null;
+      if (!res.Body) throw new Error(`Object has no body: ${key}`);
+      const total = res.ContentLength ?? 0;
+      const { head, all, rest } = await peek(bodyChunks(res.Body), HEADER_BYTES);
+      const base = { contentType: res.ContentType, metadata: res.Metadata };
+      if (!isSealedStart(head)) {
+        return { ...base, chunks: all, length: total, size: total, sealed: false };
+      }
+      const plainSize = plainSizeOf(total);
+      if (plainSize === null) {
+        destroyBody(res.Body);
+        throw new FileOpenError("damaged", `Stored file ${key} has the wrong length`);
+      }
+      const file = this.openStoredHeader(head, key, res.Body);
+      return { ...base, chunks: openChunks(file, rest, planRange(plainSize)), length: plainSize, size: plainSize, sealed: true };
+    }
+
+    // A range: read the header first to learn whether the object is encrypted.
+    let probe;
+    try {
+      probe = await get(`bytes=0-${HEADER_BYTES - 1}`);
+    } catch (error) {
+      // 416: an empty object, which no encrypted file is.
+      if (statusOf(error) !== 416) throw error;
+      return { chunks: noChunks(), contentType: undefined, metadata: undefined, length: 0, size: 0, sealed: false };
+    }
+    if (!probe) return null;
+    if (!probe.Body) throw new Error(`Object has no body: ${key}`);
+    const head = Buffer.from(await probe.Body.transformToByteArray());
+    const total = totalFromContentRange(probe.ContentRange) ?? head.length;
+    const base = { contentType: probe.ContentType, metadata: probe.Metadata };
+
+    if (!isSealedStart(head)) {
+      const end = Math.min(range.end, total - 1);
+      if (range.start > end) return { ...base, chunks: noChunks(), length: 0, size: total, sealed: false };
+      let res;
+      try {
+        res = await get(`bytes=${range.start}-${end}`, probe.ETag);
+      } catch (error) {
+        return again(error);
+      }
+      if (!res) return null;
+      if (!res.Body) throw new Error(`Object has no body: ${key}`);
+      // A store that ignores Range would send the whole object: refuse rather than
+      // answer the wrong bytes.
+      if (res.ContentLength !== end - range.start + 1) {
+        destroyBody(res.Body);
+        throw new Error(`Range read of ${key} returned ${res.ContentLength} bytes`);
+      }
+      return { ...base, chunks: bodyChunks(res.Body), length: end - range.start + 1, size: total, sealed: false };
+    }
+
+    const plainSize = plainSizeOf(total);
+    if (plainSize === null) throw new FileOpenError("damaged", `Stored file ${key} has the wrong length`);
+    const file = this.openStoredHeader(head, key);
+    const end = Math.min(range.end, plainSize - 1);
+    if (range.start > end) return { ...base, chunks: noChunks(), length: 0, size: plainSize, sealed: true };
+    const plan = planRange(plainSize, range.start, end);
+    let res;
+    try {
+      res = await get(`bytes=${plan.storedStart}-${plan.storedEnd - 1}`, probe.ETag);
+    } catch (error) {
+      return again(error);
+    }
+    if (!res) return null;
+    if (!res.Body) throw new Error(`Object has no body: ${key}`);
+    if (res.ContentLength !== plan.storedEnd - plan.storedStart) {
+      destroyBody(res.Body);
+      throw new Error(`Range read of ${key} returned ${res.ContentLength} bytes`);
+    }
+    return { ...base, chunks: openChunks(file, bodyChunks(res.Body), plan), length: plan.take, size: plainSize, sealed: true };
+  }
+
+  private openStoredHeader(head: Buffer, key: string, body?: unknown) {
+    try {
+      return openHeader(head, findStorageKey, key);
+    } catch (error) {
+      destroyBody(body);
+      if (error instanceof FileOpenError && error.reason === "unknown-key") {
+        console.error("[StorageService] Stored file names a storage key this server doesn't have:", { key });
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Open an object, or the bytes `range.start` to `range.end` (inclusive) of it, for
+   * streaming to a client (fileStream.ts). Returns null when the key doesn't exist;
+   * other storage errors throw. Reads with the streaming client, so a slow client never
+   * makes the server hold the whole object. An encrypted object is decrypted one 64 KiB
+   * chunk at a time as the client takes it, and a range reads only its chunks.
+   */
+  async getObjectStream(key: string, range?: { start: number; end: number }): Promise<{
     body: ReadableStream<Uint8Array>;
     contentType: string | undefined;
     contentLength: number | undefined;
   } | null> {
-    try {
-      const response = await this.s3Client.send(
-        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
-      );
-      if (!response.Body) return null;
-      return {
-        body: response.Body.transformToWebStream() as ReadableStream<Uint8Array>,
-        contentType: response.ContentType,
-        contentLength: response.ContentLength,
-      };
-    } catch (error) {
-      const name = (error as { name?: string })?.name;
-      const status = (error as { $metadata?: { httpStatusCode?: number } })?.$metadata
-        ?.httpStatusCode;
-      if (name === "NoSuchKey" || name === "NotFound" || status === 404) return null;
-      throw error;
-    }
+    const read = await this.readPlain(key, range);
+    if (!read) return null;
+    return { body: toWebStream(read.chunks), contentType: read.contentType, contentLength: read.length };
   }
 
   /**
@@ -668,23 +953,35 @@ export class StorageService {
    */
   async getObjectStart(key: string, bytes: number = FILE_START_BYTES): Promise<Uint8Array | null> {
     try {
+      // One read covers the first bytes of a plain file and, of an encrypted one, its
+      // header and the chunks that hold them.
+      const want = HEADER_BYTES + Math.max(1, Math.ceil(bytes / CHUNK_BYTES)) * SEALED_CHUNK_BYTES;
       const response = await this.s3Client.send(
-        new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: `bytes=0-${bytes - 1}` }),
+        new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: `bytes=0-${want - 1}` }),
       );
       if (!response.Body) return null;
       // A store that ignores Range would send the whole object: don't read it.
-      if ((response.ContentLength ?? 0) > bytes) {
-        (response.Body as unknown as { destroy?: () => void }).destroy?.();
+      if ((response.ContentLength ?? 0) > want) {
+        destroyBody(response.Body);
         return null;
       }
-      const start = await response.Body.transformToByteArray();
-      return start.subarray(0, bytes);
+      const start = Buffer.from(await response.Body.transformToByteArray());
+      if (!isSealedStart(start)) return start.subarray(0, bytes);
+      const plainSize = plainSizeOf(totalFromContentRange(response.ContentRange) ?? start.length);
+      if (plainSize === null) return null;
+      const file = openHeader(start.subarray(0, HEADER_BYTES), findStorageKey, key);
+      const plan = planRange(plainSize, 0, Math.min(bytes, plainSize) - 1);
+      const parts: Buffer[] = [];
+      for await (const part of openChunks(file, [start.subarray(plan.storedStart, plan.storedEnd)], plan)) {
+        parts.push(part);
+      }
+      return Buffer.concat(parts).subarray(0, bytes);
     } catch {
       return null;
     }
   }
 
-  /** Download an object into memory. Only for size-capped internal use. */
+  /** Download an object into memory (opened when encrypted). Only for size-capped internal use. */
   private async getObjectBuffer(key: string): Promise<Buffer> {
     const response = await this.s3Client.send(
       new GetObjectCommand({ Bucket: this.bucket, Key: key }),
@@ -692,8 +989,7 @@ export class StorageService {
     if (!response.Body) {
       throw new Error(`Object has no body: ${key}`);
     }
-    const bytes = await response.Body.transformToByteArray();
-    return Buffer.from(bytes);
+    return openIfSealed(await response.Body.transformToByteArray(), key);
   }
 
   /**
@@ -807,28 +1103,44 @@ export class StorageService {
     contentType: string,
   ): Promise<void> {
     if (await isDemo()) throw new DemoBlockedError("upload");
+    const wrapping = requireStorageKey();
+    const bytes = typeof body === "string" ? Buffer.from(body, "utf8") : body;
     await this.s3Client.send(
       new PutObjectCommand({
         Bucket: this.bucket,
         Key: key,
-        Body: body,
+        Body: sealBuffer(bytes, wrapping, key),
         ContentType: contentType,
+        Metadata: SEALED_METADATA,
       }),
     );
   }
 
-  /** Start a multipart upload at `key`; returns its id. */
-  async createMultipartUpload(key: string, contentType: string): Promise<string> {
+  /**
+   * Start a multipart upload at `key`; returns its id. `sealed`: the parts are the stored
+   * bytes of a file sealed with startSealedObject (marks the object as encrypted).
+   */
+  async createMultipartUpload(key: string, contentType: string, sealed = false): Promise<string> {
     if (await isDemo()) throw new DemoBlockedError("upload");
     const res = await this.s3Client.send(
       new CreateMultipartUploadCommand({
         Bucket: this.bucket,
         Key: key,
         ContentType: contentType,
+        Metadata: sealed ? SEALED_METADATA : undefined,
       }),
     );
     if (!res.UploadId) throw new Error("Storage did not start the upload");
     return res.UploadId;
+  }
+
+  /**
+   * Seal a file written in parts at `key` (a backup stored in parts): push its plain
+   * bytes, store what comes out in order, then the output of `finish()`. Throws
+   * StorageKeyRefusedError when the server has no key.
+   */
+  startSealedObject(key: string): FileSealer {
+    return new FileSealer(requireStorageKey(), key);
   }
 
   /** Store one part (1-based); returns its ETag. */
@@ -925,34 +1237,112 @@ export class StorageService {
     return this.streamingClient;
   }
 
-  /** Read an object as a stream of chunks. */
+  /** Read an object as a stream of chunks (plain bytes; an encrypted object is opened). */
   async *readObject(key: string): AsyncIterable<Uint8Array> {
-    const res = await this.streamClient().send(
-      new GetObjectCommand({ Bucket: this.bucket, Key: key }),
-    );
-    if (!res.Body) throw new Error(`Object has no body: ${key}`);
-    // On the server the SDK returns a Node stream, which is async-iterable.
-    yield* res.Body as unknown as AsyncIterable<Uint8Array>;
+    const read = await this.readPlain(key, undefined, true);
+    if (!read) throw new Error(`Object has no body: ${key}`);
+    yield* read.chunks;
   }
 
-  /** Read bytes [start, end) of an object as a stream of chunks. */
+  /**
+   * Read a whole object into memory. Only for callers that need the bytes at once and
+   * already held them in memory (a backup encrypted for download, the sign-in bundle of
+   * a restore); stream everything else.
+   */
+  async readObjectBytes(key: string): Promise<Buffer> {
+    const chunks: Uint8Array[] = [];
+    for await (const chunk of this.readObject(key)) chunks.push(chunk);
+    return Buffer.concat(chunks);
+  }
+
+  /** Read plain bytes [start, end) of an object as a stream of chunks. */
   async *readObjectRange(key: string, start: number, end: number): AsyncIterable<Uint8Array> {
     if (end <= start) return;
-    const res = await this.streamClient().send(
-      new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: `bytes=${start}-${end - 1}` }),
-    );
-    if (!res.Body) throw new Error(`Object has no body: ${key}`);
-    // A store that ignores Range would send the whole object.
-    if (res.ContentLength !== undefined && res.ContentLength !== end - start) {
-      (res.Body as unknown as { destroy?: () => void }).destroy?.();
-      throw new Error(`Range read of ${key} returned ${res.ContentLength} bytes, expected ${end - start}`);
+    const read = await this.readPlain(key, { start, end: end - 1 }, true);
+    if (!read) throw new Error(`Object has no body: ${key}`);
+    if (read.length !== end - start) {
+      throw new Error(`Range read of ${key} returned ${read.length} bytes, expected ${end - start}`);
     }
     let got = 0;
-    for await (const chunk of res.Body as unknown as AsyncIterable<Uint8Array>) {
+    for await (const chunk of read.chunks) {
       got += chunk.length;
       yield chunk;
     }
     if (got !== end - start) throw new Error(`Read ${got} bytes of ${key}, expected ${end - start}`);
+  }
+
+  /**
+   * The plain bytes of an object from `start` to its end, as a stream. Empty when
+   * `start` is at or past the end. A missing object throws, as other reads do.
+   */
+  async openObjectFrom(key: string, start: number = 0): Promise<Readable> {
+    const read = await this.readPlain(
+      key,
+      start > 0 ? { start, end: Number.MAX_SAFE_INTEGER } : undefined,
+      true,
+    );
+    if (!read) return Readable.from([]);
+    return Readable.from(read.chunks, { objectMode: false });
+  }
+
+  /** Write a stream of `contentLength` plain bytes at exactly `key`, sealed as it is read. */
+  async putObjectStreamAt(
+    key: string,
+    body: Readable,
+    contentLength: number,
+    contentType: string,
+  ): Promise<void> {
+    if (await isDemo()) throw new DemoBlockedError("upload");
+    const wrapping = requireStorageKey();
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: Readable.from(sealStream(exactly(body, contentLength, key), wrapping, key), { objectMode: false }),
+        ContentLength: sealedSize(contentLength),
+        ContentType: contentType,
+        Metadata: SEALED_METADATA,
+      }),
+    );
+  }
+
+  /**
+   * Copy an object to another key, keeping its stored type and metadata and
+   * adding `metadata`. Streams the bytes (GET then PUT, which every
+   * S3-compatible store accepts). The copy is sealed for its new path when the server
+   * has its key; without one a plain file stays plain. Returns the plain bytes copied.
+   */
+  async copyObject(fromKey: string, toKey: string, metadata: Record<string, string> = {}): Promise<number> {
+    if (await isDemo()) throw new DemoBlockedError("upload");
+    const read = await this.readPlain(fromKey, undefined, true);
+    if (!read) throw new Error(`Object has no body: ${fromKey}`);
+    const state = storageKeyState();
+    const { [ENCRYPTED_METADATA_KEY]: _flag, ...kept } = read.metadata ?? {};
+    const sealed = state.state === "set";
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: toKey,
+        Body: Readable.from(sealed ? sealStream(read.chunks, state.key, toKey) : read.chunks, { objectMode: false }),
+        ContentLength: sealed ? sealedSize(read.size) : read.size,
+        ContentType: read.contentType,
+        Metadata: { ...kept, ...metadata, ...(sealed ? SEALED_METADATA : {}) },
+      }),
+    );
+    return read.size;
+  }
+
+  /**
+   * Delete exactly `key` and nothing else. Unlike deleteObject it throws when
+   * storage refuses; a key that is already gone is not an error.
+   */
+  async removeObjectAt(key: string): Promise<void> {
+    await this.s3Client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+  }
+
+  /** Whether the bucket answers; throws the storage error otherwise (Server setup's check). */
+  async checkBucket(): Promise<void> {
+    await this.s3Client.send(new HeadBucketCommand({ Bucket: this.bucket }));
   }
 
   // ═════════════════════════════════════════════════════════════════════════

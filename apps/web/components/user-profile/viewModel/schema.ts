@@ -1,5 +1,4 @@
 import { z } from 'zod/v3';
-import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { CLINICIAN, TRIAGE } from '@firstline/shared/user';
 
 export const userProfileSchema = z.object({
@@ -16,8 +15,9 @@ export const userProfileSchema = z.object({
     gender: z.enum(['Male', 'Female']),
     image: z.string().nullable().optional(),
     email: z.string().nullable().optional(),
-    accountType: z.enum([CLINICIAN, TRIAGE, 'Evac']),
-    doctorSpecialty: z.array(z.nativeEnum(DoctorSpecialtyList)).nullable().optional(),
+    accountType: z.enum([CLINICIAN, TRIAGE]),
+    // Names from the organization's catalogue (org-modules D7); the server decides what it accepts.
+    doctorSpecialty: z.array(z.string()).nullable().optional(),
     languages: z.array(z.string()).min(1, "At least one language is required"),
     missions: z.array(z.string()).nullable().optional(),
 });

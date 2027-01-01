@@ -2,13 +2,16 @@
 
 export const dynamic = "force-dynamic";
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
-import { eq, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { patientListResponse } from "@/lib/patient/listPage";
 import { PatientStatusList } from "@/data/patientStatus.enum";
+import { notArchivedPatient } from "@/lib/patient/archive";
+import { statusForCreate } from "@/lib/patient/statusSet";
 import { getActiveIntakeMission } from "@/lib/missions/getActiveIntakeMission";
 import { notificationService } from "@/lib/NotificationService";
 import { validateCreateListItems, type ListItemInput } from "@firstline/shared/clinical";
@@ -16,6 +19,7 @@ import { hasLegacyText, oldAppLegacyFields, pickLegacyFields } from "@/lib/clini
 import { applyLegacyText, createListItems } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
+import { enumValueProblem } from "@/lib/enumField";
 import { decodeJsonText, parsePatientPhone } from "@firstline/shared/patient-utils";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
 import { ensureCareTeamMembership } from "@/lib/server/ensureCareTeamMembership";
@@ -66,7 +70,7 @@ export async function GET(request: NextRequest) {
     return await patientListResponse(
       request.url,
       session,
-      includeDischarged ? undefined : ne(patients.status, PatientStatusList.POST_OP_DISCHARGED),
+      includeDischarged ? undefined : notArchivedPatient(),
     );
   } catch (error: any) {
     console.error("[Error] Failed to fetch all patients:", error.message);
@@ -102,7 +106,7 @@ export async function POST(request: NextRequest) {
       specialty,
       specialties,
       status,
-      coordinatorId, // Evac users' ID
+      coordinatorId, // not stored: no column takes it
       assignedDocId, // Doctors' ID (not used in current schema)
       phone,
       email,
@@ -141,6 +145,28 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: genderCheck.error, field: "gender" }, { status: 400 });
     }
 
+    // priority, status and baselineAmbu go into enum columns: a value outside the database's
+    // list is a 400 that names the field (lib/enumField.ts), not a 500. A missing or empty
+    // priority or status takes the default below, as before.
+    for (const [field, value] of [
+      ["priority", priority || undefined],
+      ["status", status || undefined],
+      ["baselineAmbu", baselineAmbu],
+    ] as const) {
+      if (value === undefined) continue;
+      const problem = enumValueProblem(field, value, patients[field]);
+      if (problem) return NextResponse.json({ message: problem, field }, { status: 400 });
+    }
+
+    // The status follows the organization's status set (lib/patient/statusSet.ts, org-modules
+    // D5): a missing status or the surgical default becomes the set's first value ("New" in a
+    // telehealth organization); a value of the other set is refused. A demo visitor who
+    // answered "telehealth" gets that set for their own patients (org-modules D14).
+    const createStatus = await statusForCreate(status, session);
+    if (!createStatus.ok) {
+      return NextResponse.json({ message: createStatus.error, field: "status" }, { status: 400 });
+    }
+
     // Build patient data
     const patientData: any = {
       firstName,
@@ -151,7 +177,7 @@ export async function POST(request: NextRequest) {
       city,
       country,
       priority: priority || "Not Selected",
-      status: status || PatientStatusList.PRE_OP_NOT_CLEARED,
+      status: createStatus.status,
       hospital: hospital || null,
       createdById: session.userId, // audit trail: who created this patient
       createdAt: new Date(),
@@ -201,6 +227,7 @@ export async function POST(request: NextRequest) {
             db,
             sentId,
             specialty ? [specialty] : specialtiesInput(specialties),
+            session,
           )
         : null;
     if (held && !held.ok) {
@@ -316,7 +343,7 @@ export async function POST(request: NextRequest) {
         accountType: TRIAGE,
         title: "New Patient",
         patientId: newPatient[0].id,
-        redirectTo: `/patient/${newPatient[0].id}`,
+        redirectTo: noticeLink("patient.created", { patientId: newPatient[0].id }),
         authorizedOnly: false,
       })
       .catch((err) =>

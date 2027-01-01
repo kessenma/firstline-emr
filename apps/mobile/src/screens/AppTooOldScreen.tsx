@@ -9,13 +9,14 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AnimatedGradientBackground } from '../components/ui/AnimatedGradientBackground';
+import { signInGround as ground } from '../theme/signInGround';
 import { OrgLogo } from '../components/org/OrgLogo';
 import { useOrgProfile } from '../hooks/useOrgProfile';
 import { useAppVersion } from '../hooks/useAppVersion';
 import { getActiveBaseUrl } from '../config';
 import { hostLabel } from '../utils/serverAddress';
 import { APP_TOO_OLD_SENTENCE } from '../utils/dataShape';
-import { brandColors, palette } from '../utils/colors';
+import { typeStyles, fontForWeight } from '../theme/typography';
 
 /** The sentence in its two parts, as the screen sets them: what is wrong, and what to do. */
 export function tooOldParts(sentence: string = APP_TOO_OLD_SENTENCE): { what: string; todo: string } {
@@ -39,7 +40,8 @@ export default function AppTooOldScreen({ onChangeServer }: AppTooOldScreenProps
       <AnimatedGradientBackground />
       <ScrollView style={styles.overlay} contentContainerStyle={styles.content}>
         <View style={styles.logo}>
-          <OrgLogo style={styles.logoImage} />
+          {/* The ground is dark in both appearances: the Firstline mark is drawn light (not by the phone's scheme). */}
+          <OrgLogo style={styles.logoImage} color={ground.text} />
         </View>
         {/* One element for a screen reader: the whole sentence, as the server words it. */}
         <View accessible accessibilityRole="alert" accessibilityLabel={APP_TOO_OLD_SENTENCE}>
@@ -94,30 +96,25 @@ const styles = StyleSheet.create({
     height: 72,
   },
   what: {
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: '700',
-    color: brandColors.white,
+    ...typeStyles.pageTitle,
+    color: ground.text,
     textAlign: 'center',
   },
   todo: {
+    ...typeStyles.sectionTitle,
     marginTop: 12,
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: '600',
-    color: palette.teal[400],
+    color: ground.accent,
     textAlign: 'center',
   },
   server: {
+    ...typeStyles.body,
     marginTop: 28,
-    fontSize: 14,
-    lineHeight: 18,
     color: 'rgba(255,255,255,0.7)',
     textAlign: 'center',
   },
   serverHost: {
-    color: brandColors.white,
-    fontWeight: '600',
+    ...fontForWeight('sans', 600),
+    color: ground.text,
   },
   change: {
     marginTop: 8,
@@ -125,15 +122,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   changeText: {
-    color: palette.teal[400],
-    fontSize: 15,
-    lineHeight: 19,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
+    color: ground.accent,
     textDecorationLine: 'underline',
   },
   version: {
+    ...typeStyles.caption,
     marginTop: 24,
-    fontSize: 11,
     color: 'rgba(255,255,255,0.3)',
     textAlign: 'center',
   },

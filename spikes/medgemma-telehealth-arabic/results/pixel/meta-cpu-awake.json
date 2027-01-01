@@ -1,0 +1,9 @@
+{
+ "tag": "cpu-awake",
+ "backend": "cpu",
+ "litertlm_version": "0.21.0",
+ "max_num_tokens": 8192,
+ "max_out": 256,
+ "init_wall_s": 0.57,
+ "vmhwm_mb": 3603.8125
+}

@@ -3,6 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import {
   notifications,
@@ -10,19 +11,14 @@ import {
   notificationRecipients,
 } from "@/db/schema";
 import { and, eq, ilike, inArray, desc, count, sql } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { enumValueProblem } from "@/lib/enumField";
+import { idFieldProblem, isValidUuid } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      console.log("Unauthorized access attempted");
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Parse query parameters
     const { searchParams } = new URL(request.url);
@@ -34,6 +30,14 @@ export async function GET(request: NextRequest) {
     const notificationType = searchParams.get("notificationType");
     const specialty = searchParams.get("specialty");
 
+    // The id filters go into uuid columns: text that is not an id is a 400 that names the
+    // field, not a database error and a 500.
+    for (const [field, value] of [["patientId", patientId], ["userId", userId]] as const) {
+      if (value && !isValidUuid(value)) {
+        return NextResponse.json({ error: idFieldProblem(field), field }, { status: 400 });
+      }
+    }
+
     // Build where conditions
     const conditions = [];
 
@@ -42,9 +46,16 @@ export async function GET(request: NextRequest) {
       conditions.push(eq(notifications.patientId, patientId));
     }
 
-    // Filter by type
+    // Filter by type. type goes into an enum column: a value outside the table's own list is
+    // a 400 that names the field (lib/enumField.ts), not a database error and a 500.
     if (type && type !== "all") {
-      conditions.push(eq(notifications.type, type as "message" | "alert"));
+      const typeProblem = enumValueProblem("type", type, notifications.type);
+      if (typeProblem) {
+        return NextResponse.json({ error: typeProblem, field: "type" }, { status: 400 });
+      }
+      conditions.push(
+        eq(notifications.type, type as (typeof notifications.type.enumValues)[number]),
+      );
     }
 
     // Filter by notification type using message pattern matching

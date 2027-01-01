@@ -29,7 +29,7 @@ interface DesktopTableProps<T> {
 export function DesktopTable<T>({
   data,
   originalData,
-  columns,
+  columns: allColumns,
   onRowClick,
   rowClassName,
   backgroundColor = "background",
@@ -44,6 +44,8 @@ export function DesktopTable<T>({
   enableAnimations = false,
   enableDeleteAnimation = false,
 }: DesktopTableProps<T>) {
+  // A column marked `hidden` (behind a "Show ..." button) is left out, header and cells.
+  const columns = allColumns.filter((column) => !column.hidden);
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const [cellClickHandled, setCellClickHandled] = useState(false);

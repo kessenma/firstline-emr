@@ -2,11 +2,11 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import crypto from "crypto";
 import { db } from "@/db";
 import { backups } from "@/db/schema";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { decryptBackup } from "@/lib/backup/encryptionService";
 import {
@@ -15,6 +15,7 @@ import {
   type BackupDeviceInfo,
 } from "@firstline/shared/admin";
 import { backupTablesFor } from "@/lib/backup/tables";
+import { enumValueProblem } from "@/lib/enumField";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 import { demoBlockedResponse } from "@/lib/demo/http";
 import { BodyTooLargeError, boundedBody } from "@/lib/backup/parts/body";
@@ -27,13 +28,8 @@ export async function POST(request: Request) {
   const demoBlock = await demoBlockForUpload(request);
   if (demoBlock) return demoBlock;
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // One request holds the whole file in memory: cap it. The admin dashboard
     // sends larger backups in parts (upload-parts).
@@ -101,6 +97,12 @@ export async function POST(request: Request) {
 
     // Extract manifest from the backup JSON
     const backupMode: BackupMode = (summary.backupMode as BackupMode) || "clinical";
+    // backupMode goes into an enum column: a value outside the database's list is a 400 that
+    // names the field (lib/enumField.ts), before the file is stored, not a 500 after it.
+    const modeProblem = enumValueProblem("backupMode", backupMode, backups.backupMode);
+    if (modeProblem) {
+      return NextResponse.json({ message: modeProblem, field: "backupMode" }, { status: 400 });
+    }
     const allowedTables = backupTablesFor(backupMode);
 
     const tables: BackupTableManifest[] = summary.tables

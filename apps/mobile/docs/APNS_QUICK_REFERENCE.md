@@ -248,7 +248,7 @@ npm run deploy:ios:rock-beta
 # View current version
 npm run version:ios
 
-# Bump version
+# Raise the build number
 npm run version:ios:bump
 
 # Clean build

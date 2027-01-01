@@ -1,0 +1,80 @@
+{
+ "file": "cpu.jsonl",
+ "n": 6,
+ "invalid": [],
+ "errors": [],
+ "spec": {
+  "n": 3,
+  "same_first": 3,
+  "same_set": 3,
+  "same_order": 2,
+  "first_in_server_three": 3,
+  "label_first": 3,
+  "label_top3": 3,
+  "server_label_first": 3,
+  "server_label_top3": 3,
+  "differ": [
+   {
+    "id": "c01",
+    "kind": "common",
+    "phone": [
+     "Endocrinology and diabetes",
+     "Family medicine",
+     "Internal medicine"
+    ],
+    "server": [
+     "Endocrinology and diabetes",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "label": [
+     "Endocrinology and diabetes",
+     "Internal medicine"
+    ]
+   }
+  ]
+ },
+ "flag_retry": {
+  "n": 3,
+  "same_flag": 3,
+  "red_flags": 2,
+  "found": 2,
+  "others": 1,
+  "false_alarms": 0,
+  "server_found": 2,
+  "server_false_alarms": 0,
+  "differ": []
+ },
+ "conf_self": {
+  "n": 0,
+  "same_first": 0,
+  "label_first": 0,
+  "server_label_first": 0,
+  "unsure_phone": 0,
+  "unsure_server": 0,
+  "same_mark": 0,
+  "confidences_phone": {},
+  "confidences_server": {},
+  "differ": []
+ },
+ "timing": {
+  "spec": {
+   "median_s": 65.608,
+   "min_s": 64.854,
+   "max_s": 72.807,
+   "median_prefill_tokens": 324,
+   "median_decode_tokens": 44,
+   "median_prefill_tps": 10.2,
+   "median_decode_tps": 1.6
+  },
+  "flag_retry": {
+   "median_s": 41.295,
+   "min_s": 13.607,
+   "max_s": 74.807,
+   "median_prefill_tokens": 590,
+   "median_decode_tokens": 26,
+   "median_prefill_tps": 21.1,
+   "median_decode_tps": 4.7
+  }
+ }
+}

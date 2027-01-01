@@ -18,7 +18,6 @@ import {
   currentI18n,
   displayNumber,
   formatsOr,
-  parseClinicalNumber,
   readShownDate,
   setActiveFormats,
   setActiveI18n,
@@ -27,6 +26,7 @@ import {
   type DisplayFormats,
   type UiLanguage,
 } from "./index";
+import { readTypedNumber } from "../visits/typedNumber";
 
 const MONTHS_DE: Record<string, string> = {
   "Jan\u241fmonth": "Jan", "Feb\u241fmonth": "Feb", "Mar\u241fmonth": "Mär", "Apr\u241fmonth": "Apr",
@@ -103,14 +103,13 @@ describe("a clinical number in every format and language", () => {
         const i18n = i18nFor(lang, { number: format });
         for (const [value] of NUMBERS) {
           const shown = displayNumber(value, undefined, i18n);
-          const read = parseClinicalNumber(shown);
+          const read = readTypedNumber(shown);
           if (read.ok) {
             expect(read.value).toBe(value);
           } else {
-            // Never another number: only a value that could be read two ways is refused, and
-            // its true value is one of the two readings the reader names.
-            expect(read.reason).toBe("ambiguous");
-            expect(read.readings).toContain(value);
+            // Never another number: only a value that could be read two ways is refused, as
+            // unclear (the reader asks for a plain number then).
+            expect(read.unclear).toBe(true);
           }
         }
       });
@@ -122,7 +121,7 @@ describe("a clinical number in every format and language", () => {
     for (const format of NUMBER_FORMATS) {
       for (const [value] of NUMBERS) {
         const shown = displayNumber(value, undefined, i18nFor("en", { number: format }));
-        if (!parseClinicalNumber(shown).ok) refused.push(`${format} ${shown}`);
+        if (!readTypedNumber(shown).ok) refused.push(`${format} ${shown}`);
       }
     }
     expect(refused).toEqual(["point 2.125", "comma 2,125"]);
@@ -144,7 +143,7 @@ describe("a clinical number in every format and language", () => {
     for (const lang of LANGS) {
       for (const format of NUMBER_FORMATS) {
         setActiveI18n(i18nFor(lang, { number: format }));
-        expect(parseClinicalNumber("2,500")).toEqual({ ok: false, reason: "ambiguous", readings: [2.5, 2500] });
+        expect(readTypedNumber("2,500")).toMatchObject({ ok: false, unclear: true });
       }
     }
   });

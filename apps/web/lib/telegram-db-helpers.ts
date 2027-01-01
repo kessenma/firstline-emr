@@ -24,6 +24,7 @@ import {
 import { patients } from "@/db/schema";
 import { users } from "@/db/schema";
 import { randomFromAlphabet, randomHex } from "@/lib/randomCodes";
+import { statusForCreate, type StatusScope } from "@/lib/patient/statusSet";
 
 /**
  * Get a Telegram thread by chat ID
@@ -354,29 +355,52 @@ export interface MessageTranslationUpdate {
   showTranslated?: boolean;
 }
 
+/** Which of the items sent were stored on a message, and which named no message of the thread. */
+export interface AppliedMessageTranslations {
+  storedIds: string[];
+  unknownIds: string[];
+}
+
 /**
- * Store translations on messages of a thread's JSON list (what the web chart reads).
+ * Store translations on messages of a thread: in its JSON list (what the web chart reads) and
+ * on each message's row in telegram_messages (`translated_text`, `is_translated`: the columns
+ * phones read through sync, so another phone sees a translation saved on one). Every saved
+ * translation goes through here: the web chat and the phone both call update-translations.
  *
  * Reads and writes the list under a row lock, so a message saved meanwhile
- * (addMessageToThread) is not overwritten by the older copy of the list.
- * Returns false when the thread doesn't exist.
+ * (addMessageToThread) is not overwritten by the older copy of the list. Two saves of the same
+ * message: the later one wins.
+ * Returns null when the thread doesn't exist. An item whose id no message of the
+ * thread has stores nothing and comes back in `unknownIds`; when no item matched,
+ * the thread is not written at all.
+ *
+ * A translation already stored as sent (same text, same marks) counts as stored but is not
+ * written again: neither the list nor the row, and no `updatedAt` moves. A written row is
+ * synced again to every phone, so a save that changes nothing must not touch it. A message's
+ * row is also left alone when only the list's `showTranslated` changed (the row has no such
+ * column).
  */
 export async function applyMessageTranslations(
   chatId: string,
   translations: MessageTranslationUpdate[],
-): Promise<boolean> {
+): Promise<AppliedMessageTranslations | null> {
   return db.transaction(async (tx) => {
     const [thread] = await tx
-      .select({ messages: telegramThreads.messages })
+      .select({ id: telegramThreads.id, messages: telegramThreads.messages })
       .from(telegramThreads)
       .where(eq(telegramThreads.chatId, chatId))
       .for("update");
-    if (!thread) return false;
+    if (!thread) return null;
 
     const byId = new Map(translations.map((t) => [t.id, t]));
+    const stored = new Set<string>();
+    const changed = new Set<string>();
     const messages = ((thread.messages || []) as TelegramMessage[]).map((msg) => {
       const t = byId.get(msg.id);
       if (!t) return msg;
+      stored.add(msg.id);
+      if (translationIsStoredAs(msg, t)) return msg;
+      changed.add(msg.id);
       return {
         ...msg,
         translatedText: t.translatedText,
@@ -384,13 +408,50 @@ export async function applyMessageTranslations(
         showTranslated: t.showTranslated,
       };
     });
+    const result: AppliedMessageTranslations = {
+      storedIds: [...byId.keys()].filter((id) => stored.has(id)),
+      unknownIds: [...byId.keys()].filter((id) => !stored.has(id)),
+    };
+    if (changed.size === 0) return result;
 
+    const now = new Date();
     await tx
       .update(telegramThreads)
-      .set({ messages: messages as any, updatedAt: new Date() })
+      .set({ messages: messages as any, updatedAt: now })
       .where(eq(telegramThreads.chatId, chatId));
-    return true;
+
+    // The same message's row, which phones sync. The list's ids are text and the row's id is a
+    // uuid, so compare as text: an id that is not a uuid (older list entries) matches no row
+    // instead of failing the request. A message with no row (saved before the table existed)
+    // keeps its translation in the list only.
+    // A row that already holds this text and mark is not written (no updatedAt bump).
+    for (const id of result.storedIds.filter((id) => changed.has(id))) {
+      const t = byId.get(id)!;
+      const translatedText = t.translatedText ?? null;
+      const isTranslated = t.isTranslated ?? Boolean(t.translatedText);
+      await tx
+        .update(telegramMessages)
+        .set({ translatedText, isTranslated, updatedAt: now })
+        .where(
+          and(
+            eq(telegramMessages.threadId, thread.id),
+            sql`${telegramMessages.id}::text = ${id}`,
+            sql`(${telegramMessages.translatedText} is distinct from ${translatedText} or ${telegramMessages.isTranslated} is distinct from ${isTranslated})`,
+          ),
+        );
+    }
+    return result;
   });
+}
+
+/** Whether a list entry already holds exactly what saving this item would write on it. */
+function translationIsStoredAs(msg: TelegramMessage, t: MessageTranslationUpdate): boolean {
+  const same = (a: unknown, b: unknown) => (a ?? null) === (b ?? null);
+  return (
+    same(msg.translatedText, t.translatedText) &&
+    same(msg.isTranslated, t.isTranslated) &&
+    same(msg.showTranslated, t.showTranslated)
+  );
 }
 
 /**
@@ -822,9 +883,14 @@ export async function createPatient(data: {
   language?: string;
   hasSubmittedInfo?: boolean;
   [key: string]: any;
-}) {
+}, scope?: StatusScope | null) {
   try {
     const { telegramChatId, language, hasSubmittedInfo, ...rest } = data;
+    // The status follows the organization's status set (lib/patient/statusSet.ts, org-modules
+    // D5): a patient who writes to the bot of a telehealth organization starts as "New", not as
+    // the column's surgical default. `scope`: a demo visitor's space (the sample intake, D14).
+    const createStatus = await statusForCreate(rest.status, scope);
+    if (!createStatus.ok) throw new Error(createStatus.error);
     const [patient] = await db
       .insert(patients)
       .values({
@@ -834,6 +900,7 @@ export async function createPatient(data: {
         createdAt: new Date(),
         updatedAt: new Date(),
         ...rest,
+        status: createStatus.status as typeof patients.$inferInsert.status,
       })
       .returning();
 

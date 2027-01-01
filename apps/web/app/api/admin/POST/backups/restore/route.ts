@@ -2,14 +2,14 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { backups, backupRestores } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { restoreBackupFile } from "@/lib/backup/restoreService";
 import { decryptBackup } from "@/lib/backup/encryptionService";
-import { BackupFileError, storedBackupSource } from "@/lib/backup/stream/backupFile";
+import { BackupFileError, MissingBackupTablesError, storedBackupSource } from "@/lib/backup/stream/backupFile";
 import { applyAuthBundle, computeAuthPreflight } from "@/lib/backup/authBundle";
 import { isZitadelConnected } from "@/lib/backup/zitadelDump";
 import {
@@ -19,13 +19,8 @@ import { splitBackupTables } from "@/lib/backup/tables";
 
 export async function POST(request: Request) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const {
       backupId,
@@ -186,14 +181,7 @@ export async function POST(request: Request) {
       // app tables (users must exist first). Preflight already validated above.
       let zitadelRestored = false;
       if (restoreAuth && backup.includesAuth && backup.authDumpPath) {
-        const authSignedUrl = await storageService.getSignedUrl(
-          backup.authDumpPath,
-        );
-        const authResponse = await fetch(authSignedUrl);
-        if (!authResponse.ok) {
-          throw new Error("Failed to download authentication bundle from storage");
-        }
-        const encryptedAuth = Buffer.from(await authResponse.arrayBuffer());
+        const encryptedAuth = await storageService.readObjectBytes(backup.authDumpPath);
         const envelope = decryptBackup(encryptedAuth, passphrase!);
         const authResult = await applyAuthBundle(envelope, conflictStrategy);
         results.push(...authResult.credentialResults);
@@ -279,6 +267,12 @@ export async function POST(request: Request) {
       throw error;
     }
   } catch (error) {
+    if (error instanceof MissingBackupTablesError) {
+      return NextResponse.json(
+        { message: error.message, missingTables: error.missingTables },
+        { status: 400 },
+      );
+    }
     if (error instanceof BackupFileError) {
       return NextResponse.json({ message: error.message }, { status: 400 });
     }

@@ -7,15 +7,18 @@ import { CPTSearch } from "../search/cpt-search";
 import { ICD10Search } from "../search/icd10-search";
 import { AddToProblemListButton } from "../../clinical-lists/AddToProblemListButton";
 import { DatePickerFormField } from "../../../form/DatePickerFormField";
+import { FillFromCase } from "./FillFromCase";
 
 interface ProcedureNoteViewProps {
     note: ProcedureNote;
     onChange: (name: string, value: string) => void;
+    /** The chart's patient. With it, "Fill from the case" is offered (anesthesia record, beta). */
+    patientId?: string;
     onCPTChange?: (codes: Array<{ code: string; description: string }>) => void;
     onICD10Change?: (codes: Array<{ code: string; description: string }>) => void;
 }
 
-export const ProcedureNoteView: React.FC<ProcedureNoteViewProps> = ({ note, onChange, onCPTChange, onICD10Change }) => {
+export const ProcedureNoteView: React.FC<ProcedureNoteViewProps> = ({ note, onChange, patientId, onCPTChange, onICD10Change }) => {
     const [currentDateTime, setCurrentDateTime] = useState(new Date());
 
     useEffect(() => {
@@ -56,6 +59,14 @@ export const ProcedureNoteView: React.FC<ProcedureNoteViewProps> = ({ note, onCh
                 value={note.attendingPhysician}
                 readOnly={true}
             />
+            {/* Draws nothing unless the anesthesia record is on and the patient has a started case. */}
+            {patientId && (
+                <FillFromCase
+                    patientId={patientId}
+                    note={{ procedureName: note.procedureName ?? "", notes: note.notes ?? "" }}
+                    onChange={onChange}
+                />
+            )}
             <TextFormField
                 className='mt-4'
                 fieldName="procedureName"

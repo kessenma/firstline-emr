@@ -2,6 +2,7 @@
   "title": "Anesthesia record (beta)",
   "pages": [
     "index",
+    "asking-for-anesthesia",
     "before",
     "during",
     "surgeon-led",

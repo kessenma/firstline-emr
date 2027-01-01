@@ -11,8 +11,9 @@ code:
   - apps/web/app/api/media/
   - apps/web/app/api/admin/GET/image-storage/
   - apps/web/components/adminDashboard/sections/image-storage/
-  - apps/notifications-server/storage.go
-  - docker-compose.notifications.yml
+  - apps/telegram-bots/storage.go
+  - apps/telegram-bots/filecrypto/
+  - docker-compose.telegram-bots.yml
   - apps/auth/storage-proxy/
   - scripts/test-rustfs-connection.js
   - docs/STORAGE_SERVICE_DESIGN.md
@@ -30,8 +31,8 @@ S3-compatible service.
 
 <Illustration
   name="file-access"
-  alt="Staff laptops and phones fetch files from storage with short-lived links, through the server's public HTTPS address, which the web app uses too; the notifications server reaches storage directly inside the server."
-  caption="Browsers and phones load files straight from storage through links that expire."
+  alt="Staff laptops and phones open files through the web app's file links, which expire; the web app reads them from storage at its public HTTPS address; the Telegram bots reach storage directly inside the server."
+  caption="Browsers and phones read files through the web app, with links that expire."
 />
 
 ## How it runs (RustFS on your server)
@@ -46,12 +47,31 @@ S3-compatible service.
 
 How files are reached:
 
-- The **web app** uses the public hostname in `OBJECT_STORAGE_ENDPOINT`, always over HTTPS.
-- **Browsers and phones** load files directly from storage through signed links that expire after
-  an hour.
-- The **notifications server** uses `http://rustfs-server:9100` on the internal network (written into
-  <Source path="docker-compose.notifications.yml" />).
+- The **web app** uses the public hostname in `OBJECT_STORAGE_ENDPOINT`, always over HTTPS. Every
+  storage call in the web app goes through one service,
+  <Source path="apps/web/lib/storage/storage-service.ts" />; a test fails if any other file reaches
+  storage.
+- **Browsers and phones** read files through the web app, never from storage. The web app hands out
+  file links at its own address (`/api/media/file/...`) that expire after an hour. Each link is
+  signed by the web app for one file, with a key derived from `NEXTAUTH_SECRET`, so there is no new
+  setting; changing that secret ends every open link. The web app checks the file's owner rule
+  before it makes a link, and sends the file in pieces, so audio and video can be skipped through.
+- **Telegram** fetches a photo or voice note the same way, through a fresh file link, when one is
+  sent to a patient.
+- The **Telegram bots** use `http://rustfs-server:9100` on the internal network (written into
+  <Source path="docker-compose.telegram-bots.yml" />).
 - Files sit under a prefix per environment: `prod/` on a production install.
+- **Files are encrypted at rest.** The web app and the Telegram bots container encrypt every file
+  before it reaches storage, each with its own key that is locked with the server's
+  `FIRSTLINE_STORAGE_KEY` (<Source path="apps/web/lib/storage/fileCrypto.ts" />), and open it again
+  when it is read. In the RustFS console or a copy of the bucket, a file stored this way starts
+  with `FLE1` and shows nothing of its contents; file names, sizes and dates stay visible. Files
+  stored before this encryption arrived are read as they are until a background job in the web app
+  encrypts them (<Source path="apps/web/lib/storage/encryption/convert.ts" />). While it works,
+  objects under `firstline-system/storage-encryption/` hold its progress and, for a moment, the
+  encrypted copy of the file it is on; leave them be. See
+  [Security checklist](/self-hosting/security-checklist/#the-file-encryption-key) for the key and
+  [Running your server](/self-hosting/running-your-server/#files-stored-before-encryption) for the job.
 
 ## Set it up
 
@@ -98,7 +118,8 @@ mc ls firstline
 
 ### Give the other services the same values
 
-Set the same `OBJECT_STORAGE_*` variables on the web app and the notifications server. Optionally set
+Set the same `OBJECT_STORAGE_*` variables on the web app and the Telegram bots, and the same
+`FIRSTLINE_STORAGE_KEY`. Optionally set
 `OBJECT_STORAGE_QUOTA_BYTES` on the web app: S3 storage can't report free disk space, so the admin
 usage bar measures against this budget.
 
@@ -123,7 +144,7 @@ their own (see [Backups](/self-hosting/backups/) and [Import](/openemr/import/))
   Cloudflare R2, AWS S3).
 - Create a bucket and an access key limited to that bucket. Set `OBJECT_STORAGE_ENDPOINT` to the
   provider's hostname, without `https://`.
-- In your fork, change `OBJECT_STORAGE_ENDPOINT` in <Source path="docker-compose.notifications.yml" />
+- In your fork, change `OBJECT_STORAGE_ENDPOINT` in <Source path="docker-compose.telegram-bots.yml" />
   from `http://rustfs-server:9100` to the provider's `https://` endpoint.
 - Check the provider's region and data-processing terms: patient files will live there.
 

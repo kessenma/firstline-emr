@@ -7,7 +7,7 @@
 // - A value outside the usual range gets the same gentle note as the vitals form ("is outside
 //   the usual range") and still saves. That note at entry time is the only reaction to a value
 //   anywhere in the prototype: no alarm, no colour on the record.
-import { VITAL_SIGNS, isOutsideRange, type VitalSignKey } from '../visits';
+import { VITAL_SIGNS, isOutsideRange, isUnclearNumber, readTypedNumber, typedNumberHelp, type VitalSignKey } from '../visits';
 import type { I18n } from '../i18n';
 import { RECORD_ENGLISH, i18nFor } from './reader';
 import { formatAmount } from './totals';
@@ -76,12 +76,18 @@ export function pressPad(value: string, key: PadKey, decimals: boolean, maxLengt
   return `${value}${key}`;
 }
 
-/** A typed number, or null when the field is empty or isn't a number yet ("36."). */
+/**
+ * A typed number, or null when the field is empty or the number can't be read for sure
+ * (`1.000`: 1 or 1000? See `readTypedNumber`). "36." reads as 36.
+ */
 export function padNumber(value: string): number | null {
-  const t = value.trim();
-  if (t === '' || !/^\d+(\.\d+)?$/.test(t.replace(/\.$/, ''))) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
+  const read = readTypedNumber(value);
+  return read.ok ? read.value : null;
+}
+
+/** The sentence for a pad value that can't be read for sure, or null. */
+export function unclearPadValue(label: string, value: string, i18n?: I18n): string | null {
+  return isUnclearNumber(readTypedNumber(value)) ? typedNumberHelp(label, i18n) : null;
 }
 
 /** The last reading as grey hints: text shown next to a field, never put into it. */
@@ -157,7 +163,7 @@ export function readRound(
     const raw = draft[f.key].trim();
     if (raw === '') continue;
     const v = padNumber(raw);
-    if (v === null) return { ok: false, error: t('{label}: enter a number.', { label: f.label }) };
+    if (v === null) return { ok: false, error: unclearPadValue(f.label, raw, i18n) ?? t('{label}: enter a number.', { label: f.label }) };
     values[f.key] = v;
     any = true;
   }

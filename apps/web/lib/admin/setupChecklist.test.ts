@@ -4,7 +4,7 @@ import { buildChecklist, parseChecklistAction, type SetupFacts } from "./setupCh
 const base: SetupFacts = {
   env: {},
   orgName: null,
-  notificationsServerUp: false,
+  telegramBotsUp: false,
   staffBotOnline: false,
   adminHasTwoFactor: false,
   staffCount: 0,
@@ -17,19 +17,32 @@ describe("buildChecklist", () => {
   test("a fresh server has nothing done", () => {
     const c = buildChecklist(base);
     expect(c.doneCount).toBe(0);
-    expect(c.total).toBe(9);
+    expect(c.total).toBe(11);
     expect(c.complete).toBe(false);
   });
 
-  test("the patient bot needs both settings and a running notifications server", () => {
+  test("the patient bot needs both settings and a running telegram-bots container", () => {
     const env = { TELEGRAM_BOT_TOKEN: "1:abc", NEXT_PUBLIC_TELEGRAM_BOT_NAME: "ClinicBot" };
     const down = buildChecklist({ ...base, env }).steps.find((s) => s.id === "patient-bot")!;
     expect(down.done).toBe(false);
     expect(down.detail).toContain("isn't answering");
-    const up = buildChecklist({ ...base, env, notificationsServerUp: true }).steps.find((s) => s.id === "patient-bot")!;
+    const up = buildChecklist({ ...base, env, telegramBotsUp: true }).steps.find((s) => s.id === "patient-bot")!;
     expect(up.done).toBe(true);
-    const half = buildChecklist({ ...base, env: { TELEGRAM_BOT_TOKEN: "1:abc" }, notificationsServerUp: true });
+    const half = buildChecklist({ ...base, env: { TELEGRAM_BOT_TOKEN: "1:abc" }, telegramBotsUp: true });
     expect(half.steps.find((s) => s.id === "patient-bot")!.done).toBe(false);
+  });
+
+  test("the preset step (org-modules D18): not done until a preset is applied; it opens Modules", () => {
+    const none = buildChecklist(base).steps.find((s) => s.id === "modules")!;
+    expect(none.title).toBe("What kind of organization is this?");
+    expect(none.done).toBe(false);
+    expect(none.manual).toBe(false);
+    expect(none.target).toEqual({ kind: "section", section: "modules" });
+    // Right after the name, before the bots.
+    expect(buildChecklist(base).steps.map((s) => s.id).slice(0, 3)).toEqual(["org-name", "modules", "patient-bot"]);
+    const chosen = buildChecklist({ ...base, modulePreset: "telehealth" }).steps.find((s) => s.id === "modules")!;
+    expect(chosen.done).toBe(true);
+    expect(chosen.detail).toBe("Telehealth. Change it, or any switch, under Modules.");
   });
 
   test("manual steps carry who ticked them", () => {
@@ -52,8 +65,10 @@ describe("buildChecklist", () => {
         EMAIL_FROM_ADDRESS: "a@b.org",
       },
       orgName: "Clinic",
-      notificationsServerUp: true,
+      modulePreset: "surgical",
+      telegramBotsUp: true,
       staffBotOnline: true,
+      push: { enabled: true, registered: true, checkOk: true },
       adminHasTwoFactor: true,
       staffCount: 3,
       recentBackup: true,
@@ -73,8 +88,10 @@ describe("buildChecklist", () => {
       ...base,
       env: { TELEGRAM_BOT_TOKEN: "1:a", NEXT_PUBLIC_TELEGRAM_BOT_NAME: "B", RESEND_API_KEY: "r", EMAIL_FROM_ADDRESS: "a@b.org" },
       orgName: "Clinic",
-      notificationsServerUp: true,
+      modulePreset: "both",
+      telegramBotsUp: true,
       staffBotOnline: true,
+      push: { enabled: true, registered: true, checkOk: true },
       adminHasTwoFactor: true,
       staffCount: 1,
       recentBackup: true,
@@ -83,6 +100,25 @@ describe("buildChecklist", () => {
     expect(buildChecklist(done).visible).toBe(false);
     expect(buildChecklist({ ...done, shown: true }).visible).toBe(true);
     expect(buildChecklist({ ...done, shown: true, hidden: true }).visible).toBe(false);
+  });
+});
+
+describe("iPhone push step", () => {
+  const step = (push?: SetupFacts["push"]) => buildChecklist({ ...base, push }).steps.find((s) => s.id === "push")!;
+
+  test("its own step, right after the staff bot, opening Notifications", () => {
+    const ids = buildChecklist(base).steps.map((s) => s.id);
+    expect(ids.indexOf("push")).toBe(ids.indexOf("staff-bot") + 1);
+    expect(step().target).toEqual({ kind: "section", section: "notifications" });
+  });
+
+  test("done only when on, registered and the last check passed", () => {
+    expect(step().done).toBe(false);
+    expect(step().detail).toContain("Off until you turn it on");
+    expect(step({ enabled: true, registered: false, checkOk: false }).detail).toContain("isn't registered");
+    expect(step({ enabled: true, registered: true, checkOk: false }).detail).toContain("didn't pass");
+    expect(step({ enabled: true, registered: true, checkOk: false }).done).toBe(false);
+    expect(step({ enabled: true, registered: true, checkOk: true }).done).toBe(true);
   });
 });
 

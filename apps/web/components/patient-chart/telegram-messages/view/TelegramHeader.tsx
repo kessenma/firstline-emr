@@ -4,7 +4,7 @@
 import type React from "react";
 import { useState, useEffect } from "react";
 import { getAnonymizedName } from "@firstline/shared/patient-utils";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { CardTitle } from "@/components/ui/card";
 import {
   Loader2,
@@ -106,7 +106,7 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
       <div className="flex justify-between items-center">
         <div className="flex gap-2 items-center">
           {!hideTitle && (
-            <CardTitle className="text-sm font-medium max-w-[180px]">
+            <CardTitle className="text-body-strong max-w-[180px]">
               {patientDetails
                 ? `${getAnonymizedName(patientDetails.firstName, patientDetails.lastName)} - ${patientDetails.id}`
                 : patientName ||
@@ -126,9 +126,7 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
         <div className="flex gap-2 items-center">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="w-7 h-7 rounded-full border border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground inline-flex items-center justify-center whitespace-normal break-words rounded-md text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed p-0">
-                <Settings className="h-3.5 w-3.5 text-foreground" />
-              </button>
+              <IconButton label="Chat settings" icon={<Settings />} intent="outline" size="icon-sm" shape="round" />
             </DropdownMenuTrigger>
             <DropdownMenuContent
               side="bottom"
@@ -157,18 +155,13 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
                           <span className="text-xs text-muted-foreground truncate max-w-[120px]">
                             {threadInfo.patientId}
                           </span>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="p-0 w-6 h-6 hover:bg-muted"
-                            onClick={handleCopyPatientId}
-                          >
-                            {copiedPatientId ? (
+                          <IconButton label={copiedPatientId ? "Patient ID copied" : "Copy patient ID"} icon={copiedPatientId ? (
                               <Check className="w-4 h-4 text-success" />
                             ) : (
-                              <Copy className="w-4 h-4 text-primary" />
+                              <Copy className="w-4 h-4" />
                             )}
-                          </Button>
+                            size="icon-sm"
+                            onClick={handleCopyPatientId} />
                         </div>
                       </div>
                     )}
@@ -209,7 +202,7 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
                       </div>
                     </div>
                     <Button
-                      variant="outline"
+                      intent="outline"
                       size="sm"
                       onClick={async () => {
                         console.log(
@@ -257,11 +250,10 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
                         }
                       }}
                       disabled={isTranslating}
-                      className="px-3 h-7 text-xs"
                     >
                       {isTranslating ? (
                         <>
-                          <Loader2 className="mr-1 w-3 h-3 animate-spin" />
+                          <Loader2 className="w-3 h-3 animate-spin" />
                           Translating...
                         </>
                       ) : (
@@ -283,31 +275,22 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
                     <span className="text-xs text-muted-foreground truncate max-w-[120px]">
                       {telegramChatId}
                     </span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="p-0 w-6 h-6 hover:bg-muted/50"
-                      onClick={handleCopyChatId}
-                    >
-                      {copiedChatId ? (
+                    <IconButton label={copiedChatId ? "Chat ID copied" : "Copy chat ID"} icon={copiedChatId ? (
                         <Check className="w-4 h-4 text-success" />
                       ) : (
                         <Copy className="w-4 h-4 text-muted-foreground" />
                       )}
-                    </Button>
+                      size="icon-sm"
+                      onClick={handleCopyChatId} />
                   </div>
                 </div>
               </div>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button
-            variant="orangeOutline"
-            size="icon"
-            onClick={toggleFullScreen}
-            className="w-7 h-7"
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-          </Button>
+          <IconButton label="Full screen" icon={<Maximize2 className="h-3.5 w-3.5" />}
+            intent="outline"
+            size="icon-sm"
+            onClick={toggleFullScreen} />
         </div>
       </div>
     </div>

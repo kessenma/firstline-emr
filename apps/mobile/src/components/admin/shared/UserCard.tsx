@@ -11,7 +11,7 @@ import {
   StyleProp,
   ViewStyle,
 } from 'react-native';
-import { User, Mail, MapPin, Calendar, CheckCircle } from 'lucide-react-native';
+import { User, Mail, MapPin, Calendar, CheckCircle, Info } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import {
   spacing,
@@ -20,6 +20,7 @@ import {
   shadows,
 } from '../../../utils/theme';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { personPlaceLine } from '../../../utils/admin/userSections';
 
 interface UserCardProps {
   user: {
@@ -39,6 +40,8 @@ interface UserCardProps {
   onSelect?: (selected: boolean) => void;
   showCheckbox?: boolean;
   actions?: React.ReactNode[];
+  /** Extra lines under the email and place (e.g. a waiting account's Telegram link). */
+  details?: string[];
   style?: StyleProp<ViewStyle>;
 }
 
@@ -49,9 +52,12 @@ function UserCard({
   onSelect,
   showCheckbox = false,
   actions,
+  details,
   style,
 }: UserCardProps) {
   const colors = useThemeColors();
+  // The countries show with or without a city (sign-ups set no city).
+  const placeLine = personPlaceLine(user.city, user.countries);
 
   const handlePress = () => {
     if (showCheckbox && onSelect) {
@@ -161,17 +167,23 @@ function UserCard({
           </Text>
         </View>
 
-        {user.city && (
+        {placeLine && (
           <View style={styles.detailRow}>
             <MapPin size={14} color={colors.textSecondary} />
             <Text style={[styles.detailText, { color: colors.textSecondary }]}>
-              {user.city}
-              {user.countries &&
-                user.countries.length > 0 &&
-                `, ${user.countries[0]}`}
+              {placeLine}
             </Text>
           </View>
         )}
+
+        {details?.map(line => (
+          <View key={line} style={styles.detailRow}>
+            <Info size={14} color={colors.textSecondary} />
+            <Text style={[styles.detailText, { color: colors.textSecondary }]}>
+              {line}
+            </Text>
+          </View>
+        ))}
 
         {user.doctorSpecialty && user.doctorSpecialty.length > 0 && (
           <View style={styles.specialtyContainer}>
@@ -222,7 +234,10 @@ export default memo(UserCard, (prevProps, nextProps) => {
   return (
     prevProps.user.id === nextProps.user.id &&
     prevProps.selected === nextProps.selected &&
-    (prevProps.actions as any)?.length === (nextProps.actions as any)?.length
+    (prevProps.actions as any)?.length === (nextProps.actions as any)?.length &&
+    (prevProps.details ?? []).join('\n') === (nextProps.details ?? []).join('\n') &&
+    personPlaceLine(prevProps.user.city, prevProps.user.countries) ===
+      personPlaceLine(nextProps.user.city, nextProps.user.countries)
   );
 });
 

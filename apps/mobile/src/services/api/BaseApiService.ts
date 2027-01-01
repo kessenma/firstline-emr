@@ -6,6 +6,7 @@ import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
 import { demoBlockedMessage } from '../../utils/demoBlocked';
 import { addressForLog, errorForLog } from '../../utils/logSafe';
+import { phoneAppHeaders } from '../phoneApp';
 
 // API Request/Response Types
 export interface ApiRequestOptions {
@@ -250,6 +251,8 @@ export abstract class BaseApiService {
     // Build headers
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      // This build, for the server's Phone Builds list (services/phoneApp.ts).
+      ...phoneAppHeaders(),
       ...options.headers,
     };
 
