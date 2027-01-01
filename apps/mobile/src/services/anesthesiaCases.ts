@@ -22,6 +22,8 @@ import {
   doseStatement,
   eventStatement,
   fluidStatement,
+  handoffStatement,
+  infusionStepStatement,
   readingStatement,
   recoveryStatement,
   signStatement,
@@ -34,6 +36,8 @@ import {
   type DoseValue,
   type EntryStamp,
   type FluidValue,
+  type HandoffValue,
+  type InfusionStepValue,
   type PhoneCase,
   type PhoneEntryTable,
   type PhoneStaff,
@@ -179,6 +183,24 @@ export async function addDose(c: CaseRef, value: DoseValue, happenedAtMs: number
 export async function addFluid(c: CaseRef, value: FluidValue, happenedAtMs: number, replaces?: Replaces | null): Promise<void> {
   const stamp = await stampFor(c, happenedAtMs, replaces);
   await chart('fluids', stamp, fluidStatement(stamp, value), replaces);
+}
+
+/**
+ * One step of a drip: its start, a change of rate, or its stop. Saved on the phone like a
+ * dose and uploaded after its case. The value is written as the person entered it.
+ */
+export async function addInfusionStep(c: CaseRef, value: InfusionStepValue, happenedAtMs: number, replaces?: Replaces | null): Promise<void> {
+  const stamp = await stampFor(c, happenedAtMs, replaces);
+  await chart('infusionSteps', stamp, infusionStepStatement(stamp, value), replaces);
+}
+
+/**
+ * Where the patient went after the case and who took over. A wrong one is struck and replaced
+ * (`replaces`); on a signed record nothing is struck and the new entry is a late entry.
+ */
+export async function addHandoff(c: CaseRef, value: HandoffValue, happenedAtMs: number, replaces?: Replaces | null): Promise<void> {
+  const stamp = await stampFor(c, happenedAtMs, replaces);
+  await chart('handoffs', stamp, handoffStatement(stamp, value), replaces);
 }
 
 export async function addRound(c: CaseRef, values: RoundValues, happenedAtMs: number, replaces?: Replaces | null): Promise<void> {

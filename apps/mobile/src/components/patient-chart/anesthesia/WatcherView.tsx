@@ -19,12 +19,15 @@ import { active, latest } from '@firstline/shared/anesthesia';
 import { reminders } from '@firstline/shared/anesthesia';
 import { lastReadingLine } from '@firstline/shared/anesthesia';
 import { caseTimers } from '@firstline/shared/anesthesia';
-import type { AnesCase, CaseRecord } from '@firstline/shared/anesthesia';
+import type { AnesCase, CaseInfusionStep, CaseRecord } from '@firstline/shared/anesthesia';
 import type { LimitTable } from '@firstline/shared/anesthesia';
 import { CaseHeader } from './CaseHeader';
 import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { CaseLimitCheck } from './LimitCheck';
+import { RunningDrips } from './RunningDrips';
 import { BigButton, QuietChip, SectionLabel } from './parts';
+
+const NO_STEPS: readonly CaseInfusionStep[] = [];
 
 export const WatcherView: React.FC<{
   anesCase: AnesCase;
@@ -42,7 +45,11 @@ export const WatcherView: React.FC<{
   /** Opens the dose form with this drug picked (or none, for "Another drug"). */
   onDose: (drugKey: string | null) => void;
   onCallForHelp: () => void;
-}> = ({ anesCase, template, record, facts, keyFacts, nowMs, readOnly, limitTable = null, lists = BUILT_IN_LISTS, onRound, onDose, onCallForHelp }) => {
+  /** Round 2: the case's drip entries. The ones with no stop are listed above the buttons. */
+  infusionSteps?: readonly CaseInfusionStep[];
+  onDripRate?: (infusionId: string) => void;
+  onDripStop?: (infusionId: string) => void;
+}> = ({ anesCase, template, record, facts, keyFacts, nowMs, readOnly, limitTable = null, lists = BUILT_IN_LISTS, onRound, onDose, onCallForHelp, infusionSteps = NO_STEPS, onDripRate, onDripStop }) => {
   const colors = useThemeColors();
   const timers = caseTimers(record, nowMs);
   const chips = reminders({ mode: anesCase.staffingMode, template, record, drugs: lists.drugMarks, nowMs });
@@ -81,7 +88,16 @@ export const WatcherView: React.FC<{
         </View>
       ) : null}
 
-      <CaseLimitCheck table={limitTable} doses={record.doses} weightKg={facts.weight?.kg ?? null} />
+      <CaseLimitCheck table={limitTable} doses={record.doses} weightKg={facts.weight?.kg ?? null} infusionSteps={infusionSteps} />
+
+      <RunningDrips
+        steps={infusionSteps}
+        nowMs={nowMs}
+        canChart={!readOnly && !!onDripRate && !!onDripStop}
+        onNewRate={(id) => onDripRate?.(id)}
+        onStop={(id) => onDripStop?.(id)}
+        testID="anesthesia-watcher-drips"
+      />
 
       {!readOnly ? (
         <>

@@ -22,16 +22,19 @@ import { lastReadingLine } from '@firstline/shared/anesthesia';
 import { nextStep, openSteps, stepLabel, tourniquetIsUp } from '@firstline/shared/anesthesia';
 import { caseTimers } from '@firstline/shared/anesthesia';
 import { doseTotals, fluidTotals, formatAmount, totalText } from '@firstline/shared/anesthesia';
-import type { AnesCase, CaseRecord, StepKind } from '@firstline/shared/anesthesia';
+import type { AnesCase, CaseInfusionStep, CaseRecord, StepKind } from '@firstline/shared/anesthesia';
 import type { LimitTable } from '@firstline/shared/anesthesia';
 import { CaseHeader } from './CaseHeader';
 import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { CaseLimitCheck } from './LimitCheck';
+import { RunningDrips } from './RunningDrips';
 import { stepsLeft } from '../../../utils/anesthesia/stepsLeft';
 import { BigButton, BulletLine, QuietChip, TimeChoice } from './parts';
 import { VitalsMarks } from './VitalsMarks';
 
 export type PanelKind = 'round' | 'dose' | 'fluid' | 'note';
+
+const NO_STEPS: readonly CaseInfusionStep[] = [];
 
 const STRIP_HEIGHT = 96;
 /** Room at each end of the strip, so the newest mark isn't cut by the edge. */
@@ -107,7 +110,11 @@ export const NowView: React.FC<{
   /** Chart a step at `happenedAtMs`. Checklist pauses open their items instead. */
   onStep: (step: StepKind, happenedAtMs: number) => void;
   onSkip: (step: StepKind) => void;
-}> = ({ anesCase, template, record, facts, keyFacts, nowMs, readOnly, limitTable = null, drugs, onOpenPanel, onStep, onSkip }) => {
+  /** Round 2: the case's drip entries. The ones with no stop are listed above the buttons. */
+  infusionSteps?: readonly CaseInfusionStep[];
+  onDripRate?: (infusionId: string) => void;
+  onDripStop?: (infusionId: string) => void;
+}> = ({ anesCase, template, record, facts, keyFacts, nowMs, readOnly, limitTable = null, drugs, onOpenPanel, onStep, onSkip, infusionSteps = NO_STEPS, onDripRate, onDripStop }) => {
   const colors = useThemeColors();
   const [earlier, setEarlier] = useState(false);
   const [minutesAgo, setMinutesAgo] = useState(0);
@@ -192,6 +199,14 @@ export const NowView: React.FC<{
         </View>
       ) : null}
 
+      <RunningDrips
+        steps={infusionSteps}
+        nowMs={nowMs}
+        canChart={!readOnly && !!onDripRate && !!onDripStop}
+        onNewRate={(id) => onDripRate?.(id)}
+        onStop={(id) => onDripStop?.(id)}
+      />
+
       {!readOnly ? (
         <View style={styles.actions}>
           <View style={styles.actionRow}>
@@ -206,7 +221,7 @@ export const NowView: React.FC<{
       ) : null}
 
       <TotalsBlock record={record} />
-      <CaseLimitCheck table={limitTable} doses={record.doses} weightKg={facts.weight?.kg ?? null} />
+      <CaseLimitCheck table={limitTable} doses={record.doses} weightKg={facts.weight?.kg ?? null} infusionSteps={infusionSteps} />
 
       {!readOnly ? (
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>

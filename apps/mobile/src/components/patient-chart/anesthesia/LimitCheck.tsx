@@ -15,7 +15,7 @@ import { Info } from 'lucide-react-native';
 import { BottomSheet } from '../../BottomSheet';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
-import { dosesNotCheckedLines } from '../../../utils/anesthesia/limitGaps';
+import { dosesNotCheckedLines, dripsLeftOutLine } from '../../../utils/anesthesia/limitGaps';
 import { BulletLine } from './parts';
 import {
   ADDITIVE_BASIS,
@@ -30,7 +30,7 @@ import {
   type LimitCheck,
   type LimitTable,
 } from '@firstline/shared/anesthesia';
-import type { CaseDose } from '@firstline/shared/anesthesia';
+import type { CaseDose, CaseInfusionStep } from '@firstline/shared/anesthesia';
 
 export const OVER_LIMIT_TEXT = 'Over the limit in your table';
 
@@ -119,10 +119,15 @@ export const CaseLimitCheck: React.FC<{
   table: LimitTable | null;
   doses: readonly CaseDose[];
   weightKg: number | null;
-}> = ({ table, doses, weightKg }) => {
+  /** Round 2: the case's drip entries. They are not counted; the block says how many it left out. */
+  infusionSteps?: readonly CaseInfusionStep[];
+}> = ({ table, doses, weightKg, infusionSteps }) => {
   const [showInfo, setShowInfo] = useState(false);
   const check = useMemo(() => checkCase(table, doses, weightKg), [table, doses, weightKg]);
-  const notChecked = useMemo(() => dosesNotCheckedLines(table, doses), [table, doses]);
+  const notChecked = useMemo(() => {
+    const drips = dripsLeftOutLine(table, infusionSteps ?? []);
+    return [...dosesNotCheckedLines(table, doses), ...(drips ? [drips] : [])];
+  }, [table, doses, infusionSteps]);
   if (!check || (check.drugs.length === 0 && notChecked.length === 0)) return null;
   return (
     <>

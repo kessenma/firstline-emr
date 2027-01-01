@@ -44,6 +44,9 @@ const SECTION: Record<string, string> = {
   [ANESTHESIA_TABLES.CHECKLIST]: 'Checklist',
   [ANESTHESIA_TABLES.CONTROLLED_DRUGS]: 'Controlled drugs',
   [ANESTHESIA_TABLES.ASSESSMENTS]: 'Pre-anesthesia assessment',
+  // Round 2: the steps of a drip, and where the patient went.
+  case_infusion_steps: 'Drips',
+  case_handoffs: 'After the case',
 };
 
 /**

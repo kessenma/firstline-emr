@@ -36,12 +36,16 @@ import {
   entriesSql,
   eventsFromRows,
   fluidsFromRows,
+  handoffsFromRows,
+  infusionStepsFromRows,
   readingsFromRows,
   splitChartingEvents,
   staffFromRows,
   type PhoneCase,
   type PhoneControlledDrug,
   type PhoneEvent,
+  type PhoneHandoff,
+  type PhoneInfusionStep,
   type PhoneStaff,
   type Row,
 } from '../utils/anesthesia/rows';
@@ -55,7 +59,13 @@ import {
   withUnsentRows,
   type UnsentChange,
 } from '../utils/anesthesia/unsent';
-import { toMs, type Author, type CaseRecord } from '@firstline/shared/anesthesia';
+import { HANDOFFS_TABLE, INFUSION_STEPS_TABLE, toMs, type Author, type CaseRecord } from '@firstline/shared/anesthesia';
+import {
+  CASE_MISSION_SETTINGS_SQL,
+  caseMissionSettings,
+  caseSettingsScope,
+  type CaseMissionSettings,
+} from '../utils/anesthesia/caseSettings';
 
 const EVENTS_SQL = entriesSql('events');
 const DOSES_SQL = entriesSql('doses');
@@ -63,6 +73,8 @@ const FLUIDS_SQL = entriesSql('fluids');
 const READINGS_SQL = entriesSql('readings');
 const CHECKLISTS_SQL = entriesSql('checklists');
 const CONTROLLED_SQL = entriesSql('controlledDrugs');
+const INFUSION_STEPS_SQL = entriesSql('infusionSteps');
+const HANDOFFS_SQL = entriesSql('handoffs');
 
 export interface AnesthesiaCaseData {
   anesCase: PhoneCase | null;
@@ -73,6 +85,10 @@ export interface AnesthesiaCaseData {
   afterNotes: PhoneEvent[];
   /** The controlled-drug log (plan D18). */
   controlledDrugs: PhoneControlledDrug[];
+  /** Round 2: every step of the case's drips (start, change of rate, stop), struck ones included. */
+  infusionSteps: PhoneInfusionStep[];
+  /** Round 2: where the patient went and who took over, struck ones included. */
+  handoffs: PhoneHandoff[];
   /** Events the server wrote when charting changed hands. */
   chartingEvents: PhoneEvent[];
   /** Changes of this case the server refused, kept on this phone. */
@@ -94,6 +110,8 @@ export function useAnesthesiaCase(caseId: string | null | undefined, enabled = t
   const readings = usePowerSyncQuery<Row>(READINGS_SQL, params, on);
   const checklists = usePowerSyncQuery<Row>(CHECKLISTS_SQL, params, on);
   const controlled = usePowerSyncQuery<Row>(CONTROLLED_SQL, params, on);
+  const infusionRows = usePowerSyncQuery<Row>(INFUSION_STEPS_SQL, params, on);
+  const handoffRows = usePowerSyncQuery<Row>(HANDOFFS_SQL, params, on);
   const unsentQuery = usePowerSyncQuery<Row>(UNSENT_FOR_CASE_SQL, params, on);
 
   const unsent = useMemo(() => unsentFromRows(unsentQuery.data), [unsentQuery.data]);
@@ -126,6 +144,14 @@ export function useAnesthesiaCase(caseId: string | null | undefined, enabled = t
     () => controlledDrugsFromRows(withUnsentRows(controlled.data, unsent, ANES_TABLES.CONTROLLED_DRUGS)),
     [controlled.data, unsent],
   );
+  const infusionSteps = useMemo(
+    () => infusionStepsFromRows(withUnsentRows(infusionRows.data, unsent, INFUSION_STEPS_TABLE)),
+    [infusionRows.data, unsent],
+  );
+  const handoffs = useMemo(
+    () => handoffsFromRows(withUnsentRows(handoffRows.data, unsent, HANDOFFS_TABLE)),
+    [handoffRows.data, unsent],
+  );
 
   return {
     anesCase,
@@ -133,11 +159,23 @@ export function useAnesthesiaCase(caseId: string | null | undefined, enabled = t
     record,
     afterNotes: split.afterNotes,
     controlledDrugs,
+    infusionSteps,
+    handoffs,
     chartingEvents: split.charting,
     unsent,
     unsentRows,
     loading: on.enabled && (caseQuery.data === undefined || unsentQuery.data === undefined) && !caseQuery.error,
   };
+}
+
+/**
+ * The Anesthesia settings of a case's mission, read from the row this phone holds (it syncs,
+ * read only). They are read again whenever the row changes, so a setting changed in the middle
+ * of a case applies from the next form that opens.
+ */
+export function useCaseMissionSettings(missionId: string | null | undefined, enabled = true): CaseMissionSettings {
+  const query = usePowerSyncQuery<Row>(CASE_MISSION_SETTINGS_SQL, [caseSettingsScope(missionId)], { enabled });
+  return useMemo(() => caseMissionSettings(query.data?.[0]), [query.data]);
 }
 
 /** A case on a list, and whether the server refused it (it is then on this phone only). */
