@@ -1,6 +1,7 @@
 // The sentences the web chart and the phone both show for a stored assessment and for the two
 // marks. One copy: a screen that words one of these by itself would drift from the other.
 import { describe, expect, it } from 'bun:test';
+import { iso } from './testing/fixtures';
 import {
   ASSESSMENT_WORDS,
   HISTORY_SIGNS,
@@ -33,7 +34,7 @@ describe('the words of a stored assessment', () => {
   it('says who wrote it and when', () => {
     const line = assessmentByLine({
       authorName: 'Dr Made-up Tester',
-      happenedAt: '2026-03-03T09:00:00',
+      happenedAt: iso('09:00'),
       status: 'final',
       struckByName: null,
       struckAt: null,
@@ -44,10 +45,10 @@ describe('the words of a stored assessment', () => {
   it('a struck one also says who struck it, when, and that a newer one replaced it', () => {
     const line = assessmentByLine({
       authorName: '',
-      happenedAt: '2026-03-03T09:00:00',
+      happenedAt: iso('09:00'),
       status: 'entered_in_error',
       struckByName: 'Dr Made-up Second',
-      struckAt: '2026-03-03T10:00:00',
+      struckAt: iso('10:00'),
     });
     expect(line).toBe(
       'Unknown, 3 Mar 2026 09:00. Struck through by Dr Made-up Second, 3 Mar 2026 10:00: a newer assessment replaced it.',
@@ -75,8 +76,8 @@ describe('the two marks as a screen shows them', () => {
   it('a mark that is in says who and when', () => {
     const views = clearanceMarkViews(
       madeUp({
-        triage: { cleared: true, fromStatus: false, markedByName: 'Made-up Triage', markedAt: '2026-03-03T08:00:00' },
-        anesthesia: { ready: true, assessmentId: 'a1', byName: 'Dr Made-up Tester', at: '2026-03-03T09:00:00' },
+        triage: { cleared: true, fromStatus: false, markedByName: 'Made-up Triage', markedAt: iso('08:00') },
+        anesthesia: { ready: true, assessmentId: 'a1', byName: 'Dr Made-up Tester', at: iso('09:00') },
         missing: [],
       }),
     );
