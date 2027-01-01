@@ -4,6 +4,7 @@
 // licences come from the phone's one licence reader (useProfileMedicalLicense).
 
 import React, { useEffect, useState } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -53,11 +54,11 @@ export const MedicalLicenseSheet: React.FC<MedicalLicenseSheetProps> = ({
     if (!dateString) return '';
     const date = new Date(dateString);
     if (Number.isNaN(date.getTime())) return '';
-    return date.toLocaleDateString('en-US', {
+    return clinicalDateOr(date.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
-    });
+    }), date);
   };
 
   return (

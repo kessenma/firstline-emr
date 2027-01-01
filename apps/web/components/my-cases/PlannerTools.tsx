@@ -7,6 +7,7 @@
 // and dry run (D17, Q29), and
 // handing a person's open cases to someone else (a surgeon leaving early).
 
+import { Clinical } from "@firstline/shared/i18n/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
 import { AlertTriangle, Download, FileUp, Printer, Send, Upload } from "lucide-react";
@@ -282,7 +283,7 @@ export function DayListDialog({
                           <td className="py-1 pr-2 font-mono">{r.standby ? "SB" : (place += 1)}</td>
                           {withTimes && <td className="py-1 pr-2 font-mono">{r.time ?? ""}</td>}
                           <td className="py-1 pr-2">{r.initials}</td>
-                          <td className="py-1 pr-2 font-mono">{r.mrn}</td>
+                          <td className="py-1 pr-2 font-mono"><Clinical>{r.mrn}</Clinical></td>
                           <td className="py-1 pr-2">{r.operation}</td>
                           <td className="py-1 pr-2">{r.surgeons.join(", ") || "Needed"}</td>
                           <td className="py-1 pr-2">{(r.assistants ?? []).join(", ")}</td>

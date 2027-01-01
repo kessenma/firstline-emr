@@ -7,6 +7,7 @@
 import React from "react";
 import { ANESTHESIA_BADGE_LABEL, ANESTHESIA_BETA_NOTE } from "@firstline/shared/beta-features";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { shown } from "@/lib/i18n/labels";
 
 const stop = (event: React.SyntheticEvent) => event.stopPropagation();
 
@@ -35,19 +36,22 @@ export function BetaBadge({
   if (note === null) {
     return (
       <span data-beta-badge className={`${badge} ${className}`}>
-        {label}
+        {shown(label)}
       </span>
     );
   }
+  // The sentence in the reader's language when it is one of the marked ones; another feature's
+  // own sentence is drawn as given.
+  const sentence = shown(note);
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" title={note} aria-label={`${label}: ${note}`} onClick={stop} data-beta-badge className={`${badge} ${className}`}>
-          {label}
+        <button type="button" title={sentence} aria-label={`${shown(label)}: ${sentence}`} onClick={stop} data-beta-badge className={`${badge} ${className}`}>
+          {shown(label)}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 p-3 text-sm" onClick={stop}>
-        {note}
+        {sentence}
       </PopoverContent>
     </Popover>
   );
@@ -62,7 +66,7 @@ export function ChartSectionBetaBadge({ sectionId }: { sectionId: string }) {
 export function BetaNoteLine({ className = "" }: { className?: string }) {
   return (
     <p className={`text-sm text-muted-foreground ${className}`} data-beta-note>
-      {ANESTHESIA_BETA_NOTE}
+      {shown(ANESTHESIA_BETA_NOTE)}
     </p>
   );
 }

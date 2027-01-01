@@ -23,6 +23,7 @@ import { limitChoiceLine, limitSourceLines, pickedLine } from '../../../../utils
 import { useBetaFeaturesViewModel } from '../../../../viewModels/admin/useBetaFeaturesViewModel';
 import { ToggleSwitch } from '../../../ui/ToggleSwitch';
 import { LimitsView } from '../../../patient-chart/anesthesia/LimitsView';
+import { strictLimitSettings } from '../../../../utils/anesthesia/strictLimits';
 import { BetaBadge, BigButton, formBackPressed } from '../../../patient-chart/anesthesia/parts';
 import { AnesthesiaSettings } from './AnesthesiaSettings';
 
@@ -168,7 +169,11 @@ export default function BetaFeaturesView({ demo = false }: Props) {
                 saving={vm.savingLimit}
                 saveError={vm.limitError}
                 onSave={() => {
-                  void vm.saveLimit(draft).then((ok) => {
+                  // Saved with the own table's numbers in their plain form (strictLimits.ts);
+                  // LimitsView offers Save only when every number was read.
+                  const strict = strictLimitSettings(draft);
+                  if (!strict.ok) return;
+                  void vm.saveLimit(strict.settings).then((ok) => {
                     if (ok) setDraft(null);
                   });
                 }}

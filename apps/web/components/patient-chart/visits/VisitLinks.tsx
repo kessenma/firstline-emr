@@ -3,6 +3,8 @@
 // Small pieces other chart sections use to point at visits: the visit picker on the note and
 // prescription forms, the visit tag on a note, and a call's visit in the call history. Clicking
 // a visit opens it in the Visits section.
+import { VISIT_CONTEXT, shown } from "@/lib/i18n/labels";
+import { t } from "@firstline/shared/i18n";
 import React from "react";
 import { CalendarCheck } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -62,10 +64,10 @@ export function NoteVisitTag({ encounterId, className = "" }: { encounterId?: st
         e.stopPropagation();
         visits.focusVisit(visit.id);
       }}
-      aria-label={`Open visit ${visitLabel(visit, false)}`}
+      aria-label={t("Open visit {visit}", { visit: visitLabel(visit, false) })}
     >
       <CalendarCheck className="h-3.5 w-3.5" aria-hidden />
-      {`Visit: ${visitLabel(visit, false)}`}
+      {t("Visit: {visit}", { visit: visitLabel(visit, false) })}
     </button>
   );
 }
@@ -81,10 +83,10 @@ export function CallVisitLink({ callId }: { callId: string }) {
       type="button"
       className="inline-flex items-center gap-1 text-xs text-primary underline-offset-4 hover:underline"
       onClick={() => visits.focusVisit(visit.id)}
-      aria-label={`Open the visit for this call (${STATUS_LABELS[visit.status]})`}
+      aria-label={t("Open the visit for this call ({status})", { status: shown(STATUS_LABELS[visit.status], VISIT_CONTEXT) })}
     >
       <CalendarCheck className="h-3.5 w-3.5" aria-hidden />
-      {`Visit · ${STATUS_LABELS[visit.status] ?? visit.status}`}
+      {t("Visit · {status}", { status: shown(STATUS_LABELS[visit.status] ?? visit.status, VISIT_CONTEXT) })}
     </button>
   );
 }

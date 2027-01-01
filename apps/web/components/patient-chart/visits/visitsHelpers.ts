@@ -3,6 +3,8 @@
 // formatting, the vitals and labs forms (draft → request), the day's visit and the export shape.
 // Values are stored as entered (Q74). They are shown in the viewer's units (`system`, from
 // their settings) and converted only for display, BMI and the entry toggles (shared units.ts).
+import { clinicalDateOr, currentI18n, displayNumber, plural, t } from "@firstline/shared/i18n";
+import { VISIT_CONTEXT, shown } from "@/lib/i18n/labels";
 import {
   DEFAULT_UNIT_SYSTEM,
   LOINC_SYSTEM,
@@ -16,9 +18,9 @@ import {
   isOutsideRange,
   isUnclearNumber,
   measureKindOf,
-  plainNumberHelp,
   readMeasureEntry,
   readTypedNumber,
+  typedNumberHelp,
   vitalSignByCode,
   weightInKg,
   type EncounterClass,
@@ -120,17 +122,18 @@ export function instantFromLocal(date: string, time: string): string | null {
 export function formatVisitDate(iso: string, withTime = true): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
+  const english = d.toLocaleString(undefined, {
     year: "numeric",
     month: "short",
     day: "numeric",
     ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}),
   });
+  return clinicalDateOr(english, d, withTime ? "dateTime" : "date");
 }
 
 /** "12 Dec 2026 · In person" (with the reason when there is one). */
 export function visitLabel(enc: Pick<EncounterRow, "startAt" | "class" | "reasonText">, withReason = true): string {
-  const parts = [formatVisitDate(enc.startAt, false), CLASS_LABELS[enc.class] ?? enc.class];
+  const parts = [formatVisitDate(enc.startAt, false), shown(CLASS_LABELS[enc.class] ?? enc.class, VISIT_CONTEXT)];
   if (withReason && enc.reasonText) parts.push(enc.reasonText);
   return parts.join(" · ");
 }
@@ -172,8 +175,17 @@ export function linkableVisits<T extends Pick<EncounterRow, "status">>(encounter
 // Values
 // ---------------------------------------------------------------------------------------------
 
-/** Up to two decimals, trailing zeros dropped. */
+/**
+ * A clinical number as shown: up to two decimals, trailing zeros dropped, in the person's
+ * number format (docs/features/languages README D21).
+ */
 export function formatNumber(n: number): string {
+  if (!Number.isFinite(n)) return String(n);
+  return displayNumber(n, 2);
+}
+
+/** The same number for an edit field: Latin digits and a point, which the reader always takes. */
+export function editNumber(n: number): string {
   if (!Number.isFinite(n)) return String(n);
   return String(Math.round(n * 100) / 100);
 }
@@ -284,9 +296,24 @@ export function latestVitals(rows: readonly ObservationRow[]): Array<{ key: Vita
 
 /** "BP 128/82 mmHg · Pulse 84 /min · …" for a visit's latest vitals; "" when none. */
 export function vitalsSummary(rows: readonly ObservationRow[], system?: UnitSystem): string {
-  return latestVitals(rows)
-    .map(({ key, obs }) => `${SHORT_LABELS[key]} ${formatObservationValue(obs, system)}`)
+  return vitalsSummaryParts(rows, system)
+    .map((part) => `${part.label} ${part.value}`)
     .join(" · ");
+}
+
+/**
+ * The same line in parts, for a screen: the value of each part is drawn inside `<Clinical>`,
+ * so a number and its unit stay together and left to right in every language.
+ */
+export function vitalsSummaryParts(
+  rows: readonly ObservationRow[],
+  system?: UnitSystem,
+): Array<{ key: VitalSignKey; label: string; value: string }> {
+  return latestVitals(rows).map(({ key, obs }) => ({
+    key,
+    label: shown(SHORT_LABELS[key]),
+    value: formatObservationValue(obs, system),
+  }));
 }
 
 /** A visit's vital rows: vitals in form order (newest first within one vital), then others. */
@@ -398,12 +425,15 @@ export function bloodPressureComponents(systolic: number, diastolic: number) {
   ];
 }
 
-function readPositive(label: string, text: string): Built<number | null> {
+function readPositive(storedLabel: string, text: string): Built<number | null> {
+  const label = shown(storedLabel);
   const read = readTypedNumber(text);
-  if (!read.ok) return { ok: false, error: read.unclear ? plainNumberHelp(label) : `${label}: enter a number` };
+  if (!read.ok) {
+    return { ok: false, error: isUnclearNumber(read) ? typedNumberHelp(label, currentI18n()) : t("{label}: enter a number", { label }) };
+  }
   const n = read.value;
   if (n === null) return { ok: true, value: null };
-  if (n <= 0) return { ok: false, error: `${label}: enter a number above zero` };
+  if (n <= 0) return { ok: false, error: t("{label}: enter a number above zero", { label }) };
   return { ok: true, value: n };
 }
 
@@ -447,7 +477,7 @@ export function buildVitalsItems(
     }
     const field = draft.fields[key];
     // Stored in the unit the field's toggle shows; feet + inches as total inches (Q74).
-    const n = readMeasureEntry(field, VITAL_SIGNS[key].label);
+    const n = readMeasureEntry(field, shown(VITAL_SIGNS[key].label), currentI18n());
     if (!n.ok) return n;
     if (n.value === null) continue;
     items.push(vitalInput(key, opts.effectiveAt, { ...common(), valueNum: n.value, unit: n.unit }));
@@ -503,10 +533,10 @@ export interface VitalEditDraft {
 export function vitalEditDraftOf(obs: ObservationRow): VitalEditDraft {
   const { systolic, diastolic } = bpParts(obs);
   return {
-    value: obs.valueNum != null ? formatNumber(obs.valueNum) : obs.valueText ?? "",
+    value: obs.valueNum != null ? editNumber(obs.valueNum) : obs.valueText ?? "",
     unit: obs.unit ?? "",
-    systolic: systolic != null ? formatNumber(systolic) : "",
-    diastolic: diastolic != null ? formatNumber(diastolic) : "",
+    systolic: systolic != null ? editNumber(systolic) : "",
+    diastolic: diastolic != null ? editNumber(diastolic) : "",
   };
 }
 
@@ -532,7 +562,7 @@ export function buildVitalUpdate(obs: ObservationRow, draft: VitalEditDraft): Bu
   let n: Built<number | null>;
   let unit: string | null = draft.unit || obs.unit || null;
   if (isMeasureVital(key)) {
-    const read = readMeasureEntry({ ...draft, unit: unit ?? "" }, obs.text);
+    const read = readMeasureEntry({ ...draft, unit: unit ?? "" }, shown(obs.text), currentI18n());
     if (!read.ok) return read;
     n = { ok: true, value: read.value };
     unit = read.unit || unit;
@@ -566,13 +596,13 @@ export function emptyLabsDraft(): LabsDraft {
 
 /**
  * A lab value: a number (with its unit) when it reads as one, else text ("<0.5", "Negative").
- * A number that could be read two ways ("1,200": 1.2 or 1200?) is refused with the sentence
- * that says what to type, instead of being stored as either.
+ * A number that could be read two ways ("1,200": 1.2 or 1200) is refused with the help
+ * sentence instead of being stored as either (plan D8).
  */
 function labValue(text: string, unit: string | null, label: string): Built<Partial<ObservationInput>> {
   const read = readTypedNumber(text);
   if (read.ok && read.value !== null) return { ok: true, value: { valueNum: read.value, unit: unit || null } };
-  if (isUnclearNumber(read)) return { ok: false, error: plainNumberHelp(label) };
+  if (isUnclearNumber(read)) return { ok: false, error: typedNumberHelp(label, currentI18n()) };
   return { ok: true, value: { valueText: text.trim() } };
 }
 
@@ -595,7 +625,7 @@ export function buildLabItems(
     const range = (draft.ranges[lab.key] ?? "").trim();
     let value: Partial<ObservationInput> = { valueText: text };
     if (lab.valueKind === "quantity") {
-      const read = labValue(text, lab.unit, lab.label);
+      const read = labValue(text, lab.unit, shown(lab.label));
       if (!read.ok) return read;
       value = read.value;
     }
@@ -636,7 +666,7 @@ export function buildLabUpdate(obs: ObservationRow, value: string): Built<Update
   const text = value.trim();
   if (!text) return { ok: false, error: `${obs.text}: enter a result, or remove it instead` };
   const read = readTypedNumber(text);
-  if (isUnclearNumber(read)) return { ok: false, error: plainNumberHelp(obs.text) };
+  if (isUnclearNumber(read)) return { ok: false, error: typedNumberHelp(shown(obs.text), currentI18n()) };
   const n = read.ok ? read.value : null;
   if (n !== null) {
     if (obs.valueNum === n && obs.valueText == null) return { ok: true, value: null };
@@ -698,15 +728,15 @@ export function visitsForExport(
       return {
         id: e.id,
         when: formatVisitDate(e.startAt, !anon),
-        classLabel: CLASS_LABELS[e.class] ?? e.class,
-        statusLabel: STATUS_LABELS[e.status] ?? e.status,
+        classLabel: shown(CLASS_LABELS[e.class] ?? e.class, VISIT_CONTEXT),
+        statusLabel: shown(STATUS_LABELS[e.status] ?? e.status, VISIT_CONTEXT),
         reason: anon ? null : e.reasonText,
         recordedBy: anon ? null : e.recordedByName,
         note: anon ? null : e.note,
         vitals: sortVitals(rows).map((o) => {
           const m = observationMeasure(o, system);
           return {
-            label: o.text,
+            label: shown(o.text),
             value: m ? m.text : formatObservationValue(o),
             entered: m?.converted ? m.original : null,
             flag: isObservationOutsideRange(o),
@@ -714,7 +744,7 @@ export function visitsForExport(
         }),
         bmi: visitBmi(e.id, rows),
         labs: sortLabs(rows).map((o) => ({
-          label: o.text,
+          label: shown(o.text),
           value: formatObservationValue(o),
           range: o.referenceRangeText,
         })),
@@ -733,7 +763,7 @@ export function noteVisitForExport(
 ): string | null {
   if (!encounterId) return null;
   const visit = encounters.find((e) => e.id === encounterId && e.status !== "entered_in_error");
-  return visit ? `Visit: ${visitLabel({ ...visit, reasonText: null }, false)}` : null;
+  return visit ? t("Visit: {visit}", { visit: visitLabel({ ...visit, reasonText: null }, false) }) : null;
 }
 
 /**
@@ -746,11 +776,11 @@ export function bmiLineForExport(
   encounters: readonly EncounterRow[],
   observations: readonly ObservationRow[],
 ): { typed: string; workedOut: string } {
-  const typed = typeof typedBmi === "string" && typedBmi.trim() ? typedBmi.trim() : "not entered";
+  const typed = typeof typedBmi === "string" && typedBmi.trim() ? typedBmi.trim() : t("not entered");
   const latest = latestVisitBmi(encounters, observations);
   const workedOut = latest
-    ? `${formatNumber(latest.bmi)} kg/m² · visit of ${formatVisitDate(latest.visit.startAt, false)}`
-    : "needs height and weight in one visit";
+    ? `${formatNumber(latest.bmi)} kg/m² · ${t("visit of {when}", { when: formatVisitDate(latest.visit.startAt, false) })}`
+    : t("needs height and weight in one visit");
   return { typed, workedOut };
 }
 
@@ -765,16 +795,16 @@ export function visitSummaryLine(parts: {
   noteCount: number;
   rxCount: number;
 }): string {
-  const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+  return [parts.recordedBy, parts.vitals || t("No vitals"), visitCountsLine(parts)].filter(Boolean).join(" · ");
+}
+
+/** The counts at the end of a visit's line: "2 lab results · 1 note · 1 prescription". */
+export function visitCountsLine(parts: { labCount: number; noteCount: number; rxCount: number }): string {
   return [
-    parts.recordedBy,
-    parts.vitals || "No vitals",
-    n(parts.labCount, "lab result", "lab results"),
-    n(parts.noteCount, "note", "notes"),
-    n(parts.rxCount, "prescription", "prescriptions"),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+    plural(parts.labCount, { one: "# lab result", other: "# lab results" }),
+    plural(parts.noteCount, { one: "# note", other: "# notes" }),
+    plural(parts.rxCount, { one: "# prescription", other: "# prescriptions" }),
+  ].join(" · ");
 }
 
 /**

@@ -1,4 +1,5 @@
 import { ageFromDob } from './dob';
+import { clinicalDateOr } from '../i18n';
 
 export const formatLocation = (city: string, country: string): string => {
   if (!city && !country) return '';
@@ -23,32 +24,42 @@ export const dobToAge = (dob: string | Date): string => {
 export const formatDate = (date: string | Date): string => {
   if (!date) return '';
   const d = new Date(date);
-  return d.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  return clinicalDateOr(
+    d.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    }),
+    date,
+  );
 };
 
 export const formatDateShort = (date: string | Date): string => {
   if (!date) return '';
   const d = new Date(date);
-  return d.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
+  return clinicalDateOr(
+    d.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }),
+    date,
+  );
 };
 
 export const formatDateWithTime = (date: Date | string): string => {
   const d = typeof date === 'string' ? new Date(date) : date;
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return clinicalDateOr(
+    d.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+    d,
+    'dateTime',
+  );
 };
 
 export const getAnonymizedName = (firstName?: string | null, lastName?: string | null): string => {

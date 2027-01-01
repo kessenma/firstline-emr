@@ -11,8 +11,18 @@
 
 import React, { useCallback, useState } from "react";
 import {
+  ASK_CANCEL,
+  GIVE_BUTTON,
+  GIVE_TO_HINT,
+  GIVE_TO_LOADING,
+  GIVE_TO_NOT_LOADED,
+  GIVE_TO_TITLE,
   NOBODY_ELSE_COULD_TAKE,
+  REQUEST_KEEP_IT,
+  REQUEST_MOVE_CONFIRMS,
   REQUEST_MOVE_LABELS,
+  REQUEST_NOT_CHANGED,
+  REQUEST_NOT_GIVEN,
   leadLabelOfMarkers,
   type AnesthesiaRequestResponse,
   type AnesthesiaRequestRow,
@@ -28,22 +38,14 @@ import { Label } from "@/components/ui/label";
 import { LeadLabel } from "@/components/ui/lead-label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
-/** The two moves that end a request ask once more before they are sent. */
-const CONFIRMED: Partial<Record<RequestAction, { title: string; description: string }>> = {
-  withdraw: {
-    title: "Withdraw this request?",
-    description: "The request closes. Whoever took it is told and stays on the patient's care team until they leave it. A new request can be made afterwards.",
-  },
-  close: {
-    title: "Close this request as done?",
-    description: "The request closes and the person who asked is told. A new request can be made afterwards.",
-  },
-};
+/**
+ * The two moves that end a request ask once more before they are sent. Their words, and the
+ * words of "Give it to", live in @firstline/shared/anesthesia (requestViews.ts), where the
+ * phone reads them too. The names are kept for the files that import them from here.
+ */
+const CONFIRMED = REQUEST_MOVE_CONFIRMS;
 
-export const GIVE_TO_TITLE = "Give this request to";
-export const GIVE_TO_HINT = "The people who could take it. The person you pick joins the patient's care team and is told; they can give it back.";
-export const GIVE_TO_LOADING = "Loading who could take it…";
-export const GIVE_BUTTON = "Give it";
+export { GIVE_BUTTON, GIVE_TO_HINT, GIVE_TO_LOADING, GIVE_TO_TITLE };
 
 // ── The buttons ────────────────────────────────────────────────────────────────────────────
 
@@ -153,7 +155,7 @@ export function useRequestMoves(onChanged: (answer: AnesthesiaRequestResponse | 
         onChanged(answer);
         return true;
       } catch (error) {
-        setProblem({ id, message: error instanceof Error ? error.message : "The request could not be changed." });
+        setProblem({ id, message: error instanceof Error ? error.message : REQUEST_NOT_CHANGED });
         onChanged(null);
         return false;
       } finally {
@@ -174,7 +176,7 @@ export function useRequestMoves(onChanged: (answer: AnesthesiaRequestResponse | 
         fetchRequest(row.id, true)
           .then((answer) => setGiving((g) => (g && g.id === row.id ? { ...g, people: answer.giveTo ?? [] } : g)))
           .catch((error) =>
-            setGiving((g) => (g && g.id === row.id ? { ...g, people: [], problem: error instanceof Error ? error.message : "The list could not be loaded." } : g)),
+            setGiving((g) => (g && g.id === row.id ? { ...g, people: [], problem: error instanceof Error ? error.message : GIVE_TO_NOT_LOADED } : g)),
           );
         return;
       }
@@ -194,7 +196,7 @@ export function useRequestMoves(onChanged: (answer: AnesthesiaRequestResponse | 
           </DialogHeader>
           <DialogFooter className="gap-2">
             <Button type="button" intent="outline" onClick={() => setConfirm(null)}>
-              Keep it
+              {REQUEST_KEEP_IT}
             </Button>
             <Button
               type="button"
@@ -225,7 +227,7 @@ export function useRequestMoves(onChanged: (answer: AnesthesiaRequestResponse | 
           />
           <DialogFooter className="gap-2">
             <Button type="button" intent="outline" onClick={() => setGiving(null)}>
-              Cancel
+              {ASK_CANCEL}
             </Button>
             <Button
               type="button"
@@ -242,7 +244,7 @@ export function useRequestMoves(onChanged: (answer: AnesthesiaRequestResponse | 
                   setGiving(null);
                   onChanged(answer);
                 } catch (error) {
-                  setGiving((now) => (now ? { ...now, problem: error instanceof Error ? error.message : "The request could not be given." } : now));
+                  setGiving((now) => (now ? { ...now, problem: error instanceof Error ? error.message : REQUEST_NOT_GIVEN } : now));
                   onChanged(null);
                 } finally {
                   setBusy(null);

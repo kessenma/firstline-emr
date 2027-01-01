@@ -2,6 +2,7 @@
 // Display helpers for call UIs. Pure formatting — no platform APIs.
 
 import type { CallRecent } from './types';
+import { clinicalDateOr, t } from '../i18n';
 
 export function displayName(u: {
   firstName: string;
@@ -37,22 +38,29 @@ export function formatCallTime(iso: string): string {
 
   const now = new Date();
   if (date.toDateString() === now.toDateString()) {
-    return date.toLocaleTimeString(undefined, {
-      hour: 'numeric',
-      minute: '2-digit',
-    });
+    return clinicalDateOr(
+      date.toLocaleTimeString(undefined, {
+        hour: 'numeric',
+        minute: '2-digit',
+      }),
+      date,
+      'time',
+    );
   }
 
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  if (date.toDateString() === yesterday.toDateString()) return t('Yesterday');
 
   const sameYear = date.getFullYear() === now.getFullYear();
-  return date.toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    ...(sameYear ? {} : { year: 'numeric' }),
-  });
+  return clinicalDateOr(
+    date.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      ...(sameYear ? {} : { year: 'numeric' }),
+    }),
+    date,
+  );
 }
 
 /**

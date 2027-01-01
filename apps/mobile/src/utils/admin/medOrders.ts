@@ -10,6 +10,7 @@
 // Also the CSV the screen exports: one line per medication, with the order's date, and the PDF
 // with the same columns (admin parity M5c; made in ./sharePdfFile.ts). Pure: tested in
 // __tests__/medOrders.test.ts and __tests__/pdfExports.test.ts.
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import type { Medication } from '@firstline/shared/medications';
 import { syncTimestamp } from '@firstline/shared/clinical';
 import { csvText } from '@firstline/shared/my-cases';
@@ -104,7 +105,7 @@ export function formatOrderDate(orderDate: string | null): string {
   if (!orderDate) return 'No date';
   const d = new Date(orderDate);
   if (Number.isNaN(d.getTime())) return 'No date';
-  return `${d.toLocaleDateString()} at ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  return clinicalDateOr(`${d.toLocaleDateString()} at ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, d, 'dateTime');
 }
 
 /** `2026-12-13` from an order's date; empty when there is none. */

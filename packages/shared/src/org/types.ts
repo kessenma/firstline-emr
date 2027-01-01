@@ -6,6 +6,7 @@
 
 import type { LegalDocument } from "../legal-content/types";
 import type { DemoInfo } from "../demo/types";
+import type { UiLanguage } from "../i18n/core";
 import type { MonthNameSettings } from "../patient-utils/monthNames";
 import type { ProfileSpecialtyField } from "./specialtyFields";
 import type { MissionWordKey } from "./workStyle";
@@ -155,6 +156,27 @@ export interface PublicOrgProfile {
    */
   betaFeatures?: string[];
   /**
+   * Draft patient languages the server has switched on (PATIENT_DRAFT_LANGUAGES), by stored
+   * name: ["German"]. Absent when none is on, and on older servers: then no draft is offered.
+   */
+  patientDraftLanguages?: string[];
+  /**
+   * Languages the server offers to staff (UI_LANGUAGES), as codes with English first:
+   * ["en", "ar", "de"]. Absent when English is the only one, and on older servers: a phone
+   * then offers English only, whatever its build carries.
+   */
+  uiLanguages?: UiLanguage[];
+  /**
+   * Machine-written patient languages an admin switched off (docs/features/languages D23), by
+   * stored name: ["Farsi"]. Absent when all are on, and on older servers: then all are on.
+   */
+  patientLanguagesOff?: string[];
+  /**
+   * Which Arabic month names dates show (D22): "levant" or "both". Absent for the default
+   * Egypt and Gulf names, and on older servers.
+   */
+  arabicMonthNames?: "levant" | "both";
+  /**
    * Keys of the modules that are on (`@firstline/shared/modules`), worked out on the server: the
    * anesthesia record only when surgery and its Beta switch are both on. Read it with
    * `modulesOn` / `isModuleOn`. Absent on older servers: the defaults (surgery on), today's app.
@@ -231,4 +253,10 @@ export interface PublishedLegalDocument {
   /** Patient agreement only. */
   checkboxes: ConsentCheckbox[];
   effectiveAt: string | null;
+  /**
+   * True when the text shown is in a machine-written patient language and no person marked it
+   * checked (docs/features/languages D7, Q17): the page shows the machine-translation line
+   * next to it, and a consent given on it is stored with `draft_text`. Absent: false.
+   */
+  draftText?: boolean;
 }
