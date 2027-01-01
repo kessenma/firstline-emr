@@ -308,3 +308,115 @@ their neighbours, numbers kept as written, and admin section titles quoted in En
   where the two differed (74 rows), not row by row with the English hidden.
 - The 679 `it` rows without a safety mark are not drafted.
 - Nothing was looked at on a screen, so length and line breaks are unchecked.
+
+## Catch-up round (2027-01)
+
+Written on 2027-01-01 by the worker that drafted the German rows main's newer screens added
+(my cases, the theatre list, drips, two-factor resets, backup codes, admin sections). Same
+rules as above: every row is a machine draft with status `machine`; nobody has read them;
+nothing was looked at on a screen. Existing drafts were not changed.
+
+### What was drafted
+
+| Audience | Rows `new` before | Drafted | Left in English |
+|---|---|---|---|
+| patient | 3 | 3 | 0 |
+| clinical | 590 | 590 | 0 |
+| admin | 628 | 628 | 0 |
+| it | 671 | 8 (the `safety` rows) | 663 |
+| all | 1,892 | 1,229 | 663 |
+
+- 231 of them have `safety` = yes (sign-in, two-factor resets, drips, medical orders, deleting).
+- Order: patient and safety rows, then clinical, then admin; screen by screen.
+- The import refused no row. Later fixes to my own rows of this round: 6 (4 from the second
+  look, 1 glossary word, 1 section title now quoted in German).
+
+### What the second look changed
+
+Same method as above, on the 231 patient and safety rows: German only, what it says written
+down in English, then compared. **4 rows changed.** No negation lost, no before/after or
+stop/pause swap, no dialog whose buttons did not match.
+
+| id | Before | After | Why |
+|---|---|---|---|
+| `r5d4a0d762b` | Übernehmen | Diesen Wert verwenden | Button under a worked-out drip total. "Übernehmen" is also this screen's word for taking over the case. |
+| `r477d9bca94` | Kam nach | Weiter nach | "kam nach" can read as "came later". |
+| `r3a5ba7eea9` | Ich habe die Identität dieser Person geprüft | Ich habe mich vergewissert, wer diese Person ist | "geprüft" (checked) is weaker than "confirmed". |
+| `rfb128b534a` | Ich habe die Identität … geprüft: … | Ich habe mich vergewissert, wer diese Person ist: … | Same. |
+
+### New words of this round
+
+Not in the glossary; used the same way in every row.
+
+| English | German |
+|---|---|
+| theatre list / room / room team | OP-Plan / Saal / Saalteam |
+| planner, planners | planende Person, Planende |
+| drip / rate / total (of a drip) | Infusion / Laufrate / Gesamtmenge |
+| short case (anesthesia outside an operation) | Kurzer Fall |
+| standby (case) | Auf Abruf |
+| put on / take off (a case) | eintragen / austragen |
+| cancel a case | absagen (as a visit; not "Stornieren") |
+| clearing plan | Freigabeplan |
+| Suggest a plan / Order this day | Plan vorschlagen / Tag ordnen |
+| two-factor sign-in / reset | Zwei-Faktor-Anmeldung / Zurücksetzung |
+| backup codes / recovery code / temporary code | Sicherungscodes / Wiederherstellungscode / Temporärer Code |
+| local staff / visiting providers | lokales Personal / Angereiste Behandelnde |
+| batch (MedGemma) / dry run | Sammellauf / Probelauf |
+| redeploy | erneutes Deployment (Coolify's button "Redeploy" stays English) |
+
+### Rows I am least sure of
+
+| id | English | Draft | Why unsure |
+|---|---|---|---|
+| `rb0f3017b32` | Airway expected to be difficult | Schwieriger Atemweg erwartet | Safety. Anesthesia staff may say "Erwarteter schwieriger Atemweg". |
+| `r91cefb4bac` | Rate | Laufrate | Drip rate. "Infusionsrate" is the other candidate. |
+| `r918b4396f1` | Short case | Kurzer Fall | My own word; a German team may have a better one. |
+| `ra3e68623ed` | Standby (done if time allows) | Auf Abruf (wird gemacht, wenn die Zeit reicht) | "Standby" is also used as a loanword. The short badge "SB" became "Abruf" (`r6bfe7f022d`). |
+| `r05f23cb73b` | Order this day | Tag ordnen | Sorts the day's cases. Quoted the same way in 2 help texts. |
+| `rb0e66553b6` | Recovery code | Wiederherstellungscode | Not the glossary's "Recovery" (recovery room). |
+| `r54805fd8ca` | Where did the patient go? | Wohin kam die Patientin/der Patient? | Handover after anesthesia. Stiff, but does not add "transferred". |
+| `rd27993052b` | Batch | Sammellauf | My own word. |
+
+### Rows that need a code change
+
+| id | English | Problem |
+|---|---|---|
+| `r363047740c` | Your default is in {TIME_SETTINGS_PLACE}. | The value is the English "Settings, Time display". |
+| `r7b72cc3243` | … accept you as the new {leadRole}. | The value is the English "lead surgeon" or "lead clinician". Draft: "… als neue Leitung ({leadRole}) …". |
+| `ra45ba27622` and the row after it | Cases {rangeWord}. | The value is English ("on 4 Mar", "this week"). |
+| `ra06430c697` | Request {done}. | The value is the English "approved" or "denied". Draft: "Anfrage: {done}." |
+| `r70f9e8eb27` and two rows next to it | Create New {one} | `{one}` is the organization's word for a mission, in English; its gender would change the German. Draft: "Neu erstellen: {one}". |
+| `ra3cee4d138` | Search patients ({mode} preview) | `{mode}` is the English "light" or "dark". |
+| `rae9bab1179`, `r0e27b0535e` | Room teams: … By load: … / Spread … Fill … | The option labels are not marked, so the drafts quote them in English. |
+| `rb1a452e02b`, `r148ea0293d`, `r8612347efb` | … Appearance … / (Analytics) | Section titles not in the review file; quoted in English. "Server Setup" is in it now, so those rows say „Server-Einrichtung“. |
+
+### Rows that may not fit
+
+By length alone, 220 rows of this round have a short English text and a German draft more
+than a third longer. Mostly "Patientin/Patient", "… wird geladen" and "Zwei-Faktor-…". On
+buttons: `ra186082a5b` Up = Nach oben, `rab67dda52b` Down = Nach unten, `r5d4a0d762b` Use
+this = Diesen Wert verwenden, `r7ca14d3619` Clock = Uhrzeitformat, `r44ada5cb1e` Recipient =
+Empfängerin/Empfänger, `r0b75777733` Retry upload = Hochladen erneut versuchen.
+
+### Existing drafts I would change (not changed)
+
+| id | English | Draft | Why |
+|---|---|---|---|
+| `r305ac45ed5` | Switching... | Wird gewechselt... | `r1ff94d19a7` "Switching…" says "Wird umgeschaltet…"; one wording would be better. |
+| `r84ee5dd2b6` | Previous | Zurück | In the image gallery this is the previous picture; "Vorheriges" is clearer. Small. |
+| `r957c0545d1` | Password Reset | Passwort zurücksetzen | A section label; the phone now titles it "Password & 2FA Reset" (`Passwort- und 2FA-Zurücksetzung`). |
+
+### English texts that are unclear or inconsistent
+
+- "licence" and "license" both appear in new rows (`Open licence: {specialty}`, `Licence`).
+- "Try again." (a sentence, drafted "Versuchen Sie es erneut.") next to "Try again" (a
+  button, "Erneut versuchen").
+- The tool's example values for some placeholders are wrong (`{draftStart}` e.g. "Amina
+  Yusuf" is a clock time); the drafts follow the code, not the example.
+
+### What was not done
+
+- No second look on the 998 clinical and admin rows; only the automatic checks and a read of
+  the rows whose English has a glossary term the German lacks (1 row changed).
+- The 663 `it` rows without a safety mark stay English.
