@@ -28,7 +28,7 @@ import {
 } from '@firstline/shared/anesthesia';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { fetchRequestWithPeople, moveRequest } from '../../services/anesthesiaRequests';
-import { REQUEST_NEEDS_CONNECTION, type RequestButtons } from '../../utils/anesthesia/requests';
+import { REQUEST_NEEDS_CONNECTION, moveLabel, moveSpokenLabel, requestSaid, type RequestButtons } from '../../utils/anesthesia/requests';
 import { borderRadius, spacing } from '../../utils/theme';
 import { BigButton, Notes } from '../patient-chart/anesthesia/parts';
 import { LEAD_NAME_ROW, LeadLabel } from '../ui/LeadLabel';
@@ -52,7 +52,7 @@ export const RequestMoveButtons: React.FC<RequestMoveButtonsProps> = ({ buttons,
   if (buttons.kind === 'waiting') {
     return (
       <Text role="body" color="secondary" testID={`${testID}-waiting`}>
-        {REQUESTS_LOADING}
+        {requestSaid(REQUESTS_LOADING)}
       </Text>
     );
   }
@@ -61,7 +61,7 @@ export const RequestMoveButtons: React.FC<RequestMoveButtonsProps> = ({ buttons,
     // would list, and sends nothing without it.
     return (
       <View style={styles.buttons} testID={`${testID}-moves`}>
-        <BigButton label={REQUEST_NEEDS_CONNECTION} variant="outline" compact disabled onPress={NOTHING} testID={`${testID}-needs-connection`} />
+        <BigButton label={requestSaid(REQUEST_NEEDS_CONNECTION)} variant="outline" compact disabled onPress={NOTHING} testID={`${testID}-needs-connection`} />
       </View>
     );
   }
@@ -71,8 +71,8 @@ export const RequestMoveButtons: React.FC<RequestMoveButtonsProps> = ({ buttons,
       {buttons.moves.map((action) => (
         <BigButton
           key={action}
-          label={busy === action ? `${REQUEST_MOVE_LABELS[action]}…` : REQUEST_MOVE_LABELS[action]}
-          spokenLabel={forWhom ? `${REQUEST_MOVE_LABELS[action]}: request for ${forWhom}` : undefined}
+          label={moveLabel(action, busy === action)}
+          spokenLabel={forWhom ? moveSpokenLabel(action, forWhom) : undefined}
           variant={action === 'take' ? 'primary' : 'outline'}
           compact
           disabled={busy !== null}
@@ -112,21 +112,21 @@ export const GiveToPanel: React.FC<GiveToPanelProps> = ({ giving, sending, onPic
   return (
     <View style={styles.give} testID="give-to">
       <Text role="body" color="secondary">
-        {GIVE_TO_HINT}
+        {requestSaid(GIVE_TO_HINT)}
       </Text>
       <Notes lines={problem ? [problem] : []} tone="error" testID="give-to-problem" />
       {people === null && !problem ? (
         <Text role="body" color="secondary" testID="give-to-loading">
-          {GIVE_TO_LOADING}
+          {requestSaid(GIVE_TO_LOADING)}
         </Text>
       ) : null}
       {people !== null && people.length === 0 && !problem ? (
         <Text role="body" color="secondary" testID="give-to-nobody">
-          {NOBODY_ELSE_COULD_TAKE}
+          {requestSaid(NOBODY_ELSE_COULD_TAKE)}
         </Text>
       ) : null}
       {people !== null && people.length > 0 ? (
-        <View accessibilityRole="radiogroup" accessibilityLabel={GIVE_TO_TITLE} style={styles.people}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={requestSaid(GIVE_TO_TITLE)} style={styles.people}>
           {people.map((person) => {
             const selected = person.userId === picked;
             const lead = leadLabelOfMarkers(person.leads);
@@ -153,8 +153,8 @@ export const GiveToPanel: React.FC<GiveToPanelProps> = ({ giving, sending, onPic
         </View>
       ) : null}
       <View style={styles.buttons}>
-        <BigButton label={GIVE_BUTTON} compact disabled={!picked || sending} onPress={onGive} testID="give-to-send" />
-        <BigButton label={ASK_CANCEL} variant="outline" compact onPress={onCancel} testID="give-to-cancel" />
+        <BigButton label={requestSaid(GIVE_BUTTON)} compact disabled={!picked || sending} onPress={onGive} testID="give-to-send" />
+        <BigButton label={requestSaid(ASK_CANCEL)} variant="outline" compact onPress={onCancel} testID="give-to-cancel" />
       </View>
     </View>
   );
@@ -222,9 +222,10 @@ export function useRequestMoves({ onMoved, onChanged }: RequestMovesOptions): Re
     (row: { id: string }, action: RequestAction) => {
       const asked = REQUEST_MOVE_CONFIRMS[action];
       if (asked) {
-        Alert.alert(asked.title, asked.description, [
-          { text: REQUEST_KEEP_IT, style: 'cancel' },
-          { text: REQUEST_MOVE_LABELS[action], onPress: () => void send(row.id, action) },
+        // The shared words stay English (tests compare them); the question is drawn in the screen's language.
+        Alert.alert(requestSaid(asked.title), requestSaid(asked.description), [
+          { text: requestSaid(REQUEST_KEEP_IT), style: 'cancel' },
+          { text: requestSaid(REQUEST_MOVE_LABELS[action]), onPress: () => void send(row.id, action) },
         ]);
         return;
       }

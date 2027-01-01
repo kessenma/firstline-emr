@@ -14,7 +14,7 @@ import { ORG_SCOPE } from '@firstline/shared/my-cases';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAnesthesiaFeature } from '../../hooks/useAnesthesiaFeature';
 import { useOpenRequestCounts } from '../../hooks/useAnesthesiaRequests';
-import { OPEN_THE_THEATRE_LIST, queueTitle, requestsLinkLabel } from '../../utils/anesthesia/requests';
+import { OPEN_THE_THEATRE_LIST, requestSaid, requestsLinkLabel, requestsLinkTitle } from '../../utils/anesthesia/requests';
 import { borderRadius, spacing } from '../../utils/theme';
 import { BetaBadge, BigButton } from '../patient-chart/anesthesia/parts';
 import { Text } from '../ui/Text';
@@ -45,12 +45,12 @@ const Link: React.FC<RequestsLinkProps> = ({ missions, onOpen }) => {
           <View key={list.key} style={[styles.link, { borderColor: colors.border, backgroundColor: colors.surface }]} testID={`requests-link-${list.key}`}>
             <View style={styles.titleRow}>
               <Text role="cardTitle" style={styles.wraps}>
-                {`${queueTitle(open)}${name ? ` · ${name}` : ''}`}
+                {requestsLinkTitle(open, name)}
               </Text>
               <BetaBadge testID={`requests-link-beta-${list.key}`} />
             </View>
             <BigButton
-              label={OPEN_THE_THEATRE_LIST}
+              label={requestSaid(OPEN_THE_THEATRE_LIST)}
               spokenLabel={requestsLinkLabel(open, name)}
               variant="outline"
               compact
