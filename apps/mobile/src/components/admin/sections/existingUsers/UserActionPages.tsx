@@ -2,6 +2,7 @@
 // The person sheet's action pages: end sessions (the choice is the confirmation, as on the
 // web), add to a mission, and the medical licenses. Each page that loads shows its own
 // loading, error, empty and loaded state.
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Check, ExternalLink, FileText } from 'lucide-react-native';
@@ -133,7 +134,7 @@ function uploadedDay(iso: string | null): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? ''
-    : d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    : clinicalDateOr(d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }), d);
 }
 
 export function LicensesPage({

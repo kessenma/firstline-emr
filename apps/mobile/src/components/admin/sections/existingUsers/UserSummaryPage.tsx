@@ -3,6 +3,7 @@
 // as a grid of buttons that fit a phone), their profile as the server has it, and the two
 // histories. Before the server's copy arrives (or without a connection) the page shows what
 // the phone has synced, and editing waits for the server's copy.
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { FileText, Globe, LogOut, Pencil } from 'lucide-react-native';
@@ -23,7 +24,7 @@ function formatDay(day: string | null | undefined): string {
   const date = new Date(y, (m ?? 1) - 1, d ?? 1);
   return Number.isNaN(date.getTime())
     ? 'Not set'
-    : date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    : clinicalDateOr(date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), date);
 }
 
 function formatApproval(value: string | Date | undefined): string | null {
@@ -31,7 +32,7 @@ function formatApproval(value: string | Date | undefined): string | null {
   const d = new Date(value);
   return Number.isNaN(d.getTime())
     ? null
-    : d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    : clinicalDateOr(d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), d);
 }
 
 function Row({ label, value, testID }: { label: string; value: string; testID?: string }) {

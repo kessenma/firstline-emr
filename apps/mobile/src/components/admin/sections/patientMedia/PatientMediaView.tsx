@@ -3,6 +3,7 @@
 // working offline. Tiles resolve their own thumbnails as they scroll into view.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { clinicalDateOr, plural } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -125,7 +126,7 @@ export function PatientMediaView() {
       </Tabs>
 
       <Text style={[styles.countText, { color: colors.textSecondary }]}>
-        {totalCount} {totalCount === 1 ? 'item' : 'items'}
+        {plural(totalCount, { one: '# item', other: '# items' })}
       </Text>
     </View>
   );
@@ -289,7 +290,7 @@ function PatientMediaViewer({
           <View>
             <Text style={styles.footerPatient}>{item.patientName}</Text>
             <Text style={styles.footerMeta}>
-              {new Date(item.uploadedAt).toLocaleString()}
+              {clinicalDateOr(new Date(item.uploadedAt).toLocaleString(), new Date(item.uploadedAt), 'dateTime')}
             </Text>
             {item.contentType && (
               <Text style={styles.footerMeta}>{item.contentType}</Text>

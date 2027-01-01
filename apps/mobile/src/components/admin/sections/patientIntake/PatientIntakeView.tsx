@@ -4,6 +4,7 @@
 // message (with a language), send a custom confirmation, a plain preview, and the previous
 // settings. Rules: utils/patientIntakeMessages.ts.
 import React from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import { Alert, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { usePatientIntakeViewModel } from '../../../../viewModels/admin/usePatientIntakeViewModel';
@@ -165,7 +166,7 @@ export const PatientIntakeView: React.FC = () => {
       {vm.saved.updatedBy || vm.saved.updatedAt ? (
         <Text style={[styles.meta, { color: colors.textSecondary }]}>
           {`Last saved${vm.saved.updatedBy ? ` by ${vm.saved.updatedBy}` : ''}${
-            vm.saved.updatedAt ? ` on ${new Date(vm.saved.updatedAt).toLocaleDateString()}` : ''
+            vm.saved.updatedAt ? ` on ${clinicalDateOr(new Date(vm.saved.updatedAt).toLocaleDateString(), new Date(vm.saved.updatedAt))}` : ''
           }`}
         </Text>
       ) : null}
