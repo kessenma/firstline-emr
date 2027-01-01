@@ -1,6 +1,7 @@
 // apps/mobile/src/components/patient-chart/anesthesia/assessment/ClearanceMarksBox.tsx
 // The two marks before surgery on the phone: "Triage: cleared" and "Anesthesia: ready", as the
-// web chart shows them (ClearanceMarks.tsx), in the same words (webClearance.ts).
+// web chart shows them (ClearanceMarks.tsx), in the same words (webClearance.ts), told who
+// reads this screen.
 //
 // The marks are the server's answer (GET /api/anesthesia/clearance). The phone works out
 // neither of them. Without an answer read just now the box says why and shows no mark: a mark
@@ -12,44 +13,49 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { CheckCircle2, Circle } from 'lucide-react-native';
 import {
-  CLEARANCES_TITLE,
-  CLEARANCE_NOT_ASKED,
   clearanceMarkViews,
   clearanceRuleLine,
   clearanceStatusLine,
+  clearanceWords,
 } from '@firstline/shared/anesthesia';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
+import { shown } from '../../../../i18n/words';
+import { said, screenReader } from '../../../../utils/anesthesia/reader';
 import { borderRadius, spacing, typography } from '../../../../utils/theme';
 import { ASSESSMENT_LOADING, type MarksToShow } from '../../../../utils/anesthesia/assessment';
 
 export const ClearanceMarksBox: React.FC<{ marks: MarksToShow }> = ({ marks }) => {
   const colors = useThemeColors();
-  const ruleLine = marks.kind === 'shown' ? clearanceRuleLine(marks.clearance) : null;
+  const reader = screenReader();
+  const words = clearanceWords(reader);
+  // The patient's status is stored in English; `shown` draws the screen's word for it.
+  const ruleLine = marks.kind === 'shown' ? clearanceRuleLine(marks.clearance, reader, shown) : null;
   return (
     <View style={[styles.box, { borderColor: colors.border, backgroundColor: colors.surface }]} testID="clearance-marks">
       <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
-        {CLEARANCES_TITLE}
+        {words.title}
       </Text>
       {marks.kind === 'shown' ? (
         <>
           <Text style={[styles.small, { color: colors.textSecondary }]} testID="clearance-status">
-            {clearanceStatusLine(marks.clearance.status)}
+            {clearanceStatusLine(marks.clearance.status, reader, shown)}
           </Text>
-          {clearanceMarkViews(marks.clearance).map((m) => {
+          {clearanceMarkViews(marks.clearance, reader).map((m) => {
             const Icon = m.yes ? CheckCircle2 : Circle;
+            const spoken = [`${m.text}.`, m.detail, ...(m.asked ? [] : [words.notAsked])].join(' ');
             return (
               <View
                 key={m.mark}
                 style={[styles.mark, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceSecondary }]}
                 accessible
-                accessibilityLabel={`${m.text}. ${m.detail}${m.asked ? '' : ` ${CLEARANCE_NOT_ASKED}`}`}
+                accessibilityLabel={spoken}
                 testID={`clearance-mark-${m.mark}`}
               >
                 <Icon size={22} color={colors.text} />
                 <View style={styles.markText}>
                   <Text style={[styles.markTitle, { color: colors.text }]}>{m.text}</Text>
                   <Text style={[styles.small, { color: colors.text }]}>{m.detail}</Text>
-                  {m.asked ? null : <Text style={[styles.small, { color: colors.text }]}>{CLEARANCE_NOT_ASKED}</Text>}
+                  {m.asked ? null : <Text style={[styles.small, { color: colors.text }]}>{words.notAsked}</Text>}
                 </View>
               </View>
             );
@@ -62,7 +68,7 @@ export const ClearanceMarksBox: React.FC<{ marks: MarksToShow }> = ({ marks }) =
         </>
       ) : (
         <Text style={[styles.small, { color: colors.text }]} testID="clearance-left-out">
-          {marks.kind === 'left_out' ? marks.why : ASSESSMENT_LOADING}
+          {said(marks.kind === 'left_out' ? marks.why : ASSESSMENT_LOADING)}
         </Text>
       )}
     </View>

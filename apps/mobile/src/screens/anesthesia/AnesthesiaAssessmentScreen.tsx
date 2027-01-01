@@ -15,6 +15,7 @@ import { useClearanceMarks, usePatientAssessments } from '../../hooks/useAnesthe
 import { useChartFacts } from '../../hooks/useAnesthesiaCase';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { saveAssessment, sendUnsentAgain } from '../../services/anesthesiaCases';
+import { screenReader } from '../../utils/anesthesia/reader';
 import { AnesthesiaScreen, useHideTabBar } from './anesthesiaScreen';
 
 const AssessmentBody: React.FC<{ patientId: string }> = ({ patientId }) => {
@@ -37,7 +38,7 @@ const AssessmentBody: React.FC<{ patientId: string }> = ({ patientId }) => {
       held={assessments.held}
       marks={marks}
       mayWrite={canWriteAnesthesia(user?.accountType)}
-      weightLine={chartWeightLine(facts.weight)}
+      weightLine={chartWeightLine(facts.weight, screenReader())}
       allergyLine={facts.allergies}
       onBack={() => navigation.goBack()}
       onSave={async (draft, replaces) => {

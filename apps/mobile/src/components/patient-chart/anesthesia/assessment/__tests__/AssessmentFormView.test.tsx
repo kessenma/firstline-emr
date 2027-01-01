@@ -16,7 +16,6 @@ import {
   ASA_CLASS_OPTIONS,
   ASA_EMERGENCY_LABEL,
   ASSESSMENT_WORDS,
-  DRAFT_LABEL,
   HISTORY_ITEMS,
   HISTORY_SIGNS,
   LAST_CLEAR_FLUIDS_LABEL,
@@ -25,7 +24,10 @@ import {
   READY_LABEL,
   TECHNIQUES,
   asaChoiceLabel,
+  assessmentDraftLine,
+  assessmentWeightLine,
   emptyAssessmentDraft,
+  historyAnswerLabel,
   type AnesthesiaAssessmentRow,
   type AssessmentDraft,
 } from '@firstline/shared/anesthesia';
@@ -106,7 +108,7 @@ describe('the items are the shared list, in the web\'s words and order', () => {
       for (const o of item.options) expect(view.getByLabelText(`${item.label}: ${o.label}`)).toBeTruthy();
     }
     for (const item of HISTORY_ITEMS) {
-      for (const h of HISTORY_SIGNS) expect(view.getByLabelText(`${item.label}: ${h.word}`)).toBeTruthy();
+      for (const h of HISTORY_SIGNS) expect(view.getByLabelText(historyAnswerLabel(item.label, h.answer))).toBeTruthy();
     }
     for (const t of TECHNIQUES) expect(view.getByLabelText(`${W.technique}: ${t}`)).toBeTruthy();
     expect(view.getByLabelText(`${W.readyQuestion}: ${READY_LABEL}`)).toBeTruthy();
@@ -116,7 +118,7 @@ describe('the items are the shared list, in the web\'s words and order', () => {
     expect(view.getByText(LAST_CLEAR_FLUIDS_LABEL)).toBeTruthy();
     expect(view.getByText(W.historyHint)).toBeTruthy();
     expect(view.getByText(W.readyKept)).toBeTruthy();
-    expect(view.getByText(`${DRAFT_LABEL}: ${W.draftOf}`)).toBeTruthy();
+    expect(view.getByText(assessmentDraftLine())).toBeTruthy();
   });
 
   it('keeps the web\'s order: the groups, and the items inside them', () => {
@@ -130,7 +132,7 @@ describe('the items are the shared list, in the web\'s words and order', () => {
     const order = [
       W.fromChart,
       W.asa,
-      ...ASA_CLASS_OPTIONS.map(asaChoiceLabel),
+      ...ASA_CLASS_OPTIONS.map((o) => asaChoiceLabel(o)),
       ASA_EMERGENCY_LABEL,
       W.airway,
       ...AIRWAY_ITEMS.map((i) => i.label),
@@ -173,7 +175,7 @@ describe('the items are the shared list, in the web\'s words and order', () => {
         fireEvent.changeText(view.getByTestId('assessment-last-fluids-clock'), '0600');
       },
       history: () => {
-        HISTORY_ITEMS.forEach((item, i) => fireEvent.press(view.getByLabelText(`${item.label}: ${HISTORY_SIGNS[i % 2].word}`)));
+        HISTORY_ITEMS.forEach((item, i) => fireEvent.press(view.getByLabelText(historyAnswerLabel(item.label, HISTORY_SIGNS[i % 2].answer))));
       },
       historyNote: () => fireEvent.changeText(view.getByTestId('assessment-history-note'), 'test history note'),
       technique: () => fireEvent.press(view.getByLabelText(`${W.technique}: ${TECHNIQUES[1]}`)),
@@ -219,7 +221,7 @@ describe('nothing is proposed', () => {
 
   it('shows the chart\'s weight and allergies and copies neither into the assessment', async () => {
     const { view, save } = open();
-    expect(view.getByText(`${W.weight}: ${WEIGHT}`)).toBeTruthy();
+    expect(view.getByText(assessmentWeightLine(WEIGHT))).toBeTruthy();
     expect(view.getByText(ALLERGY)).toBeTruthy();
     expect(JSON.stringify(await save())).not.toMatch(/61\.5|test-allergen/);
   });
@@ -230,7 +232,7 @@ describe('nothing is proposed', () => {
       `${W.asa}: ${asaChoiceLabel(ASA_CLASS_OPTIONS[0])}`,
       ASA_EMERGENCY_LABEL,
       `${AIRWAY_ITEMS[0].label}: ${AIRWAY_ITEMS[0].options[0].label}`,
-      `${HISTORY_ITEMS[0].label}: ${HISTORY_SIGNS[0].word}`,
+      historyAnswerLabel(HISTORY_ITEMS[0].label, HISTORY_SIGNS[0].answer),
       `${W.technique}: ${TECHNIQUES[0]}`,
       W.consent,
     ];

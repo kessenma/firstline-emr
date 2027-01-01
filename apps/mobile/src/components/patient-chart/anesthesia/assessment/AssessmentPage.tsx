@@ -11,13 +11,15 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
 import {
-  ASSESSMENT_WORDS,
   READ_ONLY_MESSAGE,
   assessmentOpenLabel,
+  assessmentWords,
   showEarlierLabel,
   type AssessmentDraft,
 } from '@firstline/shared/anesthesia';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
+import { scrollsUpright, turnsWithDirection } from '../../../../i18n/neverMirrors';
+import { said, screenReader } from '../../../../utils/anesthesia/reader';
 import { spacing, typography } from '../../../../utils/theme';
 import {
   ASSESSMENT_BACK,
@@ -70,6 +72,11 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({
   const [showEarlier, setShowEarlier] = useState(false);
   const [sending, setSending] = useState(false);
   const { newest, earlier } = assessmentsView(rows);
+  // The shared words, in the language of this screen.
+  const reader = screenReader();
+  const W = assessmentWords(reader);
+  // Right to left, a scroll view is kept upright and its content set right to left again (i18n/neverMirrors.ts).
+  const upright = scrollsUpright();
 
   if (formOpen && mayWrite) {
     return (
@@ -102,13 +109,13 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({
   const refusedNewest = newest ? (held.get(newest.id) ?? null) : null;
 
   return (
-    <ScrollView contentContainerStyle={styles.content} testID="assessment-page">
+    <ScrollView style={upright?.outer} contentContainerStyle={upright ? [styles.content, upright.inner] : styles.content} testID="assessment-page">
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel={ASSESSMENT_BACK} testID="assessment-back">
-          <ChevronLeft size={28} color={colors.text} />
+        <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel={said(ASSESSMENT_BACK)} testID="assessment-back">
+          <ChevronLeft size={28} color={colors.text} style={turnsWithDirection()} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
-          {ASSESSMENT_WORDS.section}
+          {W.section}
         </Text>
       </View>
 
@@ -116,23 +123,23 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({
 
       {mayWrite ? null : (
         <Text style={[styles.text, { color: colors.text }]} testID="assessment-read-only">
-          {READ_ONLY_MESSAGE}
+          {said(READ_ONLY_MESSAGE)}
         </Text>
       )}
 
       {loading ? (
-        <Text style={[styles.text, { color: colors.textSecondary }]}>{ASSESSMENT_LOADING}</Text>
+        <Text style={[styles.text, { color: colors.textSecondary }]}>{said(ASSESSMENT_LOADING)}</Text>
       ) : newest ? (
-        card(newest, ASSESSMENT_WORDS.newest)
+        card(newest, W.newest)
       ) : (
         <Text style={[styles.text, { color: colors.textSecondary }]} testID="assessment-none">
-          {ASSESSMENT_WORDS.none}
+          {W.none}
         </Text>
       )}
 
       {refusedNewest && onSendAgain && canSendAgain(refusedNewest) ? (
         <BigButton
-          label={sending ? ASSESSMENT_SENDING : ASSESSMENT_SEND_AGAIN}
+          label={said(sending ? ASSESSMENT_SENDING : ASSESSMENT_SEND_AGAIN)}
           variant="outline"
           compact
           disabled={sending}
@@ -151,19 +158,19 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({
       {/* Until the assessments are read, nobody can tell a first one from a correction: the
           button waits, so a correction is never saved as a second, separate assessment. */}
       {mayWrite && !loading ? (
-        <BigButton label={assessmentOpenLabel(!!newest)} onPress={() => setFormOpen(true)} testID="assessment-open-form" />
+        <BigButton label={assessmentOpenLabel(!!newest, reader)} onPress={() => setFormOpen(true)} testID="assessment-open-form" />
       ) : null}
 
       {earlier.length > 0 ? (
         <>
           <BigButton
-            label={showEarlier ? ASSESSMENT_WORDS.hideEarlier : showEarlierLabel(earlier.length)}
+            label={showEarlier ? W.hideEarlier : showEarlierLabel(earlier.length, reader)}
             variant="outline"
             compact
             onPress={() => setShowEarlier((v) => !v)}
             testID="assessment-earlier-toggle"
           />
-          {showEarlier ? earlier.map((row) => card(row, ASSESSMENT_WORDS.earlier)) : null}
+          {showEarlier ? earlier.map((row) => card(row, W.earlier)) : null}
         </>
       ) : null}
     </ScrollView>

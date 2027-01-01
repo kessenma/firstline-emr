@@ -1,21 +1,23 @@
 // apps/mobile/src/components/patient-chart/anesthesia/assessment/AssessmentCardView.tsx
 // One stored assessment, read-only, as the web chart's card shows it (AssessmentCard.tsx): its
 // lines, Ready or not, who wrote it and when. One a correction replaced is drawn struck through
-// and says who struck it. The lines and sentences come from @firstline/shared/anesthesia.
+// and says who struck it. The lines and sentences come from @firstline/shared/anesthesia, told
+// who reads this screen; what a person typed is shown as typed.
 //
 // Nothing here is coloured by an answer. The one mark the phone adds says whether the server
 // has the assessment yet, in the words the rest of the record uses.
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
-  ASSESSMENT_WORDS,
   NOT_READY_LABEL,
   READY_LABEL,
   assessmentByLine,
   assessmentLines,
+  assessmentWords,
   type AnesthesiaAssessmentRow,
 } from '@firstline/shared/anesthesia';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
+import { recordWord, screenReader } from '../../../../utils/anesthesia/reader';
 import { borderRadius, spacing, typography } from '../../../../utils/theme';
 
 export const AssessmentCardView: React.FC<{
@@ -30,6 +32,7 @@ export const AssessmentCardView: React.FC<{
   const colors = useThemeColors();
   const struck = row.status === 'entered_in_error';
   const lineColor = struck ? colors.textSecondary : colors.text;
+  const reader = screenReader();
   return (
     <View
       style={[styles.card, { borderColor: colors.border, backgroundColor: struck ? colors.surfaceSecondary : colors.surface }]}
@@ -37,10 +40,10 @@ export const AssessmentCardView: React.FC<{
     >
       <View style={styles.top}>
         <Text style={[styles.heading, { color: colors.text }]} accessibilityRole="header">
-          {heading ?? ASSESSMENT_WORDS.heading}
+          {heading ?? assessmentWords(reader).heading}
         </Text>
         <Text style={[styles.badge, { color: colors.text, borderColor: colors.borderStrong }]} testID="assessment-card-ready">
-          {row.ready ? READY_LABEL : NOT_READY_LABEL}
+          {recordWord(row.ready ? READY_LABEL : NOT_READY_LABEL)}
         </Text>
       </View>
       {syncMark ? (
@@ -49,14 +52,14 @@ export const AssessmentCardView: React.FC<{
         </Text>
       ) : null}
       {syncReason ? <Text style={[styles.by, { color: colors.text }]}>{syncReason}</Text> : null}
-      {assessmentLines(row).map((l) => (
+      {assessmentLines(row, reader).map((l) => (
         <View key={l.label} style={styles.line} accessible accessibilityLabel={`${l.label}: ${l.value}`}>
           <Text style={[styles.label, { color: colors.textSecondary }]}>{l.label}</Text>
           <Text style={[styles.value, { color: lineColor }, struck && styles.struck]}>{l.value}</Text>
         </View>
       ))}
       <Text style={[styles.by, { color: colors.textSecondary }]} testID="assessment-card-by">
-        {assessmentByLine(row)}
+        {assessmentByLine(row, reader)}
       </Text>
     </View>
   );

@@ -5,6 +5,9 @@
 // come from @firstline/shared/anesthesia (webAssessment.ts); the phone adds only how a fasting
 // time is typed (utils/anesthesia/assessment.ts).
 //
+// The words are drawn in the language the app is set to. What is saved is not: a picked choice
+// is saved as the list's own value, and what a person typed is saved and shown as typed.
+//
 // It records what a person picked or typed. Nothing is picked when the form opens, nothing is
 // worked out from an answer, nothing is coloured or ordered by one, and a picked answer is put
 // back by tapping it again. Weight and allergies are shown from the chart and never copied in.
@@ -17,24 +20,27 @@ import {
   AIRWAY_ITEMS,
   ASA_CLASS_OPTIONS,
   ASA_EMERGENCY_LABEL,
-  ASSESSMENT_WORDS,
-  DRAFT_LABEL,
   HISTORY_ITEMS,
   HISTORY_SIGNS,
-  LAST_CLEAR_FLUIDS_LABEL,
-  LAST_SOLIDS_LABEL,
   NOT_READY_LABEL,
   READY_LABEL,
   TECHNIQUES,
   asaChoiceLabel,
   assessmentDraftFrom,
+  assessmentDraftLine,
   assessmentOpenLabel,
+  assessmentWeightLine,
+  assessmentWords,
   emptyAssessmentDraft,
+  historyAnswerLabel,
   withHistoryAnswer,
   type AnesthesiaAssessmentRow,
   type AssessmentDraft,
 } from '@firstline/shared/anesthesia';
+import type { I18n } from '@firstline/shared/i18n';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
+import { scrollsUpright } from '../../../../i18n/neverMirrors';
+import { recordWord, said, screenReader } from '../../../../utils/anesthesia/reader';
 import { borderRadius, spacing, typography } from '../../../../utils/theme';
 import {
   FASTING_DATE_HINT,
@@ -43,17 +49,17 @@ import {
   FASTING_TIME_LABEL,
   FASTING_TODAY,
   FASTING_YESTERDAY,
-  READY_UNPICKED_NOTE,
   dayInput,
   fastingInput,
   fastingParts,
   fastingReadBack,
+  readyUnpickedNote,
   typedClock,
   typedDay,
 } from '../../../../utils/anesthesia/assessment';
 import { BigButton, ChoiceChips, Notes, useFormBack, type Colors } from '../parts';
 
-const W = ASSESSMENT_WORDS;
+// The value is what the form keeps; the label is drawn in the screen's language.
 const READY_CHOICES = [
   { value: 'yes', label: READY_LABEL },
   { value: 'no', label: NOT_READY_LABEL },
@@ -157,46 +163,52 @@ const FastingField: React.FC<{
   clock: string;
   onChange: (day: string, clock: string) => void;
   colors: Colors;
+  /** Who reads the time read back under the fields. */
+  reader: I18n;
   testID: string;
-}> = ({ label, day, clock, onChange, colors, testID }) => {
-  const readBack = fastingReadBack(day, clock);
+}> = ({ label, day, clock, onChange, colors, reader, testID }) => {
+  const readBack = fastingReadBack(day, clock, reader);
+  const dateLabel = said(FASTING_DATE_LABEL);
+  const timeLabel = said(FASTING_TIME_LABEL);
+  const today = said(FASTING_TODAY);
+  const yesterday = said(FASTING_YESTERDAY);
   const input = { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surface };
   return (
     <View style={styles.field} testID={testID}>
       <Text style={[styles.itemLabel, { color: colors.text }]}>{label}</Text>
-      <Text style={[styles.hint, { color: colors.textSecondary }]}>{FASTING_DATE_LABEL}</Text>
+      <Text style={[styles.hint, { color: colors.textSecondary }]}>{dateLabel}</Text>
       <TextInput
         value={day}
-        onChangeText={(t) => onChange(typedDay(t), clock)}
+        onChangeText={(typed) => onChange(typedDay(typed), clock)}
         placeholder={FASTING_DATE_HINT}
         placeholderTextColor={colors.placeholder}
         keyboardType="number-pad"
         maxLength={10}
         style={[styles.input, input]}
-        accessibilityLabel={`${label}: ${FASTING_DATE_LABEL}`}
+        accessibilityLabel={`${label}: ${dateLabel}`}
         testID={`${testID}-day`}
       />
       <View style={styles.row}>
-        <BigButton label={FASTING_TODAY} variant="outline" compact onPress={() => onChange(dayInput(Date.now()), clock)} spokenLabel={`${label}: ${FASTING_TODAY}`} testID={`${testID}-today`} />
+        <BigButton label={today} variant="outline" compact onPress={() => onChange(dayInput(Date.now()), clock)} spokenLabel={`${label}: ${today}`} testID={`${testID}-today`} />
         <BigButton
-          label={FASTING_YESTERDAY}
+          label={yesterday}
           variant="outline"
           compact
           onPress={() => onChange(dayInput(Date.now(), 1), clock)}
-          spokenLabel={`${label}: ${FASTING_YESTERDAY}`}
+          spokenLabel={`${label}: ${yesterday}`}
           testID={`${testID}-yesterday`}
         />
       </View>
-      <Text style={[styles.hint, { color: colors.textSecondary }]}>{FASTING_TIME_LABEL}</Text>
+      <Text style={[styles.hint, { color: colors.textSecondary }]}>{timeLabel}</Text>
       <TextInput
         value={clock}
-        onChangeText={(t) => onChange(day, typedClock(t))}
+        onChangeText={(typed) => onChange(day, typedClock(typed))}
         placeholder={FASTING_TIME_HINT}
         placeholderTextColor={colors.placeholder}
         keyboardType="number-pad"
         maxLength={5}
         style={[styles.input, input]}
-        accessibilityLabel={`${label}: ${FASTING_TIME_LABEL}`}
+        accessibilityLabel={`${label}: ${timeLabel}`}
         testID={`${testID}-clock`}
       />
       {readBack ? (
@@ -221,6 +233,11 @@ export const AssessmentFormView: React.FC<AssessmentFormViewProps> = ({ replaces
   const touched = useRef(false);
   const keyboardRoom = useAndroidKeyboardRoom();
   useFormBack(onCancel, touched);
+  // The shared words, in the language of this screen.
+  const reader = screenReader();
+  const W = assessmentWords(reader);
+  // Right to left, a scroll view is kept upright and its content set right to left again (i18n/neverMirrors.ts).
+  const upright = scrollsUpright();
 
   // A message about what was missing goes away once the form changes; the next save checks again.
   const changed = () => {
@@ -252,8 +269,8 @@ export const AssessmentFormView: React.FC<AssessmentFormViewProps> = ({ replaces
 
   return (
     <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={[styles.content, { paddingBottom: spacing.xl + keyboardRoom }]}
+      style={upright ? [styles.scroll, upright.outer] : styles.scroll}
+      contentContainerStyle={[styles.content, { paddingBottom: spacing.xl + keyboardRoom }, upright?.inner]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       automaticallyAdjustKeyboardInsets
@@ -261,33 +278,33 @@ export const AssessmentFormView: React.FC<AssessmentFormViewProps> = ({ replaces
     >
       <View style={styles.head}>
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header" testID="assessment-form-title">
-          {assessmentOpenLabel(!!replaces)}
+          {assessmentOpenLabel(!!replaces, reader)}
         </Text>
-        <Text style={[styles.hint, { color: colors.textSecondary }]}>{`${DRAFT_LABEL}: ${W.draftOf}`}</Text>
+        <Text style={[styles.hint, { color: colors.textSecondary }]}>{assessmentDraftLine(reader)}</Text>
         {replaces ? <Text style={[styles.hint, { color: colors.textSecondary }]}>{W.correctionKeeps}</Text> : null}
       </View>
 
       <Group title={W.fromChart} colors={colors} testID="assessment-chart-facts">
-        <Text style={[styles.itemLabel, { color: colors.text }]}>{`${W.weight}: ${weightLine}`}</Text>
+        <Text style={[styles.itemLabel, { color: colors.text }]}>{assessmentWeightLine(weightLine, reader)}</Text>
         <Text style={[styles.itemLabel, { color: colors.text }]}>{allergyLine}</Text>
       </Group>
 
       <Group title={W.asa} colors={colors} testID="assessment-asa">
         <ChoiceChips
-          options={ASA_CLASS_OPTIONS.map((o) => ({ value: String(o.value), label: asaChoiceLabel(o) }))}
+          options={ASA_CLASS_OPTIONS.map((o) => ({ value: String(o.value), label: asaChoiceLabel(o, reader) }))}
           value={draft.asaClass === null ? '' : String(draft.asaClass)}
           onChange={(v) => set('asaClass', draft.asaClass === Number(v) ? null : Number(v))}
           labelPrefix={W.asa}
         />
-        <Tick label={ASA_EMERGENCY_LABEL} checked={draft.asaEmergency} onChange={(v) => set('asaEmergency', v)} colors={colors} testID="assessment-asa-emergency" />
+        <Tick label={recordWord(ASA_EMERGENCY_LABEL)} checked={draft.asaEmergency} onChange={(v) => set('asaEmergency', v)} colors={colors} testID="assessment-asa-emergency" />
       </Group>
 
       <Group title={W.airway} colors={colors} testID="assessment-airway">
         {AIRWAY_ITEMS.map((item) => (
           <View key={item.key} style={styles.field} testID={`assessment-airway-${item.key}`}>
-            <Text style={[styles.itemLabel, { color: colors.text }]}>{item.label}</Text>
+            <Text style={[styles.itemLabel, { color: colors.text }]}>{recordWord(item.label)}</Text>
             <ChoiceChips
-              options={item.options}
+              options={item.options.map((o) => ({ value: o.value, label: recordWord(o.label) }))}
               value={draft.airway[item.key] ?? ''}
               onChange={(v) => {
                 const next = { ...draft.airway };
@@ -295,16 +312,16 @@ export const AssessmentFormView: React.FC<AssessmentFormViewProps> = ({ replaces
                 else next[item.key] = v;
                 set('airway', next);
               }}
-              labelPrefix={item.label}
+              labelPrefix={recordWord(item.label)}
             />
           </View>
         ))}
-        <Field label={W.airwayNote} value={draft.airwayNote} onChangeText={(t) => set('airwayNote', t)} colors={colors} multiline testID="assessment-airway-note" />
+        <Field label={W.airwayNote} value={draft.airwayNote} onChangeText={(typed) => set('airwayNote', typed)} colors={colors} multiline testID="assessment-airway-note" />
       </Group>
 
       <Group title={W.fasting} colors={colors} testID="assessment-fasting">
         <FastingField
-          label={LAST_SOLIDS_LABEL}
+          label={W.lastSolids}
           day={solids.day}
           clock={solids.clock}
           onChange={(day, clock) => {
@@ -312,10 +329,11 @@ export const AssessmentFormView: React.FC<AssessmentFormViewProps> = ({ replaces
             changed();
           }}
           colors={colors}
+          reader={reader}
           testID="assessment-last-solids"
         />
         <FastingField
-          label={LAST_CLEAR_FLUIDS_LABEL}
+          label={W.lastClearFluids}
           day={fluids.day}
           clock={fluids.clock}
           onChange={(day, clock) => {
@@ -323,6 +341,7 @@ export const AssessmentFormView: React.FC<AssessmentFormViewProps> = ({ replaces
             changed();
           }}
           colors={colors}
+          reader={reader}
           testID="assessment-last-fluids"
         />
       </Group>
@@ -330,7 +349,7 @@ export const AssessmentFormView: React.FC<AssessmentFormViewProps> = ({ replaces
       <Group title={W.history} hint={W.historyHint} colors={colors} testID="assessment-history">
         {HISTORY_ITEMS.map((item) => (
           <View key={item.key} style={styles.historyRow} testID={`assessment-history-${item.key}`}>
-            <Text style={[styles.itemLabel, styles.historyLabel, { color: colors.text }]}>{item.label}</Text>
+            <Text style={[styles.itemLabel, styles.historyLabel, { color: colors.text }]}>{recordWord(item.label)}</Text>
             <View style={styles.signs}>
               {HISTORY_SIGNS.map((h) => {
                 const on = draft.history[item.key] === h.answer;
@@ -341,7 +360,7 @@ export const AssessmentFormView: React.FC<AssessmentFormViewProps> = ({ replaces
                     style={[styles.sign, { borderColor: on ? colors.text : colors.borderStrong, backgroundColor: on ? colors.text : 'transparent' }]}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${item.label}: ${h.word}`}
+                    accessibilityLabel={historyAnswerLabel(item.label, h.answer, reader)}
                   >
                     <Text style={[styles.signText, { color: on ? colors.background : colors.text }]}>{h.sign}</Text>
                   </TouchableOpacity>
@@ -350,27 +369,28 @@ export const AssessmentFormView: React.FC<AssessmentFormViewProps> = ({ replaces
             </View>
           </View>
         ))}
-        <Field label={W.historyNote} value={draft.historyNote} onChangeText={(t) => set('historyNote', t)} colors={colors} multiline testID="assessment-history-note" />
+        <Field label={W.historyNote} value={draft.historyNote} onChangeText={(typed) => set('historyNote', typed)} colors={colors} multiline testID="assessment-history-note" />
       </Group>
 
       <Group title={W.plan} colors={colors} testID="assessment-plan">
         <View style={styles.field}>
           <Text style={[styles.itemLabel, { color: colors.text }]}>{W.technique}</Text>
           <ChoiceChips
-            options={TECHNIQUES.map((t) => ({ value: t, label: t }))}
+            // The technique is kept as the list's own English; only the chip's label is drawn in the language.
+            options={TECHNIQUES.map((technique) => ({ value: technique, label: recordWord(technique) }))}
             value={draft.technique}
             onChange={(v) => set('technique', draft.technique === v ? '' : v)}
             labelPrefix={W.technique}
           />
         </View>
-        <Field label={W.planNote} value={draft.planNote} onChangeText={(t) => set('planNote', t)} colors={colors} testID="assessment-plan-note" />
+        <Field label={W.planNote} value={draft.planNote} onChangeText={(typed) => set('planNote', typed)} colors={colors} testID="assessment-plan-note" />
         <Tick label={W.consent} checked={draft.consentNoted} onChange={(v) => set('consentNoted', v)} colors={colors} testID="assessment-consent" />
-        <Field label={W.note} value={draft.note} onChangeText={(t) => set('note', t)} colors={colors} multiline testID="assessment-note" />
+        <Field label={W.note} value={draft.note} onChangeText={(typed) => set('note', typed)} colors={colors} multiline testID="assessment-note" />
       </Group>
 
       <Group title={W.readyQuestion} colors={colors} testID="assessment-ready">
         <ChoiceChips
-          options={READY_CHOICES}
+          options={READY_CHOICES.map((c) => ({ value: c.value, label: recordWord(c.label) }))}
           value={readyPicked ? (draft.ready ? 'yes' : 'no') : ''}
           onChange={(v) => {
             setReadyPicked(true);
@@ -380,7 +400,7 @@ export const AssessmentFormView: React.FC<AssessmentFormViewProps> = ({ replaces
         />
         {readyPicked ? null : (
           <Text style={[styles.hint, { color: colors.textSecondary }]} testID="assessment-ready-unpicked">
-            {READY_UNPICKED_NOTE}
+            {readyUnpickedNote()}
           </Text>
         )}
         <Text style={[styles.hint, { color: colors.textSecondary }]}>{W.readyKept}</Text>

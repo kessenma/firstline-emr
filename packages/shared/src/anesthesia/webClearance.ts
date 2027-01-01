@@ -14,6 +14,8 @@
 //   GET  /api/org/profile                       carries `surgeryClearance` while the feature is on
 
 import { TRIAGE } from '../user/accountTypes';
+import type { I18n } from '../i18n';
+import { RECORD_ENGLISH, i18nFor } from './reader';
 import { dayAndClock } from './webAssessment';
 
 export const SURGERY_CLEARANCE_RULES = ['triage', 'anesthesia', 'both'] as const;
@@ -248,14 +250,31 @@ export function validateSetClearanceSetting(
 }
 
 // --- The two marks as a screen shows them ---
-// One copy of the sentences for the web chart and the phone. Both read a PatientClearanceResponse
-// the server made; nothing here decides a mark.
+// The sentences the phone draws the marks with, each the same text the web chart shows (a test
+// reads the web's file and holds them together). Both screens read a PatientClearanceResponse
+// the server made; nothing here decides a mark. Told the reader, a builder answers in that
+// reader's language; left out, the record's English.
 
-export const CLEARANCES_TITLE = 'Clearances before surgery';
-export const CLEARANCE_NOT_ASKED = 'Not asked for before surgery here.';
+export function clearanceWords(i18n: I18n = RECORD_ENGLISH) {
+  const { t } = i18nFor(i18n);
+  return {
+    title: t('Clearances before surgery'),
+    notAsked: t('Not asked for before surgery here.'),
+  };
+}
+
+export const CLEARANCES_TITLE = clearanceWords().title;
+export const CLEARANCE_NOT_ASKED = clearanceWords().notAsked;
+
+/** A patient's status in the reader's language. The screen gives its own reader of that list. */
+export type StatusWord = (status: string) => string;
+const asStored: StatusWord = (status) => status;
 
 /** "Status: Pre-Op / Not Cleared", or "Status: not set". */
-export const clearanceStatusLine = (status: string | null): string => `Status: ${status ?? 'not set'}`;
+export function clearanceStatusLine(status: string | null, i18n: I18n = RECORD_ENGLISH, statusWord: StatusWord = asStored): string {
+  const { t } = i18nFor(i18n);
+  return status ? t('Status: {status}', { status: statusWord(status) }) : t('Status: not set');
+}
 
 export interface ClearanceMarkView {
   mark: ClearanceMark;
@@ -269,28 +288,40 @@ export interface ClearanceMarkView {
 }
 
 /** The two marks in the order every screen shows them: triage, then anesthesia. */
-export function clearanceMarkViews(clearance: PatientClearanceResponse): ClearanceMarkView[] {
+export function clearanceMarkViews(clearance: PatientClearanceResponse, i18n: I18n = RECORD_ENGLISH): ClearanceMarkView[] {
+  const { t, word } = i18nFor(i18n);
   const { triage, anesthesia, needed } = clearance;
+  // One sentence for each shape, so a translator can order it.
+  const marked = { name: triage.markedByName ?? '', when: triage.markedAt ? dayAndClock(triage.markedAt, i18n) : '' };
   const triageDetail = triage.fromStatus
-    ? 'From the status.'
+    ? t('From the status.')
     : triage.markedAt
-      ? `${triage.cleared ? 'Given' : 'Taken back'}${triage.markedByName ? ` by ${triage.markedByName}` : ''}, ${dayAndClock(triage.markedAt)}.`
-      : 'Not given yet.';
+      ? triage.cleared
+        ? triage.markedByName
+          ? t('Given by {name}, {when}.', marked)
+          : t('Given, {when}.', marked)
+        : triage.markedByName
+          ? t('Taken back by {name}, {when}.', marked)
+          : t('Taken back, {when}.', marked)
+      : t('Not given yet.');
+  const assessed = { name: anesthesia.byName ?? '', when: dayAndClock(anesthesia.at, i18n) };
   const anesthesiaDetail = anesthesia.assessmentId
-    ? `Newest assessment${anesthesia.byName ? ` by ${anesthesia.byName}` : ''}, ${dayAndClock(anesthesia.at)}.`
-    : 'No assessment yet.';
+    ? anesthesia.byName
+      ? t('Newest assessment by {name}, {when}.', assessed)
+      : t('Newest assessment, {when}.', assessed)
+    : t('No assessment yet.');
   return [
     {
       mark: 'triage',
       yes: triage.cleared,
-      text: triage.cleared ? CLEARANCE_MARK_TEXT.triage.yes : CLEARANCE_MARK_TEXT.triage.no,
+      text: word(triage.cleared ? CLEARANCE_MARK_TEXT.triage.yes : CLEARANCE_MARK_TEXT.triage.no),
       detail: triageDetail,
       asked: needed.includes('triage'),
     },
     {
       mark: 'anesthesia',
       yes: anesthesia.ready,
-      text: anesthesia.ready ? CLEARANCE_MARK_TEXT.anesthesia.yes : CLEARANCE_MARK_TEXT.anesthesia.no,
+      text: word(anesthesia.ready ? CLEARANCE_MARK_TEXT.anesthesia.yes : CLEARANCE_MARK_TEXT.anesthesia.no),
       detail: anesthesiaDetail,
       asked: needed.includes('anesthesia'),
     },
@@ -301,15 +332,20 @@ export function clearanceMarkViews(clearance: PatientClearanceResponse): Clearan
  * What the organization asks for and what is still missing, as one sentence. Null with the
  * default setting, where the status alone is the clearance and there is nothing to say.
  */
-export function clearanceRuleLine(clearance: PatientClearanceResponse): string | null {
+export function clearanceRuleLine(clearance: PatientClearanceResponse, i18n: I18n = RECORD_ENGLISH, statusWord: StatusWord = asStored): string | null {
+  const { t, word, translated } = i18nFor(i18n);
   const { rule, missing, triage } = clearance;
   if (rule === 'triage') return null;
   const past = clearance.status !== null && triage.fromStatus;
-  const names = missing.map((m) => `"${CLEARANCE_MARK_TEXT[m].yes}"`).join(' and ');
+  const ruleLabel = surgeryClearanceLabel(rule);
+  const status = statusWord(CLEARED_STATUS);
+  // The marks still missing, by name: one, or two joined as the reader's language joins them.
+  const names = missing.map((m) => word(CLEARANCE_MARK_TEXT[m].yes));
+  const marks = names.length === 2 ? t('"{first}" and "{second}"', { first: names[0], second: names[1] }) : names.map((n) => `"${n}"`).join(' and ');
   const rest = past
-    ? 'The patient is past this step.'
+    ? t('The patient is past this step.')
     : missing.length > 0
-      ? `Still missing before the status can be set to ${CLEARED_STATUS}: ${names}.`
-      : `Everything asked for is in. The status can now be set to ${CLEARED_STATUS}.`;
-  return `This organization asks for: ${surgeryClearanceLabel(rule).toLowerCase()}. ${rest}`;
+      ? t('Still missing before the status can be set to {status}: {marks}.', { status, marks })
+      : t('Everything asked for is in. The status can now be set to {status}.', { status });
+  return `${t('This organization asks for: {rule}.', { rule: translated ? word(ruleLabel) : ruleLabel.toLowerCase() })} ${rest}`;
 }

@@ -11,6 +11,10 @@
 // nothing: no class is worked out, no airway mark follows from a finding, and a fasting time is
 // a time, never "long enough". Nothing is read from the patient's chart into the assessment.
 //
+// The constants here stay English (tests compare them, and a typed value is never changed). A
+// screen draws a sentence through `said()` in the language the app is set to;
+// ASSESSMENT_SENTENCES marks each one for the list of texts.
+//
 // A correction is a new assessment that carries `replaces`. The one before it stays in the
 // table, marked struck with the correction's time and author: the marks the server gives it
 // when the correction arrives. Nothing is deleted or overwritten.
@@ -28,7 +32,9 @@ import {
   type Author,
   type PatientClearanceResponse,
 } from '@firstline/shared/anesthesia';
+import { msg, t, type I18n, type MessageDescriptor } from '@firstline/shared/i18n';
 import { digitsOnly } from '../numberTyping';
+import { recordWord, said } from './reader';
 import { WAITING_TO_SYNC } from './recordView';
 import { UNSENT_TABLE, flag, insert, json, num, text, type Row, type Statement } from './rows';
 import { patchHeldStatement, unsentMark, withUnsentRows, type UnsentChange } from './unsent';
@@ -120,7 +126,7 @@ export function assessmentsView(rows: readonly PhoneAssessmentRow[]): Assessment
 export function assessmentSyncMark(row: Pick<PhoneAssessmentRow, 'id' | 'onServer'>, held: ReadonlyMap<string, UnsentChange>): string | null {
   const refused = held.get(row.id);
   if (refused) return unsentMark(refused.code);
-  return row.onServer ? null : WAITING_TO_SYNC;
+  return row.onServer ? null : said(WAITING_TO_SYNC);
 }
 
 // --- The form ---
@@ -128,12 +134,15 @@ export function assessmentSyncMark(row: Pick<PhoneAssessmentRow, 'id' | 'onServe
 /** The words only the phone's form has: its fasting fields are typed, not picked from a calendar. */
 export const FASTING_DATE_LABEL = 'Date (year-month-day)';
 export const FASTING_TIME_LABEL = 'Time (24 hours)';
+/** The shape to type, the same in every language: never translated. */
 export const FASTING_DATE_HINT = 'YYYY-MM-DD';
 export const FASTING_TIME_HINT = 'HH:MM';
 export const FASTING_TODAY = 'Today';
 export const FASTING_YESTERDAY = 'Yesterday';
 /** The Ready choice starts with neither picked; the record needs one of the two. */
 export const READY_UNPICKED_NOTE = `Nothing picked is kept as "${NOT_READY_LABEL}".`;
+/** The same sentence for the screen: the choice's word is the reader's. */
+export const readyUnpickedNote = (): string => t('Nothing picked is kept as "{choice}".', { choice: recordWord(NOT_READY_LABEL) });
 export const ASSESSMENT_BACK = 'Back';
 export const ASSESSMENT_LOADING = 'Loading…';
 export const ASSESSMENT_SEND_AGAIN = 'Send again';
@@ -164,10 +173,13 @@ export function fastingParts(value: string): { day: string; clock: string } {
   return at === -1 ? { day: value, clock: '' } : { day: value.slice(0, at), clock: value.slice(at + 1, at + 6) };
 }
 
-/** What will be kept, read back under the fields: a day and a time, or '' while unreadable. */
-export function fastingReadBack(day: string, clock: string): string {
+/**
+ * What will be kept, read back under the fields: a day and a time, or '' while unreadable.
+ * `reader`: who reads it on this screen; left out, the record's own English.
+ */
+export function fastingReadBack(day: string, clock: string, reader?: I18n): string {
   const iso = localInputToIso(fastingInput(day, clock));
-  return iso ? dayAndClock(iso) : '';
+  return iso ? dayAndClock(iso, reader) : '';
 }
 
 /** This device's day, `daysBack` days ago, as the date field takes it. Only for a button a person taps. */
@@ -263,6 +275,23 @@ export const MARKS_NEED_CONNECTION =
   'The two marks before surgery are read from the server. They show here when this phone has a connection.';
 export const MARKS_WAIT_FOR_UPLOAD =
   'An assessment on this phone is not on the server yet. The two marks show here once it is sent.';
+
+/**
+ * The fixed sentences above, marked for the list of texts. The constants stay English; a screen
+ * draws them with `said()`. ("Waiting to sync" and the read-only sentence have their rows already.)
+ */
+export const ASSESSMENT_SENTENCES: readonly MessageDescriptor[] = [
+  msg('Date (year-month-day)'),
+  msg('Time (24 hours)'),
+  msg('Today'),
+  msg('Yesterday'),
+  msg('Back'),
+  msg('Loading…'),
+  msg('Send again'),
+  msg('Sending…'),
+  msg('The two marks before surgery are read from the server. They show here when this phone has a connection.'),
+  msg('An assessment on this phone is not on the server yet. The two marks show here once it is sent.'),
+];
 
 export type MarksToShow =
   | { kind: 'shown'; clearance: PatientClearanceResponse }

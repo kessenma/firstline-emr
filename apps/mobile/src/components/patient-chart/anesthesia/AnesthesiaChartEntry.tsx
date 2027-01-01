@@ -10,9 +10,9 @@ import { spacing, typography } from '../../../utils/theme';
 import { CHROME_MAX_FONT_SCALE } from '../../../utils/textScale';
 import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
 import { usePatientCaseCount } from '../../../hooks/useAnesthesiaCase';
-import { ASSESSMENT_WORDS } from '@firstline/shared/anesthesia';
+import { assessmentWords } from '@firstline/shared/anesthesia';
 import { FEATURE_TITLE } from '../../../utils/anesthesia/feature';
-import { said } from '../../../utils/anesthesia/reader';
+import { said, screenReader } from '../../../utils/anesthesia/reader';
 import { BetaBadge, BigButton } from './parts';
 
 interface Props {
@@ -57,7 +57,7 @@ const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases, onOpen
         />
         {onOpenAssessment ? (
           <BigButton
-            label={ASSESSMENT_WORDS.heading}
+            label={assessmentWords(screenReader()).heading}
             variant="outline"
             compact
             onPress={onOpenAssessment}
