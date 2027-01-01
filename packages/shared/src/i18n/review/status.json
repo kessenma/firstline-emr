@@ -60,8 +60,8 @@
       "rows": 6611,
       "unreadPatientOrSafety": 1983,
       "all": {
-        "new": 1030,
-        "machine": 5581,
+        "new": 847,
+        "machine": 5764,
         "reviewed": 0,
         "question": 0
       },
@@ -85,8 +85,8 @@
           "question": 0
         },
         "admin": {
-          "new": 367,
-          "machine": 1188,
+          "new": 184,
+          "machine": 1371,
           "reviewed": 0,
           "question": 0
         },
