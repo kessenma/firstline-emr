@@ -117,7 +117,7 @@ describe('the same order as the web page', () => {
   const defaults = missionAnesthesiaDefaults();
   const noop = () => undefined;
   const page: MissionSettingsOnPhone = {
-    mission: { id: 'a7c43f81-496d-5c26-ae53-97faf1ac3d5d', name: 'Made-up mission', completed: false },
+    mission: { id: 'made-up-mission', name: 'Made-up mission', completed: false },
     organization: 'Made-up clinic',
     inForce: { settings: defaults, ownRow: false, changedByName: null, changedAt: null },
     draft: settingsDraftOf(defaults),

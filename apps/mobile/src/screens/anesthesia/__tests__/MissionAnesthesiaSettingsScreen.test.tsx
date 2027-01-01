@@ -43,7 +43,7 @@ import { USER_SPECIALTIES_KEY } from '../../../db/specialtySql';
 
 jest.setTimeout(30_000);
 
-const M = 'a7c43f81-496d-5c26-ae53-97faf1ac3d5d';
+const M = 'made-up-mission';
 const ON = { betaFeatures: [ANESTHESIA_RECORD_FEATURE] };
 
 // ── The phone's database ────────────────────────────────────────────────────────────────────
@@ -135,7 +135,7 @@ const mockGoBack = jest.fn();
 jest.mock('@react-navigation/native', () => ({
   useFocusEffect: jest.fn(),
   useNavigation: () => ({ goBack: mockGoBack, canGoBack: () => true, navigate: jest.fn(), getParent: () => undefined, addListener: () => () => undefined }),
-  useRoute: () => ({ params: { missionId: 'a7c43f81-496d-5c26-ae53-97faf1ac3d5d' } }),
+  useRoute: () => ({ params: { missionId: 'made-up-mission' } }),
 }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = require('react-native');

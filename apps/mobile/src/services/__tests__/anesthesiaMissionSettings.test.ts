@@ -14,7 +14,7 @@ jest.mock('../api', () => ({
 
 import { askMissionSettings, getClearanceRule, getMissionTeam, saveMissionSettings } from '../anesthesiaMissionSettings';
 
-const M = 'a7c43f81-496d-5c26-ae53-97faf1ac3d5d';
+const M = 'made-up-mission';
 const answer = { settings: missionAnesthesiaDefaults(), row: null, canEdit: true };
 const SENTENCE = 'A made-up sentence of the server.';
 

@@ -8,8 +8,8 @@ import { ANESTHESIA_LEAD_MARKER, SETTINGS_PAGE_TITLE } from '@firstline/shared/a
 import { LEAD_ROLES } from '@firstline/shared/my-cases';
 import { CLINICIAN } from '@firstline/shared/user';
 
-const M = 'a7c43f81-496d-5c26-ae53-97faf1ac3d5d';
-const OTHER = 'b1d9a3c2-1f0e-4c1a-9b7e-2a4d6f8c0e11';
+const M = 'made-up-mission';
+const OTHER = 'another-made-up-mission';
 const OTHER_LEAD = LEAD_ROLES.find((role) => role !== ANESTHESIA_LEAD_MARKER)!;
 
 let mockMarkerRows: Record<string, unknown>[];
