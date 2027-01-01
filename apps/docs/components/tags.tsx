@@ -1,17 +1,31 @@
 import Link from "next/link";
-import { CloudUpload, Cpu, Monitor, SignalMedium, Wifi, WifiOff, type LucideIcon } from "lucide-react";
-import { badges, CAPABILITIES_PATH, parseTags, type TagGroup, type TagId } from "@/lib/tags";
+import {
+  AudioLines,
+  Captions,
+  CloudUpload,
+  Cpu,
+  Mic,
+  Monitor,
+  Phone,
+  SignalMedium,
+  Wifi,
+  WifiOff,
+  type LucideIcon,
+} from "lucide-react";
+import { badges, parseTags, tagHref, type TagGroup, type TagId } from "@/lib/tags";
 
 /**
  * Feature tag badges (ids in lib/tags.ts). In MDX, on the line under a `##` heading:
  *
  *   <Tags of="syncs-later chart" />
  *
- * Each badge links to the Offline capabilities page filtered by that tag.
+ * Each badge links to the Offline capabilities page filtered by that tag; voice badges link to
+ * their group on the Voice features page.
  */
 const GROUP_STYLE: Record<TagGroup, string> = {
   offline: "border-transparent font-medium",
   type: "border-fd-border bg-fd-card text-fd-foreground",
+  voice: "border-fd-primary/40 bg-fd-card text-fd-foreground",
   other: "border-dashed border-fd-border text-fd-muted-foreground",
 };
 
@@ -30,6 +44,10 @@ export const TAG_ICON: Partial<Record<TagId, LucideIcon>> = {
   partly: SignalMedium,
   online: Wifi,
   "web-only": Monitor,
+  dictation: Mic,
+  "voice-notes": AudioLines,
+  "voice-calls": Phone,
+  transcripts: Captions,
   "on-device": Cpu,
 };
 
@@ -44,7 +62,7 @@ export function TagBadges({
 }: {
   ids: readonly TagId[];
   className?: string;
-  /** false on the Offline capabilities page itself, where the filters do this job */
+  /** false on the Offline capabilities and Voice features pages, which list the sections */
   links?: boolean;
 }) {
   const list = badges(ids);
@@ -64,7 +82,7 @@ export function TagBadges({
         return (
           <Link
             key={b.id}
-            href={`${CAPABILITIES_PATH}?tag=${b.id}`}
+            href={tagHref(b.id)}
             title={b.title}
             className={`${cls} transition-opacity hover:opacity-80`}
           >
@@ -77,7 +95,7 @@ export function TagBadges({
   );
 }
 
-/** MDX: badges for the section above. */
-export function Tags({ of }: { of: string }) {
+/** MDX: badges for the section above. `voice` is the section's line on the Voice features page. */
+export function Tags({ of }: { of: string; voice?: string }) {
   return <TagBadges ids={parseTags(of)} className="-mt-3 mb-5" />;
 }

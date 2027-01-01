@@ -6,6 +6,8 @@
 //
 // Rules: known ids; exactly one offline tag; at least one feature type; every `##` section of a
 // staff guide (content/docs/clinicians/**) is tagged, except link lists such as "Related".
+// Voice tags are optional; a section with one carries a `voice="…"` line for the Voice features
+// page (and only such a section), and that line leaves offline behaviour to the offline tag.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -59,6 +61,14 @@ for (const file of walk(contentDir)) {
     tagged = true;
     const list = t[1].split(/\s+/).filter(Boolean);
     for (const id of list) if (!group[id]) problems.push(`${rel}: "${heading}": unknown tag ${id}`);
+    const voiceLine = line.match(/\bvoice="([^"]*)"/)?.[1];
+    const voiceTags = list.filter((id) => group[id] === "voice");
+    if (voiceTags.length && !voiceLine?.trim())
+      problems.push(`${rel}: "${heading}": has a voice tag, so it needs a voice="…" line for the Voice features page`);
+    if (voiceLine !== undefined && !voiceTags.length)
+      problems.push(`${rel}: "${heading}": voice="…" line without a voice tag`);
+    if (voiceLine && /offline|connection|signal/i.test(voiceLine))
+      problems.push(`${rel}: "${heading}": the voice line mentions offline use; the offline tag says that`);
     const offline = list.filter((id) => group[id] === "offline");
     if (offline.length !== 1)
       problems.push(`${rel}: "${heading}": needs exactly one offline tag (has ${offline.join(", ") || "none"})`);
