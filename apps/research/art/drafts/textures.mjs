@@ -89,15 +89,15 @@ function circuit(color) {
     600,
     600,
     `<defs><clipPath id="c"><circle cx="300" cy="300" r="290"/></clipPath></defs>
-    <g clip-path="url(#c)" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.85">
+    <g clip-path="url(#c)" fill="none" stroke="${color}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" opacity="0.9">
       ${traces.map((d) => `<path d="${d}"/>`).join('')}
       ${pads.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="${color}" stroke="none"/>`).join('')}
       <rect x="250" y="250" width="100" height="100" rx="12" fill="${color}" stroke="none"/>
     </g>`,
   );
 }
-textures['lens-circuit-teal'] = circuit('#236261');
-textures['lens-circuit-coral'] = circuit('#a92c31');
+textures['lens-circuit-teal'] = circuit('#1e4342');
+textures['lens-circuit-coral'] = circuit('#75272a');
 
 for (const [name, buf] of Object.entries(textures)) {
   await sharp(buf, { density: 72 }).png().toFile(join(out, `${name}.png`));

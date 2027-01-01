@@ -7,14 +7,41 @@ editor, reviewed in a diff, and rendered again on any machine with Blender 5.
 | Script | Image | Used on |
 | --- | --- | --- |
 | `hero-clay.py` | `hero-clay` | Index hero |
-| `hero-glass.py` | `hero-glass` | Not used (direction (b) for review) |
-| `hero-iso.py` | `hero-iso` | Not used (direction (c) for review) |
-| `article-two-readers.py` | `article-two-readers` | `medgemma-vs-falcon-arabic`, after "Why I ran this" |
+| `article-scenes.py` | `intake`, `routing`, `look-first`, `unsure`, `two-models` (+ layers) | `medgemma-vs-falcon-arabic` |
 | `_common.py` | | Shared helpers: palette, materials, shapes, camera, lights, render settings |
+| `drafts/` | | Lo-fi sketches; `article-scenes.py` takes its shapes from here |
+
+The hero glass and isometric directions and the first "two readers" article image were
+dropped after review; they are in git history.
 
 The images have a transparent background with soft contact shadows, so one file works on the
 light and the dark theme (the theme toggle sets a class, so `prefers-color-scheme` in
-`<picture>` would not follow it).
+`<picture>` would not follow it). The article figures also sit on a rounded plate in the
+`--plate` colour (`styles/globals.css`: a grey-teal a step darker than the light page, a
+near-black teal on the dark one). Without it, the pale clay and white paper disappeared on the
+white page. `article-scenes.py` also deepens the draft pastels (`REMAP`) and adds a shadowless
+back light, so each shape has a bright edge on the dark page.
+
+## The article figures and their animations
+
+`blender -b -P art/article-scenes.py -- --scene all` renders the five scenes at 1600 px,
+128 samples (15-65 s each, about 5.5 minutes in all). A scene can render extra layers with
+the same camera: full-frame transparent PNGs that stack exactly, so CSS can move one part
+(`routing-unlit`, `look-first-card`, `unsure-mark`, `two-models-teal`, `two-models-coral`).
+Each run also writes `art/.renders/<scene>.json`, the frame position (0-1) of the moving
+parts. Copy those numbers into `POS` in `components/ArticleFigures.tsx` when a camera
+changes.
+
+The animations are CSS (`styles/globals.css`, "Figure motion"), each played once when the
+figure scrolls into view. `components/FigureMotion.tsx` (about 30 lines, no library) sets
+`data-anim` on each figure. Readers who prefer reduced motion, readers without JavaScript,
+and figures already on screen at load see the final still:
+
+- intake: the bubble, the half-way shape and the form card appear left to right;
+- routing: the left tray flickers, the middle one lights and stays lit, the right flickers;
+- look first: the flagged card rises off the stack and tips once;
+- unsure: the question mark bobs twice;
+- two models: the teal and coral glasses glide down the patient list and settle on their rows.
 
 ## Drafts
 
@@ -35,6 +62,8 @@ From `apps/research`:
 ```sh
 BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
 $BLENDER -b -P art/hero-clay.py -- --width 1600      # writes art/.renders/hero-clay.png
+node art/drafts/textures.mjs                        # the lens circuit, before article-scenes.py
+$BLENDER -b -P art/article-scenes.py -- --scene all
 ```
 
 - Cycles on the CPU, 64-160 samples with OpenImageDenoise: 20-40 s per scene at 1600x800 on a
@@ -82,8 +111,11 @@ show at once, give the scene a new name (`hero-clay-2.py`) and update the refere
 
 ## Style rules
 
-- Abstract objects only: no text in the image, no faces, no flags or political symbols, no real
-  logos, no organisation names in file names, alt text or captions.
+- Abstract objects only: no text in the image, no faces, no national flags or political
+  symbols, no real logos, no organisation names in file names, alt text or captions.
+- The magnifying glass with a circuit in its lens is the AI model, in every picture (teal for
+  MedGemma, coral for Falcon).
+- Every article figure gets a caption that says what it shows.
 - Colours from Firstline's palette (`PALETTE` in `_common.py`, from
   `packages/shared/src/theme/palette.ts`).
 - Captions are plain and short. Decorative images get `alt=""`.
@@ -96,6 +128,6 @@ show at once, give the scene a new name (`hero-clay-2.py`) and update the refere
 | 1600 px | 120 KB or less |
 
 `encode.mjs` lowers the quality step by step until each file fits, and stops with an error if
-it can't. The current files are well under (AVIF 8-21 KB, WebP 16-87 KB). No WebGL, three.js
-or video: stills keep the pages as fast as they were (Lighthouse mobile 97 before the hero,
-96 with it).
+it can't. The current files are well under (AVIF 3-21 KB, WebP 5-87 KB). No WebGL, three.js
+or video: stills and CSS keep the pages fast (Lighthouse mobile on the index: 97 before the
+hero, 96 with it).

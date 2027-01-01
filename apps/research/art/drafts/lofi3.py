@@ -44,7 +44,7 @@ GLASS = os.environ.get('GLASS', 'c')
 
 def clear(name, color, alpha=0.35):
     """A see-through tint. Alpha, not refraction: refraction in a thin disc shows a dark smear."""
-    return c.material(name, color, rough=0.2, alpha=alpha)
+    return c.material(name, L.REMAP.get(color, color), rough=0.2, alpha=alpha)
 
 
 # --------------------------------------------------------------------------- the AI glass

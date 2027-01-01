@@ -33,9 +33,14 @@ TEXTURES = os.path.join(c.ART_DIR, '.renders', 'textures')
 
 _mats = {}
 
+# Colour swaps applied by clay(): the polished scenes (art/article-scenes.py) set this to deepen
+# the draft pastels without copying every shape.
+REMAP = {}
+
 
 def clay(color, glow=0.0, rough=0.62):
     """Matte clay in a palette colour; glow > 0 makes it emit its own colour."""
+    color = REMAP.get(color, color)
     key = (color, glow, rough)
     if key not in _mats:
         _mats[key] = c.material(f'clay-{color}-{glow}', color, rough=rough, sss=0.05, sheen=0.15,
@@ -128,6 +133,7 @@ def tray(name, w=1.1, d=0.8, h=0.22, color='#d9d4cc', glow_color='#79cfc7', glow
     if glow:
         light = bpy.data.lights.new(f'{name}-light', 'POINT')
         light.energy = 25 * glow
+        glow_color = REMAP.get(glow_color, glow_color)
         light.color = c.hex_rgba(glow_color)[:3]
         light.shadow_soft_size = 0.4
         lo = bpy.data.objects.new(f'{name}-light', light)
