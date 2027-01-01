@@ -1,0 +1,41 @@
+{"level":"info","message":"Successfully registered Module Core.","timestamp":"2026-12-31T20:15:37.492Z"}
+{"level":"info","message":"Successfully registered Module Rust.","timestamp":"2026-12-31T20:15:37.496Z"}
+{"edition":"Open Edition","level":"info","message":"Booting PowerSync Service v1.32.4, Unified Container, Open Edition","runner":"Unified Container","timestamp":"2026-12-31T20:15:37.496Z","version":"1.32.4"}
+{"level":"info","message":"Collecting PowerSync configuration from File: /config/config.yaml","timestamp":"2026-12-31T20:15:37.497Z"}
+{"level":"info","message":"Configured logger with level \"info\" and format \"json\"","timestamp":"2026-12-31T20:15:37.509Z"}
+{"level":"info","message":"Loading dynamic modules...","timestamp":"2026-12-31T20:15:37.509Z"}
+{"level":"info","message":"Successfully registered Module Postgres.","timestamp":"2026-12-31T20:15:37.836Z"}
+{"level":"info","message":"Successfully registered Module Postgres Bucket Storage.","timestamp":"2026-12-31T20:15:37.836Z"}
+{"level":"info","message":"Successfully loaded dynamic modules.","timestamp":"2026-12-31T20:15:37.836Z"}
+{"level":"info","message":"Initializing modules...","timestamp":"2026-12-31T20:15:37.836Z"}
+{"level":"info","message":"Successfully registered Replicator postgresql-psart_app with ReplicationEngine","timestamp":"2026-12-31T20:15:37.846Z"}
+{"level":"info","message":"Successfully Initialized modules.","timestamp":"2026-12-31T20:15:37.847Z"}
+{"level":"info","message":"Initializing Rust module for PowerSync Open Edition","name":"Module:Rust","rust_module":"powersync_service","timestamp":"2026-12-31T20:15:37.847Z"}
+{"level":"info","message":"Running migrations up","timestamp":"2026-12-31T20:15:37.853Z"}
+{"level":"info","message":"Starting service...","timestamp":"2026-12-31T20:15:37.868Z"}
+{"level":"info","message":"Starting Storage Engine...","timestamp":"2026-12-31T20:15:37.868Z"}
+{"level":"info","message":"Successfully activated storage: postgresql.","timestamp":"2026-12-31T20:15:37.869Z"}
+{"level":"info","message":"Successfully started Storage Engine.","timestamp":"2026-12-31T20:15:37.869Z"}
+{"level":"info","message":"Starting Replication Engine...","timestamp":"2026-12-31T20:15:37.869Z"}
+{"level":"info","message":"Starting Replicator: postgresql-psart_app","timestamp":"2026-12-31T20:15:37.869Z"}
+{"level":"info","message":"Successfully set up connection metrics recorder for Postgres replication.","name":"Replicator:postgresql-psart_app","timestamp":"2026-12-31T20:15:37.869Z"}
+{"level":"info","message":"Successfully started Replication Engine.","timestamp":"2026-12-31T20:15:37.869Z"}
+{"level":"warn","message":"Sync config warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.","name":"Replicator:postgresql-psart_app","timestamp":"2026-12-31T20:15:37.878Z"}
+{"level":"info","message":"Attention:\nPowerSync collects completely anonymous telemetry regarding usage.\nThis information is used to shape our roadmap to better serve our customers.\nYou can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:\nhttps://docs.powersync.com/self-hosting/lifecycle-maintenance/telemetry","timestamp":"2026-12-31T20:15:37.880Z"}
+{"level":"info","message":"Anonymous telemetry is currently: disabled","timestamp":"2026-12-31T20:15:37.880Z"}
+{"level":"info","message":"Successfully started Metrics Engine.","timestamp":"2026-12-31T20:15:37.880Z"}
+{"level":"info","message":"Starting Router Engine...","timestamp":"2026-12-31T20:15:37.881Z"}
+{"level":"info","message":"Running on port 8080","timestamp":"2026-12-31T20:15:37.899Z"}
+{"level":"info","message":"Successfully started Router Engine.","timestamp":"2026-12-31T20:15:37.899Z"}
+{"level":"info","message":"Service started","timestamp":"2026-12-31T20:15:37.899Z"}
+{"level":"info","message":"Sync config unchanged","timestamp":"2026-12-31T20:15:37.902Z"}
+{"level":"info","message":"[powersync_1_5b14] Initial replication already done","timestamp":"2026-12-31T20:15:37.912Z"}
+{"level":"info","message":"[powersync_1_5b14] Replicating op 0 00000000/01EEF468","timestamp":"2026-12-31T20:15:37.919Z"}
+{"duration_ms":5,"level":"info","message":"GET /probes/liveness","method":"GET","path":"/probes/liveness","rid":"h/01a2cdbe-6a94-74e6-8eec-0ad72401db1f","route":"/probes/liveness","status":200,"timestamp":"2026-12-31T20:15:38.137Z"}
+{"bson":false,"client_id":"psart-client","level":"info","message":"Sync stream started","rid":"h/01a2cdbe-7659-7545-9da4-f90408df8113","route":"/sync/stream","timestamp":"2026-12-31T20:15:41.156Z","user_agent":"node","user_id":"u1"}
+{"bson":false,"buckets":1,"checkpoint":1007,"client_id":"psart-client","level":"info","message":"New checkpoint: 1007 | write: null | buckets: 1 | param_results: 0 [\"1#all_patients[]\"]","parameter_query_results":0,"rid":"h/01a2cdbe-7659-7545-9da4-f90408df8113","route":"/sync/stream","timestamp":"2026-12-31T20:15:41.171Z","user_agent":"node","user_id":"u1"}
+{"bson":false,"checkpoint":1007,"client_id":"psart-client","data_synced_bytes":247528,"level":"info","message":"checkpoint_complete: 1007","ms":{"bucket_data":48,"checksum":6,"other":1,"sending":1,"total":57},"operations_synced":1007,"rid":"h/01a2cdbe-7659-7545-9da4-f90408df8113","route":"/sync/stream","timestamp":"2026-12-31T20:15:41.222Z","user_agent":"node","user_id":"u1"}
+{"bson":false,"client_id":"psart-client","close_reason":"client closing stream","data_sent_bytes":42860,"data_synced_bytes":247528,"encoding":"gzip","large_buckets":{"1#all_patients[]":1007},"level":"info","message":"Sync stream complete","operation_counts":{"clear":0,"move":0,"put":1007,"remove":0},"operations_synced":1007,"rid":"h/01a2cdbe-7659-7545-9da4-f90408df8113","route":"/sync/stream","stream_ms":76,"timestamp":"2026-12-31T20:15:41.225Z","user_agent":"node","user_id":"u1"}
+{"bson":false,"client_id":"psart-client","duration_ms":80,"level":"info","message":"POST /sync/stream","method":"POST","path":"/sync/stream","rid":"h/01a2cdbe-7659-7545-9da4-f90408df8113","route":"/sync/stream","status":200,"timestamp":"2026-12-31T20:15:41.225Z","user_agent":"node","user_id":"u1"}
+{"cause":{"code":"ERR_JWS_SIGNATURE_VERIFICATION_FAILED","message":"signature verification failed","name":"JWSSignatureVerificationFailed"},"errorData":{"code":"PSYNC_S2101","description":"signature verification failed","name":"AuthorizationError","status":401},"is_service_error":true,"level":"error","message":"Request failed [PSYNC_S2101] signature verification failed","name":"AuthorizationError","rid":"h/01a2cdbe-76a9-7218-9edd-62224c5838b5","route":"/sync/stream","stack":"AuthorizationError: [PSYNC_S2101] signature verification failed\n    at mapJoseError (file:///app/packages/service-core/dist/auth/utils.js:28:12)\n    at mapAuthError (file:///app/packages/service-core/dist/auth/utils.js:36:16)\n    at KeyStore.verifyInternal (file:///app/packages/service-core/dist/auth/KeyStore.js:108:19)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async KeyStore.verifyJwt (file:///app/packages/service-core/dist/auth/KeyStore.js:55:40)\n    at async generateContext (file:///app/packages/service-core/dist/routes/auth.js:41:29)\n    at async authorizeUser (file:///app/packages/service-core/dist/routes/auth.js:27:51)\n    at async Module.executeEndpoint (file:///app/libs/lib-services/dist/router/endpoint.js:12:33)\n    at async Object.handler (file:///app/packages/service-core/dist/routes/route-register.js:38:50)","timestamp":"2026-12-31T20:15:41.226Z","tokenDetails":"<header: {\"alg\":\"HS256\",\"typ\":\"JWT\",\"kid\":\"k-std\"} payload: {\"sub\":\"u1\",\"aud\":\"powersync\",\"iat\":1798748141,\"exp\":1798751741}>"}
+{"duration_ms":1,"level":"info","message":"POST /sync/stream","method":"POST","path":"/sync/stream","rid":"h/01a2cdbe-76a9-7218-9edd-62224c5838b5","route":"/sync/stream","status":401,"timestamp":"2026-12-31T20:15:41.226Z"}
