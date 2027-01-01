@@ -95,10 +95,20 @@ Sections of the staff guides carry tags on the line under their `##` heading:
 - One or more feature types; the first decides where it's listed on
   [Offline capabilities](/offline-capabilities/), which collects every tagged section.
 - `on-device` when it runs on a model downloaded to the phone.
+- Voice tags when the feature is used by speaking or listening: `dictation`, `voice-notes`,
+  `voice-calls`, `transcripts`. The first one decides where it's listed on
+  [Voice features](/voice-features/), and the section adds one plain line for that page, saying
+  what it does (the offline tag already says whether it works offline):
+
+  ```mdx
+  ## Calling a colleague
+  <Tags of="online calls voice-calls" voice="An audio call to a colleague." />
+  ```
+
 - The ids and their labels are in <Source path="apps/docs/lib/tags.ts" />. `pnpm --filter docs tags`
   checks them (it also runs before `pnpm build`) and fails on an untagged section under
   `clinicians/`. Each tag is a claim: check it in the app's code.
-- Change a section's tags when its feature's offline behaviour changes.
+- Change a section's tags when its feature's offline behaviour or voice use changes.
 
 ## Page history
 

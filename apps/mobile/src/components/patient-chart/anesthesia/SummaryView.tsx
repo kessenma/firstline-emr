@@ -15,21 +15,27 @@ import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ChartFacts } from '../../../hooks/useAnesthesiaCase';
 import {
   DRAFT_LABEL,
+  DRIP_TOTAL_KEY_LINE,
   MONITORS,
   NO_SEPARATE_WATCHER,
+  afterLines,
   formatClock,
   formatDay,
   missingList,
   skippedAndNotDone,
   staffingLabelOfCase,
   stepLabel,
+  type CaseHandoff,
+  type CaseInfusionStep,
   type CaseRecord,
   type CaseStaffRole,
   type CaseTemplate,
   type DrugMark,
   type LimitTable,
 } from '@firstline/shared/anesthesia';
+import type { MarkerOfPerson } from '@firstline/shared/my-cases';
 import { weightLine } from '../../../utils/anesthesia/chartFacts';
+import { dripSummaries } from '../../../utils/anesthesia/drips';
 import { afterMissing } from '../../../utils/anesthesia/after';
 import { controlledLineText, controlledMissing, type ControlledLine } from '../../../utils/anesthesia/controlledDrugs';
 import { CONTROLLED_MARKS_NOTE } from '../../../utils/anesthesia/lists';
@@ -63,6 +69,9 @@ function staffLine(s: PhoneStaff): string {
   return `${ROLE_LABELS[s.role]}: ${s.name}${typed}${until}`;
 }
 
+const NO_STEPS: readonly CaseInfusionStep[] = [];
+const NO_HANDOFFS: readonly CaseHandoff[] = [];
+
 export const SummaryView: React.FC<{
   anesCase: PhoneCase;
   template: CaseTemplate;
@@ -92,6 +101,12 @@ export const SummaryView: React.FC<{
   onControlledDrug: () => void;
   onLateNote: () => void;
   onSendAgain: (changes: readonly UnsentChange[], asLateEntry: boolean) => Promise<void>;
+  /** Round 2: the case's drip entries, struck ones included. */
+  infusionSteps?: readonly CaseInfusionStep[];
+  /** Round 2: where the patient went and who took over, struck ones included. */
+  handoffs?: readonly CaseHandoff[];
+  /** The markers of the case's mission, for a lead's label after a receiver's name. A label only. */
+  leads?: readonly MarkerOfPerson[] | null;
 }> = ({
   anesCase,
   template,
@@ -115,6 +130,9 @@ export const SummaryView: React.FC<{
   onControlledDrug,
   onLateNote,
   onSendAgain,
+  infusionSteps = NO_STEPS,
+  handoffs = NO_HANDOFFS,
+  leads = null,
 }) => {
   const colors = useThemeColors();
   const [strikeTarget, setStrikeTarget] = useState<PhoneLine | null>(null);
@@ -125,10 +143,12 @@ export const SummaryView: React.FC<{
   const signed = anesCase.status === 'signed';
   const missing = [
     ...missingList({ anesCase: toAnesCase(anesCase), template, record, drugs, weightKg: facts.weight?.kg ?? null, nowMs }),
-    ...afterMissing(record, afterNotes),
+    ...afterMissing(record, afterNotes, { infusionSteps, handoffs }),
     ...controlledMissing(controlled),
   ];
   const skipped = skippedAndNotDone(template, record, anesCase.skippedSteps);
+  const drips = dripSummaries(infusionSteps);
+  const went = afterLines(handoffs, leads);
   const featureOff = unsent.some((u) => u.code === FEATURE_OFF);
   const again = unsent.filter(canSendAgain);
   const late = unsent.filter(canSendAsLateEntry);
@@ -230,7 +250,29 @@ export const SummaryView: React.FC<{
       </View>
 
       <TotalsBlock record={record} />
-      <CaseLimitCheck table={limitTable} doses={record.doses} weightKg={facts.weight?.kg ?? null} />
+      {drips.length > 0 ? (
+        <View style={box} testID="anesthesia-summary-drips">
+          <Text style={[styles.heading, { color: colors.text }]}>Drips</Text>
+          {drips.map((drip) => (
+            <View key={drip.id} style={styles.controlled}>
+              <Text style={[styles.text, styles.strong, { color: colors.text }]}>{drip.title}</Text>
+              {drip.lines.map((line, i) => (
+                <Text key={`${i}:${line}`} style={text}>{line}</Text>
+              ))}
+            </View>
+          ))}
+          <Text style={muted}>{DRIP_TOTAL_KEY_LINE}</Text>
+        </View>
+      ) : null}
+      {went.all.length > 0 ? (
+        <View style={box} testID="anesthesia-summary-handoff">
+          <Text style={[styles.heading, { color: colors.text }]}>After the case</Text>
+          {went.all.map((h) => (
+            <Text key={h.id} style={text}>{`${h.time}  ${h.text} (${h.by})`}</Text>
+          ))}
+        </View>
+      ) : null}
+      <CaseLimitCheck table={limitTable} doses={record.doses} weightKg={facts.weight?.kg ?? null} infusionSteps={infusionSteps} />
 
       <View style={box} testID="anesthesia-controlled-drugs">
         <Text style={[styles.heading, { color: colors.text }]}>Controlled drugs</Text>
@@ -245,6 +287,9 @@ export const SummaryView: React.FC<{
           ))
         )}
         <Text style={muted}>Given is added up from the doses on this record. It is never typed twice.</Text>
+        {controlled.some((line) => line.drip) ? (
+          <Text style={muted}>A drip's total is the one a person entered, in its own unit. It is not added to given.</Text>
+        ) : null}
         <Text style={muted}>{`${CONTROLLED_MARKS_NOTE}${controlledIsDraft ? ` ${DRAFT_LABEL}.` : ''}`}</Text>
         {canChart ? (
           <BigButton

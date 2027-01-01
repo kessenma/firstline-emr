@@ -7,6 +7,7 @@
 import {
   caseTimers,
   doseTotals,
+  dripTotalLines,
   fluidTotals,
   FLUID_KINDS,
   formatAmount,
@@ -20,10 +21,12 @@ import {
   stepLabel,
   totalText,
   type AnesCase,
+  type CaseInfusionStep,
   type CaseRecord,
   type CaseTemplate,
   type DrugMark,
 } from '@firstline/shared/anesthesia';
+import { runningDripLine, runningDrips } from './drips';
 
 export interface RunningNow {
   /** Timers and the last readings. */
@@ -40,9 +43,12 @@ export function runningNow(input: {
   record: CaseRecord;
   /** The marks of the drug list in use (lists.drugMarks), for the open reminders. */
   drugs: readonly DrugMark[];
+  /** Round 2: the case's drip entries. A drip with no stop is listed with its rate and time; nothing stops it. */
+  infusionSteps?: readonly CaseInfusionStep[];
   nowMs: number;
 }): RunningNow {
   const { anesCase, template, record, drugs, nowMs } = input;
+  const steps = input.infusionSteps ?? [];
   const timers = caseTimers(record, nowMs);
   const now: string[] = [];
   if (anesCase.technique) now.push(`Technique: ${anesCase.technique}`);
@@ -58,12 +64,16 @@ export function runningNow(input: {
   }
   if (timers.sinceSpinalMs !== null) now.push(`${formatElapsed(timers.sinceSpinalMs)} since the spinal`);
   if (timers.tourniquetUpMs !== null) now.push(`Tourniquet up ${formatElapsed(timers.tourniquetUpMs)}`);
+  for (const drip of runningDrips(steps)) now.push(`Drip: ${runningDripLine(drip, nowMs)}`);
   const next = nextStep(template, record, anesCase.skippedSteps);
   if (next) now.push(`Next step: ${stepLabel(next)}`);
 
   const totals = doseTotals(record.doses).map((d) => `${d.drug} ${totalText(d)}`);
   const fluids = fluidTotals(record.fluids);
   for (const k of FLUID_KINDS) if (fluids[k.key] > 0) totals.push(`${k.total} ${formatAmount(fluids[k.key])} ml`);
+  // A stopped drip's total as a person entered it, under its own unit (never added to the doses).
+  const running = new Set(runningDrips(steps).map((d) => d.infusionId));
+  for (const d of dripTotalLines(steps)) if (!running.has(d.id)) totals.push(`${d.label} ${d.total}`);
 
   return {
     now,

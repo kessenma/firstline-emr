@@ -11,6 +11,8 @@ import { Illustration } from "@/components/illustration";
 import { WhatsNew } from "@/components/whats-new";
 import { Tags } from "@/components/tags";
 import { OfflineCapabilities } from "@/components/capabilities";
+import { VoiceFeatures } from "@/components/voice-features";
+import { Highlights } from "@/components/highlights";
 import { RepoLink } from "@/components/repo-link";
 
 /**
@@ -20,8 +22,10 @@ import { RepoLink } from "@/components/repo-link";
  * Beta and BetaNote mark features that are still Beta in the app (see components/beta.tsx).
  * Illustration shows a picture from public/illustrations/ with a caption (see illustrations/README.md).
  * WhatsNew lists the releases in CHANGELOG.md, read at build time (see lib/whats-new.ts).
- * Tags marks a section's offline behaviour and feature type; OfflineCapabilities lists every
- * tagged section (see lib/tags.ts). RepoLink is the GitHub link with the repository URL.
+ * Tags marks a section's offline behaviour, feature type and voice use; OfflineCapabilities lists
+ * every tagged section and VoiceFeatures the voice-tagged ones (see lib/tags.ts). Highlights is
+ * the welcome page's pair of cards to those two pages. RepoLink is the GitHub link with the
+ * repository URL.
  */
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -42,6 +46,8 @@ export function getMDXComponents(components?: MDXComponents) {
     WhatsNew,
     Tags,
     OfflineCapabilities,
+    VoiceFeatures,
+    Highlights,
     RepoLink,
     ...components,
   } satisfies MDXComponents;

@@ -25,6 +25,8 @@ Firstline's telehealth features are being looked at for resource-constrained org
   ]}
 />
 
+<Contents />
+
 ## Why I ran this
 
 This feature is being looked at for resource-constrained organisations working in Gaza. The one I had in mind runs volunteer telehealth for people in Gaza. Patients describe their problem on an Arabic form, in their own dialect. A volunteer reads every form and picks a specialist.
@@ -33,7 +35,14 @@ Firstline could help with that step. A small model on the organisation's own ser
 
 I was already planning around MedGemma, Google's medical model. Google doesn't list Arabic as one of its strengths, though, and TII trains its Falcon models with Arabic in the mix. So before building anything I wanted to know which one reads these forms better. My rule for every model feature in Firstline is to test it properly and drop it if it doesn't work.
 
-{/* Figure spot: the article's first image goes here (feat/research-imagery). */}
+<Sandwich
+  intake="A patient's messages become one form."
+  routing="The magnifying glass is the AI model. It reads the form and lights up one specialty. A person still decides."
+>
+
+A patient's answers arrive as one intake form, in Arabic and in their own dialect. MedGemma reads it and suggests the specialty it thinks fits best from the service's 11. The volunteer still reads the form and picks. In these pictures, the magnifying glass with a circuit in its lens is the model.
+
+</Sandwich>
 
 ## Why these models
 
@@ -62,6 +71,8 @@ The cases:
 Every model got the same prompts at temperature 0, with the answer forced into a JSON shape and the specialty forced onto that list. They ran one at a time on llama.cpp, on a Mac mini.
 
 ## Results
+
+<TwoModelsFigure caption="Two models reading the same forms: MedGemma is the teal glass, Falcon-H1 the coral one. The table shows how often each picked the right specialty." />
 
 | | MedGemma E4B | Falcon-H1 7B | Falcon-H1 3B |
 | --- | --- | --- | --- |
@@ -106,6 +117,8 @@ The self-reported scores barely move. MedGemma answered 95, 90 or 85 for 88% of 
 
 The other two signals were weaker. When MedGemma put less than half its probability on its first answer, it was still right 78% of the time, against 89% when it put 90% or more on it. And neither model picked "Not sure" on its own. MedGemma did it twice in 274, never on one of the vague forms.
 
+<UnsureFigure caption={'When MedGemma rates its own suggestion under 90, Firstline marks it "unsure, check the form" instead of showing a number.'} />
+
 So Firstline doesn't show a number. A number on screen invites more trust than these scores deserve. When MedGemma rates a suggestion under 90, it shows with "unsure, check the form". When a form is too thin to go on (a short complaint and nothing else filled in), Firstline doesn't ask the model at all and marks it as needing a person.
 
 ## What shipped
@@ -113,6 +126,8 @@ So Firstline doesn't show a number. A number on screen invites more trust than t
 Two things are in Firstline now. Both are off by default, and both are switched on in the telehealth demo.
 
 The first is the specialty suggestion, with the "unsure, check the form" mark and the "needs a person" rule.
+
+<LookFirstFigure caption={'The model can also flag a form "look at this first" when it might describe an emergency. The flag doesn\'t set a priority, and a form without it isn\'t marked safe.'} />
 
 The second is the "look at this first" flag, as a Beta. It failed the first time, and I'd allowed it one retry before dropping it. For the retry, MedGemma got a standard danger-sign list taken from WHO material: the [Interagency Integrated Triage Tool](https://www.who.int/tools/triage), the [IMCI danger signs](https://iris.who.int/bitstream/handle/10665/104772/9789241506823_Module-1_eng.pdf) for children, the [danger signs in pregnancy](https://www.ncbi.nlm.nih.gov/books/NBK304178/) and [mhGAP](https://www.ncbi.nlm.nih.gov/books/NBK390823/bin/self-harm-fs2.pdf) on self-harm. On 46 new forms it found all 26 urgent ones and raised 1 false alarm in 20 (morning sickness read as "vomiting everything"). I'm careful with that 26 of 26. The same AI wrote the danger-sign list and the cases, and real messages will be messier. The flag never sets a priority, a form without it isn't marked safe, and admins can turn it off.
 
@@ -128,6 +143,10 @@ The medicine list won't use a model. The plan is a table of local brand names an
 
 Every number on this page comes from made-up cases or public questions, and I'll say so wherever I show them. The next real check needs a clinician. If an organisation wants to test it after seeing the demo, one of its volunteer doctors would label 50 invented cases without seeing the models' answers. I'd also like to put Falcon-H1-Arabic through the same tests the day TII publishes it.
 
+## Data and files
+
+I've put the made-up cases, every model's answers and the scoring scripts on Hugging Face as a dataset, [remoteHaus/firstline-medgemma-arabic-intake](https://huggingface.co/datasets/remoteHaus/firstline-medgemma-arabic-intake), so anyone can check these numbers or reuse the cases. The tests ran [ggml-org's MedGemma 2 E4B GGUF](https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF) on llama.cpp, and for phones I re-host Google's unchanged LiteRT-LM file at [remoteHaus/medgemma-2-e4b-it-litertlm](https://huggingface.co/remoteHaus/medgemma-2-e4b-it-litertlm).
+
 ## Sources
 
 - The full write-up, with every table: [medgemma-vs-falcon-arabic.md](https://github.com/kessenma/firstline-emr/blob/main/docs/features/medgemma/research/medgemma-vs-falcon-arabic.md)
@@ -135,5 +154,6 @@ Every number on this page comes from made-up cases or public questions, and I'll
 - The plan these results fed into: [telehealth.md](https://github.com/kessenma/firstline-emr/blob/main/docs/features/medgemma/telehealth.md)
 - How it looks for admins and triage: [MedGemma in the Firstline docs](https://docs.firstline.care/admin/medgemma/)
 - Model files: [MedGemma 2 E4B GGUF](https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF), [Falcon-H1 7B GGUF](https://huggingface.co/tiiuae/Falcon-H1-7B-Instruct-GGUF), [Falcon-H1 3B GGUF](https://huggingface.co/tiiuae/Falcon-H1-3B-Instruct-GGUF), all Q4_K_M, run with [llama.cpp](https://github.com/ggml-org/llama.cpp)
+- The phone file: Google's MedGemma 2 E4B for LiteRT-LM, unchanged, which I re-host at [remoteHaus/medgemma-2-e4b-it-litertlm](https://huggingface.co/remoteHaus/medgemma-2-e4b-it-litertlm) so Firstline phones can download it without an account
 - Public questions: [Medical Consultation Questions in Arabic](https://huggingface.co/datasets/Youssefx64/Medical-Consultation-Questions-in-Arabic) on Hugging Face; [AHD: Arabic Healthcare Dataset](https://doi.org/10.17632/mgj29ndgrk.5) (CC BY 4.0)
 - Why these models: [MedGemma](https://developers.google.com/health-ai-developer-foundations/medgemma) and the [MedGemma 2 E4B model card](https://huggingface.co/google/medgemma-2-E4B-it) (Google); [About TII](https://www.tii.ae/about-us); the [Falcon-H1 technical report](https://arxiv.org/abs/2507.22448); other small medical models: [Meditron-7B](https://huggingface.co/epfl-llm/meditron-7b), [BioMistral-7B](https://huggingface.co/BioMistral/BioMistral-7B), [OpenBioLLM-8B](https://huggingface.co/aaditya/Llama3-OpenBioLLM-8B)

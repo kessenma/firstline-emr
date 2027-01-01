@@ -94,9 +94,11 @@ export const DosePanel: React.FC<{
    * until the new dose is saved, so the form leaves it out of the total and the limit check.
    */
   replacesId?: string | null;
+  /** Opens the form that starts a drip instead (a drip is charted with its rate, not as a dose). */
+  onDrip?: () => void;
   onClose: () => void;
   onSave: (value: DoseValue, happenedAtMs: number) => Promise<void>;
-}> = ({ template, record, facts, nowMs, initialDrugKey, readBack = false, calledOutBy, limitTable = null, lists = BUILT_IN_LISTS, replacesId = null, onClose, onSave }) => {
+}> = ({ template, record, facts, nowMs, initialDrugKey, readBack = false, calledOutBy, limitTable = null, lists = BUILT_IN_LISTS, replacesId = null, onDrip, onClose, onSave }) => {
   const colors = useThemeColors();
   const buttons = useMemo(() => templateDrugsIn(lists, template), [lists, template]);
   // What this form counts: the record's doses, less the entry being replaced.
@@ -307,6 +309,9 @@ export const DosePanel: React.FC<{
           />
         }
       >
+        {onDrip && !replacesId ? (
+          <BigButton label="Drip instead…" variant="outline" compact onPress={onDrip} testID="anesthesia-dose-open-drip" />
+        ) : null}
         <SectionLabel hint={lists.builtInDrugs || lists.builtInTemplates ? `From the template. ${DRAFT_LABEL}.` : 'From the template.'}>Drug</SectionLabel>
         <ChoiceChips
           labelPrefix="Drug"

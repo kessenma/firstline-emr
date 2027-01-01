@@ -43,6 +43,8 @@ docker run --rm -p 8080:80 firstline-research
    - `<KeyNumbers items={[['124', 'made-up forms'], ['3', 'models']]} />`: headline numbers
    - `<Findings><Finding figure="98% vs 87%">One sentence.</Finding></Findings>`
    - `<Ar>نص عربي</Ar>`: Arabic inside an English sentence (right to left)
+   - `<Figure name="…" alt="…" caption="…" />`: an image from `public/images/` (how to make one,
+     and the size budget: [art/README.md](art/README.md))
 
 2. Import it in `content/articles.ts` and add it to `articles`:
 
@@ -71,7 +73,9 @@ The index, the article page, `sitemap.xml` and `feed.xml` (RSS) all read that li
 | `app/page.tsx` | The index, grouped by topic |
 | `app/[slug]/page.tsx` | One static page per article |
 | `app/feed.xml/`, `app/sitemap.ts`, `app/robots.ts` | Feed, sitemap, robots, built at build time |
-| `components/` | Header, footer, theme toggle, card, byline, MDX blocks |
+| `components/` | Header, footer, theme toggle, card, byline, MDX blocks, `Picture`/`Figure` |
+| `art/` | Blender scripts for every image, and the encoder ([art/README.md](art/README.md)) |
+| `public/images/` | The encoded images (AVIF and WebP, 800 and 1600 px) |
 | `styles/globals.css` | Article typography; imports the generated files below |
 | `styles/*.generated.css`, `styles/generated-palette.css` | Colours and fonts from `@firstline/shared/theme`; regenerate with `pnpm --filter @firstline/shared generate:css` |
 | `app/fonts/` | Font copies placed by `pnpm --filter @firstline/shared sync:fonts` |

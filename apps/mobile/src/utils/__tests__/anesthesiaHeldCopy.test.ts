@@ -86,6 +86,32 @@ describe('heldCopyText', () => {
     }
   });
 
+  it('a refused step of a drip and a refused handoff are named, with what was entered as it was entered', () => {
+    // A made-up drug at a test rate.
+    const step: UnsentChange = {
+      ...dose,
+      id: 'case_infusion_steps:step-1',
+      table: 'case_infusion_steps',
+      rowId: 'step-1',
+      data: { infusion_id: 'step-1', step: 'start', drug: 'Test drug', rate: 0.0125, rate_unit: 'mcg/kg/min', happened_at: at(13, 20) },
+    };
+    const went: UnsentChange = {
+      ...dose,
+      id: 'case_handoffs:ho-1',
+      table: 'case_handoffs',
+      rowId: 'ho-1',
+      data: { went_to: 'ward', went_to_label: 'Ward', receiver_name: 'Nurse Made-up', receiver_role: 'ward nurse', happened_at: at(13, 50) },
+    };
+    const copy = heldCopyText([step, went], context);
+    expect(copy).toContain('What: An entry (Drips)');
+    expect(copy).toContain('- Rate: 0.0125');
+    expect(copy).toContain('- Rate unit: mcg/kg/min');
+    expect(copy).toContain('What: An entry (After the case)');
+    expect(copy).toContain('- Went to label: Ward');
+    expect(copy).toContain('- Receiver name: Nurse Made-up');
+    expect(copy).not.toContain('step-1');
+  });
+
   it('numbers every change, oldest refusal first for the same case, and says why without a server sentence', () => {
     const copy = heldCopyText([note, dose], context);
     expect(copy.indexOf('1. L.B.')).toBeLessThan(copy.indexOf('Ketamine'));

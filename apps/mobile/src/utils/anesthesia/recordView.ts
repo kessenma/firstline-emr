@@ -12,15 +12,18 @@
 // charting changes hands, which it words itself ("B took over charting from A").
 import {
   entryTimeLabel,
+  handoffEntryLine,
+  infusionStepLine,
   isStruck,
   recordLines,
   toMs,
   type CaseRecord,
   type EntryBase,
 } from '@firstline/shared/anesthesia';
+import type { MarkerOfPerson } from '@firstline/shared/my-cases';
 import { recoveryNoteLine } from './after';
 import { controlledEntryText } from './controlledDrugs';
-import type { EntryExtras, PhoneControlledDrug, PhoneEntryTable, PhoneEvent } from './rows';
+import type { EntryExtras, PhoneControlledDrug, PhoneEntryTable, PhoneEvent, PhoneHandoff, PhoneInfusionStep } from './rows';
 import { unsentMark, type UnsentChange } from './unsent';
 
 export interface PhoneLine {
@@ -64,6 +67,12 @@ export function phoneRecordLines(input: {
   afterNotes?: readonly PhoneEvent[];
   controlledDrugs?: readonly PhoneControlledDrug[];
   chartingEvents?: readonly PhoneEvent[];
+  /** Round 2: each step of a drip is a line of its own, in the web record's words. */
+  infusionSteps?: readonly PhoneInfusionStep[];
+  /** Round 2: where the patient went and who took over. */
+  handoffs?: readonly PhoneHandoff[];
+  /** The markers of the case's mission, for a lead's label after a receiver's name. */
+  leads?: readonly MarkerOfPerson[] | null;
   unsent?: ReadonlyMap<string, UnsentChange>;
 }): PhoneLine[] {
   const { record, afterNotes = [], controlledDrugs = [], chartingEvents = [], unsent = new Map() } = input;
@@ -92,6 +101,8 @@ export function phoneRecordLines(input: {
 
   for (const e of afterNotes) lines.push(own('events', e, recoveryNoteLine(e)));
   for (const e of controlledDrugs) lines.push(own('controlledDrugs', e, `Controlled drug log. ${controlledEntryText(e)}`));
+  for (const e of input.infusionSteps ?? []) lines.push(own('infusionSteps', e, infusionStepLine(e)));
+  for (const e of input.handoffs ?? []) lines.push(own('handoffs', e, handoffEntryLine(e, input.leads)));
   for (const e of chartingEvents) {
     // The server's own event: its sentence is the line, and it is on the server by definition.
     lines.push({ ...own('charting', e, e.detail?.trim() || 'Charting changed hands'), marks: [], notOnServer: false });
