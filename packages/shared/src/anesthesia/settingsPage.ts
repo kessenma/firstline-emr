@@ -13,7 +13,7 @@ import { DRAFT_LABEL, DRUG_LIST, TEMPLATES } from './catalog';
 import { PUBLISHED_TABLES, type LimitTableId } from './localAnestheticLimits';
 import { surgeryClearanceLabel, type SurgeryClearanceRule } from './webClearance';
 import { HANDOFF_DESTINATIONS, HANDOFF_DESTINATION_LABELS, HANDOFF_LIMITS, type HandoffDestination } from './handoffs';
-import { ANESTHESIA_LEAD_MARKER } from './leadRights';
+import { ANESTHESIA_LEAD_MARKER, LEAD_IN_SENTENCE } from './leadRights';
 import { ANESTHESIA_BADGE_LABEL } from '../beta-features/betaNotes';
 import { LEAD_ROLES, MISSION_ROLE_LABELS } from '../my-cases/missionRoleLabels';
 import {
@@ -75,7 +75,7 @@ export const SETTING_WORDS: Record<'dripFigure' | 'listLastRound' | 'recoveryRou
 /** Said while a mission has no row of its own. */
 export const SETTINGS_ARE_DEFAULTS = 'Nobody has changed these yet. What you see are the built-in defaults.';
 /** Why a member who is not the lead cannot change anything. */
-export const READ_ONLY_MEMBER = "You can read these settings. Only this mission's anesthesia lead or an admin can change them.";
+export const READ_ONLY_MEMBER = `You can read these settings. Only this mission's ${LEAD_IN_SENTENCE} or an admin can change them.`;
 /** Why nothing can be changed on a completed mission (an admin still can). */
 export const READ_ONLY_COMPLETED = 'This mission is completed. Its settings can be read, and only an admin can still change them.';
 /** Said when a save was refused because the right ended while the page was open. */

@@ -189,7 +189,7 @@ describe("the page, state by state", () => {
   test("a refused save: the form turns read-only and keeps what was set", () => {
     const html = render({
       settings: form(response({ canEdit: true }), { dripFigure: true, recoveryRoundMinutes: "25" }),
-      save: { phase: "refused", message: `Only an admin or this mission's anesthesia lead can change these. ${SAVE_REFUSED_KEPT}` },
+      save: { phase: "refused", message: `Only an admin or this mission's head of anesthesia can change these. ${SAVE_REFUSED_KEPT}` },
       locked: true,
     });
     expect(html).toContain('data-save-problem="refused"');
