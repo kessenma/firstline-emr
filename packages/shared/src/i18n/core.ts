@@ -50,11 +50,13 @@ export function uiLanguageOf(patientLanguage: string | null | undefined): UiLang
 
 /**
  * Reads the `UI_LANGUAGES` setting ("en,ar,de"): the languages offered to staff. English is
- * always offered and comes first; unknown codes are dropped. Unset or empty means English
- * only, which is the feature switched off (plan D20).
+ * always offered and comes first; unknown codes are dropped. Unset or empty means every
+ * language (on by default, staff-side-to-main.md); `en` means English only, which is the
+ * feature switched off (plan D20).
  * `packages/shared/i18n-tools/setting.cjs` is the same rule for the build configs.
  */
 export function offeredLanguages(setting: string | null | undefined): UiLanguage[] {
+  if (String(setting ?? "").trim() === "") return [...UI_LANGUAGES];
   const out: UiLanguage[] = [SOURCE_LANGUAGE];
   for (const raw of String(setting ?? "").split(/[\s,;]+/)) {
     const code = raw.trim().toLowerCase();

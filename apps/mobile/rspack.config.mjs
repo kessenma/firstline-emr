@@ -11,13 +11,11 @@ const require = createRequire(import.meta.url);
 
 // Languages (docs/features/languages): when UI_LANGUAGES (read from the environment the
 // bundle is built in) offers a language besides English, a loader marks English text for
-// translation just before the normal compile. Unset, which is the default, nothing of the
-// feature is loaded, no rule is added and the bundle is as it was.
+// translation just before the normal compile. Unset, which is the default, the bundle has
+// every language; UI_LANGUAGES=en loads nothing of the feature and adds no rule.
 //
-// `uiLanguages` is what the setting named, English first: ['en'] when it is unset.
-const uiLanguages = process.env.UI_LANGUAGES
-  ? require('@firstline/shared/i18n-tools/setting').offeredLanguages(process.env.UI_LANGUAGES)
-  : ['en'];
+// `uiLanguages` is what the setting offers, English first: ['en'] for `en`.
+const uiLanguages = require('@firstline/shared/i18n-tools/setting').offeredLanguages(process.env.UI_LANGUAGES);
 const i18nMarker =
   uiLanguages.length > 1 ? require.resolve('@firstline/shared/i18n-tools/automark-loader') : null;
 

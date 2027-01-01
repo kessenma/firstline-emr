@@ -140,6 +140,7 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/org/logo/[size]/route.ts", kind: "public", why: "The organization's logo, shown before sign-in and to patients." },
   { file: "app/api/org/legal/[kind]/route.ts", kind: "public", why: "The published legal documents, read before sign-in and by patients." },
   { file: "app/api/cli/info/route.ts", kind: "public", why: "What the command-line tool reads before it has a key: the contract number and the build, nothing else." },
+  { file: "app/api/i18n/[file]/route.ts", kind: "public", why: "The interface texts of one language, the same for every reader; the sign-in page loads them before there is a session. No cookie, no database." },
 
   // ── Undecided ─────────────────────────────────────────────────────────────────────────
   { file: "app/api/powersync/health/route.ts", kind: "undecided", why: "undecided, see lead: the sync service's status for the admin screens, the phone's among them." },

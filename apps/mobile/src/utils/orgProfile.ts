@@ -20,6 +20,7 @@ import {
   MACHINE_WRITTEN_PATIENT_LANGUAGES,
   type MachineWrittenPatientLanguage,
 } from '@firstline/shared/constants/patientDraftLanguages';
+import { isUiLanguage, type UiLanguage } from '@firstline/shared/i18n';
 import {
   DEMO_NOTICE,
   isDemoProfile,
@@ -162,6 +163,7 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
 
   const services = parseServerServices(o.services);
   const demo = parseDemoInfo(o.demo);
+  const uiLanguages = parseUiLanguages(o.uiLanguages);
   const patientDraftLanguages = parsePatientDraftLanguageNames(o.patientDraftLanguages);
   const patientLanguagesOff = parsePatientLanguagesOffNames(o.patientLanguagesOff);
 
@@ -215,6 +217,9 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
     ...(typeof o.dataShape === 'number' && Number.isSafeInteger(o.dataShape) && o.dataShape >= 1
       ? { dataShape: o.dataShape }
       : {}),
+    // The staff languages the server offers (docs/features/languages). Absent on a server
+    // that offers English only or is from before the field: the app then offers English only.
+    ...(uiLanguages ? { uiLanguages } : {}),
     // Draft patient languages the server has switched on. Absent: none is on.
     ...(patientDraftLanguages ? { patientDraftLanguages } : {}),
     // Machine-written patient languages an admin switched off (D23). Absent: all on.
@@ -226,7 +231,7 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
   };
 }
 
-// The language fields come from whichever server the phone points at, or from a cached
+// The two language fields come from whichever server the phone points at, or from a cached
 // copy that may be damaged. A list is looked at up to this many entries, then cut.
 const MAX_LANGUAGE_ENTRIES = 20;
 
@@ -245,6 +250,18 @@ function knownEntries<T>(v: unknown, known: (entry: unknown) => entry is T): T[]
     // Nothing a server can send gets here; a value that fails when it is read offers nothing.
     return undefined;
   }
+}
+
+/**
+ * `uiLanguages` of a profile: the staff languages the server offers. Only this app's own
+ * codes are kept (`en`, `ar`, `de`, written exactly so), each once, in the server's order.
+ * Anything else is dropped: other codes, other spellings, values that are not text. Undefined
+ * when the field is absent, is not a list, or holds none of our codes: the app then offers
+ * English only. What is kept here still has to be in this build to be offered
+ * (i18n/language.ts → offeredOnPhone).
+ */
+export function parseUiLanguages(v: unknown): UiLanguage[] | undefined {
+  return knownEntries(v, isUiLanguage);
 }
 
 /**

@@ -446,6 +446,8 @@ describe("the setting", () => {
     for (const input of inputs) {
       expect(`${input}: ${setting.offeredLanguages(input).join(",")}`).toBe(`${input}: ${offeredLanguages(input as string).join(",")}`);
     }
-    expect(inputs.filter((i) => setting.markerOn(i))).toEqual(["ar", "de", "en,ar", "en, ar, de", "AR;de", "fr,de", "ar,ar"]);
+    // Unset or empty offers every language (on by default); only a value that names no
+    // language besides English keeps the marker off.
+    expect(inputs.filter((i) => setting.markerOn(i))).toEqual([undefined, null, "", " ", "ar", "de", "en,ar", "en, ar, de", "AR;de", "fr,de", "ar,ar"]);
   });
 });
