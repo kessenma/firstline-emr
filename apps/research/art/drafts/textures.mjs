@@ -1,4 +1,5 @@
-// Text textures for the lo-fi drafts (art/drafts/lofi.py, scenes two-glasses and two-printers).
+// Textures for the lo-fi drafts: text for art/drafts/lofi.py (two-glasses, two-printers) and the
+// lens circuit for art/drafts/lofi3.py.
 // Blender can't shape Arabic, so the text is drawn here as PNGs and shown on planes.
 //
 //   SHARP_DIR=~/.cache/firstline-art node art/drafts/textures.mjs
@@ -66,6 +67,37 @@ const textures = {
   `,
   ),
 };
+
+// A faint circuit pattern inside the AI magnifying glass's lens (art/drafts/lofi3.py, variant c):
+// traces with right-angle bends and round pads, clipped to a circle. One per model colour.
+function circuit(color) {
+  const traces = [
+    'M60 300 H200 L250 250 H360',
+    'M90 380 H230 L290 320 H420 L470 270',
+    'M300 60 V170 L350 220 V300',
+    'M220 90 V190 L180 230 H110',
+    'M520 250 H420 L380 290 V400 L330 450 H250',
+    'M400 120 L450 170 V230',
+    'M150 470 L210 410 H280',
+    'M470 420 L420 470 V530',
+  ];
+  const pads = [
+    [360, 250], [470, 270], [350, 300], [110, 230], [250, 450], [450, 230], [280, 410], [420, 530],
+    [60, 300], [90, 380], [300, 60], [220, 90], [520, 250], [400, 120], [150, 470], [470, 420],
+  ];
+  return svg(
+    600,
+    600,
+    `<defs><clipPath id="c"><circle cx="300" cy="300" r="290"/></clipPath></defs>
+    <g clip-path="url(#c)" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.85">
+      ${traces.map((d) => `<path d="${d}"/>`).join('')}
+      ${pads.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="${color}" stroke="none"/>`).join('')}
+      <rect x="250" y="250" width="100" height="100" rx="12" fill="${color}" stroke="none"/>
+    </g>`,
+  );
+}
+textures['lens-circuit-teal'] = circuit('#236261');
+textures['lens-circuit-coral'] = circuit('#a92c31');
 
 for (const [name, buf] of Object.entries(textures)) {
   await sharp(buf, { density: 72 }).png().toFile(join(out, `${name}.png`));

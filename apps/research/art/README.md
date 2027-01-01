@@ -23,7 +23,10 @@ light and the dark theme (the theme toggle sets a class, so `prefers-color-schem
 scene to `art/.renders/lofi-<scene>.png` (the scene list is in the file's docstring). The two
 scenes with real text need `node art/drafts/textures.mjs` first: Blender can't shape Arabic, so
 the text is drawn into PNGs with sharp and shown on planes (`image_plane` in `_common.py`).
-Drafts are never committed as images.
+`drafts/lofi3.py` (same flags) adds the AI magnifying glass (`ai_glass()`: chip handle, rim
+traces or lens circuit; teal for MedGemma, coral for Falcon), ten specialty icons in trays,
+and the routing, look-first, unsure and two-glasses scenes that use them. It imports the shapes
+from `lofi.py`. Drafts are never committed as images.
 
 ## Rendering again
 

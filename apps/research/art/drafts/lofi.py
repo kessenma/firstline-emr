@@ -455,4 +455,6 @@ def main():
         run(n, args)
 
 
-main()
+# Blender runs this file as __main__; lofi3.py imports it for the shapes.
+if __name__ == '__main__':
+    main()
