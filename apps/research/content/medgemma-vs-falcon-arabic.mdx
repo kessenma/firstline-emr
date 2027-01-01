@@ -9,7 +9,7 @@ export const meta = {
   topic: 'medgemma',
   author: 'Kyle Essenmacher',
   published: '2026-12',
-  updated: '2026-12-31',
+  updated: '2027-01-01',
 };
 
 <Abstract>
@@ -141,7 +141,23 @@ The medicine list won't use a model. The plan is a table of local brand names an
 - I couldn't test the two models that matter most here, Falcon-Arabic and Falcon-H1-Arabic.
 - I read the briefs against the forms myself. A clinician would catch more.
 
-Every number on this page comes from made-up cases or public questions, and I'll say so wherever I show them. The next real check needs a clinician. If an organisation wants to test it after seeing the demo, one of its volunteer doctors would label 50 invented cases without seeing the models' answers. I'd also like to put Falcon-H1-Arabic through the same tests the day TII publishes it.
+Every number on this page comes from made-up cases, public questions or public images, and I'll say so wherever I show them. The next real check needs a clinician. If an organisation wants to test it after seeing the demo, one of its volunteer doctors would label 50 invented cases without seeing the models' answers. I'd also like to put Falcon-H1-Arabic through the same tests the day TII publishes it.
+
+## What a phone can and can't do yet
+
+Plenty of the organisations I have in mind don't have a spare server, so I also ran MedGemma on a staff phone. For reading these forms, it holds up. Google's phone build of the same model picked the same first specialty as the server on 105 of the 124 forms and set the same urgent flag on 118 ([phone vs server](https://github.com/kessenma/firstline-emr/blob/docs/medgemma-on-device/docs/features/medgemma/research/phone-vs-server-medgemma.md)). A suggestion took about 10 seconds on a Pixel 9a, or about 19 with the other engine I tried. You need a phone with 8 GB of memory or more, so smaller phones would keep using the server. I've built a test version behind a switch, but it isn't in the app yet.
+
+Images are a different story. MedGemma reads images too, so I checked whether it could help a doctor with photos in a patient's chart. I used 206 openly licensed skin photos and chest X-rays ([the image set and results](https://github.com/kessenma/firstline-emr/tree/docs/medgemma-on-device/spikes/medgemma-on-device/images)):
+
+| | Skin close-ups | Chest X-rays |
+| --- | --- | --- |
+| Serious finding, asked for a closer look | 50 of 50 | 30 of 49 |
+| Abnormal image called "normal" | – | 38 of 75 |
+| Named the finding right | melanoma 27 of 36; skin cancers on phone photos 2 of 22 | pneumonia 4 of 22 |
+
+On skin close-ups it never waved a serious finding through. On chest X-rays it missed 39% of the serious findings and called half of the abnormal ones normal, which is the opposite of what a helper should do. So I'm not showing image suggestions until a model passes a bar I've written down ([MGT-IMG1](https://github.com/kessenma/firstline-emr/blob/docs/medgemma-on-device/docs/features/medgemma/research/on-device-e4b.md#mgt-img1-the-accepted-gate-for-image-suggestions-od33)).
+
+Training the model on medical images might fix some of this, but I'm not doing it yet. I'd need images and labels that a doctor has checked, and I don't have them. I'd also rather build what the organisations using Firstline need today, and that's the telehealth work.
 
 ## Data and files
 
@@ -154,6 +170,7 @@ I've put the made-up cases, every model's answers and the scoring scripts on Hug
 - The plan these results fed into: [telehealth.md](https://github.com/kessenma/firstline-emr/blob/main/docs/features/medgemma/telehealth.md)
 - How it looks for admins and triage: [MedGemma in the Firstline docs](https://docs.firstline.care/admin/medgemma/)
 - Model files: [MedGemma 2 E4B GGUF](https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF), [Falcon-H1 7B GGUF](https://huggingface.co/tiiuae/Falcon-H1-7B-Instruct-GGUF), [Falcon-H1 3B GGUF](https://huggingface.co/tiiuae/Falcon-H1-3B-Instruct-GGUF), all Q4_K_M, run with [llama.cpp](https://github.com/ggml-org/llama.cpp)
+- On the phone, and the image check: [on-device-e4b.md](https://github.com/kessenma/firstline-emr/blob/docs/medgemma-on-device/docs/features/medgemma/research/on-device-e4b.md), the [phone against the server](https://github.com/kessenma/firstline-emr/blob/docs/medgemma-on-device/docs/features/medgemma/research/phone-vs-server-medgemma.md), and the [206-image set, scripts and scores](https://github.com/kessenma/firstline-emr/tree/docs/medgemma-on-device/spikes/medgemma-on-device/images) (ISIC, PAD-UFES-20, NIH ChestX-ray14, Kermany, SLAKE and VQA-RAD images, all under open licences)
 - The phone file: Google's MedGemma 2 E4B for LiteRT-LM, unchanged, which I re-host at [remoteHaus/medgemma-2-e4b-it-litertlm](https://huggingface.co/remoteHaus/medgemma-2-e4b-it-litertlm) so Firstline phones can download it without an account
 - Public questions: [Medical Consultation Questions in Arabic](https://huggingface.co/datasets/Youssefx64/Medical-Consultation-Questions-in-Arabic) on Hugging Face; [AHD: Arabic Healthcare Dataset](https://doi.org/10.17632/mgj29ndgrk.5) (CC BY 4.0)
 - Why these models: [MedGemma](https://developers.google.com/health-ai-developer-foundations/medgemma) and the [MedGemma 2 E4B model card](https://huggingface.co/google/medgemma-2-E4B-it) (Google); [About TII](https://www.tii.ae/about-us); the [Falcon-H1 technical report](https://arxiv.org/abs/2507.22448); other small medical models: [Meditron-7B](https://huggingface.co/epfl-llm/meditron-7b), [BioMistral-7B](https://huggingface.co/BioMistral/BioMistral-7B), [OpenBioLLM-8B](https://huggingface.co/aaditya/Llama3-OpenBioLLM-8B)
