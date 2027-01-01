@@ -3,11 +3,14 @@
 // Dashboard card on Patient Info: the last visit's date and the latest value of each vital.
 // The BMI worked out from a visit's height and weight is shown beside the typed BMI field,
 // which stays on the patient row (D3, Q75).
+import { t } from "@firstline/shared/i18n";
+import { VISIT_CONTEXT, shown } from "@/lib/i18n/labels";
 import React from "react";
 import { AlertTriangle, HeartPulse } from "lucide-react";
 import { useOptionalVisits } from "./VisitsContext";
 import { useUnitSystem } from "@/hooks/useUnitSystem";
 import { MeasureValue } from "@/components/units/MeasureValue";
+import { Clinical } from "@firstline/shared/i18n/react";
 import { Value } from "@/components/ui/value";
 import {
   CLASS_LABELS,
@@ -44,7 +47,7 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
           {loading && !last
             ? "Loading..."
             : last
-              ? `Last visit: ${formatVisitDate(last.startAt)} · ${CLASS_LABELS[last.class] ?? last.class}`
+              ? t("Last visit: {when} · {kind}", { when: formatVisitDate(last.startAt), kind: shown(CLASS_LABELS[last.class] ?? last.class, VISIT_CONTEXT) })
               : "No visits yet"}
         </span>
       </div>
@@ -57,7 +60,7 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
             return (
               <Value
                 key={key}
-                label={obs.text}
+                label={shown(obs.text)}
                 tone={flag ? "warning" : "default"}
                 title={formatVisitDate(obs.effectiveAt)}
                 icon={flag && <AlertTriangle className="h-3.5 w-3.5" aria-label="Outside the usual range" />}
@@ -65,7 +68,7 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
                 {isMeasureVital(key) && obs.valueNum != null ? (
                   <MeasureValue value={obs.valueNum} unit={obs.unit} system={unitSystem} fallback={formatObservationValue(obs)} />
                 ) : (
-                  formatObservationValue(obs)
+                  <Clinical>{formatObservationValue(obs)}</Clinical>
                 )}
               </Value>
             );
@@ -80,10 +83,10 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
         <span>
           <span className="text-muted-foreground">BMI (worked out): </span>
           <span className="font-medium">
-            {withBmi?.bmi != null ? `${formatNumber(withBmi.bmi)} kg/m²` : "needs height and weight in one visit"}
+            {withBmi?.bmi != null ? <Clinical>{`${formatNumber(withBmi.bmi)} kg/m²`}</Clinical> : "needs height and weight in one visit"}
           </span>
           {withBmi?.bmi != null && (
-            <span className="text-muted-foreground">{` · visit of ${formatVisitDate(withBmi.visit.startAt, false)}`}</span>
+            <span className="text-muted-foreground">{` · ${t("visit of {when}", { when: formatVisitDate(withBmi.visit.startAt, false) })}`}</span>
           )}
         </span>
         {onOpenVisits && (

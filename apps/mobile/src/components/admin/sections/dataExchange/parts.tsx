@@ -4,6 +4,7 @@
 // status badge, and the import report as cards (D13: the web's wide table becomes one card per
 // record type, with the reasons, the types not taken and the notes under it).
 
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
@@ -75,10 +76,11 @@ export function formatWhen(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}, ${d.toLocaleTimeString(
-    'en-US',
-    { hour: 'numeric', minute: '2-digit' },
-  )}`;
+  return clinicalDateOr(
+    `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`,
+    d,
+    'dateTime',
+  );
 }
 
 export function ReportCards({ report, mode }: { report: JobReport | null; mode: 'preview' | 'result' }) {

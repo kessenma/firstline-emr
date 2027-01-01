@@ -5,6 +5,7 @@
 // show as they are. `displayMeasure` (packages/shared visits/units.ts) holds the rules.
 import React, { useState } from "react";
 import { displayMeasure, type UnitSystem } from "@firstline/shared/visits";
+import { Clinical } from "@firstline/shared/i18n/react";
 import { cn } from "@/utils/classNames";
 
 export function MeasureValue({
@@ -23,8 +24,21 @@ export function MeasureValue({
 }) {
   const [showOriginal, setShowOriginal] = useState(false);
   const d = displayMeasure(value, unit, system);
-  if (!d) return <span className={className}>{fallback ?? `${value}${unit ? ` ${unit}` : ""}`}</span>;
-  if (!d.converted) return <span className={className}>{d.text}</span>;
+  // The number and its unit are one left-to-right run in every language.
+  if (!d) {
+    return (
+      <span className={className}>
+        <Clinical>{fallback ?? `${value}${unit ? ` ${unit}` : ""}`}</Clinical>
+      </span>
+    );
+  }
+  if (!d.converted) {
+    return (
+      <span className={className}>
+        <Clinical>{d.text}</Clinical>
+      </span>
+    );
+  }
   return (
     <button
       type="button"
@@ -40,7 +54,7 @@ export function MeasureValue({
       )}
       data-converted="true"
     >
-      {showOriginal ? `${d.original} (as entered)` : d.text}
+      {showOriginal ? `${d.original} (as entered)` : <Clinical>{d.text}</Clinical>}
     </button>
   );
 }

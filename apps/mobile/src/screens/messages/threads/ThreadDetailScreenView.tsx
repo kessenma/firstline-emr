@@ -2,6 +2,7 @@
 // View component for thread detail screen - handles UI rendering
 
 import React, { useRef, useState, useCallback } from 'react';
+import { plural, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -495,8 +496,7 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
                       )}
                     </View>
                     <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-                      {threadInfo.participants.length} participant
-                      {threadInfo.participants.length !== 1 ? 's' : ''} ›
+                      {plural(threadInfo.participants.length, { one: '# participant', other: '# participants' })} ›
                     </Text>
                   </View>
                 )}
@@ -538,10 +538,12 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
                 ]}
               >
                 <Text style={[styles.offlineBannerText, { color: colors.text }]}>
-                  You are offline
                   {queuedCount > 0
-                    ? ` — ${queuedCount} message${queuedCount !== 1 ? 's' : ''} queued`
-                    : ''}
+                    ? plural(queuedCount, {
+                        one: 'You are offline — # message queued',
+                        other: 'You are offline — # messages queued',
+                      })
+                    : t('You are offline')}
                 </Text>
                 <Text
                   style={[

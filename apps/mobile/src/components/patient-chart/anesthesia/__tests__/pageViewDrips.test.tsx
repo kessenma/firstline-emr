@@ -10,9 +10,12 @@
 //
 // "Exactly what it drew before" is held two ways. The words of the page, in order, are written
 // out below. And the whole drawn tree (every view, style and number) is reduced to a short
-// check figure that was taken from the page as it was on main BEFORE the drip row was written
-// (commit cf38a38bb). If the figure changes, the page without a drip is no longer drawn as it
-// was: find out why before taking a new figure.
+// check figure that was taken from main's own page, which has no drip row: first on commit
+// cf38a38bb, before the drip row was written, and again on 430ff85c6, after main marked the page
+// for translation (its sheet and its sideways strip got a never-mirror entry in their styles,
+// which changed the figure and nothing a person sees). Each time the figure came from a copy of
+// main in a scratch folder, with the helpers of this file. If the figure changes, the page
+// without a drip is no longer drawn as it was: find out why before taking a new figure.
 import React from 'react';
 import { View } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
@@ -120,9 +123,9 @@ const WORDS: string[] = [
   '14:25  AE  Anesthesia end',
 ];
 
-/** The drawn tree of the plain page, as taken on main before the drip row (see the top of this file). */
-const ON_A_PHONE = { nodes: 166, figure: 'b5336595' };
-const ON_A_WIDE_SCREEN = { nodes: 166, figure: '72338d26' };
+/** The drawn tree of the plain page, as taken on main, where no drip row exists (see the top of this file). */
+const ON_A_PHONE = { nodes: 166, figure: 'de974c86' };
+const ON_A_WIDE_SCREEN = { nodes: 166, figure: '618e67ee' };
 
 describe('the page view without a drip', () => {
   it('says what it said before the drip row existed, in the same order', () => {

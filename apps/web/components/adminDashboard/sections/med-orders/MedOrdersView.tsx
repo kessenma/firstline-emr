@@ -1,7 +1,9 @@
 // apps/web/components/auth/adminDashboard/sections/MedOrdersView.tsx
 // ADMIN MED ORDERS view!!
 
+import { Clinical } from "@firstline/shared/i18n/react";
 import React, { useState } from "react";
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { Table } from "@/components/ui/Table/Table";
 import { TableColumn } from "@/components/ui/Table/types";
 import { Button } from "@/components/ui/button";
@@ -31,13 +33,17 @@ export default function MedOrdersView() {
       header: "D&T" + "",
       width: "w-32",
       render: (value) =>
-        new Date(value as Date).toLocaleString("en-US", {
-          hour: "2-digit",
-          minute: "2-digit",
-          month: "2-digit",
-          day: "2-digit",
-          year: "2-digit",
-        }),
+        clinicalDateOr(
+          new Date(value as Date).toLocaleString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            month: "2-digit",
+            day: "2-digit",
+            year: "2-digit",
+          }),
+          new Date(value as Date),
+          "dateTime",
+        ),
     },
     {
       key: "patientId",
@@ -139,7 +145,7 @@ export default function MedOrdersView() {
           <div className="space-y-1">
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-name-${index}`} className="text-sm">
-                {med.medication}
+                <Clinical>{med.medication}</Clinical>
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}
@@ -162,7 +168,7 @@ export default function MedOrdersView() {
           <div className="space-y-1">
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-dosage-${index}`} className="text-sm">
-                {med.dosage}
+                <Clinical>{med.dosage}</Clinical>
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}
@@ -208,7 +214,7 @@ export default function MedOrdersView() {
           <div className="space-y-1">
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-quantity-${index}`} className="text-sm">
-                {med.quantity}
+                <Clinical>{med.quantity}</Clinical>
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}

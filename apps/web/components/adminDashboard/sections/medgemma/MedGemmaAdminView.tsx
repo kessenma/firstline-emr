@@ -4,6 +4,7 @@
 // where the model runs, the schedule, the switches, a test prompt, the environment as hints,
 // and the record of suggestions. The address, key and model name are set in the web app's
 // environment only. Neutral greys: nothing here is a warning unless something is wrong.
+import { Clinical } from "@firstline/shared/i18n/react";
 import { useState } from "react";
 import { CheckCircle2, Loader2, MinusCircle, XCircle } from "lucide-react";
 import {
@@ -109,7 +110,7 @@ function RecordTable({ o }: { o: MedGemmaAdminOverview }) {
               {o.record.recent.map((r) => (
                 <tr key={r.id} className="border-t align-top">
                   <td className="py-1 pr-3 whitespace-nowrap">{when(r.madeAt)}</td>
-                  <td className="py-1 pr-3">{r.mrn ?? "—"}</td>
+                  <td className="py-1 pr-3">{r.mrn ? <Clinical>{r.mrn}</Clinical> : "—"}</td>
                   <td className="py-1 pr-3">{rowResult(r)}</td>
                   <td className="py-1 pr-3">{r.source === "batch" ? "Batch" : "Suggest now"}</td>
                   <td className="py-1 pr-3">

@@ -1,6 +1,8 @@
 // apps/web/components/patient-chart/care-team/CareTeamModal.tsx
 "use client";
 
+import { T } from "@firstline/shared/i18n/react";
+import { t } from "@firstline/shared/i18n";
 import React, { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
@@ -60,6 +62,7 @@ export function CareTeamModal({ patientId, patientName, isOpen, onClose }: CareT
   // Words and roles follow the modules (org-modules D8): "Lead clinician" and no Assistant
   // with surgery off; the stored role keys never change.
   const org = useOrg();
+  const leadRole = leadWord(org);
   const availableRoles = careTeamRolesOffered(accountType, org);
 
   const [selectedRole, setSelectedRole] = useState<CareTeamRole | "">("");
@@ -254,7 +257,7 @@ export function CareTeamModal({ patientId, patientName, isOpen, onClose }: CareT
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Users className="h-5 w-5 text-primary" />
-            Care Team {!loading && `(${careTeam.length})`}
+            {loading ? t("Care Team") : t("Care Team ({count})", { count: careTeam.length })}
           </DialogTitle>
         </DialogHeader>
 
@@ -433,9 +436,7 @@ export function CareTeamModal({ patientId, patientName, isOpen, onClose }: CareT
             </div>
 
             <p className="text-sm text-muted-foreground">
-              You will join as <strong>Assistant</strong> immediately. A message
-              will be sent to the current lead asking them to accept you as the
-              new {leadWord(org)}.
+              <T>You will join as <strong>Assistant</strong> immediately. A message will be sent to the current lead asking them to accept you as the new {leadRole}.</T>
             </p>
 
             <div className="space-y-2">

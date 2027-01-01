@@ -31,6 +31,7 @@ import {
 import { BookOpen } from 'lucide-react-native';
 import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
 import { EMERGENCY_MANUAL_LABEL } from '../../../utils/anesthesia/emergencyManual';
+import { said } from '../../../utils/anesthesia/reader';
 import { CHROME_MAX_FONT_SCALE } from '../../../utils/textScale';
 import { spacing } from '../../../utils/theme';
 import { Button } from '../../ui/Button';
@@ -81,11 +82,11 @@ export const EmergencyManualEntry: React.FC<{
         leftIcon={BookOpen}
         onPress={openManual}
         style={[row ? styles.row : styles.button, style]}
-        accessibilityLabel={EMERGENCY_MANUAL_LABEL}
+        accessibilityLabel={said(EMERGENCY_MANUAL_LABEL)}
         maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
         testID={testID}
       >
-        {EMERGENCY_MANUAL_LABEL}
+        {said(EMERGENCY_MANUAL_LABEL)}
       </Button>
       {Viewer ? (
         <Viewer
