@@ -45,6 +45,7 @@ function useDirectoryOwner(): string | null {
   return (session?.user as { id?: string } | undefined)?.id ?? null;
 }
 import { AccountTypeIcon, accountTypeLabel } from "./accountTypeIcon";
+import { speaksLine } from "@firstline/shared/constants/knownLanguages";
 import {
   type CallRecent,
   type DirectoryUser,
@@ -449,6 +450,8 @@ function ContactsTab({
                       : ""}
                   </span>
                 }
+                detail={speaksLine(user.languages, user.languageLevels) || undefined
+                }
                 email={user.email}
                 accountType={user.accountType}
                 busy={placingUserId === user.id}
@@ -489,6 +492,7 @@ function PersonRow({
   title,
   subtitle,
   email,
+  detail,
   accountType,
   onClick,
   busy,
@@ -500,6 +504,8 @@ function PersonRow({
   subtitle: React.ReactNode;
   /** Third line. Recents rows carry it too, so both tabs read the same. */
   email?: string;
+  /** Languages the person speaks ("Speaks Arabic · native"), directory rows only. */
+  detail?: string;
   /** Drives the role icon beside the name. */
   accountType?: string;
   onClick: () => void;
@@ -536,6 +542,7 @@ function PersonRow({
         {email ? (
           <p className="text-xs text-muted-foreground/70 truncate">{email}</p>
         ) : null}
+        {detail ? <p className="text-xs text-muted-foreground truncate">{detail}</p> : null}
       </div>
       {busy ? (
         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground shrink-0" />

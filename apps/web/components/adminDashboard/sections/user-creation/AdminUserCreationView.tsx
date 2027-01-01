@@ -13,7 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioCard } from '@/components/ui/radio-card';
 import { useOfferedSpecialtyNames } from '@/hooks/useOfferedSpecialties';
-import { LanguagesList } from '@/data/languages.enum';
+import { KnownLanguagesField } from '@/components/profile/KnownLanguagesField';
 import { AlertCircle, CheckCircle, Mail, User, Calendar, Languages, Eye, EyeOff, UserCog, UserPlus } from 'lucide-react';
 import { getRoleTheme } from '@firstline/shared/theme';
 import { RoleIcon } from '@/components/ui/RoleIcon';
@@ -28,11 +28,6 @@ const DOCTOR_SPECIALTIES = [
     'Cardiology', 'Dermatology', 'Emergency Medicine', 'Family Medicine',
     'Internal Medicine', 'Neurology', 'Orthopedics', 'Pediatrics',
     'Psychiatry', 'Radiology', 'Surgery', 'Other'
-];
-
-const LANGUAGES = [
-    'English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese',
-    'Arabic', 'Chinese', 'Japanese', 'Korean', 'Russian', 'Other'
 ];
 
 function AdminUserCreationViewContent() {
@@ -354,26 +349,16 @@ function AdminUserCreationViewContent() {
                                     </div>
                                 </div>
                                 <div>
-                                    <Label>Languages</Label>
-                                    <div className="grid grid-cols-2 gap-2 mt-2">
-                                        {LanguagesList.map((language) => (
-                                            <div key={language} className="flex items-center space-x-2">
-                                                <Checkbox
-                                                    id={language}
-                                                    checked={formData.languages?.includes(language) || false}
-                                                    onCheckedChange={(checked) => {
-                                                        const current = formData.languages || [];
-                                                        if (checked) {
-                                                            updateFormField('languages', [...current, language]);
-                                                        } else {
-                                                            updateFormField('languages', current.filter(l => l !== language));
-                                                        }
-                                                    }}
-                                                />
-                                                <Label htmlFor={language} className="text-sm">{language}</Label>
-                                            </div>
-                                        ))}
-                                    </div>
+                                    <KnownLanguagesField
+                                    id="clinician-languages"
+                                    label="Languages"
+                                    languages={formData.languages ?? []}
+                                    levels={formData.languageLevels ?? null}
+                                    onChange={(languages, levels) => {
+                                        updateFormField('languages', languages);
+                                        updateFormField('languageLevels', levels);
+                                    }}
+                                />
                                 </div>
                             </CardContent>
                         </Card>
@@ -389,26 +374,16 @@ function AdminUserCreationViewContent() {
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <Label>Languages</Label>
-                                <div className="grid grid-cols-2 gap-2 mt-2">
-                                    {LANGUAGES.map((language) => (
-                                        <div key={language} className="flex items-center space-x-2">
-                                            <Checkbox
-                                                id={language}
-                                                checked={formData.languages?.includes(language) || false}
-                                                onCheckedChange={(checked) => {
-                                                    const current = formData.languages || [];
-                                                    if (checked) {
-                                                        updateFormField('languages', [...current, language]);
-                                                    } else {
-                                                        updateFormField('languages', current.filter(l => l !== language));
-                                                    }
-                                                }}
-                                            />
-                                            <Label htmlFor={language} className="text-sm">{language}</Label>
-                                        </div>
-                                    ))}
-                                </div>
+                                <KnownLanguagesField
+                                    id="triage-languages"
+                                    label="Languages"
+                                    languages={formData.languages ?? []}
+                                    levels={formData.languageLevels ?? null}
+                                    onChange={(languages, levels) => {
+                                        updateFormField('languages', languages);
+                                        updateFormField('languageLevels', levels);
+                                    }}
+                                />
                             </CardContent>
                         </Card>
                     )}

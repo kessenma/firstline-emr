@@ -29,6 +29,18 @@ describe("profilePatchBody (ST-21)", () => {
     expect(profilePatchBody(loaded, { ...loaded })).toEqual({});
   });
 
+  test("language levels: a new level is sent; the same levels in another order, {} or null are not", () => {
+    const withLevels = { ...loaded, languageLevels: { Arabic: "native", English: "fluent" } };
+    expect(profilePatchBody(withLevels, { ...withLevels, languageLevels: { Arabic: "native", English: "basic" } })).toEqual({
+      languageLevels: { Arabic: "native", English: "basic" },
+    });
+    expect(profilePatchBody(withLevels, { ...withLevels, languageLevels: { English: "fluent", Arabic: "native" } })).toEqual({});
+    expect(profilePatchBody({ ...loaded, languageLevels: null }, { ...loaded, languageLevels: {} })).toEqual({});
+    expect(profileSaveBody(loaded, { ...loaded, languageLevels: { Arabic: "native" } }, false)).toEqual({
+      languageLevels: { Arabic: "native" },
+    });
+  });
+
   test("ignores fields the forms don't change (id, email, image)", () => {
     expect(profilePatchBody({ ...loaded, email: "a" } as never, { ...loaded, email: "b" } as never)).toEqual({});
   });

@@ -12,6 +12,7 @@ interface CreateUserRequest {
     dob?: string;
     doctorSpecialty?: string[];
     languages?: string[];
+    languageLevels?: Partial<Record<string, 'native' | 'fluent' | 'basic'>> | null;
     gender: 'Male' | 'Female';
     countries?: string[];
 }
@@ -138,6 +139,7 @@ export const useAdminUserCreationViewModel = () => {
                     doctorSpecialty: formData.doctorSpecialty,
                 }),
                 ...(formData.languages && { languages: formData.languages }),
+                ...(formData.languageLevels && { languageLevels: formData.languageLevels }),
                 ...(formData.countries && { countries: formData.countries }),
             };
 

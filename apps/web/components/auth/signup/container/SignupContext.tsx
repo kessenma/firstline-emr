@@ -20,6 +20,8 @@ interface FormData {
     dob?: string;
     doctorSpecialty?: string[];
     languages?: string[];
+    /** A level for some languages (board voice-tinyasr Q12). */
+    languageLevels?: Partial<Record<string, 'native' | 'fluent' | 'basic'>> | null;
     gender?: Gender;
     countries?: string[];
     medicalLicenses?: WebMedicalLicense[];

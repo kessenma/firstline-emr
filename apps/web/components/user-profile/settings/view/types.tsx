@@ -23,5 +23,6 @@ export type UserSettingsType = {
   doctorSpecialty: string[];
   countries: string[];
   languages: string[];
+  languageLevels?: Partial<Record<string, "native" | "fluent" | "basic">> | null;
   lastView: string;
 };

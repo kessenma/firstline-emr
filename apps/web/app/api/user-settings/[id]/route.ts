@@ -21,6 +21,7 @@ function userFacingFields(user: any) {
     doctorSpecialty: user?.doctorSpecialty ?? [],
     countries: user?.countries ?? [],
     languages: user?.languages ?? [],
+    languageLevels: user?.languageLevels ?? null,
   };
 }
 
@@ -103,6 +104,7 @@ export async function GET(
         doctorSpecialty: personSpecialtyNames(),
         countries: users.countries,
         languages: users.languages,
+        languageLevels: users.languageLevels,
       })
       .from(users)
       .where(eq(users.id, userId))

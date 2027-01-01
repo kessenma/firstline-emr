@@ -160,3 +160,9 @@ export function languagesToAdd(chosen: readonly string[]): KnownLanguage[] {
 export function languagesLine(languages: readonly string[], levels: LanguageLevels | null | undefined): string {
   return languages.map((name) => languageChipLabel(name, levels?.[name])).join(', ');
 }
+
+/** The staff directory's line under a person: "Speaks Arabic · native, English", or "" for none. */
+export function speaksLine(languages: readonly string[] | null | undefined, levels: LanguageLevels | null | undefined): string {
+  const list = (languages ?? []).filter((l) => l.length > 0);
+  return list.length > 0 ? `Speaks ${languagesLine(list, levels)}` : '';
+}

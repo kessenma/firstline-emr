@@ -13,6 +13,7 @@ import {
   parseLanguageLevels,
   parseLanguageList,
   pruneLanguageLevels,
+  speaksLine,
 } from './knownLanguages';
 
 describe('the known-languages list (board Q10)', () => {
@@ -108,5 +109,13 @@ describe('reading and showing', () => {
     expect(languageChipLabel('Kurdish', undefined)).toBe('Kurdish');
     expect(languagesLine(['Arabic', 'English'], { Arabic: 'native' })).toBe('Arabic · native, English');
     expect(languagesToAdd(['English', 'Arabic'])[0].name).toBe('Farsi');
+  });
+});
+
+describe('the staff directory line', () => {
+  it('says which languages a person speaks, with levels', () => {
+    expect(speaksLine(['Arabic', 'Kurdish'], { Arabic: 'native' })).toBe('Speaks Arabic · native, Kurdish');
+    expect(speaksLine([], null)).toBe('');
+    expect(speaksLine(null, null)).toBe('');
   });
 });
