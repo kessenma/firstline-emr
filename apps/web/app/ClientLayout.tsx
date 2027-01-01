@@ -27,6 +27,9 @@ import { DemoMediaSession } from "@/components/demo/DemoMediaSession";
 import { BANNER_CLOSED_BOOT } from "@/components/demo/bannerClose";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 import type { ThemeMode } from "@/lib/theme/bootTheme";
+import { FormatsProvider } from "@/components/i18n/FormatsProvider";
+import { DEFAULT_FORMATS, type DisplayFormats } from "@firstline/shared/i18n";
+import { FormatsCookieSync } from "@/hooks/useDisplayFormats";
 
 export default function ClientLayout({
   children,
@@ -34,6 +37,7 @@ export default function ClientLayout({
   initialDataTheme,
   bootThemeMode = "system",
   org,
+  formats,
   orgThemeCss,
   notice,
 }: {
@@ -43,6 +47,8 @@ export default function ClientLayout({
   /** Decided by the root layout: the saved choice when signed in, else "system". */
   bootThemeMode?: ThemeMode;
   org: PublicOrgProfile;
+  /** The signed-in person's display formats (README D21); absent when all are defaults. */
+  formats?: DisplayFormats;
   /**
    * The organization's colours for every page (components/org/OrgBrandStyle.tsx), or "" when
    * none is set. Server-rendered into <head>, so there is no flash of Firstline's colours.
@@ -100,6 +106,9 @@ export default function ClientLayout({
         </Script>
       </head>
       <body className="flex flex-col w-full h-full">
+        {/* The person's display formats (README D21). The provider is always there, so a
+            change of formats redraws the app instead of building it anew. */}
+        <FormatsProvider formats={formats ?? DEFAULT_FORMATS}>
           <Providers>
             <OrgProvider profile={org}>
             <ThemeProvider>
@@ -110,6 +119,8 @@ export default function ClientLayout({
                   {notice}
                   {/* After a sign-in with a backup code: set up the authenticator again. */}
                   <SetUpAgainBanner />
+                  {/* Keeps the fl_formats cookie in step with the account. Draws nothing. */}
+                  <FormatsCookieSync />
                   <DemoMediaSession />
                   <div className="relative w-full">
                     <div className="absolute inset-0 gradient" />
@@ -124,6 +135,7 @@ export default function ClientLayout({
             </ThemeProvider>
             </OrgProvider>
           </Providers>
+        </FormatsProvider>
       </body>
     </html>
   );

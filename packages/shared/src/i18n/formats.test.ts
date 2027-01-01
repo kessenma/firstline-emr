@@ -228,13 +228,10 @@ describe("a clinical date in every format and language", () => {
     }
   });
 
-  test("English with no setting keeps the text handed in until PR 8 (Q12 lands there)", () => {
-    expect(clinicalDateOr(MOMENT.toLocaleDateString("en-US"), MOMENT)).toBe(MOMENT.toLocaleDateString("en-US"));
-    expect(clinicalDateOr(MOMENT.toLocaleString("en-US"), MOMENT, "dateTime")).toBe(MOMENT.toLocaleString("en-US"));
-    expect(clinicalDateOr(MOMENT.toLocaleTimeString("en-US"), MOMENT, "time")).toBe(MOMENT.toLocaleTimeString("en-US"));
-    // The clinical form itself is ready for it.
-    expect(clinicalDate(MOMENT)).toBe("4 Mar 2026");
-    expect(clinicalDate(MOMENT, "dateTime")).toBe("4 Mar 2026, 14:05");
+  test("English with no setting now shows the month by name and a 24-hour clock (Q12)", () => {
+    expect(clinicalDateOr(MOMENT.toLocaleDateString("en-US"), MOMENT)).toBe("4 Mar 2026");
+    expect(clinicalDateOr(MOMENT.toLocaleString("en-US"), MOMENT, "dateTime")).toBe("4 Mar 2026, 14:05");
+    expect(clinicalDateOr(MOMENT.toLocaleTimeString("en-US"), MOMENT, "time")).toBe("14:05");
   });
 
   test("the English text handed in is no longer shown in any language", () => {

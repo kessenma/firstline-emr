@@ -109,7 +109,7 @@ describe('UserDetailsModal', () => {
     const { getByText } = open();
     expect(getByText('English')).toBeTruthy();
     expect(getByText('Female')).toBeTruthy();
-    expect(getByText('May 1, 1990')).toBeTruthy();
+    expect(getByText('1 May 1990')).toBeTruthy(); // the clinical date (Q12)
   });
 
   it('edits account type and specialties and saves the form', async () => {

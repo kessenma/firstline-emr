@@ -6,7 +6,7 @@
 // English too. Nothing here asks the device's formatter, so a phone set to Saudi Arabia cannot
 // print a Hijri date.
 import { FSI, LRI, PDI, currentI18n, msg, stripIsolates, type I18n } from "./core";
-import { arabicIndicDigits, arabicMonthName, isDefaultFormats } from "./formats";
+import { arabicIndicDigits, arabicMonthName } from "./formats";
 
 export type ClinicalDateStyle = "date" | "dateTime" | "time";
 
@@ -145,20 +145,13 @@ export function clinicalDate(
  * no date to show in English, as before (an invalid value printed its own text).
  *
  *   clinicalDateOr(date.toLocaleDateString(), date)
- *
- * On `main` until the display formats land (staff-side-to-main.md, PR 8): English with the
- * default formats keeps the text each screen printed before, so the PRs that mark screens
- * change no English date. PR 8 sets ENGLISH_DATES_BY_FORMATS to true.
  */
-const ENGLISH_DATES_BY_FORMATS = false;
-
 export function clinicalDateOr(
   englishBefore: string,
   d: Date | string | null | undefined,
   style: ClinicalDateStyle = "date",
   i18n: I18n = currentI18n(),
 ): string {
-  if (!ENGLISH_DATES_BY_FORMATS && i18n.lang === "en" && isDefaultFormats(i18n.formats)) return englishBefore;
   const shown = clinicalDate(d, style, i18n);
   if (shown !== "" || i18n.lang !== "en") return shown;
   return englishBefore;
