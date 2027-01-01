@@ -14,6 +14,7 @@ import { PUBLISHED_TABLES, type LimitTableId } from './localAnestheticLimits';
 import { surgeryClearanceLabel, type SurgeryClearanceRule } from './webClearance';
 import { HANDOFF_DESTINATIONS, HANDOFF_DESTINATION_LABELS, HANDOFF_LIMITS, type HandoffDestination } from './handoffs';
 import { ANESTHESIA_LEAD_MARKER } from './leadRights';
+import { ANESTHESIA_BADGE_LABEL } from '../beta-features/betaNotes';
 import { LEAD_ROLES, MISSION_ROLE_LABELS } from '../my-cases/missionRoleLabels';
 import {
   MISSION_ANESTHESIA_LIMITS,
@@ -314,7 +315,7 @@ function limitTableWords(id: LimitTableId | null): string {
 /** The lines of "What an admin holds". The page exists only while the Beta feature is on. */
 export function adminHeldLines(facts: AdminHeldFacts): AdminHeldLine[] {
   return [
-    { key: 'beta', label: 'Anesthesia record (Beta)', value: 'On' },
+    { key: 'beta', label: `Anesthesia record (${ANESTHESIA_BADGE_LABEL.toLowerCase()})`, value: 'On' },
     { key: 'drug_list', label: 'Drug list', value: ownOrBuiltIn(facts.drugs, DRUG_LIST.length, 'drug', 'drugs') },
     { key: 'templates', label: 'Case templates', value: ownOrBuiltIn(facts.templates, TEMPLATES.length, 'template', 'templates') },
     { key: 'limit_table', label: 'Local anesthetic limit table', value: limitTableWords(facts.limitTableId) },

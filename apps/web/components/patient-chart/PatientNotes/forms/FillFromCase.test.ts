@@ -7,7 +7,7 @@ import React from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ANESTHESIA_BETA_NOTE, ANESTHESIA_RECORD_FEATURE, BETA_BADGE_LABEL } from "@firstline/shared/beta-features";
+import { ANESTHESIA_BADGE_LABEL, ANESTHESIA_BETA_NOTE, ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { DEFAULT_ORG_PROFILE, OrgProvider } from "@/components/org/OrgProvider";
 import {
   FILL_AGAIN,
@@ -58,7 +58,7 @@ describe("the button", () => {
 
   test("one started case: the button, with the Beta mark and its sentence beside it", () => {
     const html = draw();
-    expect(text(html)).toContain(`${FILL_BUTTON} ${BETA_BADGE_LABEL}`);
+    expect(text(html)).toContain(`${FILL_BUTTON} ${ANESTHESIA_BADGE_LABEL}`);
     expect(html).toContain(`title="${ANESTHESIA_BETA_NOTE}"`);
     expect(html).not.toContain("data-fill-pick");
     // The mark is beside the button, never inside it: a button inside a button cannot be pressed.

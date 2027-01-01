@@ -416,20 +416,25 @@ export const Panel: React.FC<{
   );
 };
 
-/** The small "Beta" badge beside the feature's name (chart entry point, admin section). */
-export const BetaBadge: React.FC<{ testID?: string; maxFontSizeMultiplier?: number }> = ({
+/**
+ * The small badge beside the feature's name (chart entry point, admin section). Its word is the
+ * anesthesia record's ("In review") unless `label` gives another (the plain "Beta" of a feature
+ * that has no word of its own).
+ */
+export const BetaBadge: React.FC<{ testID?: string; maxFontSizeMultiplier?: number; label?: string }> = ({
   testID,
   maxFontSizeMultiplier,
+  label = BETA_BADGE,
 }) => {
   const colors = useThemeColors();
   return (
     <Text
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       style={[styles.betaBadge, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surfaceTertiary }]}
-      accessibilityLabel={BETA_BADGE}
+      accessibilityLabel={label}
       testID={testID ?? 'anesthesia-beta-badge'}
     >
-      {BETA_BADGE}
+      {label}
     </Text>
   );
 };

@@ -71,8 +71,8 @@ describe("the admin's switch", () => {
   test('no sentence proposes a dose, a rate or a total', () => {
     const all = [...LEADS_SWITCH_LINES.map((l) => l.text), LISTS_ARE_SHARED, STALE_SAVE_KEPT, LISTS_LOCKED_KEPT].join(' ');
     for (const word of [/\brate\b/i, /\btotal\b/i, /mg\/kg/i, /\bmaximum\b/i]) expect(word.test(all)).toBe(false);
-    // The Beta words are the shared constant's, not retyped here.
-    expect(ANESTHESIA_BETA_NOTE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
+    // The In review words are the shared constant's, not retyped here.
+    expect(ANESTHESIA_BETA_NOTE).toBe('Built from research. Not yet reviewed by an anesthesiologist.');
   });
 });
 

@@ -77,9 +77,9 @@ describe('what the app says about it', () => {
     expect(EMERGENCY_MANUAL.siteUrl).toBe('https://emergencymanual.stanford.edu/');
   });
 
-  it('it says the manual is Stanford’s, unchanged, and not part of the record or its Beta review', () => {
+  it('it says the manual is Stanford’s, unchanged, and not part of the record or its review', () => {
     expect(EMERGENCY_MANUAL_NOT_OURS).toBe(
-      "Stanford's manual, unchanged. It is not part of Firstline's anesthesia record or of its Beta review.",
+      "Stanford's manual, unchanged. It is not part of Firstline's anesthesia record or of its review.",
     );
   });
 

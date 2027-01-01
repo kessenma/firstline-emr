@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { caseDay, type GivenInTheatreSource } from "@firstline/shared/anesthesia";
-import { ANESTHESIA_BETA_NOTE, ANESTHESIA_RECORD_FEATURE, BETA_BADGE_LABEL } from "@firstline/shared/beta-features";
+import { ANESTHESIA_BADGE_LABEL, ANESTHESIA_BETA_NOTE, ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { dose, iso } from "@firstline/shared/anesthesia/testing";
 import { DEFAULT_ORG_PROFILE, OrgProvider } from "@/components/org/OrgProvider";
 import { GIVEN_EMPTY, GIVEN_FAILED, GIVEN_INTRO, GIVEN_LOADING, GIVEN_TITLE, GivenInTheatre, GivenInTheatreList, type GivenState } from "./GivenInTheatre";
@@ -41,10 +41,11 @@ describe("the list", () => {
   const html = draw(loaded(oldCase, newCase));
   const shown = text(html);
 
-  test("the title with the Beta mark and its sentence, and one line saying what the list is", () => {
-    expect(shown).toContain(`${GIVEN_TITLE} ${BETA_BADGE_LABEL}`);
+  test("the title with the In review mark and its sentence, and one line saying what the list is", () => {
+    expect(shown).toContain(`${GIVEN_TITLE} ${ANESTHESIA_BADGE_LABEL}`);
+    expect(ANESTHESIA_BADGE_LABEL).toBe("In review");
     expect(html).toContain(`title="${ANESTHESIA_BETA_NOTE}"`);
-    expect(ANESTHESIA_BETA_NOTE).toBe("Beta. Not yet reviewed by an anesthesiologist.");
+    expect(ANESTHESIA_BETA_NOTE).toBe("Built from research. Not yet reviewed by an anesthesiologist.");
     expect(shown).toContain(GIVEN_INTRO);
   });
 

@@ -20,8 +20,8 @@ const sentences = (): string[] =>
     .concat([page.askAnAdmin('Made-up clinic'), page.levelLine('Not stated'), page.lastChangedLine('Made-up person', '1 Jan 2027, 10:00') ?? '']);
 
 describe('the words of the page', () => {
-  test('the Beta words are the exact ones', () => {
-    expect(ANESTHESIA_BETA_NOTE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
+  test('the In review words are the exact ones', () => {
+    expect(ANESTHESIA_BETA_NOTE).toBe('Built from research. Not yet reviewed by an anesthesiologist.');
   });
 
   test('the drip setting says the figure shows beside the field and nothing is filled in', () => {

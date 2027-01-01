@@ -106,7 +106,7 @@ describe("the page, state by state", () => {
     expect(html).toContain("<h1");
     expect(text(html)).toContain("Anesthesia settings");
     expect(text(html)).toContain("Made-up mission");
-    expect(text(html)).toContain("Beta. Not yet reviewed by an anesthesiologist.");
+    expect(text(html)).toContain("Built from research. Not yet reviewed by an anesthesiologist.");
     expect((html.match(/<h1/g) ?? []).length).toBe(1);
   });
 
