@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/medgemma/
 // apps/web/lib/medgemma/pauseGate.ts
 //
 // The gate before every patient of a batch (docs/features/medgemma/README.md, Builds and the

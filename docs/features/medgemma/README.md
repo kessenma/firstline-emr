@@ -241,11 +241,17 @@ downloads after accepting Google's terms (`medgemma-2-E4B-it-Q4_K_M.gguf`, 5.65 
 part), and these settings, all measured below:
 
 ```sh
-docker run --memory 4g --memory-swap 4g --cpus 4 \
+docker run --memory 4g --memory-swap 4g --oom-score-adj 1000 --cpus 3 --restart unless-stopped \
   -v <models>:/models:ro ghcr.io/ggml-org/llama.cpp:server \
-  -m /models/medgemma-2-E4B-it-Q4_K_M.gguf -c 4096 --parallel 1 -t 4 -tb 4 \
+  -m /models/medgemma-2-E4B-it-Q4_K_M.gguf -c 4096 --parallel 1 -t 3 -tb 3 \
   --reasoning-budget 0 --sleep-idle-seconds 120 --no-webui --host 0.0.0.0 --port 8080
 ```
+
+`--memory-swap` equal to `--memory` gives it no swap of its own, `--oom-score-adj 1000` makes it
+the kernel's first choice if the server runs out of memory, and `--cpus 3` leaves one of 4 cores
+to the app (on a server of its own, `--cpus 4 -t 4 -tb 4`). At worst the kernel stops the model:
+that batch is lost, the restart policy brings the model back, and the batch is tried again later;
+the database and the web app keep running ([Builds and the model](#builds-and-the-model-mg10)).
 
 Keep the default memory-mapped loading (never `--no-mmap` / `--load-mode none`: that needs 7 GB),
 leave out `--mmproj`, and send every request with a JSON schema (D5). Set `-t` and `-tb` to the
@@ -285,8 +291,10 @@ gets a **Suggest now** button on a row. *Kyle: yes (MG7).*
 
 **R5. No pausing other services; check free memory instead.** Only translation (~2 GB) would free
 real memory, and it and video calls are things staff are using. Before each batch on **this
-server**, Firstline reads the free memory; under 4 GB free, it postpones the batch to the next
-slot and tells the admins once a day ("MedGemma waited: 2 GB free, it needs 4"). Phase 0 checks
+server**, Firstline reads the free memory; under 4 GB free, it tries the batch again a minute
+later and tells the admins once a day ("MedGemma waited: 2 GB free, it needs 4"). Before every
+patient it checks again, against a lower floor ([Builds and the model](#builds-and-the-model-mg10)).
+*Changed with Builds and the model:* a minute later, not at the next slot. Phase 0 checks
 that the web app's container sees the server's real free memory (`/proc/meminfo`). *Changed after
 MG6:* the threshold follows the 4 GB cap (round 2 said 8). *Seen on the 8 GB ARM server:* the
 available figure is the right test for fitting, but a start while the page cache was full moved
@@ -786,8 +794,11 @@ cell, Suggest now on fast connections, the outside-service rules.
 - [ ] The docs recipe for servers with 12 GB or more, and 8 GB on the Standard install (MG10); the
   free-memory postpone shown in admin
 
-- [ ] Builds and the model (MG10, below): the hold, its admin line, and the measured build peak
-  with the model asleep
+- [x] Builds and the model (MG10, below): the hold, the check before every patient, its admin
+  line, the capped container in the docs; checked on the 8 GB ARM server with a build-sized
+  memory balloon
+- [ ] A real web image build on the 8 GB test server with the model asleep and a batch held (the
+  balloon stood in for it)
 
 **Done when:** on an 8 GB test server with the Standard install (x86, and ARM like the CAX21 the
 measurements ran on), hourly batches run in the 4 GB container, the kernel stops nothing else,
@@ -797,21 +808,88 @@ stopped by the kernel.
 
 #### Builds and the model (MG10)
 
+Kyle: "I'd like to add in some sort of ability to pause the medgemma run on the server when the
+app is being built ... to limit the amount of crashes I think that's important."
+
 The web image build and the model are the two largest memory users on a small server (a fresh
 build of the web image peaked at about 3.9 GB above idle on our build machine; the model holds
-up to 4 GB while it answers). They must not run at the same time on an 8 GB server.
+up to 4 GB while it answers). They must not run at the same time on an 8 GB server. The model
+sleeps when idle (R3, `--sleep-idle-seconds`), so between batches it holds under 1 GB: the only
+clash is a batch running during a build. As built (branch `feat/medgemma-pause`):
 
-- The model sleeps when idle (R3, `--sleep-idle-seconds`), so between batches it holds under
-  1 GB. The only clash is a batch running during a build.
-- Before it starts a build, the deploy asks the web app to hold suggestions
-  (`POST /api/medgemma/hold` with a deploy token, for at most 30 minutes). A held batch waits;
-  the hold ends when the new version starts or the time runs out. Admin shows "Suggestions paused
-  while the server updates".
-- The app only stops sending work; the model then goes to sleep on its own. Nothing needs the
-  Docker socket or rights to stop containers, and a failed deploy cannot leave the model stopped.
-- Self-hosters who build elsewhere (a registry image) never trigger the hold.
-- Phase 2 measures the build peak on the 8 GB test server with the model asleep, and with a batch
-  held, before the docs promise 8 GB.
+- **The check before every patient.** A batch asks one function, `mayContinue()`
+  (`apps/web/lib/medgemma/pauseGate.ts`), before every patient: of the "look first" batch, the
+  triage batch, Run now and a run for some patients. It answers run, or pause with the reason
+  (the hold, or memory). A pause stops the batch there: the patient being read finishes (one
+  request, 5–30 s), the others stay waiting and go first in the next batch (oldest first), which
+  is tried a minute later, not at the next slot. The 4 GB check before a batch (R5) also tries
+  again a minute later now, so a paused batch goes on as soon as the memory is back.
+- **The hold, for an update that builds on the server.** Before it builds, a deploy calls
+  `POST /api/medgemma/hold` (`{"minutes": 30}` at most) with the deploy token
+  (`MEDGEMMA_HOLD_TOKEN`, a Bearer header, compared in constant time, wrong tokens limited per
+  address); `DELETE` ends it; `GET` says held or not and whether the model is idle (no request for
+  120 s, so asleep), so a deploy script can wait for the model to sleep before it builds (3
+  minutes at most). Without the token set, the route answers 404. The hold is kept in
+  `medgemma_settings` with until when, why, and the commit of the process that took it. It ends
+  when its time runs out or when a process of another commit starts (the new version is up), so
+  a failed build can't pause suggestions for more than 30 minutes. No patient data goes in or
+  out. The app only stops sending work; the model goes to sleep on its own: nothing needs the
+  Docker socket or rights to stop containers, and a failed deploy can't leave the model stopped.
+- **The memory check, for builds started any other way** (Coolify's dashboard, a git auto-deploy,
+  a backup, another app). When the model runs on this server, the check reads the available
+  memory (`/proc/meminfo`) and Linux's memory pressure (`some avg10` in `/proc/pressure/memory`,
+  where the kernel has it): under 1.5 GB available, or over 20, it pauses. 1.5 GB because on the
+  8 GB ARM server at least 1.8 GB stayed available during every batch with the model loaded; it
+  has to sit below the 4 GB start gate, which counts memory the model then takes. The numbers are
+  `MEDGEMMA_MIDBATCH_MIN_FREE_GB` and `MEDGEMMA_MIDBATCH_MAX_PRESSURE` in
+  `packages/shared/src/medgemma/pause.ts`.
+- **The admin line.** System Tools → MedGemma says "Suggestions paused while the server
+  updates" or "Suggestions paused: server memory is low (1.2 GB free)", with when it tries
+  again. Low memory tells the admins once a day (the same notice as the 4 GB check); an update's
+  hold does not, as it is planned. The words are shared (`medgemmaPauseLine`); the phone has no
+  MedGemma admin section yet.
+- **Last resort: the container's cap.** The documented container (R3, the docs page) has the
+  4 GB cap with no swap of its own, `oom_score_adj` 1000 (the kernel's first choice when memory
+  runs out), a restart policy and a `cpus` limit leaving one core to the app. At worst the kernel
+  stops the model: that batch is lost and tried again later, the app keeps running.
+- Self-hosters who build elsewhere (a registry image) never need the hold; the memory check
+  still covers them.
+- Coolify's pre-deployment hook runs in the old container after the image is built
+  (`docker-compose.web.yml`, top comment), so it can't take the hold before a build. Firstline's
+  own deploy runs over SSH as `gh-deploy` into a script on the server; the lines that take the
+  hold there are in the pull request for the lead to apply. Production runs no model, so the
+  hold there only proves the path.
+
+##### Checked on the 8 GB ARM server (1 Jan 2027)
+
+The branch's own gate, memory check, batch loop and model client (bundled with esbuild, run with
+bun in a container the way the web app runs, reading the server's `/proc`), against the real
+model in the documented container (`--memory 4g --memory-swap 4g --oom-score-adj 1000 --cpus 3
+--restart unless-stopped`, `-t 3 -tb 3`, `--sleep-idle-seconds 120`, under `nice`), on the CAX21
+beside two Firstline test installs and a small model service of its own. 30 patients (the 10
+made-up patients of Making it cheaper, three times). After the 4th, a memory balloon ramped in
+128 MB steps towards 3.9 GB, the size of a web image build, growing only while more than 1.2 GB
+stayed available (a real build would not wait; the server's apps should not pay for the test), held 150 s at full
+size, then let go. A watchdog stood by to stop everything at under 700 MB available or 300 MB
+more swap; it never fired.
+
+| What | Result |
+| --- | --- |
+| Pause within one patient | Available fell under 1.5 GB at 08:14:55, 12 s into the 4th patient; that patient finished at 08:14:57 and the gate paused before the 5th ("Suggestions paused: server memory is low (1.3 GB free)"). No patient started after the floor was crossed |
+| While the balloon grew and held | The model slept 120 s after its last request (3.9 GB to 0.6 GB); the balloon then reached 3,968 MB. Tries every minute: 3 paused by the floor (1.2–1.3 GB), 3 held by the 4 GB start gate (1.5 GB) |
+| Resume | The balloon let go at 08:20:15; the next try at 08:20:57 started with the 5th patient and read the other 26 without a pause. 30 of 30 answers were the expected specialty; 13.6 s a patient (median) |
+| Swap | +51 MB at most (the first start, below: +278 MB) |
+| Available memory, lowest | 1,198 MB |
+| Memory pressure (`some avg10`), highest | 14.6, while the model loaded from a cold disk cache; under 1 while it answered. The pressure limit never paused the batch |
+| The apps' health | Both Firstline test installs' `/api/health`: 200 in all 99 samples each (every 10 s), median 42 ms, 100 ms at most |
+| The model container | Peaked at its 4 GB cap (own memory plus the file's cache); the kernel stopped nothing |
+
+The first start of the run found the model awake (it loads in full at start and sleeps 120 s
+later): the 4 GB start gate kept the batch waiting, as it should, while the balloon grew beside
+the awake model and pushed 278 MB of the apps' idle memory to swap. That start was stopped by
+hand; the second waited for the model to sleep first. Both numbers held: 1.5 GB caught the
+balloon at once, and 20 left room for a model loading from a cold cache (11–15). Not measured: a
+real image build instead of the balloon (Phase 2).
 
 ### Phase 3 and 4
 
@@ -828,8 +906,9 @@ up to 4 GB while it answers). They must not run at the same time on an 8 GB serv
   rented x86 pods beside a balloon standing in for the app (faster processors than a shared vCPU).
   A real 8 GB x86 server with the Standard install is still checked in Phase 2 (swap on start,
   builds) before the docs promise it.
-- On an 8 GB server a build and a batch together could run out of memory; the hold (Phase 2,
-  MG10) keeps them apart.
+- On an 8 GB server a build and a batch together could run out of memory; the hold and the check
+  before every patient keep them apart, and the container's cap and `oom_score_adj` make the
+  model the kernel's first choice if they don't (Builds and the model).
 - An outside service answers with a different model than MedGemma; its suggestions are checked
   the same way, and the record shows which model made each.
 - Revisit before outside testers: what Google's terms and each country's rules mean for an
@@ -854,7 +933,7 @@ MG6–MG13 are answered (see [Decisions from Kyle](#decisions-from-kyle)). None 
 | --- | --- |
 | 0 common ground | Not started (greyed buttons exist) |
 | 1 triage specialty | Not started |
-| 2 model container | Not started; 4 GB cap measured (R3); cheaper settings measured (Making it cheaper); 8 GB ARM server measured beside other apps; x86 measured on rented CPU pods (MG13) |
+| 2 model container | 4 GB cap measured (R3); cheaper settings measured (Making it cheaper); 8 GB ARM server measured beside other apps; x86 measured on rented CPU pods (MG13); builds and the model built (hold, check before every patient, admin line), checked on ARM |
 | 3 diagnosis to operation | Not started |
 | 4 explain a plan | Not started |
 

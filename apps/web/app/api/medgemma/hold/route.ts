@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/medgemma/
 // app/api/medgemma/hold/route.ts
 //
 // The update's hold on MedGemma suggestions (docs/features/medgemma/README.md, Builds and the
