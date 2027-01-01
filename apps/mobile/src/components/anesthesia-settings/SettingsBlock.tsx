@@ -53,6 +53,15 @@ type Page = Pick<
   'mission' | 'inForce' | 'draft' | 'confirmList' | 'ask' | 'canEdit' | 'canSave' | 'save' | 'newPlace' | 'placeError' | 'on'
 >;
 
+/**
+ * The knob of a switch, in a tone that stands out from its track in both themes and both
+ * states: the "on" track is the theme's strongest tone (near black in light, white in dark),
+ * so the knob on it takes the tone that is read on top of that one.
+ */
+export function thumbColor(colors: { white: string; primaryForeground: string }, on: boolean): string {
+  return on ? colors.primaryForeground : colors.white;
+}
+
 /** What the server said about changing the settings, as one sentence; nothing when the person may. */
 function ServerLine({ page }: { page: Page }) {
   const { ask, mission, on } = page;
@@ -102,6 +111,7 @@ function SwitchSetting({
           disabled={disabled}
           onValueChange={onChange}
           trackColor={{ false: colors.border, true: colors.primary }}
+          thumbColor={thumbColor(colors, checked)}
           ios_backgroundColor={colors.border}
           accessibilityLabel={words.label}
           accessibilityHint={words.help}
@@ -221,6 +231,7 @@ export function SettingsBlock({ page }: { page: Page }) {
                   disabled={disabled}
                   onValueChange={(next) => on.togglePlace(place.key, next)}
                   trackColor={{ false: colors.border, true: colors.primary }}
+                  thumbColor={thumbColor(colors, place.on)}
                   ios_backgroundColor={colors.border}
                   accessibilityLabel={offerPlaceLabel(place.label)}
                   testID={`anesthesia-place-${place.key}-switch`}
