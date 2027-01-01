@@ -271,8 +271,15 @@ None open. Round 4 answers (board `voice-tinyasr`, 2027-01-01):
 | Q15 | Mixed-language dictation? | Later: one language per dictation; switching at pauses after the language switch ships |
 | Q16 | Dari test clips? | No Dari speaker available. Dari uses the Farsi pack, labelled as not tested with Dari speakers |
 
-Next: a read-only study of Die Kartei's model picking and device checks (and Granite on the
-same test set), then the extraction build on top of it.
+Study done (2027-01-01,
+[`research/device-models.md`](../../spikes/tinyasr-voice/research/device-models.md)): Die Kartei
+reads only total RAM (iOS also the app's current memory limit) and offers the best model that
+fits, bigger ones marked "May struggle" behind a warning, with a "still loading" marker so a model
+that crashed the app isn't reloaded by itself. IBM's Granite models fall behind Gemma 4 E2B on our
+notes (best: Granite 4.2 3B 95 % of facts, but Urdu and Pashto notes came back in English with the
+wrong body part); Gemma 4 E4B gains nothing (99 %, 1 GB bigger, ~50 % slower). MedGemma's branch
+already has a tested memory check (8 GB phones, 3 GiB free); the note model should share it and
+the LiteRT-LM engine. Round 5 questions Q17-Q21 on the board.
 
 ## Rules for agents working on this
 
