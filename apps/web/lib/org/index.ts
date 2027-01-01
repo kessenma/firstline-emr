@@ -17,6 +17,7 @@ export {
 
 import { getStaffDocumentVersionIds } from "./legal";
 import { patientDraftProfileField } from "@/lib/patientDraftLanguages";
+import { uiLanguagesProfileField } from "@/lib/i18n/offered";
 import { getOrgProfile, toPublicProfile } from "./profile";
 import { serverDataShape } from "@/lib/dataShape";
 import { serverVersion } from "@/lib/server-config/serverVersion";
@@ -51,6 +52,9 @@ import { withLeftOutMissions } from "@/lib/demo/setupMissions";
  * (org-modules D14), and for telehealth `demo.leftOutPatients` / `demo.leftOutMissions` list the
  * seed copies and seeded missions the phone's lists leave out; everyone else gets the
  * organization's profile.
+ * `uiLanguages` lists the languages offered to staff (UI_LANGUAGES; lib/i18n/offered.ts). It is
+ * there only when more than English is offered: with the setting unset the answer is the one
+ * from before the field existed. The phone app reads it to know which languages to offer.
  */
 export async function getPublicOrgProfile(viewer?: SetupScope | null): Promise<PublicOrgProfile> {
   const [profile, versions, demo, switches, specialtyFields] = await Promise.all([
@@ -75,6 +79,8 @@ export async function getPublicOrgProfile(viewer?: SetupScope | null): Promise<P
     ...demoField,
     // Present only when PATIENT_DRAFT_LANGUAGES switches a draft patient language on.
     ...patientDraftProfileField(),
+    // Present only when UI_LANGUAGES offers staff a language besides English.
+    ...uiLanguagesProfileField(),
     dataShape: serverDataShape(),
     version: serverVersion(),
   };

@@ -1,0 +1,102 @@
+{
+  "source": {
+    "texts": 6595,
+    "toTranslate": 6567,
+    "nothingToTranslate": 28,
+    "safety": 1858,
+    "audience": {
+      "patient": 242,
+      "clinical": 4042,
+      "admin": 1551,
+      "it": 732
+    }
+  },
+  "languages": {
+    "ar": {
+      "draft": true,
+      "rows": 6822,
+      "unreadPatientOrSafety": 2063,
+      "all": {
+        "new": 1899,
+        "machine": 4923,
+        "reviewed": 0,
+        "question": 0
+      },
+      "safety": {
+        "new": 239,
+        "machine": 1709,
+        "reviewed": 0,
+        "question": 0
+      },
+      "audience": {
+        "patient": {
+          "new": 3,
+          "machine": 239,
+          "reviewed": 0,
+          "question": 0
+        },
+        "clinical": {
+          "new": 597,
+          "machine": 3680,
+          "reviewed": 0,
+          "question": 0
+        },
+        "admin": {
+          "new": 628,
+          "machine": 943,
+          "reviewed": 0,
+          "question": 0
+        },
+        "it": {
+          "new": 671,
+          "machine": 61,
+          "reviewed": 0,
+          "question": 0
+        }
+      }
+    },
+    "de": {
+      "draft": true,
+      "rows": 6618,
+      "unreadPatientOrSafety": 1991,
+      "all": {
+        "new": 1899,
+        "machine": 4719,
+        "reviewed": 0,
+        "question": 0
+      },
+      "safety": {
+        "new": 239,
+        "machine": 1637,
+        "reviewed": 0,
+        "question": 0
+      },
+      "audience": {
+        "patient": {
+          "new": 3,
+          "machine": 239,
+          "reviewed": 0,
+          "question": 0
+        },
+        "clinical": {
+          "new": 597,
+          "machine": 3492,
+          "reviewed": 0,
+          "question": 0
+        },
+        "admin": {
+          "new": 628,
+          "machine": 927,
+          "reviewed": 0,
+          "question": 0
+        },
+        "it": {
+          "new": 671,
+          "machine": 61,
+          "reviewed": 0,
+          "question": 0
+        }
+      }
+    }
+  }
+}
