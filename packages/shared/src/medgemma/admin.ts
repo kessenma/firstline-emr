@@ -4,6 +4,7 @@
 // docs/features/medgemma/README.md, Admin. Secrets are never in it: the address without a key,
 // and only whether a key is set.
 
+import type { MedGemmaPauseView } from './pause';
 import type { MedGemmaRunsOn, MedGemmaScheduleHours } from './serverInfo';
 
 export interface MedGemmaRecordRow {
@@ -62,6 +63,11 @@ export interface MedGemmaAdminOverview {
     lastPostponedDetail: string | null;
     /** Waiting patients the next batch would take (no specialty, something to read). */
     waitingPatients: number | null;
+    /**
+     * Suggestions paused now (Builds and the model): an update's hold, or the last batch stopped
+     * for low memory. Show it with medgemmaPauseLine. Null when nothing pauses them.
+     */
+    pause: MedGemmaPauseView | null;
   };
   /** Free memory on this server (GB), when the model runs here and the figure can be read. */
   freeMemoryGb: number | null;

@@ -32,7 +32,7 @@ import {
   isUnclearNumber,
   measureEntryOf,
   measureKindOf,
-  plainNumberHelp,
+  typedNumberHelp,
   readMeasureEntry,
   readTypedNumber,
   validateCreateObservations,
@@ -52,6 +52,8 @@ import {
   type UpdateObservationRequest,
   type VitalSignKey,
 } from '@firstline/shared/visits';
+import { shown } from '../../../i18n/words';
+import { currentI18n, displayNumber, t } from '@firstline/shared/i18n';
 import { newListItemId, syncTimestamp } from '@firstline/shared/clinical';
 import { numberTyping } from '../../../utils/numberTyping';
 
@@ -233,8 +235,16 @@ export const VITAL_SHORT_LABELS: Record<VitalSignKey, string> = {
   bmi: 'BMI',
 };
 
-/** 36.80 → "36.8", 98 → "98", 1.234 → "1.23". */
+/**
+ * A clinical number as shown: 36.80 → "36.8", 98 → "98", 1.234 → "1.23", in the person's
+ * number format (docs/features/languages README D21).
+ */
 export function formatNumber(n: number): string {
+  return displayNumber(Number(n.toFixed(2)));
+}
+
+/** The same number for an edit field: Latin digits and a point, which the reader always takes. */
+export function editNumber(n: number): string {
   return String(Number(n.toFixed(2)));
 }
 
@@ -534,7 +544,7 @@ export function cleanDecimalTyping(input: string): string {
 
 /** The sentence for a typed number the strict reader can't read for sure, or null. */
 function unclearNumber(label: string, ...typed: string[]): string | null {
-  return typed.some((t) => isUnclearNumber(readTypedNumber(t))) ? plainNumberHelp(label) : null;
+  return typed.some((text) => isUnclearNumber(readTypedNumber(text))) ? typedNumberHelp(shown(label), currentI18n()) : null;
 }
 
 type FieldRead = { ok: true; value: number | null; unit: string } | { ok: false; error: string };
@@ -558,8 +568,8 @@ export function readVitalField(key: ScalarVitalKey, field: VitalFieldDraft): Fie
   if (unclear) return { ok: false, error: unclear };
   const v = parseDecimal(field.value);
   if (v === null) return { ok: true, value: null, unit };
-  if (v === 'invalid') return { ok: false, error: `${def.label}: enter a number.` };
-  if (v <= 0) return { ok: false, error: `${def.label}: enter a number above 0.` };
+  if (v === 'invalid') return { ok: false, error: t('{label}: enter a number.', { label: shown(def.label) }) };
+  if (v <= 0) return { ok: false, error: t('{label}: enter a number above 0.', { label: shown(def.label) }) };
   return { ok: true, value: v, unit };
 }
 
@@ -576,7 +586,14 @@ export function draftWarnings(draft: VitalsDraft): string[] {
     if (!read.ok || read.value === null) continue;
     if (isOutsideRange(key, read.value, read.unit)) {
       const u = rangeOf(key, read.unit);
-      out.push(`${VITAL_SIGNS[key].label} ${withUnit(formatNumber(read.value), u.ucum)} is outside the usual range (${u.min}–${u.max}).`);
+      out.push(
+        t('{label} {value} is outside the usual range ({min}–{max}).', {
+          label: shown(VITAL_SIGNS[key].label),
+          value: withUnit(formatNumber(read.value), u.ucum),
+          min: String(u.min),
+          max: String(u.max),
+        }),
+      );
     }
   }
   const bp = VITAL_SIGNS.blood_pressure.components!;
@@ -585,7 +602,14 @@ export function draftWarnings(draft: VitalsDraft): string[] {
   const parts: [number | null | 'invalid', (typeof bp)[number]][] = [[sys, bp[0]], [dia, bp[1]]];
   for (const [v, part] of parts) {
     if (typeof v === 'number' && (v < part.unit.min || v > part.unit.max)) {
-      out.push(`${part.key === 'systolic' ? 'Systolic' : 'Diastolic'} ${formatNumber(v)} mmHg is outside the usual range (${part.unit.min}–${part.unit.max}).`);
+      out.push(
+        t('{label} {value} is outside the usual range ({min}–{max}).', {
+          label: part.key === 'systolic' ? t('Systolic') : t('Diastolic'),
+          value: `${formatNumber(v)} mmHg`,
+          min: String(part.unit.min),
+          max: String(part.unit.max),
+        }),
+      );
     }
   }
   if (typeof sys === 'number' && typeof dia === 'number' && sys <= dia) {
@@ -639,11 +663,11 @@ export function itemsFromDraft(draft: VitalsDraft, effectiveAt: string, newId: (
       if (sys === null && dia === null) continue;
       const unclearBp = unclearNumber(def.label, draft.systolic, draft.diastolic);
       if (unclearBp) return { ok: false, error: unclearBp };
-      if (sys === 'invalid' || dia === 'invalid') return { ok: false, error: 'Blood pressure: enter numbers only.' };
+      if (sys === 'invalid' || dia === 'invalid') return { ok: false, error: t('Blood pressure: enter numbers only.') };
       if (sys === null || dia === null) {
-        return { ok: false, error: 'Blood pressure: enter both numbers (systolic and diastolic).' };
+        return { ok: false, error: t('Blood pressure: enter both numbers (systolic and diastolic).') };
       }
-      if (sys <= 0 || dia <= 0) return { ok: false, error: 'Blood pressure: enter numbers above 0.' };
+      if (sys <= 0 || dia <= 0) return { ok: false, error: t('Blood pressure: enter numbers above 0.') };
       const [s, d] = def.components!;
       items.push({
         id: newId(),
@@ -677,7 +701,7 @@ export function itemsFromDraft(draft: VitalsDraft, effectiveAt: string, newId: (
       effectiveAt,
     });
   }
-  if (!items.length) return { ok: false, error: 'Enter at least one vital sign.' };
+  if (!items.length) return { ok: false, error: t('Enter at least one vital sign.') };
   return { ok: true, items };
 }
 
@@ -734,8 +758,8 @@ export function planAddVitals(draft: VitalsDraft, ctx: AddVitalsContext): Vitals
   let newVisit = false;
   if (ctx.targetEncounterId) {
     const target = ctx.encounters.find((e) => e.id === ctx.targetEncounterId);
-    if (!target) return { ok: false, error: 'That visit is no longer on this phone.' };
-    if (target.status === 'cancelled') return { ok: false, error: 'That visit was cancelled.' };
+    if (!target) return { ok: false, error: t('That visit is no longer on this phone.') };
+    if (target.status === 'cancelled') return { ok: false, error: t('That visit was cancelled.') };
     encounterId = target.id;
   } else {
     const day = findDayVisit(ctx.encounters, ctx.now);
@@ -772,8 +796,8 @@ export function draftFromVital(o: ObservationRow): { key: VitalSignKey; draft: V
     const [s, d] = VITAL_SIGNS.blood_pressure.components!;
     const sys = o.components?.find((c) => c.code === s.code)?.value;
     const dia = o.components?.find((c) => c.code === d.code)?.value;
-    draft.systolic = sys != null ? formatNumber(sys) : '';
-    draft.diastolic = dia != null ? formatNumber(dia) : '';
+    draft.systolic = sys != null ? editNumber(sys) : '';
+    draft.diastolic = dia != null ? editNumber(dia) : '';
     return { key, draft };
   }
   // The edit form starts from what was entered, in its own unit; the toggle converts from there.
@@ -790,7 +814,7 @@ export type EditPlan =
 /** Edit one vital: only changed columns are written. `statement: null` = nothing changed. */
 export function planEditVital(o: ObservationRow, draft: VitalsDraft, nowIso: string): EditPlan {
   const key = vitalKeyOf(o);
-  if (!key) return { ok: false, error: 'Only vital signs can be changed on the phone.' };
+  if (!key) return { ok: false, error: t('Only vital signs can be changed on the phone.') };
   const def = VITAL_SIGNS[key];
   let patch: UpdateObservationRequest;
   let columns: Record<string, string | number | null>;
@@ -799,11 +823,11 @@ export function planEditVital(o: ObservationRow, draft: VitalsDraft, nowIso: str
     const dia = parseDecimal(draft.diastolic);
     const unclearBp = unclearNumber(def.label, draft.systolic, draft.diastolic);
     if (unclearBp) return { ok: false, error: unclearBp };
-    if (sys === 'invalid' || dia === 'invalid') return { ok: false, error: 'Blood pressure: enter numbers only.' };
+    if (sys === 'invalid' || dia === 'invalid') return { ok: false, error: t('Blood pressure: enter numbers only.') };
     if (sys === null || dia === null) {
-      return { ok: false, error: 'Blood pressure: enter both numbers, or remove the reading instead.' };
+      return { ok: false, error: t('Blood pressure: enter both numbers, or remove the reading instead.') };
     }
-    if (sys <= 0 || dia <= 0) return { ok: false, error: 'Blood pressure: enter numbers above 0.' };
+    if (sys <= 0 || dia <= 0) return { ok: false, error: t('Blood pressure: enter numbers above 0.') };
     const [s, d] = def.components!;
     const components: ObservationComponent[] = [
       { code: s.code, value: sys, unit: s.unit.ucum },
@@ -816,7 +840,7 @@ export function planEditVital(o: ObservationRow, draft: VitalsDraft, nowIso: str
     const k = key as ScalarVitalKey;
     const read = readVitalField(k, draft[k]);
     if (!read.ok) return read;
-    if (read.value === null) return { ok: false, error: `${def.label}: enter a value, or remove the reading instead.` };
+    if (read.value === null) return { ok: false, error: t('{label}: enter a value, or remove the reading instead.', { label: shown(def.label) }) };
     const v = read.value;
     const unit = read.unit;
     patch = {};
@@ -838,7 +862,7 @@ export function planEditVital(o: ObservationRow, draft: VitalsDraft, nowIso: str
 
 /** Remove = entered in error (never a DELETE). Lab results stay read-only on the phone. */
 export function planRemoveVital(o: ObservationRow, nowIso: string): EditPlan {
-  if (!vitalKeyOf(o)) return { ok: false, error: 'Only vital signs can be removed on the phone.' };
+  if (!vitalKeyOf(o)) return { ok: false, error: t('Only vital signs can be removed on the phone.') };
   return {
     ok: true,
     statement: updateStatement(OBSERVATIONS_TABLE, o.id, { status: 'entered_in_error', updated_at: nowIso }),

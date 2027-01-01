@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0116_demo_patient_pool
+-- covers-journal-through: 0118_medgemma_pause
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1261,6 +1261,10 @@ CREATE TABLE "medgemma_settings" (
 	"last_postponed_at" timestamp with time zone,
 	"last_postponed_detail" varchar(200),
 	"waited_notice_on" varchar(10),
+	"hold_until" timestamp with time zone,
+	"hold_reason" varchar(80),
+	"hold_commit" varchar(40),
+	"paused_reason" varchar(20),
 	"updated_by" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL

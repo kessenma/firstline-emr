@@ -194,6 +194,7 @@ services:
       - MEDGEMMA_URL=${MEDGEMMA_URL:-}
       - MEDGEMMA_API_KEY=${MEDGEMMA_API_KEY:-}
       - MEDGEMMA_MODEL=${MEDGEMMA_MODEL:-}
+      - MEDGEMMA_HOLD_TOKEN=${MEDGEMMA_HOLD_TOKEN:-}
       # Admin dashboard: link to Coolify (set by the installer) and the update check
       - FIRSTLINE_COOLIFY_URL=${FIRSTLINE_COOLIFY_URL:-}
       - FIRSTLINE_COOLIFY_RESOURCE_PATH=${FIRSTLINE_COOLIFY_RESOURCE_PATH:-}

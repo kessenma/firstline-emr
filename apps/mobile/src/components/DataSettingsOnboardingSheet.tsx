@@ -3,6 +3,7 @@
 // Shown once after login when user hasn't configured data settings yet.
 
 import React, { useState } from 'react';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -333,8 +334,8 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
           <Text style={[styles.translationWarning, { color: colors.textSecondary }]}>
             Selected models download automatically after initial data sync finishes.
           </Text>
-          {renderTranslationAction(arEnModel, 'Arabic → English', queueArEnDownload, setQueueArEnDownload)}
-          {renderTranslationAction(enArModel, 'English → Arabic', queueEnArDownload, setQueueEnArDownload)}
+          {renderTranslationAction(arEnModel, t('Arabic → English'), queueArEnDownload, setQueueArEnDownload)}
+          {renderTranslationAction(enArModel, t('English → Arabic'), queueEnArDownload, setQueueEnArDownload)}
         </View>
 
         {FeatureFlags.VOICE_DICTATION && (
@@ -353,14 +354,14 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
               Selected models download automatically after initial data sync finishes.
             </Text>
             {renderVoiceModelAction(
-              'Voice Prompts',
+              t('Voice Prompts'),
               '~50 MB',
               isVoiceTTSModelDownloaded(),
               queueTTSDownload,
               setQueueTTSDownload,
             )}
             {FeatureFlags.VOICE_DICTATION_LLM && renderVoiceModelAction(
-              'Smart Note Extraction',
+              t('Smart Note Extraction'),
               '~900 MB',
               isVoiceLLMModelDownloaded(),
               queueLLMDownload,

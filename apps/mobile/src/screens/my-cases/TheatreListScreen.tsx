@@ -82,6 +82,7 @@ import { TimeControl } from '../../components/my-cases/TimeControl';
 import { AssistantSheet, PeopleSheet, RoomTeamSheet, type TeamChoice } from '../../components/my-cases/PlannerSheets';
 import { useLeadLabels } from '../../hooks/useLeadLabels';
 import { CaseFactsNote, caseFactsLine } from '../../components/anesthesia-list/CaseFactsLine';
+import { RequestsQueue } from '../../components/anesthesia-list/RequestsQueue';
 import { useAnesthesiaListFacts } from '../../hooks/useAnesthesiaListFacts';
 import { TheatreListSettingsRow } from '../../components/anesthesia-settings/AnesthesiaSettingsRow';
 import { refusalTitle } from '../../utils/myCases/notOnMission';
@@ -721,6 +722,7 @@ export default function TheatreListScreen() {
           </View>
         ) : null}
 
+        <RequestsQueue missionId={missionId} onOpenChart={(patientId) => navigation.navigate('PatientChart', { patientId })} />
         {view === 'month' ? (
           <MonthGrid
             cells={cells}
