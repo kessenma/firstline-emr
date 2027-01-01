@@ -85,7 +85,7 @@ function buildDatabase(words: 'all' | 'today'): Db {
   const db = openDatabase();
   db.exec(
     `CREATE TABLE users (id, email, first_name, last_name, account_type, doctor_specialty, missions, image,
-                         countries, authorized, approval_date, denial_date, created_at);
+                         languages, language_levels, countries, authorized, approval_date, denial_date, created_at);
      CREATE TABLE admins (id, user_id);`,
   );
   const insert = db.prepare(

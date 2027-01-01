@@ -731,6 +731,8 @@ export class AuthService {
     dob?: string;
     doctorSpecialty?: string[];
     languages?: string[];
+    /** A level for some languages (board voice-tinyasr Q12). */
+    languageLevels?: Partial<Record<string, 'native' | 'fluent' | 'basic'>> | null;
     countries?: string[];
     gender?: string;
     totpCredentialData?: {
@@ -771,11 +773,13 @@ export class AuthService {
           ...(isClinician(data.accountType) && {
             doctorSpecialty: data.doctorSpecialty || [],
             languages: data.languages,
+            languageLevels: data.languageLevels ?? null,
             countries: data.countries,
             gender: data.gender,
           }),
           ...(isTriage(data.accountType) && {
             languages: data.languages,
+            languageLevels: data.languageLevels ?? null,
             countries: data.countries,
           }),
           ...(data.totpCredentialData && {

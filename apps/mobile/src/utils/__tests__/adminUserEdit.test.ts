@@ -160,6 +160,7 @@ describe('reading the profile answer', () => {
       accountType: CLINICIAN,
       doctorSpecialty: ['Cardiology'],
       languages: ['English'],
+      languageLevels: null,
       countries: [],
       gender: 'Female',
       dob: '1990-05-01',

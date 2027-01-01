@@ -4,6 +4,7 @@
 // Triage, countries optional for everyone (the route stores them as sent and requires none).
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { DoctorSpecialties, CountriesList, LanguagesList } from '@firstline/shared/constants';
+import { KNOWN_LANGUAGE_NAMES } from '@firstline/shared/constants/knownLanguages';
 import { CLINICIAN, TRIAGE, MAX_DOCTOR_SPECIALTIES } from '@firstline/shared/user';
 
 jest.mock('../../../services/TokenStorage', () => ({
@@ -60,7 +61,8 @@ describe('useUserCreationViewModel', () => {
 
   it('offers the shared language and country lists (specialties come from the profile, in the view)', () => {
     const { result } = renderHook(() => useUserCreationViewModel());
-    expect(result.current.languageOptions).toEqual(LanguagesList);
+    // The known-languages list: the old eight plus German and Dari (board voice-tinyasr Q10).
+    expect(result.current.languageOptions).toEqual(KNOWN_LANGUAGE_NAMES);
     expect(result.current.countryOptions).toEqual(CountriesList);
   });
 

@@ -100,6 +100,9 @@ import { useSignOutSheet } from '../../components/SignOutSheet';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { errorForLog } from '../../utils/logSafe';
 import { Heading } from '../../components/ui/Heading';
+import { LanguageLevelRows } from '../../components/profile/LanguageLevelRows';
+import { levelsForLanguages } from '../../utils/knownLanguages';
+import { languageChipLabel } from '@firstline/shared/constants/knownLanguages';
 
 /** Room the title leaves for the screen padding, Edit and the three header buttons. */
 const TITLE_INSET = 230;
@@ -155,6 +158,7 @@ export default function ProfileScreenView() {
     refreshProfile,
     removeSpecialty,
     removeLanguage,
+    setLanguageLevel,
     removeCountry,
     isAdmin,
     pendingRequests,
@@ -262,6 +266,8 @@ export default function ProfileScreenView() {
   // Handle language selection
   const handleLanguageSelectionChange = (languages: string[]) => {
     updateFormData('languages', languages);
+    // A language unticked in the picker takes its level with it.
+    updateFormData('languageLevels', levelsForLanguages(formData?.languageLevels, languages));
   };
 
   // Handle country selection
@@ -571,6 +577,8 @@ export default function ProfileScreenView() {
     removeAlways = false,
     /** A Doctor's last specialty: no remove mark, this short hint under the list instead. */
     keepHint: string | null = null,
+    /** What a chip reads (languages: "Arabic · native"); the item itself by default. */
+    labelOf: (item: string) => string = (item) => item,
   ) => (
     <View style={styles.fieldContainer}>
       <View style={styles.fieldLabelRow}>
@@ -588,7 +596,7 @@ export default function ProfileScreenView() {
       <View style={styles.chipContainer}>
         {items.map((item, index) => (
           <View key={index} style={styles.chip}>
-            <Text style={styles.chipText}>{item}</Text>
+            <Text style={styles.chipText}>{labelOf(item)}</Text>
             {(isEditing || removeAlways) && onRemove && !keepHint && (
               <TouchableOpacity
                 onPress={() => onRemove(item)}
@@ -860,10 +868,22 @@ export default function ProfileScreenView() {
               {renderAccountTypePicker()}
 
               {renderChipListWithAdd(
-                'Languages',
+                'Languages you speak',
                 formData.languages || [],
                 isEditing ? removeLanguage : undefined,
                 isEditing ? () => setIsLanguagePickerOpen(true) : undefined,
+                // While editing: a row per language with its own-language name and a level.
+                isEditing && (formData.languages?.length ?? 0) > 0 ? (
+                  <LanguageLevelRows
+                    languages={formData.languages || []}
+                    levels={formData.languageLevels}
+                    onChangeLevel={setLanguageLevel}
+                    disabled={isSaving}
+                  />
+                ) : null,
+                false,
+                null,
+                (name) => languageChipLabel(name, formData.languageLevels?.[name]),
               )}
 
               {renderChipListWithAdd(

@@ -11,14 +11,16 @@ import {
   isTriage,
   type StoredAccountType,
 } from '@firstline/shared/user';
-import { CountriesList, LanguagesList } from '@firstline/shared/constants';
+import { CountriesList } from '@firstline/shared/constants';
+import { KNOWN_LANGUAGE_NAMES, type LanguageLevels } from '@firstline/shared/constants/knownLanguages';
 import { errorForLog } from '../../utils/logSafe';
 
 // What the form offers, from the same lists the web admin's form and the phone's sign-up use.
 // Specialty names come from the organization's profile in the view (hooks/useSpecialtyChoices,
 // org-modules D7); the route checks each against the server's catalogue
 // (lib/specialties/assign.ts) and takes at most MAX_DOCTOR_SPECIALTIES.
-export const LANGUAGE_OPTIONS: readonly string[] = LanguagesList;
+// The listed languages (board voice-tinyasr Q10: the old eight plus German and Dari).
+export const LANGUAGE_OPTIONS: readonly string[] = KNOWN_LANGUAGE_NAMES;
 export const COUNTRY_OPTIONS: readonly string[] = CountriesList;
 
 export type AccountType = StoredAccountType;
@@ -33,6 +35,8 @@ interface FormData {
   dob: string;
   doctorSpecialty: string[];
   languages: string[];
+  /** A level for some languages (board voice-tinyasr Q12). */
+  languageLevels: LanguageLevels | null;
   countries: string[];
 }
 
@@ -82,6 +86,7 @@ const initialFormData: FormData = {
   dob: '',
   doctorSpecialty: [],
   languages: [],
+  languageLevels: null,
   countries: [],
 };
 
@@ -255,6 +260,7 @@ export function useUserCreationViewModel(): UseUserCreationViewModelReturn {
           doctorSpecialty: formData.doctorSpecialty,
         }),
         ...(formData.languages.length > 0 && { languages: formData.languages }),
+        ...(formData.languageLevels && { languageLevels: formData.languageLevels }),
         ...(formData.countries.length > 0 && { countries: formData.countries }),
       };
 

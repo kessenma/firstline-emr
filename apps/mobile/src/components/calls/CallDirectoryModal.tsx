@@ -12,6 +12,7 @@ import {
   StyleSheet,
   Image,
 } from 'react-native';
+import { speaksLine } from '@firstline/shared/constants/knownLanguages';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import {
@@ -383,6 +384,7 @@ function ContactsTab({
               }
               subtitleColor={colors.textSecondary}
               email={item.email}
+              detail={speaksLine(item.languages, item.languageLevels) || undefined}
               accountType={item.accountType}
               busy={placingUserId === item.id}
               disabled={!!placingUserId}
@@ -407,6 +409,7 @@ function PersonRow({
   subtitleIcon,
   subtitleColor,
   email,
+  detail,
   accountType,
   onPress,
   busy,
@@ -420,6 +423,8 @@ function PersonRow({
   subtitleColor: string;
   /** Third line. Recents rows carry it too, so both tabs read the same. */
   email?: string;
+  /** Languages the person speaks ("Speaks Arabic · native"), Contacts rows only. */
+  detail?: string;
   /** Drives the role icon beside the name. */
   accountType?: string;
   onPress: () => void;
@@ -480,6 +485,15 @@ function PersonRow({
             numberOfLines={1}
           >
             {email}
+          </Text>
+        ) : null}
+        {detail ? (
+          <Text
+            style={[styles.rowEmail, { color: colors.textSecondary }]}
+            numberOfLines={2}
+            testID="person-row-languages"
+          >
+            {detail}
           </Text>
         ) : null}
       </View>

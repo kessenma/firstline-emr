@@ -24,8 +24,9 @@ import { getStoredToken } from '../../utils/storage';
 import { hiddenFromDemoViewer } from '@firstline/shared/demo';
 import { userSpecialtiesColumn } from '../../db/specialtySql';
 import { errorForLog } from '../../utils/logSafe';
+import { languagesOfRow } from '../../utils/knownLanguages';
 
-interface UserRow {
+export interface UserRow {
   id: string;
   first_name: string | null;
   last_name: string | null;
@@ -33,6 +34,9 @@ interface UserRow {
   account_type: string | null;
   doctor_specialty: string | null;
   image: string | null;
+  /** JSON text (users.languages, users.language_levels); null before a sync carries them. */
+  languages: string | null;
+  language_levels: string | null;
 }
 
 export interface StaffDirectoryResult {
@@ -53,7 +57,8 @@ function parseSpecialty(raw: string | null): string[] | null {
   }
 }
 
-function mapRow(row: UserRow): DirectoryUser {
+/** A synced users row as the Contacts tab lists it (languages with levels included). */
+export function mapRow(row: UserRow): DirectoryUser {
   return {
     id: row.id,
     email: row.email ?? '',
@@ -62,6 +67,7 @@ function mapRow(row: UserRow): DirectoryUser {
     accountType: row.account_type ?? '',
     image: row.image || null,
     doctorSpecialty: parseSpecialty(row.doctor_specialty),
+    ...languagesOfRow(row),
   };
 }
 
@@ -84,7 +90,7 @@ export function useStaffDirectory(query: string): StaffDirectoryResult {
   // exist for users who have never been reviewed.
   const { data: rows, loading: psLoading } = usePowerSyncQuery<UserRow>(
     `SELECT id, first_name, last_name, email, account_type,
-            ${userSpecialtiesColumn()}, image
+            ${userSpecialtiesColumn()}, image, languages, language_levels
        FROM users
       WHERE authorized = 1 AND id != ?
       ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE`,
