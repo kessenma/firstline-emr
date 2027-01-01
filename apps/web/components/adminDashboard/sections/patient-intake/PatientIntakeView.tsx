@@ -10,11 +10,13 @@ import { TelegramExample } from "./telegram-example"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { SingleChoiceFormField } from "@/components/form/SingleChoiceFormField"
 import { defaultTelegramPrompts } from "./default-telegram-prompts"
+import { isPatientLanguageSwitchedOn } from "@firstline/shared/constants/patientDraftLanguages"
 import { Info } from "lucide-react"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import type { TableColumn } from "@/components/ui/Table/types"
 import { useState, useEffect, useCallback } from "react"
 import type { SupportedLanguage } from "@/data/languages.enum"
+import { PatientLanguagesCard } from "../organization/LanguageSwitches"
 
 export function PatientIntakeView() {
     const {
@@ -38,7 +40,9 @@ export function PatientIntakeView() {
     const setUseDefaultIntake = (checked: boolean) => setMode(checked ? "default" : "custom")
     const [isInfoDrawerOpen, setIsInfoDrawerOpen] = useState(false)
 
-    const availableLanguages = Object.keys(defaultTelegramPrompts.intakeMessage)
+    // The table also holds draft languages (German); they are listed only while the server
+    // has switched them on (PATIENT_DRAFT_LANGUAGES).
+    const availableLanguages = Object.keys(defaultTelegramPrompts.intakeMessage).filter(isPatientLanguageSwitchedOn)
 
     // Picking a language while "Default" is ticked puts that language's stock messages in the
     // editor. Only the admin's own actions change the messages: what was loaded stays as saved.
@@ -243,6 +247,9 @@ export function PatientIntakeView() {
                             </div>
                         </CardContent>
                     </Card>
+
+                    {/* Machine-written patient languages, each on or off (docs/features/languages D23). */}
+                    <PatientLanguagesCard />
 
                     <Card className="mt-6">
                         <CardHeader>

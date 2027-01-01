@@ -8,7 +8,8 @@ export const confirmationModal = {
         Turkish: "Yeni Hasta Talebi",
         Urdu: "نیا مریض کی درخواست",
         Spanish: "Solicitud de Nuevo Paciente",
-        French: "Demande de Nouveau Patient"
+        French: "Demande de Nouveau Patient",
+        German: "Neue Patientenanfrage",
     },
     name: {
         English: "Name",
@@ -18,7 +19,8 @@ export const confirmationModal = {
         Turkish: "İsim",
         Urdu: "نام",
         Spanish: "Nombre",
-        French: "Nom"
+        French: "Nom",
+        German: "Name",
     },
     submit: {
         English: "Submit",
@@ -28,7 +30,8 @@ export const confirmationModal = {
         Turkish: "Gönder",
         Urdu: "جمع کروائیں",
         Spanish: "Enviar",
-        French: "Soumettre"
+        French: "Soumettre",
+        German: "Absenden",
     },
     agreeToTerms: {
         English: "Please agree to the terms and conditions.",
@@ -38,7 +41,8 @@ export const confirmationModal = {
         Turkish: "Lütfen şartları ve koşulları kabul edin.",
         Urdu: "براہ کرم شرائط و ضوابط سے اتفاق کریں۔",
         Spanish: "Por favor, acepte los términos y condiciones.",
-        French: "Veuillez accepter les conditions générales."
+        French: "Veuillez accepter les conditions générales.",
+        German: "Bitte stimmen Sie den Bedingungen zu.",
     },
     close: {
         English: "Close",
@@ -48,7 +52,8 @@ export const confirmationModal = {
         Turkish: "Kapat",
         Urdu: "بند کریں",
         Spanish: "Cerrar",
-        French: "Fermer"
+        French: "Fermer",
+        German: "Schließen",
     },
     successful: {
         English: "Patient Created Successfully",
@@ -58,7 +63,8 @@ export const confirmationModal = {
         Turkish: "Hasta başarıyla oluşturuldu",
         Urdu: "مریض کامیابی کے ساتھ تشکیل دیا گیا",
         Spanish: "Paciente creado con éxito",
-        French: "Patient créé avec succès"
+        French: "Patient créé avec succès",
+        German: "Patientenakte erfolgreich angelegt",
     },
     patientId: {
         English: "Patient ID",
@@ -68,7 +74,8 @@ export const confirmationModal = {
         Turkish: "Hasta Kimliği",
         Urdu: "مریض کی شناخت",
         Spanish: "ID del Paciente",
-        French: "ID du patient"
+        French: "ID du patient",
+        German: "Patienten-ID",
     },
     // {org} is the organization's name (withOrg).
     confirmationMessage: {
@@ -79,6 +86,7 @@ export const confirmationModal = {
         Turkish: "Formunuz başarıyla gönderildi. {org} ekibinden biri kısa süre içinde sizinle iletişime geçecek. Artık bu pencereyi kapatabilirsiniz.",
         Urdu: "آپ کا فارم کامیابی کے ساتھ جمع کروا دیا گیا ہے۔ {org} ٹیم کا ایک رکن جلد ہی آپ سے رابطہ کرے گا۔ آپ اب اس ونڈو کو بند کرسکتے ہیں۔",
         Spanish: "Su formulario se ha enviado con éxito. Un miembro del equipo de {org} se pondrá en contacto con usted en breve. Ahora puede cerrar esta ventana.",
-        French: "Votre formulaire a été soumis avec succès. Un membre de l'équipe de {org} vous contactera sous peu. Vous pouvez maintenant fermer cette fenêtre."
+        French: "Votre formulaire a été soumis avec succès. Un membre de l'équipe de {org} vous contactera sous peu. Vous pouvez maintenant fermer cette fenêtre.",
+        German: "Ihr Formular wurde erfolgreich gesendet. Ein Mitglied des Teams von {org} meldet sich in Kürze bei Ihnen. Sie können dieses Fenster jetzt schließen.",
     }
 }

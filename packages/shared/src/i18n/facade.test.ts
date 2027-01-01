@@ -79,12 +79,12 @@ describe("languages", () => {
     ]);
   });
 
-  test("the UI_LANGUAGES setting: unset is English only", () => {
+  test("the UI_LANGUAGES setting: unset offers every language, en is English only", () => {
     const rows: [string | undefined | null, string][] = [
-      [undefined, "en"],
-      [null, "en"],
-      ["", "en"],
-      ["  ", "en"],
+      [undefined, "en,ar,de"],
+      [null, "en,ar,de"],
+      ["", "en,ar,de"],
+      ["  ", "en,ar,de"],
       ["en", "en"],
       ["ar", "en,ar"],
       ["en,ar,de", "en,ar,de"],

@@ -114,6 +114,10 @@ Use a different bot from the patient-facing one.
 - **The Deploy workflow.** Your fork includes `.github/workflows/deploy.yml`, which deploys Firstline's
   own servers. It skips itself in forks that don't set its `DEPLOY_HOST` variable, so you can leave it
   alone.
+- **MedGemma on this server.** If you update with a script, hold suggestions before the build
+  (set `MEDGEMMA_HOLD_TOKEN` on the web app first; 30 minutes at most, the new version ends it):
+  `curl -fsS -X POST -H "Authorization: Bearer $MEDGEMMA_HOLD_TOKEN" https://<your server>/api/medgemma/hold`.
+  Updates started any other way are caught by the [memory check](/admin/medgemma/#when-suggestions-pause).
 - **Sync rules.** When an update changes
   <Source path="apps/powersync-server/config/sync-rules.yaml" />, phones download the changed data
   again on their next sync after the sync service is redeployed. Nobody is signed out, but plan it

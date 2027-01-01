@@ -139,6 +139,14 @@ const PATIENT_REASON_LABELS: Record<
     'too-expensive': 'Elle coûte trop cher',
     other: 'Une autre raison',
   },
+  [Languages.GERMAN]: {
+    // Machine draft (docs/features/languages): no native speaker has read it yet.
+    'already-filled': 'Ich habe es schon woanders eingelöst',
+    'no-longer-needed': 'Ich brauche es nicht mehr',
+    'side-effects': 'Ich habe das Medikament nicht vertragen',
+    'too-expensive': 'Es ist zu teuer',
+    other: 'Ein anderer Grund',
+  },
 };
 
 /** The reason list to show a patient, in their language. */
@@ -156,7 +164,7 @@ export function getPatientCancellationReasons(
  * A patient's reason code rendered for staff. English, because this is what lands in the
  * care team's notification and on the chart.
  *
- * `i18n`: a reader of the chart (messaging/reader.ts). An Arabic reader gets the
+ * `i18n`: a reader of the chart (messaging/reader.ts). An Arabic or German reader gets the
  * very sentence the patient was offered in that language, from the table above, so the
  * staff side and the patient side cannot say two things.
  */
@@ -166,7 +174,7 @@ export function describePatientReasonCode(
 ): string | null {
   if (!isPatientCancellationReasonCode(code)) return null;
   const table =
-    i18n?.lang === 'ar' ? Languages.ARABIC : Languages.ENGLISH;
+    i18n?.lang === 'ar' ? Languages.ARABIC : i18n?.lang === 'de' ? Languages.GERMAN : Languages.ENGLISH;
   return PATIENT_REASON_LABELS[table][code];
 }
 

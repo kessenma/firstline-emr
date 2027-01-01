@@ -8,7 +8,7 @@ import { KIND_COPY, SEVERITY_LABELS, sourceLabel } from "@firstline/shared/clini
 import { ACCOUNT_TYPE_WORDS, PATIENT_PRIORITY_VALUES, PATIENT_STATUS_VALUES } from "@firstline/shared/patient";
 import { CARE_TEAM_SCOPES, VIEW_MODES } from "@firstline/shared/patient-dashboard";
 import { VITAL_SIGNS } from "@firstline/shared/visits";
-import { PATIENT_LANGUAGES } from "@firstline/shared/org";
+import { ALL_PATIENT_LANGUAGES } from "@firstline/shared/org";
 import { CLASS_LABELS, STATUS_LABELS } from "@/components/patient-chart/visits/visitsHelpers";
 import {
   ADDITIONAL_FIELD_KEYS,
@@ -32,9 +32,6 @@ import {
   shown,
   shownKindCopy,
 } from "./labels";
-
-// German, marked here already, becomes a patient language with the German patient side (plan PR 9).
-const ALL_PATIENT_LANGUAGES = [...PATIENT_LANGUAGES, "German"] as const;
 
 const NOTE_TYPES = ["procedure", "subjective", "blank", "triage", "patient_call"];
 const CODES = [{ code: "S82.201A", description: "Fracture of shaft of right tibia" }];

@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0116_demo_patient_pool
+-- covers-journal-through: 0119_display_formats_and_draft_languages
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -361,6 +361,8 @@ CREATE TABLE "user_settings" (
 	"save_last_page" boolean DEFAULT false,
 	"theme_mode" varchar(20) DEFAULT 'system',
 	"unit_system" varchar(10) DEFAULT 'metric' NOT NULL,
+	"number_format" varchar(10) DEFAULT 'point' NOT NULL,
+	"date_format" varchar(10) DEFAULT 'month' NOT NULL,
 	"push_notifications_enabled" boolean DEFAULT true,
 	"notify_internal_messages" boolean DEFAULT true,
 	"notify_patient_messages" boolean DEFAULT true,
@@ -1079,6 +1081,8 @@ CREATE TABLE "organization_profile" (
 	"leads_delete_patients" boolean DEFAULT false NOT NULL,
 	"chart_access_retention_days" integer,
 	"two_factor_reset_policy" varchar(16) DEFAULT 'any_admin' NOT NULL,
+	"arabic_month_names" varchar(10) DEFAULT 'gulf' NOT NULL,
+	"patient_languages_off" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"work_style" varchar(16) DEFAULT 'missions' NOT NULL,
 	"mission_word" varchar(16) DEFAULT 'mission' NOT NULL,
 	"cycle_start_month" smallint DEFAULT 1 NOT NULL,
@@ -1102,6 +1106,7 @@ CREATE TABLE "patient_consents" (
 	"template_id" varchar(60),
 	"language" varchar(20) NOT NULL,
 	"checked" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"draft_text" boolean DEFAULT false NOT NULL,
 	"intake_token_id" uuid,
 	"accepted_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -1261,6 +1266,10 @@ CREATE TABLE "medgemma_settings" (
 	"last_postponed_at" timestamp with time zone,
 	"last_postponed_detail" varchar(200),
 	"waited_notice_on" varchar(10),
+	"hold_until" timestamp with time zone,
+	"hold_reason" varchar(80),
+	"hold_commit" varchar(40),
+	"paused_reason" varchar(20),
 	"updated_by" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL

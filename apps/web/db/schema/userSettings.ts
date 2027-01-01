@@ -40,6 +40,13 @@ export const userSettings = pgTable(
     // °C) or 'us' (lb, ft/in, °F). Values stay stored as entered (Q74; packages/shared
     // visits/units.ts).
     unitSystem: varchar("unit_system", { length: 10 }).default("metric").notNull(),
+    // How clinical numbers, dates and times are shown to this person (docs/features/languages
+    // README D21; @firstline/shared/i18n formats.ts). Shown only: stored values and typing
+    // are never changed by them. number: 'point' 1.5 | 'comma' 1,5 | 'arabic' ١٫٥;
+    // date: 'month' 4 Mar 2026 | 'dmy' 04.03.2026 | 'mdy' 03/04/2026 | 'iso' 2026-03-04;
+    // the clock is main's time_format below ('auto' | '12h' | '24h'; 'auto' reads as '24h' here).
+    numberFormat: varchar("number_format", { length: 10 }).default("point").notNull(),
+    dateFormat: varchar("date_format", { length: 10 }).default("month").notNull(),
 
     // Notification preferences
     pushNotificationsEnabled: boolean("push_notifications_enabled").default(

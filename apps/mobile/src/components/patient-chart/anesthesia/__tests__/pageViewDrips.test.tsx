@@ -14,10 +14,12 @@
 // "Exactly what it drew before" is held two ways. The words of the page, in order, are written
 // out below. And the whole drawn tree (every view, style and number) is reduced to a short
 // check figure that was taken from main's own page, which has no drip row: first on commit
-// cf38a38bb, before the drip row was written, and again on 430ff85c6, after main marked the page
+// cf38a38bb, before the drip row was written; again on 430ff85c6, after main marked the page
 // for translation (its sheet and its sideways strip got a never-mirror entry in their styles,
-// which changed the figure and nothing a person sees). Each time the figure came from a copy of
-// main in a scratch folder, with the helpers of this file. If the figure changes, the page
+// which changed the figure and nothing a person sees); and again on 4a508e935, after main drew
+// a row's unit as a part of its own, "Madeupcaine" and "(mg)" (two more words, four more
+// nodes). Each time the words and the figure came from a copy of main in a scratch folder,
+// with the helpers of this file. If the figure changes, the page
 // without a drip is no longer drawn as it was: find out why before taking a new figure.
 import React from 'react';
 import { I18nManager, View } from 'react-native';
@@ -98,14 +100,16 @@ function drawnWide(element: React.ReactElement) {
 const WORDS: string[] = [
   'Time',
   'Drugs',
-  'Madeupcaine (mg)',
+  'Madeupcaine',
+  '(mg)',
   'Pressure and pulse',
   '40',
   '80',
   '120',
   '160',
   '200',
-  'SpO2 (%)',
+  'SpO2',
+  '(%)',
   'Events',
   'Marks',
   '14:00',
@@ -128,8 +132,8 @@ const WORDS: string[] = [
 ];
 
 /** The drawn tree of the plain page, as taken on main, where no drip row exists (see the top of this file). */
-const ON_A_PHONE = { nodes: 166, figure: 'de974c86' };
-const ON_A_WIDE_SCREEN = { nodes: 166, figure: '618e67ee' };
+const ON_A_PHONE = { nodes: 170, figure: '8969be8b' };
+const ON_A_WIDE_SCREEN = { nodes: 170, figure: 'bc650503' };
 
 describe('the page view without a drip', () => {
   it('says what it said before the drip row existed, in the same order', () => {
@@ -182,7 +186,7 @@ describe('the page view with drips', () => {
     expect(view.getByTestId('anesthesia-page-drip-b')).toBeTruthy();
     expect(view.queryAllByTestId(/^anesthesia-page-drip-[ab]$/)).toHaveLength(2);
     const words = wordsOf(view.toJSON());
-    expect(words.indexOf('Drips')).toBeGreaterThan(words.indexOf('Madeupcaine (mg)'));
+    expect(words.indexOf('Drips')).toBeGreaterThan(words.indexOf('Madeupcaine'));
     expect(words.indexOf('Drips')).toBeLessThan(words.indexOf('Pressure and pulse'));
     expect(words).toEqual(expect.arrayContaining(['Madeupofol drip', 'Samplamine drip', '7 ml/h', '0.0125 mcg/kg/min', '13 ml']));
     // The running drip has no total, and none is worked out for it: '13 ml' is the only one.
@@ -286,7 +290,7 @@ describe('the page view with drips in another language', () => {
     // The reader reaches the shared page too, with the drips handed over: the note's line is in the language.
     expect(words.some((w) => w.endsWith('ZZ Notiz: typed words'))).toBe(true);
     // What a person typed, and the row's name made of it, stay as they are.
-    expect(words).toEqual(expect.arrayContaining(['Madeupofol drip', 'Samplamine drip', '7 ml/h', '0.0125 mcg/kg/min', '13 ml', 'Madeupcaine (mg)', '50 mg']));
+    expect(words).toEqual(expect.arrayContaining(['Madeupofol drip', 'Samplamine drip', '7 ml/h', '0.0125 mcg/kg/min', '13 ml', 'Madeupcaine', '(mg)', '50 mg']));
     expect(words).not.toContain('ZZ FALSCH');
     expect(view.queryAllByTestId(/^anesthesia-page-drip-[ab]$/)).toHaveLength(2);
   });

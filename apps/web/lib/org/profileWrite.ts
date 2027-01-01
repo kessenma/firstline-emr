@@ -42,6 +42,8 @@ export type OrgProfilePatch = Partial<{
   anesthesiaLeadsEditLists: boolean;
   chartAccessRetentionDays: number | null;
   twoFactorResetPolicy: TwoFactorResetPolicy;
+  arabicMonthNames: string;
+  patientLanguagesOff: string[];
   monthNames: StoredMonthNames;
   /** Organization modules (D18): the preset last applied; lib/moduleSwitches.ts writes it with the two below. */
   modulePreset: ModulePresetKey | null;

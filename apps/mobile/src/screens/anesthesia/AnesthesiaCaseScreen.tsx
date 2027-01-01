@@ -15,7 +15,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { shown as inLanguage } from '../../i18n/words';
 import { t as say } from '@firstline/shared/i18n';
 import { recordWord, said } from '../../utils/anesthesia/reader';
-import { turnsWithDirection } from '../../i18n/neverMirrors';
+import { Turned } from '../../i18n/Turned';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
@@ -404,7 +404,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
       <View style={[styles.header, { borderBottomColor: colors.border }]} testID="anesthesia-case-frame-header">
         <View style={styles.headerRow} testID="anesthesia-case-header-row">
           <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
-            <ChevronLeft size={28} color={colors.text} style={turnsWithDirection()} />
+            <Turned><ChevronLeft size={28} color={colors.text} /></Turned>
           </TouchableOpacity>
           <View style={styles.headerText} onLayout={(e) => setTitleWidth(e.nativeEvent.layout.width)}>
             <Text
