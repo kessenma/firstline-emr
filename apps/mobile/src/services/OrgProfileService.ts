@@ -36,6 +36,7 @@ import {
 } from '../utils/orgProfile';
 import type { PublicOrgProfile } from '@firstline/shared/org';
 import type { DemoInfo } from '@firstline/shared/demo';
+import { setPatientDraftLanguages, setPatientLanguagesOff } from '@firstline/shared/constants/patientDraftLanguages';
 
 type RNFSModule = typeof import('@dr.pogodin/react-native-fs');
 let _rnfs: RNFSModule | null = null;
@@ -106,6 +107,24 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+/**
+ * Tells the shared patient-language rule which draft patient languages (today: German) the
+ * active server has switched on, so the phone reads a patient's language as the web does
+ * (docs/features/languages, plan D7). Called with every profile the store takes on: the
+ * cached one at start, a fetched one, another server's. No profile, or a profile without the
+ * field (an older server, the setting unset): none is on, and a patient stored as "German"
+ * is read as English.
+ */
+function tellPatientDraftLanguages(profile: PublicOrgProfile | null): void {
+  try {
+    setPatientDraftLanguages(profile?.patientDraftLanguages ?? null);
+    // Machine-written patient languages an admin switched off (D23). Absent: all on.
+    setPatientLanguagesOff(profile?.patientLanguagesOff ?? []);
+  } catch {
+    // The rule keeps what it had; nothing else depends on this call.
+  }
+}
+
 class OrgProfileStore {
   private state: OrgProfileState;
   private listeners = new Set<Listener>();
@@ -115,6 +134,7 @@ class OrgProfileStore {
 
   constructor() {
     this.state = this.stateFromCache(this.currentBaseUrl());
+    tellPatientDraftLanguages(this.state.profile);
   }
 
   subscribe = (listener: Listener): (() => void) => {
@@ -128,6 +148,7 @@ class OrgProfileStore {
 
   private emit(next: OrgProfileState) {
     this.state = next;
+    tellPatientDraftLanguages(next.profile);
     this.listeners.forEach((l) => l());
   }
 

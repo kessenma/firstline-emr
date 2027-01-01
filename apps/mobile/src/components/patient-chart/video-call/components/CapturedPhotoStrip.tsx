@@ -8,6 +8,7 @@
 // clinician can ask for another.
 
 import React from 'react';
+import { plural } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -49,8 +50,7 @@ export const CapturedPhotoStrip: React.FC = () => {
     <View style={styles.container} pointerEvents="box-none">
       <View style={styles.strip}>
         <Text style={styles.count}>
-          {photos.photos.length}{' '}
-          {photos.photos.length === 1 ? 'photo' : 'photos'}
+          {plural(photos.photos.length, { one: '# photo', other: '# photos' })}
         </Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           {photos.photos.map((photo, index) => (

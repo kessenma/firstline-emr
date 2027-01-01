@@ -1,6 +1,7 @@
 // apps/web/components/telegram-patient/container/intake-form/view/form-ui/PatientIdAccordion.tsx
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { CopyButton } from "@/components/ui/CopyButton"
+import { Clinical } from "@firstline/shared/i18n/react"
 
 interface PatientIdAccordionProps {
     patientId?: string
@@ -13,9 +14,10 @@ export function PatientIdAccordion({ patientId }: PatientIdAccordionProps) {
                 <AccordionItem className="text-muted-foreground mt-20" value="patient-id">
                     <AccordionTrigger>Patient ID</AccordionTrigger>
                     <AccordionContent>
-                        <div className="flex items-center justify-center space-x-2 mt-2">
+                        <div className="flex items-center justify-center space-x-2 mt-2" dir="ltr">
                             <p className="text-lg font-semibold text-muted-foreground">
-                                <span className="text-foreground">{patientId || "Not available"}</span>
+                                {/* The record id is a code: one left-to-right run. */}
+                                <span className="text-foreground">{patientId ? <Clinical>{patientId}</Clinical> : "Not available"}</span>
                             </p>
                             {patientId && (
                                 <CopyButton 
