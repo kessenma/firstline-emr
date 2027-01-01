@@ -18,6 +18,11 @@ export const SPEECH_SECTION = {
   cancel: 'Cancel',
   delete: 'Delete',
   openDownloads: 'Open Model downloads',
+  /**
+   * Shown where people dictate and in Profile -> Voice Dictation, for Apple and TinyASR alike
+   * (board Q11). Change it when dictation in other languages lands.
+   */
+  englishOnly: 'Dictation is English only for now.',
 } as const;
 
 /** One line saying which engine hears dictation on this phone. */

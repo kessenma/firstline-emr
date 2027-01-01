@@ -41,6 +41,7 @@ import { VoiceDictationSheet } from '../../../components/patient-chart/notes/voi
 import type { DictationResult } from '../../../components/patient-chart/notes/voice-dictation/useVoiceDictation';
 import { useDictationEngineId } from '../../../components/patient-chart/notes/voice-dictation/useSpeechToTextEngine';
 import { SpeechEngineSection } from './SpeechEngineSection';
+import { SPEECH_SECTION } from '../../../utils/speech/speechSectionText';
 import { typeStyles } from '../../../theme/typography';
 
 function formatBytes(bytes: number): string {
@@ -233,7 +234,8 @@ export const VoiceDictationSection: React.FC = () => {
             {engineId === 'tinyasr'
               ? 'Speech recognition runs offline on this phone with a downloaded speech pack (below).'
               : "Speech recognition uses your device's built-in engine (no download needed)."}{' '}
-            Voice Prompts reads each field's prompt aloud in Hands-Free mode.
+            Voice Prompts reads each field's prompt aloud in Hands-Free mode.{' '}
+            {SPEECH_SECTION.englishOnly}
           </Text>
         </View>
 

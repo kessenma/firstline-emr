@@ -78,6 +78,10 @@ describe('what the phone says about the engine', () => {
     expect(SPEECH_SECTION.betaSwitch).toBe('Use TinyASR for dictation (beta)');
   });
 
+  it('says dictation is English only, one line for both engines (board Q11)', () => {
+    expect(SPEECH_SECTION.englishOnly).toBe('Dictation is English only for now.');
+  });
+
   it('the TinyASR tip never mentions Apple; the Apple tip is unchanged', () => {
     expect(dictationPrivacyTip('tinyasr')).toBe(DICTATION_PRIVACY_TIP_TINYASR);
     expect(DICTATION_PRIVACY_TIP_TINYASR).not.toMatch(/Apple/);

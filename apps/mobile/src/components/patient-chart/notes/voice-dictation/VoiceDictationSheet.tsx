@@ -162,6 +162,10 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
           </TouchableOpacity>
         </View>
 
+        <Text style={[styles.englishOnly, { color: colors.textSecondary }]}>
+          {SPEECH_SECTION.englishOnly}
+        </Text>
+
         {/* Info accordion */}
         {showInfo && (
           <View
@@ -294,6 +298,10 @@ const styles = StyleSheet.create({
   },
   infoButton: {
     padding: 4,
+  },
+  englishOnly: {
+    ...typeStyles.caption,
+    marginBottom: spacing.sm,
   },
   infoContainer: {
     borderRadius: borderRadius.lg,
