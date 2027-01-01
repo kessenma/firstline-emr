@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { shown } from '../i18n/words';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -126,24 +128,24 @@ export default function HomeScreen() {
     const common: QuickAction[] = [
       {
         icon: MessageSquare,
-        title: 'Messages',
-        description: 'Check your messages and communicate with team',
+        title: t('Messages'),
+        description: t('Check your messages and communicate with team'),
         screen: 'Messages',
         fill: colors.primary,
         iconColor: colors.primaryForeground,
       },
       {
         icon: Bell,
-        title: 'Notifications',
-        description: 'View your recent notifications',
+        title: t('Notifications'),
+        description: t('View your recent notifications'),
         screen: 'Notifications',
         fill: colors.secondary,
         iconColor: colors.secondaryForeground,
       },
       {
         icon: Settings,
-        title: 'Settings',
-        description: 'Manage your account settings',
+        title: t('Settings'),
+        description: t('Manage your account settings'),
         screen: 'Profile',
         fill: colors.secondary,
         iconColor: colors.secondaryForeground,
@@ -155,8 +157,8 @@ export default function HomeScreen() {
     if (isKnownAccountType(user.accountType)) {
       roleSpecific.push({
         icon: ClipboardList,
-        title: 'Patient Dashboard',
-        description: 'View and manage patient cases',
+        title: t('Patient Dashboard'),
+        description: t('View and manage patient cases'),
         screen: 'Dashboard',
         fill: colors.primary,
         iconColor: colors.primaryForeground,
@@ -181,8 +183,8 @@ export default function HomeScreen() {
     if (user.isAdmin) {
       roleSpecific.push({
         icon: UserCog,
-        title: 'Admin Dashboard',
-        description: 'Manage users and system settings',
+        title: t('Admin Dashboard'),
+        description: t('Manage users and system settings'),
         screen: 'Admin',
         params: { screen: 'AdminDashboard' },
         fill: colors.secondary,
@@ -203,9 +205,9 @@ export default function HomeScreen() {
   };
 
   const getRoleMessage = () => {
-    if (isClinician(user.accountType)) return 'Ready to care for your patients';
-    if (isTriage(user.accountType)) return 'Ready to manage incoming cases';
-    return 'Ready to get started';
+    if (isClinician(user.accountType)) return t('Ready to care for your patients');
+    if (isTriage(user.accountType)) return t('Ready to manage incoming cases');
+    return t('Ready to get started');
   };
 
   return (
@@ -258,7 +260,7 @@ export default function HomeScreen() {
           >
             <RoleIcon accountType={user.accountType} size={14} />
             <Text style={[styles.chipText, { color: colors.text }]}>
-              {accountTypeWord(user.accountType)}
+              {shown(accountTypeWord(user.accountType))}
             </Text>
           </View>
 
@@ -360,7 +362,7 @@ export default function HomeScreen() {
             <Text
               style={[styles.footerText, { color: colors.textSecondary }]}
             >
-              Regions: {user.countries.join(', ')}
+              {t('Regions: {list}', { list: user.countries.join(', ') })}
             </Text>
           )}
         </View>

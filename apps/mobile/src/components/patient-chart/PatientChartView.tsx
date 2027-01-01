@@ -2,6 +2,7 @@
 // Main view component for patient chart with tabbed or dashboard interface
 
 import React from 'react';
+import { plural, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -48,6 +49,8 @@ import { Skeleton } from '../ui/Skeleton';
 import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPreference';
 // Fixed chrome above the scrolling content (header, banners, care-team strip, tab bar).
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
+import { inReadingOrder, runsRightToLeft, scrollsUpright, turnsWithDirection } from '../../i18n/neverMirrors';
+import { isTriage } from '@firstline/shared/user';
 import { Button } from '../ui/Button';
 import { useAuth } from '../../contexts/AuthContext';
 import { ChartConflictResolve } from './ChartConflictResolve';
@@ -211,13 +214,15 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
     setRefreshing(false);
   };
 
+  const tabStripRef = React.useRef<ScrollView>(null);
+  const tabStripOpened = React.useRef(false);
   const tabs = [
-    { id: 'patient-info', label: 'Info', icon: User },
-    { id: 'notes', label: 'Notes', icon: FileText },
-    { id: 'medications', label: 'Meds', icon: Pill },
-    { id: 'images', label: 'Media', icon: Image },
-    { id: 'messaging', label: 'Messages', icon: MessageSquare },
-    { id: 'video', label: 'Video', icon: Video },
+    { id: 'patient-info', label: t('Info'), icon: User },
+    { id: 'notes', label: t('Notes'), icon: FileText },
+    { id: 'medications', label: t('Meds'), icon: Pill },
+    { id: 'images', label: t('Media'), icon: Image },
+    { id: 'messaging', label: t('Messages'), icon: MessageSquare },
+    { id: 'video', label: t('Video'), icon: Video },
   ];
 
   const renderTabContent = () => {
@@ -303,9 +308,9 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
         <Button
           variant="ghost"
           size="icon"
-          icon={<ChevronLeft size={24} color={colors.text} />}
+          icon={<ChevronLeft size={24} color={colors.text} style={turnsWithDirection()} />}
           onPress={onBack}
-          accessibilityLabel="Back"
+          accessibilityLabel={t('Back')}
         />
         <View style={styles.headerCenter}>
           <Text
@@ -378,8 +383,8 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
               style={[styles.conflictBannerSub, { color: colors.warningDark }]}
               maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
             >
-              {isAdmin ? 'Choose who keeps the lead with Resolve.' : 'An admin will resolve this conflict.'}
-              {isCurrentUserLead ? ' You can yield lead below.' : ''}
+              {isAdmin ? 'Choose who keeps the lead with Resolve.' : t('An admin will resolve this conflict.')}
+              {isCurrentUserLead ? ` ${t('You can yield lead below.')}` : ''}
             </Text>
           </View>
           {/* Admins settle it here as on the admin dashboard (admin parity M6a). */}
@@ -397,7 +402,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
               style={[styles.careTeamBarText, { color: colors.primary }]}
               maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
             >
-              {careTeam.length} team member{careTeam.length !== 1 ? 's' : ''}
+              {plural(careTeam.length, { one: '# team member', other: '# team members' })}
             </Text>
           </View>
           {careTeam.filter(m => m.isLead).map(m => (
@@ -406,7 +411,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
                 style={[styles.careTeamLeadText, { color: colors.primaryForeground }]}
                 maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
               >
-                Lead: {m.userName || m.userEmail || 'Unknown'}
+                {t('Lead: {name}', { name: m.userName || m.userEmail || t('Unknown') })}
               </Text>
             </View>
           ))}
@@ -426,9 +431,25 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
+              // Right to left, a mirrored strip opened on its last tabs and went empty after a
+              // redraw (i18n/neverMirrors.ts). So the scroll view itself stays left to right;
+              // the tabs are drawn in reverse and the strip opens on its right end.
+              ref={tabStripRef}
+              style={scrollsUpright()?.outer}
+              onContentSizeChange={
+                runsRightToLeft()
+                  ? () => {
+                      // Once: a chosen tab changes the strip's width, and the strip must not
+                      // jump back to its start under the finger.
+                      if (tabStripOpened.current) return;
+                      tabStripOpened.current = true;
+                      tabStripRef.current?.scrollToEnd({ animated: false });
+                    }
+                  : undefined
+              }
               contentContainerStyle={styles.tabBarContent}
             >
-              {tabs.map(tab => {
+              {inReadingOrder(tabs).map(tab => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
                 return (
@@ -436,6 +457,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
                     key={tab.id}
                     style={[
                       styles.tab,
+                      scrollsUpright()?.inner,
                       isActive && {
                         borderBottomColor: activeColor,
                         borderBottomWidth: 3,

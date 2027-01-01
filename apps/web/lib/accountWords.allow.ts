@@ -35,6 +35,7 @@ export const ALLOWED_ACCOUNT_WORDS: readonly AllowedAccountWord[] = [
   { file: "packages/shared/src/patient/note-types.ts", word: T, kind: "literal", count: 1, why: "The label of the note type `triage`, not an account type." },
   { file: "packages/shared/src/patient/enums.ts", word: T, kind: "literal", count: 1, why: "The word people read for a triage account: the value side of the word map." },
   { file: "packages/shared/src/care-team/constants.ts", word: T, kind: "literal", count: 1, why: "The label of the care-team role `triage`, not an account type." },
+  { file: "apps/web/lib/i18n/labels.ts", word: T, kind: "literal", count: 1, why: "The word people read, marked for translation with msg(). It is never stored, sent or compared: the label function only chooses the word drawn." },
   { file: "packages/shared/src/patient-share/recipients.ts", word: T, kind: "literal", count: 1, why: "The label of a tab, not a stored value." },
   { file: "apps/web/lib/care-team-roles.ts", word: T, kind: "literal", count: 1, why: "The label of the care-team role `triage`, not an account type." },
   { file: "apps/web/scripts/test-signup-with-notifications.ts", word: T, kind: "literal", count: 1, why: "The last name of a made-up person in a hand-run script." },

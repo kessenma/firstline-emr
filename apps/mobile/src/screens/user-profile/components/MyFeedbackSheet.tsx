@@ -2,6 +2,7 @@
 // Bottom sheet listing user's own feedback submissions
 
 import React, { useEffect } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -52,11 +53,11 @@ export const MyFeedbackSheet: React.FC<MyFeedbackSheetProps> = ({
   }, [visible, fetchMyFeedback]);
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return clinicalDateOr(new Date(dateStr).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
-    });
+    }), new Date(dateStr));
   };
 
   const renderItem = ({ item }: { item: FeedbackItem }) => {

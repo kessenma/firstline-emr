@@ -12,6 +12,7 @@ import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
 import { usePatientCaseCount } from '../../../hooks/useAnesthesiaCase';
 import { ASSESSMENT_WORDS } from '@firstline/shared/anesthesia';
 import { FEATURE_TITLE } from '../../../utils/anesthesia/feature';
+import { said } from '../../../utils/anesthesia/reader';
 import { BetaBadge, BigButton } from './parts';
 
 interface Props {
@@ -32,7 +33,7 @@ const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases, onOpen
     >
       <View style={styles.titleRow}>
         <Text style={[styles.title, { color: colors.textSecondary }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
-          {FEATURE_TITLE}
+          {said(FEATURE_TITLE)}
         </Text>
         <BetaBadge testID="anesthesia-chart-entry-beta" maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE} />
       </View>

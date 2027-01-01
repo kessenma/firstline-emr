@@ -2,6 +2,7 @@
 // Image Storage view component with stats, grid, preview, and delete functionality
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -748,7 +749,7 @@ function StoragePreviewDetails({ image }: StoragePreviewDetailsProps) {
     {
       icon: Calendar,
       label: 'Uploaded',
-      value: new Date(image.uploadedAt).toLocaleDateString(),
+      value: clinicalDateOr(new Date(image.uploadedAt).toLocaleDateString(), new Date(image.uploadedAt)),
     },
   ];
 

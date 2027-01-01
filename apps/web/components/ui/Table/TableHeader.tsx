@@ -1,4 +1,5 @@
 import React from 'react'
+import { shownHeader } from "@/lib/i18n/tableHeaders";
 import { motion } from 'framer-motion'
 import { ChevronUp, ChevronDown, ChevronRight, ChevronLeft } from 'lucide-react'
 import { Resizable } from '../resizable'
@@ -43,7 +44,7 @@ export function TableHeader<T>({
                     <button
                         onClick={() => toggleColumnExpansion(column.key.toString())}
                         className="flex items-center focus:outline-hidden group relative"
-                        title={column.header}
+                        title={shownHeader(column.header)}
                     >
                         <motion.div
                             animate={{ rotate: expandedColumns.includes(column.key.toString()) ? 90 : 0 }}
@@ -52,7 +53,7 @@ export function TableHeader<T>({
                             <ChevronRight className="mr-1 h-4 w-4" />
                         </motion.div>
                         <span className={`font-bold ${expandedColumns.includes(column.key.toString()) ? '' : 'truncate w-8'}`}>
-                            {expandedColumns.includes(column.key.toString()) ? column.header : column.header.substring(0, 2)}
+                            {expandedColumns.includes(column.key.toString()) ? shownHeader(column.header) : shownHeader(column.header).substring(0, 2)}
                         </span>
                         <span className="absolute left-0 -bottom-1 w-full h-0.5 bg-current transform scale-x-0 group-hover:scale-x-100 transition-transform"></span>
                     </button>
@@ -62,7 +63,7 @@ export function TableHeader<T>({
                             onClick={() => handleSort(column.key.toString())}
                             className="flex items-center focus:outline-hidden group relative"
                         >
-                            {column.header}
+                            {shownHeader(column.header)}
                             {sortColumn === column.key && (
                                 <motion.div
                                     initial={{ opacity: 0, y: -10 }}

@@ -1,12 +1,14 @@
 // Docs: https://docs.firstline.care/clinicians/exporting/
+import { clinicalDateOr, currentI18n, getLanguage, plural, t } from "@firstline/shared/i18n";
 import React from 'react';
-import { formatDob } from '@firstline/shared/patient-utils';
+import { dobToDateOnly, formatDob } from '@firstline/shared/patient-utils';
+import { Clinical } from "@firstline/shared/i18n/react";
 import { OrgLogo } from '@/components/org/OrgLogo';
 import { useOrg } from '@/components/org/OrgProvider';
+import { shown, shownKindCopy } from '@/lib/i18n/labels';
 import { formatMrn, isNoKnownAllergies, type ListItemKind, type ListItemRow } from '@firstline/shared/clinical';
 import { DEFAULT_EXPORT_FIELDS, DEFAULT_EXPORT_SECTIONS, EXPORT_SECTION_LABELS, type ExportSectionKey } from './exportOptions';
 import {
-  KIND_COPY,
   detailLine,
   displayCode,
   groupForKind,
@@ -64,33 +66,36 @@ const SectionHeader: React.FC<{ title: string }> = ({ title }) => (
   </div>
 );
 
-const Row: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, value }) => (
+/** One label and its value. A stored word drawn in the reader's language comes as the child. */
+const Row: React.FC<{ label: string; value?: React.ReactNode; children?: React.ReactNode }> = ({ label, value, children }) => (
   <div className="flex text-sm print-body py-0.5">
     <span className="w-48 font-medium text-muted-foreground">{label}</span>
-    <span className="flex-1">{value ?? '-'}</span>
+    <span className="flex-1">{children ?? value ?? '-'}</span>
   </div>
 );
 
 const ListItemLine: React.FC<{ item: ListItemRow; anon?: boolean }> = ({ item, anon }) => {
   const code = displayCode(item);
   const details = detailLine(item);
-  const label = sourceLabel(item.source);
+  // English prints where a row came from in small letters; another language keeps its own.
+  const source = sourceLabel(item.source);
+  const label = source ? (getLanguage() === "en" ? source.toLowerCase() : shown(source)) : null;
   // A row's note is free text that can name a person: Anonymous leaves it out.
   const note = anon ? null : item.note;
   return (
     <li>
       <span className="font-medium">{item.text}</span>
       {code ? ` (${code})` : ''}
-      {details ? ` — ${details}` : ''}
-      {note ? ` — ${note}` : ''}
-      {label ? <span className="text-muted-foreground">{` [${label.toLowerCase()}]`}</span> : null}
+      {details ? <>{' — '}<bdi>{details}</bdi></> : ''}
+      {note ? <>{' — '}<bdi>{note}</bdi></> : ''}
+      {label ? <span className="text-muted-foreground">{` [${label}]`}</span> : null}
     </li>
   );
 };
 
 /** One clinical list, printed from the rows. Inactive rows follow under their own heading. */
 const ListSection: React.FC<{ kind: ListItemKind; items: ListItemRow[] | undefined; anon?: boolean }> = ({ kind, items, anon }) => {
-  const copy = KIND_COPY[kind];
+  const copy = shownKindCopy(kind);
   if (!items) {
     return <div className="text-sm print-body text-muted-foreground">Not loaded.</div>;
   }
@@ -128,20 +133,21 @@ const ListSection: React.FC<{ kind: ListItemKind; items: ListItemRow[] | undefin
  * out) and lab results. Anonymous prints the date only and no staff names, reason or visit note.
  */
 /** One prescription (an Rx order) in the PDF: date, prescriber (Full only), its drugs. */
-const RxOrderBlock: React.FC<{ rx: any; anon: boolean; visitTag?: string | null; nested?: boolean }> = ({ rx, anon, visitTag, nested }) => (
+const RxOrderBlock: React.FC<{ rx: any; anon: boolean; nested?: boolean; children?: React.ReactNode }> = ({ rx, anon, nested, children }) => (
   <div className={nested ? 'flex flex-col gap-0.5' : 'border border-border rounded p-2 break-inside-avoid'}>
     <div className="flex flex-wrap gap-x-3 text-xs print-label text-muted-foreground">
       {!anon && rx.prescribingDr && <span>Prescribing Dr: {rx.prescribingDr}</span>}
-      {rx.prescribedDate && <span>Date: {new Date(rx.prescribedDate).toLocaleDateString()}</span>}
-      {rx.validTill && <span>Valid Till: {new Date(rx.validTill).toLocaleDateString()}</span>}
+      {rx.prescribedDate && <span>{t("Date:")}{" "}<Clinical>{clinicalDateOr(new Date(rx.prescribedDate).toLocaleDateString(), new Date(rx.prescribedDate))}</Clinical></span>}
+      {rx.validTill && <span>{t("Valid Till:")}{" "}<Clinical>{clinicalDateOr(new Date(rx.validTill).toLocaleDateString(), new Date(rx.validTill))}</Clinical></span>}
     </div>
-    {visitTag && <div className="text-xs print-label text-muted-foreground">{visitTag}</div>}
+    {/* the visit it belongs to ("Visit: 14 Dec 2026 · In person"), when there is one */}
+    {children && <div className="text-xs print-label text-muted-foreground">{children}</div>}
     <ul className="list-disc list-inside text-sm print-body">
       {(rx.prescriptions || []).map((p: any, idx: number) => (
         <li key={`${rx.id || rx._id || rx.rxOrderId}-${idx}`}>
-          <span className="font-medium">{p.medication}</span>
-          {p.dosage ? ` — ${p.dosage}` : ''}
-          {p.frequency ? ` — ${p.frequency}` : ''}
+          <span className="font-medium"><Clinical>{p.medication}</Clinical></span>
+          {p.dosage ? <>{' — '}<Clinical>{p.dosage}</Clinical></> : ''}
+          {p.frequency ? <>{' — '}<bdi>{p.frequency}</bdi></> : ''}
           {p.diagnosis ? ` (${p.diagnosis})` : ''}
         </li>
       ))}
@@ -173,15 +179,15 @@ const VisitBlock: React.FC<{ visit: ExportVisit; rx?: any[]; anon: boolean }> = 
               {visit.vitals.map((v, i) => (
                 <li key={i}>
                   <span className="text-muted-foreground">{`${v.label}: `}</span>
-                  <span className="font-medium">{v.value}</span>
-                  {v.entered ? <span className="text-muted-foreground">{` (entered as ${v.entered})`}</span> : null}
+                  <span className="font-medium"><Clinical>{v.value}</Clinical></span>
+                  {v.entered ? <span className="text-muted-foreground">{' (entered as '}<Clinical>{v.entered}</Clinical>{')'}</span> : null}
                   {v.flag ? ' (outside the usual range)' : ''}
                 </li>
               ))}
               {visit.bmi != null && (
                 <li>
                   <span className="text-muted-foreground">BMI (worked out): </span>
-                  <span className="font-medium">{`${formatNumber(visit.bmi)} kg/m²`}</span>
+                  <span className="font-medium"><Clinical>{`${formatNumber(visit.bmi)} kg/m²`}</Clinical></span>
                 </li>
               )}
             </ul>
@@ -196,7 +202,7 @@ const VisitBlock: React.FC<{ visit: ExportVisit; rx?: any[]; anon: boolean }> = 
               {visit.labs.map((l, i) => (
                 <li key={i}>
                   <span className="text-muted-foreground">{`${l.label}: `}</span>
-                  <span className="font-medium">{l.value}</span>
+                  <span className="font-medium"><Clinical>{l.value}</Clinical></span>
                   {l.range ? <span className="text-muted-foreground">{` (range ${l.range})`}</span> : null}
                 </li>
               ))}
@@ -241,7 +247,9 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
   const patient = data.patient;
   const anon = data.mode === 'anon';
   const patientName = `${patient.firstName || ''} ${patient.lastName || ''}`.trim() || 'Patient';
-  const headerTitle = `${patientName} — Chart Export`;
+  const headerTitle = t("{patientName} — Chart Export", { patientName });
+  // The print frame's own page has no language or direction: the printed part carries them.
+  const reader = currentI18n();
   // The record number identifies the patient, so the anonymous export leaves it out.
   const recordNumber = anon ? '' : formatMrn(patient.mrn);
 
@@ -260,6 +268,12 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
   return (
     <div
       className="p-6 bg-background text-foreground print-paper"
+      lang={reader.lang}
+      dir={reader.dir}
+      // Right to left: every line starts on the right, as on screen (a value in Latin letters
+      // would otherwise sit at the far left, away from its label). The page rule that does
+      // this on screen hangs on <html dir>, which the print frame does not have.
+      style={reader.dir === "rtl" ? { textAlign: "right" } : undefined}
       data-export-request={data.requestId != null ? String(data.requestId) : undefined}
       data-export-mode={data.mode === 'anon' ? 'anon' : 'full'}
     >
@@ -273,8 +287,8 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
       {/* Header */}
       <div className="mb-4">
         <h1 className="text-2xl print-title font-bold">{headerTitle}</h1>
-        {recordNumber && <div className="text-sm print-body">{`Record no. ${recordNumber}`}</div>}
-        <div className="text-sm print-body text-muted-foreground">Export date: {new Date(exportDateISO).toLocaleString()}</div>
+        {recordNumber && <div className="text-sm print-body">{'Record no. '}<Clinical>{recordNumber}</Clinical></div>}
+        <div className="text-sm print-body text-muted-foreground">{t("Export date:")}{" "}{clinicalDateOr(new Date(exportDateISO).toLocaleString(), new Date(exportDateISO), "dateTime")}</div>
       </div>
 
       {/* Patient Details */}
@@ -282,16 +296,16 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
         <>
           <SectionHeader title="Patient Details" />
           <div>
-            {hasField('name') && <Row label="Name" value={patientName} />}
-            {hasField('dob') && (patient.dob || !patient.birthYear) && <Row label="DOB" value={formatDob(patient.dob, undefined, { year: 'numeric', month: 'numeric', day: 'numeric' }) || undefined} />}
+            {hasField('name') && <Row label={t("Name")} value={patientName} />}
+            {hasField('dob') && (patient.dob || !patient.birthYear) && <Row label="DOB" value={(patient.dob ? clinicalDateOr(formatDob(patient.dob, undefined, { year: 'numeric', month: 'numeric', day: 'numeric' }), dobToDateOnly(patient.dob)) : '') || undefined} />}
             {hasField('dob') && !patient.dob && patient.birthYear && <Row label="Birth year" value={String(patient.birthYear)} />}
             {hasField('phone') && <Row label="Phone" value={patient.phone ? `+${String(patient.phone.countryCode ?? '').replace(/^\+/, '')} ${patient.phone.phoneNumber}` : undefined} />}
             {hasField('city') && <Row label="City" value={patient.city} />}
             {hasField('country') && <Row label="Country" value={patient.country} />}
-            {hasField('language') && <Row label="Language" value={patient.language} />}
+            {hasField('language') && <Row label="Language">{shown(patient.language)}</Row>}
             {hasField('hospital') && <Row label="Hospital" value={patient.hospital} />}
-            {hasField('priority') && <Row label="Priority" value={patient.priority} />}
-            {hasField('status') && <Row label="Status" value={patient.status} />}
+            {hasField('priority') && <Row label="Priority">{shown(patient.priority)}</Row>}
+            {hasField('status') && <Row label="Status">{shown(patient.status)}</Row>}
             {hasField('chiefComplaint') && <Row label="Chief Complaint" value={patient.chiefComplaint} />}
             {hasField('diagnosis') && <Row label="Diagnosis" value={patient.diagnosis} />}
             {hasField('icd10') && <Row label="ICD10" value={patient.icd10} />}
@@ -303,7 +317,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
       {/* Clinical lists, printed from the rows */}
       {LIST_SECTIONS.filter(({ key }) => hasSection(key)).map(({ key, kind }) => (
         <React.Fragment key={key}>
-          <SectionHeader title={EXPORT_SECTION_LABELS[key]} />
+          <SectionHeader title={shown(EXPORT_SECTION_LABELS[key])} />
           <ListSection kind={kind} items={data.listItems} anon={anon} />
         </React.Fragment>
       ))}
@@ -329,7 +343,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
       {/* Visits, vitals and labs */}
       {hasSection('visits') && (
         <>
-          <SectionHeader title={EXPORT_SECTION_LABELS.visits} />
+          <SectionHeader title={shown(EXPORT_SECTION_LABELS.visits)} />
           {!data.visits ? (
             <div className="text-sm print-body text-muted-foreground">Not loaded.</div>
           ) : (() => {
@@ -372,18 +386,18 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
               return (
               <div key={n.id} className="flex flex-col gap-1 border border-border rounded p-2 break-inside-avoid">
                 <div className="flex flex-wrap justify-between gap-2 text-xs print-label text-muted-foreground">
-                  <span className="font-medium text-foreground">{[n.title, anon ? null : n.author].filter(Boolean).join(' · ')}</span>
-                  <span>{n.date ? (anon ? new Date(n.date).toLocaleDateString() : new Date(n.date).toLocaleString()) : ''}</span>
+                  <span className="font-medium text-foreground">{[shown(n.title), anon ? null : n.author].filter(Boolean).join(' · ')}</span>
+                  <span>{n.date ? (anon ? clinicalDateOr(new Date(n.date).toLocaleDateString(), new Date(n.date)) : clinicalDateOr(new Date(n.date).toLocaleString(), new Date(n.date), "dateTime")) : ''}</span>
                 </div>
                 {visitTag && <div className="text-xs print-label text-muted-foreground">{visitTag}</div>}
                 {!anon && n.attending && <div className="text-xs print-label text-muted-foreground">{`Attending physician: ${n.attending}`}</div>}
-                {n.notice && <div className="text-xs print-label italic text-muted-foreground">{n.notice}</div>}
+                {n.notice && <div className="text-xs print-label italic text-muted-foreground">{shown(n.notice)}</div>}
                 {n.sections.length === 0 ? (
                   <div className="text-sm print-body text-muted-foreground">(No content)</div>
                 ) : (
                   n.sections.map((s, idx) => (
                     <div key={`${n.id}-${idx}`}>
-                      <div className="text-xs print-label font-semibold text-muted-foreground">{s.heading}</div>
+                      <div className="text-xs print-label font-semibold text-muted-foreground">{shown(s.heading)}</div>
                       <div className="text-sm print-body text-foreground whitespace-pre-wrap">{s.text}</div>
                     </div>
                   ))
@@ -405,14 +419,14 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
               <div key={order.id || order._id} className="border border-border rounded p-2 break-inside-avoid">
                 <div className="flex flex-wrap gap-x-3 text-xs print-label text-muted-foreground">
                   {!anon && <span>Prescribing Dr: {order.prescribingDr}</span>}
-                  {order.orderDate && <span>Date: {new Date(order.orderDate).toLocaleDateString()}</span>}
+                  {order.orderDate && <span>{t("Date:")}{" "}{clinicalDateOr(new Date(order.orderDate).toLocaleDateString(), new Date(order.orderDate))}</span>}
                 </div>
                 <ul className="list-disc list-inside text-sm print-body">
                   {(order.medications || []).map((m: any, idx: number) => (
                     <li key={`${order.id || order._id}-${idx}`}>
-                      <span className="font-medium">{m.medication}</span>
-                      {m.dosage ? ` — ${m.dosage}` : ''}
-                      {m.frequency ? ` — ${m.frequency}` : ''}
+                      <span className="font-medium"><Clinical>{m.medication}</Clinical></span>
+                      {m.dosage ? <>{' — '}<Clinical>{m.dosage}</Clinical></> : ''}
+                      {m.frequency ? <>{' — '}<bdi>{m.frequency}</bdi></> : ''}
                       {m.diagnosis ? ` (${m.diagnosis})` : ''}
                     </li>
                   ))}
@@ -426,19 +440,16 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
       {/* Prescriptions not printed under a visit (Q125) */}
       {hasSection('rxOrders') && (
         <>
-          <SectionHeader title={EXPORT_SECTION_LABELS.rxOrders} />
+          <SectionHeader title={shown(EXPORT_SECTION_LABELS.rxOrders)} />
           <div className="flex flex-col gap-2">
             {rxOrders.length === 0 && <div className="text-sm print-body text-muted-foreground">No prescriptions.</div>}
             {rxOrders.length > 0 && rxSplit.rest.length === 0 && (
               <div className="text-sm print-body text-muted-foreground">All prescriptions are listed under their visits.</div>
             )}
             {rxSplit.rest.map((rx: any) => (
-              <RxOrderBlock
-                key={rx.id || rx._id || rx.rxOrderId}
-                rx={rx}
-                anon={anon}
-                visitTag={data.visits ? noteVisitForExport(data.visits.encounters, rx.encounterId) : null}
-              />
+              <RxOrderBlock key={rx.id || rx._id || rx.rxOrderId} rx={rx} anon={anon}>
+                {data.visits ? noteVisitForExport(data.visits.encounters, rx.encounterId) : null}
+              </RxOrderBlock>
             ))}
           </div>
         </>
@@ -455,13 +466,13 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
               const count = data.telegram.messageCount ?? data.telegram.messages.length;
               return (
                 <div className="text-sm print-body text-muted-foreground">
-                  {count === 0 ? 'No messages.' : `${count} Telegram ${count === 1 ? 'message' : 'messages'} (not shown in the anonymous PDF).`}
+                  {count === 0 ? t("No messages.") : plural(count, { one: "# Telegram message (not shown in the anonymous PDF).", other: "# Telegram messages (not shown in the anonymous PDF)." })}
                 </div>
               );
             })()}
             {data.telegram && !anon && (
               <div>
-                <div className="text-xs print-label text-muted-foreground mb-1">Chat ID: {data.telegram.chatId || 'N/A'}</div>
+                <div className="text-xs print-label text-muted-foreground mb-1">{t("Chat ID:")}{" "}{data.telegram.chatId || t("N/A")}</div>
                 <div className="flex flex-col gap-1">
                   {data.telegram.messages.length === 0 && (
                     <div className="text-sm print-body text-muted-foreground">No messages.</div>
@@ -470,7 +481,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
                     <div key={`${m.timestamp}-${idx}`} className="border border-border rounded p-2 break-inside-avoid">
                       <div className="text-xs print-label text-muted-foreground flex justify-between">
                         <span>{m.sender}</span>
-                        <span>{new Date(m.timestamp).toLocaleString()}</span>
+                        <span>{clinicalDateOr(new Date(m.timestamp).toLocaleString(), new Date(m.timestamp), "dateTime")}</span>
                       </div>
                       <div className="text-sm print-body text-foreground whitespace-pre-wrap">{m.text || (m.mediaUrl ? '(media)' : '')}</div>
                     </div>
@@ -495,7 +506,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
             {hasField('drinkCount') && <Row label="Drink Count" value={patient.drinkCount} />}
             {hasField('otherDrugs') && <Row label="Other Drugs" value={patient.otherDrugs} />}
             {/* Staff (coordinator, who triaged, the lead doctor) are left out of the anonymous PDF. */}
-            {!anon && hasField('coordinatorId') && <Row label="Coordinator" value={patient.coordinatorId ? String(patient.coordinatorId) : undefined} />}
+            {!anon && hasField('coordinatorId') && <Row label={t("Coordinator")} value={patient.coordinatorId ? String(patient.coordinatorId) : undefined} />}
             {!anon && hasField('triagedBy') && <Row label="Triaged By" value={patient.triagedBy ? `${patient.triagedBy.firstName || ''} ${patient.triagedBy.lastName || ''}`.trim() : undefined} />}
             {!anon && hasField('careTeam') && <Row label="Doctor" value={(() => { const lead = patient.careTeam?.find((m: any) => m.isLead && m.role === 'surgeon'); return lead ? `${lead.firstName || ''} ${lead.lastName || ''}`.trim() : undefined; })()} />}
           </div>

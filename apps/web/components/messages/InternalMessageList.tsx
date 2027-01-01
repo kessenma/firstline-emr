@@ -1,6 +1,7 @@
 // apps/web/components/messages/InternalMessageList.tsx
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { accountTypeWord } from "@firstline/shared/patient";
 import type React from "react";
 import { useMemo, memo, useCallback } from "react";
@@ -219,7 +220,7 @@ const InternalMessageItem = memo(
             </div>
           )}
           <p className="text-xs opacity-70 mt-1 text-center text-muted-foreground">
-            {new Date(message.timestamp).toLocaleString()}
+            {clinicalDateOr(new Date(message.timestamp).toLocaleString(), new Date(message.timestamp), "dateTime")}
           </p>
         </div>
       </div>

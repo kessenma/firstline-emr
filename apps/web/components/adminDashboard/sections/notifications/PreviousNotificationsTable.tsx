@@ -1,5 +1,6 @@
 // apps/web/components/adminDashboard/sections/notifications/PreviousNotificationsTable.tsx
 import { Table } from "@/components/ui/Table/Table"
+import { clinicalDateOr } from "@firstline/shared/i18n"
 import type { TableColumn } from "@/components/ui/Table/types"
 import type { Notification } from "@/db/schema/notifications"
 import {BarLoader} from "react-spinners";
@@ -24,7 +25,7 @@ export function PreviousNotificationsTable({ notifications }: PreviousNotificati
         {
             key: "createdAt",
             header: "Created At",
-            render: (value) => <span>{new Date(value as Date).toLocaleString()}</span>,
+            render: (value) => <span>{clinicalDateOr(new Date(value as Date).toLocaleString(), new Date(value as Date), "dateTime")}</span>,
         },
         {
             key: "emailSent",

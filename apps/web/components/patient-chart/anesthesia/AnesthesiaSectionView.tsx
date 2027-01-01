@@ -11,11 +11,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { currentI18n } from "@firstline/shared/i18n";
 import { VITAL_SIGNS } from "@firstline/shared/visits";
 import {
-  ASSESSMENT_WORDS,
   READ_ONLY_MESSAGE,
-  assessmentOpenLabel,
   byHappened,
   canWriteAnesthesia,
   caseListLine,
@@ -23,7 +22,6 @@ import {
   chartWeightLine,
   chartWeightOf,
   newestAssessment,
-  showEarlierLabel,
   type AnesthesiaAssessmentRow,
   type CaseTemplateRow,
   type DrugListRow,
@@ -88,8 +86,10 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
       ),
     [patient?.weightValue, patient?.weightUnit, visits?.observations],
   );
-  const weightLine = chartWeightLine(weight);
-  const allergyLine = chartAllergyLine(lists?.items ?? []);
+  // For the screen, in the reader's language; for the printed sheet, the record's own English.
+  const reader = currentI18n();
+  const weightLine = chartWeightLine(weight, reader);
+  const allergyLine = chartAllergyLine(lists?.items ?? [], reader);
   const newest = newestAssessment(assessments);
   const earlier = byHappened(assessments.filter((a) => a.id !== newest?.id)).reverse();
   const mayWrite = canWriteAnesthesia((session?.user as { accountType?: string } | undefined)?.accountType);
@@ -108,6 +108,8 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
           weightKg={weight?.kg ?? null}
           weightLine={weightLine}
           allergyLine={allergyLine}
+          printWeightLine={chartWeightLine(weight)}
+          printAllergyLine={chartAllergyLine(lists?.items ?? [])}
           patient={{
             name: [patient?.firstName, patient?.lastName].filter(Boolean).join(" ") || "Patient",
             recordNumber: patientViewModel?.getPrimaryDetails().recordNumber ?? null,
@@ -131,10 +133,10 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
 
       <section className={card} data-anesthesia-before>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-semibold text-foreground">{ASSESSMENT_WORDS.section}</h3>
+          <h3 className="text-lg font-semibold text-foreground">Before: assessment</h3>
           {mayWrite && loaded && !formOpen && (
             <Button type="button" size="sm" onClick={() => setFormOpen(true)} data-assessment-open>
-              {assessmentOpenLabel(!!newest)}
+              {newest ? "Correct the assessment" : "New assessment"}
             </Button>
           )}
         </div>
@@ -153,9 +155,9 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
             }}
           />
         ) : newest ? (
-          <AssessmentCard row={newest} heading={ASSESSMENT_WORDS.newest} />
+          <AssessmentCard row={newest} heading="The newest assessment" />
         ) : loaded ? (
-          <p className="text-sm text-muted-foreground">{ASSESSMENT_WORDS.none}</p>
+          <p className="text-sm text-muted-foreground">No assessment yet.</p>
         ) : (
           !error && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -170,9 +172,9 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
               className="w-fit text-sm text-primary underline-offset-4 hover:underline"
               onClick={() => setShowEarlier((v) => !v)}
             >
-              {showEarlier ? ASSESSMENT_WORDS.hideEarlier : showEarlierLabel(earlier.length)}
+              {showEarlier ? "Hide the earlier ones" : `Show the earlier ones (${earlier.length})`}
             </button>
-            {showEarlier && earlier.map((row) => <AssessmentCard key={row.id} row={row} heading={ASSESSMENT_WORDS.earlier} />)}
+            {showEarlier && earlier.map((row) => <AssessmentCard key={row.id} row={row} heading="An earlier assessment" />)}
           </div>
         )}
       </section>
@@ -190,7 +192,7 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
         {cases !== null && cases.length > 0 && (
           <ul className="flex flex-col">
             {cases.map((c) => {
-              const line = caseListLine(c);
+              const line = caseListLine(c, reader);
               return (
                 <li key={c.id} className="border-b border-border last:border-b-0">
                   <button

@@ -21,6 +21,9 @@ import { lastReadingLine } from '@firstline/shared/anesthesia';
 import { caseTimers } from '@firstline/shared/anesthesia';
 import type { AnesCase, CaseInfusionStep, CaseRecord } from '@firstline/shared/anesthesia';
 import type { LimitTable } from '@firstline/shared/anesthesia';
+import { plural, t } from '@firstline/shared/i18n';
+import { scrollsUpright } from '../../../i18n/neverMirrors';
+import { recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { CaseHeader } from './CaseHeader';
 import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { CaseLimitCheck } from './LimitCheck';
@@ -52,25 +55,33 @@ export const WatcherView: React.FC<{
 }> = ({ anesCase, template, record, facts, keyFacts, nowMs, readOnly, limitTable = null, lists = BUILT_IN_LISTS, onRound, onDose, onCallForHelp, infusionSteps = NO_STEPS, onDripRate, onDripStop }) => {
   const colors = useThemeColors();
   const timers = caseTimers(record, nowMs);
-  const chips = reminders({ mode: anesCase.staffingMode, template, record, drugs: lists.drugMarks, nowMs });
+  const chips = reminders({ mode: anesCase.staffingMode, template, record, drugs: lists.drugMarks, nowMs }, screenReader());
   const lastRound = latest(record.readings);
   const helpCalls = active(record.events).filter((e) => e.kind === 'help_called');
   const lastHelp = helpCalls.length ? helpCalls[helpCalls.length - 1] : null;
   const drugs = templateDrugsIn(lists, template);
-  const draft = lists.builtInDrugs || lists.builtInTemplates ? ` ${DRAFT_LABEL}.` : '';
+  const draft = lists.builtInDrugs || lists.builtInTemplates ? ` ${recordWord(DRAFT_LABEL)}.` : '';
 
+  const upright = scrollsUpright();
   return (
-    <ScrollView contentContainerStyle={styles.content} testID="anesthesia-watcher-view">
+    <ScrollView
+      // Right to left, a mirrored scroll view loses its content after a redraw (i18n/neverMirrors.ts).
+      style={upright?.outer}
+      contentContainerStyle={upright ? [styles.content, upright.inner] : styles.content}
+      testID="anesthesia-watcher-view"
+    >
       <EmergencyManualEntry row testID="anesthesia-watcher-emergency-manual" />
       <CaseHeader anesCase={anesCase} facts={facts} timers={timers} nowMs={nowMs} keyFacts={keyFacts} />
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text style={[styles.line, { color: colors.text }]}>
-          {lastRound ? `last ${lastReadingLine(lastRound)} (${formatClock(lastRound.happenedAt)})` : 'No round yet'}
+          {lastRound
+            ? t('last {readings} ({time})', { readings: lastReadingLine(lastRound, screenReader()), time: formatClock(lastRound.happenedAt) })
+            : t('No round yet')}
         </Text>
         {timers.nextRoundInMs !== null && timers.nextRoundInMs >= 0 ? (
           <Text style={[styles.countdown, { color: colors.text }]} testID="anesthesia-watcher-next-round">
-            {`next round in ${formatElapsed(timers.nextRoundInMs)}`}
+            {t('next round in {time}', { time: formatElapsed(timers.nextRoundInMs) })}
           </Text>
         ) : null}
         {timers.startMs === null ? (
@@ -117,8 +128,17 @@ export const WatcherView: React.FC<{
             <BigButton label="Call for help" variant="outline" onPress={onCallForHelp} testID="anesthesia-call-for-help" />
             <Text style={[styles.helpText, { color: colors.textSecondary }]} testID="anesthesia-help-logged">
               {lastHelp
-                ? `Logged at ${formatClock(lastHelp.happenedAt)}${helpCalls.length > 1 ? ` (${helpCalls.length} times)` : ''}. This only writes the time on the record. It calls nobody.`
-                : 'Writes the time on the record. It calls nobody: shout as well.'}
+                ? helpCalls.length > 1
+                  ? plural(
+                      helpCalls.length,
+                      {
+                        one: 'Logged at {time} (# time). This only writes the time on the record. It calls nobody.',
+                        other: 'Logged at {time} (# times). This only writes the time on the record. It calls nobody.',
+                      },
+                      { time: formatClock(lastHelp.happenedAt) },
+                    )
+                  : t('Logged at {time}. This only writes the time on the record. It calls nobody.', { time: formatClock(lastHelp.happenedAt) })
+                : t('Writes the time on the record. It calls nobody: shout as well.')}
             </Text>
           </View>
         </>

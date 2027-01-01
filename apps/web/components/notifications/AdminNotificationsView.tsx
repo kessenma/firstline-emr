@@ -1,5 +1,6 @@
 "use client"
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { useAdminNotifications } from "./AdminNotificationsViewModel"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -25,7 +26,7 @@ export function AdminNotificationsView() {
                                 <Badge variant="secondary" className="px-2 py-0.5 text-xs">
                                     {notif.type.toUpperCase()}
                                 </Badge>
-                                <span className="text-xs text-muted-foreground">{new Date(notif.createdAt).toLocaleString()}</span>
+                                <span className="text-xs text-muted-foreground">{clinicalDateOr(new Date(notif.createdAt).toLocaleString(), new Date(notif.createdAt), "dateTime")}</span>
                             </div>
                             <p className="text-foreground">{notif.message}</p>
                         </li>
