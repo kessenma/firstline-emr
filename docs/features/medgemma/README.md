@@ -206,7 +206,7 @@ responsible for Outputs" (3.3). The model card calls MedGemma "a starting point"
 validate. **Firstline doesn't ship or host the server's weights**; the organisation downloads them
 and accepts the terms itself. The phone file is the exception: Google's unchanged MedGemma 2 E4B
 `.litertlm` (sha-256 `559f7104…d793`) is re-hosted, public and without a login, at
-[firstline-care/medgemma-2-e4b-it-litertlm](https://huggingface.co/firstline-care/medgemma-2-e4b-it-litertlm),
+[remoteHaus/medgemma-2-e4b-it-litertlm](https://huggingface.co/remoteHaus/medgemma-2-e4b-it-litertlm),
 with the terms, Google's notice, the prohibited use policy and a note that nothing was changed
 (3.1).
 
