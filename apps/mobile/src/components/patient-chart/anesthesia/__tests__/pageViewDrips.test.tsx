@@ -6,6 +6,9 @@
 //     while it runs;
 //   - the line is the same whatever the rate: same place, same weight, same colour. No total
 //     is worked out or drawn; the total at the right is the one a person typed.
+//   - the page never mirrors: right to left, a drip's line is where it is left to right, like
+//     the graph; and in another language only the page's own words change, never a drug, a rate
+//     or a total.
 // Made-up drugs only; every rate is a test value, not a regimen.
 //
 // "Exactly what it drew before" is held two ways. The words of the page, in order, are written
@@ -17,9 +20,10 @@
 // main in a scratch folder, with the helpers of this file. If the figure changes, the page
 // without a drip is no longer drawn as it was: find out why before taking a new figure.
 import React from 'react';
-import { View } from 'react-native';
+import { I18nManager, View } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import type { CaseInfusionStep } from '@firstline/shared/anesthesia';
+import { setActiveI18n, setLanguage } from '@firstline/shared/i18n';
 import { at, dose, event, infusionStep, reading, record } from '@firstline/shared/anesthesia/testing';
 
 jest.mock('../../../../contexts/ThemeContext', () => ({
@@ -234,5 +238,56 @@ describe('the page view with drips', () => {
     const totals = (words: string[]) => words.slice(words.indexOf('Totals') + 1, words.findIndex((w) => w.startsWith('∨ systolic')));
     expect(totals(slow.words)).toEqual(['50 mg']);
     expect(totals(fast.words)).toEqual(['50 mg']);
+  });
+});
+
+describe('the page view with drips in another language', () => {
+  const started = I18nManager.isRTL;
+  afterEach(() => {
+    I18nManager.isRTL = started;
+    setActiveI18n(null);
+  });
+
+  const drawn = () => render(<PageView record={running()} nowMs={at('14:27')} infusionSteps={twoDrips()} />);
+  /** Every style of a drip's row: the row itself and all it holds. */
+  const stylesIn = (view: ReturnType<typeof render>, id: string) =>
+    view.getByTestId(`anesthesia-page-drip-${id}`).findAll((n) => typeof n.type === 'string').map((n) => styleOf(n));
+
+  it('never mirrors: right to left, each drip line is where it is left to right, inside a sheet that stays left to right', () => {
+    const ltr = drawn();
+    const before = { a: stylesIn(ltr, 'a'), b: stylesIn(ltr, 'b') };
+    ltr.unmount();
+
+    I18nManager.isRTL = true;
+    const rtl = drawn();
+    // The line, its uprights and its rates: the same places, counted from the left.
+    expect(stylesIn(rtl, 'a')).toEqual(before.a);
+    expect(stylesIn(rtl, 'b')).toEqual(before.b);
+    expect(styleOf(rtl.getByTestId('anesthesia-page-drip-line-a')).left).toBeGreaterThan(0);
+    // Nothing in a drip's row turns itself round or counts from the reading side.
+    for (const style of [...before.a, ...before.b]) {
+      for (const key of ['direction', 'transform', 'start', 'end', 'marginStart', 'marginEnd']) expect(style).not.toHaveProperty(key);
+    }
+    // The row is inside the sheet and the sideways strip that main keeps left to right.
+    const sheet = rtl.UNSAFE_getAllByType(View).find((v) => typeof v.props.onLayout === 'function');
+    expect(styleOf(sheet!).direction).toBe('ltr');
+    expect(styleOf(rtl.getByTestId('anesthesia-page-scroller')).direction).toBe('ltr');
+    expect(sheet!.findAllByProps({ testID: 'anesthesia-page-drip-a' }).length).toBeGreaterThan(0);
+  });
+
+  it('draws the page\'s own words in the language, and every drug, rate and total as typed', () => {
+    // A stand-in catalog written for this test, not a translation.
+    setLanguage('de', { Drips: 'ZZ Tropf', Drugs: 'ZZ Mittel', 'Note: {text}': 'ZZ Notiz: {text}', 'Madeupofol drip': 'ZZ FALSCH', '7 ml/h': 'ZZ FALSCH', '13 ml': 'ZZ FALSCH' });
+    const withNote = { ...running(), events: [...running().events, event('note', '14:10', { detail: 'typed words' })] };
+    const view = render(<PageView record={withNote} nowMs={at('14:27')} infusionSteps={twoDrips()} />);
+    const words = wordsOf(view.toJSON());
+    expect(words).toEqual(expect.arrayContaining(['ZZ Mittel', 'ZZ Tropf']));
+    expect(words).not.toContain('Drips');
+    // The reader reaches the shared page too, with the drips handed over: the note's line is in the language.
+    expect(words.some((w) => w.endsWith('ZZ Notiz: typed words'))).toBe(true);
+    // What a person typed, and the row's name made of it, stay as they are.
+    expect(words).toEqual(expect.arrayContaining(['Madeupofol drip', 'Samplamine drip', '7 ml/h', '0.0125 mcg/kg/min', '13 ml', 'Madeupcaine (mg)', '50 mg']));
+    expect(words).not.toContain('ZZ FALSCH');
+    expect(view.queryAllByTestId(/^anesthesia-page-drip-[ab]$/)).toHaveLength(2);
   });
 });

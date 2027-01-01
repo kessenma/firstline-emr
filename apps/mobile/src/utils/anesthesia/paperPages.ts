@@ -10,12 +10,19 @@
 //
 // The phone adds two things the web does not have: the pages come from this phone's own copy of
 // the chart's photos (so the list works without a connection), and a page taken offline waits
-// in the photo queue. The lines about waiting and refused pages are the queue's own
-// (utils/patientPhotoQueue.ts); a refusal is the server's sentence, unchanged.
+// in the photo queue. The lines about waiting and refused pages say in English what the queue's
+// own say (utils/patientPhotoQueue.ts; a test holds them equal); a refusal is the server's
+// sentence, unchanged.
+//
+// For the languages: the sentences kept in constants stay English (tests compare them with the
+// web's) and are marked once in PAPER_PAGE_SENTENCES; a screen draws them through `said()`. A
+// line made here is made in the reader's language. A count and a time go in as values.
 //
 // Pure: no React Native imports.
 import { PAPER_PAGE_SOURCE, dayAndClock, toMs } from '@firstline/shared/anesthesia';
-import { PATIENT_PHOTO_OPERATION, parseQueuedPhoto, queuedPhotosLine, type QueuedPhotoData } from '../patientPhotoQueue';
+import { msg, plural, t, type MessageDescriptor } from '@firstline/shared/i18n';
+import { PATIENT_PHOTO_OPERATION, parseQueuedPhoto, type QueuedPhotoData } from '../patientPhotoQueue';
+import { said, screenReader } from './reader';
 
 /** A chart photo as far as this file reads it. */
 export interface PaperPage {
@@ -41,6 +48,18 @@ export const PAPER_PAGE_FROM_LIBRARY = 'Choose from the photo library';
 /** Shown when a page could not be added and the server gave no sentence of its own. */
 export const PAPER_PAGE_NOT_ADDED = 'The page could not be added.';
 
+/** The sentences above, marked for the list of texts. A test holds this list against the constants. */
+export const PAPER_PAGE_SENTENCES: readonly MessageDescriptor[] = [
+  msg('Paper pages'),
+  msg('No paper page is attached to this case.'),
+  msg('Paper pages cannot be added on the demo: no file is uploaded here.'),
+  msg("Photos of a paper record, kept with the chart's photos. Nothing is read out of a picture."),
+  msg('Add a photo of the paper record'),
+  msg('Take a photo'),
+  msg('Choose from the photo library'),
+  msg('The page could not be added.'),
+];
+
 /** The photos that are paper pages of this case, oldest first. Any other photo is left out. */
 export function paperPagesOf<T extends PaperPage>(photos: readonly T[] | null | undefined, caseId: string): T[] {
   return (photos ?? [])
@@ -52,25 +71,28 @@ export function paperPagesOf<T extends PaperPage>(photos: readonly T[] | null | 
 
 /** "Added 29 Dec 2026 14:05", and that it was after the signature when it was. */
 export function paperPageLine(page: Pick<PaperPage, 'uploadedAt'>, signedAt: string | null | undefined): string {
-  const added = `Added ${dayAndClock(page.uploadedAt)}`;
+  const when = dayAndClock(page.uploadedAt, screenReader());
   const signed = toMs(signedAt);
   const at = toMs(page.uploadedAt);
-  return signed !== null && at !== null && at > signed ? `${added}, after the record was signed` : added;
+  return signed !== null && at !== null && at > signed
+    ? t('Added {when}, after the record was signed', { when })
+    : t('Added {when}', { when });
 }
 
 /** How many pages the case has: "Paper pages: 2, kept in the chart", or that it has none. */
 export function paperPagesCountLine(count: number): string {
-  return count > 0 ? `${PAPER_PAGES_TITLE}: ${count}, kept in the chart` : NO_PAPER_PAGE;
+  return count > 0 ? t('Paper pages: {count}, kept in the chart', { count }) : said(NO_PAPER_PAGE);
 }
 
 export const isPdfPage = (page: Pick<PaperPage, 'contentType'>): boolean => page.contentType === 'application/pdf';
 
 /** Under a page's small picture. */
-export const paperPageName = (index: number): string => `Page ${index + 1}`;
+export const paperPageName = (index: number): string => t('Page {number}', { number: index + 1 });
 /** What a screen reader says for a page's small picture. */
-export const openPaperPageLabel = (index: number, count: number): string => `Open paper page ${index + 1} of ${count}`;
+export const openPaperPageLabel = (index: number, count: number): string =>
+  t('Open paper page {number} of {count}', { number: index + 1, count });
 /** The page's name in the full-screen viewer. */
-export const paperPageViewerName = (index: number): string => `Paper page ${index + 1}`;
+export const paperPageViewerName = (index: number): string => t('Paper page {number}', { number: index + 1 });
 
 // ── This phone's copy of the chart's photos ──
 
@@ -135,9 +157,9 @@ export interface QueuedPaperPage {
 export interface QueuedPaperPages {
   waiting: QueuedPaperPage[];
   refused: QueuedPaperPage[];
-  /** "1 photo will upload when the phone is online", or null. The queue's own words. */
+  /** "1 photo will upload when the phone is online", or null. In English the queue's own words. */
   waitingLine: string | null;
-  /** "1 photo couldn't be uploaded: <the server's sentence>", or null. The queue's own words. */
+  /** "1 photo couldn't be uploaded: <the server's sentence>", or null. In English the queue's own words. */
   refusedLine: string | null;
 }
 
@@ -149,11 +171,23 @@ export function queuedPaperPagesOf(rows: readonly QueuedPhotoOfPatient[] | null 
     if (!data || data.caseId !== caseId || data.source !== PAPER_PAGE_SOURCE) continue;
     mine.push({ id: row.id, data, error: row.error ? row.error : null });
   }
-  const lines = queuedPhotosLine(mine);
+  const waiting = mine.filter((p) => !p.error);
+  const refused = mine.filter((p) => p.error);
   return {
-    waiting: mine.filter((p) => !p.error),
-    refused: mine.filter((p) => p.error),
-    waitingLine: lines.waiting,
-    refusedLine: lines.refused,
+    waiting,
+    refused,
+    waitingLine:
+      waiting.length === 0
+        ? null
+        : plural(waiting.length, { one: '# photo will upload when the phone is online', other: '# photos will upload when the phone is online' }),
+    // The reason is the server's sentence: it goes in as a value, as it came.
+    refusedLine:
+      refused.length === 0
+        ? null
+        : plural(
+            refused.length,
+            { one: "# photo couldn't be uploaded: {reason}", other: "# photos couldn't be uploaded: {reason}" },
+            { reason: refused[0].error },
+          ),
   };
 }

@@ -12,6 +12,7 @@ import { Alert, StyleSheet, Text } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { PAPER_PAGE_SOURCE, templateByKey } from '@firstline/shared/anesthesia';
 import { anesCase, at, event, record } from '@firstline/shared/anesthesia/testing';
+import { setActiveI18n, setLanguage } from '@firstline/shared/i18n';
 import * as webWords from '../../../../../../web/lib/anesthesia/paperPagesView';
 import type { PhoneCase } from '../../../../utils/anesthesia/rows';
 import { STACK_FONT_SCALE } from '../../../../utils/textScale';
@@ -309,6 +310,72 @@ describe('opening a page', () => {
     expect(view.getByText(/^Added /)).toBeTruthy();
     fireEvent.press(view.getByLabelText('Open paper page 1 of 1'));
     expect(view.queryByTestId('paper-viewer')).toBeNull();
+  });
+});
+
+// For the languages. The catalog is a stand-in written for the test, not a translation.
+describe('the panel in another language', () => {
+  afterEach(() => setActiveI18n(null));
+
+  const german = () =>
+    setLanguage('de', {
+      'Paper pages': 'ZZ Papierseiten',
+      'No paper page is attached to this case.': 'ZZ keine Seite',
+      "Photos of a paper record, kept with the chart's photos. Nothing is read out of a picture.": 'ZZ Hinweis',
+      'Add a photo of the paper record': 'ZZ Foto dazu',
+      'Take a photo': 'ZZ Kamera',
+      'Choose from the photo library': 'ZZ Mediathek',
+      'Paper pages cannot be added on the demo: no file is uploaded here.': 'ZZ Demo',
+      'The page could not be added.': 'ZZ ging nicht',
+      "Discard the pages that couldn't be uploaded": 'ZZ verwerfen',
+      // Rows for two sentences a server could send: they must not be used on what the server said.
+      'The server says no, in its own words.': 'ZZ NEIN',
+      'Only clinicians can add to an anesthesia record. This account can read it.': 'ZZ NUR LESEN',
+    });
+
+  it('draws its own words in the language, each through its mark', async () => {
+    german();
+    const view = render(panel());
+    expect(view.getByText('ZZ Papierseiten')).toBeTruthy();
+    expect(view.getByTestId('anesthesia-paper-count').props.children).toBe('ZZ keine Seite');
+    expect(view.getByText('ZZ Hinweis')).toBeTruthy();
+    expect(view.getByText('ZZ Foto dazu')).toBeTruthy();
+    const asked = await addFrom(view, 'ZZ Kamera');
+    expect(asked.title).toBe('ZZ Foto dazu');
+    expect(asked.labels.slice(0, 2)).toEqual(['ZZ Kamera', 'ZZ Mediathek']);
+    // What the phone hands on is not a word: the camera, as asked.
+    expect(mockWork.pickPaperPagePhotos).toHaveBeenCalledWith('camera');
+  });
+
+  it('draws the demo line in the language', () => {
+    german();
+    mockDemo = true;
+    expect(render(panel()).getByTestId('anesthesia-paper-demo').props.children).toBe('ZZ Demo');
+  });
+
+  it('shows what the server refuses as the server said it, whatever the language', async () => {
+    german();
+    for (const sentence of ['The server says no, in its own words.', 'Only clinicians can add to an anesthesia record. This account can read it.']) {
+      mockWork.addPaperPage.mockResolvedValueOnce({ kind: 'refused', message: sentence });
+      const view = render(panel());
+      await addFrom(view, 'ZZ Kamera');
+      expect(view.getByTestId('anesthesia-paper-error').props.children).toBe(sentence);
+      view.unmount();
+    }
+    // A page the server refused later: its sentence is inside the queue's line, as it came.
+    mockQueueRows = [queued('q1', 'The server says no, in its own words.')];
+    const view = render(panel());
+    expect(view.getByTestId('anesthesia-paper-refused')).toBeTruthy();
+    expect(view.getByText(/The server says no, in its own words\.$/)).toBeTruthy();
+    expect(view.getByLabelText('ZZ verwerfen')).toBeTruthy();
+  });
+
+  it('says in the language that a page could not be added when nobody gave a sentence', async () => {
+    german();
+    mockWork.addPaperPage.mockRejectedValueOnce(new Error(''));
+    const view = render(panel());
+    await addFrom(view, 'ZZ Kamera');
+    expect(view.getByTestId('anesthesia-paper-error').props.children).toBe('ZZ ging nicht');
   });
 });
 

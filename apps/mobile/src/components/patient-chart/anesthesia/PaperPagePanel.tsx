@@ -21,6 +21,8 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
 import { useCasePaperPages } from '../../../hooks/useCasePaperPages';
 import { useOrgProfile } from '../../../hooks/useOrgProfile';
+import { t } from '@firstline/shared/i18n';
+import { said } from '../../../utils/anesthesia/reader';
 import { stacksAtFontScale } from '../../../utils/textScale';
 import { borderRadius, lightColors, spacing, typography } from '../../../utils/theme';
 import {
@@ -30,6 +32,7 @@ import {
   PAPER_PAGES_TITLE,
   PAPER_PAGE_FROM_CAMERA,
   PAPER_PAGE_FROM_LIBRARY,
+  PAPER_PAGE_NOT_ADDED,
   isPdfPage,
   openPaperPageLabel,
   paperPageLine,
@@ -68,9 +71,9 @@ const PaperPages: React.FC<PaperPagePanelProps> = ({ patientId, caseId, signedAt
   const muted = [styles.text, { color: colors.textSecondary }];
 
   const choose = () =>
-    Alert.alert(ADD_PAPER_PAGE, undefined, [
-      { text: PAPER_PAGE_FROM_CAMERA, onPress: () => void add('camera') },
-      { text: PAPER_PAGE_FROM_LIBRARY, onPress: () => void add('library') },
+    Alert.alert(said(ADD_PAPER_PAGE), undefined, [
+      { text: said(PAPER_PAGE_FROM_CAMERA), onPress: () => void add('camera') },
+      { text: said(PAPER_PAGE_FROM_LIBRARY), onPress: () => void add('library') },
       { text: 'Cancel', style: 'cancel' },
     ]);
 
@@ -90,7 +93,7 @@ const PaperPages: React.FC<PaperPagePanelProps> = ({ patientId, caseId, signedAt
 
   return (
     <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border }]} testID="anesthesia-paper-pages">
-      <Text style={[styles.heading, { color: colors.text }]} accessibilityRole="header">{PAPER_PAGES_TITLE}</Text>
+      <Text style={[styles.heading, { color: colors.text }]} accessibilityRole="header">{said(PAPER_PAGES_TITLE)}</Text>
       <Text style={text} testID="anesthesia-paper-count">{paperPagesCountLine(pages.length)}</Text>
 
       {pages.length > 0 ? (
@@ -147,7 +150,7 @@ const PaperPages: React.FC<PaperPagePanelProps> = ({ patientId, caseId, signedAt
           <Text style={text}>{queued.refusedLine}</Text>
           <BigButton
             label="Discard"
-            spokenLabel="Discard the pages that couldn't be uploaded"
+            spokenLabel={t("Discard the pages that couldn't be uploaded")}
             variant="outline"
             compact
             onPress={() => void discardRefused()}
@@ -157,10 +160,10 @@ const PaperPages: React.FC<PaperPagePanelProps> = ({ patientId, caseId, signedAt
       ) : null}
 
       {isDemo ? (
-        <Text style={muted} testID="anesthesia-paper-demo">{PAPER_PAGES_DEMO_LINE}</Text>
+        <Text style={muted} testID="anesthesia-paper-demo">{said(PAPER_PAGES_DEMO_LINE)}</Text>
       ) : mayAdd ? (
         <BigButton
-          label={adding ? 'Adding…' : ADD_PAPER_PAGE}
+          label={adding ? 'Adding…' : said(ADD_PAPER_PAGE)}
           variant="outline"
           compact
           disabled={adding}
@@ -170,9 +173,12 @@ const PaperPages: React.FC<PaperPagePanelProps> = ({ patientId, caseId, signedAt
       ) : null}
 
       {error ? (
-        <Text style={text} accessibilityRole="alert" testID="anesthesia-paper-error">{error}</Text>
+        // The server's sentence is drawn as it came; only the phone's own sentence has a translation.
+        <Text style={text} accessibilityRole="alert" testID="anesthesia-paper-error">
+          {error === PAPER_PAGE_NOT_ADDED ? said(PAPER_PAGE_NOT_ADDED) : error}
+        </Text>
       ) : null}
-      <Text style={[styles.small, { color: colors.textSecondary }]}>{PAPER_PAGES_NOTE}</Text>
+      <Text style={[styles.small, { color: colors.textSecondary }]}>{said(PAPER_PAGES_NOTE)}</Text>
 
       {FullScreenMediaViewer && open !== null && viewerItems.length > 0 ? (
         <FullScreenMediaViewer
@@ -183,7 +189,11 @@ const PaperPages: React.FC<PaperPagePanelProps> = ({ patientId, caseId, signedAt
           onRequestRefresh={(item) => (item.originalUrl ? refresh(item.originalUrl) : Promise.resolve(null))}
           renderFooter={(_item, index) => {
             const at = shown[index];
-            return at ? <Text style={[styles.text, styles.viewerLine]}>{`${paperPageName(at.index)} · ${paperPageLine(at.page, signedAt)}`}</Text> : null;
+            if (!at) return null;
+            // Two lines made in the reader's language already; the dot between them is no word.
+            const name = paperPageName(at.index);
+            const added = paperPageLine(at.page, signedAt);
+            return <Text style={[styles.text, styles.viewerLine]}>{[name, added].join(' · ')}</Text>;
           }}
         />
       ) : null}
