@@ -8,6 +8,11 @@ keyFiles:
   - packages/shared/src/anesthesia/settingsPage.ts
 code:
   - apps/web/components/anesthesia-settings/
+  - apps/mobile/src/screens/anesthesia/MissionAnesthesiaSettingsScreen.tsx
+  - apps/mobile/src/components/anesthesia-settings/
+  - apps/mobile/src/hooks/useAnesthesiaMissionSettings.ts
+  - apps/mobile/src/services/anesthesiaMissionSettings.ts
+  - apps/mobile/src/utils/anesthesia/settingsPage.ts
   - apps/web/app/anesthesia-settings/
   - apps/web/app/api/anesthesia/mission-settings/route.ts
   - apps/web/app/api/anesthesia-settings/team/route.ts
@@ -27,7 +32,7 @@ code:
 
 Each mission has its own **Anesthesia settings** page on the web. The mission's head of anesthesia
 answers four questions there; an admin can answer them too. Everyone else on the mission can
-read the page.
+read the page. The page is [in the iPhone app](#in-the-iphone-app) too.
 
 <Shot id="missionanes-01-page" where="web" alt="A mission's Anesthesia settings page: the four settings on the left, each with its default, and the team on the right">
   Local demo, entered with admin rights, the anesthesia record switched on. Admin Dashboard →
@@ -116,10 +121,49 @@ cards an admin has, with **Show the history** under each. An admin sees the edit
 - The limit table, the clearances and the Beta switch cannot be changed from this page.
 - **Show the history** is there for admins, and for a head of anesthesia while the switch is on.
 
+## In the iPhone app
+
+The same page is a screen in the iPhone app, for the mission's head of anesthesia and for
+admins. It has the page's blocks in the same order and the same words.
+
+**How to get there**
+
+- **The mission's head of anesthesia:** tap the notice sent when an admin marks you, or open
+  the mission's **Theatre list** and tap **Anesthesia settings** near the top.
+- **An admin:** the same row on the Theatre list, or **Admin** tab → **Missions Management** →
+  the pencil on the mission → **Anesthesia settings** at the end of the form. **Back** returns
+  to the Admin tab.
+- Other members have no row on the Theatre list. If one opens the screen from an old notice,
+  it can only be read, and it says who can change the settings.
+
+**What needs a connection**
+
+- The four settings and the team come from what the phone already holds, so the screen opens
+  without signal and shows the settings as they are.
+- Changing a setting needs a connection. The phone asks the server whether you may change
+  them each time the screen opens. Until it has answered, and whenever it cannot be reached,
+  the switches and fields are locked and a line says a connection is needed.
+- **Save settings** sends the change at once. Nothing is kept to send later. If the change
+  gets no answer, what you set stays on the screen and you tap **Save settings** again once
+  you are back online.
+- If the server refuses a change, the screen shows the server's sentence as it came, keeps
+  what you set so it can be copied, and locks.
+- The line for each person's level comes from the server. Without a connection it is left
+  out, and a line says so.
+
+**What stays on the web**
+
+- The drug list and the case templates are shown as one read-only line each, with a line
+  saying they are edited on the web. Their history is on the web too.
+- An admin picks the limit table in the admin dashboard, on the web or in the app.
+- The app is for iPhone and iPad. There is no Android app yet.
+
 ## Related
 
 - [Anesthesia record settings](/admin/anesthesia-settings/)
 - [Missions](/admin/missions/)
+- [The iPhone app and working offline](/clinicians/mobile-app/)
 - [My cases and the Theatre list](/clinicians/my-cases/)
-- Code: <Source path="apps/web/components/anesthesia-settings/" />, the page's words in
+- Code: <Source path="apps/web/components/anesthesia-settings/" />, the phone's screen in
+  <Source path="apps/mobile/src/components/anesthesia-settings/" />, the words of both in
   <Source path="packages/shared/src/anesthesia/settingsPage.ts" />.

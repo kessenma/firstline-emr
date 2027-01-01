@@ -29,6 +29,10 @@ describe('openTarget', () => {
       ['navigate', 'Dashboard', { screen: 'TheatreList', params: { missionId: 'm', day: '2026-12-30', fromNotification: true }, initial: false }],
     ],
     [
+      { screen: 'AnesthesiaSettings', params: { missionId: 'm' } },
+      ['navigate', 'Dashboard', { screen: 'AnesthesiaSettings', params: { missionId: 'm', fromNotification: true }, initial: false }],
+    ],
+    [
       { screen: 'Messages', params: { openThreadId: 't' } },
       ['navigate', 'Messages', { openThreadId: 't', fromNotification: true, at: 7 }],
     ],
