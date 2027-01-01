@@ -13,6 +13,7 @@
 // the row then leaves the phone's open list with the next sync (and the web's list).
 // Pure apart from the request (adminRequest).
 
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import type { CareTeamConflict } from '@firstline/shared/patient';
 import type { CareTeamConflictItem, ConflictUser } from '@firstline/shared/admin';
 import { syncTimestamp } from '@firstline/shared/clinical';
@@ -117,7 +118,7 @@ export function conflictDetectedDay(createdAt: string): string {
   const d = new Date(createdAt);
   return Number.isNaN(d.getTime())
     ? ''
-    : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    : clinicalDateOr(d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), d);
 }
 
 export interface ResolveConflictRequest {

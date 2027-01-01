@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { shown } from '../../i18n/words';
+import { clinicalDateOr, t } from '@firstline/shared/i18n';
 import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 import {
   ScrollView,
@@ -73,7 +75,7 @@ import { formatDiagnosticsDescription } from '../../utils/gatherSyncDiagnostics'
 import type { FeedbackPrefill } from './components/FeedbackSheet';
 import { useSyncStatus } from '../../hooks/powersync';
 import { FeatureFlags } from '../../config/featureFlags';
-import { formatDob } from '@firstline/shared/patient-utils';
+import { dobToLocalDate, formatDob } from '@firstline/shared/patient-utils';
 import { useIsDemo } from '../../hooks/useOrgProfile';
 import { useMissionPhrases } from '../../hooks/useMissionPhrases';
 import { DemoAccountBox } from '../../components/demo/DemoAccountBox';
@@ -438,7 +440,7 @@ export default function ProfileScreenView() {
         </View>
       ) : (
         <Text style={styles.fieldValue}>
-          {formData.gender || 'Not specified'}
+          {formData.gender ? shown(formData.gender) : t('Not specified')}
         </Text>
       )}
     </View>
@@ -545,7 +547,7 @@ export default function ProfileScreenView() {
                     isSelected && styles.pickerOptionTextSelected,
                   ]}
                 >
-                  {accountTypeWord(type)}
+                  {shown(accountTypeWord(type))}
                 </Text>
               </TouchableOpacity>
             );
@@ -554,7 +556,7 @@ export default function ProfileScreenView() {
       ) : (
         <View style={styles.fieldValueRow}>
           <RoleIcon accountType={formData.accountType} size={16} />
-          <Text style={styles.fieldValue}>{accountTypeWord(formData.accountType)}</Text>
+          <Text style={styles.fieldValue}>{shown(accountTypeWord(formData.accountType))}</Text>
         </View>
       )}
       {!isAdmin && renderRequestRow('accountType')}
@@ -614,9 +616,14 @@ export default function ProfileScreenView() {
     </View>
   );
 
-  const formatDate = (date: string | Date | undefined) =>
+  const formatDate = (date: string | Date | undefined) => {
     // Calendar date as stored: new Date(...) in local time is a day early west of UTC.
-    formatDob(date) || 'Not specified';
+    // English keeps its text; Arabic and German get the clinical date (plan D8).
+    const english = formatDob(date);
+    if (!english) return t('Not specified');
+    const day = dobToLocalDate(date);
+    return day ? clinicalDateOr(english, day) : english;
+  };
 
   const isDoctor = isClinician(formData.accountType);
   const hasProfileImage = !!formData.image;
@@ -835,7 +842,7 @@ export default function ProfileScreenView() {
               ) : (
                 <>
                   {renderReadOnlyField(
-                    'Name',
+                    t('Name'),
                     `${formData.firstName} ${formData.lastName}`,
                   )}
                 </>
@@ -843,11 +850,11 @@ export default function ProfileScreenView() {
 
               {renderGenderPicker()}
 
-              {renderReadOnlyField('Date of Birth', formatDate(formData.dob))}
+              {renderReadOnlyField(t('Date of Birth'), formatDate(formData.dob))}
 
               {isEditing
-                ? renderEditableField('City', 'city', 'Enter city')
-                : renderReadOnlyField('City', formData.city || 'Not specified')}
+                ? renderEditableField(t('City'), 'city', t('Enter city'))
+                : renderReadOnlyField(t('City'), formData.city || t('Not specified'))}
             </View>
           </View>
 
@@ -860,14 +867,14 @@ export default function ProfileScreenView() {
               {renderAccountTypePicker()}
 
               {renderChipListWithAdd(
-                'Languages',
+                t('Languages'),
                 formData.languages || [],
                 isEditing ? removeLanguage : undefined,
                 isEditing ? () => setIsLanguagePickerOpen(true) : undefined,
               )}
 
               {renderChipListWithAdd(
-                'Countries',
+                t('Countries'),
                 formData.countries || [],
                 isEditing ? removeCountry : undefined,
                 isEditing ? () => setIsCountryPickerOpen(true) : undefined,
@@ -875,7 +882,7 @@ export default function ProfileScreenView() {
 
               {isDoctor && isAdmin &&
                 renderChipListWithAdd(
-                  'Specialties',
+                  t('Specialties'),
                   formData.doctorSpecialty || [],
                   isEditing ? removeSpecialty : undefined,
                   isEditing ? () => setIsSpecialtyPickerOpen(true) : undefined,
@@ -887,7 +894,7 @@ export default function ProfileScreenView() {
                   so they stay listed and removable while there are any. */}
               {(isDoctor || (profile.doctorSpecialty?.length ?? 0) > 0) && !isAdmin &&
                 renderChipListWithAdd(
-                  'Specialties',
+                  t('Specialties'),
                   profile.doctorSpecialty || [],
                   confirmRemoveSpecialty,
                   undefined,

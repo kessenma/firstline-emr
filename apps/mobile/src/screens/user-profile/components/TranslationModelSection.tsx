@@ -3,6 +3,7 @@
 // Rendered inside ModelDownloadsSheet — no longer a standalone BottomSheet.
 
 import React, { useEffect, useState, useCallback } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -203,11 +204,11 @@ export const TranslationModelSection: React.FC<TranslationModelSectionProps> = (
             ]}
           >
             Downloaded{' '}
-            {new Date(model.downloadedAt).toLocaleDateString('en-US', {
+            {clinicalDateOr(new Date(model.downloadedAt).toLocaleDateString('en-US', {
               month: 'short',
               day: 'numeric',
               year: 'numeric',
-            })}
+            }), new Date(model.downloadedAt))}
           </Text>
         )}
 
