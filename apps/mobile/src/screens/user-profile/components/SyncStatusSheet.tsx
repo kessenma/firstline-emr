@@ -544,7 +544,7 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
                       ]}
                     >
                       {job.status === 'transcribing'
-                        ? `Writing notes… ${Math.round(job.progress * 100)}%`
+                        ? t('Writing notes… {percent}%', { percent: Math.round(job.progress * 100) })
                         : job.status === 'failed'
                           ? 'Failed — tap to retry'
                           : 'Waiting'}

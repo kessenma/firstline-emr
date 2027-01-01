@@ -99,7 +99,11 @@ export const VisitCard: React.FC<Props> = ({
         style={styles.header}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        accessibilityLabel={`${CLASS_LABELS[e.class]} visit, ${day}${showStatus ? `, ${STATUS_LABELS[e.status]}` : ''}`}
+        accessibilityLabel={
+          showStatus
+            ? t('{kind} visit, {day}, {status}', { kind: shown(CLASS_LABELS[e.class], VISIT_KIND), day, status: shown(STATUS_LABELS[e.status], VISIT_STATUS) })
+            : t('{kind} visit, {day}', { kind: shown(CLASS_LABELS[e.class], VISIT_KIND), day })
+        }
       >
         {expanded ? (
           <ChevronDown size={18} color={colors.textSecondary} />

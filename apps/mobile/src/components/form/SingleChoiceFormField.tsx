@@ -6,6 +6,7 @@ import { View, Text, TouchableOpacity, Modal, StyleSheet, ScrollView, Dimensions
 import { ChevronsUpDown, Check } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography, shadows } from '../../utils/theme';
+import { t } from '@firstline/shared/i18n';
 
 // Optional react-hook-form integration
 let useFormContext: any = null;
@@ -93,7 +94,7 @@ export function SingleChoiceFormField({
             },
           ]}
         >
-          {field.value || `Select ${fieldLabel || "option"}`}
+          {field.value || (fieldLabel ? t('Select {field}', { field: fieldLabel }) : t('Select option'))}
         </Text>
         <ChevronsUpDown size={16} color={colors.textSecondary} />
       </TouchableOpacity>
@@ -122,7 +123,7 @@ export function SingleChoiceFormField({
           >
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>
-                Select {fieldLabel || "Option"}
+                {fieldLabel ? t('Select {field}', { field: fieldLabel }) : t('Select Option')}
               </Text>
               <TouchableOpacity
                 onPress={() => setModalVisible(false)}
@@ -136,7 +137,7 @@ export function SingleChoiceFormField({
             {safeChoices.length >= 10 && (
               <View style={[styles.searchContainer, { borderColor: colors.border }]}>
                 <Text style={[styles.searchPlaceholder, { color: colors.textSecondary }]}>
-                  Search {fieldLabel?.toLowerCase() || "option"}...
+                  {fieldLabel ? t('Search {field}...', { field: fieldLabel.toLowerCase() }) : t('Search option...')}
                 </Text>
               </View>
             )}

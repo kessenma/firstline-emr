@@ -32,6 +32,7 @@ import {
 } from '../../../utils/profileChangeRequests';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { typeStyles } from '../../../theme/typography';
+import { t } from '@firstline/shared/i18n';
 
 export interface ProfileChangeRequestSheetProps {
   /** The field to ask about; null = closed. */
@@ -195,7 +196,7 @@ export const ProfileChangeRequestSheet: React.FC<ProfileChangeRequestSheetProps>
               changes once the request is approved.
             </Text>
             <Text style={[styles.now, text]}>
-              {label} now: {describeGatedValue(currentValue, field)}
+              {t('{label} now: {value}', { label, value: describeGatedValue(currentValue, field) })}
             </Text>
             {waiting ? (
               <Text style={[styles.small, { color: isDark ? colors.warning : colors.warningDark }]}>

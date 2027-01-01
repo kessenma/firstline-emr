@@ -11,6 +11,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { TextInputField } from '../form/TextInputField';
 import { formatDateTyping } from '../patient-chart/clinical-lists/clinicalListsLogic';
+import { t } from '@firstline/shared/i18n';
 
 export interface ListEntryDetail {
   values: string[];
@@ -115,7 +116,7 @@ export function ListEntriesField({
                 onPress={() => removeAt(index)}
                 style={styles.removeButton}
                 accessibilityRole="button"
-                accessibilityLabel={`Remove ${noun} ${index + 1}`}
+                accessibilityLabel={t('Remove {noun} {number}', { noun, number: index + 1 })}
                 hitSlop={4}
               >
                 <X size={18} color={colors.textSecondary} />
@@ -134,9 +135,7 @@ export function ListEntriesField({
               placeholder={detail.placeholder}
               maxLength={detail.type === 'date' ? 10 : detail.maxLength ?? 255}
               keyboardType={detail.type === 'date' ? 'number-pad' : 'default'}
-              accessibilityLabel={`${detail.label} for ${noun} ${
-                index + 1
-              }, optional`}
+              accessibilityLabel={t('{label} for {noun} {number}, optional', { label: detail.label, noun, number: index + 1 })}
               containerStyle={styles.detailInput}
               testID={testID ? `${testID}-${detail.type}-${index}` : undefined}
             />

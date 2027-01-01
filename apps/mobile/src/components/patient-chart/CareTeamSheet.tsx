@@ -31,6 +31,7 @@ import { useModules } from '../../hooks/useModule';
 import type { CareTeamRole } from '@firstline/shared/care-team';
 import { Button } from '../ui/Button';
 import { typeStyles, fontForWeight } from '../../theme/typography';
+import { t } from '@firstline/shared/i18n';
 
 interface CareTeamSheetProps {
   visible: boolean;
@@ -75,7 +76,9 @@ export const CareTeamSheet: React.FC<CareTeamSheetProps> = ({
   const handleYieldLead = async () => {
     Alert.alert(
       'Yield Lead',
-      `Are you sure you want to yield ${leadWord(modules)} role?`,
+      leadWord(modules) === 'lead surgeon'
+        ? t('Are you sure you want to yield lead surgeon role?')
+        : t('Are you sure you want to yield lead clinician role?'),
       [
         { text: 'Cancel', style: 'cancel' },
         {

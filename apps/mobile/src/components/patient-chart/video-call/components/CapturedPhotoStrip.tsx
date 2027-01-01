@@ -8,7 +8,7 @@
 // clinician can ask for another.
 
 import React from 'react';
-import { plural } from '@firstline/shared/i18n';
+import { plural, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -58,7 +58,7 @@ export const CapturedPhotoStrip: React.FC = () => {
               key={photo.mediaId}
               onPress={() => confirmRemove(photo.mediaId)}
               style={styles.thumbWrap}
-              accessibilityLabel={`Photo ${index + 1}, tap to delete`}
+              accessibilityLabel={t('Photo {number}, tap to delete', { number: index + 1 })}
             >
               <Image source={{ uri: photo.url }} style={styles.thumb} />
             </TouchableOpacity>

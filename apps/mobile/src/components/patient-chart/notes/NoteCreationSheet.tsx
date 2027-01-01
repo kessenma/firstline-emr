@@ -284,7 +284,7 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
           <View style={styles.attendingRow}>
             <UserCheck size={14} color={colors.textTertiary} />
             <Text style={[styles.attendingText, { color: colors.textSecondary }]}>
-              Attending: {vm.attendingPhysicianName || 'Unknown'}
+              {t('Attending: {name}', { name: vm.attendingPhysicianName || t('Unknown') })}
             </Text>
           </View>
         </View>

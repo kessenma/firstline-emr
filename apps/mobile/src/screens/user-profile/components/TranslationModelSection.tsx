@@ -3,7 +3,7 @@
 // Rendered inside ModelDownloadsSheet — no longer a standalone BottomSheet.
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { clinicalDateOr } from '@firstline/shared/i18n';
+import { clinicalDateOr, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -203,12 +203,11 @@ export const TranslationModelSection: React.FC<TranslationModelSectionProps> = (
               { color: colors.textSecondary },
             ]}
           >
-            Downloaded{' '}
-            {clinicalDateOr(new Date(model.downloadedAt).toLocaleDateString('en-US', {
+            {t('Downloaded {date}', { date: clinicalDateOr(new Date(model.downloadedAt).toLocaleDateString('en-US', {
               month: 'short',
               day: 'numeric',
               year: 'numeric',
-            }), new Date(model.downloadedAt))}
+            }), new Date(model.downloadedAt)) })}
           </Text>
         )}
 
@@ -349,7 +348,7 @@ export const TranslationModelSection: React.FC<TranslationModelSectionProps> = (
                 { color: colors.textSecondary },
               ]}
             >
-              Total storage used: {formatBytes(totalStorageUsed)}
+              {t('Total storage used: {size}', { size: formatBytes(totalStorageUsed) })}
             </Text>
           </View>
         )}

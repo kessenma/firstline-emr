@@ -98,12 +98,10 @@ export const LicenseUploadStep: React.FC = () => {
       {formData.doctorSpecialty.length > 1 && (
         <View style={styles.progressBar}>
           <Text style={styles.progressText}>
-            {
-              formData.doctorSpecialty.filter((s) =>
-                formData.medicalLicenses.some((l) => l.specialty === s),
-              ).length
-            }{' '}
-            of {formData.doctorSpecialty.length} uploaded
+            {t('{uploaded} of {total} uploaded', {
+              uploaded: formData.doctorSpecialty.filter((s) => formData.medicalLicenses.some((l) => l.specialty === s)).length,
+              total: formData.doctorSpecialty.length,
+              })}
           </Text>
           <View style={styles.progressTrack}>
             <View

@@ -141,7 +141,7 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
               // Show preview
               Alert.alert(
                 'Translation Preview',
-                `Original (EN):\n${newMessage.trim()}\n\nTranslated (AR):\n${translated}`,
+                t('Original (EN):\n{original}\n\nTranslated (AR):\n{translated}', { original: newMessage.trim(), translated }),
                 [
                   {
                     text: 'Send Translation',

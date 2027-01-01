@@ -247,7 +247,7 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
               </View>
 
               <Text style={[styles.estimateDetail, { color: colors.textSecondary }]}>
-                {estimate.tableCounts.patients ?? 0} patients, {estimate.tableCounts.notes ?? 0} notes, {estimate.tableCounts.internal_messages ?? 0} messages
+                {t('{patients} patients, {notes} notes, {messages} messages', { patients: estimate.tableCounts.patients ?? 0, notes: estimate.tableCounts.notes ?? 0, messages: estimate.tableCounts.internal_messages ?? 0 })}
               </Text>
 
               <View style={[styles.divider, { backgroundColor: colors.border }]} />
