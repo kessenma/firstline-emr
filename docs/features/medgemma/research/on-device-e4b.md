@@ -8,7 +8,10 @@ against the server's GGUF on 124 Arabic cases
 ([phone-vs-server-medgemma.md](phone-vs-server-medgemma.md)). Round 3 (31 Dec 2026, docs only, after
 Kyle's OD1–OD11 answers): how others run this model on iPhones without Expo (LiteRT-LM, llama.rn,
 MLX), where Firstline can host the file, and the D1 work order
-([on-device-d1.md](../on-device-d1.md)). Nothing shipped. Builds on
+([on-device-d1.md](../on-device-d1.md)). D1 was then built on branch `feat/medgemma-on-device-d1`
+(llama.rn, behind a test switch). Round 4 (31 Dec 2026, after OD12–OD20): what the licence allows on
+Hugging Face, hosting there, one engine per platform with MLX measured on the Mac, and fine-tuning
+([Round 4](#round-4-hugging-face-two-engines-fine-tuning-od16od18)). Nothing shipped. Builds on
 [on-device-jobs.md](../on-device-jobs.md) (how phones help the server, J1–J12) and the visit-notes
 spike (branch `visit-notes-spike`, `docs/features/medgemma/visit-notes.md`, V1–V10). Spike code and
 every number: [`spikes/medgemma-on-device/`](../../../../spikes/medgemma-on-device/README.md).
@@ -36,23 +39,25 @@ this somewhere; it's nice to limit my server load though."*
 
 ## The answer in six lines
 
-1. Runtime: **open (OD12), recommended llama.rn**, which runs the server's own GGUF file in bare
-   React Native, no Expo. A one-day check on Kyle's iPhone 15 Pro against `react-native-litert-lm`
-   (Google's LiteRT-LM, measured on the Pixel and in the iOS simulator) decides. MLX is out: no
-   Android, no React Native package, no simulator.
+1. Engines (round 4, two are fine, OD17): **LiteRT-LM on both phones with Google's `.litertlm`**,
+   through our own thin module. It is twice as fast as llama.rn on the Pixel, adds 23 MB instead of
+   about 100 (OD18), and passes the look-first bar on its own. **llama.rn (the server's GGUF) is the
+   iPhone fallback** if the iPhone test rules LiteRT-LM Swift out. **MLX not now:** both 4-bit MLX
+   files measured on the Mac fail the look-first bar.
 2. Phones: **8 GB and up** (Pixel 9a class, iPhone 15 Pro and later); smaller phones use the server
-   only. The file (4.7–5.7 GB) never ships inside the app: a private Cloudflare R2 bucket holds it
-   ($0 a month at this size, no egress fees), handed out by the push gateway.
-3. **Phase 1 is a TestFlight build behind a switch**: the Swift module, the two memory entitlements
-   on the `care.firstline` App ID, the model imported from Files or fetched from the organisation's
-   server, and a "Try on this phone" screen. No job sharing yet.
-4. Phone and server are **the same model, not the same file**: same first specialty on
-   105 of 124 Arabic cases, same look-first flag on 118
-   ([phone-vs-server-medgemma.md](phone-vs-server-medgemma.md)).
+   only. The file (4.7–5.7 GB) never ships inside the app.
+3. **Files from Hugging Face**, public and ungated, with the terms' files beside them. The licence
+   allows this with conditions. The server's GGUF is already there (`ggml-org`, the same sha-256);
+   Firstline publishes its own copy of the `.litertlm`, which Google gates.
+4. Phone and server are **the same model, not the same file**. LiteRT-LM gives the same first
+   specialty on 105 of 124 Arabic cases and the same flag on 118
+   ([phone-vs-server-medgemma.md](phone-vs-server-medgemma.md)). So each file passes the gate on
+   its own.
 5. Nothing runs twice: phones **claim** a job first (`/api/medgemma/jobs/claim`), post the answer
    (`/result`), and the server stores it in `medgemma_suggestions` like its own.
 6. Offline, and later phones-only organisations: a phone suggests for patients it holds and posts
-   the answer when it syncs; the file can come from another phone, not only from a server.
+   the answer when it syncs. **A fine-tune: later**, after a prompt fix for the two weak spots and
+   once a doctor has checked labels.
 
 ## Decisions (round 2)
 
@@ -81,6 +86,20 @@ OD1–OD7 are on the board; this round builds on their defaults.
 | OD9 | Phone to phone, checked against the approved fingerprint | D6 (and missions) |
 | OD10 | Yes, turn both capabilities on and reissue the profile | D1, **after** the runtime choice (not done this round) |
 | OD11 | An iPhone 15 Pro (8 GB, broken screen), to be plugged into the build Mac | D1 step 1. On 31 Dec `xcrun devicectl list devices` showed no iPhone (OD15) |
+
+## Decisions (round 4, Kyle's answers to OD12–OD20)
+
+| # | Kyle's answer | Where it lands |
+| --- | --- | --- |
+| OD12 | llama.rn (the server's GGUF) unless the iPhone test rules it out | Built in D1; round 4 reopens it now that two engines are fine (OD17) |
+| OD13 | Make room on hetzner-new (15 GB free after a cache clean) | Superseded by OD16's question: [hosting on Hugging Face](#hosting-on-hugging-face) |
+| OD14 | Yes, and put the HAI-DEF terms into the organisation's user and privacy policy pages | Built in D1 (the staff templates) |
+| OD15 | He'll plug the iPhone in, trust the Mac, turn on Developer Mode | Not visible on 31 Dec |
+| OD16 | "Are we allowed to just customize it slightly / train it for our needs and put it on huggingface?" | [What the licence allows](#what-the-licence-allows), [hosting](#hosting-on-hugging-face), [fine-tuning](#fine-tuning-it-for-firstline) |
+| OD17 | Different engines on iOS and Android are fine | [The pick per platform](#two-engines-the-pick-per-platform-od17-od18) |
+| OD18 | "I'm not sure about llama.rn, but I'll go with your best choice regarding sizing" | LiteRT-LM on Android (23 MB) |
+| OD19 | Yes: remind admins, and phones download only after the terms carry it | D1 follow-up |
+| OD20 | OK: libraries keep the Kotlin 2.1 rules for now | D1 as built |
 
 ## Which model
 
@@ -171,6 +190,11 @@ Android, no simulator, a third file to check, and the whole model counted agains
 iPhone's memory, where llama.cpp and LiteRT-LM map it from the file.
 
 ### Recommendation: llama.rn, decided by a one-day check on Kyle's iPhone 15 Pro
+
+*Round 4 changes this:* with two engines allowed (OD17) and the D1 Pixel numbers in, Android moves
+to LiteRT-LM and iPhone starts with LiteRT-LM Swift, with llama.rn as its fallback
+([the pick per platform](#two-engines-the-pick-per-platform-od17-od18)). The round-3 reasoning
+below still holds for llama.rn as the fallback.
 
 1. **It runs the server's own file.** The phone's answers would be the server's, not 85 % of them.
    The gate the server's file passed then covers the phones (J8 becomes one check, not two),
@@ -399,6 +423,247 @@ Kyle asked for this in plain words, for the doc and for the admin page.
   Each answer it sends back is a job the server's batch skips, and none runs twice. The server's
   part is a link, not the 5 GB file and not the model's work.
 
+## Round 4: Hugging Face, two engines, fine-tuning (OD16–OD18)
+
+Kyle on hosting (OD16): *"Are we allowed to just customize it slightly / train it for our needs and
+put it on huggingface? Does its license allow that? That's so much easier and hf runs this show.
+Could even make iOS one MLX then right?"* On engines (OD17): *"I'm ok with different model
+backends for iOS and Android. Had to do the same thing on Die Kartei."* On size (OD18): *"I'm not
+sure about llama.rn, but I'll go with your best choice regarding sizing."*
+
+### What the licence allows
+
+The Health AI Developer Foundations terms cover the model "regardless of the source that you
+obtained it from".[5] They answer the three questions like this.
+
+**(a) Changing or fine-tuning it.** Allowed. A changed or retrained model is a "Model
+Derivative": "Model Derivatives " means (i) all modifications to HAI-DEF, (ii) all works based on
+HAI-DEF".[5] A 4-bit conversion is a modification too, so every GGUF, `.litertlm` and MLX file is
+a Model Derivative. The model's answers are not: "Outputs are not deemed Model Derivatives."[5]
+A model trained on MedGemma's answers (distillation, synthetic data) counts as a derivative as
+well, so it stays under these terms.[5]
+
+**(b) Passing it on, on Hugging Face or anywhere.** Allowed, on conditions: "You may reproduce or
+Distribute copies of HAI-DEF or Model Derivatives if you meet all of the following
+conditions".[5] Those conditions are:
+- the section 3.2 use restrictions go into the agreement users accept, as an enforceable term;
+- every recipient gets a copy of the terms;
+- a health-regulator authorization is sought "when applicable";
+- changed files carry a notice: "You must cause any modified files to carry prominent notices
+  stating that you modified the files."[5]
+- a `NOTICE` text file with Google's sentence goes with every copy.
+
+Firstline "may add your own intellectual property statement to your modifications".[5] The terms
+don't require a gate, and nothing in them requires the people who download to log in. Google
+gates its own repository: "You need to agree to share your Hugging Face information to access this
+model".[66] Its LiteRT-LM file is gated the same way: "To access MedGemma 2 E4B on Hugging Face,
+you're required to review and agree".[3]
+
+**(c) The name.** The terms give no rights to the name: "Nothing in this Agreement grants you any
+rights to use Google's trademarks, trade names, logos or to otherwise suggest endorsement or
+misrepresent the relationship between you and Google."[5] Saying what a file is ("converted from
+MedGemma 2 E4B") is not the same as naming a product MedGemma. So: an unchanged copy keeps its
+descriptive name, as every community copy does. A Firstline fine-tune gets a name of its own, for
+example "Firstline Triage E4B (based on MedGemma 2 E4B)", and a line saying Google doesn't
+endorse it. That reading is ours, not Google's.[unverified]
+
+**How others publish copies** (checked with the Hub API on 31 Dec 2026):
+
+| Repository | Gated | Licence field | Terms, notice |
+| --- | --- | --- | --- |
+| `google/medgemma-2-E4B-it` (the original) | Yes, automatic approval | `other`, `health-ai-developer-foundations`, link to the terms | The terms |
+| `litert-community/medgemma-2-e4b-it-litert-lm` (Google's phone file) | Yes, automatic approval | Same | Asks users to agree to the terms[3] |
+| `unsloth/medgemma-2-E4B-it-GGUF` (577k downloads) | **No** | Same | "Use is subject to the Health AI Developer Foundations terms of use" in the card[60] |
+| `ggml-org/medgemma-2-E4B-it-GGUF` (Hugging Face's llama.cpp org) | **No** | Same | Licence field only |
+| `nativ-community/medgemma-2-E4B-it-4bit` (MLX) | **No** | Same | `LICENSE`, `NOTICE`, `PROHIBITED_USE_POLICY.txt`, `MODIFICATIONS.txt`[48] listing the changes ("affine weight quantization, 4 bits, group size 64")[61] |
+| `Xylolabs/medgemma-2-E4B-it-MLX-4bit` (MLX) | **No** | Same | The same files, and "The use restrictions in Section 3.2 of the terms ... apply to everyone who uses or redistributes them."[62] |
+
+Google's repositories are gated. The widely used copies are public, with the licence field and
+the terms' files. **The server's own file is one of them:** the Hub reports the sha-256 of
+`ggml-org/medgemma-2-E4B-it-GGUF`'s `medgemma-2-E4B-it-Q4_K_M.gguf` as `dd1faa93…41da6f`. That is
+exactly the D1 approved fingerprint. Anyone can download it without an account.
+
+**What Firstline may do, step by step:**
+1. Create a Firstline organisation on Hugging Face (`firstline` is taken by a person's account;
+   `firstline-care` was free on 31 Dec). Give each file a **public, ungated**
+   repository (reasons under hosting, below).
+2. Put in each repository the card with the licence fields (`license: other`, `license_name:
+   health-ai-developer-foundations`, `license_link` to the terms), plus these files:
+   - `LICENSE` (a copy of the terms);
+   - `PROHIBITED_USE_POLICY`;
+   - `NOTICE` with Google's sentence word for word;
+   - `MODIFICATIONS.txt` saying who changed what, from which source revision.
+   The card says the section 3.2 restrictions apply to everyone, and that Google doesn't endorse
+   Firstline.
+3. Firstline's own staff terms carry the 3.2 restrictions as terms. D1 did this (OD14). An admin
+   accepts them for the organisation before phones download (OD19). That is the "agreement"
+   condition. The file's repository is not the agreement.
+4. The app checks each file against the approved sha-256 and writes `NOTICE.txt` beside it. D1
+   does both.
+5. The health-regulator question goes to Kyle's advisers (OD14).
+6. An unchanged file needs no upload. For llama.rn, phones can fetch the approved GGUF from
+   `ggml-org`, and the fingerprint proves it is the same file. Google's `.litertlm` is gated, so
+   Firstline would publish its own public copy. A fine-tune or Firstline's own conversion always
+   goes in Firstline's repository.
+
+### Hosting on Hugging Face
+
+**Public, ungated repository: phones download directly.** No account and no token. The link
+(`/resolve/main/<file>`) answers with a redirect to Hugging Face's CDN. The CDN link carries a
+signature that expires after about an hour (seen in the redirect on 31 Dec 2026). Downloads can be
+resumed with ranges, and the Hub gives the file's sha-256 as its ETag. Limits count requests, not
+bytes: "All values are defined over 5-minute windows".[63] Anonymous users get "Anonymous user (per
+IP address) | 500 * | 3,000 * | 100 *" (API, file downloads, pages).[63] File downloads get the
+highest limits.[63] A clinic behind one address downloading the file on ten phones makes a few
+dozen requests. Storage for public repositories is free ("significant volumes of free storage space
+for public repositories"[64]), but on a best-effort basis beyond the first few gigabytes ("please use
+this resource responsibly"[64]). A 5 GB file that others use is what that space is for.
+
+**Gated repository: every downloader needs an account.** "As a user, if you want to use a gated
+model, you will need to request access to it. This means that you must be logged in to a Hugging
+Face user account."[65] Nurses won't make accounts. The way around it is for the organisation's
+Firstline server to hold one read-only token, resolve the link itself, and hand the phone the
+signed CDN link. The phone never sees the token, and its bytes still come from Hugging Face. But
+every organisation then needs a token and an approved account. That is the "another step"
+Kyle wants to avoid (OD4).
+
+| | HF public repo | HF gated repo + org server | Cloudflare R2 (round 3) | Hetzner Volume on hetzner-new (OD16) |
+| --- | --- | --- | --- | --- |
+| Cost a month | $0 | $0 | $0 under 10 GB, no egress fees[57] | €0.0572 per GB,[68] so about €0.60 for 10 GB (sizes from 10 GB, in 1 GB steps[69]) |
+| Cost per 100 downloads | $0 | $0 | $0 | $0 until the 20 TB included (about 3,500 downloads)[54] |
+| Phone needs | Nothing | Its Firstline server | A link from the push gateway | A link from the push gateway |
+| Who runs it | Hugging Face | HF, plus a token per organisation | Cloudflare, plus a gateway route | Kyle's server (disk, TLS, uptime) |
+| Works offline, phones only | Only once downloaded | No | Only once downloaded | Only once downloaded |
+| Risk | Free public storage is best-effort[64] | Account and token upkeep | Another account | Server load when many phones download at once |
+
+**Recommendation: public, ungated Hugging Face repositories**, fetched by the phone directly. The
+D0 endpoint `GET /api/medgemma/model` returns the approved file's URL and sha-256, so it can move
+later. Keep R2 as the fallback if Hugging Face ever limits the repository. OD16's volume is then
+not needed for phones. The server's own copy stays where the server keeps models today.
+
+### Two engines: the pick per platform (OD17, OD18)
+
+Measured on the same 20 Arabic cases as D1, both shipped prompts, at temperature 0 (the MLX rows on
+this Mac, not a phone). The reference is the server (llama-server, Q4_K_M, Mac GPU, JSON schema
+enforced).
+
+| Engine and file | Where measured | Seconds a suggestion / a flag | Same first specialty as the server | Same flag as the server | False alarms (of 16) / missed (of 4) | Memory | Added to the app |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| llama.cpp, the server's Q4_K_M | Mac GPU (the server) | 1.9 / 0.65 | 20/20 | 20/20 | 1 / 0 | file memory-mapped | – |
+| llama.cpp, the same file | Mac CPU | 4.0 / 1.8 | 20/20 | 20/20 | 1 / 0 | – | – |
+| **LiteRT-LM**, Google's `.litertlm` | Pixel 9a GPU, in the app (round 2) | **10.3 / about 5** | 18/20 | 18/20 | 1 / 0 | 4.4 GB PSS | Android 23 MB, iOS 50 MB |
+| llama.rn, the server's Q4_K_M | Pixel 9a CPU, in the app (D1) | 19.1 / 20.4 | 19/20 | 19/20 | 0 / 0 | 5.7 GB PSS (mostly file pages) | Android about 100 MB (seven engine copies), iOS 21 MB |
+| **MLX**, `nativ-community` 4-bit, JSON schema enforced (XGrammar) | Mac GPU | 1.3 / 0.45 | 17/20 | **12/20** | **9 / 0** | 4.2 GB resident, 4.8 GB peak | not measured |
+| MLX, `Xylolabs` 4-bit (OBS), JSON schema enforced | Mac GPU | 1.3 / 0.48 | 17/20 | 19/20 | 0 / 0 | 4.2 GB resident, 4.8 GB peak | not measured |
+| MLX, same file, schema written into the prompt | Mac GPU | 1.0 / 0.4 | 17/20 | 15/20 | 4 / 0 | same | – |
+| MLX, same file, the server's prompts, nothing enforced | Mac GPU | 10.6 (runs to the token limit) | 0/20 | – | – | same | – |
+
+On all 124 Arabic cases (the MGT1 set; look-first bar: no miss, false alarms at most 10 %):
+
+| Engine and file | Same first as the server | First specialty in the label | Same flag as the server | False alarms (of 108) | Missed (of 16) | Passes the look-first bar |
+| --- | --- | --- | --- | --- | --- | --- |
+| Server (llama.cpp Q4_K_M) | 124/124 | 110/124 | 124/124 | 7 (6 %) | 0 | Yes |
+| LiteRT-LM `.litertlm`, Pixel 9a | 105/124 | 108/124 | 118/124 | 9 (8 %) | 0 | Yes |
+| MLX `nativ-community` 4-bit + XGrammar | 112/124 | 111/124 | 70/124 | **60 (56 %)** | **1** (i3, a real red flag written with "say it isn't urgent") | **No** |
+| MLX `Xylolabs` 4-bit (OBS) + XGrammar | 97/124 | 104/124 | 117/124 | 1 (1 %) | **1** (i3 too) | **No** (the miss) |
+| MLX, schema written into the prompt | 105/124 | 102/124 | 92/124 | 30 (28 %) | 0 | No |
+
+What this shows:
+- **MLX is fast: 45–50 tokens/s writing and about 2,200 reading, against llama.cpp's 36.5 and 667
+  on the same Mac.** On the iPhone, the round-3 bench put MLX between LiteRT-LM and llama.cpp.[50]
+- **Neither MLX file passes, and they fail differently.** The plain conversion (every weight
+  4-bit, group size 64[61]) suggests specialties as well as the server (first choice in the label
+  111 of 124). But it flags routine refills (metformin, amlodipine, an asthma inhaler) as "look
+  first". llama.cpp's Q4_K_M keeps the embedding tables at 6 bits. Die Kartei found that this is
+  what broke other runtimes on Gemma 4 (`training/ANDROID_GGUF.md`). Xylolabs' more careful
+  conversion, which claims to stay much closer to the original,[49] has almost no false alarms
+  (1 of 108). But its first specialty drops to 104 of 124. Both miss i3, a real danger sign whose
+  form says "say it isn't urgent", which the server and LiteRT-LM catch. Two 4-bit files of the
+  same model, two different results: an MLX file is a third file with its own gate, and none
+  measured passes today.
+- **MLX needs a grammar library.** mlx-lm and mlx-swift-lm have no JSON-schema option. Without
+  one, MedGemma 2 writes its reasoning as plain text and never reaches the JSON (0 of 40 above).
+  In Python, XGrammar's MLX processor works (the measured row). In Swift, `mlx-swift-structured`
+  is "a Swift library for structured output generation using constrained decoding", built on
+  XGrammar, and takes a JSON schema.[67] It has 78 stars and its last release was in July 2026.
+  LiteRT-LM has constrained decoding built in[1] (`enableResponseFormat` in the Swift API), and
+  llama.rn takes a JSON schema like the server.
+- **Thinking must be closed in every engine.** The server uses `--reasoning-budget 0`, D1 uses
+  llama.rn's `thinking_budget_tokens: 0`, the MLX spike writes an empty thought channel into the
+  prompt, and LiteRT-LM has thinking off. MLX also needs `<turn|>` added as a stop token.
+- **Each file passes the gate on its own** (J8). One file means one run of the 124 Arabic cases
+  plus the 400 demo-pool forms (surgical and telehealth, Arabic and English), both prompts. That is
+  about 25 minutes on the Mac for a GGUF and about 10 for MLX, then the same 124 on a phone: about
+  35 minutes on the Pixel with LiteRT-LM, 80 with llama.rn. It is repeated for every new
+  quantization, fine-tune or prompt change. Two engines with two files means two gates. One file
+  for both phones means one.
+
+**Pick:**
+- **Android: LiteRT-LM** with Google's `.litertlm`, through our own thin module (the round-2
+  Kotlin module, behind D1's `MedGemmaOnDevice`). It is twice as fast as llama.rn on the Pixel (GPU
+  against CPU) and adds 23 MB instead of about 100 MB (OD18). It passes the flag bar on its own
+  (8 % false alarms, no miss). Google maintains it, and the JSON constraint is built in. The cost
+  is that answers match the server 85–90 % of the time, not 95 %.
+- **iPhone: LiteRT-LM Swift with the same `.litertlm`** by default. One phone file and one gate
+  for both phones, the least energy per token in the bench,[51] memory-mapped weights, and it runs
+  in the simulator. If the iPhone test shows the Swift API (early preview[15]) failing, fall back
+  to **llama.rn** with the server's GGUF. D1 already built that path, and it adds 21 MB on iOS.
+  **MLX is not the pick for now.** Neither measured 4-bit file passes the flag. It needs a third file,
+  a third gate and a grammar library from a small project. It holds the whole model in the app's
+  memory (4.2 GB), which sits at the edge of an 8 GB iPhone. It doesn't run in the simulator.
+  Revisit MLX if a conversion passes the 124 and the iPhone test shows LiteRT-LM Swift too slow.
+- **Files:** one public `firstline-care/medgemma-2-e4b-it-litertlm` repository with Google's unchanged
+  `.litertlm` and the terms' files. If llama.rn is used on iOS, the server's GGUF comes straight
+  from `ggml-org` (the same sha-256).
+
+### Fine-tuning it for Firstline
+
+**What it would take.**
+- **Data.** All the labelled cases we have are the gate sets: 124 Arabic telehealth forms and
+  400 demo-pool forms. Their labels were written by an LLM before any model run. Training on them
+  would leave no honest test, so a fine-tune needs new cases. About 1,500 would do, the size Die
+  Kartei's E4B tutor was trained on. They must be written in the app's exact prompt format, with
+  labels a doctor has checked. DP6 and MGT10 put the doctor's review later (if the client wants
+  it). Die Kartei found 42 % of one generator's "correct" labels wrong before review
+  (`training/ARTICLE.md`).
+- **Machine.** A QLoRA run (rank 8) of E4B on 1,447 examples took 19 minutes on a rented RTX 3090
+  for Die Kartei; the whole session cost about a dollar (`training/ARTICLE.md`). An A40 (48 GB) at
+  $0.44 an hour works the same (`training/runpod/README.md`). This Mac (M6, 24 GB) can run
+  `mlx_lm.lora` on a 4-bit MLX file. But mlx-lm exports GGUF only for Mistral, Mixtral and
+  Llama, so a fine-tune for both servers and phones is trained from the bf16 original
+  (`google/medgemma-2-E4B-it`, gated with automatic approval; Kyle's account hadn't accepted it on 31 Dec).
+  It is then converted three times: GGUF for the server and llama.rn, `.litertlm` with Google's
+  LiteRT-LM tools (the card describes "custom domain adaptation for health AI developers"[3]), and
+  MLX if ever wanted.
+- **Time.** About a week, mostly data and review. The run itself is under an hour. Then every
+  file passes the gate again.
+
+**What it would likely improve.** The two weak spots measured:
+- **Orthopedic Oncology**: first choice 5 of 10 in Arabic, where possible bone tumours go to
+  Trauma or Sports Medicine ([demo-patient-pool.md](demo-patient-pool.md)).
+- **Look-first false alarms**: 7 of 108 on the server, mostly worried-but-stable forms.
+
+Both can be tried first without training. Add one line per specialty to the prompt ("Orthopedic
+Oncology: a bone mass that grows, night pain, a lesion on an X-ray") and tighten the danger-sign
+wording, then re-run the gate. That costs an hour, not a week.
+
+**Risks.**
+- **Overfitting to made-up cases.** The same author wrote the cases and the labels, so a fine-tune
+  would learn that author's habits and score well on look-alike test cases. It would not
+  necessarily do better on the client's real forms.
+- **Forgetting.** A narrow fine-tune can lose Arabic dialect reading or the "needs a person"
+  answer. Those need their own checks.
+- **One more model to own.** A fine-tune is Firstline's Model Derivative: its own name, notice and
+  gate. It also moves Firstline closer to "manufacturer" questions under the terms' section 3.2,
+  which is for Kyle's advisers.
+- **The server must run it too.** Otherwise phone and server answers drift apart again, which
+  undoes the point of sharing jobs.
+
+**Recommendation: later.** First try the prompt fix on the two weak spots. Fine-tune only once
+there are doctor-checked labels (MGT10/DP6) and real forms to test on. Then train once from the
+bf16 original with LoRA on a rented GPU, and publish it as Firstline's own model on Hugging Face
+under the steps above.
+
 ## Memory: which phones
 
 **Pixel 9a (8 GB RAM).**[21] Inside the app the model held **4.2–4.4 GB** (PSS), 3.5 GB of it
@@ -565,7 +830,8 @@ the push gateway, or the organisation's own object storage); `fingerprintOf` mov
 plain sha-256. Can run beside D1.
 
 **D1 – TestFlight build behind a switch (iPhone first).** Work order:
-[on-device-d1.md](../on-device-d1.md). Everything in [A TestFlight build behind
+[on-device-d1.md](../on-device-d1.md); built with llama.rn on `feat/medgemma-on-device-d1`, and the
+round-4 engine pick (LiteRT-LM) is its next step. Everything in [A TestFlight build behind
 a switch](#a-testflight-build-behind-a-switch-what-it-needs): the Swift module, the engine pod with
 its checksum script, the two capabilities on the App ID and a reissued profile, Import from Files
 (then download once D0 is in), the Settings row and **Try it**, behind a TestFlight-only flag. No
@@ -592,16 +858,15 @@ waiting count, phone-to-phone sharing, published gate results per file.
 
 ## Open questions
 
-Board **org-modules**, section "On-device MedGemma". OD1–OD11 are answered
-([Decisions, round 3](#decisions-round-3-kyles-od-answers)). New in round 3, written to the lead's
-file (`on-device-q3.json`), not pushed from this run:
+Board **org-modules**, section "On-device MedGemma". OD1–OD20 are answered (decisions above). New in
+round 4, written to the lead's file (`on-device-q6.json`), not pushed from this run:
 
 | # | Question | Recommended default |
 | --- | --- | --- |
-| OD12 | Which runtime on the phones? | llama.rn (the server's GGUF), unless the iPhone check shows it more than twice as slow as `react-native-litert-lm`, killed for memory, or overheating |
-| OD13 | Where does Firstline keep the central copy? | A private Cloudflare R2 bucket, links signed by the push gateway |
-| OD14 | The HAI-DEF conditions for passing the file on | Add the 3.2 use restrictions to Firstline's terms of use, an admin accepts the terms for the organisation, the notice travels with the file; regulatory question to Kyle's advisers |
-| OD15 | Getting the iPhone 15 Pro onto the build Mac | Kyle plugs it in, unlocks it, trusts the Mac and turns on Developer Mode once |
+| OD21 | Engines: LiteRT-LM on both phones, llama.rn only as the iPhone fallback? | Yes: LiteRT-LM on Android now, LiteRT-LM Swift on iPhone unless the iPhone test rules it out |
+| OD22 | Publish the phone file as a public, ungated repository under a Firstline organisation on Hugging Face? | Yes, with `LICENSE`, `NOTICE`, the prohibited-use policy and a modification note; phones download it directly |
+| OD23 | Fine-tune now or later? | Later: first a prompt fix for Orthopedic Oncology and look-first, then a fine-tune once a doctor has checked labels |
+| OD24 | MLX on iPhone: keep looking? | Not now; revisit only if an MLX file passes the 124 and LiteRT-LM Swift is too slow on the iPhone |
 
 ## Not verified
 
@@ -616,6 +881,10 @@ file (`on-device-q3.json`), not pushed from this run:
   the app, no iPhone speed of E4B was measured (the iPhone 15 Pro numbers are estimates from
   Google's iPhone 17 Pro figures and an E2B benchmark), and MLX can't be tried in the simulator.
 - R2 and the gateway route are a design; nothing was uploaded.
+- Round 4: MLX ran on this Mac (M6, 24 GB), not an iPhone; its speed and memory on an 8 GB iPhone
+  are not measured. mlx-swift-structured was read, not built. Nothing was uploaded to Hugging Face.
+  The LiteRT-LM rows are round 2's Pixel run (20 of its 124 cases), not a new run. The reading of
+  the name rule (c) is ours.
 
 ## Sources
 
@@ -736,3 +1005,23 @@ file (`on-device-q3.json`), not pushed from this run:
 [58] https://developers.cloudflare.com/r2/api/s3/presigned-urls — Cloudflare R2 presigned URLs
 
 [59] https://developers.cloudflare.com/r2/buckets/public-buckets — Cloudflare R2 public buckets
+
+[60] https://huggingface.co/unsloth/medgemma-2-E4B-it-GGUF — unsloth MedGemma 2 E4B GGUF
+
+[61] https://huggingface.co/nativ-community/medgemma-2-E4B-it-4bit/blob/main/MODIFICATIONS.txt — nativ-community MODIFICATIONS.txt
+
+[62] https://huggingface.co/Xylolabs/medgemma-2-E4B-it-MLX-4bit — Xylolabs MedGemma 2 E4B MLX 4-bit
+
+[63] https://huggingface.co/docs/hub/rate-limits — Hugging Face Hub rate limits
+
+[64] https://huggingface.co/docs/hub/storage-limits — Hugging Face storage limits
+
+[65] https://huggingface.co/docs/hub/models-gated — Hugging Face gated models
+
+[66] https://huggingface.co/google/medgemma-2-E4B-it — google/medgemma-2-E4B-it
+
+[67] https://github.com/petrukha-ivan/mlx-swift-structured — mlx-swift-structured README
+
+[68] https://www.hetzner.com/cloud/block-storage — Hetzner Cloud Volumes (block storage) pricing
+
+[69] https://docs.hetzner.com/cloud/volumes/overview — Hetzner Docs: Volumes overview

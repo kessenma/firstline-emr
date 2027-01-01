@@ -2,8 +2,36 @@
 
 Companion to [research/on-device-e4b.md](research/on-device-e4b.md) (the research, three rounds)
 and [on-device-jobs.md](on-device-jobs.md) (how phones help the server later). Written 31 Dec 2026
-from Kyle's OD1–OD11 answers. **One decision is open: the runtime (OD12).** Step 1 settles it;
-every later step names what changes with the choice.
+from Kyle's OD1–OD11 answers, updated in round 4 (OD12–OD20). D1 was first built with llama.rn on
+both phones (branch `feat/medgemma-on-device-d1`,
+[on-device-d1-build.md](on-device-d1-build.md) there). Round 4 sets the engines and the files
+below; the next D1 commits follow it.
+
+## What D1 picks (round 4)
+
+| | Pick | Why ([research, round 4](research/on-device-e4b.md#round-4-hugging-face-two-engines-fine-tuning-od16od18)) |
+| --- | --- | --- |
+| Android engine | **LiteRT-LM**, our own thin Kotlin module (the round-2 `MgSpike` module) behind `MedGemmaOnDevice` | Pixel 9a GPU: 10 s a suggestion against llama.rn's 19 s on its CPU; adds 23 MB against about 100 MB (OD18); passes the look-first bar on its own (124 cases: 8 % false alarms, no miss); constrained JSON built in |
+| iPhone engine | **LiteRT-LM Swift**, the same file; **llama.rn** (already built) only if the iPhone test rules LiteRT-LM Swift out | One phone file and one gate for both phones; memory-mapped; least energy per token in the iPhone bench; runs in the simulator |
+| Not now | MLX | Both 4-bit MLX files measured fail the look-first bar (one flags routine refills, both miss i3); needs its own file, gate and grammar library |
+| Phone file | Google's `medgemma-2-e4b-it.litertlm`, unchanged, 4,692,606,976 bytes, sha-256 `559f7104cf562b26d201019879ab3f122b5566817915bdb3b86099c3e6f4d793` (the Hub's ETag) | The file round 2 measured |
+| Where it comes from | D1: **Import from Files** (as built). Then a **public, ungated Hugging Face repository** under a Firstline organisation with `LICENSE`, `NOTICE`, `PROHIBITED_USE_POLICY`, `MODIFICATIONS.txt`; the phone downloads it directly, checks the sha-256, writes `NOTICE.txt` | Google gates its own copy; the licence allows a public copy with those files; no account or token on the phone |
+| llama.rn fallback file | The server's `medgemma-2-E4B-it-Q4_K_M.gguf`, straight from `ggml-org/medgemma-2-E4B-it-GGUF` (public; the Hub's sha-256 equals D1's approved `dd1faa93…41da6f`) | No upload needed |
+
+**Next on the D1 branch** (in order):
+1. `MedGemmaOnDevice` gets a LiteRT-LM engine on Android: move `MgSpikeModule.kt` in as the native
+   half (load with GPU, fall back to CPU; `run(system, user, schema)` with constrained decoding;
+   the free-memory check stays in front). The approved-file list gets the `.litertlm` entry
+   beside the GGUF, one per engine.
+2. Take llama.rn out of the Android build: `react-native.config.js` with
+   `dependencies: { 'llama.rn': { platforms: { android: null } } }`, so autolinking skips it and the
+   APK drops its seven engine copies (about 100 MB). It stays on iOS as the fallback.
+3. Re-run the same 20 Pixel cases through the app with LiteRT-LM (expect round 2's 18/20 and 18/20),
+   then the full 124 as that file's gate.
+4. iPhone (when it is visible, OD15): LiteRT-LM Swift and llama.rn on the 20 cases, memory headroom
+   and 10 minutes of thermal state; keep the one that passes the rule in step 1 below.
+5. OD19: a once-only reminder to admins whose organisation publishes its own terms, and no download
+   until the terms carry the MedGemma section.
 
 ## Goal
 
@@ -27,6 +55,9 @@ doc.
 | Apple | Extended Virtual Addressing and Increased Memory Limit on `care.firstline`, profile reissued (OD10), **after** step 1 |
 | Test phone | Kyle's iPhone 15 Pro (OD11) |
 | No Expo | Bare React Native only (OD1) |
+| Engines | A different engine per platform is fine (OD17); app size is ours to choose (OD18): LiteRT-LM on Android |
+| Terms | HAI-DEF terms in the organisation's user and privacy policies (OD14, built); admins reminded, download only after (OD19) |
+| Kotlin rules | Libraries from `node_modules` keep the 2.1 language rules for now (OD20) |
 
 ## Packages
 
@@ -41,7 +72,7 @@ doc.
 
 ## Steps
 
-**1. The runtime check (decides OD12).** A spike build on the iPhone 15 Pro (needs it plugged in,
+**1. The runtime check (iPhone, round 4: LiteRT-LM Swift first, llama.rn as fallback).** A spike build on the iPhone 15 Pro (needs it plugged in,
 trusted, Developer Mode on: OD15) and the Pixel 9a, separate app ids, both uninstalled after.
 - Candidates: **llama.rn** 0.13.x with the server's `medgemma-2-E4B-it-Q4_K_M.gguf` (5.65 GB), Metal
   on the iPhone, CPU on the Pixel; **react-native-litert-lm** 0.10.x with Google's `.litertlm`
@@ -50,9 +81,9 @@ trusted, Developer Mode on: OD15) and the Pixel 9a, separate app ids, both unins
   compared with `compare.py` against the server's answers.
 - Measured: load (first and later), seconds per suggestion and per flag, app memory
   (`os_proc_available_memory()` before and after), thermal state over 10 minutes, killed or not.
-- **Rule:** pick llama.rn unless it is more than twice as slow per suggestion as
-  react-native-litert-lm on the iPhone, gets killed for memory, or reaches thermal state `serious`
-  within 10 minutes. Write the result into the research doc and close OD12.
+- **Rule (round 4):** keep LiteRT-LM Swift unless it fails to load, gets killed for memory,
+  reaches thermal state `serious` within 10 minutes, or misses a red flag on the 124; then
+  llama.rn, under the same rule. Write the result into the research doc.
 
 **2. Kotlin 2.3 and the package.**
 - Raise the app's Kotlin to 2.3+ (OD7); drop the spike's `-Xskip-metadata-version-check`.
@@ -113,6 +144,7 @@ phones-only organisations (D6).
 
 | # | Question | Default |
 | --- | --- | --- |
-| OD12 | Which runtime | llama.rn, unless step 1's rule says otherwise |
+| OD21 | LiteRT-LM on both phones, llama.rn as the iPhone fallback | Yes (the table above) |
+| OD22 | The phone file on a public Hugging Face repository under a Firstline organisation | Yes, with the terms' files |
 | OD15 | The iPhone 15 Pro on the build Mac | Kyle plugs it in, unlocks it, trusts the Mac, turns on Developer Mode |
-| OD13, OD14 | Hosting and the HAI-DEF conditions | Needed for D0's download, not for D1 |
+| OD14, OD19 | HAI-DEF terms in the policies; admins reminded | Built (staff templates); the reminder is step 5 above |
