@@ -127,7 +127,8 @@ The app was uninstalled afterwards. Answer: `results/litert-gpu-pixel9a--t2-diab
 - **The first GPU load takes about 3.7 minutes** and writes a 2.5 GB cache; later loads take 6 s.
   Changing the context size rebuilds it.
 - **The CPU path is 3× slower than llama.cpp** at writing, with the phone swapping (~2.4 GB);
-  cause not confirmed.
+  cause not confirmed. *Later:* the telehealth run (`docs/medgemma-telehealth`) saw CPU jobs slow
+  about 5× once the screen dozed, and a 43 s first GPU load inside the Firstline app.
 - **The schema is needed:** without it the answer came in code fences, without line numbers.
 - Same quality as llama.cpp: 12/12, nothing wrong, no bad line numbers; same invalid ICD-10
   codes (`L97.41`, `M54.5`).

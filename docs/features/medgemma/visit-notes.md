@@ -98,7 +98,7 @@ From the spike unless a path is given.
 | F12 | The post-call transcription runner already lives at app level, survives leaving the chart, resumes on launch and notifies when done | `apps/mobile/src/contexts/TranscriptionJobsContext.tsx` | The draft job is one more job type there (V3) |
 | F13 | Model downloads already report progress app-wide | `apps/mobile/src/contexts/DownloadProgressContext.tsx` | Reuse for the 4.7 GB download |
 | F14 | The Android app builds but isn't published; the Pixel numbers stand in for mid-range Android staff phones | `apps/docs/content/docs/about/roadmap.mdx` | Android is a later phase |
-| F16 | LiteRT-LM 0.21.0 on the Pixel 9a GPU: long visit 275 s against 452 s (llama.cpp CPU); reading 232 tokens/s, writing 6.9; 4–4.6 GB, mostly graphics memory; first load 3.7 min and a 2.5 GB cache; its CPU path is 3× slower than llama.cpp | spike, LiteRT-LM on the Pixel 9a | GPU via LiteRT-LM; prepare after download (V8); llama.cpp for phones without a usable GPU |
+| F16 | LiteRT-LM 0.21.0 on the Pixel 9a GPU: long visit 275 s against 452 s (llama.cpp CPU); reading 232 tokens/s, writing 6.9; 4–4.6 GB, mostly graphics memory; first load 3.7 min and a 2.5 GB cache (43 s inside the Firstline app, on-device run); its CPU path is 3× slower than llama.cpp (the telehealth run saw CPU jobs slow ~5× once the screen dozed, a likely cause) | spike, LiteRT-LM on the Pixel 9a | GPU via LiteRT-LM; prepare after download (V8); llama.cpp for phones without a usable GPU |
 | F15 | The patient's consent today covers "notes" from the call (**Join and allow notes**) | `apps/docs/content/docs/clinicians/video-calls.mdx` | Does it cover a drafted note? (VN4) |
 
 ## Options looked at: where the model runs
@@ -157,7 +157,7 @@ Nothing is added unless picked.
 **V8. Device gate.** The button shows when the phone has 8 GB or more, enough free storage, and
 the model downloaded; before loading it checks free memory (`os_proc_available_memory` on iOS).
 Otherwise greyed with the docs link (README D4). Right after download the phone **prepares** the
-model once (the 3.7-minute first GPU load, F16), on charger, so the first draft doesn't wait for it.
+model once (the first GPU load: 43 s to 3.7 min measured, F16), on charger, so the first draft doesn't wait for it.
 
 **V9. The file from Hugging Face, shared with on-device MedGemma** (VN3). Phones download
 `remoteHaus/medgemma-2-e4b-it-litertlm` on Wi-Fi: Google's unchanged file, public and ungated, with
