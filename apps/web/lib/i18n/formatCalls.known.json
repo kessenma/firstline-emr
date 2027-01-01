@@ -18,7 +18,7 @@
   "apps/web/components/adminDashboard/sections/image-storage/ImageStorageView.tsx": 3,
   "apps/web/components/adminDashboard/sections/image-storage/useImageStorageViewModel.ts": 1,
   "apps/web/components/adminDashboard/sections/med-orders/MedOrdersView.tsx": 1,
-  "apps/web/components/adminDashboard/sections/medgemma/MedGemmaAdminView.tsx": 1,
+  "apps/web/components/adminDashboard/sections/medgemma/MedGemmaAdminView.tsx": 2,
   "apps/web/components/adminDashboard/sections/missions/cases/MissionCasesDialog.tsx": 1,
   "apps/web/components/adminDashboard/sections/modules/ModuleRow.tsx": 2,
   "apps/web/components/adminDashboard/sections/notifications/AdminPushDevicesView.tsx": 3,
