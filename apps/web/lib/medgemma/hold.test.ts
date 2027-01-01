@@ -1,6 +1,6 @@
 // The update's hold (docs/features/medgemma, Builds and the model): the deploy token, the
 // hold's state, the rate limit on wrong tokens and the route's answers. No database, no model.
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { holdState, holdTokenConfigured, holdTokenMatches, processCommit, holdRateLimited, recordHoldFailure, _resetHoldFailures } from "./hold";
 import { answerHold, type HoldRouteDeps } from "./holdRoute";
 import { modelActivity, noteRequestEnd, noteRequestStart, _resetModelActivity } from "./activity";
@@ -78,6 +78,8 @@ describe("wrong tokens are limited per address", () => {
 });
 
 describe("the model's activity (is it asleep?)", () => {
+  // The counts are shared by the whole process: other test files' chat calls leave them set.
+  beforeEach(() => _resetModelActivity());
   afterEach(() => _resetModelActivity());
 
   test("never asked: idle", () => {
