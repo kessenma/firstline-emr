@@ -420,3 +420,83 @@ Empfängerin/Empfänger, `r0b75777733` Retry upload = Hochladen erneut versuchen
 - No second look on the 998 clinical and admin rows; only the automatic checks and a read of
   the rows whose English has a glossary term the German lacks (1 row changed).
 - The 663 `it` rows without a safety mark stay English.
+
+## Anesthesia rows (2027-01)
+
+Written by the drafting worker on 2027-01-01, branch `lang/drafts-anes-words`: the rows the
+anesthesia thread's new screens left `new` (requests for anesthesia, paper pages, the phone's
+assessment). **Machine drafts, status `machine`; no native speaker has read them.**
+
+### What was drafted
+
+| Audience | Rows drafted |
+|---|---|
+| patient | 0 |
+| clinical | 115 |
+| admin | 1 |
+| all | 116 (of them safety: 114) |
+
+- German: one batch of 116 rows through the tool's import, then one second-look batch. The tool
+  refused no row; `check` passed after each. No row drafted before this round changed (a script
+  compares every row with main 5da2c8ae).
+- Worded as the drafted anesthesia rows are. New words this round:
+  Request Anfrage (as the existing "Anfrage zurückziehen"; not Anforderung, too close to the
+  glossary's Anordnung for Order); Ask for anesthesia „Anästhesie anfragen“; take übernehmen; give
+  to übergeben an; give back zurückgeben; withdraw zurückziehen; close as done „Als erledigt
+  schließen“; notice Benachrichtigung; told informiert; passed up weitergegeben; head of anesthesia
+  Anästhesieleitung; planners Planende; Theatre list OP-Plan; paper pages Papierseiten.
+
+### The second look
+
+I read the German of all 116 rows alone (all are safety rows), wrote down what each says in
+English, and compared by script. **0 rows changed in meaning.** No lost negation, no
+swapped before/after or now/later was found; the same reader wrote and re-read the texts.
+
+| Id | Before | After | Why |
+|---|---|---|---|
+| `r56d5465320` | Keine Anfrage ist offen. | Es ist keine Anfrage offen. | Word order only: German says „Es ist keine Anfrage offen.“ |
+
+### Rows I am least sure of
+
+| Id | English | Draft | Why |
+|---|---|---|---|
+| `ra4c27c49f1` | Assessment before anesthesia | Einschätzung vor der Anästhesie | Glossary has Assessment (anesthesia) = Präoperative Einschätzung; the drafted anesthesia rows all say Einschätzung. Kept the house word with „vor der Anästhesie“ |
+| `r941e73796c` | Still not taken after 10 minutes: it was passed up once, to the missio… | Nach 10 Minuten noch nicht übernommen: Sie wurde einmal weitergegeben,… | "passed up" (escalated) drafted as weitergegeben; „eskaliert“ is the other choice |
+| `ra7a6cd1eff` | I'll take it | Übernehmen | "I'll take it" as the infinitive Übernehmen (buttons are infinitives) |
+| `r6b7f64d58b` | Line placement | Anlage eines Gefäßzugangs | Line placement drafted as a vascular access; a reviewer may prefer „Katheteranlage“ |
+| `rc284ea5b1b` | {age} ago | {age} her | "{age} ago" as „{age} her“, not „vor {age}“ (see below) |
+| `r476b0c4837` | Who can take one: a clinician who is this mission's head of anesthesia… | Wer eine Anfrage übernehmen kann: eine behandelnde Person, die die Anä… | The clinician rule holds for all three ways, as the server's rule does |
+
+### Needs a code change
+
+| Id | English | Draft | Why |
+|---|---|---|---|
+| `rc284ea5b1b` | {age} ago | {age} her | "{age} ago" wraps "# days", which is also shown alone. „vor {age}“ would need the dative „Tagen“. Drafted „{age} her“; a separate plural for the "ago" line would allow „vor 2 Tagen“ |
+
+### May not fit
+
+| Id | English | Draft |
+|---|---|---|
+| `ra7f147c893` | Close as done | Als erledigt schließen |
+| `re949761065` | Epidural or pain procedure | Epiduralanästhesie oder schmerztherapeutischer Eingriff |
+| `rf603c61d5c` | Give this request to | Diese Anfrage übergeben an |
+| `r6b7f64d58b` | Line placement | Anlage eines Gefäßzugangs |
+
+### Glossary
+
+- Done (button) = Fertig: "Close as done" and its three lines use „erledigt“ (a state, not a button).
+- In person (label: visit) = Vor Ort is a visit type; "tell them in person" uses „persönlich“
+  (as the two-factor rows do).
+- Assessment (label: anesthesia) = Präoperative Einschätzung, while the drafted anesthesia rows say
+  Einschätzung: one of the two should change.
+
+### Drafts from before this round that look wrong (not changed)
+
+| Id | English | Draft today | Why |
+|---|---|---|---|
+| `re31e727f70` | The case is in the draft for {day}. Publish it from the Theatre list. | Der Fall ist im Entwurf für {day}. Veröffentlichen Sie ihn über die OP… | „OP-Liste“ where every other row says „OP-Plan“ |
+
+### English texts that are unclear
+
+- "passed up" (escalated) is an idiom a reader may not know.
+- "Give it", "Give it to" and "Give this request to" are three rows for one dialog.
