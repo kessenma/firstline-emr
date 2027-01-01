@@ -1,5 +1,6 @@
 // apps/web/components/notifications/NotificationsView.tsx
 "use client";
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { useState, useMemo } from "react";
 import { ClimbingBoxLoader } from "react-spinners";
 import {
@@ -235,29 +236,31 @@ export function NotificationsView() {
           <Tabs
             value={activeTab}
             onValueChange={(v) => setActiveTab(v as TabValue)}
-            className="flex-1"
+            // min-w-0: the strip may be narrower than its tabs, so the row never pushes the
+            // page wider than a phone's screen; then the strip scrolls inside itself.
+            className="flex-1 min-w-0"
           >
-            <TabsList variant="underline" className="w-full justify-start gap-0">
+            <TabsList variant="underline" className="w-full justify-start gap-0 overflow-x-auto overflow-y-hidden">
               <TabsTrigger
                 value="all"
                 variant="underline"
-                className="gap-2 px-4"
+                className="gap-1 px-1.5 sm:gap-2 sm:px-4"
               >
                 <List className="h-4 w-4" />
                 <span>All</span>
-                <span className="ml-1 text-xs font-semibold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
+                <span className="sm:ml-1 text-xs font-semibold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
                   {notificationsPages.length}
                 </span>
               </TabsTrigger>
               <TabsTrigger
                 value="unread"
                 variant="underline"
-                className="gap-2 px-4"
+                className="gap-1 px-1.5 sm:gap-2 sm:px-4"
               >
                 <ListCollapse className="h-4 w-4" />
                 <span>Unread</span>
                 {(unreadCount || localUnreadCount) > 0 && (
-                  <span className="ml-1 text-xs font-semibold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
+                  <span className="sm:ml-1 text-xs font-semibold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
                     {unreadCount || localUnreadCount}
                   </span>
                 )}
@@ -265,12 +268,12 @@ export function NotificationsView() {
               <TabsTrigger
                 value="read"
                 variant="underline"
-                className="gap-2 px-4"
+                className="gap-1 px-1.5 sm:gap-2 sm:px-4"
               >
                 <ListChecks className="h-4 w-4" />
                 <span>Read</span>
                 {readCount > 0 && (
-                  <span className="ml-1 text-xs font-semibold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
+                  <span className="sm:ml-1 text-xs font-semibold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
                     {readCount}
                   </span>
                 )}
@@ -382,9 +385,7 @@ export function NotificationsView() {
                         </motion.p>
                         <div className="flex justify-between items-center mt-2">
                           <small className="text-muted-foreground">
-                            {new Date(
-                              notification.createdAt,
-                            ).toLocaleString()}
+                            {clinicalDateOr(new Date(notification.createdAt).toLocaleString(), new Date(notification.createdAt), "dateTime")}
                           </small>
                           {isAdminNotif && (
                             <span className="text-sm text-warning-text">

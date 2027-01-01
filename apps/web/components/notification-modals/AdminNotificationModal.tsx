@@ -2,6 +2,7 @@
 // Modal for viewing admin notification details with rich content
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { useState, useEffect, useMemo } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -160,7 +161,7 @@ export function AdminNotificationModal({
               {notification.type}
             </span>
             <p className="text-sm text-muted-foreground mt-1">
-              {new Date(notification.createdAt).toLocaleString()}
+              {clinicalDateOr(new Date(notification.createdAt).toLocaleString(), new Date(notification.createdAt), "dateTime")}
             </p>
           </div>
         </div>

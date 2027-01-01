@@ -1,5 +1,6 @@
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { accountTypeWord } from "@firstline/shared/patient";
 import { missionRequestUserName } from "@firstline/shared/admin";
 import React, { useState } from "react";
@@ -119,7 +120,7 @@ export default function MissionRequestsView() {
       key: "createdAt",
       header: "Requested",
       render: (value: unknown) => (
-        <span className="text-sm">{new Date(value as string).toLocaleDateString()}</span>
+        <span className="text-sm">{clinicalDateOr(new Date(value as string).toLocaleDateString(), new Date(value as string))}</span>
       ),
     },
     {

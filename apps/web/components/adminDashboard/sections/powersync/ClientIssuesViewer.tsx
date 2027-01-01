@@ -1,5 +1,6 @@
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useState, useCallback } from "react";
 import {
   Card,
@@ -155,7 +156,7 @@ const ClientIssuesViewer: React.FC = () => {
                       {issue.status}
                     </Badge>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(issue.createdAt).toLocaleDateString()}
+                      {clinicalDateOr(new Date(issue.createdAt).toLocaleDateString(), new Date(issue.createdAt))}
                     </span>
                   </div>
                 </div>
@@ -213,9 +214,11 @@ const ClientIssuesViewer: React.FC = () => {
                           </span>
                           <span>
                             {issue.syncDiagnostics.lastSyncTime
-                              ? new Date(
-                                  issue.syncDiagnostics.lastSyncTime
-                                ).toLocaleString()
+                              ? clinicalDateOr(
+                                  new Date(issue.syncDiagnostics.lastSyncTime).toLocaleString(),
+                                  new Date(issue.syncDiagnostics.lastSyncTime),
+                                  "dateTime",
+                                )
                               : "Never"}
                           </span>
                         </div>
