@@ -16,9 +16,6 @@ const NOT_CONFIG = new Set([
   "NEXT_RUNTIME", // set by Next for instrumentation.ts
   "DEMO_PASSWORD",
   "NEXT_PUBLIC_BASE_URL",
-  // Read only by the build config (next.config.mjs) until the language picker comes; that PR
-  // lists it in the registry, where admins see it (docs/features/languages, staff-side plan).
-  "UI_LANGUAGES",
   "PGHOST",
   "PGUSER",
   "PGPASSWORD",

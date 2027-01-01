@@ -3,6 +3,7 @@
 // The one client for the model (docs/features/medgemma, R1): the OpenAI-style API that llama.cpp
 // server and Ollama both speak. Requests go one at a time from the batch runner, a Suggest now
 // button or the admin's test prompt. Nothing here logs prompt text or answers.
+import { noteRequestEnd, noteRequestStart } from "./activity";
 import type { MedGemmaConnection } from "./config";
 
 export class MedGemmaError extends Error {
@@ -78,13 +79,19 @@ export async function chat(c: MedGemmaConnection, req: ChatRequest, f: FetchLike
   if (c.model) body.model = c.model;
   if (req.schema) body.response_format = { type: "json_schema", json_schema: { name: "answer", schema: req.schema } };
   const t0 = Date.now();
-  const res = await call(f, `${c.url}/v1/chat/completions`, { method: "POST", headers: headers(c), body: JSON.stringify(body) }, req.timeoutMs);
-  if (!res.ok) throw new MedGemmaError(`The model answered ${res.status}`, "refused");
+  // Counted for GET /api/medgemma/hold: is the model idle (asleep) yet? (activity.ts)
+  noteRequestStart();
   let out: any;
   try {
-    out = await res.json();
-  } catch {
-    throw new MedGemmaError("The model's answer was not JSON", "bad_answer");
+    const res = await call(f, `${c.url}/v1/chat/completions`, { method: "POST", headers: headers(c), body: JSON.stringify(body) }, req.timeoutMs);
+    if (!res.ok) throw new MedGemmaError(`The model answered ${res.status}`, "refused");
+    try {
+      out = await res.json();
+    } catch {
+      throw new MedGemmaError("The model's answer was not JSON", "bad_answer");
+    }
+  } finally {
+    noteRequestEnd();
   }
   const choice = out?.choices?.[0];
   const content = typeof choice?.message?.content === "string" ? choice.message.content : "";

@@ -9,6 +9,8 @@ import { missionWordFor } from "@/lib/org";
 import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/bootTheme";
 import { demoProfileField } from "@/lib/demo/info";
+import { requestI18n } from "@/lib/i18n/server";
+import { patientDraftProfileField } from "@/lib/patientDraftLanguages";
 import { isDemo } from "@/lib/demo/config";
 import { verifySession } from "@/lib/dal";
 import { profileSwitches } from "@/lib/modules";
@@ -25,10 +27,11 @@ import { testAccountsOn } from "@/lib/testAccounts/switch";
 export async function generateMetadata(): Promise<Metadata> {
   const org = await getOrgProfile();
   const urls = logoUrls(org);
+  const { t } = await requestI18n();
   return {
     metadataBase: new URL(getServerBaseUrl()),
     title: org.displayName,
-    description: "Offline-first electronic medical records for field clinical work",
+    description: t("Offline-first electronic medical records for field clinical work"),
     ...(urls
       ? { icons: { icon: [{ url: urls["64"], sizes: "64x64", type: "image/png" }], apple: urls["180"] } }
       : {}),
@@ -67,7 +70,13 @@ export default async function RootLayout({
     ...specialtyFields,
     missionWord: await missionWordFor(orgProfile.work.missionWord, viewer),
     ...(await demoProfileField(viewer)),
+    // Present only when PATIENT_DRAFT_LANGUAGES switches a draft patient language on.
+    ...patientDraftProfileField(),
   };
+  // Languages (docs/features/languages): `boot` exists only when UI_LANGUAGES offers more than
+  // English. Without it nothing is passed on and the page is the one it always was.
+  // The signed-in person's display formats (README D21): present only when not all defaults.
+  const { boot, formats } = await requestI18n();
 
   // Only where test accounts are switched on, and only for a signed-in admin: a line that
   // says so on every page (lib/testAccounts/dashboardSection.tsx). Off, nothing is asked.
@@ -78,6 +87,8 @@ export default async function RootLayout({
       initialDataTheme={initialDataTheme}
       bootThemeMode={bootMode}
       org={org}
+      {...(boot ? { i18n: boot } : {})}
+      {...(formats ? { formats } : {})}
       orgThemeCss={await staffOrgThemeCss()}
       {...(notice ? { notice } : {})}
     >

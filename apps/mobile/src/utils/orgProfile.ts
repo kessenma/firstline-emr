@@ -15,6 +15,13 @@ import {
   type PublicOrgProfile,
 } from '@firstline/shared/org';
 import {
+  isDraftPatientLanguageName,
+  type DraftPatientLanguageName,
+  MACHINE_WRITTEN_PATIENT_LANGUAGES,
+  type MachineWrittenPatientLanguage,
+} from '@firstline/shared/constants/patientDraftLanguages';
+import { isUiLanguage, type UiLanguage } from '@firstline/shared/i18n';
+import {
   DEMO_NOTICE,
   isDemoProfile,
   isDemoSetup,
@@ -156,6 +163,9 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
 
   const services = parseServerServices(o.services);
   const demo = parseDemoInfo(o.demo);
+  const uiLanguages = parseUiLanguages(o.uiLanguages);
+  const patientDraftLanguages = parsePatientDraftLanguageNames(o.patientDraftLanguages);
+  const patientLanguagesOff = parsePatientLanguagesOffNames(o.patientLanguagesOff);
 
   return {
     name,
@@ -207,7 +217,72 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
     ...(typeof o.dataShape === 'number' && Number.isSafeInteger(o.dataShape) && o.dataShape >= 1
       ? { dataShape: o.dataShape }
       : {}),
+    // The staff languages the server offers (docs/features/languages). Absent on a server
+    // that offers English only or is from before the field: the app then offers English only.
+    ...(uiLanguages ? { uiLanguages } : {}),
+    // Draft patient languages the server has switched on. Absent: none is on.
+    ...(patientDraftLanguages ? { patientDraftLanguages } : {}),
+    // Machine-written patient languages an admin switched off (D23). Absent: all on.
+    ...(patientLanguagesOff ? { patientLanguagesOff } : {}),
+    // The organization's Arabic month names (D22). Absent: Egypt and Gulf.
+    ...(o.arabicMonthNames === 'levant' || o.arabicMonthNames === 'both'
+      ? { arabicMonthNames: o.arabicMonthNames }
+      : {}),
   };
+}
+
+// The two language fields come from whichever server the phone points at, or from a cached
+// copy that may be damaged. A list is looked at up to this many entries, then cut.
+const MAX_LANGUAGE_ENTRIES = 20;
+
+/** The entries of `v` that `known` accepts, each once, in their order; undefined when there is none. */
+function knownEntries<T>(v: unknown, known: (entry: unknown) => entry is T): T[] | undefined {
+  try {
+    if (!Array.isArray(v)) return undefined;
+    const out: T[] = [];
+    const count = Math.min(v.length, MAX_LANGUAGE_ENTRIES);
+    for (let i = 0; i < count; i += 1) {
+      const entry: unknown = v[i];
+      if (known(entry) && !out.includes(entry)) out.push(entry);
+    }
+    return out.length > 0 ? out : undefined;
+  } catch {
+    // Nothing a server can send gets here; a value that fails when it is read offers nothing.
+    return undefined;
+  }
+}
+
+/**
+ * `uiLanguages` of a profile: the staff languages the server offers. Only this app's own
+ * codes are kept (`en`, `ar`, `de`, written exactly so), each once, in the server's order.
+ * Anything else is dropped: other codes, other spellings, values that are not text. Undefined
+ * when the field is absent, is not a list, or holds none of our codes: the app then offers
+ * English only. What is kept here still has to be in this build to be offered
+ * (i18n/language.ts → offeredOnPhone).
+ */
+export function parseUiLanguages(v: unknown): UiLanguage[] | undefined {
+  return knownEntries(v, isUiLanguage);
+}
+
+/**
+ * `patientDraftLanguages` of a profile: the draft patient languages the server has switched
+ * on, by the name they are stored under (today only "German", written exactly so). Anything
+ * else is dropped, so a profile can switch on a draft language and nothing more. Undefined
+ * when the field is absent, is not a list, or names no draft language: none is on.
+ */
+export function parsePatientDraftLanguageNames(v: unknown): DraftPatientLanguageName[] | undefined {
+  return knownEntries(v, isDraftPatientLanguageName);
+}
+
+/**
+ * `patientLanguagesOff` of a profile: machine-written patient languages an admin switched off,
+ * by stored name, written exactly so. Anything else is dropped, so a profile can only switch
+ * off one of those, never one read by a person. Undefined when none: all are on.
+ */
+export function parsePatientLanguagesOffNames(v: unknown): MachineWrittenPatientLanguage[] | undefined {
+  return knownEntries(v, (e): e is MachineWrittenPatientLanguage =>
+    typeof e === 'string' && (MACHINE_WRITTEN_PATIENT_LANGUAGES as readonly string[]).includes(e),
+  );
 }
 
 /**

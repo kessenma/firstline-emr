@@ -1,3 +1,16 @@
+import {
+  isPatientLanguageSwitchedOn,
+  patientLanguagesOff,
+  switchedOnPatientDraftLanguages,
+} from './patientDraftLanguages';
+
+/**
+ * Every language a patient text table has an entry for. `GERMAN` is a machine draft
+ * (docs/features/languages): it is in this enum so that every `Record<Languages, …>` table
+ * must hold it, but it is in none of the `LanguagesList…` constants below and
+ * `normalizeLanguage()` reads it as English until the server switches it on
+ * (`./patientDraftLanguages`).
+ */
 export enum Languages {
   ENGLISH = 'English',
   ARABIC = 'Arabic',
@@ -7,9 +20,45 @@ export enum Languages {
   URDU = 'Urdu',
   SPANISH = 'Spanish',
   FRENCH = 'French',
+  GERMAN = 'German',
 }
 
-export const LanguagesList = Object.values(Languages);
+/** Enum keys of the draft languages. They are left out of every `LanguagesList…` constant. */
+const DRAFT_LANGUAGE_KEYS: ReadonlySet<string> = new Set(['GERMAN']);
+
+/** The values of a language-name enum, without the draft languages: the eight of before. */
+function withoutDrafts<T extends string>(names: Record<string, T>): T[] {
+  return Object.keys(names)
+    .filter((key) => !DRAFT_LANGUAGE_KEYS.has(key))
+    .map((key) => names[key]);
+}
+
+/**
+ * The eight languages every server offers. Not the draft languages: a menu that may offer
+ * them calls `offeredLanguagesList()`.
+ */
+export const LanguagesList: Languages[] = withoutDrafts(Languages);
+
+/**
+ * The languages a menu offers right now: the eight without those an admin switched off (D23),
+ * then each added draft language that is switched on (German).
+ */
+export function offeredLanguagesList(): Languages[] {
+  const drafts = switchedOnPatientDraftLanguages() as readonly string[];
+  const off = patientLanguagesOff() as readonly string[];
+  const base = off.length === 0 ? LanguagesList : LanguagesList.filter((l) => !off.includes(l));
+  if (drafts.length === 0) return base;
+  return [...base, ...Object.values(Languages).filter((l) => drafts.includes(l))];
+}
+
+/** True for one of the eight, and for a draft language that is switched on. */
+export function isOfferedLanguage(language: unknown): language is Languages {
+  return (
+    typeof language === 'string' &&
+    (Object.values(Languages) as string[]).includes(language) &&
+    isPatientLanguageSwitchedOn(language)
+  );
+}
 
 export enum LanguagesArabic {
   ENGLISH = 'إنجليزي',
@@ -20,9 +69,10 @@ export enum LanguagesArabic {
   URDU = 'الأردية',
   SPANISH = 'الإسبانية',
   FRENCH = 'الفرنسية',
+  GERMAN = 'الألمانية',
 }
 
-export const LanguagesListArabic = Object.values(LanguagesArabic);
+export const LanguagesListArabic = withoutDrafts(LanguagesArabic);
 
 export enum LanguagesFarsi {
   ENGLISH = 'انگلیسی',
@@ -33,9 +83,10 @@ export enum LanguagesFarsi {
   URDU = 'اردو',
   SPANISH = 'اسپانیایی',
   FRENCH = 'فرانسوی',
+  GERMAN = 'آلمانی',
 }
 
-export const LanguagesListFarsi = Object.values(LanguagesFarsi);
+export const LanguagesListFarsi = withoutDrafts(LanguagesFarsi);
 
 export enum LanguagesPashto {
   ENGLISH = 'انګلیسي',
@@ -46,9 +97,10 @@ export enum LanguagesPashto {
   URDU = 'اردو',
   SPANISH = 'هسپانیه ایی',
   FRENCH = 'فرانسوي',
+  GERMAN = 'الماني',
 }
 
-export const LanguagesListPashto = Object.values(LanguagesPashto);
+export const LanguagesListPashto = withoutDrafts(LanguagesPashto);
 
 export enum LanguagesTurkish {
   ENGLISH = 'İngilizce',
@@ -59,9 +111,10 @@ export enum LanguagesTurkish {
   URDU = 'Urduca',
   SPANISH = 'İspanyolca',
   FRENCH = 'Fransızca',
+  GERMAN = 'Almanca',
 }
 
-export const LanguagesListTurkish = Object.values(LanguagesTurkish);
+export const LanguagesListTurkish = withoutDrafts(LanguagesTurkish);
 
 export enum LanguagesUrdu {
   ENGLISH = 'انگریزی',
@@ -72,9 +125,10 @@ export enum LanguagesUrdu {
   URDU = 'اردو',
   SPANISH = 'ہسپانوی',
   FRENCH = 'فرانسیسی',
+  GERMAN = 'جرمن',
 }
 
-export const LanguagesListUrdu = Object.values(LanguagesUrdu);
+export const LanguagesListUrdu = withoutDrafts(LanguagesUrdu);
 
 export enum LanguagesSpanish {
   ENGLISH = 'Inglés',
@@ -85,9 +139,10 @@ export enum LanguagesSpanish {
   URDU = 'Urdu',
   SPANISH = 'Español',
   FRENCH = 'Francés',
+  GERMAN = 'Alemán',
 }
 
-export const LanguagesListSpanish = Object.values(LanguagesSpanish);
+export const LanguagesListSpanish = withoutDrafts(LanguagesSpanish);
 
 export enum LanguagesFrench {
   ENGLISH = 'Anglais',
@@ -98,9 +153,25 @@ export enum LanguagesFrench {
   URDU = 'Ourdou',
   SPANISH = 'Espagnol',
   FRENCH = 'Français',
+  GERMAN = 'Allemand',
 }
 
-export const LanguagesListFrench = Object.values(LanguagesFrench);
+export const LanguagesListFrench = withoutDrafts(LanguagesFrench);
+
+/** The language names in German. A machine draft, like every German patient text. */
+export enum LanguagesGerman {
+  ENGLISH = 'Englisch',
+  ARABIC = 'Arabisch',
+  FARSI = 'Persisch',
+  PASHTO = 'Paschtu',
+  TURKISH = 'Türkisch',
+  URDU = 'Urdu',
+  SPANISH = 'Spanisch',
+  FRENCH = 'Französisch',
+  GERMAN = 'Deutsch',
+}
+
+export const LanguagesListGerman = withoutDrafts(LanguagesGerman);
 
 export type SupportedLanguage = `${Languages}`;
 
@@ -144,6 +215,8 @@ const LANGUAGE_ALIASES: Record<string, Languages> = {
   es: Languages.SPANISH,
   french: Languages.FRENCH,
   fr: Languages.FRENCH,
+  german: Languages.GERMAN,
+  de: Languages.GERMAN,
 };
 
 /**
@@ -152,10 +225,16 @@ const LANGUAGE_ALIASES: Record<string, Languages> = {
  *
  * Accepts full names in any casing and ISO 639-1 codes, because the column has
  * accumulated both over time depending on which form wrote it.
+ *
+ * Every reader of a patient's language goes through here (or `toPatientLanguage` in
+ * `../org/types`), which is why the draft switch sits here and not at the call sites.
  */
 export function normalizeLanguage(language?: string | null): Languages {
   if (!language) return Languages.ENGLISH;
-  return LANGUAGE_ALIASES[language.toLowerCase().trim()] || Languages.ENGLISH;
+  const known = LANGUAGE_ALIASES[language.toLowerCase().trim()] || Languages.ENGLISH;
+  // A draft language that the server has not switched on is read as English. The stored
+  // value is left as it is, so the patient gets the language once it is switched on.
+  return isPatientLanguageSwitchedOn(known) ? known : Languages.ENGLISH;
 }
 
 /**
