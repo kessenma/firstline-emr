@@ -392,3 +392,115 @@ there is none: the same reader wrote and re-read the texts.
 - Start with `firstline-ar-patient-safety.csv` (1,275 rows), then the rows in "least sure" above.
 - The review file's README says how to mark a row `reviewed` or `question`.
 - A wrong glossary word is repeated in many rows: please fix it in the glossary first.
+
+## Catch-up round (2027-01)
+
+Written by the Arabic drafting worker on 2027-01-01. Branch `lang/drafts-ar-catch-up`.
+The rows main's newer screens added (My cases, Theatre list, drips, two-factor resets, admin
+sections). **Machine drafts, status `machine`; no native speaker has read them.**
+
+### What was drafted
+
+| Audience | Rows drafted |
+|---|---|
+| patient | 3 |
+| clinical | 590 |
+| admin | 628 |
+| it | 8 (the ones marked safety, as in the first round) |
+| all | 1229 (of them safety: 231) |
+
+- Left untranslated on purpose: 663 rows of audience `it` (the plan's default).
+- Order: the 231 patient and safety rows first, then clinical, then admin, one source file at a
+  time, after reading the drafted rows of the same file. 7 batches, each checked by the tool's
+  own row check before the import; the tool refused no row; `check` passed after each batch.
+- No row drafted before this round was changed.
+- New words this round, where the glossary has no row: Drip تسريب, Rate المعدل, Theatre list
+  قائمة العمليات, Suggest a plan «اقتراح خطة», Order this day «ترتيب هذا اليوم» (Order as
+  sequence, الترتيب), Publish نشر, Standby احتياط, Planner المخطّط, Local staff الطاقم المحلي,
+  Backup codes الرموز الاحتياطية, Recovery code رمز الاسترداد, Temporary code رمز مؤقت,
+  Two-factor sign-in تسجيل الدخول بالمصادقة الثنائية, Push الإشعارات الفورية.
+
+### The second look (patient and safety rows of this round)
+
+I read the Arabic of the 231 rows alone, wrote down what each says in English, and compared by
+script (negation, before/after, more/less, stop/pause, delete/remove/discard). **3 rows
+changed.** The brief asks for ten examples; there are only 3. No lost negation or swapped
+before/after was found; the same reader wrote and re-read the texts.
+
+| Id | Before | After | Why |
+|---|---|---|---|
+| `rdfbefd96b6` | إزالة قفل تسجيل الدخول | فك قفل تسجيل الدخول | Read back as "Remove the sign-in lock"; the glossary keeps Remove for taking a thing off a list. "Clear a lock" is to unlock |
+| `r8b1cfd42db` | دوره كما يُقال عادةً (اختياري) | دوره بعباراتك (اختياري) | Read back as "his role as it is usually said"; the English asks for the role in the user's own words |
+| `r65c54538fb` | سؤال من يمكنه إعطاء التخدير | الطلب ممّن يمكنه إعطاء التخدير | Read back as "Ask who can give anesthesia?" (a question to the user); the button sends a request to the people who can |
+
+### Rows I am least sure of
+
+| Id | English | Draft | Why |
+|---|---|---|---|
+| `rbe1b45a9bb` | Drip instead… | تسريب بدلًا من ذلك… | "Drip" is new this round: drafted as تسريب (infusion) everywhere; "Rate" as المعدل |
+| `r2f006480bd` | A drip's total is the one a person entered. It is not added to the do… | إجمالي التسريب هو ما أدخله شخص. لا يُضاف إلى الجرعات، ولا يُحسب أي إج… | Same word; a reviewer may prefer التسريب الوريدي or التنقيط |
+| `r1854e84d0b` | A drip's total is the one a person entered, in its own unit. It is no… | إجمالي التسريب هو ما أدخله شخص، بوحدته الخاصة. لا يُضاف إلى ما أُعطي. | "It is not added to given": "given" is a column; drafted as "what was given" |
+| `r6af573921a` | What was given in all, as you read it. It can be left empty. | الكمية المعطاة إجمالًا، كما تُقرأ. يمكن تركها فارغة. | "as you read it" (from the bag) drafted as a passive, to avoid a gender |
+| `r634edb70af` | Ages and clearing plans come from the server; without a connection th… | تأتي الأعمار وخطط الإجازة للجراحة من الخادم؛ وبدون اتصال لم تُطبَّق ق… | "clearing plans" drafted as plans for clearance for surgery (مُجاز للجراحة) |
+| `r33a8d795fe` | Recovery code | رمز الاسترداد | Recovery code: رمز الاسترداد. The glossary's Recovery (الإفاقة) is the anesthesia room |
+| `rde45f5b1c0` | Backup codes | الرموز الاحتياطية | Backup codes: الرموز الاحتياطية. The glossary's Backup (نسخة احتياطية) is a copy of the database |
+| `r65c54538fb` | Ask who can give anesthesia | الطلب ممّن يمكنه إعطاء التخدير | Asks the people who can give anesthesia to take the case (the app sends a call) |
+| `re608b00ff3` | Given by local staff | يعطيه الطاقم المحلي | Anesthesia given by the host hospital's own staff |
+| `rdbb4f0508d` | Standby | احتياط | Standby: احتياط. The short column "SB" (`r696122d681`) has the same word; no Arabic abbreviation |
+| `r087157cf04` | Packing | توزيع الحالات | Packing and Placing (scheduling assistant): named by what they do |
+| `r3d0256c653` | Spread fills each room-day up to the target first. Fill uses the firs… | «Spread» يملأ كل يوم في كل غرفة حتى النسبة المستهدفة أولًا. «Fill» يس… | Quotes the option names in English (Spread, Fill first days; also Room teams, By load in `re070811c95`): the labels are built in code and not in the review file yet. Once they are drafted, these rows should quote the Arabic labels |
+| `rb621d18cdd` | Doses, vital signs, lab values and dates are shown to you this way. W… | تُعرض لك الجرعات والعلامات الحيوية ونتائج المختبر والتواريخ بهذه الطر… | Keeps 2,500 / 2.5 / 2500 as written: the point of the sentence is the typed form |
+| `r9104db75f6` | Amina | أمينة | Sample names in the appearance preview, written in Arabic letters (أمينة حداد) |
+| `r5349cd998a` | No person has checked these translations yet. Their patient pages say… | لم يراجع أي شخص هذه الترجمات بعد. تذكر صفحات المرضى بها ذلك في سطر وا… | Patient-language switch: says no person checked these translations |
+| `r8330bc7d23` | Read by a person: English and Arabic. German also follows the server … | راجعها شخص: الإنجليزية والعربية. وتتبع الألمانية أيضًا إعداد الخادم P… | "Read by a person: English and Arabic" means the patient tables' Arabic |
+| `r5d9820be25` | To update, open Coolify → your project → firstline and press Redeploy… | للتحديث، يُفتح Coolify ← مشروعك ← firstline ويُضغط Redeploy، أو يُشغَ… | Menu path with arrows: ← between Arabic words, → between two Latin names (`rd6e8cc6642`) |
+| `r0a9e036987` | AM | ص | AM/PM as ص / م |
+
+### Needs a code change
+
+| Id | English | Draft | Why |
+|---|---|---|---|
+| `r03acb9740a` | Request {done}. | الطلب: {done}. | {done} is the English status word (approved, denied) |
+| `r4f06e56789` | Create New {one} | إنشاء {one} جديد | {one} is the organization's English word for a mission; Arabic "new" (جديد) also takes its gender |
+| `r61abd101b9` | Save it as your default and every list shows times like this. You can… | عند حفظه كإعدادك الافتراضي تعرض كل القوائم الأوقات بهذه الطريقة. يمكن… | One sentence in two rows; the second row (`r5fcca3882f`) is the place in Settings |
+| `r46c85b58bd` |  · drip:  | · تسريب: | A fragment glued between two values |
+| `rb0d47bf8ba` | {UNIT_HINT} {DRAFT_LABEL}: the list of units. | {UNIT_HINT} {DRAFT_LABEL}: قائمة الوحدات. | {UNIT_HINT} and {DRAFT_LABEL} are English sentences from the shared package |
+| `rd21297a1e8` |  · {waitingPatients} patient(s) waiting for a suggestion | · مرضى بانتظار اقتراح: {waitingPatients} | A fragment with a hand plural, "patient(s)" |
+| `rbe8355439b` | Every {h} hours | كل {h} ساعة | "Every {h} hours": the Arabic noun after a number changes with the number |
+
+Counts written as "label: {n}" or "(…)" to avoid a plural: `r639ea13e4d`, `re09e5f4aa0`, `r1eae261d68`, `r92e50ab950`, `r4fcefe805b`, `r04eb7efe30`, `rab1b806903`, `r42464c976c`, `r2fce22f844`, `r73bd9361cb`, `r1808a7137c`, `r21203a5bfc`, `rc01b664be6`, `r267aa4e21c`, `r31194f53ec`, `r4c46ce493a`, `r714cd829fc`.
+"1 case" and "1 open case" are written as words (حالة واحدة); `check` reports the number.
+
+### May not fit
+
+| Id | English | Draft |
+|---|---|---|
+| `r747be1bbfc` | Reset two-factor sign-in | إعادة تعيين تسجيل الدخول بالمصادقة الثنائية |
+| `r416224ed5c` | Ask to reset two-factor sign-in | طلب إعادة تعيين تسجيل الدخول بالمصادقة الثنائية |
+| `rf71924b083` | Reset and make code | إعادة التعيين وإنشاء رمز |
+| `r48a12b9b38` | Send iPhone push | إرسال الإشعارات الفورية إلى iPhone |
+| `r18c9f81fc1` | Push devices | أجهزة الإشعارات الفورية |
+| `rb51ae72bb5` | Who can reset two-factor sign-in | من يمكنه إعادة تعيين تسجيل الدخول بالمصادقة الثنائية |
+| `rd684720d50` | Add a new clinician or triage user and email them login credentials | إضافة مستخدم جديد من مقدّمي الرعاية الصحية أو الفرز وإرسال بيانات تسج… |
+
+### Drafts from before this round that look wrong (not changed)
+
+| Id | English | Draft today | Why |
+|---|---|---|---|
+| `r21032360e0` | Pending Admin-Created Accounts | حسابات أنشأها مسؤول بانتظار التأكيد | Pending is قيد الانتظار in the glossary; "بانتظار التأكيد" (awaiting confirmation) is narrower. This round's `refecca38cc` follows the glossary |
+| `r8f3a95973e` | Publish… | نشر | The ellipsis of the English is missing |
+| `r1f69a52333` | Dr | الطبيب | Column of the medical orders table: whoever prescribed. The glossary has Prescriber = واصف الدواء, and asks for Clinician where the English says Doctor for any clinician |
+| `rd35c7fe1e6` | Last Name | العائلة اسم | Words in the wrong order (a patient table text, listed above already); the other Last name rows say اسم العائلة |
+
+### English texts that are unclear or inconsistent
+
+- "Licence" (`rb147808602`, `rd4e4225953`) next to "License" elsewhere.
+- `ra7824272a7` lists the 8 languages of the stock messages; German is not among them.
+- `r03acb9740a` "Request {done}." builds a sentence from an English word.
+- "Notifications sent" (`r15f2ff91f4`) and "Notifications Sent" are two rows with one meaning.
+
+### Glossary
+
+- No glossary word changed or doubted this round. Most `check` reports on these rows are the
+  glossary word's other meaning: sign-in (Sign), backup codes (Backup), recovery code
+  (Recovery), local staff (Local), order as sequence (Order), edit history (History).
