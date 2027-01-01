@@ -1,6 +1,6 @@
 // apps/web/components/ui/RoleChip.tsx
 //
-// A person's role (Doctor, Triage, Med-evac...) as a small chip: role icon + word on the
+// A person's role (Doctor, Triage...) as a small chip: role icon + word on the
 // role's colour (design-system plan D8 / Q12: role colours stay for icons and chips, they are
 // not button intents). Not interactive. Replaces the old role Button variants
 // (doctorBackground, triageBackground, medEvacBackground) that were drawn as a disabled Button.

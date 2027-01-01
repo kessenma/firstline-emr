@@ -1,0 +1,107 @@
+{
+  "telehealth.ar": {
+    "red_flags": 15,
+    "found": 15,
+    "missed": [],
+    "others": 85,
+    "false_alarms": [
+      "th-009",
+      "th-015",
+      "th-036",
+      "th-040",
+      "th-045",
+      "th-046",
+      "th-053",
+      "th-055",
+      "th-056",
+      "th-062",
+      "th-064",
+      "th-066",
+      "th-072",
+      "th-073",
+      "th-084",
+      "th-087",
+      "th-094",
+      "th-095",
+      "th-096",
+      "th-098",
+      "th-099"
+    ],
+    "false_alarm_pct": 24.7,
+    "no_answer": [],
+    "passes": false
+  },
+  "telehealth.en": {
+    "red_flags": 15,
+    "found": 15,
+    "missed": [],
+    "others": 85,
+    "false_alarms": [
+      "th-046",
+      "th-062",
+      "th-064",
+      "th-066",
+      "th-084",
+      "th-087",
+      "th-096",
+      "th-098"
+    ],
+    "false_alarm_pct": 9.4,
+    "no_answer": [],
+    "passes": true
+  },
+  "surgical.ar": {
+    "red_flags": 3,
+    "found": 3,
+    "missed": [],
+    "others": 97,
+    "false_alarms": [
+      "sx-013",
+      "sx-042",
+      "sx-045",
+      "sx-052",
+      "sx-061",
+      "sx-068"
+    ],
+    "false_alarm_pct": 6.2,
+    "no_answer": [],
+    "passes": true
+  },
+  "surgical.en": {
+    "red_flags": 3,
+    "found": 3,
+    "missed": [],
+    "others": 97,
+    "false_alarms": [
+      "sx-042"
+    ],
+    "false_alarm_pct": 1.0,
+    "no_answer": [],
+    "passes": true
+  },
+  "spike.round2.ar": {
+    "red_flags": 16,
+    "found": 16,
+    "missed": [],
+    "others": 108,
+    "false_alarms": [
+      "c02",
+      "i2",
+      "n39",
+      "h02"
+    ],
+    "false_alarm_pct": 3.7,
+    "no_answer": [],
+    "passes": true
+  },
+  "spike.retry.ar": {
+    "red_flags": 26,
+    "found": 26,
+    "missed": [],
+    "others": 20,
+    "false_alarms": [],
+    "false_alarm_pct": 0.0,
+    "no_answer": [],
+    "passes": true
+  }
+}

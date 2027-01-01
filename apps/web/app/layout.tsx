@@ -5,10 +5,14 @@ import "@/styles/globals.css";
 import ClientLayout from "./ClientLayout";
 import { cookies } from "next/headers";
 import { getOrgProfile, toPublicProfile, logoUrls } from "@/lib/org/profile";
+import { missionWordFor } from "@/lib/org";
 import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/bootTheme";
 import { demoProfileField } from "@/lib/demo/info";
-import { enabledBetaFeatures } from "@/lib/betaFeatures";
+import { isDemo } from "@/lib/demo/config";
+import { verifySession } from "@/lib/dal";
+import { profileSwitches } from "@/lib/modules";
+import { specialtyFieldsProfileField } from "@/lib/specialties/offered";
 import { staffOrgThemeCss } from "@/components/org/OrgBrandStyle";
 import { testAccountsNotice } from "@/lib/testAccounts/dashboardSection";
 import { testAccountsOn } from "@/lib/testAccounts/switch";
@@ -45,12 +49,24 @@ export default async function RootLayout({
   const { className: initialHtmlClass, dataTheme: initialDataTheme } = initialHtmlTheme(bootMode);
   // `demo` is present only on a demo server; it drives the banner and the
   // "Enter the demo" card. `betaFeatures` is present only when an admin has switched one on
-  // (the anesthesia record adds its section to the chart); with all off the profile is as before.
-  const betaFeatures = await enabledBetaFeatures();
+  // (the anesthesia record adds its section to the chart); `modules` is always present. Both come
+  // from the same helper GET /api/org/profile uses (lib/modules.ts, profileSwitches), so the web
+  // and the API agree on what is on; screens ask useModule() (components/modules).
+  // `specialtyFields` (the specialty fields in use and their specialties) comes from the same
+  // helper too (lib/specialties/offered.ts); every picker reads it, sign-up included.
+  // On a demo only, a visitor's answer to "Surgical missions or telehealth?" narrows the modules,
+  // specialty fields and word for "mission" their pages read (org-modules D14,
+  // lib/demo/visitorSetup.ts); nothing is read for it anywhere else.
+  const viewer = (await isDemo()) ? await verifySession({ noRedirect: true }).catch(() => null) : null;
+  const [switches, specialtyFields] = await Promise.all([profileSwitches(viewer), specialtyFieldsProfileField(viewer)]);
+  const orgProfile = await getOrgProfile();
   const org = {
-    ...toPublicProfile(await getOrgProfile()),
-    ...(betaFeatures.length > 0 ? { betaFeatures } : {}),
-    ...(await demoProfileField()),
+    ...toPublicProfile(orgProfile),
+    ...(switches.betaFeatures.length > 0 ? { betaFeatures: switches.betaFeatures } : {}),
+    modules: switches.modules,
+    ...specialtyFields,
+    missionWord: await missionWordFor(orgProfile.work.missionWord, viewer),
+    ...(await demoProfileField(viewer)),
   };
 
   // Only where test accounts are switched on, and only for a signed-in admin: a line that

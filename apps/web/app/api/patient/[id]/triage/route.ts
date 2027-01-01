@@ -14,6 +14,9 @@ import { checkChartAccess, denySpecialtyChange } from "@/lib/patient/chartAccess
 import { recordChartUse } from "@/lib/patient/chartAccessRecord";
 import { patientRowWithSpecialties } from "@/lib/specialties/read";
 import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
+import { patientStatusSet, statusAfterPick } from "@/lib/patient/statusSet";
+import { isTriage } from "@firstline/shared/user";
+import { recordPickAfterSave } from "@/lib/medgemma/triageSpecialty";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -104,6 +107,23 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     }
     if (held) updateData.hasSpecialtyWithoutDoctors = false;
 
+    // Telehealth triage (lib/patient/statusSet.ts, org-modules D6): picking a specialty moves a
+    // New patient to In care in this same save. The surgical set keeps its status as it is.
+    if (held?.ok) {
+      const moved = statusAfterPick(await patientStatusSet({ patientId: id }), existingPatient[0].status, held.value);
+      if (moved) {
+        updateData.status = moved;
+        // Like "Pre-Op / Cleared" in the surgical set, the move records who triaged the patient.
+        if (!triagedBy && isTriage(session.accountType)) {
+          updateData.triagedBy = {
+            firstName: session.firstName ?? "",
+            lastName: session.lastName ?? "",
+            email: session.email,
+          };
+        }
+      }
+    }
+
     // Handle hospital
     if (hospital !== undefined) {
       updateData.hospital = hospital;
@@ -130,6 +150,10 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       userId: session.userId,
       accountType: session.accountType,
     });
+
+    // MedGemma's waiting suggestion (lib/medgemma/triageSpecialty.ts): the pick takes it or
+    // changes it, in the record of suggestions. Never in the way of the save.
+    if (held?.ok) await recordPickAfterSave(id, held.value, session.userId);
 
     return NextResponse.json(
       {

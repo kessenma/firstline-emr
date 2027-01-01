@@ -31,6 +31,10 @@ export const SCOPE_LABELS: Record<CliScope, { label: string; hint: string; cauti
     hint: "Register, change and revoke systems that read records over the FHIR API",
     caution: "Registering a system decides who can read patient data. Tick only for a machine you trust with that.",
   },
+  "notices:send": {
+    label: "Test notices",
+    hint: "Send test notices to test accounts (test servers with test accounts switched on only)",
+  },
 };
 
 export function scopesText(scopes: readonly CliScope[]): string {

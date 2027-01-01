@@ -28,9 +28,27 @@ code:
   - apps/mobile/src/screens/patient-dashboard/
   - apps/mobile/src/components/dashboard-filters/
   - packages/shared/src/patient/enums.ts
+  - packages/shared/src/org/specialtyFields.ts
+  - apps/web/lib/specialties/offered.ts
+  - apps/web/hooks/useOfferedSpecialties.ts
+  - apps/web/lib/patient/statusSet.ts
+  - apps/web/lib/patient/archive.ts
+  - apps/web/hooks/usePatientStatusSet.ts
   - packages/shared/src/patient-dashboard/
   - packages/shared/src/csv/parse.ts
   - apps/web/components/patient-dashboard/CLAUDE.md
+  - apps/web/components/medgemma/LookFirstMark.tsx
+  - apps/web/components/medgemma/TriageSuggestion.tsx
+  - apps/web/components/patient-dashboard/PatientMobileActions.tsx
+  - apps/web/components/medgemma/MedGemmaBetaBadge.tsx
+  - apps/web/components/medgemma/useLookFirst.ts
+  - apps/web/app/api/medgemma/look-first/route.ts
+  - apps/web/lib/medgemma/lookFirst.ts
+  - apps/mobile/src/components/medgemma/
+  - apps/mobile/src/utils/medgemma/
+  - apps/mobile/src/services/medgemma.ts
+  - apps/mobile/src/hooks/useMedGemma.ts
+  - apps/mobile/src/hooks/useTriageSuggestion.ts
 ---
 
 As triage staff you see new patients first: you clear them, set how urgent they are, and pick a
@@ -43,6 +61,7 @@ specialty. Picking the specialty is what notifies the clinicians.
 />
 
 ## The patient dashboard
+<Tags of="offline triage" />
 
 Open **Patient Dashboard** from Home or the bottom menu. It lists every patient, newest first, with
 names as initials, and updates while open.
@@ -65,6 +84,7 @@ names as initials, and updates while open.
 - Saved views: **My urgent cases**, **Unassigned leads**, or your own with **Save current filters**.
 
 ## New patients from Telegram
+<Tags of="partly triage" />
 
 Patients message the Firstline bot and fill in an intake form (see [For
 patients](/patients/for-patients/)). Triage staff then get a **New Patient Registration**
@@ -83,7 +103,10 @@ columns are optional, so files made from the older template still load.
 **Gender** is required when you add a patient on the web, by hand or in the CSV file's **gender**
 column (Male, Female, Other or Prefer not to say); a row without it is flagged before upload.
 
+In the iPhone app, adding a patient by hand works offline; a CSV upload needs a connection.
+
 ## Triage a patient
+<Tags of="syncs-later triage" />
 
 <Shot id="triage-02-triage-row" where="web" alt="A dashboard row with Status, Priority, Specialty and Additional Notes being set"
   marks={[
@@ -112,19 +135,98 @@ Priorities:
 
 Statuses:
 
-<RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_STATUS_VALUES" quiet />
+<RepoValues path="packages/shared/src/patient/enums.ts" name="SURGICAL_STATUSES" quiet />
 
 A patient moves to **Peri-Op / In Surgery** when their case starts on the Theatre list or in the
 anesthesia record. A clinician choosing it here starts the patient's nearest planned case; with no
 case planned, nothing changes. Joining a care team no longer moves them.
 **Post-Op / Discharged** patients move to the **Discharged** view.
 
+## In a telehealth organization
+<Tags of="syncs-later triage" />
+
+An organization without surgery (the **Telehealth** preset in [Modules](/admin/modules/)) uses a
+shorter list of statuses:
+
+<RepoValues path="packages/shared/src/patient/enums.ts" name="TELEHEALTH_STATUSES" quiet />
+
+- A new patient, from the intake form, **+** or a CSV file, starts as **New**.
+- **Priority first.** The specialty unlocks once a priority is chosen; there is no clearing step.
+- **Picking the specialty moves the patient from New to In care** in the same save, and notifies
+  the specialty's clinicians as above. **Triaged By** shows your name.
+- Clinicians then set **Follow-up** or **Closed**. Clinicians can't set a patient back to **New**.
+- **Closed** patients move to the **Discharged** view, like **Post-Op / Discharged**.
+- A patient who already had a surgical status (from before the switch) keeps it and shows it as
+  it is; the status list offers the telehealth statuses plus that one. The server accepts only
+  the organization's statuses or the one the patient already has.
+
+## MedGemma's specialty suggestion
+<Tags of="online triage" />
+
+When an admin has connected [MedGemma](/admin/medgemma/), the Specialty cell of a patient with no
+specialty yet shows a suggestion once you can pick (in a telehealth organization, after the
+priority). It suggests; you decide.
+
+- **Suggested:** up to three specialties from your organization's list, with a short reason for
+  the first. **Use** picks one exactly as the dropdown does: the patient moves from **New** to
+  **In care** and the specialty's clinicians are notified, or **No Clinicians Available** opens.
+- **Suggested, unsure, check the form:** the model was not sure. Read the form before you use it.
+- **Needs a person:** the form is too thin to suggest from (a complaint of eight words or fewer
+  and nothing else filled in), or the model could not choose. Pick as usual.
+- **Nothing yet:** suggestions come in batches (the line says when the next one runs). If your
+  admin marked the model fast enough, **Suggest now** asks for this patient at once.
+- No number is shown. A suggestion made before the form changed is hidden until the next batch.
+- Only triage and admins see suggestions, and only for charts they can open. The model gets the
+  complaint, the diagnosis, age, sex, chronic diseases, medicines and allergies, never names or
+  contact details. Arabic is sent as the patient typed it.
+- Without a connected model the line is greyed with a link to the setup page; your admin can
+  hide MedGemma buttons altogether.
+- On a narrow screen (the dashboard's cards), the suggestion is at the top of the **Specialty**
+  drawer; **Use** saves it the same way and closes the drawer. To pick yourself, tick up to two
+  specialties (the patient's own start ticked) and tap **Done**: it saves them and closes the
+  drawer.
+- In the iPhone app, a patient's card shows the suggestion (or **Needs a person**) above its
+  buttons once you can pick, and the **Specialty** sheet shows it at the top with the other lines
+  (the next batch, **Suggest now**, the greyed line). **Use** picks the name as the sheet does.
+
+Every suggestion and what triage did with it (used, changed, ignored) is kept in the
+[record of suggestions](/admin/medgemma/#the-admin-section). How it was tested on Arabic forms:
+[Firstline Research](https://research.firstline.care/medgemma-vs-falcon-arabic/). The made-up test cases and
+results are [on Hugging Face](https://huggingface.co/datasets/remoteHaus/firstline-medgemma-arabic-intake).
+
+<Shot id="triage-medgemma-suggestion" where="web" alt="The Specialty cell of a telehealth patient with MedGemma's suggestion: two specialties, a short reason and a Use button for each">
+  Local stack with a model connected, Telehealth preset, signed in as huda@demo.firstline.local.
+  On an Arabic intake patient with a priority set and no specialty, after a batch.
+</Shot>
+
+## Look first (Beta)
+<Tags of="online triage" />
+
+When MedGemma is connected and your admin left **"Look first" flag** on, MedGemma also reads the
+form of each new patient who has not been triaged yet (no priority, no specialty) for danger signs
+that may need emergency or in-person care: chest pain over 50, trouble breathing, heavy bleeding,
+signs in pregnancy or in a small child, thoughts of self-harm and the like (a standard list from
+WHO sources).
+
+- A flagged patient moves to the **top of the list** and shows a small **Look first** mark with a
+  **Beta** badge, on the table and on the cards of a narrow screen, and on the iPhone app's cards
+  (tap **Beta** there for what the mark means). Read that form first.
+- The mark gives **no reason** and changes nothing: no priority, no status, nothing the patient
+  sees. You set the priority as usual; once the patient has a priority or a specialty the mark is
+  gone and the list keeps its usual order.
+- A patient **without** the mark is not checked as safe. Read every form as before. Batches run on
+  a schedule, so a mark can come late.
+- Only triage and admins see it. It was tested on invented cases written by an AI (every danger
+  sign found, one false alarm in twenty), not yet by a clinician.
+
 ## What picking a specialty does
+<Tags of="syncs-later triage notifications" />
 
 - **If an approved clinician has that specialty**, it's saved and those clinicians are notified (web and
   iPhone push). Only clinicians whose profile lists the **patient's country** are notified, so fill in
   **Country** under the chart's Patient Info.
-- **If none does**, **No Clinicians Available** opens. Pick another specialty, or **Proceed Anyway**:
+- **If none does**, **No Clinicians Available** opens. Pick another specialty (it offers only those
+  your patients can take that have a clinician), or **Proceed Anyway**:
   the specialty is saved, the triage team is notified, and the patient shows under **Unassigned Specialty Only** until a
   clinician is available or you change it.
 
@@ -134,11 +236,27 @@ case planned, nothing changes. Joining a care team no longer moves them.
   still pending approval). Capture the dialog with the alternative specialties listed.
 </Shot>
 
-The specialties today are all orthopedic:
+### Which specialties are offered
 
-<RepoValues path="packages/shared/src/constants/doctor-specialties.ts" name="DoctorSpecialtyList" quiet />
+Every specialty list (the dashboard's Specialty cell and filters, create patient, sign-up, the
+profile, admin user creation) offers the specialties of the **specialty fields in use**. An admin
+picks the fields in [Modules](/admin/modules/#specialty-fields-in-use), or with a preset.
+
+| Field | Specialties | In use |
+| --- | --- | --- |
+| Orthopedics | Hand & Upper Extremity, Foot & Ankle, Spine, Sports Medicine & Arthroscopy, Orthopedic Trauma, Pediatric Orthopedics, Orthopedic Oncology, Total Joints & Arthroplasty | On a new server, and with the Surgical missions and Both presets |
+| Medicine | Family medicine, Internal medicine, Pediatrics, Obstetrics and gynecology, Dermatology, Rheumatology, Endocrinology and diabetes, Cardiology | With the Telehealth and Both presets |
+| Mental health (Beta) | Mental health, Psychiatry, Psychotherapy | With the Telehealth and Both presets |
+| Anesthesia (Beta) | Anesthesia | When an admin switches it on |
+
+- A telehealth organization's lists show the Medicine and mental health names and no
+  orthopedic ones; a surgical organization's lists show the eight orthopedic names, as before.
+- A specialty a patient or clinician already has stays theirs, and stays in their list, even when
+  its field is switched off.
+- Where the names come from: [Sources and credits](/about/sources-and-credits/#specialty-names).
 
 ## The care team
+<Tags of="syncs-later triage" />
 
 - The first time you set a patient's status, priority or specialty, you join their care team as
   **Triage**. **Triaged By** shows your name once you clear them.
@@ -148,12 +266,16 @@ The specialties today are all orthopedic:
   lead (see [Clinical operations](/admin/clinical/)).
 
 ## Planning the day
+<Tags of="partly cases triage" />
 
 Cleared patients with no case wait in **Waiting** on the [Theatre list](/clinicians/my-cases/).
 An admin can mark a triage account as a mission's **planner**: planners build the day's list in a
 draft, put clinicians and local staff on cases, and publish it
 ([Building the list](/clinicians/building-the-list/)). Without that marker, triage
 members of the mission see the list but don't change it.
+
+In the iPhone app, the Theatre list and a planner's draft work offline; publishing the list and
+saving the plan at clearing need a connection.
 
 ### The plan at clearing
 
@@ -177,6 +299,7 @@ takes them. The greyed **Suggest operation** button needs
 </Shot>
 
 ## Notifications
+<Tags of="online notifications" />
 
 The bell in the bottom menu shows your unread count; the iPhone app also sends push notifications.
 As triage you get new patient registrations, patients added by staff, specialties with no clinicians, and admin

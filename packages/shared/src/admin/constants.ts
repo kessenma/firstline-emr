@@ -61,6 +61,7 @@ export type AdminSectionId =
   | 'appearance'
   | 'privacy-settings'
   | 'legal-documents'
+  | 'modules'
   | 'beta-features'
   | 'missions-management'
   | 'mission-join-requests'
@@ -69,6 +70,7 @@ export type AdminSectionId =
   | 'powersync-service'
   | 'phone-builds'
   | 'translation-service'
+  | 'medgemma'
   | 'image-storage'
   | 'clear-test-data'
   | 'user-feedback'
@@ -127,6 +129,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   { id: 'appearance', appId: 'appearance', onPhone: 'section', title: 'Appearance', subtitle: 'Logo and colors, with a preview', category: 'organization' },
   { id: 'privacy-settings', appId: 'privacySettings', onPhone: 'section', title: 'Privacy Settings', subtitle: 'Push detail, screenshots, deleting patients', category: 'organization' },
   { id: 'legal-documents', appId: 'legalDocuments', onPhone: 'section', title: 'Legal Documents', subtitle: 'Terms, privacy and patient agreement', category: 'organization' },
+  { id: 'modules', appId: 'modules', onPhone: 'section', title: 'Modules', subtitle: 'What kind of organization this is, and the parts of the app it uses', category: 'organization' },
   { id: 'beta-features', appId: 'betaFeatures', onPhone: 'section', title: 'Beta Features', subtitle: 'Switch on features that are still being tried', category: 'organization' },
 
   // Missions
@@ -142,6 +145,8 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   { id: 'powersync-service', appId: 'powerSyncService', onPhone: 'section', title: 'PowerSync Service', subtitle: 'Offline sync functionality', category: 'systemTools' },
   { id: 'phone-builds', appId: 'phoneBuilds', onPhone: 'section', title: 'Phone Builds', subtitle: 'Which app build each phone runs', category: 'systemTools' },
   { id: 'translation-service', appId: 'translationService', onPhone: 'section', title: 'Translation Service', subtitle: 'Translation health and testing', category: 'systemTools' },
+  // MedGemma, an optional model (docs/features/medgemma, Admin): web only for now.
+  { id: 'medgemma', appId: 'medgemma', onPhone: 'none', title: 'MedGemma', subtitle: 'An optional model that suggests, never decides', category: 'systemTools' },
   // Section id stays 'image-storage' — it is a routing key (deep links,
   // persisted prefs); only the display strings say "media".
   { id: 'image-storage', appId: 'imageStorage', onPhone: 'section', title: 'Media Storage', subtitle: 'Browse stored media', category: 'systemTools' },

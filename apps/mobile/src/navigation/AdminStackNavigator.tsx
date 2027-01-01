@@ -10,7 +10,11 @@ import PowerSyncTestScreen from '../screens/admin/PowerSyncTestScreen';
 
 export type AdminStackParamList = {
   // `email`: a person to open in the section (a notification's link to Password & 2FA Reset).
-  AdminDashboard: { initialSection?: string; email?: string } | undefined;
+  // `fromNotification`: opened by a notice (Back returns to Notifications); `at`: a new value per
+  // tap, so the same notice opens its section again (utils/notifications/openTarget.ts).
+  AdminDashboard:
+    | { initialSection?: string; email?: string; fromNotification?: boolean; at?: number }
+    | undefined;
   PowerSyncTest: undefined;
 };
 

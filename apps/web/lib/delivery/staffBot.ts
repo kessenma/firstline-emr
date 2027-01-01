@@ -20,11 +20,10 @@ import {
 } from "@firstline/shared/staff-bot";
 import { enqueueStaffBotMessages, PRIORITY, type OutboxMessage } from "../staff-bot/outbox";
 import { isClinician } from "@firstline/shared/user";
+import { publicBaseUrl } from "../org/serverUrl";
 
-/** The address staff open the app at. Buttons in Telegram point here. */
-export function publicBaseUrl(): string {
-  return (process.env.PUBLIC_URL || process.env.NEXTAUTH_URL || "").replace(/\/+$/, "");
-}
+/** The address staff open the app at. Buttons in Telegram point here (lib/org/serverUrl). */
+export { publicBaseUrl };
 
 /** Users with an active link to the bot that's running now. */
 export async function linkedUserIds(

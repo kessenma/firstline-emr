@@ -11,10 +11,9 @@
 // Nothing here says whether the caller may CHANGE the settings. That is the settings route's
 // answer (`canEdit`, GET /api/anesthesia/mission-settings), asked by the page when it loads.
 import { isUuid } from "@firstline/shared/anesthesia";
-import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { db } from "@/db";
 import { seenMission, type Caller } from "@/lib/anesthesia/leadStanding";
-import { isBetaFeatureEnabled } from "@/lib/betaFeatures";
+import { ANESTHESIA_RECORD_MODULE, isModuleEnabled } from "@/lib/modules";
 
 export interface OpenedSettingsPage {
   mission: {
@@ -33,7 +32,7 @@ export function missionOfAddress(param: string | null | undefined): string | nul
 }
 
 export async function openSettingsPage(param: string, session: Caller): Promise<OpenedSettingsPage | null> {
-  if (!(await isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE))) return null;
+  if (!(await isModuleEnabled(ANESTHESIA_RECORD_MODULE))) return null;
   const missionId = missionOfAddress(param);
   if (missionId === undefined) return null;
   const seen = await seenMission(db, missionId, session);

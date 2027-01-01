@@ -34,6 +34,11 @@ export const demoVisitors = pgTable(
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).defaultNow().notNull(),
     // Set by "Leave the demo": the copy is no longer found and goes at the next cleanup.
     leftAt: timestamp("left_at", { withTimezone: true }),
+    // The visitor's answer to "Surgical missions or telehealth?" (org-modules D14): "surgical" or
+    // "telehealth", null while not asked (today's demo). Written on every row of the visitor (their
+    // admin and doctor copies share it) and read by their space (lib/demo/visitorSetup.ts). It
+    // narrows only what this visitor sees; the server's own switches never change.
+    setup: varchar("setup", { length: 16 }),
   },
   (table) => [
     uniqueIndex("demo_visitors_key_role_idx")

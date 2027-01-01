@@ -20,6 +20,7 @@ import {
 import { useSession } from "next-auth/react";
 import axios from "axios";
 import { useUnreadNotificationCount } from "@/hooks/useUnreadNotificationCount";
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
 import {
   Popover,
   PopoverContent,
@@ -53,6 +54,8 @@ export function BottomMenu({
   const messagePopoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [dashboardPopoverOpen, setDashboardPopoverOpen] = useState(false);
   const dashboardPopoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // My cases is the surgery module's (org-modules seam).
+  const surgeryOn = useModule(SURGERY_MODULE);
 
   // Scroll visibility logic
   const [isVisible, setIsVisible] = useState(true);
@@ -147,11 +150,15 @@ export function BottomMenu({
       label: "Patient Dashboard",
       path: "/patient-dashboard",
     },
-    {
-      icon: CalendarClock,
-      label: "My cases",
-      path: "/my-cases",
-    },
+    ...(surgeryOn
+      ? [
+          {
+            icon: CalendarClock,
+            label: "My cases",
+            path: "/my-cases",
+          },
+        ]
+      : []),
     ...(isAdmin
       ? [
           {

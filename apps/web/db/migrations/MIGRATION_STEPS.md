@@ -431,8 +431,7 @@ If you encounter issues:
 3. Verify all migrations ran successfully
 4. Check the comprehensive documentation:
    - `PUSH_DEVICES_MIGRATION_GUIDE.md`
-   - `PUSH_DEVICES_IMPLEMENTATION_SUMMARY.md`
-   - `PUSH_DEVICES_QUICK_START.md`
+   - `apps/docs/content/docs/developers/notifications.mdx` (replaces the old push devices summaries)
 
 ---
 

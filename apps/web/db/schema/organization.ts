@@ -106,6 +106,11 @@ export const organizationProfile = pgTable(
     // anesthesia lead of a mission that is not completed may change the drug list and the case
     // templates. Never the limit table, the clearances or the Beta switch. Default off.
     anesthesiaLeadsEditLists: boolean("anesthesia_leads_edit_lists").default(false).notNull(),
+    // Organization modules (docs/features/org-modules/README.md, D18): the preset an admin last
+    // applied, "surgical", "telehealth" or "both" (@firstline/shared/modules). Null: never
+    // chosen, and the organization works as Surgical missions. The module switches themselves are
+    // in `org_modules`; this only says which preset filled them in.
+    modulePreset: varchar("module_preset", { length: 16 }),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -117,6 +122,10 @@ export const organizationProfile = pgTable(
       sql`${table.missionWord} in ('mission', 'program', 'project', 'deployment', 'service')`,
     ),
     check("organization_profile_cycle_start_month_check", sql`${table.cycleStartMonth} between 1 and 12`),
+    check(
+      "organization_profile_module_preset_check",
+      sql`${table.modulePreset} is null or ${table.modulePreset} in ('surgical', 'telehealth', 'both')`,
+    ),
   ],
 );
 

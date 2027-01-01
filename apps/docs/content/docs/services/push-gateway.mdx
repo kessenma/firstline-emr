@@ -30,9 +30,9 @@ Apple delivers a push to the App Store app only when it is signed with the publi
 The push gateway holds that key. Your server sends it phone tokens and notice text; the gateway signs
 each push and passes it to Apple.
 
-<Callout type="info" title="Not live yet">
-  The gateway is built on the `feat/push-gateway` branch and isn't running yet. It can be tested once
-  the app is on the App Store; the branch is merged after that. See the [Roadmap](/about/roadmap/).
+<Callout type="info" title="Live since 30 Dec 2026">
+  The gateway runs at `https://push.firstline.care`. An install sends through it once an admin
+  turns iPhone push on. The App Store app is in TestFlight; see the [Roadmap](/about/roadmap/).
 </Callout>
 
 ## Who runs it
@@ -158,6 +158,7 @@ gateway with `GATEWAY_INSTALL_KEYS=local:<a key of 16 or more characters>` and g
 ## Related
 
 - [Notifications (admin)](/admin/notifications/)
+- [How notifications work](/developers/notifications/): what each notice is and what a tap opens
 - [Staff Telegram bot](/services/staff-bot/)
 - [Your own push gateway](/publishing/push/)
 - [Data and privacy](/leadership/data-and-privacy/)

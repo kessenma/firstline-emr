@@ -1,0 +1,8 @@
+{
+ "spec,flag,brief_ar,brief_en,meds,questions,pub_spec": {
+  "max_rss_gb": 10.53,
+  "samples": 383,
+  "model_file": "Falcon-H1-3B-Instruct-Q4_K_M.gguf",
+  "seconds": 805.3
+ }
+}

@@ -17,7 +17,7 @@ describe("buildChecklist", () => {
   test("a fresh server has nothing done", () => {
     const c = buildChecklist(base);
     expect(c.doneCount).toBe(0);
-    expect(c.total).toBe(10);
+    expect(c.total).toBe(11);
     expect(c.complete).toBe(false);
   });
 
@@ -30,6 +30,19 @@ describe("buildChecklist", () => {
     expect(up.done).toBe(true);
     const half = buildChecklist({ ...base, env: { TELEGRAM_BOT_TOKEN: "1:abc" }, telegramBotsUp: true });
     expect(half.steps.find((s) => s.id === "patient-bot")!.done).toBe(false);
+  });
+
+  test("the preset step (org-modules D18): not done until a preset is applied; it opens Modules", () => {
+    const none = buildChecklist(base).steps.find((s) => s.id === "modules")!;
+    expect(none.title).toBe("What kind of organization is this?");
+    expect(none.done).toBe(false);
+    expect(none.manual).toBe(false);
+    expect(none.target).toEqual({ kind: "section", section: "modules" });
+    // Right after the name, before the bots.
+    expect(buildChecklist(base).steps.map((s) => s.id).slice(0, 3)).toEqual(["org-name", "modules", "patient-bot"]);
+    const chosen = buildChecklist({ ...base, modulePreset: "telehealth" }).steps.find((s) => s.id === "modules")!;
+    expect(chosen.done).toBe(true);
+    expect(chosen.detail).toBe("Telehealth. Change it, or any switch, under Modules.");
   });
 
   test("manual steps carry who ticked them", () => {
@@ -52,6 +65,7 @@ describe("buildChecklist", () => {
         EMAIL_FROM_ADDRESS: "a@b.org",
       },
       orgName: "Clinic",
+      modulePreset: "surgical",
       telegramBotsUp: true,
       staffBotOnline: true,
       push: { enabled: true, registered: true, checkOk: true },
@@ -74,6 +88,7 @@ describe("buildChecklist", () => {
       ...base,
       env: { TELEGRAM_BOT_TOKEN: "1:a", NEXT_PUBLIC_TELEGRAM_BOT_NAME: "B", RESEND_API_KEY: "r", EMAIL_FROM_ADDRESS: "a@b.org" },
       orgName: "Clinic",
+      modulePreset: "both",
       telegramBotsUp: true,
       staffBotOnline: true,
       push: { enabled: true, registered: true, checkOk: true },

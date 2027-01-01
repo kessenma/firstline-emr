@@ -63,6 +63,7 @@ import { DatePickerField } from '../../../form/DatePickerField';
 import { Button } from '../../../ui/Button';
 import { WebOnlyPartRow } from '../../shared/WebOnlyPartRow';
 import { useAnesthesiaFeature } from '../../../../hooks/useAnesthesiaFeature';
+import { SURGERY_MODULE, useModule } from '../../../../hooks/useModule';
 import {
   NOT_IN_GROUP_CHAT,
   attachmentProblem,
@@ -85,6 +86,7 @@ export function MissionsView() {
   const vm = useMissionsManagementViewModel();
   const navigation = useNavigation();
   const { enabled: anesthesiaOn } = useAnesthesiaFeature();
+  const surgeryOn = useModule(SURGERY_MODULE);
 
   // Modal visibility
   const [showCreate, setShowCreate] = useState(false);
@@ -923,8 +925,9 @@ export function MissionsView() {
                 </View>
               </FormField>
 
-              {/* Kept on the web admin (D7, Kyle's Q7): a row that opens it there. */}
-              {editingMission ? (
+              {/* Kept on the web admin (D7, Kyle's Q7): a row that opens it there. Both rows are
+                  the surgery module's (org-modules seam); the anesthesia record needs it. */}
+              {editingMission && surgeryOn ? (
                 <FormField label="On the web admin" colors={colors}>
                   <View style={{ gap: spacing.sm }}>
                     <WebOnlyPartRow

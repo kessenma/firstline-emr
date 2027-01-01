@@ -202,7 +202,8 @@ describe("who is answered", () => {
       const r = await given(who, PATIENT, { on: false });
       expect(r.status).toBe(403);
       expect(r.body.code).toBe(FEATURE_OFF_CODE);
-      expect(readTables()).toEqual(["org_feature_flags"]);
+      // The module switches (surgery, which the record needs), then its Beta switch.
+      expect(readTables()).toEqual(["org_modules", "org_feature_flags"]);
     }
     // Signed out stays 401 with the feature off: nothing says whether it is on.
     expect((await given(null, PATIENT, { on: false })).status).toBe(401);
@@ -230,7 +231,8 @@ describe("who is answered", () => {
     for (const patientId of [null, "not-an-id", `${PATIENT}' or 1=1`]) {
       const r = await given(people.triage, patientId);
       expect(r.status).toBe(400);
-      expect(readTables()).toEqual(["org_feature_flags"]);
+      // The module switches (surgery, which the record needs), then its Beta switch.
+      expect(readTables()).toEqual(["org_modules", "org_feature_flags"]);
     }
   });
 });

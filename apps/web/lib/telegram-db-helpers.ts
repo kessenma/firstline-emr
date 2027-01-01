@@ -24,6 +24,7 @@ import {
 import { patients } from "@/db/schema";
 import { users } from "@/db/schema";
 import { randomFromAlphabet, randomHex } from "@/lib/randomCodes";
+import { statusForCreate, type StatusScope } from "@/lib/patient/statusSet";
 
 /**
  * Get a Telegram thread by chat ID
@@ -882,9 +883,14 @@ export async function createPatient(data: {
   language?: string;
   hasSubmittedInfo?: boolean;
   [key: string]: any;
-}) {
+}, scope?: StatusScope | null) {
   try {
     const { telegramChatId, language, hasSubmittedInfo, ...rest } = data;
+    // The status follows the organization's status set (lib/patient/statusSet.ts, org-modules
+    // D5): a patient who writes to the bot of a telehealth organization starts as "New", not as
+    // the column's surgical default. `scope`: a demo visitor's space (the sample intake, D14).
+    const createStatus = await statusForCreate(rest.status, scope);
+    if (!createStatus.ok) throw new Error(createStatus.error);
     const [patient] = await db
       .insert(patients)
       .values({
@@ -894,6 +900,7 @@ export async function createPatient(data: {
         createdAt: new Date(),
         updatedAt: new Date(),
         ...rest,
+        status: createStatus.status as typeof patients.$inferInsert.status,
       })
       .returning();
 

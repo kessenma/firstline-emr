@@ -11,8 +11,6 @@ import { dalStandIn } from "@/lib/testing/dalStandIn";
 import { routeDb, type RecordedWrite } from "@/lib/testing/routeDb";
 import * as schemaModule from "@/db/schema";
 import { PUSH_OPEN_APP_BODY, pushNoticeContent } from "@firstline/shared/staff-bot";
-import { setStoredPushConfigLoaderForTests } from "@/lib/push/config";
-import { setGatewaySenderForTests } from "@/lib/push/runtime";
 import { GatewaySender } from "@/lib/push/sender";
 import type { GatewayRequest } from "@/lib/push/wire";
 
@@ -46,6 +44,11 @@ mock.module("@/db", () => ({ ...schemaModule, ...fake.connStandIn }));
 mock.module("@/db/connection", () => fake.connStandIn);
 const dal = dalStandIn(() => current);
 mock.module("@/lib/dal", () => dal.module);
+// Loaded after the stand-ins, as lib/push/gateway.ts loads them: a file that ran earlier in the
+// same process may already have loaded the real "@/db", and a top-level import here could then
+// reach a different copy of lib/push/runtime than the one sendAlerts asks for its sender.
+const { setStoredPushConfigLoaderForTests } = await import("@/lib/push/config");
+const { setGatewaySenderForTests } = await import("@/lib/push/runtime");
 
 const posted: GatewayRequest[] = [];
 const realConsole = { log: console.log, warn: console.warn, error: console.error };

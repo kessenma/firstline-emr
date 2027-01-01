@@ -1,0 +1,76 @@
+{"level":"info","message":"Successfully registered Module Core.","timestamp":"2026-12-31T20:16:17.613Z"}
+{"level":"info","message":"Successfully registered Module Rust.","timestamp":"2026-12-31T20:16:17.614Z"}
+{"edition":"Open Edition","level":"info","message":"Booting PowerSync Service v1.32.4, Unified Container, Open Edition","runner":"Unified Container","timestamp":"2026-12-31T20:16:17.615Z","version":"1.32.4"}
+{"level":"info","message":"Collecting PowerSync configuration from File: /config/config.yaml","timestamp":"2026-12-31T20:16:17.615Z"}
+{"level":"info","message":"Configured logger with level \"info\" and format \"json\"","timestamp":"2026-12-31T20:16:17.627Z"}
+{"level":"info","message":"Loading dynamic modules...","timestamp":"2026-12-31T20:16:17.628Z"}
+{"level":"info","message":"Successfully registered Module Postgres.","timestamp":"2026-12-31T20:16:17.958Z"}
+{"level":"info","message":"Successfully registered Module Postgres Bucket Storage.","timestamp":"2026-12-31T20:16:17.958Z"}
+{"level":"info","message":"Successfully loaded dynamic modules.","timestamp":"2026-12-31T20:16:17.958Z"}
+{"level":"info","message":"Initializing modules...","timestamp":"2026-12-31T20:16:17.958Z"}
+{"level":"info","message":"Successfully registered Replicator postgresql-psart_app with ReplicationEngine","timestamp":"2026-12-31T20:16:17.965Z"}
+{"level":"info","message":"Successfully Initialized modules.","timestamp":"2026-12-31T20:16:17.967Z"}
+{"level":"info","message":"Initializing Rust module for PowerSync Open Edition","name":"Module:Rust","rust_module":"powersync_service","timestamp":"2026-12-31T20:16:17.967Z"}
+{"level":"info","message":"Running migrations up","timestamp":"2026-12-31T20:16:17.978Z"}
+{"level":"info","message":"Executing 1684951997326-init (up)","timestamp":"2026-12-31T20:16:17.982Z"}
+{"level":"info","message":"Executing 1749024804042-snapshot-progress (up)","timestamp":"2026-12-31T20:16:17.997Z"}
+{"level":"info","message":"Executing 1756282360128-connection-reporting (up)","timestamp":"2026-12-31T20:16:18.006Z"}
+{"level":"info","message":"Executing 1771232439485-storage-version (up)","timestamp":"2026-12-31T20:16:18.016Z"}
+{"level":"info","message":"Executing 1771424826685-current-data-pending-deletes (up)","timestamp":"2026-12-31T20:16:18.025Z"}
+{"level":"info","message":"Executing 1771491856000-sync-plan (up)","timestamp":"2026-12-31T20:16:18.025Z"}
+{"level":"info","message":"Executing 1782950400000-checkpoint-requested-at (up)","timestamp":"2026-12-31T20:16:18.028Z"}
+{"level":"info","message":"Executing 1784900000000-source-metadata (up)","timestamp":"2026-12-31T20:16:18.037Z"}
+{"level":"info","message":"Executing 1788000000000-sync-config-version-label (up)","timestamp":"2026-12-31T20:16:18.046Z"}
+{"level":"info","message":"Starting service...","timestamp":"2026-12-31T20:16:18.049Z"}
+{"level":"info","message":"Starting Storage Engine...","timestamp":"2026-12-31T20:16:18.049Z"}
+{"level":"info","message":"Successfully activated storage: postgresql.","timestamp":"2026-12-31T20:16:18.050Z"}
+{"level":"info","message":"Successfully started Storage Engine.","timestamp":"2026-12-31T20:16:18.050Z"}
+{"level":"info","message":"Starting Replication Engine...","timestamp":"2026-12-31T20:16:18.050Z"}
+{"level":"info","message":"Starting Replicator: postgresql-psart_app","timestamp":"2026-12-31T20:16:18.050Z"}
+{"level":"info","message":"Successfully set up connection metrics recorder for Postgres replication.","name":"Replicator:postgresql-psart_app","timestamp":"2026-12-31T20:16:18.050Z"}
+{"level":"info","message":"Successfully started Replication Engine.","timestamp":"2026-12-31T20:16:18.050Z"}
+{"level":"warn","message":"Sync config warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.","name":"Replicator:postgresql-psart_app","timestamp":"2026-12-31T20:16:18.059Z"}
+{"level":"info","message":"Attention:\nPowerSync collects completely anonymous telemetry regarding usage.\nThis information is used to shape our roadmap to better serve our customers.\nYou can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:\nhttps://docs.powersync.com/self-hosting/lifecycle-maintenance/telemetry","timestamp":"2026-12-31T20:16:18.062Z"}
+{"level":"info","message":"Anonymous telemetry is currently: disabled","timestamp":"2026-12-31T20:16:18.062Z"}
+{"level":"info","message":"Successfully started Metrics Engine.","timestamp":"2026-12-31T20:16:18.062Z"}
+{"level":"info","message":"Starting Router Engine...","timestamp":"2026-12-31T20:16:18.062Z"}
+{"level":"info","message":"Running on port 8080","timestamp":"2026-12-31T20:16:18.080Z"}
+{"level":"info","message":"Successfully started Router Engine.","timestamp":"2026-12-31T20:16:18.081Z"}
+{"level":"info","message":"Service started","timestamp":"2026-12-31T20:16:18.081Z"}
+{"level":"info","message":"Sync config updated","timestamp":"2026-12-31T20:16:18.084Z"}
+{"level":"info","message":"[powersync_1_2f2d] Created replication slot powersync_1_2f2d","timestamp":"2026-12-31T20:16:18.104Z"}
+{"level":"info","message":"[powersync_1_2f2d] To replicate: \"public\".\"patients\" 0/?","timestamp":"2026-12-31T20:16:18.108Z"}
+{"level":"info","message":"[powersync_1_2f2d] Replicating \"public\".\"patients\" 0/? - resumable","timestamp":"2026-12-31T20:16:18.109Z"}
+{"level":"info","message":"powersync_1 Flushed 1007 + 0 + 1007 updates, 417kb.","timestamp":"2026-12-31T20:16:18.139Z"}
+{"level":"info","message":"[powersync_1_2f2d] Replicating \"public\".\"patients\" 1007/?","timestamp":"2026-12-31T20:16:18.149Z"}
+{"level":"info","message":"[powersync_1_2f2d] Waiting before creating checkpoint, currently at 00000000/00000000. Last op: null. Current state: {\"snapshot_done\":true,\"last_checkpoint_lsn\":null,\"no_checkpoint_before\":\"00000000/01EE73A0\"}","timestamp":"2026-12-31T20:16:18.152Z"}
+{"duration_ms":2,"level":"info","message":"GET /probes/liveness","method":"GET","path":"/probes/liveness","rid":"h/01a2cdbf-075f-72b2-a176-d52dffd52a4f","route":"/probes/liveness","status":200,"timestamp":"2026-12-31T20:16:18.273Z"}
+{"bson":false,"client_id":"psart-client","errorData":{"code":"PSYNC_S2302","description":"No sync config available","name":"ServiceError","status":500},"is_service_error":true,"level":"error","message":"Request failed [PSYNC_S2302] No sync config available","name":"ServiceError","rid":"h/01a2cdbf-0762-71b5-8fb5-62fe86f588f1","route":"/sync/stream","stack":"ServiceError: [PSYNC_S2302] No sync config available\n    at resolveSyncConnectionSetup (file:///app/packages/service-core/dist/routes/sync-connection.js:19:19)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async Object.handler (file:///app/packages/service-core/dist/routes/endpoints/sync-stream.js:52:46)\n    at async Object.handler (file:///app/packages/service-core/dist/routes/route-register.js:38:50)","timestamp":"2026-12-31T20:16:18.276Z","user_agent":"node","user_id":"u1"}
+{"bson":false,"client_id":"psart-client","duration_ms":2,"level":"info","message":"POST /sync/stream","method":"POST","path":"/sync/stream","rid":"h/01a2cdbf-0762-71b5-8fb5-62fe86f588f1","route":"/sync/stream","status":500,"timestamp":"2026-12-31T20:16:18.276Z","user_agent":"node","user_id":"u1"}
+{"level":"info","message":"[powersync_1_2f2d] Replicating op 0 00000000/01EE7660","timestamp":"2026-12-31T20:16:18.301Z"}
+{"level":"info","message":"[powersync_1_2f2d] Activated new replication stream at 00000000/01EE7660","timestamp":"2026-12-31T20:16:18.305Z"}
+{"bson":false,"client_id":"psart-client","level":"info","message":"Sync stream started","rid":"h/01a2cdbf-0f3a-738c-bdb6-9bf82eb6e8e5","route":"/sync/stream","timestamp":"2026-12-31T20:16:20.292Z","user_agent":"node","user_id":"u1"}
+{"bson":false,"buckets":1,"checkpoint":1007,"client_id":"psart-client","level":"info","message":"New checkpoint: 1007 | write: null | buckets: 1 | param_results: 0 [\"1#all_patients[]\"]","parameter_query_results":0,"rid":"h/01a2cdbf-0f3a-738c-bdb6-9bf82eb6e8e5","route":"/sync/stream","timestamp":"2026-12-31T20:16:20.308Z","user_agent":"node","user_id":"u1"}
+{"bson":false,"checkpoint":1007,"client_id":"psart-client","data_synced_bytes":247528,"level":"info","message":"checkpoint_complete: 1007","ms":{"acquiring_lock":1,"bucket_data":27,"checksum":6,"other":2,"sending":1,"total":37},"operations_synced":1007,"rid":"h/01a2cdbf-0f3a-738c-bdb6-9bf82eb6e8e5","route":"/sync/stream","timestamp":"2026-12-31T20:16:20.338Z","user_agent":"node","user_id":"u1"}
+{"bson":false,"client_id":"psart-client","close_reason":"client closing stream","data_sent_bytes":42861,"data_synced_bytes":247528,"encoding":"gzip","large_buckets":{"1#all_patients[]":1007},"level":"info","message":"Sync stream complete","operation_counts":{"clear":0,"move":0,"put":1007,"remove":0},"operations_synced":1007,"rid":"h/01a2cdbf-0f3a-738c-bdb6-9bf82eb6e8e5","route":"/sync/stream","stream_ms":61,"timestamp":"2026-12-31T20:16:20.345Z","user_agent":"node","user_id":"u1"}
+{"bson":false,"client_id":"psart-client","duration_ms":63,"level":"info","message":"POST /sync/stream","method":"POST","path":"/sync/stream","rid":"h/01a2cdbf-0f3a-738c-bdb6-9bf82eb6e8e5","route":"/sync/stream","status":200,"timestamp":"2026-12-31T20:16:20.345Z","user_agent":"node","user_id":"u1"}
+{"level":"info","message":"powersync_1 Flushed 1 + 0 + 1 updates, 0kb.","timestamp":"2026-12-31T20:16:36.616Z"}
+{"level":"info","message":"Terminating gracefully ...","timestamp":"2026-12-31T20:16:39.721Z"}
+{"level":"info","message":"Shutting down Router Engine...","timestamp":"2026-12-31T20:16:39.721Z"}
+{"level":"info","message":"Closing 0 streams.","timestamp":"2026-12-31T20:16:39.721Z"}
+{"level":"info","message":"Running cleanup.","timestamp":"2026-12-31T20:16:39.721Z"}
+{"level":"info","message":"Shutting down HTTP server...","timestamp":"2026-12-31T20:16:39.721Z"}
+{"level":"info","message":"HTTP server stopped","timestamp":"2026-12-31T20:16:39.721Z"}
+{"level":"info","message":"Successfully shut down Router Engine.","timestamp":"2026-12-31T20:16:39.721Z"}
+{"level":"info","message":"Successfully shut down Metrics Engine.","timestamp":"2026-12-31T20:16:39.721Z"}
+{"level":"info","message":"Shutting down Replication Engine...","timestamp":"2026-12-31T20:16:39.722Z"}
+{"level":"info","message":"Stopping Replicator: postgresql-psart_app","timestamp":"2026-12-31T20:16:39.722Z"}
+{"level":"info","message":"[powersync_1_2f2d] Stopping replication job","timestamp":"2026-12-31T20:16:39.722Z"}
+{"level":"info","message":"Shutting down Postgres connection Managers...","timestamp":"2026-12-31T20:16:39.811Z"}
+{"level":"info","message":"Postgres connection Managers shutdown completed.","timestamp":"2026-12-31T20:16:39.811Z"}
+{"level":"info","message":"Successfully shut down Replication Engine.","timestamp":"2026-12-31T20:16:39.811Z"}
+{"level":"info","message":"Shutting down EmitterEngine and removing all listeners for .","timestamp":"2026-12-31T20:16:39.811Z"}
+{"level":"info","message":"Shutting down Storage Engine...","timestamp":"2026-12-31T20:16:39.811Z"}
+{"level":"info","message":"Successfully shut down Storage Engine.","timestamp":"2026-12-31T20:16:39.816Z"}
+{"level":"info","message":"Shutting down EmitterEngine and removing all listeners for .","timestamp":"2026-12-31T20:16:39.816Z"}
+{"level":"info","message":"Exiting","timestamp":"2026-12-31T20:16:39.816Z"}

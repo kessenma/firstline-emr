@@ -17,6 +17,7 @@ chart, admin dashboard, notifications, PowerSync, media, Telegram).
 | `apps/auth` | Zitadel SSO and oauth2-proxy |
 | `apps/object-storage` | S3-compatible storage (RustFS) |
 | `apps/livekit-server` | WebRTC SFU for staff calling |
+| `apps/research` | research.firstline.care: static research write-ups (Next.js export, MDX); how to add one in its README |
 | `packages/shared` | Shared types, media/audio utilities, legal copy |
 
 ## Conventions

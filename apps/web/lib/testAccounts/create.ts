@@ -28,6 +28,8 @@ import {
 import type { db as appDb } from "@/db";
 import { admins, patientCareTeam, patients, testAccounts, userMessages, userSettings, users } from "@/db/schema";
 import { dataExchangeLog } from "@/db/schema/dataExchange";
+import { patientStatusSet } from "@/lib/patient/statusSet";
+import { defaultStatusFor } from "@firstline/shared/patient";
 import { assignPatientSpecialties, assignPersonSpecialties } from "@/lib/specialties/assign";
 import { planMissionShape, writeMissionShape } from "./missionShape";
 import { generateLabel, generatePassword, nameAccounts, type CreatePlan, type PlannedAccount } from "./recipe";
@@ -317,6 +319,8 @@ async function makePatients(tx: Tx, label: string, accounts: MadeAccount[], offe
   }
   wanted.push({ specialties: outsideList, lead: null, complaint: "Made-up patient: outside every test clinician's reach" });
 
+  // New patients start at the first value of the organization's status set (org-modules D5).
+  const status = defaultStatusFor(await patientStatusSet());
   const out: MadePatient[] = [];
   for (let i = 0; i < wanted.length; i++) {
     const w = wanted[i];
@@ -329,7 +333,7 @@ async function makePatients(tx: Tx, label: string, accounts: MadeAccount[], offe
         lastName,
         language: "English",
         chiefComplaint: w.complaint,
-        status: "Pre-Op / Not Cleared",
+        status,
         priority: "Routine",
         hasSubmittedInfo: true,
         isPatient: true,

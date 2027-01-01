@@ -541,7 +541,8 @@ has `entry`. A client draws the wizard only from `entry`.
 ```
 
 A kind is listed only when its seeded account exists, so anesthesia and mental health appear when
-phases B4 and B5 land. Triage and Clinician are the only account types: "Evac" cannot be stored.
+phases B4 and B5 land. Anesthesia is listed since 31 Dec 2026 (see "What the anesthesia kind
+built" below); mental health is not yet. Triage and Clinician are the only account types: "Evac" cannot be stored.
 Built in B1: the requests below, `entry` with `triage` and `doctor`. After the cutover the
 specialties of a kind come from the catalogue, and the entry never asks for a kind of care
 provider: seeded accounts carry one.
@@ -640,6 +641,27 @@ While entering, the button reads **Opening the demo**. Problems, under the butto
 the server already uses: "Too many tries. Wait a minute.", "Too many new demo visitors from this
 network. Try again in an hour.", "The demo is busy. Try again in a few minutes.", "The demo is not
 ready. Try again in a minute.", "The demo could not be opened. Try again in a minute."
+
+**S1a. Surgical missions or telehealth?** Added 31 Dec 2026 for the telehealth demo
+(org-modules D14, ORG24/ORG25): a server that offers `demo.setups` asks it first, so S0 counts
+four questions ("Four short questions decide what you see.") and S1 to S3 move to Question 2 to 4.
+
+> **Question 1 of 4**
+> **Surgical missions or telehealth?**
+> ( ) **Surgical missions** · Operations, theatre lists and the surgical statuses.
+> ( ) **Telehealth** · Consultations at a distance: no surgery, Medicine and mental health specialties.
+>
+> Only your own demo changes. You can switch in the demo banner.
+> [ Back ] [ **Next** ]
+
+On the fast path the same choice is one more line: The demo: [ Surgical missions ] [ Telehealth ].
+Telehealth narrows only that visitor's own demo (modules, specialty fields, statuses, and the
+word Program for Mission in the admin dashboard); the
+server stays Both. The banner then says **Showing telehealth.** with **Switch to surgical
+missions** (or the other way round).
+After Telehealth a clinician picks a specialty of the Medicine field (Family medicine, Internal
+medicine, ...) instead of the eight orthopedic ones, on S2 and on the fast path, web and phone: the
+server lists them in the kind's `forSetup.telehealth` and takes them with that answer.
 
 **Profile, on a demo**: a box above the account type, for a visitor's own account.
 
@@ -769,6 +791,42 @@ ready. Try again in a minute.", "The demo could not be opened. Try again in a mi
   (seen with a look-only server patch). **For B6's phone run:** add S3 to `demoWizard.ts`,
   take its words off `LEFT_OUT_UNTIL_START_HERE`, and set `WIZARD_QUESTIONS` to 3; the test
   then asks for the same count as the web.
+
+### What the anesthesia kind built (31 Dec, `fix/demo-entry-anesthesia`)
+
+Kyle (board answer): "when going down the surgical route it doesn't prompt you to select any
+anesthesia specialties". The first part of B4: the kind and its seeded account. The richer
+seed of the B4 row (a case in recovery, a planned one with a **Ready** assessment) is not built.
+
+- **The kind:** `{ role: "anesthesia", label: "Clinician", field: "Anesthesia", beta: true,
+  notFor: ["telehealth"] }` in `DEMO_KINDS` (`apps/web/lib/demo/info.ts`), with its guide
+  (`/clinicians/anesthesia/`). No specialty list (D5: the field has one specialty of its own
+  name), so no `specialty` is sent or taken.
+- **Its seeded account:** Rana Barakat (`rana@demo.firstline.local`, `DEMO_ANESTHESIA_KEY` in
+  `lib/demo/seed.ts`): an approved clinician, no admin, who holds `Anesthesia`, is Amman's
+  anesthesia lead (the marker moved from Lina, an orthopedic surgeon) and a member of that mission,
+  and sits on the care team (consulting) of Mahmoud Qasem (the signed sample case) and of
+  Daniel (whose case of today's Amman list is running). `ROLE_TEMPLATE.anesthesia` in
+  `lib/demo/visitors.ts` and `DEMO_TEMPLATE_EMAILS.anesthesia` in `@firstline/shared/demo` name
+  her. Each visitor gets their own copy, in their own space, which takes over her places there;
+  the copy holds `Anesthesia` because she does. `SEED_VERSION` `2026-12-31.2`.
+- **The field stays off.** The Anesthesia field is not in use on the demo (T2 is not built, so
+  D6's "the demo has all three in use" is not true yet). Holding it needs no field in use: the
+  chart rule, the anesthesia record and the request notices read the held rows. Only a visitor
+  who takes it off in Profile can't put it back. `readers.guard.test.ts` names her list as the one
+  exception to "the seed gives only specialties of a field in use".
+- **After Telehealth** the kind is not offered (`kindOfferedAfter` in
+  `packages/shared/src/demo/entrySetup.ts`, read by the web's `offeredKinds`, the phone's copy and
+  the server's `readDemoChoice`, which answers 400 for `anesthesia` with `setup: telehealth`).
+  Picked before switching to Telehealth on the fast path, it is let go (`pickSetup(answers,
+  setup, entry)`): the account type stays and the one field left is asked. "Same as last time"
+  never offers it with a telehealth answer.
+- **Words:** S2 asks the field (Orthopedics, Anesthesia `Beta`) as B2 built for two fields; the
+  fast path lists the eight names under Orthopedics and then **Anesthesia (Beta)**. "Welcome
+  back" says **Clinician · Anesthesia**: `accountWords` says a specialty that is the field's own
+  name once (web and phone). Start here gives the copy the demo's anesthesia row.
+- **Mental health** is not as easy: B5 needs its own made-up patient and a docs page, and the
+  field is not in use for a surgical visitor either. Not added.
 
 ### Start here
 

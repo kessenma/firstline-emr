@@ -46,7 +46,7 @@ export const ALLOWED_ACCOUNT_WORDS: readonly AllowedAccountWord[] = [
   { file: "apps/web/lib/clinicianWord.guard.test.ts", word: D, kind: "literal", count: 4, why: "The other guard's examples of code, written as text." },
   { file: "apps/web/lib/clinicianWord.guard.test.ts", word: D, kind: "quoted", count: 9, why: "The other guard's examples of code, written as text." },
   { file: "apps/web/lib/clinicianWord.stored.test.ts", word: D, kind: "literal", count: 5, why: "Holds the database's enum and what a profile log shows for a stored value, written out." },
-  { file: "apps/web/lib/accountWords.writers.test.ts", word: D, kind: "literal", count: 5, why: "Holds what writers store until the cutover, written out." },
+  { file: "apps/web/lib/accountWords.writers.test.ts", word: D, kind: "literal", count: 6, why: "Holds what writers store until the cutover, written out." },
   { file: "apps/web/lib/accountWords.writers.test.ts", word: D, kind: "quoted", count: 1, why: "Holds what writers store until the cutover, written out." },
   { file: "apps/web/lib/accountWords.db.test.ts", word: D, kind: "literal", count: 6, why: "Holds what the database stores and refuses, written out." },
   { file: "apps/web/lib/accountWords.db.test.ts", word: D, kind: "quoted", count: 1, why: "Holds what the database stores and refuses, written out." },

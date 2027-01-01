@@ -7,6 +7,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
+import { noticeEvents } from '../utils/notifications/noticeEvents';
 
 const NOTIFICATION_QUERY_KEYS = [
   ['notifications'],
@@ -19,12 +20,19 @@ export function useRefreshNotificationsOnForeground(enabled: boolean = true) {
 
   useEffect(() => {
     if (!enabled) return;
-    const sub = AppState.addEventListener('change', state => {
-      if (state !== 'active') return;
+    const refresh = () => {
       for (const queryKey of NOTIFICATION_QUERY_KEYS) {
         void queryClient.invalidateQueries({ queryKey: [...queryKey] });
       }
+    };
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') refresh();
     });
-    return () => sub.remove();
+    // A tapped push marked its notice read: the list and the badge follow.
+    const offRead = noticeEvents.onRead(refresh);
+    return () => {
+      sub.remove();
+      offRead();
+    };
   }, [enabled, queryClient]);
 }

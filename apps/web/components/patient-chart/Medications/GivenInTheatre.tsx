@@ -11,8 +11,7 @@
 
 import React, { useEffect, useState } from "react";
 import { givenInTheatre, type GivenInTheatreSource } from "@firstline/shared/anesthesia";
-import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
-import { useOrg } from "@/components/org/OrgProvider";
+import { ANESTHESIA_RECORD_MODULE, useModule } from "@/components/modules/useModule";
 import { Heading, Text } from "@/components/ui/text";
 import { fetchGivenInTheatre } from "@/components/patient-chart/anesthesia/anesthesiaApi";
 import { BetaBadge } from "@/components/patient-chart/anesthesia/BetaBadge";
@@ -93,7 +92,7 @@ export function GivenInTheatreList({ state }: { state: GivenState }) {
 
 /** Mounted in the chart's Medications. Absent while the beta feature is off. */
 export function GivenInTheatre({ patientId }: { patientId: string }) {
-  const on = (useOrg().betaFeatures ?? []).includes(ANESTHESIA_RECORD_FEATURE);
+  const on = useModule(ANESTHESIA_RECORD_MODULE);
   const [state, setState] = useState<GivenState>({ status: "loading" });
 
   useEffect(() => {

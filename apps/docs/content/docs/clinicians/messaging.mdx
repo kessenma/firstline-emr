@@ -51,6 +51,7 @@ only appear when the patient has Telegram linked.
 </Shot>
 
 ## Send a message
+<Tags of="syncs-later messaging voice-notes" voice="Record a voice note for the patient's Telegram chat, in the web app or the iPhone app." />
 
 - Type in **Type your message...** and click send, or click **+** to send a photo (**Upload
   Image**) or record a voice note.
@@ -65,6 +66,7 @@ only appear when the patient has Telegram linked.
 </Callout>
 
 ## Translate messages
+<Tags of="syncs-later language messaging on-device" />
 
 Translation works between **Arabic and English only**, if your organization runs Firstline's
 translation service. If it isn't running, your message is sent in English without a warning, so
@@ -87,6 +89,7 @@ messages. Other patient languages, such as Farsi and Pashto, aren't machine-tran
 </Shot>
 
 ## New and unread messages
+<Tags of="offline messaging" />
 
 - A red dot on a dashboard **Patient ID** means unread messages; **Open Chat** next to it opens
   the conversation.
@@ -94,6 +97,7 @@ messages. Other patient languages, such as Farsi and Pashto, aren't machine-tran
 - There's no push notification for each patient message yet, so check during your shift.
 
 ## On the iPhone
+<Tags of="partly messaging language on-device" />
 
 The chart's **Messages** tab works like the web, including translation (offline once the models
 are downloaded).
@@ -102,7 +106,7 @@ are downloaded).
 - Messages written offline may not be sent. Send important ones online and check they went (see
   [working offline](/clinicians/mobile-app/)).
 - For a patient without Telegram, tap **Connect to Telegram** → **Generate Link Code**; the
-  patient sends the code to the bot.
+  patient sends the code to the bot. Making the code needs a connection.
 
 <Shot id="msg-03-iphone-chat" where="ios-sim" alt="The patient chat in the iPhone app, with a translated Arabic message">
   iOS app in the simulator, signed in to the local demo as omar@demo.firstline.local. Mahmoud
@@ -110,6 +114,7 @@ are downloaded).
 </Shot>
 
 ## Messaging colleagues
+<Tags of="partly messaging calls voice-notes voice-calls" voice="Send a colleague a voice note, or call them from Messages." />
 
 Staff messages stay inside Firstline, not Telegram.
 
@@ -120,6 +125,8 @@ Staff messages stay inside Firstline, not Telegram.
 - From a chart, **Send to Chat** sends a colleague that patient's card (see
   [Exporting a chart](/clinicians/exporting/)).
 - The iPhone **Messages** tab has the same conversations, plus a call button.
+- Offline, text and patient cards wait on the phone and go out when you're back online; voice
+  notes, new conversations and calls need a connection.
 
 <Shot id="msg-04-staff-messages" where="web" alt="The Messages page, Staff tab, with New Message, Admin Notifications and staff conversations">
   Local demo as amira@demo.firstline.local. Open Messages, Staff tab. Show New Message, the Admin

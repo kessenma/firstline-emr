@@ -1,0 +1,738 @@
+{
+  "meta": {
+    "date": "2026-12-31T20:16:17.052Z",
+    "image": "journeyapps/powersync-service:1.32.4@sha256:4b6ea04c510abac8fd3854690cfa0445224cc8327afa3328b125e60adfc91a77",
+    "postgres": "17.12 (Debian 17.12-1.pgdg13+1)",
+    "node": "v26.12.1",
+    "rows": 1007
+  },
+  "check3_publication": {
+    "liveness_secs": 1.026,
+    "publications_present": "powersync_publication",
+    "replication_slots": "",
+    "without_powersync_pub": {
+      "client": {
+        "status": 500,
+        "error": {
+          "error": {
+            "status": 500,
+            "code": "PSYNC_S2302",
+            "description": "No sync config available",
+            "name": "ServiceError"
+          }
+        },
+        "complete": false,
+        "timedOut": false,
+        "ended": false,
+        "last_op_id": null,
+        "checkpointBuckets": null,
+        "dataOps": 0,
+        "opsByBucket": {},
+        "lineTypes": []
+      },
+      "diagnostics": {
+        "active": null,
+        "deploying": {
+          "errors": [
+            {
+              "level": "fatal",
+              "message": "Table \"public\".\"patients\" is not part of publication 'powersync'. Run: `ALTER PUBLICATION powersync ADD TABLE \"public\".\"patients\"`."
+            },
+            {
+              "level": "fatal",
+              "message": "[PSYNC_S1141] Publication 'powersync' does not exist. Run: `CREATE PUBLICATION powersync FOR ALL TABLES`, or read the documentation for details."
+            },
+            {
+              "level": "warning",
+              "message": "Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.",
+              "location": {
+                "start_offset": 22,
+                "end_offset": 90
+              },
+              "ts": "2026-12-31T20:15:29.493Z"
+            }
+          ],
+          "connections": [
+            {
+              "id": "default",
+              "tag": "default",
+              "slot_name": "powersync_1_5b14",
+              "initial_replication_done": false,
+              "tables": [
+                {
+                  "schema": "public",
+                  "name": "patients",
+                  "replication_id": [
+                    "id"
+                  ],
+                  "data_queries": true,
+                  "parameter_queries": false,
+                  "errors": [
+                    {
+                      "level": "fatal",
+                      "message": "Table \"public\".\"patients\" is not part of publication 'powersync'. Run: `ALTER PUBLICATION powersync ADD TABLE \"public\".\"patients\"`."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "connections": [
+          {
+            "id": "default",
+            "postgres_uri": "postgresql://psart-pg:5432/psart_app",
+            "connected": true,
+            "errors": [
+              {
+                "level": "fatal",
+                "message": "[PSYNC_S1141] Publication 'powersync' does not exist. Run: `CREATE PUBLICATION powersync FOR ALL TABLES`, or read the documentation for details."
+              }
+            ]
+          }
+        ]
+      },
+      "log": [
+        "2026-12-31T20:15:04.226Z info: Successfully registered Replicator postgresql-psart_app with ReplicationEngine",
+        "2026-12-31T20:15:04.254Z info: Executing 1749024804042-snapshot-progress (up)",
+        "2026-12-31T20:15:04.311Z info: Starting Replication Engine...",
+        "2026-12-31T20:15:04.311Z info: Starting Replicator: postgresql-psart_app",
+        "2026-12-31T20:15:04.311Z info: Successfully set up connection metrics recorder for Postgres replication.",
+        "2026-12-31T20:15:04.311Z info: Successfully started Replication Engine.",
+        "2026-12-31T20:15:04.365Z error: [powersync_1_5b14] Replication error [PSYNC_S1141] Publication 'powersync' does not exist. Run: `CREATE PUBLICATION powersync FOR ALL TABLES`, or read the documentation for details.",
+        "2026-12-31T20:15:29.477Z error: Request failed [PSYNC_S2302] No sync config available",
+        "2026-12-31T20:15:29.510Z warn: Unable to get replication lag [PSYNC_S4001] Could not determine replication lag for slot powersync_1_5b14"
+      ]
+    },
+    "with_powersync_pub": {
+      "recovered_without_restart": true,
+      "secs_until_rows": 6.102,
+      "rows": 1007,
+      "client": {
+        "status": 200,
+        "error": null,
+        "complete": true,
+        "timedOut": false,
+        "ended": false,
+        "last_op_id": "1007",
+        "checkpointBuckets": [
+          {
+            "bucket": "1#all_patients[]",
+            "count": 1007
+          }
+        ],
+        "dataOps": 1007,
+        "opsByBucket": {
+          "1#all_patients[]": {
+            "PUT": 1007
+          }
+        },
+        "lineTypes": [
+          "checkpoint",
+          "data",
+          "checkpoint_complete"
+        ]
+      },
+      "restarted": false,
+      "afterRestart": null,
+      "log": [
+        "2026-12-31T20:15:29.649Z error: Request failed [PSYNC_S2302] No sync config available",
+        "2026-12-31T20:15:34.405Z info: [powersync_1_5b14] Created replication slot powersync_1_5b14",
+        "2026-12-31T20:15:34.413Z info: [powersync_1_5b14] To replicate: \"public\".\"patients\" 0/~1007",
+        "2026-12-31T20:15:34.413Z info: [powersync_1_5b14] Replicating \"public\".\"patients\" 0/~1007 - resumable",
+        "2026-12-31T20:15:34.471Z info: [powersync_1_5b14] Replicating \"public\".\"patients\" 1007/~1007",
+        "2026-12-31T20:15:34.473Z info: [powersync_1_5b14] Waiting before creating checkpoint, currently at 00000000/00000000. Last op: null. Current state: {\"snapshot_done\":true,\"last_checkpoint_lsn\":null,\"no_checkpoint_before\":\"00000000/01EEEE78\"}",
+        "2026-12-31T20:15:34.527Z info: [powersync_1_5b14] Replicating op 0 00000000/01EEF138",
+        "2026-12-31T20:15:34.529Z info: [powersync_1_5b14] Activated new replication stream at 00000000/01EEF138"
+      ]
+    }
+  },
+  "check1_2_auth": {
+    "k_in_config": "cHNhcnQtbWFkZS11cC1zZWNyZXQtbm90LXJlYWw-Pj8_fg",
+    "cases": {
+      "1 life 23h": {
+        "status": 200,
+        "accepted": true,
+        "code": null,
+        "error": null
+      },
+      "1 life exactly 24h (86400s)": {
+        "status": 200,
+        "accepted": true,
+        "code": null,
+        "error": null
+      },
+      "1 life 24h + 1s": {
+        "status": 401,
+        "accepted": false,
+        "code": "PSYNC_S2104",
+        "error": {
+          "code": "PSYNC_S2104",
+          "description": "Token must expire in a maximum of 86400 seconds, got 86401s"
+        }
+      },
+      "1 life 25h": {
+        "status": 401,
+        "accepted": false,
+        "code": "PSYNC_S2104",
+        "error": {
+          "code": "PSYNC_S2104",
+          "description": "Token must expire in a maximum of 86400 seconds, got 90000s"
+        }
+      },
+      "1 life 7d": {
+        "status": 401,
+        "accepted": false,
+        "code": "PSYNC_S2104",
+        "error": {
+          "code": "PSYNC_S2104",
+          "description": "Token must expire in a maximum of 86400 seconds, got 604800s"
+        }
+      },
+      "1 iat 2h ago, exp in 1h (life 3h)": {
+        "status": 200,
+        "accepted": true,
+        "code": null,
+        "error": null
+      },
+      "1 iat 23h ago, exp in 30min (life 23.5h)": {
+        "status": 200,
+        "accepted": true,
+        "code": null,
+        "error": null
+      },
+      "1 expired 5 min ago": {
+        "status": 401,
+        "accepted": false,
+        "code": "PSYNC_S2103",
+        "error": {
+          "code": "PSYNC_S2103",
+          "description": "JWT has expired"
+        }
+      },
+      "2a key = base64url-decode(k)": {
+        "status": 200,
+        "accepted": true,
+        "code": null,
+        "error": null
+      },
+      "2b key = literal k string bytes": {
+        "status": 401,
+        "accepted": false,
+        "code": "PSYNC_S2101",
+        "error": {
+          "code": "PSYNC_S2101",
+          "description": "signature verification failed"
+        }
+      },
+      "2 no kid header": {
+        "status": 401,
+        "accepted": false,
+        "code": "PSYNC_S2101",
+        "error": {
+          "code": "PSYNC_S2101",
+          "description": "Could not find an appropriate key in the keystore. The key is missing or no key matched the token KID"
+        }
+      },
+      "2 wrong kid": {
+        "status": 401,
+        "accepted": false,
+        "code": "PSYNC_S2101",
+        "error": {
+          "code": "PSYNC_S2101",
+          "description": "Could not find an appropriate key in the keystore. The key is missing or no key matched the token KID"
+        }
+      },
+      "2 missing aud": {
+        "status": 401,
+        "accepted": false,
+        "code": "PSYNC_S2105",
+        "error": {
+          "code": "PSYNC_S2105",
+          "description": "JWT payload is missing a required claim \"aud\""
+        }
+      },
+      "2 wrong aud": {
+        "status": 401,
+        "accepted": false,
+        "code": "PSYNC_S2105",
+        "error": {
+          "code": "PSYNC_S2105",
+          "description": "Unexpected \"aud\" claim value: \"not-powersync\""
+        }
+      },
+      "2 missing sub": {
+        "status": 401,
+        "accepted": false,
+        "code": "PSYNC_S2101",
+        "error": {
+          "code": "PSYNC_S2101",
+          "description": "JWT payload is missing a required claim \"sub\""
+        }
+      },
+      "2 missing iat": {
+        "status": 401,
+        "accepted": false,
+        "code": "PSYNC_S2101",
+        "error": {
+          "code": "PSYNC_S2101",
+          "description": "JWT payload is missing a required claim \"iat\""
+        }
+      },
+      "2 no Authorization token": {
+        "status": 401,
+        "accepted": false,
+        "code": "PSYNC_S2106",
+        "error": {
+          "code": "PSYNC_S2106",
+          "description": "Authentication required"
+        }
+      }
+    },
+    "log": [
+      "2026-12-31T20:15:35.792Z error: Request failed [PSYNC_S2104] Token must expire in a maximum of 86400 seconds, got 86401s",
+      "2026-12-31T20:15:35.793Z error: Request failed [PSYNC_S2104] Token must expire in a maximum of 86400 seconds, got 90000s",
+      "2026-12-31T20:15:35.794Z error: Request failed [PSYNC_S2104] Token must expire in a maximum of 86400 seconds, got 604800s",
+      "2026-12-31T20:15:35.816Z error: Request failed [PSYNC_S2103] JWT has expired",
+      "2026-12-31T20:15:35.828Z error: Request failed [PSYNC_S2101] signature verification failed",
+      "2026-12-31T20:15:35.829Z error: Request failed [PSYNC_S2101] Could not find an appropriate key in the keystore. The key is missing or no key matched the token KID",
+      "2026-12-31T20:15:35.830Z error: Request failed [PSYNC_S2105] JWT payload is missing a required claim \"aud\"",
+      "2026-12-31T20:15:35.831Z error: Request failed [PSYNC_S2105] Unexpected \"aud\" claim value: \"not-powersync\"",
+      "2026-12-31T20:15:35.832Z error: Request failed [PSYNC_S2101] JWT payload is missing a required claim \"sub\"",
+      "2026-12-31T20:15:35.832Z error: Request failed [PSYNC_S2101] JWT payload is missing a required claim \"iat\"",
+      "2026-12-31T20:15:35.833Z error: Request failed [PSYNC_S2106] Authentication required"
+    ]
+  },
+  "check2c_std_base64_k": {
+    "k_in_config": "cHNhcnQtbWFkZS11cC1zZWNyZXQtbm90LXJlYWw+Pj8/fg==",
+    "service_started": true,
+    "liveness_secs": 1.016,
+    "sign_with_secret_bytes": {
+      "status": 200,
+      "accepted": true,
+      "error": null
+    },
+    "sign_with_literal_k": {
+      "status": 401,
+      "accepted": false,
+      "error": {
+        "error": {
+          "code": "PSYNC_S2101",
+          "status": 401,
+          "description": "signature verification failed",
+          "name": "AuthorizationError"
+        }
+      }
+    },
+    "log": [
+      "2026-12-31T20:15:37.878Z warn: Sync config warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.",
+      "2026-12-31T20:15:41.226Z error: Request failed [PSYNC_S2101] signature verification failed"
+    ]
+  },
+  "check4_views": {
+    "validate_endpoint": {
+      "status": 200,
+      "errors": [
+        {
+          "level": "warning",
+          "message": "Table \"public\".\"patients_v\" not found."
+        },
+        {
+          "level": "warning",
+          "message": "Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.",
+          "location": {
+            "start_offset": 22,
+            "end_offset": 211
+          },
+          "ts": "2026-12-31T20:15:41.246Z"
+        },
+        {
+          "level": "warning",
+          "message": "Table public.patients_v not found",
+          "location": {
+            "start_offset": 132,
+            "end_offset": 142
+          },
+          "ts": "2026-12-31T20:15:41.246Z"
+        }
+      ]
+    },
+    "snapshot": {
+      "ok": true,
+      "rows_via_table": 1007,
+      "rows_via_view": 0,
+      "checkpointBuckets": [
+        {
+          "bucket": "2#via_table[]",
+          "count": 1007
+        },
+        {
+          "bucket": "2#via_view[]",
+          "count": 0
+        },
+        {
+          "bucket": "2#wide[]",
+          "count": 1007
+        }
+      ]
+    },
+    "diagnostics": {
+      "active": {
+        "errors": [
+          {
+            "level": "warning",
+            "message": "Table \"public\".\"patients_v\" not found."
+          },
+          {
+            "level": "warning",
+            "message": "Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.",
+            "location": {
+              "start_offset": 22,
+              "end_offset": 211
+            },
+            "ts": "2026-12-31T20:15:44.791Z"
+          }
+        ],
+        "connections": [
+          {
+            "id": "default",
+            "tag": "default",
+            "slot_name": "powersync_2_98c6",
+            "initial_replication_done": true,
+            "last_lsn": "00000000/02024568",
+            "last_keepalive_ts": "2026-12-31T20:15:43.088Z",
+            "last_checkpoint_ts": "2026-12-31T20:15:43.088Z",
+            "replication_lag_bytes": 1263696,
+            "wal_status": "reserved",
+            "tables": [
+              {
+                "schema": "public",
+                "name": "patients",
+                "replication_id": [
+                  "id"
+                ],
+                "data_queries": true,
+                "parameter_queries": false,
+                "errors": []
+              },
+              {
+                "schema": "public",
+                "name": "patients_v",
+                "replication_id": [],
+                "data_queries": true,
+                "parameter_queries": false,
+                "errors": [
+                  {
+                    "level": "warning",
+                    "message": "Table \"public\".\"patients_v\" not found."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "deploying": null,
+      "connections": [
+        {
+          "id": "default",
+          "postgres_uri": "postgresql://psart-pg:5432/psart_app",
+          "connected": true,
+          "errors": []
+        }
+      ]
+    },
+    "after_insert_and_update": {
+      "opsByBucket": {
+        "2#via_table[]": {
+          "PUT": 2
+        },
+        "2#wide[]": {
+          "PUT": 2
+        }
+      }
+    },
+    "log": [
+      "2026-12-31T20:15:42.389Z warn: Sync config warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.",
+      "2026-12-31T20:15:44.747Z info: New checkpoint: 3021 | write: null | buckets: 3 | param_results: 0 [\"2#via_table[]\",\"2#via_view[]\",\"2#wide[]\"]",
+      "2026-12-31T20:15:48.854Z info: New checkpoint: 3027 | write: null | buckets: 3 | param_results: 0 [\"2#via_table[]\",\"2#via_view[]\",\"2#wide[]\"]"
+    ]
+  },
+  "check6_two_buckets_raw": {
+    "p2_in_via_table": {
+      "id": "p2",
+      "name": "Patient 2"
+    },
+    "p2_in_wide": {
+      "id": "p2",
+      "name": "Patient 2",
+      "ward": "w2",
+      "note": "note 2"
+    },
+    "note": "The server sends each bucket its own column list; which one ends up in the client table is decided client-side."
+  },
+  "check6_two_buckets_client": {
+    "sdk": "@powersync/node 1.4.1 + @powersync/common 2.5.1 (node:sqlite)",
+    "buckets": "via_table: id, name | via_view (empty) | wide: id, name, ward, note  (narrow bucket defined first)",
+    "initial_sync": {
+      "rows": [
+        {
+          "id": "p2",
+          "name": "Patient 2",
+          "ward": "w2",
+          "note": "note 2"
+        },
+        {
+          "id": "p3",
+          "name": "Patient 3",
+          "ward": "w3",
+          "note": "note 3"
+        }
+      ],
+      "buckets": [
+        {
+          "name": "2#via_table[]",
+          "last_op": 3027
+        },
+        {
+          "name": "2#wide[]",
+          "last_op": 3027
+        }
+      ]
+    },
+    "after_update_of_p3_resumed": {
+      "rows": [
+        {
+          "id": "p2",
+          "name": "Patient 2",
+          "ward": "w2",
+          "note": "note 2"
+        },
+        {
+          "id": "p3",
+          "name": "p3 renamed",
+          "ward": "w-moved",
+          "note": "note 3"
+        }
+      ],
+      "buckets": [
+        {
+          "name": "2#via_table[]",
+          "last_op": 3029
+        },
+        {
+          "name": "2#wide[]",
+          "last_op": 3029
+        }
+      ]
+    }
+  },
+  "check6_two_buckets_client_reversed": {
+    "buckets": "wide_first: id, name, ward, note | narrow_last: id, name",
+    "initial_sync": {
+      "rows": [
+        {
+          "id": "p2",
+          "name": "Patient 2",
+          "ward": null,
+          "note": null
+        },
+        {
+          "id": "p3",
+          "name": "p3 renamed",
+          "ward": null,
+          "note": null
+        }
+      ],
+      "buckets": [
+        {
+          "name": "3#narrow_last[]",
+          "last_op": 5045
+        },
+        {
+          "name": "3#wide_first[]",
+          "last_op": 5045
+        }
+      ]
+    },
+    "after_update_of_p3_resumed": {
+      "rows": [
+        {
+          "id": "p2",
+          "name": "Patient 2",
+          "ward": null,
+          "note": null
+        },
+        {
+          "id": "p3",
+          "name": "p3 renamed again",
+          "ward": null,
+          "note": null
+        }
+      ],
+      "buckets": [
+        {
+          "name": "3#narrow_last[]",
+          "last_op": 5047
+        },
+        {
+          "name": "3#wide_first[]",
+          "last_op": 5047
+        }
+      ]
+    }
+  },
+  "check7_bucket_limit": {
+    "user_with_3_buckets": {
+      "ok": true,
+      "status": 200,
+      "error": null,
+      "complete": true,
+      "timedOut": false,
+      "ended": false,
+      "last_op_id": "7063",
+      "checkpointBuckets": [
+        {
+          "bucket": "4#per_patient[\"s3-3\"]",
+          "count": 1
+        },
+        {
+          "bucket": "4#per_patient[\"s3-2\"]",
+          "count": 1
+        },
+        {
+          "bucket": "4#per_patient[\"s3-1\"]",
+          "count": 1
+        }
+      ],
+      "dataOps": 3,
+      "opsByBucket": {
+        "4#per_patient[\"s3-1\"]": {
+          "PUT": 1
+        },
+        "4#per_patient[\"s3-2\"]": {
+          "PUT": 1
+        },
+        "4#per_patient[\"s3-3\"]": {
+          "PUT": 1
+        }
+      },
+      "lineTypes": [
+        "checkpoint",
+        "data",
+        "checkpoint_complete"
+      ]
+    },
+    "user_with_4_buckets": {
+      "status": 500,
+      "error": {
+        "error": {
+          "code": "PSYNC_S2305",
+          "description": "Too many buckets: 4 (limit of 3)",
+          "name": "ServiceError"
+        }
+      },
+      "complete": false,
+      "timedOut": false,
+      "ended": false,
+      "last_op_id": null,
+      "checkpointBuckets": null,
+      "dataOps": 0,
+      "opsByBucket": {},
+      "lineTypes": []
+    },
+    "user_with_100_buckets": {
+      "status": 500,
+      "error": {
+        "error": {
+          "code": "PSYNC_S2305",
+          "description": "Too many buckets: 101 (limit of 3)",
+          "name": "ServiceError"
+        }
+      },
+      "complete": false,
+      "timedOut": false,
+      "ended": false,
+      "last_op_id": null,
+      "checkpointBuckets": null,
+      "dataOps": 0,
+      "opsByBucket": {},
+      "lineTypes": []
+    },
+    "log": [
+      "2026-12-31T20:16:10.340Z info: Successfully registered Module Postgres Bucket Storage.",
+      "2026-12-31T20:16:10.372Z warn: Sync config warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.",
+      "2026-12-31T20:16:10.693Z info: New checkpoint: 5047 | write: null | buckets: 2 | param_results: 0 [\"3#wide_first[]\",\"3#narrow_last[]\"]",
+      "2026-12-31T20:16:12.757Z info: New checkpoint: 7063 | write: null | buckets: 3 | param_results: 3 [\"4#per_patient[\\\"s3-3\\\"]\",\"4#per_patient[\\\"s3-2\\\"]\",\"4#per_patient[\\\"s3-1\\\"]\"]",
+      "2026-12-31T20:16:12.766Z error: [PSYNC_S2305] Too many buckets: 4 (limit of 3)\nBuckets by bucket definition:\n  per_patient: 4",
+      "2026-12-31T20:16:12.767Z error: Streaming sync request failed [PSYNC_S2305] Too many buckets: 4 (limit of 3)",
+      "2026-12-31T20:16:12.767Z error: Request failed [PSYNC_S2305] Too many buckets: 4 (limit of 3)",
+      "2026-12-31T20:16:12.775Z error: [PSYNC_S2305] Too many buckets: 101 (limit of 3)\nBuckets by bucket definition:\n  per_patient: 101",
+      "2026-12-31T20:16:12.776Z error: Streaming sync request failed [PSYNC_S2305] Too many buckets: 101 (limit of 3)",
+      "2026-12-31T20:16:12.776Z error: Request failed [PSYNC_S2305] Too many buckets: 101 (limit of 3)"
+    ]
+  },
+  "check5_lock": {
+    "initial_full_sync": {
+      "dataOps": 1007,
+      "last_op_id": "1007",
+      "slots": "powersync_1_2f2d|t"
+    },
+    "a_second_instance": {
+      "ps2_log_while_ps1_runs": [
+        "2026-12-31T20:16:21.231Z info: [powersync_1_2f2d] [PSYNC_S1003] Replication stream is locked by another process, standing by."
+      ],
+      "client_via_ps2_while_ps1_replicates": {
+        "status": 200,
+        "dataOps": 1,
+        "last_op_id": "1008"
+      },
+      "secs_until_ps2_replicates_after_graceful_stop_of_ps1": 2.05,
+      "ps2_log": [
+        "2026-12-31T20:16:21.231Z info: [powersync_1_2f2d] [PSYNC_S1003] Replication stream is locked by another process, standing by.",
+        "2026-12-31T20:16:40.246Z info: [powersync_1_2f2d] Initial replication already done"
+      ]
+    },
+    "b_compose_restart": {
+      "resume_dataOps_no_changes": 0,
+      "resume_complete": true,
+      "resume_after_one_insert_dataOps": 1,
+      "log": [
+        "2026-12-31T20:16:43.962Z info: [powersync_1_2f2d] Initial replication already done",
+        "2026-12-31T20:16:43.967Z info: [powersync_1_2f2d] Replicating op 0 00000000/01EEB148"
+      ]
+    },
+    "c_sigkill_holder": {
+      "secs_until_standby_replicates_after_sigkill": 51.937,
+      "lock_timeout_in_source": "DEFAULT_LOCK_TIMEOUT = 60_000 (libs/lib-postgres/src/locks/PostgresLockManager.ts)",
+      "log": [
+        "2026-12-31T20:16:48.215Z info: [powersync_1_2f2d] [PSYNC_S1003] Replication stream is locked by another process, standing by.",
+        "2026-12-31T20:17:44.208Z info: [powersync_1_2f2d] Initial replication already done"
+      ]
+    },
+    "d_drop_slot_on_deploy": {
+      "slots_before": "powersync_1_2f2d|t",
+      "slots_after": "powersync_2_748c|t",
+      "rows_in_table": 1035,
+      "resumed_ok": true,
+      "secs_until_new_checkpoint": 6.088,
+      "resume_dataOps": 1035,
+      "resume_opsByBucket": {
+        "2#all_patients[]": {
+          "PUT": 1035
+        }
+      },
+      "last_op_id_before": "1036",
+      "last_op_id_after": "2071",
+      "rows_in_client_bucket_from_resume": 1035,
+      "log": [
+        "2026-12-31T20:17:47.492Z info: Successfully activated storage: postgresql.",
+        "2026-12-31T20:17:47.535Z info: [powersync_1_2f2d] Initial replication already done",
+        "2026-12-31T20:17:47.537Z error: [powersync_1_2f2d] Replication error Replication slot powersync_1_2f2d is missing",
+        "2026-12-31T20:17:52.582Z info: [powersync_2_748c] Created replication slot powersync_2_748c",
+        "2026-12-31T20:17:52.591Z info: [powersync_2_748c] To replicate: \"public\".\"patients\" 0/~1010",
+        "2026-12-31T20:17:52.675Z info: [powersync_2_748c] Activated new replication stream at 00000000/02026970"
+      ]
+    }
+  }
+}

@@ -44,6 +44,7 @@ import {
   pickGroup,
   pickKind,
   pickRights,
+  pickSetup,
   pickSpecialty,
   pickStartHere,
   readVisitorAnswer,
@@ -57,15 +58,13 @@ import {
 
 const REPO = join(import.meta.dir, "..", "..", "..", "..");
 
-/** What this server offers today. */
+/** What this server offers today: Triage, and Clinician in orthopedics or anesthesia. */
 const TODAY = demoEntryInfo();
-/** A server that has the two beta fields as well (the plan's example). */
+/** A server with one clinician field (as this one was before the anesthesia clinician). */
+const ORTHO_ONLY: DemoEntryInfo = { kinds: TODAY.kinds.filter((kind) => kind.role !== "anesthesia"), guides: TODAY.guides };
+/** A server that has the two beta fields (the plan's example): today's, and mental health. */
 const WITH_BETA: DemoEntryInfo = {
-  kinds: [
-    ...TODAY.kinds,
-    { role: "anesthesia", label: "Clinician", field: "Anesthesia", beta: true },
-    { role: "mental", label: "Clinician", field: "Mental health", beta: true },
-  ],
+  kinds: [...TODAY.kinds, { role: "mental", label: "Clinician", field: "Mental health", beta: true }],
   guides: TODAY.guides,
 };
 
@@ -181,19 +180,55 @@ describe("the words are the plan's", () => {
 });
 
 describe("only what the server offers", () => {
-  test("today: Triage, and Clinician with one field and its eight names", () => {
+  test("today: Triage, and Clinician in orthopedics (its eight names) or anesthesia (Beta, no names)", () => {
     const groups = entryGroups(TODAY);
-    expect(groups.map((g) => `${g.label}: ${g.kinds.map((k) => k.role).join(",")}`)).toEqual(["Triage: triage", "Clinician: doctor"]);
+    expect(groups.map((g) => `${g.label}: ${g.kinds.map((k) => k.role).join(",")}`)).toEqual(["Triage: triage", "Clinician: doctor,anesthesia"]);
     expect(groups[1].kinds[0].field).toBe("Orthopedics");
     expect(groups[1].kinds[0].specialties).toHaveLength(8);
+    expect(groups[1].kinds[1]).toEqual({ role: "anesthesia", label: "Clinician", field: "Anesthesia", beta: true, notFor: ["telehealth"] });
     expect(groupNote(groups[0])).toBe(T.kindNotes.triage);
     expect(groupNote(groups[1])).toBe(T.kindNotes.clinician);
+    // A telehealth visitor's clinician line leaves out the anesthesia record (no surgery).
+    expect(groupNote(groups[1], "surgical")).toBe(T.kindNotes.clinician);
+    expect(groupNote(groups[1], "telehealth")).toBe(T.kindNotes.clinicianTelehealth);
+    expect(T.kindNotes.clinicianTelehealth).not.toContain("anesthesia");
+    expect(groupNote(groups[0], "telehealth")).toBe(T.kindNotes.triage);
     // Nothing of a field the server does not list.
-    expect(JSON.stringify(groups)).not.toMatch(/Anesthesia|Mental health|beta/);
+    expect(JSON.stringify(groups)).not.toMatch(/Mental health/);
     expect(fieldChoices(TODAY, "Triage")).toBeNull();
-    expect(fieldChoices(TODAY, "Clinician")!.map((c) => `${c.under} > ${c.text}`)).toEqual(
-      TODAY.kinds[1].specialties!.map((name) => `Orthopedics > ${name}`),
-    );
+    expect(fieldChoices(TODAY, "Clinician")!.map((c) => `${c.under} > ${c.text}`)).toEqual([
+      ...TODAY.kinds[1].specialties!.map((name) => `Orthopedics > ${name}`),
+      "null > Anesthesia (Beta)",
+    ]);
+  });
+
+  test("after Telehealth no anesthesia is offered (it needs surgery), and the server refuses it", () => {
+    const tele = entryGroups(TODAY, "telehealth");
+    expect(tele.map((g) => `${g.label}: ${g.kinds.map((k) => k.role).join(",")}`)).toEqual(["Triage: triage", "Clinician: doctor"]);
+    expect(fieldChoices(TODAY, "Clinician", "telehealth")!.some((c) => c.role === "anesthesia")).toBe(false);
+    expect(entryGroups(TODAY, "surgical")[1].kinds.map((k) => k.role)).toEqual(["doctor", "anesthesia"]);
+    // Picked on the fast path before Telehealth: the account type stays, its one field is left.
+    const anesthesia = pickKind(TODAY, pickGroup(TODAY, pickRights(NO_ANSWERS, true), "Clinician"), "anesthesia");
+    expect(canEnter(TODAY, anesthesia)).toBe(true);
+    const switched = pickSetup(anesthesia, "telehealth", TODAY);
+    expect(switched).toMatchObject({ label: "Clinician", role: "doctor", specialty: null, setup: "telehealth" });
+    expect(canEnter(TODAY, switched)).toBe(false);
+    expect(chosenKind(TODAY, { ...anesthesia, setup: "telehealth" })).toBeNull();
+    // Back to surgical, or surgical first: the pick is kept.
+    expect(pickSetup(anesthesia, "surgical", TODAY)).toEqual({ ...anesthesia, setup: "surgical" });
+    // Asked in order (setup first), the group after Telehealth has one kind and it is the answer.
+    expect(pickGroup(TODAY, pickSetup(NO_ANSWERS, "telehealth", TODAY), "Clinician").role).toBe("doctor");
+    expect(pickKind(TODAY, { ...switched }, "anesthesia")).toEqual(switched);
+    expect(choiceFields(TODAY, { ...anesthesia, setup: "telehealth" })).toBeNull();
+    // A request that sends it all the same is refused; without an answer, or after surgical, it is taken.
+    const asked = { role: "anesthesia", adminRights: "true" };
+    expect(readDemoChoice(choiceFieldsFromForm({ ...asked, setup: "telehealth" }))).toEqual({ ok: false, error: "That choice is not offered in the demo" });
+    for (const setup of [undefined, "surgical"]) {
+      expect(readDemoChoice(choiceFieldsFromForm({ ...asked, ...(setup ? { setup } : {}) }))).toMatchObject({
+        ok: true,
+        choice: { role: "anesthesia", adminRights: true, accountType: CLINICIAN, specialty: null },
+      });
+    }
   });
 
   test("the two beta fields appear the day the server lists them", () => {
@@ -208,6 +243,7 @@ describe("only what the server offers", () => {
       "null > Mental health (Beta) > null",
     ]);
     expect(choices).toHaveLength(10);
+    expect(WITH_BETA.kinds.filter((k) => k.role === "anesthesia")).toHaveLength(1);
   });
 
   test("a profile without entry, or with nothing in it, keeps the two buttons", () => {
@@ -245,17 +281,20 @@ describe("nothing is preselected, and nothing works until it is answered", () =>
   });
 
   test("a clinician with one field: the field is the kind, a specialty is still asked, none is picked for them", () => {
-    let answers = pickGroup(TODAY, pickRights(NO_ANSWERS, true), "Clinician");
+    let answers = pickGroup(ORTHO_ONLY, pickRights(NO_ANSWERS, true), "Clinician");
     expect(answers).toEqual({ adminRights: true, label: "Clinician", role: "doctor", specialty: null, startHere: null });
-    expect(kindAnswered(TODAY, answers)).toBe(false);
-    expect(canEnter(TODAY, answers)).toBe(false);
-    expect(choiceFields(TODAY, answers)).toBeNull();
+    expect(kindAnswered(ORTHO_ONLY, answers)).toBe(false);
+    expect(canEnter(ORTHO_ONLY, answers)).toBe(false);
+    expect(choiceFields(ORTHO_ONLY, answers)).toBeNull();
     // A name the kind does not have changes nothing.
-    expect(pickSpecialty(TODAY, answers, "Cardiology")).toEqual(answers);
-    answers = pickSpecialty(TODAY, answers, "Spine");
-    expect(canEnter(TODAY, answers)).toBe(true);
-    expect(choiceFields(TODAY, answers)).toEqual({ role: "doctor", adminRights: "true", specialty: "Spine" });
-    expect(answersWords(TODAY, answers)).toBe("Clinician · Orthopedics · Spine · with admin rights");
+    expect(pickSpecialty(ORTHO_ONLY, answers, "Cardiology")).toEqual(answers);
+    answers = pickSpecialty(ORTHO_ONLY, answers, "Spine");
+    expect(canEnter(ORTHO_ONLY, answers)).toBe(true);
+    expect(choiceFields(ORTHO_ONLY, answers)).toEqual({ role: "doctor", adminRights: "true", specialty: "Spine" });
+    expect(answersWords(ORTHO_ONLY, answers)).toBe("Clinician · Orthopedics · Spine · with admin rights");
+    // Today the field is asked first (two fields): Orthopedics, then the same specialty.
+    const today = pickSpecialty(TODAY, pickKind(TODAY, pickGroup(TODAY, pickRights(NO_ANSWERS, true), "Clinician"), "doctor"), "Spine");
+    expect(choiceFields(TODAY, today)).toEqual({ role: "doctor", adminRights: "true", specialty: "Spine" });
   });
 
   test("a clinician with several fields: the field is asked; a field without names takes no specialty", () => {
@@ -276,13 +315,14 @@ describe("nothing is preselected, and nothing works until it is answered", () =>
   });
 
   test("another account type drops the field and the specialty; a word the server does not list changes nothing", () => {
-    const clinician = pickSpecialty(TODAY, pickGroup(TODAY, pickRights(NO_ANSWERS, true), "Clinician"), "Spine");
-    expect(pickGroup(TODAY, clinician, "Triage")).toEqual({ adminRights: true, label: "Triage", role: "triage", specialty: null, startHere: null });
-    expect(pickGroup(TODAY, clinician, "Evac")).toEqual(clinician);
-    expect(pickKind(TODAY, clinician, "anesthesia")).toEqual(clinician);
+    const clinician = pickSpecialty(ORTHO_ONLY, pickGroup(ORTHO_ONLY, pickRights(NO_ANSWERS, true), "Clinician"), "Spine");
+    expect(pickGroup(ORTHO_ONLY, clinician, "Triage")).toEqual({ adminRights: true, label: "Triage", role: "triage", specialty: null, startHere: null });
+    expect(pickGroup(ORTHO_ONLY, clinician, "Evac")).toEqual(clinician);
+    expect(pickKind(ORTHO_ONLY, clinician, "anesthesia")).toEqual(clinician);
+    expect(pickKind(TODAY, clinician, "mental")).toEqual(clinician);
     expect(pickKind(TODAY, pickGroup(TODAY, NO_ANSWERS, "Triage"), "doctor").role).toBe("triage");
     // Picking the same again keeps what was answered under it.
-    expect(pickGroup(TODAY, clinician, "Clinician")).toEqual(clinician);
+    expect(pickGroup(ORTHO_ONLY, clinician, "Clinician")).toEqual(clinician);
   });
 
   test("the fast path's one chooser gives the same answers", () => {
@@ -325,7 +365,8 @@ describe("the third question", () => {
     for (const answer of [true, false, null]) {
       expect(choiceFields(TODAY, { ...triage, startHere: answer })).toEqual({ role: "triage", adminRights: "false" });
     }
-    expect(DEMO_CHOICE_FIELDS as readonly string[]).toEqual(["role", "adminRights", "specialty", "resume"]);
+    // `setup` is the answer to "Surgical missions or telehealth?" (org-modules D14), not this one.
+    expect(DEMO_CHOICE_FIELDS as readonly string[]).toEqual(["role", "adminRights", "specialty", "resume", "setup"]);
   });
 });
 
@@ -346,7 +387,8 @@ describe("only the server's own fields are sent", () => {
 
   test("every choice the wizard can make is one the server's own reader takes", () => {
     const answers = everyAnswer(TODAY);
-    expect(answers).toHaveLength(2 * (1 + 8) * 3);
+    // Triage, the eight orthopedic names, and Anesthesia (no name).
+    expect(answers).toHaveLength(2 * (1 + 8 + 1) * 3);
     for (const answer of answers) {
       const fields = choiceFields(TODAY, answer)!;
       // The third answer stays in the browser.
@@ -376,6 +418,39 @@ describe("only the server's own fields are sent", () => {
     }
   });
 
+  test("after Telehealth a clinician picks a Medicine name, and the server's reader takes every one", () => {
+    const tele = (specialty: string | null): WizardAnswers => ({
+      adminRights: false,
+      label: "Clinician",
+      role: "doctor",
+      specialty,
+      startHere: null,
+      setup: "telehealth",
+    });
+    const kind = chosenKind(TODAY, tele(null))!;
+    expect(kind.field).toBe("Medicine");
+    expect(kind.specialties).toContain("Family medicine");
+    expect(kind.specialties).not.toContain("Spine");
+    // What the screens draw from: the group's kind and the fast path's chooser.
+    expect(entryGroups(TODAY, "telehealth").find((g) => g.label === "Clinician")!.kinds[0].specialties).toEqual(kind.specialties!);
+    expect(fieldChoices(TODAY, "Clinician", "telehealth")!.map((c) => c.under)).toEqual(kind.specialties!.map(() => "Medicine"));
+    expect(pickSpecialty(TODAY, tele(null), "Spine").specialty).toBeNull();
+    for (const specialty of kind.specialties!) {
+      expect(answersWords(TODAY, tele(specialty))).toBe(`Clinician · Medicine · ${specialty} · without admin rights`);
+      const fields = choiceFields(TODAY, tele(specialty))!;
+      expect(fields).toEqual({ role: "doctor", adminRights: "false", specialty, setup: "telehealth" });
+      expect(readDemoChoice(choiceFieldsFromForm(fields))).toMatchObject({ ok: true, choice: { specialty, setup: "telehealth" } });
+    }
+    // The surgical answer and no answer offer the eight orthopedic names, as before.
+    expect(fieldChoices(TODAY, "Clinician", "surgical")).toEqual(fieldChoices(TODAY, "Clinician"));
+    expect(entryGroups(TODAY, "surgical")).toEqual(entryGroups(TODAY));
+    expect(chosenKind(TODAY, { ...tele(null), setup: "surgical" })!.field).toBe("Orthopedics");
+    // Profile's box: a Medicine clinician reads "Clinician · Medicine".
+    const visitor = "doctor-0123456789abcdef@visitor.demo.firstline.local";
+    expect(ownAccountWords(TODAY, { accountType: CLINICIAN, specialties: ["Cardiology"], email: visitor })).toBe("Clinician · Medicine");
+    expect(ownAccountWords(TODAY, { accountType: CLINICIAN, specialties: ["Spine"], email: visitor })).toBe("Clinician · Orthopedics");
+  });
+
   test("picking up where one left off sends that and nothing else; no field is an id", () => {
     expect(RESUME_FIELDS).toEqual({ resume: "true" });
     expect(readDemoChoice(choiceFieldsFromForm(RESUME_FIELDS))).toEqual({ ok: true, choice: { resume: true } });
@@ -393,6 +468,10 @@ describe("how an account reads", () => {
     );
     expect(accountWords({ label: "Triage", field: null, specialty: null, adminRights: true })).toBe("Triage · with admin rights");
     expect(accountWords({ label: "Clinician", field: "Anesthesia" })).toBe("Clinician · Anesthesia");
+    // A field whose one specialty has its own name ("Welcome back" for an anesthesia account) says it once.
+    expect(accountWords({ label: "Clinician", field: "Anesthesia", specialty: "Anesthesia", adminRights: false })).toBe(
+      "Clinician · Anesthesia · without admin rights",
+    );
   });
 
   test("when it was last used", () => {
@@ -458,8 +537,13 @@ describe("same as last time", () => {
       startHere: null,
     });
     // A field this server does not (or no longer) list: not offered.
-    expect(rememberedAnswers(kept({ adminRights: true, role: "anesthesia", specialty: null }), TODAY)).toBeNull();
-    expect(rememberedAnswers(kept({ adminRights: true, role: "anesthesia", specialty: null }), WITH_BETA)?.role).toBe("anesthesia");
+    expect(rememberedAnswers(kept({ adminRights: true, role: "anesthesia", specialty: null }), ORTHO_ONLY)).toBeNull();
+    expect(rememberedAnswers(kept({ adminRights: true, role: "anesthesia", specialty: null }), TODAY)?.role).toBe("anesthesia");
+    expect(rememberedAnswers(kept({ adminRights: true, role: "mental", specialty: null }), TODAY)).toBeNull();
+    expect(rememberedAnswers(kept({ adminRights: true, role: "mental", specialty: null }), WITH_BETA)?.role).toBe("mental");
+    // Nor one that is not offered after the answer kept with it (anesthesia after Telehealth).
+    expect(rememberedAnswers(kept({ adminRights: true, role: "anesthesia", specialty: null, setup: "telehealth" }), TODAY)).toBeNull();
+    expect(rememberedAnswers(kept({ adminRights: true, role: "anesthesia", specialty: null, setup: "surgical" }), TODAY)?.role).toBe("anesthesia");
     for (const junk of [
       "{",
       "null",
@@ -502,8 +586,10 @@ describe("the box in Profile", () => {
     expect(ownAccountWords(TODAY, { accountType: CLINICIAN, specialties: [], email: visitor })).toBe("Clinician");
     // An account made for a field without names reads by that field.
     const anesthesia = "anesthesia-0123456789ab@visitor.demo.firstline.local";
-    expect(ownAccountWords(WITH_BETA, { accountType: CLINICIAN, specialties: [], email: anesthesia })).toBe("Clinician · Anesthesia");
-    expect(ownAccountWords(TODAY, { accountType: CLINICIAN, specialties: [], email: anesthesia })).toBe("Clinician");
+    expect(ownAccountWords(TODAY, { accountType: CLINICIAN, specialties: [], email: anesthesia })).toBe("Clinician · Anesthesia");
+    expect(ownAccountWords(ORTHO_ONLY, { accountType: CLINICIAN, specialties: [], email: anesthesia })).toBe("Clinician");
+    // As entered: the copy holds Anesthesia, the specialty of its seeded account.
+    expect(ownAccountWords(TODAY, { accountType: CLINICIAN, specialties: ["Anesthesia"], email: anesthesia })).toBe("Clinician · Anesthesia");
     expect(ownAccountWords(null, { accountType: CLINICIAN, specialties: ["Spine"], email: visitor })).toBe("Clinician");
   });
 });

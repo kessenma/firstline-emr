@@ -1,6 +1,6 @@
 ---
 title: Analytics and statistics
-description: Specialty charts for planning, and the database browser that IT can open from the dashboard.
+description: User numbers and specialty charts for planning, and the database browser that IT can open from the dashboard.
 keyFiles:
   - apps/web/components/adminDashboard/sections/staistics/SpecialtySpreadComparisonViewWrapper.tsx
   - apps/web/components/adminDashboard/sections/staistics/StatisticsSummaryViewModel.ts
@@ -12,6 +12,8 @@ code:
   - apps/web/components/adminDashboard/sections/analytics/
   - apps/web/components/adminDashboard/context/SpecialtyDataContext.tsx
   - apps/web/app/api/admin/GET/statistics/
+  - apps/web/lib/admin/statisticsSummary.ts
+  - apps/web/lib/admin/statisticsReport.ts
   - apps/web/app/api/admin/GET/doctor-specialty-breakdown/route.ts
   - apps/web/app/admin/page.tsx
   - apps/mobile/src/components/admin/sections/statistics/
@@ -24,10 +26,35 @@ code:
 ---
 
 The **Analytics & Statistics** category has two sections that do very different things:
-**Statistics** shows simple charts anyone planning a mission can read, and **Analytics Dashboard**
+**Statistics** shows numbers and simple charts anyone planning a mission can read, and **Analytics Dashboard**
 opens a database browser meant for IT only.
 
 ## Statistics
+
+### Summary
+
+The top of the section counts accounts and activity on this server.
+
+<Shot id="stats-02-summary" where="web" alt="The Statistics summary: four count cards, user distribution, users by type, the top 5 clinician specialties and activity">
+  Local demo, signed in as amira@demo.firstline.local, with one extra pending sign-up and one
+  extra denied account added. Admin Dashboard → Statistics; capture from the title to the end of
+  the Activity card.
+</Shot>
+
+| Part | What it counts |
+| --- | --- |
+| **Total users**, **Existing** | Approved accounts |
+| **Denied**, **Admins** | Denied accounts; admins |
+| **User distribution** | The same counts side by side, plus **New signups** waiting for approval |
+| **Users by type** | Approved accounts split into **Clinicians** and **Triage** |
+| **Top 5 clinician specialties** | The specialties with the most approved clinicians |
+| **Activity** | Medical orders, notifications sent, and sign-ups in the last 7 and 30 days |
+
+- **Refresh** loads the numbers again; **Updated** shows when they were read.
+- **Export CSV** downloads every number as rows of section, item and value, including both
+  specialty spreads below.
+
+### Charts
 
 Three bar charts, each in its own panel. **Spread Out View** widens a chart when the labels crowd.
 
@@ -53,6 +80,15 @@ How to read the numbers:
 
 <RepoValues path="packages/shared/src/constants/doctor-specialties.ts" name="DoctorSpecialtyList" quiet />
 
+On the iPhone app: **Admin** tab → **Statistics** has the same three charts with every specialty
+and a **Spread out view** switch, plus user counts on top. **Export** shares the numbers as text and
+**PDF** as a file, one table per chart.
+
+<Shot id="stats-02-phone-statistics" where="ios-sim" alt="Statistics in the iPhone app: the Export and PDF buttons and the user counts">
+  iOS app in the simulator, local demo, signed in as amira@demo.firstline.local. Admin tab →
+  Statistics, scrolled so the Export and PDF buttons and the user counts show.
+</Shot>
+
 Who should use it: executives and mission planners, for example to decide which surgeons to recruit
 for the next mission.
 
@@ -73,6 +109,9 @@ optional service your IT team runs at its own address behind admin single sign-o
   edits. Change records through the app instead, so the change is recorded. If your install doesn't
   run the database browser, this section has nothing to open.
 </Callout>
+
+On the iPhone app, **Analytics Dashboard** shows the address your server gives and opens it in the
+phone's browser. The passphrase is shown only on the web.
 
 Setting it up: [Admin SSO (Zitadel)](/services/auth/).
 

@@ -1,3 +1,4 @@
+- 2026-12-30: A new Test notices permission for `firstline notices send`, never ticked by default. (701a8ef4)
 - 2026-12-15: Keys can reach automatic sending, API clients and lookups, with a new api-clients permission that is never ticked by default. (42dcadc2)
 - 2026-12-15: Admins make, see and revoke command-line keys in Data exchange. (6991a00b)
 - 2026-12-15: `firstline login` pairs a machine, with `logout` and `whoami`. (1b7573f7)

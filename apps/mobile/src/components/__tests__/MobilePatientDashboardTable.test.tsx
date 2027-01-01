@@ -11,6 +11,10 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 375, height: 667, scale: 2, fontScale: mockFontScale }),
 }));
 
+// The status set reads the cached organization profile (hooks/useStatusSet.ts); none here, so
+// the defaults (surgery on, the surgical set).
+jest.mock('../../hooks/useOrgProfile', () => ({ useOrgProfile: () => ({ profile: null }) }));
+
 // FlashList measures its viewport before it renders rows; jest has no layout, so render the
 // rows directly.
 jest.mock('@shopify/flash-list', () => {

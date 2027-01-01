@@ -226,14 +226,21 @@ describe.skipIf(!url)("the data shape number, on a scratch database with the rea
   test("the public profile gains the server's number and its version as its last fields, and nothing else", async () => {
     const { getOrgProfile, toPublicProfile } = await import("@/lib/org/profile");
     const { getStaffDocumentVersionIds } = await import("@/lib/org/legal");
-    const { enabledBetaFeatures } = await import("@/lib/betaFeatures");
+    const { profileSwitches } = await import("@/lib/modules");
+    const { specialtyFieldsProfileField } = await import("@/lib/specialties/offered");
     const { surgeryClearanceProfileField } = await import("@/lib/org/surgeryClearance");
     const { serverVersion } = await import("@/lib/server-config/serverVersion");
-    const betaFeatures = await enabledBetaFeatures();
+    const org = await getOrgProfile();
+    const switches = await profileSwitches();
+    // Organization modules (docs/features/org-modules) add `modules`, `specialtyFields` and
+    // `missionWord` after `betaFeatures`; the shape number and version still come last.
     const asBefore = {
-      ...toPublicProfile(await getOrgProfile(), await getStaffDocumentVersionIds()),
-      betaFeatures,
-      ...(await surgeryClearanceProfileField(betaFeatures)),
+      ...toPublicProfile(org, await getStaffDocumentVersionIds()),
+      betaFeatures: switches.betaFeatures,
+      modules: switches.modules,
+      ...(await specialtyFieldsProfileField()),
+      missionWord: org.work.missionWord,
+      ...(await surgeryClearanceProfileField(switches.modules)),
     };
     const now = await profile();
     // The version number (docs/features/versions-and-whats-new/plan.md, D12) follows the shape.

@@ -10,14 +10,14 @@
 // The inner request goes to this process over loopback, never to an address taken from the
 // request. If it can't be made, the answer is a bare 404.
 
-import { NO_ROUTE_SEGMENT, TEST_ACCOUNTS_SEGMENT, noRoutePathFor } from "./paths";
+import { standInFor } from "./paths";
 
 /**
  * A not-found page names the address it was asked for. The inner request asked for the
  * stand-in, so its name is put back to the one this request asked for.
  */
-function asAsked(text: string): string {
-  return text.split(NO_ROUTE_SEGMENT).join(TEST_ACCOUNTS_SEGMENT);
+function asAsked(text: string, swap: { standIn: string; asked: string }): string {
+  return text.split(swap.standIn).join(swap.asked);
 }
 
 /** Headers that belong to one connection or one encoding of the body, not to the answer. */
@@ -87,7 +87,8 @@ export async function answerAsNoRoute(
   const doFetch = deps.fetch ?? fetch;
   try {
     const asked = new URL(request.url);
-    const inner = new URL(noRoutePathFor(asked.pathname) + asked.search, deps.origin ?? ownOrigin());
+    const swap = standInFor(asked.pathname);
+    const inner = new URL(swap.path + asked.search, deps.origin ?? ownOrigin());
     const headers = new Headers();
     request.headers.forEach((value, name) => {
       if (!NOT_FORWARDED.has(name.toLowerCase())) headers.set(name, value);
@@ -102,7 +103,7 @@ export async function answerAsNoRoute(
         if (kept) out.append(name, kept);
         return;
       }
-      out.append(name, asAsked(value));
+      out.append(name, asAsked(value, swap));
     });
     // A body sent whole (not compressed, not in pieces) says its length; keep saying it. The
     // two names are the same length, so the number still fits after the name is put back.
@@ -114,7 +115,7 @@ export async function answerAsNoRoute(
     }
     // latin1 keeps every byte as it is; the two segments are plain ASCII of the same length.
     const bytes = Buffer.from(await res.arrayBuffer());
-    const body = Buffer.from(asAsked(bytes.toString("latin1")), "latin1");
+    const body = Buffer.from(asAsked(bytes.toString("latin1"), swap), "latin1");
     if (whole) out.set("content-length", String(body.byteLength));
     return new Response(body, { status: res.status, headers: out });
   } catch {

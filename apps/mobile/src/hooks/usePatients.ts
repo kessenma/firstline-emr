@@ -13,6 +13,8 @@ import {
   patientRowsSelect,
   patientSpecialtyFilter,
 } from '../db/specialtySql';
+import { useLeftOutPatientsKey } from './useLeftOutPatients';
+import { leftOutPatientsFilter } from '../utils/setupListFilter';
 
 /**
  * Map a raw PowerSync SQLite row to a typed Patient object.
@@ -165,11 +167,19 @@ export function usePatients(options: UsePatientsOptions = {}): UsePatientsReturn
     limit = 100,
     offset = 0,
   } = options;
+  // A telehealth demo visitor's lists leave out the surgical seed copies (utils/setupListFilter.ts).
+  const leftOutKey = useLeftOutPatientsKey();
 
   // Build WHERE conditions from filters
   const { sql, params } = useMemo(() => {
     const conditions: string[] = [];
     const queryParams: any[] = [];
+
+    const leftOut = leftOutPatientsFilter(leftOutKey);
+    if (leftOut) {
+      conditions.push(leftOut.condition);
+      queryParams.push(leftOut.param);
+    }
 
     // Status filter
     if (filters.status) {
@@ -231,7 +241,7 @@ export function usePatients(options: UsePatientsOptions = {}): UsePatientsReturn
     `;
 
     return { sql, params: queryParams };
-  }, [filters, limit, offset]);
+  }, [filters, limit, offset, leftOutKey]);
 
   // Query patients
   const query = usePowerSyncQuery<any>(sql, params, {
@@ -244,6 +254,12 @@ export function usePatients(options: UsePatientsOptions = {}): UsePatientsReturn
   const countSql = useMemo(() => {
     const conditions: string[] = [];
     const queryParams: any[] = [];
+
+    const leftOut = leftOutPatientsFilter(leftOutKey);
+    if (leftOut) {
+      conditions.push(leftOut.condition);
+      queryParams.push(leftOut.param);
+    }
 
     if (filters.status) {
       conditions.push('status = ?');
@@ -275,7 +291,7 @@ export function usePatients(options: UsePatientsOptions = {}): UsePatientsReturn
       sql: `SELECT COUNT(*) as count FROM ${TABLES.PATIENTS} ${whereClause}`,
       params: queryParams,
     };
-  }, [filters]);
+  }, [filters, leftOutKey]);
 
   const countQuery = usePowerSyncQuery<{ count: number }>(
     countSql.sql,
@@ -381,6 +397,8 @@ export function usePatientsWithMessages(
     limit = 100,
     offset = 0,
   } = options;
+  // A telehealth demo visitor's lists leave out the surgical seed copies (utils/setupListFilter.ts).
+  const leftOutKey = useLeftOutPatientsKey();
 
   // Build query with JOIN to get unread message counts
   const { sql, params } = useMemo(() => {
@@ -423,6 +441,12 @@ export function usePatientsWithMessages(
       queryParams.push(searchTerm, searchTerm);
     }
 
+    const leftOut = leftOutPatientsFilter(leftOutKey, 'p');
+    if (leftOut) {
+      conditions.push(leftOut.condition);
+      queryParams.push(leftOut.param);
+    }
+
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     // The shared list columns only (PATIENT_LIST_FIELDS), plus the chat's unread count.
@@ -448,7 +472,7 @@ export function usePatientsWithMessages(
     `;
 
     return { sql, params: queryParams };
-  }, [filters, limit, offset]);
+  }, [filters, limit, offset, leftOutKey]);
 
   const query = usePowerSyncQuery<any>(sql, params, {
     refetchInterval: 15000,

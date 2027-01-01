@@ -88,6 +88,4 @@ export const ALLOWED_DOCTOR_TEXTS: readonly AllowedDoctorText[] = [
 
   // ── Demo seed ─────────────────────────────────────────────────────────────────────────
   { file: SEED, text: "Can a doctor see me?", kind: "seed", why: "A made-up patient's own words in a seeded chat." },
-  { file: SEED, text: "No doctors with this specialty yet.", kind: "seed", why: "A seeded notice. The seed changes with its version, in a seed phase." },
-  { file: SEED, text: "New sign-up waiting for approval: Nadia Fares (Doctor)", kind: "seed", why: "A seeded notice. The seed changes with its version, in a seed phase." },
 ];

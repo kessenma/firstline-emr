@@ -35,9 +35,10 @@ import {
   useMessagePatientSearch,
   MessagePatientSearchFilters,
 } from '../../hooks/useMessagePatientSearch';
-import { DoctorSpecialties } from '../../data/doctorSpecialty';
 import { CountriesList } from '../../data/countries';
-import { PATIENT_STATUS_VALUES, PATIENT_PRIORITY_VALUES } from '../../types/enums';
+import { PATIENT_PRIORITY_VALUES } from '../../types/enums';
+import { useStatusSet } from '../../hooks/useStatusSet';
+import { useSpecialtyChoices } from '../../hooks/useSpecialtyChoices';
 import type { PatientListItem as Patient } from '../../types/patient';
 import { PatientChartProvider } from '../patient-chart/PatientChartContext';
 import { PatientChartView } from '../patient-chart/PatientChartView';
@@ -64,6 +65,9 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<MessagePatientSearchFilters>({});
+  // The organization's status set and specialty names (cached profile, org-modules D5, D7).
+  const statusSet = useStatusSet();
+  const specialtyOptions = useSpecialtyChoices('patients', [filters.specialty]);
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [mode, setMode] = useState<ModalMode>('search');
   const [pageSize, setPageSize] = useState<number>(50);
@@ -533,7 +537,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
               {renderFilterPill(
                 'Status',
                 filters.status,
-                PATIENT_STATUS_VALUES,
+                statusSet,
                 (val) => setFilters((f) => ({ ...f, status: val || undefined })),
               )}
 
@@ -549,7 +553,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
               {renderFilterPill(
                 'Specialty',
                 filters.specialty,
-                DoctorSpecialties,
+                specialtyOptions,
                 (val) => setFilters((f) => ({ ...f, specialty: val || undefined })),
               )}
 

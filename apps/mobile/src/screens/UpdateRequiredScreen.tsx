@@ -53,7 +53,8 @@ export default function UpdateRequiredScreen({ updateUrl, minimumBuild }: Update
       <AnimatedGradientBackground />
       <ScrollView style={styles.overlay} contentContainerStyle={styles.content}>
         <View style={styles.logo}>
-          <OrgLogo style={styles.logoImage} />
+          {/* The ground is dark in both appearances: the Firstline mark is drawn light (not by the phone's scheme). */}
+          <OrgLogo style={styles.logoImage} color={ground.text} />
         </View>
         <View accessible accessibilityRole="alert" accessibilityLabel={`${UPDATE_TITLE}. ${UPDATE_SENTENCE}`}>
           <Text style={styles.title}>{UPDATE_TITLE}</Text>
