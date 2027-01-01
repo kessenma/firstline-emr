@@ -31,12 +31,16 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAnesthesiaFeature } from '../../hooks/useAnesthesiaFeature';
 import { useAnesthesiaRequests } from '../../hooks/useAnesthesiaRequests';
 import { BETA_LINE } from '../../utils/anesthesia/feature';
+import { said } from '../../utils/anesthesia/reader';
 import {
   REQUEST_NEEDS_CONNECTION_LINE,
+  chartLinkSpokenLabel,
   lineWordsOnPhone,
   queueOnPhone,
   queueTitle,
   requestButtons,
+  requestSaid,
+  requestSaidTogether,
   type RequestOnPhone,
   type ServerPhase,
 } from '../../utils/anesthesia/requests';
@@ -77,19 +81,19 @@ export const RequestsQueueView: React.FC<RequestsQueueViewProps> = ({ items, ser
         <BetaBadge testID="requests-queue-beta" />
       </View>
       <Text role="body" color="secondary" testID="requests-queue-beta-line">
-        {BETA_LINE}
+        {said(BETA_LINE)}
       </Text>
       <Text role="body" color="secondary" testID="requests-queue-hint">
-        {`${TAKING_OPENS_THE_CHART} ${WHO_CAN_TAKE}`}
+        {requestSaidTogether(TAKING_OPENS_THE_CHART, WHO_CAN_TAKE)}
       </Text>
       {localStaff ? (
         <Text role="body" color="secondary" testID="requests-queue-local-staff">
-          {LOCAL_STAFF_NO_NOTICE}
+          {requestSaid(LOCAL_STAFF_NO_NOTICE)}
         </Text>
       ) : null}
       {server.phase === 'no_connection' ? (
         <Text role="body" testID="requests-queue-no-connection">
-          {REQUEST_NEEDS_CONNECTION_LINE}
+          {requestSaid(REQUEST_NEEDS_CONNECTION_LINE)}
         </Text>
       ) : null}
       {open.map((item) => {
@@ -110,8 +114,8 @@ export const RequestsQueueView: React.FC<RequestsQueueViewProps> = ({ items, ser
               />
               {about?.canOpenChart && onOpenChart ? (
                 <BigButton
-                  label={OPEN_CHART_LINK}
-                  spokenLabel={`${OPEN_CHART_LINK}: ${words.initials}`}
+                  label={requestSaid(OPEN_CHART_LINK)}
+                  spokenLabel={chartLinkSpokenLabel(words.initials)}
                   variant="link"
                   compact
                   onPress={() => onOpenChart(row.patientId)}
@@ -152,7 +156,7 @@ const Queue: React.FC<RequestsQueueProps> = ({ missionId, onOpenChart }) => {
         onMove={(row, action) => moves.start(row, action)}
         onOpenChart={onOpenChart}
       />
-      <PanelModal visible={!!moves.giving} title={GIVE_TO_TITLE} onClose={moves.cancelGiving} testID="give-to-sheet">
+      <PanelModal visible={!!moves.giving} title={requestSaid(GIVE_TO_TITLE)} onClose={moves.cancelGiving} testID="give-to-sheet">
         {moves.giving ? (
           <GiveToPanel giving={moves.giving} sending={moves.busy !== null} onPick={moves.pick} onGive={moves.give} onCancel={moves.cancelGiving} />
         ) : null}

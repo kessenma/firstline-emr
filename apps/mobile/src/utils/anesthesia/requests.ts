@@ -16,14 +16,22 @@
 //   - Nothing is kept to send later. Asking, taking and every other move need a connection.
 //
 // The words of a request are the web's, from @firstline/shared/anesthesia (requestViews.ts).
+// They are English there and in every constant here. A screen draws them in its own language:
+// the shared functions take this phone's reader (`screenReader()`), and a fixed text goes
+// through `requestSaid()`. A name, a record number, what was typed under Other and a sentence
+// the server sent are drawn as they came and never looked up.
 import { syncTimestamp } from '@firstline/shared/clinical';
+import { clinicalNumber, msg, t, type MessageDescriptor } from '@firstline/shared/i18n';
 import {
   ASK_BUTTON,
   ANESTHESIA_REQUESTS_TABLE,
+  OPEN_CHART_LINK,
   REQUESTS_QUEUE_TITLE,
+  REQUEST_MOVE_LABELS,
   isOpenRequest,
   requestLineWords,
   requestQueueOrder,
+  requestText,
   requestToldWords,
   type AnesthesiaRequestRow,
   type AnesthesiaRequestsResponse,
@@ -33,6 +41,7 @@ import {
   type RequestReason,
 } from '@firstline/shared/anesthesia';
 import { initialsOf, scopeKeyOf } from '@firstline/shared/my-cases';
+import { recordValue, said as saidOnScreen, screenReader } from './reader';
 import { num, text, type Row } from './rows';
 
 // ── Reads ──────────────────────────────────────────────────────────────────────────────────
@@ -203,9 +212,9 @@ export function initialsByPatient(rows: readonly Row[] | null | undefined): Map<
  * holds the patient; the record number and a lead's label come only with the answer.
  */
 export function lineWordsOnPhone(item: RequestOnPhone, now: Date, initials?: ReadonlyMap<string, string> | null): RequestLineWords {
-  const words = requestLineWords(item.row, item.about, now);
+  const words = requestLineWords(item.row, item.about, now, screenReader());
   if (item.about) return words;
-  return { ...words, initials: initials?.get(item.row.patientId) ?? '' };
+  return { ...words, initials: recordValue(initials?.get(item.row.patientId) ?? '') };
 }
 
 /**
@@ -215,7 +224,7 @@ export function lineWordsOnPhone(item: RequestOnPhone, now: Date, initials?: Rea
  */
 export function toldWordsOnPhone(item: RequestOnPhone): string | null {
   if (!item.about && item.row.urgency === 'now' && item.row.recipientCount === 0) return null;
-  return requestToldWords(item.row, item.about);
+  return requestToldWords(item.row, item.about, screenReader());
 }
 
 // ── The buttons ────────────────────────────────────────────────────────────────────────────
@@ -265,13 +274,78 @@ export const REQUEST_NOT_SENT_NO_CONNECTION = 'No connection to the server. Noth
 /** What this phone holds is shown, before or without the server's answer. */
 export const SHOWN_FROM_THIS_PHONE = 'Shown as this phone last received it.';
 
-/** "Asked for, no case yet (2)": the queue's title with how many are open. */
-export const queueTitle = (open: number): string => `${REQUESTS_QUEUE_TITLE} (${open})`;
-
 /** The button on My cases that leads to a list's queue. */
 export const OPEN_THE_THEATRE_LIST = 'Open the Theatre list';
 
+// ── In the screen's language ───────────────────────────────────────────────────────────────
+
+/**
+ * The phone's own sentences above, marked for the list of texts. The constants stay English
+ * (tests compare them); `requestSaid()` draws them. A test holds this list against them.
+ */
+export const PHONE_REQUEST_SENTENCES: readonly MessageDescriptor[] = [
+  msg('Needs a connection'),
+  msg('A request is made, taken and changed with a connection only. Nothing is kept to send later.'),
+  msg('No connection to the server. Nothing was sent, and nothing is kept to send later.'),
+  msg('Shown as this phone last received it.'),
+  msg('Open the Theatre list'),
+];
+const PHONE_SENTENCE_KEYS: ReadonlySet<string> = new Set(PHONE_REQUEST_SENTENCES.map((m) => m.message));
+
+/**
+ * A fixed text of a request in the screen's language: one of the shared words and sentences
+ * (requestViews.ts) or one of the phone's own. Any other text comes back as given, so a name,
+ * what a person typed and a sentence the server sent are never looked up, even when handed in.
+ */
+export function requestSaid(words: string): string {
+  return PHONE_SENTENCE_KEYS.has(words) ? saidOnScreen(words) : requestText(words, screenReader());
+}
+
+/** Whole sentences one after the other, each in the screen's language, as one paragraph. */
+export function requestSaidTogether(...sentences: string[]): string {
+  return sentences.map(requestSaid).join(' ');
+}
+
+/** "Ask for anesthesia: needs a connection": the asking button while the server cannot be reached. */
+export function askNeedsConnection(): string {
+  return t('{button}: needs a connection', { button: requestSaid(ASK_BUTTON) });
+}
+
+/** "Asked for, no case yet (2)": the queue's title with how many are open. */
+export function queueTitle(open: number): string {
+  return t('{title} ({count})', { title: requestSaid(REQUESTS_QUEUE_TITLE), count: clinicalNumber(open) });
+}
+
+/** The title of a list's link on My cases: the queue's title, and the list's name beside another list's. */
+export function requestsLinkTitle(open: number, listName: string | null): string {
+  return listName ? t('{title} · {list}', { title: queueTitle(open), list: listName }) : queueTitle(open);
+}
+
 /** What a screen reader says for it: the queue's title, how many are open, which list, where it leads. */
 export function requestsLinkLabel(open: number, listName: string | null): string {
-  return `${queueTitle(open)}${listName ? `, ${listName}` : ''}: ${OPEN_THE_THEATRE_LIST}`;
+  const button = requestSaid(OPEN_THE_THEATRE_LIST);
+  return listName
+    ? t('{title}, {list}: {button}', { title: queueTitle(open), list: listName, button })
+    : t('{title}: {button}', { title: queueTitle(open), button });
+}
+
+/** What a move's button says, and the same with "…" while that move is being sent. */
+export function moveLabel(action: RequestAction, sending: boolean): string {
+  const move = requestSaid(REQUEST_MOVE_LABELS[action]);
+  return sending ? t('{move}…', { move }) : move;
+}
+
+/** What a screen reader says for a move's button in the queue: "I'll take it: request for Z.M." */
+export function moveSpokenLabel(action: RequestAction, forWhom: string): string {
+  return t('{move}: request for {patient}', { move: requestSaid(REQUEST_MOVE_LABELS[action]), patient: forWhom });
+}
+
+/** What a screen reader says for "Open the chart" in the queue: "Open the chart: Z.M." */
+export function chartLinkSpokenLabel(forWhom: string): string {
+  return t('{button}: {patient}', { button: requestSaid(OPEN_CHART_LINK), patient: forWhom });
+}
+
+/** A list of choices with each label in the screen's language. The values, which are sent, stay as they are. */
+export function shownChoices<T extends string>(options: ReadonlyArray<{ value: T; label: string }>): Array<{ value: T; label: string }> {
+  return options.map((option) => ({ value: option.value, label: requestSaid(option.label) }));
 }
