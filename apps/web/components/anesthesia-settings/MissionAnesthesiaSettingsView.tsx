@@ -20,29 +20,46 @@ import React from "react";
 import Link from "next/link";
 import { ANESTHESIA_BETA_NOTE } from "@firstline/shared/beta-features";
 import {
+  ADD_A_PLACE,
+  ADD_PLACE_BUTTON,
   ADMIN_HELD_UNKNOWN,
   ADMIN_HOLDS_TITLE,
   DESTINATIONS_DRAFT_NOTE,
   DRUGS_LINK_NOT_YET,
   DRUGS_LINK_TITLE,
   LEVEL_IS_A_LABEL,
+  LIST_KEPT_AS_OWN,
   LOAD_FAILED,
   LOCAL_STAFF_TITLE,
+  MINUTES_WORD,
   NO_MISSION_TEAM,
+  NO_SPECIALTY_ON_ACCOUNT,
   READ_ONLY_COMPLETED,
   READ_ONLY_MEMBER,
   RECOVERY_MINUTES_DRAFT_NOTE,
   RECOVERY_ROUND_MINUTES,
+  REMOVE_PLACE_BUTTON,
+  SAVE_SETTINGS,
+  SAVING_SETTINGS,
   SETTINGS_ARE_DEFAULTS,
   SETTINGS_PAGE_TITLE,
+  SETTINGS_SAVED,
   SETTING_WORDS,
   TEAM_EMPTY,
+  TEAM_LOAD_FAILED,
   TEAM_TITLE,
+  TRY_AGAIN,
+  USE_LIST_AS_IT_IS,
   askAnAdmin,
+  defaultMarkWords,
   lastChangedLine,
   missionAnesthesiaDefaults,
   leadLabelsOnPage,
   levelLine,
+  offerPlaceLabel,
+  removePlaceLabel,
+  settingsBlockTitle,
+  switchStateWord,
   teamCountWords,
   type AdminHeldLine,
   type MissionAnesthesiaSettingsResponse,
@@ -123,7 +140,7 @@ const BLOCK = "rounded-lg border border-border bg-card p-4 sm:p-6";
 function DefaultMark({ isDefault, words }: { isDefault: boolean; words: string }) {
   return (
     <Text role="caption" tone="muted" as="span" data-default-mark>
-      {isDefault ? "Default" : `Default: ${words}`}
+      {defaultMarkWords(isDefault, words)}
     </Text>
   );
 }
@@ -156,7 +173,7 @@ function SwitchSetting({
       </div>
       <div className="flex shrink-0 items-center gap-2 pt-0.5">
         <Text role="label" as="span" aria-hidden>
-          {checked ? "On" : "Off"}
+          {switchStateWord(checked)}
         </Text>
         <Switch id={`setting-${id}`} checked={checked} disabled={disabled} onCheckedChange={onChange} aria-describedby={`setting-${id}-help`} />
       </div>
@@ -184,7 +201,7 @@ function SettingsBlock({ form, save, locked, mission, newPlace, placeError, form
 
   return (
     <section className={BLOCK} aria-labelledby="settings-title" data-block="settings" data-can-edit={canEdit ? "yes" : "no"}>
-      <SectionHeader title={<span id="settings-title">{mission.id ? "Settings for this mission" : "Settings for this organization"}</span>} role="cardTitle" />
+      <SectionHeader title={<span id="settings-title">{settingsBlockTitle(mission.id)}</span>} role="cardTitle" />
       <div className="mt-2 space-y-2">
         {!response.row && (
           <Text tone="muted" data-defaults-note>
@@ -245,7 +262,7 @@ function SettingsBlock({ form, save, locked, mission, newPlace, placeError, form
               />
             </div>
             <Text role="label" as="span">
-              minutes
+              {MINUTES_WORD}
             </Text>
             <DefaultMark isDefault={shownIsDefault.recoveryRoundMinutes} words={minutes.defaultWords} />
           </div>
@@ -277,11 +294,11 @@ function SettingsBlock({ form, save, locked, mission, newPlace, placeError, form
                   {place.label}
                 </Text>
                 {place.builtIn ? (
-                  <Switch checked={place.on} disabled={disabled} onCheckedChange={(next) => on.togglePlace(place.key, next)} aria-label={`Offer ${place.label}`} />
+                  <Switch checked={place.on} disabled={disabled} onCheckedChange={(next) => on.togglePlace(place.key, next)} aria-label={offerPlaceLabel(place.label)} />
                 ) : (
                   canEdit && (
-                    <Button intent="ghost" size="sm" disabled={saving} onClick={() => on.removePlace(place.key)} aria-label={`Remove ${place.label}`}>
-                      Remove
+                    <Button intent="ghost" size="sm" disabled={saving} onClick={() => on.removePlace(place.key)} aria-label={removePlaceLabel(place.label)}>
+                      {REMOVE_PLACE_BUTTON}
                     </Button>
                   )
                 )}
@@ -293,7 +310,7 @@ function SettingsBlock({ form, save, locked, mission, newPlace, placeError, form
               <div className="flex flex-wrap items-end gap-2">
                 <div className="min-w-0 flex-1 space-y-1">
                   <Label htmlFor="setting-new-place" className={textClass("label")}>
-                    Add a place
+                    {ADD_A_PLACE}
                   </Label>
                   <Input
                     id="setting-new-place"
@@ -311,7 +328,7 @@ function SettingsBlock({ form, save, locked, mission, newPlace, placeError, form
                   />
                 </div>
                 <Button intent="outline" disabled={saving || newPlace.trim() === ""} onClick={on.addPlace}>
-                  Add
+                  {ADD_PLACE_BUTTON}
                 </Button>
               </div>
               {placeError && (
@@ -321,12 +338,12 @@ function SettingsBlock({ form, save, locked, mission, newPlace, placeError, form
               )}
               {listIsDraft && !form.confirmList && (
                 <Button intent="outline" size="sm" disabled={saving} onClick={on.confirmList} data-confirm-list>
-                  Use this list as it is
+                  {USE_LIST_AS_IT_IS}
                 </Button>
               )}
               {listIsDraft && form.confirmList && (
                 <Text role="caption" tone="muted" as="p">
-                  Saving keeps this list as this mission&apos;s own.
+                  {LIST_KEPT_AS_OWN}
                 </Text>
               )}
             </div>
@@ -337,18 +354,18 @@ function SettingsBlock({ form, save, locked, mission, newPlace, placeError, form
       <div className="mt-2 flex flex-wrap items-center gap-3" data-save-bar>
         {canEdit && (
           <Button intent="primary" loading={saving} disabled={saving || !form.canSave} onClick={on.save} data-save>
-            Save settings
+            {SAVE_SETTINGS}
           </Button>
         )}
         <div aria-live="polite" className="min-w-0 flex-1" data-save-state={save.phase}>
           {save.phase === "saving" && (
             <Text role="label" tone="muted" as="span">
-              Saving...
+              {SAVING_SETTINGS}
             </Text>
           )}
           {save.phase === "saved" && (
             <Text role="label" tone="success" as="span">
-              Saved.
+              {SETTINGS_SAVED}
             </Text>
           )}
         </div>
@@ -406,7 +423,7 @@ function TeamBlock({ team, mission }: Pick<MissionAnesthesiaSettingsViewProps, "
             )}
             {team.phase === "failed" && (
               <Text tone="destructive" ariaRole="alert">
-                Could not load the team.
+                {TEAM_LOAD_FAILED}
               </Text>
             )}
             {value && (
@@ -435,7 +452,7 @@ function TeamBlock({ team, mission }: Pick<MissionAnesthesiaSettingsViewProps, "
                               ))}
                             </div>
                             <Text role="caption" tone="muted" as="p">
-                              {person.specialties.length > 0 ? person.specialties.join(", ") : "No specialty on the account"}
+                              {person.specialties.length > 0 ? person.specialties.join(", ") : NO_SPECIALTY_ON_ACCOUNT}
                             </Text>
                             <Text role="caption" as="p" data-level>
                               {levelLine(person.level)}
@@ -554,7 +571,7 @@ export function MissionAnesthesiaSettingsView(props: MissionAnesthesiaSettingsVi
                 <AlertDescription>{LOAD_FAILED}</AlertDescription>
               </Alert>
               <Button intent="outline" className="mt-3" onClick={on.retry}>
-                Try again
+                {TRY_AGAIN}
               </Button>
             </section>
           )}
