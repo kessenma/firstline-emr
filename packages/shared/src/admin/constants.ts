@@ -191,7 +191,7 @@ export const ADMIN_WEB_ONLY_PARTS = {
     why: "A mission's case settings are set on the web admin, next to the anesthesia lists.",
   },
   'missions-management/anesthesia-settings': {
-    why: "A mission's anesthesia settings are set on the web admin, with the drug list and templates.",
+    why: "A mission's anesthesia settings can be set on the phone. The drug list and the case templates are edited on the web admin.",
   },
   'beta-features/drug-list': {
     why: 'The anesthesia drug list is edited on the web admin, where there is room for it.',

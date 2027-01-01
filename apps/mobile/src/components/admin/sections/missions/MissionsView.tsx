@@ -58,7 +58,8 @@ import { formatDob } from '@firstline/shared/patient-utils';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormFooter, FormLayout } from '../../../form/FormLayout';
 import { accountTypeWord } from '@firstline/shared/patient';
-import { anesthesiaSettingsPath } from '@firstline/shared/anesthesia';
+import { AdminMissionSettingsRow } from '../../../anesthesia-settings/AnesthesiaSettingsRow';
+import { webOnlyPartWhy } from '../../../../utils/admin/webOnlyParts';
 import { DatePickerField } from '../../../form/DatePickerField';
 import { Button } from '../../../ui/Button';
 import { WebOnlyPartRow } from '../../shared/WebOnlyPartRow';
@@ -925,26 +926,26 @@ export function MissionsView() {
                 </View>
               </FormField>
 
-              {/* Kept on the web admin (D7, Kyle's Q7): a row that opens it there. Both rows are
-                  the surgery module's (org-modules seam); the anesthesia record needs it. */}
+              {/* Kept on the web admin (D7, Kyle's Q7): a row that opens it there. The row is the
+                  surgery module's (org-modules seam). */}
               {editingMission && surgeryOn ? (
                 <FormField label="On the web admin" colors={colors}>
-                  <View style={{ gap: spacing.sm }}>
-                    <WebOnlyPartRow
-                      part="missions-management/cases-settings"
-                      title="Cases settings"
-                      testID="mission-cases-settings-link"
-                    />
-                    {anesthesiaOn ? (
-                      <WebOnlyPartRow
-                        part="missions-management/anesthesia-settings"
-                        title="Anesthesia settings"
-                        path={anesthesiaSettingsPath(editingMission.id)}
-                        testID="mission-anesthesia-settings-link"
-                      />
-                    ) : null}
-                  </View>
+                  <WebOnlyPartRow
+                    part="missions-management/cases-settings"
+                    title="Cases settings"
+                    testID="mission-cases-settings-link"
+                  />
                 </FormField>
+              ) : null}
+              {/* The mission's Anesthesia settings open on the phone (anesthesia round 2, phase 13).
+                  The form closes first: iOS shows nothing over an open sheet. The record needs the
+                  surgery module, and the row draws nothing with the record switched off. */}
+              {editingMission && surgeryOn && anesthesiaOn ? (
+                <AdminMissionSettingsRow
+                  missionId={editingMission.id}
+                  line={webOnlyPartWhy('missions-management/anesthesia-settings')}
+                  beforeOpen={() => setShowEdit(false)}
+                />
               ) : null}
 
             </FormLayout>
