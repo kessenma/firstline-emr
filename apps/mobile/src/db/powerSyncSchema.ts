@@ -24,6 +24,10 @@ const users = new Table(
     account_type: column.text, // 'Doctor' | 'Triage'
     doctor_specialty: column.text, // JSON array as text
     countries: column.text, // JSON array as text
+    // Languages the person speaks (JSON array as text) and a level for some (JSON object as text:
+    // name -> 'native' | 'fluent' | 'basic'); @firstline/shared/constants/knownLanguages.
+    languages: column.text,
+    language_levels: column.text,
     // The old copy of mission membership: synced for installed builds that read it; this build
     // reads team_members instead (PRG9, utils/__tests__/missionMembership.guard.test.ts).
     missions: column.text, // JSON array of mission UUIDs as text

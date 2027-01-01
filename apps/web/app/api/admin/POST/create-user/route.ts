@@ -19,6 +19,7 @@ import {
 } from "@firstline/shared/user";
 import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
 import { checkProviderKind } from "@/lib/providerKinds/statement";
+import { newAccountLanguages } from "@/lib/profile/knownLanguages";
 import { enumValueProblem } from "@/lib/enumField";
 import { dateFieldProblem, readDateField } from "@/lib/validation";
 
@@ -30,6 +31,7 @@ interface CreateUserRequest {
   dob?: string;
   doctorSpecialty?: string[];
   languages?: string[];
+  languageLevels?: unknown;
   gender: "Male" | "Female";
   countries?: string[];
   // The person's kind of care provider and stage of training, when the admin knows them.
@@ -53,6 +55,7 @@ export async function POST(request: NextRequest) {
       dob,
       doctorSpecialty,
       languages,
+      languageLevels,
       gender,
       countries,
       providerKind,
@@ -189,8 +192,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: kind.message, code: kind.code }, { status: 400 });
     }
     Object.assign(userData, kind.columns);
-    if (languages) {
-      userData.languages = languages;
+    // Languages and their levels (lib/profile/knownLanguages.ts): listed names, three levels.
+    if (languages || languageLevels) {
+      const spoken = newAccountLanguages({ languages: languages ?? [], languageLevels });
+      if (!spoken.ok) {
+        return NextResponse.json({ message: spoken.message }, { status: 400 });
+      }
+      userData.languages = spoken.values.languages ?? [];
+      userData.languageLevels = spoken.values.languageLevels ?? null;
     }
     if (countries) {
       userData.countries = countries;

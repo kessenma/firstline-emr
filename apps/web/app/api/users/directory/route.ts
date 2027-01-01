@@ -104,6 +104,9 @@ export async function GET(req: NextRequest) {
         accountType: users.accountType,
         image: users.image,
         doctorSpecialty: personSpecialtyNames(),
+        // Shown with their levels in the directory ("Arabic · native").
+        languages: users.languages,
+        languageLevels: users.languageLevels,
         // Needed by the "Doctors on this mission" tab.
         missions: missionIdsSql(users.id),
       })
