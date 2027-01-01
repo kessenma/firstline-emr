@@ -60,39 +60,39 @@
       "rows": 6611,
       "unreadPatientOrSafety": 1983,
       "all": {
-        "new": 1892,
-        "machine": 4719,
+        "new": 663,
+        "machine": 5948,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
-        "new": 231,
-        "machine": 1637,
+        "new": 0,
+        "machine": 1868,
         "reviewed": 0,
         "question": 0
       },
       "audience": {
         "patient": {
-          "new": 3,
-          "machine": 239,
+          "new": 0,
+          "machine": 242,
           "reviewed": 0,
           "question": 0
         },
         "clinical": {
-          "new": 590,
-          "machine": 3492,
+          "new": 0,
+          "machine": 4082,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
-          "new": 628,
-          "machine": 927,
+          "new": 0,
+          "machine": 1555,
           "reviewed": 0,
           "question": 0
         },
         "it": {
-          "new": 671,
-          "machine": 61,
+          "new": 663,
+          "machine": 69,
           "reviewed": 0,
           "question": 0
         }
