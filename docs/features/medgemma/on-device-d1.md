@@ -5,7 +5,8 @@ and [on-device-jobs.md](on-device-jobs.md) (how phones help the server later). W
 from Kyle's OD1–OD11 answers, updated in round 4 (OD12–OD20). D1 was first built with llama.rn on
 both phones (branch `feat/medgemma-on-device-d1`,
 [on-device-d1-build.md](on-device-d1-build.md) there). Round 4 sets the engines and the files
-below; the next D1 commits follow it.
+below; the next D1 commits follow it. Round 5 (OD21) checked Cactus and ExecuTorch for the iPhone:
+the iOS pick stays.
 
 ## What D1 picks (round 4)
 
@@ -14,6 +15,8 @@ below; the next D1 commits follow it.
 | Android engine | **LiteRT-LM**, our own thin Kotlin module (the round-2 `MgSpike` module) behind `MedGemmaOnDevice` | Pixel 9a GPU: 10 s a suggestion against llama.rn's 19 s on its CPU; adds 23 MB against about 100 MB (OD18); passes the look-first bar on its own (124 cases: 8 % false alarms, no miss); constrained JSON built in |
 | iPhone engine | **LiteRT-LM Swift**, the same file; **llama.rn** (already built) only if the iPhone test rules LiteRT-LM Swift out | One phone file and one gate for both phones; memory-mapped; least energy per token in the iPhone bench; runs in the simulator |
 | Not now | MLX | Both 4-bit MLX files measured fail the look-first bar (one flags routine refills, both miss i3); needs its own file, gate and grammar library |
+| Watch (round 5) | ExecuTorch (react-native-executorch) | No MedGemma `.pte` exists; an E4B export loads the model in full precision (about 32 GB) and the fast iPhone path (MLX delegate) is published for Gemma 4 E2B only; only if LiteRT-LM Swift and llama.rn both fail (OD25) |
+| No (round 5) | Cactus | React Native package archived (April 2026), general engine ended; MedGemma would need our own conversion, which ran out of memory on the Mac |
 | Phone file | Google's `medgemma-2-e4b-it.litertlm`, unchanged, 4,692,606,976 bytes, sha-256 `559f7104cf562b26d201019879ab3f122b5566817915bdb3b86099c3e6f4d793` (the Hub's ETag) | The file round 2 measured |
 | Where it comes from | D1: **Import from Files** (as built). Then a **public, ungated Hugging Face repository** under a Firstline organisation with `LICENSE`, `NOTICE`, `PROHIBITED_USE_POLICY`, `MODIFICATIONS.txt`; the phone downloads it directly, checks the sha-256, writes `NOTICE.txt` | Google gates its own copy; the licence allows a public copy with those files; no account or token on the phone |
 | llama.rn fallback file | The server's `medgemma-2-E4B-it-Q4_K_M.gguf`, straight from `ggml-org/medgemma-2-E4B-it-GGUF` (public; the Hub's sha-256 equals D1's approved `dd1faa93…41da6f`) | No upload needed |

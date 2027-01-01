@@ -11,7 +11,9 @@ MLX), where Firstline can host the file, and the D1 work order
 ([on-device-d1.md](../on-device-d1.md)). D1 was then built on branch `feat/medgemma-on-device-d1`
 (llama.rn, behind a test switch). Round 4 (31 Dec 2026, after OD12–OD20): what the licence allows on
 Hugging Face, hosting there, one engine per platform with MLX measured on the Mac, and fine-tuning
-([Round 4](#round-4-hugging-face-two-engines-fine-tuning-od16od18)). Nothing shipped. Builds on
+([Round 4](#round-4-hugging-face-two-engines-fine-tuning-od16od18)). Round 5 (1 Jan 2027, OD21–OD24):
+Cactus and ExecuTorch for the iPhone, and what Kyle's rag-mobile already learned
+([Round 5](#round-5-cactus-and-executorch-for-the-iphone-od21)). Nothing shipped. Builds on
 [on-device-jobs.md](../on-device-jobs.md) (how phones help the server, J1–J12) and the visit-notes
 spike (branch `visit-notes-spike`, `docs/features/medgemma/visit-notes.md`, V1–V10). Spike code and
 every number: [`spikes/medgemma-on-device/`](../../../../spikes/medgemma-on-device/README.md).
@@ -43,7 +45,8 @@ this somewhere; it's nice to limit my server load though."*
    through our own thin module. It is twice as fast as llama.rn on the Pixel, adds 23 MB instead of
    about 100 (OD18), and passes the look-first bar on its own. **llama.rn (the server's GGUF) is the
    iPhone fallback** if the iPhone test rules LiteRT-LM Swift out. **MLX not now:** both 4-bit MLX
-   files measured on the Mac fail the look-first bar.
+   files measured on the Mac fail the look-first bar. **Cactus no** (its general engine has ended);
+   **ExecuTorch watch only** (no MedGemma file, and the export needs about 32 GB of memory).
 2. Phones: **8 GB and up** (Pixel 9a class, iPhone 15 Pro and later); smaller phones use the server
    only. The file (4.7–5.7 GB) never ships inside the app.
 3. **Files from Hugging Face**, public and ungated, with the terms' files beside them. The licence
@@ -87,7 +90,7 @@ OD1–OD7 are on the board; this round builds on their defaults.
 | OD10 | Yes, turn both capabilities on and reissue the profile | D1, **after** the runtime choice (not done this round) |
 | OD11 | An iPhone 15 Pro (8 GB, broken screen), to be plugged into the build Mac | D1 step 1. On 31 Dec `xcrun devicectl list devices` showed no iPhone (OD15) |
 
-## Decisions (round 4, Kyle's answers to OD12–OD20)
+## Decisions (rounds 4 and 5, Kyle's answers to OD12–OD24)
 
 | # | Kyle's answer | Where it lands |
 | --- | --- | --- |
@@ -100,6 +103,10 @@ OD1–OD7 are on the board; this round builds on their defaults.
 | OD18 | "I'm not sure about llama.rn, but I'll go with your best choice regarding sizing" | LiteRT-LM on Android (23 MB) |
 | OD19 | Yes: remind admins, and phones download only after the terms carry it | D1 follow-up |
 | OD20 | OK: libraries keep the Kotlin 2.1 rules for now | D1 as built |
+| OD21 | Yes, LiteRT-LM on Android now and on iPhone unless the iPhone test rules it out, but try Cactus and ExecuTorch for iOS | [Round 5](#round-5-cactus-and-executorch-for-the-iphone-od21) |
+| OD22 | Yes, a public Hugging Face repository (another worker publishes it) | Not uploaded from here |
+| OD23 | Later; he may get medical data; leave Google's model as is | [Fine-tuning](#fine-tuning-it-for-firstline) stays "later" |
+| OD24 | Not now; "I've actually tried to load the medgemma model inside Google's" (cut off) | OD26 asks what happened |
 
 ## Which model
 
@@ -664,6 +671,130 @@ there are doctor-checked labels (MGT10/DP6) and real forms to test on. Then trai
 bf16 original with LoRA on a rented GPU, and publish it as Firstline's own model on Hugging Face
 under the steps above.
 
+## Round 5: Cactus and ExecuTorch for the iPhone (OD21)
+
+Kyle (OD21): yes, LiteRT-LM on Android now and on the iPhone unless the iPhone test rules it out,
+*"BUT can we try the Swift Cactus and ExecuTorch libraries for the iOS library. If you look at the
+commit history and/or current code in my https://github.com/kessenma/rag-mobile repo you can see a
+rich commit history on former on-device experiments."* On OD24 he added *"I've actually tried to
+load the medgemma model inside Google's"*. The message breaks off there. It is probably the AI Edge
+Gallery app, but what happened is **unknown** (OD26).
+
+### What rag-mobile already learned
+
+rag-mobile is Kyle's React Native RAG chat app: 66 commits, September 2025 to March 2026, iOS
+first. It tried three engines in turn and ended up with all three behind one `UnifiedLLMProvider`.
+- **It left Expo early.** "get off expo, add in re animated, try to setup babylon" ([c0bfbdb](https://github.com/kessenma/rag-mobile/commit/c0bfbdb),
+  22 Sep 2025).[70]
+- **Cactus came first** (`cactus-react-native` 0.2.x, single GGUF files from Cactus's own
+  Hugging Face repositories).
+  - The simulator needed a newer iOS: "fix the llm loading error via loading the ios 18.6 emulator
+    instead of 17.3" ([787bdb8](https://github.com/kessenma/rag-mobile/commit/787bdb8)).[70]
+  - Cactus 1.x then switched from GGUF to its own weights, fetched by a short name ("slug") and
+    kept out of the app's sight: "got safe tensor formats to work" ([01ec956](https://github.com/kessenma/rag-mobile/commit/01ec956), 28 Nov 2025).[70]
+    The repository's `0docs/` and `docs/CACTUS_MODEL_PATH_FIX.md` record the cost. Models had no
+    file the app could check, slugs like `gemma-2b` were "not recognized by Cactus", and the
+    download state didn't survive a restart.
+- **Then ExecuTorch.** `0docs/executorch-update/migration-plan.md` ([ab2d749](https://github.com/kessenma/rag-mobile/commit/ab2d749), Jan 2026) planned
+  the move off Cactus. It found that `.pte` files are "harder" to find than GGUF, that each model
+  becomes three files (`.pte`, `tokenizer.json`, `tokenizer_config.json`), and that
+  react-native-executorch "does not require Expo". "get executorch chatting working, getting ET RAG
+  working, got ET document embedding working" ([d102dc8](https://github.com/kessenma/rag-mobile/commit/d102dc8), 22 Feb 2026).[70] It uses a vendored copy
+  of react-native-executorch (`vendor/`).
+- **Then llama.rn** 0.11.2 ([3243806](https://github.com/kessenma/rag-mobile/commit/3243806), 4 Mar 2026),[70] with `n_ctx: 2048`, every layer on Metal,
+  `use_mmap` and `use_mlock`.
+- **Models were small:** Qwen3 0.6B and 1.7B, Llama 3.2 1B, Gemma 3 270M and 1B, and ExecuTorch's
+  SmolLM2 135M, Qwen3 0.6B and Llama 3.2 1B. Nothing near E4B's size was tried. A fourth engine,
+  RunAnywhere (GGUF, Nitro), was planned (`docs/RUNANYWHERE_INTEGRATION_PLAN.md`) but not built.
+
+Lessons for Firstline:
+- Keep the file in our hands. The app needs a path it can check against the fingerprint, which a
+  Cactus slug didn't give.
+- Keep one small interface over the engines. rag-mobile's `UnifiedLLMProvider` is D1's
+  `MedGemmaOnDevice`.
+- Check simulators on the newest iOS.
+- `use_mlock` is fine for a 1B model. For a 5 GB E4B file on an 8 GB phone it would pin the file
+  in memory, so leave it off.
+
+### Cactus
+
+- **The React Native package is archived.** `cactus-compute/cactus-react-native`: "archived: True
+  pushed_at: 2026-04-19" (180 stars).[72]
+- **The general engine has ended.** Cactus's main repository now ships its own small models
+  (Needle, Whistle, Mirage).[71] Its MLX adapter "supports Nemotron-H CQ checkpoints".[71] It
+  says: "The earlier general inference SDK is now" the `cactus-engine` package.[71] That package's
+  source repository "has transitioned from the Cactus inference engine to full machine learning
+  training in Rust" (now Jacobi).[73] Its last release is 2.2.2 (PyPI, September 2026).
+- **Gemma 4 works, MedGemma needs our own conversion.** Cactus published Gemma 4 E4B in its own
+  format ("gemma-4-e4b-it-int4-apple.zip weights/gemma-4-e4b-it-int4.zip", April 2026),[74] with
+  the Apple file tuned for the Neural Engine. There is no MedGemma file. `cactus-engine` 2.2.2 can
+  convert a Hugging Face checkpoint (`cactus convert`), and it includes Swift bindings ("C module
+  map import of `cactus_engine.h`. Works on iOS and macOS"[83]) and React Native bridge files to
+  copy into an app. Those bridge files are not a package.
+- **Licence** Apache 2.0, "including the prebuilt runtime binaries".[71] Simulator libraries were
+  built.
+
+**The conversion attempt on this Mac.** Google's MedGemma repository is gated and this Mac's
+account hasn't accepted its terms. So I rebuilt the Hugging Face layout from the public MLX bf16
+copy (`nativ-community/medgemma-2-E4B-it-bf16`) with `spikes/medgemma-on-device/mlx_to_hf.py`. It
+renames keys and permutes two audio conv layouts back; no values change. The result loads into
+transformers' `Gemma4ForConditionalGeneration` with every key in place (only `lm_head`, which is
+tied to the embeddings, is absent) and no shape mismatch. Then I ran `cactus convert … --bits 4
+--skip-model-load`. The memory-saving flag also turns off Cactus's calibration ("GPTQ Hessian
+calibration is disabled … fall back to RTN"). After three minutes:
+- free memory had fallen from 55 % to 31 %;
+- swap had grown to 17.4 GB;
+- `/` was down to 14 GB free.
+
+I stopped it, with 2.3 GB of the bundle written. Free memory went back to 74 % and swap to
+9.4 GB. **Not measured:** no Cactus answer on the 20 cases. A conversion needs a machine with more
+memory, and it would produce a fourth file format, in an engine its maker no longer develops.
+
+### ExecuTorch (react-native-executorch)
+
+- **Gemma 4 E4B is supported by ExecuTorch itself.** "Variants: E2B (2B params) and E4B (4B
+  params)."[75] The example exports to XNNPACK (CPU), 4-bit with 8-bit embeddings: E4B is
+  "| `gemma4.pte` | 6.1 GB | 4-bit, audio-only | Default — fastest |", with "Default context length:
+  1024 tokens".[75] That file is bigger than the server's GGUF (5.65 GB).
+- **The export doesn't fit this Mac.** The text decoder is loaded in full precision:
+  "config=config, checkpoint_path=checkpoint_path, dtype=torch.float32".[76] For E4B (about 8
+  billion stored parameters with the per-layer embeddings) that is about 32 GB, above this Mac's
+  24 GB. Software Mansion's own notes say the same for E2B: "Without it E2B (~5B params)
+  materializes in fp32".[80]
+- **The fast iPhone path is the MLX delegate, and it is E2B only.** It is experimental, and "Gemma
+  4 support is currently validated for the text-only path".[82] Software Mansion publishes Gemma 4
+  **E2B** `.pte` files for XNNPACK, Vulkan and MLX, no E4B.[77] Exporting an MLX file that their
+  runtime accepts needs their ExecuTorch fork: "the PyPI wheel produces an MLX payload the" runtime
+  can't load.[80] Core ML: "This model has **no Core ML export and is not expected to get
+  one.**"[80] Files are tied to one runtime version: "These files are published for the
+  **ExecuTorch v1.4.1** runtime", and ExecuTorch "gives no forward compatibility guarantee".[77]
+- **Their iPhone 17 numbers for Gemma 4 E2B:**
+  - MLX int4: 34.9 tokens/s, first token 111 ms, peak 534 MB.[78]
+  - XNNPACK 8da4w: 10 tokens/s, peak 1,934 MB.[78]
+  - E4B would be slower on both (about twice the work per token). XNNPACK would be too slow for
+    look-first.
+- **Structured output is built in** (`compileJsonSchemaConstraints`, "to restrict which tokens the
+  model can generate").[79] Bare React Native works: it needs React Native 0.83+.[81]
+- **Firstline already ships react-native-executorch** (0.8.x, voice dictation). LLMs on 1.0 would
+  mean upgrading that too.
+
+**Not measured:** no MedGemma 2 E4B `.pte` exists (the only E4B export on Hugging Face is a
+26-download community Gemma 4 file), and this Mac can't make one.
+
+### The engine table, updated
+
+| Engine (iOS) | MedGemma 2 E4B file | Same answers as the server (20 cases) | Maintained | Bare React Native | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| LiteRT-LM Swift | Google's `.litertlm` (4.69 GB) | 18/20 first, 18/20 flag (Pixel; the same file) | Google | Our thin module | **First choice** |
+| llama.rn | The server's GGUF (5.65 GB) | 19/20, 19/20 (Pixel CPU) | Active | Yes | **Fallback** |
+| MLX Swift | Community 4-bit (about 5.2 GB) | 17/20 first; the flag fails on the 124 | Apple | No package | Not now (OD24) |
+| ExecuTorch (react-native-executorch) | None; an export needs about 32 GB of memory and, for MLX, Software Mansion's fork | – | Active (Software Mansion, Meta) | Yes | **Watch**: only if LiteRT-LM Swift and llama.rn both fail, and after a paid export (OD25) |
+| Cactus | None; our conversion ran out of memory; Cactus's own E4B is plain Gemma 4 | – | React Native package archived; general engine ended | Bridge files to copy | **No** |
+
+**iOS pick, unchanged:** LiteRT-LM Swift first, llama.rn as the fallback. Both load the approved
+files that exist today. Cactus and ExecuTorch each need a new file nobody has published, converted
+on a bigger machine, then its own 124-case gate. Cactus also has no future as a general engine.
+
 ## Memory: which phones
 
 **Pixel 9a (8 GB RAM).**[21] Inside the app the model held **4.2–4.4 GB** (PSS), 3.5 GB of it
@@ -858,15 +989,14 @@ waiting count, phone-to-phone sharing, published gate results per file.
 
 ## Open questions
 
-Board **org-modules**, section "On-device MedGemma". OD1–OD20 are answered (decisions above). New in
-round 4, written to the lead's file (`on-device-q6.json`), not pushed from this run:
+Board **org-modules**, section "On-device MedGemma". OD1–OD24 are answered (decisions above). New in
+round 5, written to the lead's file (`on-device-q7.json`), not pushed from this run:
 
 | # | Question | Recommended default |
 | --- | --- | --- |
-| OD21 | Engines: LiteRT-LM on both phones, llama.rn only as the iPhone fallback? | Yes: LiteRT-LM on Android now, LiteRT-LM Swift on iPhone unless the iPhone test rules it out |
-| OD22 | Publish the phone file as a public, ungated repository under a Firstline organisation on Hugging Face? | Yes, with `LICENSE`, `NOTICE`, the prohibited-use policy and a modification note; phones download it directly |
-| OD23 | Fine-tune now or later? | Later: first a prompt fix for Orthopedic Oncology and look-first, then a fine-tune once a doctor has checked labels |
-| OD24 | MLX on iPhone: keep looking? | Not now; revisit only if an MLX file passes the 124 and LiteRT-LM Swift is too slow on the iPhone |
+| OD25 | ExecuTorch for MedGemma on the iPhone: pay for a one-off export on a rented large-memory machine, or wait? | Wait: only if both LiteRT-LM Swift and llama.rn fail the iPhone test |
+| OD26 | What happened when you loaded MedGemma in Google's app (AI Edge Gallery?) | – (Kyle's answer) |
+| OD27 | Drop Cactus from the candidates? | Yes: the React Native package is archived and the general engine has ended |
 
 ## Not verified
 
@@ -885,6 +1015,10 @@ round 4, written to the lead's file (`on-device-q6.json`), not pushed from this 
   are not measured. mlx-swift-structured was read, not built. Nothing was uploaded to Hugging Face.
   The LiteRT-LM rows are round 2's Pixel run (20 of its 124 cases), not a new run. The reading of
   the name rule (c) is ours.
+- Round 5: no Cactus or ExecuTorch answer was measured. The Cactus conversion was stopped at three
+  minutes for memory; no MedGemma `.pte` exists. The ExecuTorch iPhone numbers are Software
+  Mansion's, for Gemma 4 E2B. The 32 GB export figure is worked out from the export code
+  (full-precision load), not measured.
 
 ## Sources
 
@@ -1025,3 +1159,31 @@ round 4, written to the lead's file (`on-device-q6.json`), not pushed from this 
 [68] https://www.hetzner.com/cloud/block-storage — Hetzner Cloud Volumes (block storage) pricing
 
 [69] https://docs.hetzner.com/cloud/volumes/overview — Hetzner Docs: Volumes overview
+
+[70] https://github.com/kessenma/rag-mobile/commits/main — kessenma/rag-mobile commit history
+
+[71] https://github.com/cactus-compute/cactus — Cactus README (main)
+
+[72] https://github.com/cactus-compute/cactus-react-native — cactus-react-native repository (GitHub API)
+
+[73] https://github.com/cactus-compute/jacobi — Jacobi README (formerly the Cactus engine)
+
+[74] https://huggingface.co/Cactus-Compute/gemma-4-E4B-it — Cactus-Compute gemma-4-E4B-it
+
+[75] https://github.com/pytorch/executorch/blob/main/examples/models/gemma4/README.md — ExecuTorch: Gemma 4 on ExecuTorch
+
+[76] https://github.com/pytorch/executorch/blob/main/examples/models/gemma4/export_gemma4.py — ExecuTorch export_gemma4.py
+
+[77] https://huggingface.co/software-mansion/gemma-4-E2B-it-text-ExecuTorch — software-mansion gemma-4-E2B-it-text-ExecuTorch
+
+[78] https://github.com/software-mansion/react-native-executorch/blob/main/docs/docs/04-benchmarks/measured.json — React Native ExecuTorch measured benchmarks
+
+[79] https://github.com/software-mansion/react-native-executorch/blob/main/docs/docs/02-extensions/natural-language/02-llm-chat-and-generation.md — React Native ExecuTorch: LLM chat and generation
+
+[80] https://github.com/software-mansion-labs/executorch-export-recipes/blob/main/exporter_models/gemma4/NOTES.md — executorch-export-recipes gemma4 notes
+
+[81] https://github.com/software-mansion/react-native-executorch — React Native ExecuTorch README
+
+[82] https://github.com/pytorch/executorch/blob/main/backends/mlx/examples/llm/README.md — ExecuTorch MLX delegate LLM example
+
+[83] https://github.com/cactus-compute/jacobi/blob/v2.2.2/bindings/swift/README.md — Cactus engine v2.2.2 Swift bindings
