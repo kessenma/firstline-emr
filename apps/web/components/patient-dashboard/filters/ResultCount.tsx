@@ -1,5 +1,7 @@
 "use client";
 
+import { plural } from "@firstline/shared/i18n";
+
 interface Props {
   filteredCount: number;
   totalCount: number;
@@ -12,8 +14,8 @@ export function ResultCount({ filteredCount, totalCount, hasActiveFilters }: Pro
   return (
     <div className="text-sm text-muted-foreground px-4 py-1">
       {filteredCount === totalCount
-        ? `${totalCount} patient${totalCount === 1 ? "" : "s"}`
-        : `Showing ${filteredCount} of ${totalCount} patient${totalCount === 1 ? "" : "s"}`}
+        ? plural(totalCount, { one: "# patient", other: "# patients" })
+        : plural(totalCount, { one: "Showing {shown} of # patient", other: "Showing {shown} of # patients" }, { shown: filteredCount })}
       {filteredCount === 0 && hasActiveFilters && (
         <span className="ml-2 text-destructive">
           No matches — try removing a filter.

@@ -11,6 +11,7 @@
 
 import React, { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { currentI18n, t } from "@firstline/shared/i18n";
 import {
   AIRWAY_ITEMS,
   ASA_CLASS_OPTIONS,
@@ -22,6 +23,7 @@ import {
   TECHNIQUES,
   assessmentDraftFrom,
   emptyAssessmentDraft,
+  i18nFor,
   readAssessmentDraft,
   withHistoryAnswer,
   type AnesthesiaAssessmentRow,
@@ -105,6 +107,8 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
     }
   };
 
+  // The lists keep their English text as the stored value; the reader's word is drawn beside it.
+  const { word: recordWord, value: held } = i18nFor(currentI18n());
   const plusMinus = (key: string, answer: PlusMinus, sign: string, word: string) => {
     const on = draft.history[key] === answer;
     return (
@@ -130,14 +134,14 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
           <BetaBadge />
         </div>
         <p className="text-xs text-muted-foreground">
-          {`${DRAFT_LABEL}: the wording of these lists. `}
+          {`${t("{draft}: the wording of these lists.", { draft: recordWord(DRAFT_LABEL) })} `}
           {replaces ? "Saving makes a new assessment. The one before it stays on the record, struck through." : ""}
         </p>
       </div>
 
       <div className={group} data-assessment-chart-facts>
         <span className={legend}>From the chart (shown here, not copied)</span>
-        <span className="text-sm text-foreground">{`Weight: ${weightLine}`}</span>
+        <span className="text-sm text-foreground">{t("Weight: {weight}", { weight: weightLine })}</span>
         <span className="text-sm text-foreground">{allergyLine}</span>
       </div>
 
@@ -149,7 +153,7 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
               key={o.value}
               name="asa-class"
               value={String(o.value)}
-              label={`${o.numeral}: ${o.label}`}
+              label={`${held(o.numeral)}: ${recordWord(o.label)}`}
               checked={draft.asaClass === o.value}
               onPick={() => set("asaClass", o.value)}
             />
@@ -157,7 +161,7 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
         </div>
         <label className="flex items-center gap-2 text-sm text-foreground">
           <input type="checkbox" className="h-4 w-4" checked={draft.asaEmergency} onChange={(e) => set("asaEmergency", e.target.checked)} />
-          <span>{ASA_EMERGENCY_LABEL}</span>
+          <span>{recordWord(ASA_EMERGENCY_LABEL)}</span>
         </label>
       </fieldset>
 
@@ -166,7 +170,7 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {AIRWAY_ITEMS.map((item) => (
             <label key={item.key} className="flex flex-col gap-1 text-sm text-foreground">
-              <span>{item.label}</span>
+              <span>{recordWord(item.label)}</span>
               <select
                 className={field}
                 value={draft.airway[item.key] ?? ""}
@@ -180,7 +184,7 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
                 <option value="">Not recorded</option>
                 {item.options.map((o) => (
                   <option key={o.value} value={o.value}>
-                    {o.label}
+                    {recordWord(o.label)}
                   </option>
                 ))}
               </select>
@@ -223,10 +227,10 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
         <div className="grid grid-cols-1 gap-x-6 gap-y-2 md:grid-cols-2">
           {HISTORY_ITEMS.map((item) => (
             <div key={item.key} className="flex items-center justify-between gap-3" data-history-item={item.key}>
-              <span className="text-sm text-foreground">{item.label}</span>
+              <span className="text-sm text-foreground">{recordWord(item.label)}</span>
               <span className="flex shrink-0 gap-1">
-                {plusMinus(item.key, "yes", "+", `${item.label}: yes`)}
-                {plusMinus(item.key, "no", "−", `${item.label}: no`)}
+                {plusMinus(item.key, "yes", "+", t("{item}: yes", { item: recordWord(item.label) }))}
+                {plusMinus(item.key, "no", "−", t("{item}: no", { item: recordWord(item.label) }))}
               </span>
             </div>
           ))}
@@ -244,9 +248,9 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
             <span>Technique</span>
             <select className={field} value={draft.technique} onChange={(e) => set("technique", e.target.value)}>
               <option value="">Not decided</option>
-              {TECHNIQUES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
+              {TECHNIQUES.map((technique) => (
+                <option key={technique} value={technique}>
+                  {recordWord(technique)}
                 </option>
               ))}
             </select>
@@ -269,8 +273,8 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
       <fieldset className={group}>
         <legend className={legend}>Ready for anesthesia?</legend>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Choice name="ready" value="yes" label={READY_LABEL} checked={draft.ready} onPick={() => set("ready", true)} />
-          <Choice name="ready" value="no" label={NOT_READY_LABEL} checked={!draft.ready} onPick={() => set("ready", false)} />
+          <Choice name="ready" value="yes" label={recordWord(READY_LABEL)} checked={draft.ready} onPick={() => set("ready", true)} />
+          <Choice name="ready" value="no" label={recordWord(NOT_READY_LABEL)} checked={!draft.ready} onPick={() => set("ready", false)} />
         </div>
         <p className="text-xs text-muted-foreground">Your name and the time are kept with it.</p>
       </fieldset>

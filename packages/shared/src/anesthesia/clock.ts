@@ -3,6 +3,8 @@
 // (`toISOString()`), and they are read back through `syncTimestamp`, the helper the app uses
 // for stored timestamps, so a space-separated SQLite or Postgres form parses on Hermes too.
 import { syncTimestamp } from '../clinical';
+import { clinicalDate, clinicalDateOr, type I18n } from '../i18n';
+import { RECORD_ENGLISH, i18nFor } from './reader';
 
 export const MINUTE_MS = 60_000;
 
@@ -28,13 +30,19 @@ export function formatClock(iso: string | null | undefined): string {
   return `${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
-/** "3 Mar 2026" on this phone's calendar. */
-export function formatDay(iso: string | null | undefined): string {
+/**
+ * "3 Mar 2026" on this phone's calendar. With no reader named the screen's language decides
+ * (the phone). With a reader named the reader decides: the month is theirs, and the record's
+ * own English stays English whatever the screen reads in (the printed sheet).
+ */
+export function formatDay(iso: string | null | undefined, i18n?: I18n): string {
   const ms = toMs(iso);
   if (ms === null) return '';
   const d = new Date(ms);
+  if (i18n && i18n.lang !== 'en') return clinicalDate(d, 'date', i18n);
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  const english = `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  return i18n ? english : clinicalDateOr(english, d);
 }
 
 /** A running timer: "0:42" under an hour is minutes:seconds, then "1:05:09". Never negative. */
@@ -46,11 +54,15 @@ export function formatElapsed(ms: number): string {
   return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
 }
 
-/** A length of time in words: "17 min", "1 h 05 min". */
-export function formatMinutes(ms: number): string {
+/**
+ * A length of time in words: "17 min", "1 h 05 min". The record's own English when no reader
+ * is named; a named reader gets the same length in their words, numbers unchanged.
+ */
+export function formatMinutes(ms: number, i18n: I18n = RECORD_ENGLISH): string {
+  const { t } = i18nFor(i18n);
   const min = Math.max(0, Math.round(ms / MINUTE_MS));
-  if (min < 60) return `${min} min`;
-  return `${Math.floor(min / 60)} h ${two(min % 60)} min`;
+  if (min < 60) return t('{minutes} min', { minutes: min });
+  return t('{hours} h {minutes} min', { hours: Math.floor(min / 60), minutes: two(min % 60) });
 }
 
 /**
@@ -73,9 +85,10 @@ export function isLateEntry(happenedAt: string, enteredAt: string): boolean {
 }
 
 /** "14:05", or "14:05, typed 14:31" for an entry made later than it happened. */
-export function entryTimeLabel(happenedAt: string, enteredAt: string): string {
+export function entryTimeLabel(happenedAt: string, enteredAt: string, i18n: I18n = RECORD_ENGLISH): string {
+  const { t } = i18nFor(i18n);
   const at = formatClock(happenedAt);
-  return isLateEntry(happenedAt, enteredAt) ? `${at}, typed ${formatClock(enteredAt)}` : at;
+  return isLateEntry(happenedAt, enteredAt) ? t('{at}, typed {typed}', { at, typed: formatClock(enteredAt) }) : at;
 }
 
 /** "today", "yesterday", "2 days ago", from two instants on this phone's calendar. */

@@ -12,7 +12,11 @@
 // - a height typed as feet and inches is stored as total inches rounded to two decimals.
 //
 // Typed numbers are read strictly by `readTypedNumber` (typedNumber.ts).
-import { isUnclearNumber, plainNumberHelp, readTypedNumber, type TypedNumberRead } from "./typedNumber";
+
+import { createI18n, currentI18n, msg, shownNumbersIn, type I18n } from "../i18n";
+import { isUnclearNumber, readTypedNumber, typedNumberHelp, type TypedNumberRead } from "./typedNumber";
+
+const ENGLISH: I18n = createI18n("en");
 
 /** The units a person sees and types in: metric (kg, cm, °C) or US (lb, ft/in, °F). */
 export type UnitSystem = "metric" | "us";
@@ -209,7 +213,16 @@ export function displayMeasure(
   value: number,
   ucum: string | null | undefined,
   system: UnitSystem,
+  i18n: I18n = currentI18n(),
 ): MeasureDisplay | null {
+  const m = measureInSystem(value, ucum, system);
+  // The person's number format (docs/features/languages README D21) changes the text only.
+  const format = i18n.formats.number;
+  if (!m || format === "point") return m;
+  return { ...m, text: shownNumbersIn(m.text, format), original: shownNumbersIn(m.original, format) };
+}
+
+function measureInSystem(value: number, ucum: string | null | undefined, system: UnitSystem): MeasureDisplay | null {
   if (!ucum || !Number.isFinite(value)) return null;
   const def = UNITS[ucum];
   if (!def) return null;
@@ -282,16 +295,21 @@ export type EntryRead =
   | { ok: true; value: number | null; unit: string }
   | { ok: false; error: string };
 
+const ENTER_A_NUMBER = msg("{label}: enter a number");
+const ABOVE_ZERO = msg("{label}: enter a number above zero");
+
 /**
  * The value and UCUM unit to store for what was typed. Empty gives `value: null`. Feet and
  * inches give total inches ([in_i]). Numbers must be above zero (inches may be zero). An
- * unclear number ("2,500") is refused with the sentence that says what to type.
+ * unclear number ("2,500") is refused with the sentence that says what to type. The
+ * sentences are English unless a reader's translator is passed.
  */
-export function readMeasureEntry(entry: MeasureEntry, label: string): EntryRead {
+export function readMeasureEntry(entry: MeasureEntry, label: string, i18n: I18n = ENGLISH): EntryRead {
   const refused = (read: TypedNumberRead): EntryRead => ({
     ok: false,
-    error: isUnclearNumber(read) ? plainNumberHelp(label) : `${label}: enter a number`,
+    error: isUnclearNumber(read) ? typedNumberHelp(label, i18n) : i18n.t(ENTER_A_NUMBER, { label }),
   });
+  const aboveZero: EntryRead = { ok: false, error: i18n.t(ABOVE_ZERO, { label }) };
   if (entry.unit === FEET_INCHES) {
     const ftRead = readTypedNumber(entry.feet);
     if (!ftRead.ok) return refused(ftRead);
@@ -300,16 +318,16 @@ export function readMeasureEntry(entry: MeasureEntry, label: string): EntryRead 
     const ft = ftRead.value;
     const inch = inRead.value;
     if (ft === null && inch === null) return { ok: true, value: null, unit: UCUM_UNITS.inch };
-    if ((ft ?? 0) < 0 || (inch ?? 0) < 0) return { ok: false, error: `${label}: enter a number above zero` };
+    if ((ft ?? 0) < 0 || (inch ?? 0) < 0) return aboveZero;
     const total = feetInchesToInches(ft ?? 0, inch ?? 0);
-    if (total <= 0) return { ok: false, error: `${label}: enter a number above zero` };
+    if (total <= 0) return aboveZero;
     return { ok: true, value: total, unit: UCUM_UNITS.inch };
   }
   const read = readTypedNumber(entry.value);
   if (!read.ok) return refused(read);
   const n = read.value;
   if (n === null) return { ok: true, value: null, unit: entry.unit };
-  if (n <= 0) return { ok: false, error: `${label}: enter a number above zero` };
+  if (n <= 0) return aboveZero;
   return { ok: true, value: n, unit: entry.unit };
 }
 
@@ -402,7 +420,7 @@ export function readTypedMeasures(body: Record<string, unknown>): TypedMeasuresR
       continue;
     }
     const read = typeof raw === "string" ? readTypedNumber(raw) : null;
-    if (read && isUnclearNumber(read)) return { ok: false, error: plainNumberHelp(vKey) };
+    if (read && isUnclearNumber(read)) return { ok: false, error: typedNumberHelp(vKey) };
     const n = typeof raw === "number" ? raw : read?.ok ? read.value : NaN;
     if (n === null || !Number.isFinite(n) || n <= 0 || n >= 10000) {
       return { ok: false, error: `${vKey} must be a number above zero` };
