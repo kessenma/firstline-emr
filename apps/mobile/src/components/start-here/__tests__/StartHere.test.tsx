@@ -52,7 +52,7 @@ describe('the page', () => {
   it('shows what it is about with the Beta mark and the Beta sentence, then the steps in order', () => {
     const view = render(<StartHereView content={content} isAdmin={false} onOpenTab={jest.fn()} />);
     expect(view.getByText('Anesthesia record')).toBeTruthy();
-    expect(view.getByTestId('start-here-beta').props.children).toBe('Beta');
+    expect(view.getByTestId('start-here-beta').props.children).toBe('In review');
     expect(view.getByTestId('start-here-beta-line').props.children).toBe(ANESTHESIA_BETA_NOTE);
     expect(view.getByText('Where things are in this app. Reading this page charts nothing.')).toBeTruthy();
     content.steps.forEach((step, index) => {

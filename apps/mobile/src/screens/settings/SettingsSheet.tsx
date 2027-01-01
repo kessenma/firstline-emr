@@ -24,6 +24,7 @@ import { DeviceRegistration } from '../../components/DeviceRegistration';
 import { StaffBotCard } from '../../components/StaffBotCard';
 import { ServerSwitcher } from '../../components/ServerSwitcher';
 import { START_HERE_LABEL, StartHereView, useStartHere } from '../../components/start-here';
+import { betaBadgeLabelBeside } from '@firstline/shared/beta-features';
 import { BetaBadge } from '../../components/patient-chart/anesthesia/parts';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -318,7 +319,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 label={START_HERE_LABEL}
                 description={startHere.content.rowDescription}
                 onPress={() => setShowStartHere(true)}
-                rightElement={startHere.content.beta ? <BetaBadge testID="settings-start-here-beta" /> : undefined}
+                rightElement={startHere.content.beta ? <BetaBadge label={betaBadgeLabelBeside(startHere.content.beta)} testID="settings-start-here-beta" /> : undefined}
               />
             </View>
           </View>
