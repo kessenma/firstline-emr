@@ -7,6 +7,10 @@
 // It lists gaps; it never judges a value. A correction strikes an entry through and keeps it:
 // nothing here deletes (plan D8). Signing goes to the server as a change of the case; after it
 // the record takes late entries only ("Add a late note").
+//
+// The case's paper pages (round 2, D12) are handed in by the case screen (PaperPagePanel), as the
+// web's record view is handed them: they are the chart's photos, and this view reads no photo.
+// They sit just above the signature, as on the web.
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Dialog, DialogContent } from '../../ui/Dialog';
@@ -107,6 +111,8 @@ export const SummaryView: React.FC<{
   handoffs?: readonly CaseHandoff[];
   /** The markers of the case's mission, for a lead's label after a receiver's name. A label only. */
   leads?: readonly MarkerOfPerson[] | null;
+  /** Round 2: the case's paper pages (PaperPagePanel). Left out: no such part is drawn. */
+  paperPages?: React.ReactNode;
 }> = ({
   anesCase,
   template,
@@ -133,6 +139,7 @@ export const SummaryView: React.FC<{
   infusionSteps = NO_STEPS,
   handoffs = NO_HANDOFFS,
   leads = null,
+  paperPages,
 }) => {
   const colors = useThemeColors();
   const [strikeTarget, setStrikeTarget] = useState<PhoneLine | null>(null);
@@ -345,6 +352,8 @@ export const SummaryView: React.FC<{
           </View>
         ))}
       </View>
+
+      {paperPages}
 
       {error ? (
         <Text style={[styles.text, { color: colors.text }]} accessibilityRole="alert">{error}</Text>
