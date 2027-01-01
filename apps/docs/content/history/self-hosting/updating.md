@@ -1,3 +1,4 @@
+- 2027-01-01: An update script can hold MedGemma suggestions while it builds.
 - 2026-12-20: Unused database views that held every patient and note column are dropped. (5b5380ac)
 - 2026-12-15: The offline sync service keeps its replication across deploys. (dbba38d5)
 - 2026-12-13: The offline sync image is pinned to a stated upstream version. (5e9d0fb7)
