@@ -1,0 +1,32 @@
+---
+title: Offline capabilities
+description: Which Firstline features work without a connection, tagged by what kind of feature they are.
+code:
+  - apps/mobile/src/services/powersync/
+  - apps/mobile/src/db/powerSyncSchema.ts
+  - apps/powersync-server/config/sync-rules.yaml
+  - apps/mobile/src/services/powersync/draftUpload.ts
+  - apps/mobile/src/utils/offlineClaims.ts
+---
+
+The iPhone app keeps an encrypted copy of the records on the phone, so most daily work carries on
+without signal. The web app needs a connection.
+
+Each feature in the staff guides has tags for how it behaves offline and what kind of feature it
+is. This page lists them all. Tap a tag on any page to come back here filtered by it.
+
+- **Works offline**: reading and using it works without a connection.
+- **Offline, syncs later**: changes wait on the phone and upload once it's back online.
+- **Partly offline**: the feature's page says which part needs a connection.
+- **Needs a connection**, and **Web app only** for features that aren't in the iPhone app.
+
+<OfflineCapabilities />
+
+## Before you rely on it
+
+- Sign in and let the first sync finish on good Wi-Fi. Signing in needs a connection; reopening
+  the app doesn't.
+- A phone holds the patient list and only the charts its user may open: [What's on your
+  phone](/clinicians/mobile-app/#whats-on-your-phone).
+- Preparing a mission without signal: [Before a mission](/leadership/offline/#before-a-mission).
+- How sync works underneath: [How offline sync works](/about/how-it-works/#how-offline-sync-works).
