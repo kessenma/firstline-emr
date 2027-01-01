@@ -1,3 +1,4 @@
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useState } from "react";
 import { Table } from "@/components/ui/Table/Table";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ export default function AdminManagementView() {
       width: "w-40",
       render: (value) => {
         const date = value ? new Date(value as string) : null;
-        return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-US") : "—";
+        return date && !Number.isNaN(date.getTime()) ? clinicalDateOr(date.toLocaleDateString("en-US"), date) : "—";
       },
     },
     {

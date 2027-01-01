@@ -25,6 +25,7 @@ export const defaultTelegramPrompts: {
     Urdu: 'براہ کرم اپنا اندراج مکمل کریں۔',
     Spanish: 'Por favor, complete su registro.',
     French: 'Veuillez compléter votre inscription.',
+    German: 'Willkommen! Bitte schließen Sie Ihre Anmeldung ab.',
   },
   confirmationMessage: {
     English: "Thank you for joining! We'll guide you through the next steps.",
@@ -36,6 +37,7 @@ export const defaultTelegramPrompts: {
     Spanish: '¡Gracias por unirte! Te guiaremos en los siguientes pasos.',
     // The space before "!" is a no-break space (French typography), kept from the web's list.
     French: 'Merci de vous être joint à nous\u00a0! Nous vous guiderons dans les prochaines étapes.',
+    German: 'Vielen Dank für Ihre Anmeldung! Wir begleiten Sie durch die nächsten Schritte.',
   },
 };
 

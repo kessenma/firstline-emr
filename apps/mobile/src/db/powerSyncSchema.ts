@@ -799,6 +799,10 @@ const user_settings = new Table(
     // Mobile UI preferences
     patient_chart_view: column.text, // 'tabs' | 'dashboard'
     unit_system: column.text, // 'metric' | 'us' (Q74): units heights, weights and temperatures show in
+    // How numbers, dates and times are shown (docs/features/languages README D21)
+    number_format: column.text, // 'point' | 'comma' | 'arabic'
+    date_format: column.text, // 'month' | 'dmy' | 'mdy' | 'iso'
+    // time_format is main's (below): 'auto' reads as '24h' for the formats.
 
     // Notification preferences
     push_notifications_enabled: column.integer, // boolean as 0/1, default 1 (true)
@@ -1165,6 +1169,8 @@ const patient_consents = new Table(
     language: column.text,
     checked: column.text, // JSON array of checkbox keys, as text
     accepted_at: column.text,
+    // 1 when the consent was shown as a machine draft (languages D23), 0 otherwise.
+    draft_text: column.integer,
   },
   { indexes: { patient_id_idx: ['patient_id'] } },
 );

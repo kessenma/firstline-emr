@@ -7,8 +7,11 @@
 import {
   MINUTE_MS,
   active,
+  afterLines,
   byHappened,
+  currentHandoff,
   doseTotals,
+  dripTotalLines,
   fluidTotals,
   formatClock,
   formatMinutes,
@@ -18,9 +21,15 @@ import {
   stepTimes,
   toMs,
   totalText,
+  type CaseHandoff,
+  type CaseInfusionStep,
   type CaseReading,
   type CaseRecord,
 } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
+import { recordValue, recordWord, screenReader } from './reader';
+import type { MarkerOfPerson } from '@firstline/shared/my-cases';
+import { dripsStillRunningLine, runningDripLine, runningDrips } from './drips';
 import type { PhoneEvent } from './rows';
 
 /** The event kind of the note after. `case_events.kind` is text; this one is the phone's. */
@@ -28,7 +37,8 @@ export const RECOVERY_NOTE_KIND = 'recovery_note';
 
 /**
  * Minutes between rounds in recovery. DRAFT, NOT YET CHECKED BY A CLINICIAN: a slower timer
- * than the 5 minutes of the case, for a practitioner to correct.
+ * than the 5 minutes of the case, for a practitioner to correct. It is the default: a mission's
+ * Anesthesia settings can hold another number, and the After tab then counts with that one.
  */
 export const RECOVERY_ROUND_INTERVAL_MIN = 15;
 
@@ -54,7 +64,7 @@ export interface AfterView {
   sinceEndMs: number | null;
 }
 
-export function afterView(record: CaseRecord, nowMs: number): AfterView {
+export function afterView(record: CaseRecord, nowMs: number, roundMinutes: number = RECOVERY_ROUND_INTERVAL_MIN): AfterView {
   const endMs = toMs(stepTimes(record).anesthesia_end);
   if (endMs === null) return { endMs: null, rounds: [], nextRoundInMs: null, sinceEndMs: null };
   const rounds = byHappened(active(record.readings)).filter((r) => (toMs(r.happenedAt) ?? 0) >= endMs);
@@ -63,7 +73,7 @@ export function afterView(record: CaseRecord, nowMs: number): AfterView {
   return {
     endMs,
     rounds,
-    nextRoundInMs: from + RECOVERY_ROUND_INTERVAL_MIN * MINUTE_MS - nowMs,
+    nextRoundInMs: from + roundMinutes * MINUTE_MS - nowMs,
     sinceEndMs: Math.max(0, nowMs - endMs),
   };
 }
@@ -72,8 +82,8 @@ export function afterView(record: CaseRecord, nowMs: number): AfterView {
 export function recoveryRoundLine(view: AfterView): string | null {
   if (view.nextRoundInMs === null) return null;
   return view.nextRoundInMs >= 0
-    ? `Next round in ${formatMinutes(view.nextRoundInMs)}`
-    : `Round due ${formatMinutes(-view.nextRoundInMs)} ago`;
+    ? t('Next round in {time}', { time: formatMinutes(view.nextRoundInMs) })
+    : t('Round due {time} ago', { time: formatMinutes(-view.nextRoundInMs) });
 }
 
 /**
@@ -84,26 +94,52 @@ export function handoverSummary(input: {
   operation: string;
   technique: string;
   record: CaseRecord;
+  /** Round 2: the case's drip entries. A running drip is listed with its rate and time, a stopped one with the total a person entered. */
+  infusionSteps?: readonly CaseInfusionStep[];
+  /** Round 2: where the patient went and who took over, when it is charted. */
+  handoffs?: readonly CaseHandoff[];
+  /** The markers of the case's mission, for a lead's label after the receiver's name. A label only. */
+  leads?: readonly MarkerOfPerson[] | null;
+  /** For how long a running drip has run. Left out: the line has no time. */
+  nowMs?: number;
 }): string[] {
   const { record } = input;
   const steps = stepTimes(record);
   const out: string[] = [];
-  out.push(`${input.operation}${input.technique ? ` · ${input.technique}` : ''}`);
+  out.push(`${input.operation}${input.technique ? ` · ${recordWord(input.technique)}` : ''}`);
   const start = toMs(steps.anesthesia_start);
   const end = toMs(steps.anesthesia_end);
   if (start !== null && end !== null) {
-    out.push(`Anesthesia ${formatClock(steps.anesthesia_start)} to ${formatClock(steps.anesthesia_end)} (${formatMinutes(end - start)})`);
+    out.push(
+      t('Anesthesia {from} to {until} ({length})', {
+        from: formatClock(steps.anesthesia_start),
+        until: formatClock(steps.anesthesia_end),
+        length: formatMinutes(end - start),
+      }),
+    );
   } else if (start !== null) {
-    out.push(`Anesthesia start ${formatClock(steps.anesthesia_start)}`);
+    out.push(t('Anesthesia start {time}', { time: formatClock(steps.anesthesia_start) }));
   }
-  if (steps.surgery_end) out.push(`Surgery end ${formatClock(steps.surgery_end)}`);
-  if (steps.airway_out) out.push(`Airway out ${formatClock(steps.airway_out)}`);
-  for (const d of doseTotals(record.doses)) out.push(`${d.drug}: ${totalText(d)} in all`);
+  if (steps.surgery_end) out.push(t('Surgery end {time}', { time: formatClock(steps.surgery_end) }));
+  if (steps.airway_out) out.push(t('Airway out {time}', { time: formatClock(steps.airway_out) }));
+  // The drug, the amount and the unit go in as values: never translated or reordered.
+  for (const d of doseTotals(record.doses)) out.push(t('{drug}: {total} in all', { drug: d.drug, total: totalText(d) }));
   const fluids = fluidTotals(record.fluids);
-  for (const k of FLUID_KINDS) if (fluids[k.key] > 0) out.push(`${k.total}: ${formatAmount(fluids[k.key])} ml`);
+  for (const k of FLUID_KINDS) if (fluids[k.key] > 0) out.push(`${recordWord(k.total)}: ${recordValue(`${formatAmount(fluids[k.key])} ml`)}`);
+  const dripSteps = input.infusionSteps ?? [];
+  for (const drip of runningDrips(dripSteps)) {
+    out.push(`Drip still running: ${input.nowMs === undefined ? drip.drug.trim() : runningDripLine(drip, input.nowMs)}`);
+  }
+  // A stopped drip under its own unit, never added to the drug's doses (plan D19).
+  const running = new Set(runningDrips(dripSteps).map((d) => d.infusionId));
+  for (const d of dripTotalLines(dripSteps)) if (!running.has(d.id)) out.push(`${d.label}: ${d.total}`);
   const before = byHappened(active(record.readings)).filter((r) => end === null || (toMs(r.happenedAt) ?? 0) <= end);
   const last = before.length > 0 ? before[before.length - 1] : null;
-  if (last) out.push(`Last round of the case ${formatClock(last.happenedAt)}: ${lastReadingLine(last)}`);
+  if (last) {
+    out.push(t('Last round of the case {time}: {readings}', { time: formatClock(last.happenedAt), readings: lastReadingLine(last, screenReader()) }));
+  }
+  const went = afterLines(input.handoffs ?? [], input.leads).current;
+  if (went) out.push(went.text);
   return out;
 }
 
@@ -121,18 +157,44 @@ export function emptyRecoveryNote(): RecoveryNoteDraft {
 
 /** The note as it is stored in the event's detail: "Complication: no" or "Complication: yes. …". */
 export function readRecoveryNote(draft: RecoveryNoteDraft): { ok: true; detail: string } | { ok: false; error: string } {
-  if (draft.complication === null) return { ok: false, error: 'Say whether there was any complication.' };
+  if (draft.complication === null) return { ok: false, error: t('Say whether there was any complication.') };
   const note = draft.text.trim();
-  if (draft.complication === 'yes' && note === '') return { ok: false, error: 'Say what the complication was.' };
+  if (draft.complication === 'yes' && note === '') return { ok: false, error: t('Say what the complication was.') };
+  // Stored on the record: English whatever the screen reads in. `recoveryDetailShown` draws it.
   return { ok: true, detail: `Complication: ${draft.complication}${note ? `. ${note}` : ''}` };
 }
 
+/**
+ * A note after as the screen shows it. What is stored is "Complication: no. <what was typed>",
+ * in English always; the answer is drawn in the screen's language and the typed text as typed.
+ */
+export function recoveryDetailShown(detail: string | null | undefined): string {
+  const stored = detail ?? '';
+  const parts = /^Complication: (yes|no)(?:\. ([\s\S]*))?$/.exec(stored);
+  if (!parts) return stored;
+  const answer = parts[1] === 'yes' ? t('Complication: yes') : t('Complication: no');
+  return parts[2] ? `${answer}. ${recordValue(parts[2])}` : answer;
+}
+
 export function recoveryNoteLine(e: Pick<PhoneEvent, 'detail'>): string {
-  return `Note after: ${e.detail ?? ''}`.trim();
+  return t('Note after: {text}', { text: recoveryDetailShown(e.detail) }).trim();
 }
 
 /** What the After part lacks, for the Missing list: gaps only. */
-export function afterMissing(record: CaseRecord, afterNotes: readonly PhoneEvent[]): { key: string; text: string }[] {
+export function afterMissing(
+  record: CaseRecord,
+  afterNotes: readonly PhoneEvent[],
+  round2: { infusionSteps?: readonly CaseInfusionStep[]; handoffs?: readonly CaseHandoff[] } = {},
+): { key: string; text: string }[] {
   if (stepTimes(record).anesthesia_end === undefined) return [];
-  return active(afterNotes).length === 0 ? [{ key: 'recovery_note', text: 'No note after the case (any complication?)' }] : [];
+  const out: { key: string; text: string }[] = [];
+  if (active(afterNotes).length === 0) out.push({ key: 'recovery_note', text: t('No note after the case (any complication?)') });
+  // Round 2. A drip with no stop after "Anesthesia end", and nothing charted about where the
+  // patient went. Gaps only: the record can still be signed.
+  const drips = dripsStillRunningLine(round2.infusionSteps ?? []);
+  if (drips) out.push({ key: 'drips_running', text: drips });
+  if (round2.handoffs && currentHandoff(round2.handoffs) === null) {
+    out.push({ key: 'handoff', text: 'Where the patient went is not charted' });
+  }
+  return out;
 }

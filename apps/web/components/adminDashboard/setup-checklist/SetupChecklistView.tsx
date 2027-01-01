@@ -4,14 +4,17 @@
 // is done or an admin hides it (docs/features/admin-first-class-plan.md).
 "use client";
 import { CheckCircle2, Circle, ExternalLink, RefreshCw, X } from "lucide-react";
+import { clinicalDateOr, plural, t } from "@firstline/shared/i18n";
 import { Button } from "@/components/ui/button";
+import { shown } from "@/lib/i18n/labels";
 import type { SetupStep } from "@/lib/admin/setupChecklist";
 import { sections } from "../sectionRegistry";
 import { useAdminSectionNav } from "../context/AdminSectionNavContext";
 import { useSetupChecklist } from "./SetupChecklistViewModel";
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  const d = new Date(iso);
+  return clinicalDateOr(d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }), d);
 }
 
 function StepRow({
@@ -41,7 +44,9 @@ function StepRow({
           <span className="text-sm text-muted-foreground">{step.detail}</span>
           {step.manual && step.done && step.doneAt && (
             <span className="text-xs text-muted-foreground">
-              Ticked{step.doneByName ? ` by ${step.doneByName}` : ""} on {formatDate(step.doneAt)}.
+              {step.doneByName
+                ? t("Ticked by {name} on {date}.", { name: step.doneByName, date: formatDate(step.doneAt) })
+                : t("Ticked on {date}.", { date: formatDate(step.doneAt) })}
             </span>
           )}
         </div>
@@ -49,7 +54,7 @@ function StepRow({
       <div className="flex flex-shrink-0 items-center gap-2 pl-8 sm:pl-0">
         {!step.done && (
           <Button variant="outline" size="sm" onClick={() => onOpen(step)}>
-            {step.action}
+            {shown(step.action)}
             {external && <ExternalLink className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />}
           </Button>
         )}
@@ -102,7 +107,7 @@ export default function SetupChecklistView() {
             Getting your server ready
           </h2>
           <p className="text-sm text-muted-foreground">
-            {`${doneCount} of ${total} done. `}Steps tick themselves when Firstline can see they&apos;re done.
+            {t("{doneCount} of {total} done. Steps tick themselves when Firstline can see they're done.", { doneCount, total })}
           </p>
         </div>
         <div className="flex items-center gap-1">
@@ -155,7 +160,7 @@ export default function SetupChecklistView() {
           onClick={() => vm.setShowDone(!vm.showDone)}
           className="mt-2 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
-          {vm.showDone ? "Hide finished steps" : `Show ${vm.done.length} finished step${vm.done.length === 1 ? "" : "s"}`}
+          {vm.showDone ? t("Hide finished steps") : plural(vm.done.length, { one: "Show # finished step", other: "Show # finished steps" })}
         </button>
       )}
     </section>

@@ -18,7 +18,8 @@ import {
     type PatientRxTranslationKey,
 } from '@firstline/shared/medications';
 import { formatDob } from "@firstline/shared/patient-utils";
-import { Languages, LanguagesList, normalizeLanguage } from '@firstline/shared/constants/languages';
+import { DirectionProvider } from "@radix-ui/react-direction";
+import { Languages, normalizeLanguage, offeredLanguagesList } from '@firstline/shared/constants/languages';
 import {
     Card,
     CardContent,
@@ -38,6 +39,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import {cn} from "@/lib/utils";
 import { OrgLogo } from "@/components/org/OrgLogo";
+import { patientDirection, URDU_LINE_ROOM } from "@/components/telegram-patient/patientDirection";
+import { MachineTranslationLine } from "@/components/telegram-patient/MachineTranslationLine";
 
 interface QRCodeDisplayProps {
     uuid: string;
@@ -53,6 +56,7 @@ const LANGUAGE_LABEL_KEY: Record<Languages, PatientRxTranslationKey> = {
     [Languages.URDU]: 'urdu',
     [Languages.SPANISH]: 'spanish',
     [Languages.FRENCH]: 'french',
+    [Languages.GERMAN]: 'german',
 };
 
 const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
@@ -78,6 +82,8 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
 
     const t = getPatientRxTranslator(language);
     const dir = isRtlLanguage(language) ? 'rtl' : 'ltr';
+    // The page's language tag: the document's is the staff language's (or none at all).
+    const { lang } = patientDirection(language);
 
     // A dispensed prescription has no QR *by design* — the patient PATCH route
     // nulls pharmacyQrCode/pharmacyQrUrl once `submitted` is set, so the code
@@ -100,7 +106,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
 
     if (gate.status === 'checking') {
         return (
-            <Card className="w-full max-w-4xl mx-auto" dir={dir}>
+            <Card className="w-full max-w-4xl mx-auto" dir={dir} lang={lang}>
                 <CardHeader>
                     <CardTitle>{t('loading')}</CardTitle>
                 </CardHeader>
@@ -109,7 +115,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
     }
 
     if (gate.status === 'locked') {
-        return <AccessLockedCard t={t} dir={dir} />;
+        return <AccessLockedCard t={t} dir={dir} lang={lang} />;
     }
 
     // Nothing about the prescription is rendered — or fetched — until the code
@@ -119,6 +125,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
             <AccessCodeGate
                 t={t}
                 dir={dir}
+                lang={lang}
                 error={gate.status === 'needs-code' ? gate.error : null}
                 submitting={submitting}
                 networkError={error}
@@ -128,10 +135,15 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
     }
 
     return (
+        // The menu, the accordion and the dialog follow this page's direction: the patient's
+        // language, not the language of whoever is signed in on this browser.
+        <DirectionProvider dir={dir}>
         <Card
             dir={dir}
+            lang={lang}
             className={cn(
                 "w-full max-w-4xl mx-auto relative z-10",
+                URDU_LINE_ROOM,
                 isAccordionOpen ? "mb-72" : "mb-8 mt-16"
             )}
             backgroundOpacity={0}
@@ -142,11 +154,11 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button variant="default">
-                            {t('selectLanguage')} <ChevronDown className="ml-2 h-4 w-4" />
+                            {t('selectLanguage')} <ChevronDown className="ms-2 h-4 w-4" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
-                        {LanguagesList.map((option) => (
+                        {offeredLanguagesList().map((option) => (
                             <DropdownMenuItem
                                 key={option}
                                 onClick={() => setLanguage(option)}
@@ -162,6 +174,8 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                 </div>
             </CardHeader>
             <CardContent className="space-y-6">
+                {/* A machine wrote this language's texts (D7): one line says so. */}
+                <MachineTranslationLine language={language} />
                 {cancelled || describePrescriptionCancellation(rxOrder ?? {}) ? (
                     // Replaces the prescription outright: a cancelled script
                     // must not be presented at a pharmacy, so showing the QR
@@ -194,7 +208,8 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                             <span className="sr-only">{t('expandQrCode')}</span>
                                         </Button>
                                     </DialogTrigger>
-                                    <DialogContent className="sm:max-w-md">
+                                    {/* Drawn outside the card: it carries the page's direction itself. */}
+                                    <DialogContent className="sm:max-w-md" dir={dir} lang={lang}>
                                         <DialogHeader>
                                             <DialogTitle>{t('qrCode')}</DialogTitle>
                                             <DialogDescription>{t('scanQrCode')}</DialogDescription>
@@ -238,6 +253,12 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
 
                         <div className="space-y-4">
                             <h3 className="text-lg font-semibold mb-2">{t('prescriptions')}</h3>
+                            {/* The table's width must not widen the card: the page sits in a
+                                scroll area that grows with its widest child, and on a phone the
+                                card then ran off the screen. The table scrolls inside this box.
+                                Its header cells are drawn left-aligned by the shared table; here
+                                they line up with the start of their column in both directions. */}
+                            <div style={{ contain: 'inline-size' }} className="[&_th]:text-start">
                             <Table
                                 data={prescriptions}
                                 columns={patientPrescriptionColumns({
@@ -254,6 +275,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                 hoverBackgroundColor="hover:bg-accent/50"
                                 hoverTextColor="hover:text-foreground"
                             />
+                            </div>
                         </div>
 
                         <Accordion
@@ -273,7 +295,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                             <div className="grid grid-cols-2 gap-2">
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('name')}</h5>
-                                                    <p>{rxOrder.patientName || t('notSpecified')}</p>
+                                                    <p>{rxOrder.patientName ? <bdi>{rxOrder.patientName}</bdi> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('dateOfBirth')}</h5>
@@ -281,11 +303,11 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('country')}</h5>
-                                                    <p>{rxOrder.patientCountry || t('notSpecified')}</p>
+                                                    <p>{rxOrder.patientCountry ? <bdi>{rxOrder.patientCountry}</bdi> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('city')}</h5>
-                                                    <p>{rxOrder.patientCity || t('notSpecified')}</p>
+                                                    <p>{rxOrder.patientCity ? <bdi>{rxOrder.patientCity}</bdi> : t('notSpecified')}</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -294,11 +316,11 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                             <div className="grid grid-cols-2 gap-2">
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('doctorSpecialty')}</h5>
-                                                    <p>{rxOrder.doctorSpecialty || t('notSpecified')}</p>
+                                                    <p>{rxOrder.doctorSpecialty ? <bdi>{rxOrder.doctorSpecialty}</bdi> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('prescribingDoctor')}</h5>
-                                                    <p>{rxOrder.prescribingDr || t('notSpecified')}</p>
+                                                    <p>{rxOrder.prescribingDr ? <bdi>{rxOrder.prescribingDr}</bdi> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('prescribedDate')}</h5>
@@ -310,7 +332,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('city')}</h5>
-                                                    <p>{rxOrder.city || t('notSpecified')}</p>
+                                                    <p>{rxOrder.city ? <bdi>{rxOrder.city}</bdi> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('rxStatus')}</h5>
@@ -336,6 +358,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                 )}
             </CardContent>
         </Card>
+        </DirectionProvider>
     );
 };
 

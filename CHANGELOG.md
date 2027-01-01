@@ -19,6 +19,7 @@ How to add a line:
 
 - [admins] [web] An admin can let anesthesia leads change the drug list and the case templates; every change is kept with who and when (beta).
 - [staff] [web] Ask for anesthesia from a chart, now or later; open requests show on the Theatre list (beta).
+- [staff] [phone] Ask for anesthesia from a chart; take a request from the Theatre list (beta).
 - [admins] [web] A mission's anesthesia lead can open and change that mission's Anesthesia settings (beta).
 - [staff] [web, phone] Backup codes for two-step sign-in, for when your phone is lost.
 - [staff] [phone] Signing out asks whether to keep or remove this phone's patient data.
@@ -45,6 +46,8 @@ How to add a line:
 - [staff] [phone] A procedure note can be filled from the case.
 - [staff] [web] The anesthesia record on the chart and its printed page show drips, where the patient went, and paper pages (beta).
 - [staff] [phone] The Theatre list shows anesthesia facts on running cases (beta).
+- [staff] [phone] Drips: start, change the rate, stop, and type the total (beta).
+- [staff] [phone] After a case: where the patient went and who took over (beta).
 
 ### Changed
 

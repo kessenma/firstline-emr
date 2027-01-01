@@ -15,21 +15,27 @@ import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ChartFacts } from '../../../hooks/useAnesthesiaCase';
 import {
   DRAFT_LABEL,
+  DRIP_TOTAL_KEY_LINE,
   MONITORS,
   NO_SEPARATE_WATCHER,
+  afterLines,
   formatClock,
   formatDay,
   missingList,
   skippedAndNotDone,
   staffingLabelOfCase,
   stepLabel,
+  type CaseHandoff,
+  type CaseInfusionStep,
   type CaseRecord,
   type CaseStaffRole,
   type CaseTemplate,
   type DrugMark,
   type LimitTable,
 } from '@firstline/shared/anesthesia';
+import type { MarkerOfPerson } from '@firstline/shared/my-cases';
 import { weightLine } from '../../../utils/anesthesia/chartFacts';
+import { dripSummaries } from '../../../utils/anesthesia/drips';
 import { afterMissing } from '../../../utils/anesthesia/after';
 import { controlledLineText, controlledMissing, type ControlledLine } from '../../../utils/anesthesia/controlledDrugs';
 import { CONTROLLED_MARKS_NOTE } from '../../../utils/anesthesia/lists';
@@ -46,6 +52,9 @@ import {
 import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { CaseLimitCheck } from './LimitCheck';
 import { TotalsBlock } from './NowView';
+import { plural, t } from '@firstline/shared/i18n';
+import { scrollsUpright } from '../../../i18n/neverMirrors';
+import { recordWord, said, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, BulletLine, SectionLabel } from './parts';
 
 const ROLE_LABELS: Record<CaseStaffRole, string> = {
@@ -58,10 +67,15 @@ const ROLE_LABELS: Record<CaseStaffRole, string> = {
 
 /** "Anesthesia provider: Yusuf Karimi (until 14:40)": a person who left the case stays listed. */
 function staffLine(s: PhoneStaff): string {
-  const typed = s.userId ? '' : ' (name typed)';
-  const until = s.untilAt ? ` (${formatClock(s.fromAt)} to ${formatClock(s.untilAt)})` : '';
-  return `${ROLE_LABELS[s.role]}: ${s.name}${typed}${until}`;
+  const role = recordWord(ROLE_LABELS[s.role]);
+  const name = s.userId ? s.name : t('{name} (name typed)', { name: s.name });
+  return s.untilAt
+    ? t('{role}: {name} ({from} to {until})', { role, name, from: formatClock(s.fromAt), until: formatClock(s.untilAt) })
+    : `${role}: ${name}`;
 }
+
+const NO_STEPS: readonly CaseInfusionStep[] = [];
+const NO_HANDOFFS: readonly CaseHandoff[] = [];
 
 export const SummaryView: React.FC<{
   anesCase: PhoneCase;
@@ -92,6 +106,12 @@ export const SummaryView: React.FC<{
   onControlledDrug: () => void;
   onLateNote: () => void;
   onSendAgain: (changes: readonly UnsentChange[], asLateEntry: boolean) => Promise<void>;
+  /** Round 2: the case's drip entries, struck ones included. */
+  infusionSteps?: readonly CaseInfusionStep[];
+  /** Round 2: where the patient went and who took over, struck ones included. */
+  handoffs?: readonly CaseHandoff[];
+  /** The markers of the case's mission, for a lead's label after a receiver's name. A label only. */
+  leads?: readonly MarkerOfPerson[] | null;
 }> = ({
   anesCase,
   template,
@@ -115,6 +135,9 @@ export const SummaryView: React.FC<{
   onControlledDrug,
   onLateNote,
   onSendAgain,
+  infusionSteps = NO_STEPS,
+  handoffs = NO_HANDOFFS,
+  leads = null,
 }) => {
   const colors = useThemeColors();
   const [strikeTarget, setStrikeTarget] = useState<PhoneLine | null>(null);
@@ -124,11 +147,13 @@ export const SummaryView: React.FC<{
 
   const signed = anesCase.status === 'signed';
   const missing = [
-    ...missingList({ anesCase: toAnesCase(anesCase), template, record, drugs, weightKg: facts.weight?.kg ?? null, nowMs }),
-    ...afterMissing(record, afterNotes),
+    ...missingList({ anesCase: toAnesCase(anesCase), template, record, drugs, weightKg: facts.weight?.kg ?? null, nowMs }, screenReader()),
+    ...afterMissing(record, afterNotes, { infusionSteps, handoffs }),
     ...controlledMissing(controlled),
   ];
   const skipped = skippedAndNotDone(template, record, anesCase.skippedSteps);
+  const drips = dripSummaries(infusionSteps);
+  const went = afterLines(handoffs, leads);
   const featureOff = unsent.some((u) => u.code === FEATURE_OFF);
   const again = unsent.filter(canSendAgain);
   const late = unsent.filter(canSendAsLateEntry);
@@ -153,32 +178,42 @@ export const SummaryView: React.FC<{
   const confirmStrike = async () => {
     const target = strikeTarget;
     setStrikeTarget(null);
-    if (target) await run(() => onStrike(target), "Couldn't strike the entry.");
+    if (target) await run(() => onStrike(target), t("Couldn't strike the entry."));
   };
 
   const confirmSign = async () => {
     setSignOpen(false);
-    await run(onSign, "Couldn't sign the record.");
+    await run(onSign, t("Couldn't sign the record."));
   };
 
+  const upright = scrollsUpright();
   return (
-    <ScrollView contentContainerStyle={styles.content} testID="anesthesia-summary-view">
+    <ScrollView
+      // Right to left, a mirrored scroll view loses its content after a redraw (i18n/neverMirrors.ts).
+      style={upright?.outer}
+      contentContainerStyle={upright ? [styles.content, upright.inner] : styles.content}
+      testID="anesthesia-summary-view"
+    >
       <EmergencyManualEntry row testID="anesthesia-summary-emergency-manual" />
       <View style={box}>
         <Text style={[styles.title, { color: colors.text }]}>{`${facts.initials} · ${anesCase.operation}`}</Text>
         {/* "Surgeon-led" alone when nobody separate watched; the sentence saying so is below. */}
         <Text style={text} testID="anesthesia-summary-staffing">
-          {`${formatDay(anesCase.createdAt)} · ${staffingLabelOfCase(staffingAsStored(anesCase))}`}
+          {`${formatDay(anesCase.createdAt)} · ${staffingLabelOfCase(staffingAsStored(anesCase), screenReader())}`}
         </Text>
-        <Text style={text}>{`Technique: ${anesCase.technique}`}</Text>
-        <Text style={text}>{`Template: ${template.name}${templateIsDraft ? ` (${DRAFT_LABEL})` : ''}`}</Text>
-        <Text style={text}>{`Weight: ${weightLine(facts.weight, nowMs)}`}</Text>
+        <Text style={text}>{t('Technique: {technique}', { technique: recordWord(anesCase.technique) })}</Text>
+        <Text style={text}>
+          {templateIsDraft
+            ? t('Template: {name} ({draft})', { name: recordWord(template.name), draft: recordWord(DRAFT_LABEL) })
+            : t('Template: {name}', { name: recordWord(template.name) })}
+        </Text>
+        <Text style={text}>{t('Weight: {weight}', { weight: weightLine(facts.weight, nowMs) })}</Text>
         <Text style={text}>{facts.allergies}</Text>
         {staff.map((s) => (
           <Text key={s.id} style={text}>{staffLine(s)}</Text>
         ))}
         {anesCase.noSeparateWatcher ? (
-          <Text style={[styles.plain, { color: colors.text, borderColor: colors.borderStrong }]}>{NO_SEPARATE_WATCHER}</Text>
+          <Text style={[styles.plain, { color: colors.text, borderColor: colors.borderStrong }]}>{recordWord(NO_SEPARATE_WATCHER)}</Text>
         ) : null}
         <Text style={muted}>{`Started by ${anesCase.createdByName}`}</Text>
       </View>
@@ -188,7 +223,7 @@ export const SummaryView: React.FC<{
           <Text style={[styles.heading, { color: colors.text }]}>{`Not on the server (${unsent.length})`}</Text>
           <Text style={text}>
             {featureOff
-              ? FEATURE_OFF_NOTICE
+              ? said(FEATURE_OFF_NOTICE)
               : 'The server did not take these. They are kept on this phone and shown on this record; nothing is lost.'}
           </Text>
           {unsent.map((u) => (
@@ -200,17 +235,17 @@ export const SummaryView: React.FC<{
               variant="outline"
               compact
               disabled={busy}
-              onPress={() => void run(() => onSendAgain(again, false), "Couldn't send again.")}
+              onPress={() => void run(() => onSendAgain(again, false), t("Couldn't send again."))}
               testID="anesthesia-send-again"
             />
           ) : null}
           {late.length > 0 ? (
             <BigButton
-              label={late.length === 1 ? 'Send as a late entry' : `Send ${late.length} as late entries`}
+              label={plural(late.length, { one: 'Send as a late entry', other: 'Send # as late entries' })}
               variant="outline"
               compact
               disabled={busy}
-              onPress={() => void run(() => onSendAgain(late, true), "Couldn't send again.")}
+              onPress={() => void run(() => onSendAgain(late, true), t("Couldn't send again."))}
               testID="anesthesia-send-late"
             />
           ) : null}
@@ -223,14 +258,40 @@ export const SummaryView: React.FC<{
           const state = anesCase.monitors[m.key];
           return (
             <Text key={m.key} style={text}>
-              {state.inUse ? `${m.label}: in use` : `${m.label}: not in use (${state.reason || 'no reason given'})`}
+              {state.inUse
+                ? t('{monitor}: in use', { monitor: recordWord(m.label) })
+                : state.reason
+                  ? t('{monitor}: not in use ({reason})', { monitor: recordWord(m.label), reason: recordWord(state.reason) })
+                  : t('{monitor}: not in use (no reason given)', { monitor: recordWord(m.label) })}
             </Text>
           );
         })}
       </View>
 
       <TotalsBlock record={record} />
-      <CaseLimitCheck table={limitTable} doses={record.doses} weightKg={facts.weight?.kg ?? null} />
+      {drips.length > 0 ? (
+        <View style={box} testID="anesthesia-summary-drips">
+          <Text style={[styles.heading, { color: colors.text }]}>Drips</Text>
+          {drips.map((drip) => (
+            <View key={drip.id} style={styles.controlled}>
+              <Text style={[styles.text, styles.strong, { color: colors.text }]}>{drip.title}</Text>
+              {drip.lines.map((line, i) => (
+                <Text key={`${i}:${line}`} style={text}>{line}</Text>
+              ))}
+            </View>
+          ))}
+          <Text style={muted}>{DRIP_TOTAL_KEY_LINE}</Text>
+        </View>
+      ) : null}
+      {went.all.length > 0 ? (
+        <View style={box} testID="anesthesia-summary-handoff">
+          <Text style={[styles.heading, { color: colors.text }]}>After the case</Text>
+          {went.all.map((h) => (
+            <Text key={h.id} style={text}>{`${h.time}  ${h.text} (${h.by})`}</Text>
+          ))}
+        </View>
+      ) : null}
+      <CaseLimitCheck table={limitTable} doses={record.doses} weightKg={facts.weight?.kg ?? null} infusionSteps={infusionSteps} />
 
       <View style={box} testID="anesthesia-controlled-drugs">
         <Text style={[styles.heading, { color: colors.text }]}>Controlled drugs</Text>
@@ -245,7 +306,10 @@ export const SummaryView: React.FC<{
           ))
         )}
         <Text style={muted}>Given is added up from the doses on this record. It is never typed twice.</Text>
-        <Text style={muted}>{`${CONTROLLED_MARKS_NOTE}${controlledIsDraft ? ` ${DRAFT_LABEL}.` : ''}`}</Text>
+        {controlled.some((line) => line.drip) ? (
+          <Text style={muted}>A drip's total is the one a person entered, in its own unit. It is not added to given.</Text>
+        ) : null}
+        <Text style={muted}>{`${said(CONTROLLED_MARKS_NOTE)}${controlledIsDraft ? ` ${recordWord(DRAFT_LABEL)}.` : ''}`}</Text>
         {canChart ? (
           <BigButton
             label="Log drawn up or wasted"
@@ -267,7 +331,7 @@ export const SummaryView: React.FC<{
           ))
         )}
         {skipped.length > 0 ? (
-          <Text style={muted}>{`Skipped: ${skipped.map(stepLabel).join(', ')}`}</Text>
+          <Text style={muted}>{t('Skipped: {steps}', { steps: skipped.map((s) => recordWord(stepLabel(s))).join(', ') })}</Text>
         ) : null}
       </View>
 
@@ -362,8 +426,8 @@ export const SummaryView: React.FC<{
           <Text style={[styles.dialogTitle, { color: colors.text }]} accessibilityRole="header">Sign record</Text>
           <Text style={[styles.text, { color: colors.text }]}>
             {missing.length === 0
-              ? 'Nothing is missing.'
-              : `${missing.length} thing${missing.length === 1 ? ' is' : 's are'} missing. The record can still be signed.`}
+              ? t('Nothing is missing.')
+              : plural(missing.length, { one: '# thing is missing. The record can still be signed.', other: '# things are missing. The record can still be signed.' })}
           </Text>
           <Text style={[styles.text, styles.dialogPara, { color: colors.text }]}>
             Signing closes the record under your name. After that nothing can be struck, and anything added is a late entry.

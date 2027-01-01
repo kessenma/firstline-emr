@@ -15,6 +15,10 @@ export const USER_SETTINGS_FIELDS = [
   "lastViewSessionId",
   "themeMode",
   "unitSystem",
+  // How numbers, dates and times are shown (docs/features/languages README D21)
+  // (the time format is main's timeFormat, below)
+  "numberFormat",
+  "dateFormat",
   // Notifications
   "pushNotificationsEnabled",
   "notifyInternalMessages",

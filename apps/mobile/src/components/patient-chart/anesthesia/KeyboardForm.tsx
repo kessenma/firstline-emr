@@ -48,6 +48,8 @@ import { borderRadius, spacing, typography } from '../../../utils/theme';
 import { fieldWithButton, keyboardOverlap, revealOffset } from '../../../utils/keyboard';
 import { CHROME_MAX_FONT_SCALE, stacksAtFontScale } from '../../../utils/textScale';
 import { HIDE_KEYBOARD_LABEL, measureInWindow, measureOnScreen, useKeyboardTop } from '../../form/keyboard';
+import { shown as inLanguage } from '../../../i18n/words';
+import { scrollsUpright } from '../../../i18n/neverMirrors';
 
 // Shared with every form of the app (components/form/FormLayout.tsx); re-exported for the
 // anesthesia record's own imports and tests.
@@ -180,6 +182,8 @@ export const KeyboardForm: React.FC<{
     if (typingError) showTyped();
   }, [typingError, showTyped]);
   const shownPad = shown ? null : pad;
+  // Right to left, this scroll view lost its content after a redraw (i18n/neverMirrors.ts).
+  const upright = scrollsUpright();
   const footerLook = footer || shownPad ? footerStyle : [styles.bareFooter, { borderTopColor: colors.border }];
   const footerParts = (
     <>
@@ -188,11 +192,11 @@ export const KeyboardForm: React.FC<{
           onPress={() => Keyboard.dismiss()}
           style={[styles.hide, { borderColor: colors.borderStrong }]}
           accessibilityRole="button"
-          accessibilityLabel={HIDE_KEYBOARD_LABEL}
+          accessibilityLabel={inLanguage(HIDE_KEYBOARD_LABEL)}
           testID="anesthesia-hide-keyboard"
         >
           <Text style={[styles.hideText, { color: colors.text }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
-            {HIDE_KEYBOARD_LABEL}
+            {inLanguage(HIDE_KEYBOARD_LABEL)}
           </Text>
         </TouchableOpacity>
       ) : null}
@@ -212,8 +216,8 @@ export const KeyboardForm: React.FC<{
       <View ref={bodyRef} style={[styles.body, givesWay && styles.bodyKept]} testID="anesthesia-form-body">
         <ScrollView
           ref={scroll}
-          style={styles.body}
-          contentContainerStyle={contentContainerStyle}
+          style={upright ? [styles.body, upright.outer] : styles.body}
+          contentContainerStyle={upright ? [contentContainerStyle, upright.inner] : contentContainerStyle}
           keyboardShouldPersistTaps="handled"
           // A drag on the form puts the keyboard away.
           keyboardDismissMode="on-drag"

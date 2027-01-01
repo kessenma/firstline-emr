@@ -11,12 +11,15 @@
 // phone's text size, or rows and columns would stop lining up. The event list under the grid
 // is ordinary text and grows freely.
 import React, { useMemo, useRef, useState } from 'react';
+import { keepsLtr, scrollsUpright } from '../../../i18n/neverMirrors';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import { COLUMN_MIN, GRAPH_LINES, buildPage, type PageRow } from '@firstline/shared/anesthesia';
 import type { CaseRecord } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
+import { screenReader } from '../../../utils/anesthesia/reader';
 import { VitalsMarks, yFor } from './VitalsMarks';
 
 const LABEL_WIDTH = 104;
@@ -29,6 +32,32 @@ const GRAPH_PAD = 10;
 const EVENT_ROW_HEIGHT = 58;
 /** Grid text may grow this much with the phone's text size and no more. */
 const GRID_FONT_SCALE = 1.25;
+
+/**
+ * A row's name in the left column. A name that ends in its unit, "Ketamine (mg)", is drawn in
+ * two parts: the name may be cut short, the unit never is, so a long drug name cannot hide
+ * what its numbers are counted in.
+ */
+const RowLabel: React.FC<{ label: string; color: string }> = ({ label, color }) => {
+  const at = label.endsWith(')') ? label.lastIndexOf(' (') : -1;
+  if (at <= 0) {
+    return (
+      <Text style={[styles.sideText, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2}>
+        {label}
+      </Text>
+    );
+  }
+  return (
+    <View style={styles.labelParts} accessible accessibilityLabel={label}>
+      <Text style={[styles.sideText, styles.labelName, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2}>
+        {label.slice(0, at)}
+      </Text>
+      <Text style={[styles.sideText, styles.labelUnit, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={1} testID="anesthesia-page-row-unit">
+        {label.slice(at + 1)}
+      </Text>
+    </View>
+  );
+};
 
 type RowKind = { kind: 'header' } | { kind: 'section'; title: string } | { kind: 'row'; row: PageRow } | { kind: 'graph' } | { kind: 'events' };
 
@@ -48,7 +77,7 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
   // Rebuilt when an entry is added or a new 5-minute column starts, not every second.
   const columnTick = Math.floor(nowMs / (COLUMN_MIN * 60_000));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const page = useMemo(() => buildPage(record, nowMs), [record, columnTick]);
+  const page = useMemo(() => buildPage(record, nowMs, [], screenReader()), [record, columnTick]);
 
   const count = page.columns.length;
   const room = Math.max(0, width - LABEL_WIDTH - TOTAL_WIDTH);
@@ -58,16 +87,16 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
   const pxPerMinute = columnWidth / COLUMN_MIN;
 
   const rows: RowKind[] = [{ kind: 'header' }];
-  rows.push({ kind: 'section', title: 'Drugs' });
+  rows.push({ kind: 'section', title: t('Drugs') });
   page.drugRows.forEach((row) => rows.push({ kind: 'row', row }));
   if (page.fluidRows.length > 0) {
-    rows.push({ kind: 'section', title: 'Fluids and losses' });
+    rows.push({ kind: 'section', title: t('Fluids and losses') });
     page.fluidRows.forEach((row) => rows.push({ kind: 'row', row }));
   }
-  rows.push({ kind: 'section', title: 'Pressure and pulse' });
+  rows.push({ kind: 'section', title: t('Pressure and pulse') });
   rows.push({ kind: 'graph' });
   page.numberRows.forEach((row) => rows.push({ kind: 'row', row }));
-  rows.push({ kind: 'section', title: 'Events' });
+  rows.push({ kind: 'section', title: t('Events') });
   rows.push({ kind: 'events' });
 
   const line = { borderColor: colors.borderDark };
@@ -76,7 +105,10 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
   return (
     <ScrollView contentContainerStyle={styles.content} testID="anesthesia-page-view">
       <View
-        style={[styles.sheet, { borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
+        // The page never mirrors. The graph is drawn from the left edge (x is minutes), so in a
+        // right-to-left run a mirrored time header put every pressure and pulse mark under the
+        // wrong time. Left to right in every language, as on the paper form.
+        style={[styles.sheet, { borderColor: colors.borderStrong, backgroundColor: colors.surface }, keepsLtr()]}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       >
         {/* Fixed left column: what each row is. */}
@@ -92,9 +124,7 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
                   {r.title}
                 </Text>
               ) : r.kind === 'row' ? (
-                <Text style={[styles.sideText, { color: colors.text }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2}>
-                  {r.row.label}
-                </Text>
+                <RowLabel label={r.row.label} color={colors.text} />
               ) : r.kind === 'graph' ? (
                 <View style={styles.axis}>
                   {GRAPH_LINES.filter((v) => v % 40 === 0).map((v) => (
@@ -118,7 +148,7 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
         <ScrollView
           horizontal
           ref={scroller}
-          style={styles.scroller}
+          style={[styles.scroller, scrollsUpright()?.outer]}
           showsHorizontalScrollIndicator
           onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}
           testID="anesthesia-page-scroller"
@@ -259,6 +289,17 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.xs,
     fontWeight: typography.fontWeight.bold,
     textTransform: 'uppercase',
+  },
+  labelParts: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  labelName: {
+    flexShrink: 1,
+  },
+  labelUnit: {
+    flexShrink: 0,
+    marginLeft: 3,
   },
   totalText: {
     fontSize: typography.fontSize.sm,

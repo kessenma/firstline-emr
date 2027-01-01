@@ -15,28 +15,42 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import {
   ASK_BUTTON,
+  ASK_CANCEL,
+  ASK_DAY_LABEL,
   ASK_LATER_DOES,
+  ASK_NOT_SENT,
   ASK_NOW_DOES,
+  ASK_OTHER_HINT,
+  ASK_OTHER_LABEL,
+  ASK_REASON_LABEL,
   ASK_REASON_OPTIONS,
+  ASK_REASON_PLACEHOLDER,
+  ASK_SENDING,
+  ASK_WHEN_LABEL,
+  ASK_WHEN_OPTIONS,
+  EARLIER_REQUESTS,
+  LOAD_REQUESTS_FAILED,
   LOCAL_STAFF_NO_NOTICE,
   NOBODY_TOOK_IT_YET,
+  NO_OPEN_REQUEST,
   NO_REQUEST_YET,
+  REQUESTS_LOADING,
   REQUEST_CARD_TITLE,
+  REQUEST_HISTORY_HIDE,
+  REQUEST_HISTORY_SHOW,
   REQUEST_IS_NOT_AN_ORDER,
   REQUEST_LIMITS,
   REQUEST_REASONS_DRAFT_LINE,
   SEND_REQUEST_BUTTON,
   TAKING_OPENS_THE_CHART,
   WHO_CAN_TAKE,
+  earlierRequestLine,
   emptyAskDraft,
   isOpenRequest,
   readAskDraft,
-  requestClosedWords,
-  requestEventWords,
+  requestEventLine,
   requestLineWords,
-  requestReasonLabel,
   requestToldWords,
-  requestWhenWords,
   type AnesthesiaRequestEventRow,
   type AnesthesiaRequestRow,
   type AnesthesiaRequestsResponse,
@@ -58,10 +72,11 @@ import { AnesthesiaApiError, askForAnesthesia, fetchPatientRequests, fetchReques
 const card = "flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground";
 const quiet = "text-sm text-muted-foreground";
 
-export const LOAD_REQUESTS_FAILED = "The requests for anesthesia could not be loaded.";
-export const HISTORY_SHOW = "Show what happened";
-export const HISTORY_HIDE = "Hide what happened";
-export const EARLIER_REQUESTS = "Earlier requests";
+// The card's own words live in @firstline/shared/anesthesia (requestViews.ts), where the phone
+// reads them too. These names are kept for the files that import them from here.
+export { EARLIER_REQUESTS, LOAD_REQUESTS_FAILED };
+export const HISTORY_SHOW = REQUEST_HISTORY_SHOW;
+export const HISTORY_HIDE = REQUEST_HISTORY_HIDE;
 
 export type RequestsLoad = { phase: "loading" } | { phase: "failed"; message: string } | { phase: "ready"; data: AnesthesiaRequestsResponse };
 
@@ -132,7 +147,7 @@ export function RequestCardView({
 
       {load.phase === "loading" && (
         <div className={`flex items-center gap-2 ${quiet}`}>
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {REQUESTS_LOADING}
         </div>
       )}
       {load.phase === "failed" && (
@@ -168,14 +183,14 @@ export function RequestCardView({
               onClick={onToggleHistory}
               data-request-history-toggle
             >
-              {history.open ? HISTORY_HIDE : HISTORY_SHOW}
+              {history.open ? REQUEST_HISTORY_HIDE : REQUEST_HISTORY_SHOW}
             </Button>
-            {history.open && history.events === null && <p className="text-caption text-muted-foreground">Loading…</p>}
+            {history.open && history.events === null && <p className="text-caption text-muted-foreground">{REQUESTS_LOADING}</p>}
             {history.open && history.events !== null && (
               <ol className="flex flex-col gap-0.5" data-request-history>
                 {history.events.map((event) => (
                   <li key={event.id} className="text-caption text-muted-foreground">
-                    {`${formatTime(event.at)}: ${requestEventWords(event)}`}
+                    {requestEventLine(event, formatTime(event.at))}
                   </li>
                 ))}
               </ol>
@@ -186,7 +201,7 @@ export function RequestCardView({
 
       {data && !open && !form.open && (
         <p className={quiet} data-request-none>
-          {closed.length === 0 ? NO_REQUEST_YET : "No request is open."}
+          {closed.length === 0 ? NO_REQUEST_YET : NO_OPEN_REQUEST}
         </p>
       )}
 
@@ -201,10 +216,10 @@ export function RequestCardView({
         >
           <p className={quiet}>{REQUEST_IS_NOT_AN_ORDER}</p>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="request-reason">What is it for?</Label>
+            <Label htmlFor="request-reason">{ASK_REASON_LABEL}</Label>
             <Select value={form.draft.reason} onValueChange={(value) => onDraft({ reason: value as RequestReason })}>
               <SelectTrigger id="request-reason" className="w-full sm:w-80">
-                <SelectValue placeholder="Pick a reason" />
+                <SelectValue placeholder={ASK_REASON_PLACEHOLDER} />
               </SelectTrigger>
               <SelectContent>
                 {ASK_REASON_OPTIONS.map((option) => (
@@ -220,7 +235,7 @@ export function RequestCardView({
           </div>
           {form.draft.reason === "other" && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="request-other">In a few words</Label>
+              <Label htmlFor="request-other">{ASK_OTHER_LABEL}</Label>
               <Input
                 id="request-other"
                 value={form.draft.reasonOther}
@@ -229,13 +244,13 @@ export function RequestCardView({
                 aria-describedby="request-other-hint"
               />
               <p id="request-other-hint" className="text-caption text-muted-foreground">
-                {`At most ${REQUEST_LIMITS.reasonOtherMax} characters. Everyone who sees the Theatre list reads this line.`}
+                {ASK_OTHER_HINT}
               </p>
             </div>
           )}
           <div className="flex flex-col gap-1.5">
             <span id="request-when-label" className="text-sm font-medium text-foreground">
-              When?
+              {ASK_WHEN_LABEL}
             </span>
             <RadioGroup
               value={form.draft.urgency}
@@ -243,18 +258,14 @@ export function RequestCardView({
               aria-labelledby="request-when-label"
               className="flex flex-wrap gap-x-6 gap-y-2"
             >
-              <div className="flex min-h-9 items-center gap-2">
-                <RadioGroupItem value="now" id="request-now" />
-                <Label htmlFor="request-now" className="font-normal">
-                  Now
-                </Label>
-              </div>
-              <div className="flex min-h-9 items-center gap-2">
-                <RadioGroupItem value="later" id="request-later" />
-                <Label htmlFor="request-later" className="font-normal">
-                  Later
-                </Label>
-              </div>
+              {ASK_WHEN_OPTIONS.map((option) => (
+                <div key={option.value} className="flex min-h-9 items-center gap-2">
+                  <RadioGroupItem value={option.value} id={`request-${option.value}`} />
+                  <Label htmlFor={`request-${option.value}`} className="font-normal">
+                    {option.label}
+                  </Label>
+                </div>
+              ))}
             </RadioGroup>
             {form.draft.urgency === "now" && (
               <p className="text-caption text-muted-foreground" data-request-when-does>
@@ -269,7 +280,7 @@ export function RequestCardView({
           </div>
           {form.draft.urgency === "later" && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="request-day">On which day? (optional)</Label>
+              <Label htmlFor="request-day">{ASK_DAY_LABEL}</Label>
               <Input id="request-day" type="date" className="w-full sm:w-52" value={form.draft.wantedOn} onChange={(event) => onDraft({ wantedOn: event.target.value })} />
             </div>
           )}
@@ -288,10 +299,10 @@ export function RequestCardView({
           )}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" intent="primary" size="sm" disabled={form.sending} data-request-send>
-              {form.sending ? "Sending…" : SEND_REQUEST_BUTTON}
+              {form.sending ? ASK_SENDING : SEND_REQUEST_BUTTON}
             </Button>
             <Button type="button" size="sm" intent="outline" disabled={form.sending} onClick={onCancelForm}>
-              Cancel
+              {ASK_CANCEL}
             </Button>
           </div>
         </form>
@@ -303,7 +314,7 @@ export function RequestCardView({
           <ul className="flex flex-col gap-1">
             {closed.map((r) => (
               <li key={r.id} className="text-caption text-muted-foreground">
-                {`${requestReasonLabel(r).slice(0, REQUEST_LIMITS.reasonOtherMax)} · ${requestWhenWords(r)} · asked by ${r.askedByName}, ${formatTime(r.askedAt)}. ${requestClosedWords(r)}`}
+                {earlierRequestLine(r, formatTime(r.askedAt))}
               </li>
             ))}
           </ul>
@@ -374,7 +385,7 @@ export function RequestCard({ patientId }: { patientId: string }) {
     } catch (error) {
       // Someone asked meanwhile: the open request is on the server, and reading again shows it.
       const already = error instanceof AnesthesiaApiError && error.code === "request_open";
-      setForm((f) => (already ? CLOSED_FORM : { ...f, sending: false, problem: error instanceof Error ? error.message : "The request could not be sent." }));
+      setForm((f) => (already ? CLOSED_FORM : { ...f, sending: false, problem: error instanceof Error ? error.message : ASK_NOT_SENT }));
     }
     await reload();
   };

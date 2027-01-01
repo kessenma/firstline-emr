@@ -1,5 +1,6 @@
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
@@ -113,11 +114,12 @@ export function MyFeedbackList({ isOpen, onClose }: MyFeedbackListProps) {
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString("en-US", {
+    const english = new Date(dateStr).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
     });
+    return clinicalDateOr(english, new Date(dateStr));
   };
 
   return (

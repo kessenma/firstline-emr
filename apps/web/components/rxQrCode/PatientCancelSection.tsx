@@ -98,6 +98,8 @@ export const PatientCancelSection: React.FC<PatientCancelSectionProps> = ({
         <textarea
           rows={2}
           value={note}
+          // Typed text: the direction of its own first letter.
+          dir="auto"
           onChange={(event) => setNote(event.target.value)}
           className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
         />
@@ -126,7 +128,7 @@ export const PatientCancelSection: React.FC<PatientCancelSectionProps> = ({
           disabled={!reasonCode || submitting}
           onClick={() => reasonCode && onCancel(reasonCode, note.trim())}
         >
-          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {submitting && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
           {t('cancelConfirm')}
         </Button>
       </div>

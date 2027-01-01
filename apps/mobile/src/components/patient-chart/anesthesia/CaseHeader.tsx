@@ -14,6 +14,8 @@ import { weightLine } from '../../../utils/anesthesia/chartFacts';
 import { formatElapsed } from '@firstline/shared/anesthesia';
 import type { CaseTimers } from '@firstline/shared/anesthesia';
 import type { AnesCase } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
+import { recordWord } from '../../../utils/anesthesia/reader';
 import { KeyFactsLine } from './KeyFactsLine';
 
 export const CaseHeader: React.FC<{
@@ -27,8 +29,10 @@ export const CaseHeader: React.FC<{
   const colors = useThemeColors();
   const elapsed =
     timers.sinceStartMs === null
-      ? 'not started'
-      : `${formatElapsed(timers.sinceStartMs)} ${timers.endMs === null ? 'since start' : 'start to end'}`;
+      ? t('not started')
+      : timers.endMs === null
+        ? t('{time} since start', { time: formatElapsed(timers.sinceStartMs) })
+        : t('{time} start to end', { time: formatElapsed(timers.sinceStartMs) });
   return (
     <View
       style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border }]}
@@ -38,10 +42,10 @@ export const CaseHeader: React.FC<{
         {`${facts.initials} · ${weightLine(facts.weight, nowMs)}`}
       </Text>
       <Text style={[styles.line, { color: colors.text }]}>{facts.allergies}</Text>
-      <Text style={[styles.line, { color: colors.textSecondary }]}>{`${anesCase.technique} · ${elapsed}`}</Text>
+      <Text style={[styles.line, { color: colors.textSecondary }]}>{`${recordWord(anesCase.technique)} · ${elapsed}`}</Text>
       {anesCase.noSeparateWatcher ? (
         <Text style={[styles.plain, { color: colors.text, borderColor: colors.borderStrong }]}>
-          {NO_SEPARATE_WATCHER}
+          {recordWord(NO_SEPARATE_WATCHER)}
         </Text>
       ) : null}
       {keyFacts ? <KeyFactsLine line={keyFacts} /> : null}

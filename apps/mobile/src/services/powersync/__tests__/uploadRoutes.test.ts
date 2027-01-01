@@ -215,14 +215,20 @@ describe('sync rules vs schema', () => {
     expect(schemaTables.filter(s => s.name.startsWith('proto_'))).toEqual([]);
   });
 
-  it('declares the five tables of anesthesia round 2: names only, nothing uploads them yet', () => {
-    const round2 = [
-      'case_infusion_steps', 'case_handoffs', 'anesthesia_requests', 'mission_anesthesia_settings',
-      'mission_drug_sheet_rows',
-    ];
-    for (const table of round2) {
+  it('declares the five tables of anesthesia round 2: the two entry tables upload like the record, the other three never', () => {
+    const entries = ['case_infusion_steps', 'case_handoffs'];
+    const readOnly = ['anesthesia_requests', 'mission_anesthesia_settings', 'mission_drug_sheet_rows'];
+    for (const table of [...entries, ...readOnly]) {
       expect(syncedTables).toContain(table);
       expect(ruleTables).toContain(table);
+    }
+    // A drip's steps and the handoff are charted on the phone: they go through the record's own
+    // uploader (anesthesiaUpload.ts), which keeps a refusal and never deletes.
+    for (const table of entries) {
+      expect(uploadRouteFor(table)).toMatchObject({ kind: 'special', handler: 'anesthesia' });
+    }
+    // A request, the mission's settings and the drugs sheet change through their routes, online.
+    for (const table of readOnly) {
       expect(uploadRouteFor(table)).toMatchObject({ kind: 'serverWrittenOnly' });
     }
     // The histories stay on the server: no rule fills them and the phone declares none.

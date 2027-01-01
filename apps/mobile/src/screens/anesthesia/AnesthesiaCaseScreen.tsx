@@ -11,6 +11,11 @@
 // (docs/features/anesthesia/contract.md). One person charts a case on one device at a time
 // (plan D2): while someone else charts, this screen only reads, until "Take over charting".
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+// `shown` is a local name in this screen: the label helper comes in under another name.
+import { shown as inLanguage } from '../../i18n/words';
+import { t as say } from '@firstline/shared/i18n';
+import { recordWord, said } from '../../utils/anesthesia/reader';
+import { Turned } from '../../i18n/Turned';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
@@ -24,6 +29,8 @@ import { ControlledDrugPanel } from '../../components/patient-chart/anesthesia/C
 import { DosePanel } from '../../components/patient-chart/anesthesia/DosePanel';
 import { EmergencyManualPage } from '../../components/patient-chart/anesthesia/EmergencyManualEntry';
 import { FluidPanel, NotePanel } from '../../components/patient-chart/anesthesia/FluidNotePanels';
+import { HandoffPanel } from '../../components/patient-chart/anesthesia/HandoffPanel';
+import { InfusionPanel, type DripPanelMode } from '../../components/patient-chart/anesthesia/InfusionPanel';
 import { NowView } from '../../components/patient-chart/anesthesia/NowView';
 import { PageView } from '../../components/patient-chart/anesthesia/PageView';
 import { useUnsavedBack } from '../../components/patient-chart/anesthesia/parts';
@@ -35,17 +42,21 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import {
   useAnesthesiaCase,
   useAnesthesiaLists,
+  useCaseMissionSettings,
   useChartFacts,
   useCurrentAuthor,
   useStaffDirectory,
 } from '../../hooks/useAnesthesiaCase';
 import { useKeyFactsLine } from '../../hooks/useAnesthesiaReadOnly';
 import { useLimitSettings } from '../../hooks/useAnesthesiaLimits';
+import { useLeadLabels, useMissionMarkers } from '../../hooks/useLeadLabels';
 import {
   addControlledDrug,
   addDose,
   addEvent,
   addFluid,
+  addHandoff,
+  addInfusionStep,
   addRecoveryNote,
   addRound,
   handOverCharting,
@@ -61,7 +72,7 @@ import { afterHandoverLine, chartingAsLine, chartingView, lastChartingChange } f
 import { emptyRecoveryNote, type RecoveryNoteDraft } from '../../utils/anesthesia/after';
 import { controlledLog } from '../../utils/anesthesia/controlledDrugs';
 import { templateFor } from '../../utils/anesthesia/lists';
-import { phoneRecordLines, type PhoneLine, type ReplaceForm } from '../../utils/anesthesia/recordView';
+import { chartingEventShown, phoneRecordLines, type PhoneLine, type ReplaceForm } from '../../utils/anesthesia/recordView';
 import { toAnesCase } from '../../utils/anesthesia/rows';
 import { runningNow } from '../../utils/anesthesia/running';
 import { FEATURE_OFF, unsentMark } from '../../utils/anesthesia/unsent';
@@ -69,6 +80,7 @@ import { CHROME_MAX_FONT_SCALE, stacksAtFontScale, wordFitFontScale } from '../.
 import { spacing, typography } from '../../utils/theme';
 import {
   READ_ONLY_MESSAGE,
+  afterLines,
   canWriteAnesthesia,
   formatClock,
   isPause,
@@ -89,7 +101,12 @@ type OpenPanel =
   | { kind: 'note'; replaces?: Replaces }
   | { kind: 'checklist'; pause: PauseKey; minutesAgo: number }
   | { kind: 'controlled' }
-  | { kind: 'handover' };
+  | { kind: 'handover' }
+  // A drip's start, change of rate or stop. `figureShown` is the mission's setting as it was
+  // when the form opened: a change of the setting applies from the next form.
+  | { kind: 'drip'; mode: DripPanelMode; figureShown: boolean }
+  // Where the patient went. With an id that entry is struck and replaced.
+  | { kind: 'handoff'; replacesId: string | null };
 
 const REPLACE_HINT = 'This replaces the entry you are striking. Both stay on the record.';
 
@@ -101,7 +118,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   const { user } = useAuth();
   const nowMs = useNow(1000);
   const data = useAnesthesiaCase(caseId);
-  const { anesCase, staff, record, afterNotes, controlledDrugs, chartingEvents, unsent, unsentRows, loading } = data;
+  const { anesCase, staff, record, afterNotes, controlledDrugs, infusionSteps, handoffs, chartingEvents, unsent, unsentRows, loading } = data;
   const facts = useChartFacts(anesCase?.patientId);
   // The assessment's key facts, read from this phone's own copy (read only; the web's words).
   const keyFacts = useKeyFactsLine(anesCase?.id, anesCase?.patientId);
@@ -110,6 +127,12 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   const me = useCurrentAuthor();
   // The table of local anesthetic limits the organization chose, if any (plan D22).
   const { table: limitTable } = useLimitSettings();
+  // The mission's Anesthesia settings (read only here): the drip figure, the minutes between
+  // rounds in recovery, the places a patient can go. No row: the shared defaults.
+  const settings = useCaseMissionSettings(anesCase?.missionId, !!anesCase);
+  // A lead's label after a name. A label only: nothing here decides what a person may do.
+  const leads = useMissionMarkers(anesCase?.missionId, !!anesCase);
+  const leadOf = useLeadLabels(anesCase?.missionId, !!anesCase);
   const [view, setView] = useState<View_ | null>(null);
   const [panel, setPanel] = useState<OpenPanel | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -149,12 +172,12 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
 
   const template = useMemo(() => templateFor(lists, anesCase?.templateKey), [lists, anesCase?.templateKey]);
   const lines = useMemo(
-    () => phoneRecordLines({ record, afterNotes, controlledDrugs, chartingEvents, unsent: unsentRows }),
-    [record, afterNotes, controlledDrugs, chartingEvents, unsentRows],
+    () => phoneRecordLines({ record, afterNotes, controlledDrugs, chartingEvents, infusionSteps, handoffs, leads, unsent: unsentRows }),
+    [record, afterNotes, controlledDrugs, chartingEvents, infusionSteps, handoffs, leads, unsentRows],
   );
   const controlled = useMemo(
-    () => controlledLog({ doses: record.doses, log: controlledDrugs, drugs: lists.drugs }),
-    [record.doses, controlledDrugs, lists.drugs],
+    () => controlledLog({ doses: record.doses, log: controlledDrugs, drugs: lists.drugs, infusionSteps }),
+    [record.doses, controlledDrugs, lists.drugs, infusionSteps],
   );
 
   if (!anesCase) {
@@ -181,6 +204,9 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   const featureOff = unsent.some((u) => u.code === FEATURE_OFF);
   const takeOver = charting?.state === 'other' ? lastChartingChange(chartingEvents) : null;
   const close = () => setPanel(null);
+  const openDrip = (mode: DripPanelMode) => setPanel({ kind: 'drip', mode, figureShown: settings.dripFigure });
+  const onDripRate = (infusionId: string) => openDrip({ kind: 'rate', infusionId });
+  const onDripStop = (infusionId: string) => openDrip({ kind: 'stop', infusionId });
 
   /** Runs a write; a failure shows as a line under the tabs instead of being lost. */
   const guard = async (work: () => Promise<void>) => {
@@ -230,6 +256,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
         limitTable={limitTable}
         lists={lists}
         replacesId={panel.replaces?.id ?? null}
+        onDrip={() => openDrip({ kind: 'start' })}
         onClose={close}
         onSave={async (value, at) => {
           await addDose(anesCase, value, at, panel.replaces);
@@ -254,7 +281,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
           signed
             ? 'The record is signed. This note is added as a late entry, marked as entered after the signature.'
             : panel.replaces
-              ? REPLACE_HINT
+              ? said(REPLACE_HINT)
               : undefined
         }
         onClose={close}
@@ -274,6 +301,40 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
           close();
         }}
       />
+    ) : panel.kind === 'drip' ? (
+      <InfusionPanel
+        mode={panel.mode}
+        steps={infusionSteps}
+        template={template}
+        lists={lists}
+        figureShown={panel.figureShown}
+        nowMs={nowMs}
+        onClose={close}
+        onSave={async (value, at) => {
+          await addInfusionStep(anesCase, value, at);
+          close();
+        }}
+      />
+    ) : panel.kind === 'handoff' ? (
+      <HandoffPanel
+        destinations={settings.destinations}
+        destinationsAreDraft={!settings.ownDestinations}
+        directory={directory}
+        leadOf={leadOf}
+        nowMs={nowMs}
+        replacesText={afterLines(handoffs, leads).all.find((h) => h.id === panel.replacesId)?.text ?? null}
+        signed={signed}
+        onClose={close}
+        onSave={async (value, at) => {
+          // A signed record: nothing is struck, the new entry is a late entry.
+          const replaces: Replaces | null =
+            panel.replacesId && !signed
+              ? { table: 'handoffs', id: panel.replacesId, held: unsentRows.get(panel.replacesId) ?? null }
+              : null;
+          await addHandoff(anesCase, value, at, replaces);
+          close();
+        }}
+      />
     ) : panel.kind === 'controlled' ? (
       <ControlledDrugPanel
         lists={lists}
@@ -287,7 +348,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
       />
     ) : (
       <HandoverPanel
-        running={runningNow({ anesCase: shown, template, record, drugs: lists.drugMarks, nowMs })}
+        running={runningNow({ anesCase: shown, template, record, drugs: lists.drugMarks, infusionSteps, nowMs })}
         directory={directory}
         currentName={anesCase.chartingUserName}
         onClose={close}
@@ -301,14 +362,14 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   }
 
   const tabs: { key: View_; label: string }[] = [
-    ...(surgeonLed ? [{ key: 'watcher' as const, label: 'Watcher' }] : []),
-    { key: 'now', label: 'Now' },
-    { key: 'page', label: 'Page' },
-    ...(ended ? [{ key: 'after' as const, label: 'After' }] : []),
-    { key: 'summary', label: 'Summary' },
+    ...(surgeonLed ? [{ key: 'watcher' as const, label: inLanguage('Watcher') }] : []),
+    { key: 'now', label: inLanguage('Now') },
+    { key: 'page', label: inLanguage('Page') },
+    ...(ended ? [{ key: 'after' as const, label: inLanguage('After') }] : []),
+    { key: 'summary', label: inLanguage('Summary') },
   ];
 
-  const stage = signed ? 'Signed' : ended ? 'After' : 'During';
+  const stage = signed ? recordWord('Signed') : inLanguage(ended ? 'After' : 'During');
   // The header and the tab names stay on screen above every tab, so their text stops growing
   // at the largest standard size, like the chart's header and tabs (utils/textScale.ts). At
   // the largest accessibility size on a small phone they otherwise took the whole screen:
@@ -335,14 +396,14 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
         </Text>
       </TouchableOpacity>
     ) : null;
-  const sync = heldCase ? unsentMark(heldCase.code) : anesCase.receivedAt === null ? 'Waiting to sync' : null;
+  const sync = heldCase ? unsentMark(heldCase.code) : anesCase.receivedAt === null ? inLanguage('Waiting to sync') : null;
 
   return (
     <>
       <View style={[styles.header, { borderBottomColor: colors.border }]} testID="anesthesia-case-frame-header">
         <View style={styles.headerRow} testID="anesthesia-case-header-row">
           <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
-            <ChevronLeft size={28} color={colors.text} />
+            <Turned><ChevronLeft size={28} color={colors.text} /></Turned>
           </TouchableOpacity>
           <View style={styles.headerText} onLayout={(e) => setTitleWidth(e.nativeEvent.layout.width)}>
             <Text
@@ -380,7 +441,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
                   { color: current === t.key ? colors.text : colors.textSecondary },
                   current === t.key && styles.tabTextActive,
                 ]}
-                accessibilityLabel={`${t.label} tab`}
+                accessibilityLabel={say('{label} tab', { label: t.label })}
                 maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
               >
                 {t.label}
@@ -399,7 +460,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
         {charting && !signed ? (
           <ChartingBar
             charting={charting}
-            takeOverLine={takeOver?.detail ? `${formatClock(takeOver.happenedAt)}: ${takeOver.detail}` : null}
+            takeOverLine={takeOver?.detail ? `${formatClock(takeOver.happenedAt)}: ${chartingEventShown(takeOver.detail)}` : null}
             canTakeOver={canWrite}
             onTakeOver={() => (charting.state === 'nobody' ? void guard(() => takeCharting(anesCase.id)) : setTakeOverOpen(true))}
           />
@@ -409,7 +470,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
 
         {!canWrite ? (
           <Text style={[styles.strip, { color: colors.text, borderColor: colors.borderStrong }]} testID="anesthesia-read-only">
-            {READ_ONLY_MESSAGE}
+            {said(READ_ONLY_MESSAGE)}
           </Text>
         ) : null}
 
@@ -457,6 +518,9 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             onRound={() => setPanel({ kind: 'round' })}
             onDose={(drugKey) => setPanel({ kind: 'dose', drugKey, readBack: true })}
             onCallForHelp={() => void guard(() => addEvent(anesCase, 'help_called', Date.now()))}
+            infusionSteps={infusionSteps}
+            onDripRate={onDripRate}
+            onDripStop={onDripStop}
           />
         ) : current === 'now' ? (
           <NowView
@@ -476,6 +540,9 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             onSkip={(step) =>
               void guard(() => setSkippedSteps(anesCase.id, withSkipped(anesCase.skippedSteps, step), heldCase))
             }
+            infusionSteps={infusionSteps}
+            onDripRate={onDripRate}
+            onDripStop={onDripStop}
           />
         ) : current === 'page' ? (
           <PageView record={record} nowMs={nowMs} />
@@ -492,6 +559,14 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             onLeave={onBack}
             noteDraft={recoveryNote}
             onNoteDraft={setRecoveryNote}
+            infusionSteps={infusionSteps}
+            onDripRate={onDripRate}
+            onDripStop={onDripStop}
+            handoffs={handoffs}
+            leads={leads}
+            onHandoff={(replacesId) => setPanel({ kind: 'handoff', replacesId })}
+            recoveryRoundMinutes={settings.recoveryRoundMinutes}
+            recoveryRoundIsMissions={settings.fromMission}
           />
         ) : (
           <SummaryView
@@ -527,6 +602,9 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             onSendAgain={async (changes, asLateEntry) => {
               await sendUnsentAgain(changes, { asLateEntry });
             }}
+            infusionSteps={infusionSteps}
+            handoffs={handoffs}
+            leads={leads}
           />
         )}
       </View>

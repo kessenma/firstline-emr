@@ -2,6 +2,7 @@
 // "History, Allergies & Medicines": the five clinical lists in the web chart's order, read from
 // the phone's local copy. Must sit inside ClinicalListsProvider, next to ListItemFormSheet.
 import React from 'react';
+import { shown } from '../../../i18n/words';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
@@ -22,8 +23,8 @@ export const ClinicalListsView: React.FC<Props> = ({ showTitle = true }) => {
 
   const title = showTitle ? (
     <Text style={[styles.blockTitle, { color: colors.text }]} accessibilityRole="header">
-      {CLINICAL_LISTS_TITLE}
-    </Text>
+      {shown(CLINICAL_LISTS_TITLE)}
+      </Text>
   ) : null;
 
   if (vm.error) {

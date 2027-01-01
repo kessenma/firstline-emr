@@ -37,3 +37,17 @@ describe("the medgemma migration", () => {
     expect(list.indexOf('"medgemma.sql"')).toBeGreaterThan(list.indexOf('"demo_spaces.sql"'));
   });
 });
+
+describe("the pause migration (Builds and the model)", () => {
+  const pause = readdirSync(MIGRATIONS).filter((f) => /^\d{4}_medgemma_pause\.sql$/.test(f));
+
+  test("only adds four nullable columns to medgemma_settings", () => {
+    expect(pause).toHaveLength(1);
+    const text = readFileSync(join(MIGRATIONS, pause[0]), "utf8");
+    const statements = text.split("--> statement-breakpoint").map((s) => withoutComments(s).trim()).filter(Boolean);
+    const sql = withoutComments(text);
+    expect(statements).toHaveLength(4);
+    for (const s of statements) expect(s).toMatch(/^ALTER TABLE "medgemma_settings" ADD COLUMN "(hold_until|hold_reason|hold_commit|paused_reason)" [a-z0-9() ]+;?$/);
+    expect(sql).not.toMatch(/NOT NULL|DEFAULT|DROP|UPDATE|DELETE/i);
+  });
+});

@@ -175,6 +175,20 @@ describe('sending again', () => {
     ]);
   });
 
+  test('a drip’s held steps and a held handoff are sent after their case, new rows before strikes', () => {
+    const order = sendOrder([
+      held({ table: 'case_handoffs', rowId: 'ho-1', data: { id: 'ho-1' } }),
+      held({ table: 'case_infusion_steps', rowId: 'step-2', op: 'PATCH', data: { status: 'entered_in_error' } }),
+      held({ table: 'case_infusion_steps', rowId: 'step-2', data: { id: 'step-2' } }, '2026-03-03T14:40:00.000Z'),
+      held({ table: 'case_infusion_steps', rowId: 'step-1', data: { id: 'step-1' } }),
+      held({ table: 'surgical_cases', rowId: 'case-1', data: { id: 'case-1' } }),
+    ]).map((u) => u.id);
+    expect(order).toEqual([
+      'surgical_cases:case-1', 'case_infusion_steps:step-1', 'case_infusion_steps:step-2', 'case_infusion_steps:step-2:status',
+      'case_handoffs:ho-1',
+    ]);
+  });
+
   test('a held new row goes back into its synced table and leaves the held one', () => {
     const step = sendAgainStep(held({ data: { ...doseData, received_at: null, uploaded_by_id: 'x', updated_at: T } }))!;
     expect(step.exists).toEqual({ sql: 'SELECT id FROM case_doses WHERE id = ? LIMIT 1', params: ['dose-1'] });
