@@ -4,20 +4,43 @@
 // screens mark theirs (`RECORD_SENTENCES`).
 //
 // This is not a second wording. The page reads every sentence from the shared file
-// (@firstline/shared/anesthesia, settingsPage.ts), which stays English and is what the web
-// page reads too. The list of texts is made from `msg('…')` written out, so each sentence is
-// written out here once more, and `__tests__/anesthesiaSettingsWords.test.ts` holds this list
-// against the shared constants in both directions: a sentence changed there fails here.
+// (@firstline/shared/anesthesia, settingsPage.ts), which stays English. The list of texts is
+// made from `msg('…')` written out, so each sentence is written out here once more, and
+// `__tests__/anesthesiaSettingsWords.test.ts` holds this list against the shared constants in
+// both directions: a sentence changed there fails here.
+//
+// The web page writes its small words (a button, "Default: …", "Offer …") in its own file,
+// where the build-time marker reads them. The phone says the same text letter for letter,
+// with the same name for a value, so one row of the translators' list serves both apps
+// (`components/anesthesia-settings/__tests__/sameWordsAsWeb.test.tsx` reads the web's file).
 //
 // Not marked yet, and drawn as the shared file gives them (English):
-//   - sentences built around a value ("Default: off", "Level: …", "3 people, 2 local staff",
+//   - sentences built around a value ("Level: …", "3 people, 2 local staff",
 //     "Last changed by …", "Ask an admin of …", the built-in minutes' draft note, the lines of
 //     what an admin holds, why a place cannot be added): the shared builders take no reader yet;
 //   - the read-only sentence for a member and the leads' labels: they name the mission's
 //     marks, which are spelt in one shared file only;
 //   - what a person typed (a place added to the list, a name, a role) and what the server
 //     said in its own words: never marked.
-import { msg, type MessageDescriptor } from '@firstline/shared/i18n';
+import { msg, t, type MessageDescriptor } from '@firstline/shared/i18n';
+
+/**
+ * "Default", or "Default: off" once the mission's own value differs: the web page's two rows.
+ * The built-in value's words come as the shared file gives them.
+ */
+export function defaultMarkShown(isDefault: boolean, words: string): string {
+  return isDefault ? t('Default') : t('Default: {words}', { words });
+}
+
+/** What a place's switch is called, as on the web. A place a person typed stays as typed. */
+export function offerPlaceShown(label: string): string {
+  return t('Offer {label}', { label });
+}
+
+/** What the button that takes an added place off the list is called, as on the web. */
+export function removePlaceShown(label: string): string {
+  return t('Remove {label}', { label });
+}
 
 export const SETTINGS_SENTENCES: readonly MessageDescriptor[] = [
   // The screen and the ways in.

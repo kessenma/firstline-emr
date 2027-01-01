@@ -328,7 +328,9 @@ export const DRUGS_LINK_TITLE = 'Drugs on this mission';
 export const DRUGS_LINK_NOT_YET = 'The drugs sheet of a mission is not built yet. It will be reached from here.';
 
 // ── Small words both pages draw ────────────────────────────────────────────────────────────
-// The web's page and the phone's read these, so a button or a mark reads the same on both.
+// The phone's page reads these. The web's page writes the same words in its own file, where
+// the build-time marker for translation reads them; a test of the phone's page holds the two
+// to the same text (apps/mobile, components/anesthesia-settings, sameWordsAsWeb.test.tsx).
 
 export const SETTINGS_FOR_MISSION = 'Settings for this mission';
 export const SETTINGS_FOR_ORGANIZATION = 'Settings for this organization';
@@ -368,7 +370,6 @@ export const SAVING_SETTINGS = 'Saving...';
 export const SETTINGS_SAVED = 'Saved.';
 export const TRY_AGAIN = 'Try again';
 export const NO_SPECIALTY_ON_ACCOUNT = 'No specialty on the account';
-export const TEAM_LOAD_FAILED = 'Could not load the team.';
 
 // ── The phone's page ───────────────────────────────────────────────────────────────────────
 // The phone shows the settings from the rows it holds, so the page opens without a connection.

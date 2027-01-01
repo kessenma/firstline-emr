@@ -30,11 +30,8 @@ import {
   SETTING_WORDS,
   TRY_AGAIN,
   USE_LIST_AS_IT_IS,
-  defaultMarkWords,
   lastChangedLine,
   missionAnesthesiaDefaults,
-  offerPlaceLabel,
-  removePlaceLabel,
   settingsBlockTitle,
   switchStateWord,
   type SettingWords,
@@ -44,6 +41,7 @@ import type { MissionSettingsOnPhone } from '../../hooks/useAnesthesiaMissionSet
 import { typeStyles } from '../../theme/typography';
 import { said } from '../../utils/anesthesia/reader';
 import { formatWhen } from '../../utils/anesthesia/settingsPage';
+import { defaultMarkShown, offerPlaceShown, removePlaceShown } from '../../utils/anesthesia/settingsWords';
 import { borderRadius, spacing } from '../../utils/theme';
 import { Button } from '../ui/Button';
 import { Text } from '../ui/Text';
@@ -124,7 +122,7 @@ function SwitchSetting({
           {said(switchStateWord(checked))}
         </Text>
         <Text role="label" color="secondary">
-          {defaultMarkWords(isDefault, words.defaultWords)}
+          {defaultMarkShown(isDefault, words.defaultWords)}
         </Text>
       </View>
     </View>
@@ -197,7 +195,7 @@ export function SettingsBlock({ page }: { page: Page }) {
           />
           <Text role="label">{said(MINUTES_WORD)}</Text>
           <Text role="label" color="secondary">
-            {defaultMarkWords(minutesAreDefault, minutes.defaultWords)}
+            {defaultMarkShown(minutesAreDefault, minutes.defaultWords)}
           </Text>
         </View>
         {minutesAreDefault ? (
@@ -236,7 +234,7 @@ export function SettingsBlock({ page }: { page: Page }) {
                   trackColor={{ false: colors.border, true: colors.primary }}
                   thumbColor={thumbColor(colors, place.on)}
                   ios_backgroundColor={colors.border}
-                  accessibilityLabel={offerPlaceLabel(place.label)}
+                  accessibilityLabel={offerPlaceShown(place.label)}
                   testID={`anesthesia-place-${place.key}-switch`}
                 />
               ) : canEdit ? (
@@ -245,7 +243,7 @@ export function SettingsBlock({ page }: { page: Page }) {
                   size="sm"
                   disabled={saving}
                   onPress={() => on.removePlace(place.key)}
-                  accessibilityLabel={removePlaceLabel(place.label)}
+                  accessibilityLabel={removePlaceShown(place.label)}
                   testID={`anesthesia-place-${place.key}-remove`}
                 >
                   {said(REMOVE_PLACE_BUTTON)}
