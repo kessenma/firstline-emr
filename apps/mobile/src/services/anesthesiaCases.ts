@@ -44,10 +44,12 @@ import {
   type Statement,
 } from '../utils/anesthesia/rows';
 import { RECOVERY_NOTE_KIND } from '../utils/anesthesia/after';
+import { readPhoneAssessment, saveAssessmentStatements, type ReplacedAssessment } from '../utils/anesthesia/assessment';
 import { NOTE_CASE_READS, PATIENT_ASSESSMENTS_SQL, type NoteCaseRows } from '../utils/anesthesia/readOnly';
 import { authorOnCase, handoverHolder, staffChangeForHandover, takeOverHolder } from '../utils/anesthesia/charting';
 import { patchHeldStatement, sendAgainStep, sendOrder, type UnsentChange } from '../utils/anesthesia/unsent';
 import type {
+  AssessmentDraft,
   Author,
   EntryBase,
   PauseKey,
@@ -136,6 +138,33 @@ async function chart(table: PhoneEntryTable, stamp: EntryStamp, write: Statement
     ? patchHeldStatement(replaces.held, { status: 'entered_in_error', struck_at: stamp.nowIso, struck_by_name: stamp.author.name })
     : strikeOld;
   await run([insertNew, strike, ...more]);
+}
+
+/**
+ * Saves the assessment before anesthesia as the form holds it: one new row in the phone's own
+ * table, which PowerSync queues for upload, so it works without a connection. Read with the
+ * shared reader first; what it refuses is answered, and nothing is written.
+ *
+ * `replaced`: the assessment this one corrects. It stays, struck with this one's time and
+ * author, in the same transaction. Nothing is deleted or overwritten.
+ */
+export async function saveAssessment(
+  patientId: string,
+  draft: AssessmentDraft,
+  replaced?: (ReplacedAssessment & { caseId: string | null }) | null,
+): Promise<{ ok: true; id: string } | { ok: false; errors: string[] }> {
+  const author = await currentAuthor();
+  const read = readPhoneAssessment(draft, {
+    id: newRecordId(),
+    patientId,
+    caseId: replaced?.caseId ?? null,
+    replaces: replaced?.id ?? null,
+    nowMs: Date.now(),
+    deviceId: author.deviceId,
+  });
+  if (!read.ok) return read;
+  await run(saveAssessmentStatements(read.value, author, replaced));
+  return { ok: true, id: read.value.id };
 }
 
 /** Starts a case on a patient. Returns the new case's id. This phone charts it from now on. */

@@ -167,6 +167,7 @@ describe('stored and sent values stay as they were', () => {
       'Admin',
       'AdminDashboard',
       'AdminUserDetail',
+      'AnesthesiaAssessment',
       'AnesthesiaCase',
       'AnesthesiaCases',
       'AnesthesiaLimits',
