@@ -1,3 +1,4 @@
+import { patientStatusLabel } from "@/lib/i18n/labels";
 import React from 'react';
 import { usePatientStatusSet } from '@/hooks/usePatientStatusSet';
 
@@ -39,7 +40,7 @@ export function MobileStatusSelect({
         >
             {statusOptions.map((option) => (
             <option key={option} value={option} className="bg-background text-foreground">
-                {option}
+                {patientStatusLabel(option)}
             </option>
             ))}
         </select>

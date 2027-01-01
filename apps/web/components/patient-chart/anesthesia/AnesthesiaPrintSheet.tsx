@@ -13,6 +13,9 @@
 // nothing that relies on a print-only style. A long case continues on a further stretch of
 // columns below the first, as a second sheet of the paper form would.
 //
+// English whole, whatever language the screen is in: the build does not mark this file, and
+// the caller gives it the record's own wording.
+// i18n-auto: off
 // Type (design-system Phase 10): the print roles in points from @firstline/shared/theme, in
 // Inter (the wrapper in AnesthesiaCaseView carries the font classes into the print frame).
 // The smallest text is a label (8 pt), so the sheet may be drawn down to 7/8 of its size
@@ -26,6 +29,7 @@ import {
   SHORT_CASE_MISSING_NOTE,
   asaClassText,
   assessmentLines,
+  RECORD_ENGLISH,
   readyLine,
   type CaseView,
   type InfusionLine,
@@ -130,6 +134,8 @@ export function AnesthesiaPrintSheet({
     <div
       data-anesthesia-print-sheet
       data-scale={scale}
+      // A fixed sheet of values, times and a time axis: left to right in every language.
+      dir="ltr"
       style={{
         width,
         zoom: scale === 1 ? undefined : scale,
@@ -240,6 +246,7 @@ export function AnesthesiaPrintSheet({
         <div key={i} style={{ breakInside: "avoid" }}>
           {stretches.length > 1 && <div style={title}>{`Part ${i + 1} of ${stretches.length}: ${s.label}`}</div>}
           <AnesthesiaPageGrid
+            reader={RECORD_ENGLISH}
             page={s.page}
             columnWidth={Math.floor(room / Math.max(1, s.page.columns.length))}
             compact
