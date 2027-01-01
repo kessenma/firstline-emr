@@ -7,6 +7,7 @@
 // The server keeps no pending queue to show (admin-api-fixes D3), so there is no such tab.
 
 import React, { useMemo, useState } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import {
   RefreshCw,
@@ -166,7 +167,7 @@ function Overview({ vm }: { vm: ReturnType<typeof usePowerSyncViewModel> }) {
                 <InfoRow
                   icon={Clock}
                   label="Last Activity"
-                  value={new Date(healthData.touched_at).toLocaleTimeString()}
+                  value={clinicalDateOr(new Date(healthData.touched_at).toLocaleTimeString(), new Date(healthData.touched_at), 'time')}
                 />
               )}
             </>
@@ -254,7 +255,7 @@ function Overview({ vm }: { vm: ReturnType<typeof usePowerSyncViewModel> }) {
                   </View>
                 </View>
                 <Text style={[styles.issueDate, { color: colors.textSecondary }]}>
-                  {new Date(issue.created_at).toLocaleDateString()}
+                  {clinicalDateOr(new Date(issue.created_at).toLocaleDateString(), new Date(issue.created_at))}
                 </Text>
                 {issue.syncDiagnostics && (
                   <View style={styles.issueDiagRow}>

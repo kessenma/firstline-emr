@@ -1,5 +1,6 @@
 // apps/mobile/src/components/admin/sections/backup/BackupView.tsx
 import React, { useRef } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -114,12 +115,12 @@ export default function BackupView() {
 
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
-    return d.toLocaleDateString(undefined, {
+    return clinicalDateOr(d.toLocaleDateString(undefined, {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-    });
+    }), d, 'dateTime');
   };
 
   const passphraseRef = useRef<TextInput>(null);

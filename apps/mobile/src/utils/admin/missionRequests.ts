@@ -10,6 +10,7 @@
 // names are written out instead of read from db/powerSyncSchema, which loads PowerSync;
 // viewModels/admin/__tests__/localSql.guard.test.ts compiles the query against that schema).
 
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import type { MissionRequestRow } from '@firstline/shared/admin';
 import { syncTimestamp } from '@firstline/shared/clinical';
 
@@ -151,7 +152,7 @@ export function requestDay(createdAt: string | null | undefined): string {
   if (!createdAt) return '';
   const d = new Date(createdAt);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  return clinicalDateOr(d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }), d);
 }
 
 /** What the empty list says, by filter (the web's sentences). */

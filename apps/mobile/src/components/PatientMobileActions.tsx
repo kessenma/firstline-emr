@@ -3,6 +3,7 @@
 // Mirrors web PatientMobileActions.tsx functionality
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { shown } from '../i18n/words';
 import {
   View,
   Text,
@@ -525,7 +526,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
                     isSelected && [styles.optionTextSelected, { color: colors.primary }],
                   ]}
                 >
-                  {status}
+                  {shown(status)}
                 </Text>
                 {isSelected && (
                   <Check size={20} color={colors.primary} />
@@ -567,7 +568,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
                     isSelected && [styles.optionTextSelected, { color: colors.primary }],
                   ]}
                 >
-                  {priority}
+                  {shown(priority)}
                 </Text>
                 {isSelected && (
                   <Check size={20} color={colors.primary} />
