@@ -22,6 +22,9 @@ import {
   Download,
 } from "lucide-react";
 import { useTranslationServiceViewModel } from "./TranslationServiceViewModel";
+import { useConfirmAction } from "../useConfirmAction";
+import { ConfirmActionDialog } from "../ConfirmActionDialog";
+import { clearTranslationCacheRequest } from "../confirmRequests";
 import {
   Card,
   CardContent,
@@ -74,6 +77,8 @@ const TranslationServiceView: React.FC<Props> = () => {
     "ar-en",
   );
   const [showAdvanced, setShowAdvanced] = useState(false);
+  // Clearing the cache asks first (same words as the phone).
+  const confirm = useConfirmAction();
 
   const handleTestTranslation = async () => {
     const targetLang = testDirection === "ar-en" ? "English" : "Arabic";
@@ -82,10 +87,8 @@ const TranslationServiceView: React.FC<Props> = () => {
 
   const handleClearCache = async () => {
     const result = await clearCache();
-    if (result.success) {
-      // Success feedback handled by toast or similar
-      console.log("Cache cleared successfully");
-    } else {
+    // On success the refreshed cache numbers show it; only a failure is logged.
+    if (!result.success) {
       console.error("Failed to clear cache:", result.error);
     }
   };
@@ -102,6 +105,7 @@ const TranslationServiceView: React.FC<Props> = () => {
 
   return (
     <div className="space-y-6">
+      <ConfirmActionDialog confirm={confirm} />
       {/* Header Section */}
       <div className="flex items-center justify-between">
         <div className="space-y-1">
@@ -288,7 +292,13 @@ const TranslationServiceView: React.FC<Props> = () => {
                   <Button
                     variant="destructive"
                     size="sm"
-                    onClick={handleClearCache}
+                    onClick={() =>
+                      confirm.ask(
+                        clearTranslationCacheRequest(() => {
+                          void handleClearCache();
+                        }),
+                      )
+                    }
                     disabled={isClearingCache || cacheStats.cache_size === 0}
                     className="gap-2"
                   >

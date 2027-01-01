@@ -347,6 +347,17 @@ export interface TestAccountsStatusResponse {
   warnings: string[];
 }
 
+/**
+ * GET /api/admin/test-accounts/overview: what the admin dashboard's Testing section shows, for
+ * the phone's admin (a signed-in admin's session). Answered only where the switch is on.
+ * `sets` is empty when the admin asking is a test account itself.
+ */
+export interface TestAccountsOverviewResponse {
+  sets: TestAccountSetView[];
+  status: TestAccountsStatusResponse;
+  viewerIsTestAccount: boolean;
+}
+
 /** Said to admins on every page of a server with the switch on, and in the Testing section. */
 export const TEST_ACCOUNTS_ON_NOTICE =
   "Test accounts are switched on for this server. Do not keep real patient records here.";

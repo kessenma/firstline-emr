@@ -17,7 +17,7 @@ import { FormFooter, FormLayout } from '../form/FormLayout';
 import { useMissions } from '../../hooks/useMissions';
 import { CountriesList } from '../../data/countries';
 import { LanguagesList } from '../../data/languages';
-import { DoctorSpecialties } from '../../data/doctorSpecialty';
+import { useSpecialtyChoices } from '../../hooks/useSpecialtyChoices';
 import {
   usePatientDraftViewModel,
   type AllergyAnswer,
@@ -153,7 +153,9 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
   const countryOptions: SelectOption[] = (CountriesList as string[]).map(
     (c) => ({ label: c, value: c }),
   );
-  const specialtyOptions: SelectOption[] = (DoctorSpecialties as string[]).map(
+  // The organization's names for patients (cached profile, org-modules D7).
+  const specialtyChoices = useSpecialtyChoices('patients', [vm.form.specialty]);
+  const specialtyOptions: SelectOption[] = specialtyChoices.map(
     (s) => ({ label: s, value: s }),
   );
   const missionOptions: SelectOption[] = missions

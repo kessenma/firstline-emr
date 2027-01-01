@@ -1,6 +1,8 @@
 ---
 title: Before surgery (beta)
 description: Write the anesthesia assessment on the web chart, mark the patient Ready, and read the two clearance marks.
+modules:
+  - anesthesia_record
 keyFiles:
   - apps/web/components/patient-chart/anesthesia/AssessmentForm.tsx
   - apps/web/lib/anesthesia/clearance.ts
@@ -37,6 +39,7 @@ on the web only.
 </Shot>
 
 ## Write the assessment
+<Tags of="web-only anesthesia" />
 
 1. Open the patient's chart on the web and open **Anesthesia**.
 2. Select **New assessment**. Clinician accounts only; others can read it.
@@ -68,12 +71,14 @@ on the web only.
 </Shot>
 
 ## Correct it
+<Tags of="web-only anesthesia" />
 
 **Correct the assessment** starts from what was written and saves a new assessment. The one
 before it stays on the record, struck through, under **Show the earlier ones**. The newest one
 that isn't struck decides whether the patient is ready.
 
 ## The two marks
+<Tags of="web-only anesthesia triage" />
 
 **Clearances before surgery**, at the top of the section, shows two marks with who and when:
 

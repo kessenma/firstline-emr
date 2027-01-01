@@ -1,6 +1,8 @@
 ---
 title: Local anesthetic limit check (beta)
 description: What the anesthesia record's one check shows for local anesthetics, how it asks before a dose that passes the limit, and what it does not do.
+modules:
+  - anesthesia_record
 keyFiles:
   - packages/shared/src/anesthesia/localAnestheticLimits.ts
   - apps/mobile/src/components/patient-chart/anesthesia/LimitCheck.tsx
@@ -28,9 +30,11 @@ compares it with a limit table your organization picks. In the app's words: "A c
 advice. The clinician decides."
 
 ## Off until an admin picks a table
+<Tags of="partly anesthesia" />
 
 Published limits differ, so Firstline doesn't choose for you. Until an admin
 [picks a table](/admin/anesthesia-settings/#local-anesthetic-limit-table), there is no check.
+Picking a table needs a connection; the phone then checks without one.
 
 | Table | Drugs | Source, as the app names it |
 | --- | --- | --- |
@@ -48,6 +52,7 @@ The limits themselves are in the app, each beside its source. These docs don't r
 </Shot>
 
 ## What it shows
+<Tags of="offline anesthesia" />
 
 For a drug in the chosen table, the dose form:
 
@@ -58,16 +63,19 @@ For a drug in the chosen table, the dose form:
 The **Now** tab and the **Summary** show the same lines.
 
 ## "Save anyway?"
+<Tags of="syncs-later anesthesia" />
 
 A dose that would pass the limit asks once, under **Over the limit in your table**. **Save
 anyway** saves it; **Go back** returns to the form. A dose is never refused.
 
 ## Two local anesthetics
+<Tags of="offline anesthesia" />
 
 Each drug's percent is shown, and the percentages are added. The question is also asked when
 only the total passes the limit.
 
 ## What it does not do
+<Tags of="offline anesthesia" />
 
 - It proposes no dose.
 - It uses the weight on the chart as recorded. With no weight, only the table's maximum in mg

@@ -171,6 +171,18 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       });
     });
 
+    test("a clinician who answered Telehealth gets the Medicine specialty chosen, new or found again", async () => {
+      // The server's own fields need not have Medicine in use: the entry's answer decides.
+      const entry = await enter({ ...kind("doctor", false, "Family medicine"), setup: "telehealth" }, null);
+      expect(await stored(entry.user.id)).toEqual({ account_type: CLINICIAN, specialties: ["Family medicine"], admin: false });
+      const again = await enter({ ...kind("doctor", false, "Cardiology"), setup: "telehealth" }, entry.visitor);
+      expect(again.user.id).toBe(entry.user.id);
+      expect((await stored(entry.user.id)).specialties).toEqual(["Cardiology"]);
+      // Back to surgical with an orthopedic name: as before.
+      const back = await enter({ ...kind("doctor", false, "Spine"), setup: "surgical" }, entry.visitor);
+      expect((await stored(back.user.id)).specialties).toEqual(["Spine"]);
+    });
+
     test("a clinician with admin rights: an admin row of their own, though the seeded account has none", async () => {
       const entry = await enter(kind("doctor", true, "Orthopedic Trauma"), null);
       expect(entry.user.admin).toBeTruthy();

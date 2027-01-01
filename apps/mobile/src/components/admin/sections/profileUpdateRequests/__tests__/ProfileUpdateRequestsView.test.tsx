@@ -11,6 +11,8 @@ jest.mock('../../../../../viewModels/admin/useProfileUpdateRequestsViewModel', (
 jest.mock('../../../../../contexts/ThemeContext', () => ({
   useThemeColors: () => require('../../../../../utils/colors').lightColors,
 }));
+// The profile log reads the session and the server: not part of these totals.
+jest.mock('../PersonProfileLog', () => ({ PersonProfileLog: () => null }));
 
 import ProfileUpdateRequestsView from '../ProfileUpdateRequestsView';
 

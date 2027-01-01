@@ -60,11 +60,17 @@ zone](/admin/danger-zone/)). Admins see the whole system, so keep their number s
 
 Care team roles:
 
-- **Surgeon (Lead)**: the lead clinician for the patient.
+- **Surgeon (Lead)**: the lead clinician for the patient. Reads **Lead clinician** in an
+  organization without surgery (below).
 - **Assistant**: assists the lead surgeon.
 - **Consulting**: gives specialist advice on the case.
 - **Triage**: added automatically when a triage staff member works on the patient.
 - **Coordinator**: a triage staff member who coordinates care logistics.
+
+In an organization with **Surgery and theatre** switched off (the **Telehealth** preset in
+[Modules](/admin/modules/)), the lead reads **Lead clinician** and **Assistant** is not offered
+when joining. Clinicians choose Lead clinician or Consulting. It is the same role underneath, so
+who may open a chart, and who is the lead, doesn't change when the module is switched.
 
 Clinicians choose Surgeon (Lead), Assistant or Consulting when they join, so the chart shows who has
 worked on the case. A clinician can ask the current lead to hand over the lead role. Two leads on one

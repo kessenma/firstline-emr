@@ -5,7 +5,8 @@
 // (S1 admin rights, S2 triage or clinician, with field and specialty in a sheet), the fast
 // path with the same choices on one screen, and "Welcome back" for a phone the server knows
 // (R). Drawn only for a server whose profile has `demo.entry`; every other demo keeps the two
-// buttons (LoginScreen).
+// buttons (LoginScreen). A server that offers `demo.setups` asks "Surgical missions or
+// telehealth?" first (org-modules D14), and the fast path gets one more line for it.
 //
 // Words, what may be offered and what is sent are in utils/demoWizard.ts, a checked copy of
 // the web's file. Nothing here is selected for the visitor: Next and Enter work once the step
@@ -39,7 +40,6 @@ import {
   BIG_TEXT_SCALE,
   NO_ANSWERS,
   RESUME_BODY,
-  WIZARD_QUESTIONS,
   WIZARD_TEXT as T,
   accountWords,
   agoWords,
@@ -57,10 +57,14 @@ import {
   pickGroup,
   pickKind,
   pickRights,
+  pickSetup,
   pickSpecialty,
   rememberChoice,
   rememberedAnswers,
   rightsAnswered,
+  setupAnswered,
+  setupAsked,
+  wizardQuestions,
   trailBack,
   trailForward,
   trailScreen,
@@ -137,6 +141,11 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
   initial,
 }) => {
   const entry = demo.entry;
+  // "Surgical missions or telehealth?" first, when this server asks it (org-modules D14).
+  const asked = setupAsked(demo);
+  const questions = wizardQuestions(demo);
+  const firstQuestion: WizardScreen = asked ? 'setup' : 'rights';
+  const n = (question: number) => (asked ? question + 1 : question);
   const colors = useThemeColors();
   // At the large accessibility text sizes two buttons side by side break their labels inside
   // a word ("Enter the dem-o"): they stand one above the other then, each the full width.
@@ -275,15 +284,16 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
     setAnswers(NO_ANSWERS);
     setRemembered(rememberedAnswers(store, entry));
     // The questions again; Back from the first of them is the first visit's screen.
-    setTrail(trailForward(trailStart(false), 'rights'));
+    setTrail(trailForward(trailStart(false), firstQuestion));
   };
 
-  const groups = entryGroups(entry);
+  // As offered after the setup answer: a telehealth clinician picks a Medicine specialty.
+  const groups = entryGroups(entry, answers.setup);
   const group = groups.find((g) => g.label === answers.label) ?? null;
   const kind = chosenKind(entry, answers);
   const comeInAs = answersWords(entry, answers);
   const rememberedWords = !known && remembered ? answersWords(entry, remembered) : null;
-  const needsField = fieldChoices(entry, answers.label) !== null;
+  const needsField = fieldChoices(entry, answers.label, answers.setup) !== null;
   const fieldWords = fieldChoiceWords(entry, answers);
 
   // ─── Pieces ──────────────────────────────────────────────────────────────────────────────
@@ -435,10 +445,37 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
         {problemLine}
       </>
     );
+  } else if (screen === 'setup') {
+    body = (
+      <>
+        <Text style={styles.step}>{T.question(1, questions)}</Text>
+        {title(T.setupTitle)}
+        <View accessibilityRole="radiogroup" accessibilityLabel={T.setupTitle} style={styles.group}>
+          <Choice
+            checked={answers.setup === 'surgical'}
+            disabled={off}
+            onPick={() => change(pickSetup(answers, 'surgical', entry))}
+            title={T.setupSurgical}
+            note={T.setupSurgicalNote}
+            testID="demo-setup-surgical"
+          />
+          <Choice
+            checked={answers.setup === 'telehealth'}
+            disabled={off}
+            onPick={() => change(pickSetup(answers, 'telehealth', entry))}
+            title={T.setupTelehealth}
+            note={T.setupTelehealthNote}
+            testID="demo-setup-telehealth"
+          />
+        </View>
+        <Text style={styles.small}>{T.setupLater}</Text>
+        {backAnd(wide(T.next, () => goTo('rights'), { disabled: !setupAnswered(asked, answers), testID: 'demo-next' }))}
+      </>
+    );
   } else if (screen === 'rights') {
     body = (
       <>
-        <Text style={styles.step}>{T.question(1, WIZARD_QUESTIONS)}</Text>
+        <Text style={styles.step}>{T.question(n(1), questions)}</Text>
         {title(T.rightsTitle, infoButton)}
         <View accessibilityRole="radiogroup" accessibilityLabel={T.rightsTitle} style={styles.group}>
           <Choice
@@ -463,10 +500,10 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
       </>
     );
   } else if (screen === 'kind') {
-    const ready = kindAnswered(entry, answers) && rightsAnswered(answers);
+    const ready = kindAnswered(entry, answers) && rightsAnswered(answers) && setupAnswered(asked, answers);
     body = (
       <>
-        <Text style={styles.step}>{T.question(2, WIZARD_QUESTIONS)}</Text>
+        <Text style={styles.step}>{T.question(n(2), questions)}</Text>
         {title(T.kindTitle)}
         <View accessibilityRole="radiogroup" accessibilityLabel={T.kindTitle} style={styles.group}>
           {groups.map((g) => (
@@ -476,7 +513,7 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
               disabled={off}
               onPick={() => change(pickGroup(entry, answers, g.label))}
               title={g.label}
-              note={groupNote(g)}
+              note={groupNote(g, answers.setup)}
               testID={`demo-kind-${g.label}`}
             />
           ))}
@@ -504,6 +541,15 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
       <>
         {title(T.fastTitle)}
         {sameAsLastTime}
+        {asked ? (
+          <View style={styles.fastLine}>
+            <Text style={styles.fastLabel}>{T.fastSetup}</Text>
+            <View accessibilityRole="radiogroup" accessibilityLabel={T.setupTitle} style={styles.segments}>
+              <Segment checked={answers.setup === 'surgical'} disabled={off} onPick={() => change(pickSetup(answers, 'surgical', entry))} text={T.setupSurgical} testID="demo-fast-setup-surgical" />
+              <Segment checked={answers.setup === 'telehealth'} disabled={off} onPick={() => change(pickSetup(answers, 'telehealth', entry))} text={T.setupTelehealth} testID="demo-fast-setup-telehealth" />
+            </View>
+          </View>
+        ) : null}
         <View style={styles.fastLine}>
           <View style={styles.fastLabelRow}>
             <Text style={styles.fastLabel}>{T.fastRights}</Text>
@@ -532,13 +578,13 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
         {fieldRow}
         {betaNote}
         {wide(T.enter, () => void run(choiceBody(entry, answers), 'enter', answers), {
-          disabled: !canEnter(entry, answers),
+          disabled: !canEnter(entry, answers) || !setupAnswered(asked, answers),
           busy: busy === 'enter',
           busyText: T.entering,
           testID: 'demo-enter',
         })}
         {problemLine}
-        {link(T.stepByStep, () => goTo('rights'), 'demo-step-by-step')}
+        {link(T.stepByStep, () => goTo(firstQuestion), 'demo-step-by-step')}
       </>
     );
   } else {
@@ -552,9 +598,9 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
             {note}
           </Text>
         ) : null}
-        <Text style={styles.body}>{T.startBody(WIZARD_QUESTIONS)}</Text>
+        <Text style={styles.body}>{T.startBody(questions)}</Text>
         {sameAsLastTime}
-        {wide(T.start, () => goTo('rights'), { testID: 'demo-start' })}
+        {wide(T.start, () => goTo(firstQuestion), { testID: 'demo-start' })}
         {problemLine}
         {link(T.fast, () => goTo('fast'), 'demo-fast')}
       </>

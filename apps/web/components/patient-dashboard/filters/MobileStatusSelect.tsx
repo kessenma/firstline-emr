@@ -1,5 +1,5 @@
 import React from 'react';
-import { STATUS } from '@/components/ui/Table/filters';
+import { usePatientStatusSet } from '@/hooks/usePatientStatusSet';
 
 interface MobileStatusSelectProps {
     status: string;
@@ -14,8 +14,9 @@ export function MobileStatusSelect({
     filteredOptions,
     className = ""
 }: MobileStatusSelectProps) {
-    // Use filtered options if provided, otherwise use all STATUS options
-    const statusOptions = filteredOptions || STATUS;
+    // Use filtered options if provided, otherwise the organization's status set (org-modules D5)
+    const statusSet = usePatientStatusSet();
+    const statusOptions = filteredOptions || statusSet;
 
     const handleChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
         const value = event.target.value;
@@ -25,7 +26,7 @@ export function MobileStatusSelect({
 
     return (
         <select
-            value={status || "Pre-Op / Not Cleared"}
+            value={status || statusSet[0]}
             onChange={handleChange}
             className={`w-full p-3 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary appearance-none cursor-pointer ${className}`}
             style={{

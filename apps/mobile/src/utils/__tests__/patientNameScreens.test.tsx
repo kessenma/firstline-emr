@@ -125,12 +125,19 @@ describe('patient name screens hold the screen protection', () => {
   test('admin sections that list patients by name', () => {
     expect(adminSectionListsPatients('medOrder')).toBe(true);
     expect(adminSectionListsPatients('patientMedia')).toBe(true);
+    // Admin parity D11: the care team conflicts list names each patient.
+    expect(adminSectionListsPatients('careTeamConflicts')).toBe(true);
+    // Admin parity D11: the chart access record names the patient of every entry and look.
+    expect(adminSectionListsPatients('chartAccessRecord')).toBe(true);
+    // Admin parity M6e: Clear Test Data lists patients by name to delete them.
+    expect(adminSectionListsPatients('clearTestData')).toBe(true);
+    expect(adminSectionListsPatients('privacySettings')).toBe(false);
     expect(adminSectionListsPatients('existing')).toBe(false);
     expect(adminSectionListsPatients(null)).toBe(false);
-    // The ids are the admin dashboard's own section ids.
-    const dashboard = read('components/admin/AdminDashboardView.tsx');
+    // The ids are the admin dashboard's own section ids, each with a view.
+    const views = read('components/admin/sectionComponents.tsx');
     for (const id of ADMIN_SECTIONS_WITH_PATIENT_NAMES) {
-      expect(dashboard).toContain(`case '${id}':`);
+      expect(views).toMatch(new RegExp(`^  ${id}: \\{ icon: `, 'm'));
     }
   });
 });

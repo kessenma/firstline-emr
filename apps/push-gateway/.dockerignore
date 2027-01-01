@@ -1,0 +1,6 @@
+# Ignore everything but the Go sources the Dockerfile copies.
+*
+!go.mod
+!go.sum
+!*.go
+*_test.go

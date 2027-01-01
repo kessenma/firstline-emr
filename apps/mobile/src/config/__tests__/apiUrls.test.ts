@@ -64,8 +64,9 @@ const calls: (ApiCall & { file: string })[] = files.flatMap(({ file, text }) =>
 // Literals the scan reads as API paths that aren't calls. Each needs its reason; an entry
 // that no longer matches anything fails the last test, so the list can't go stale.
 const NOT_CALLS: { file: string; path: string; why: string }[] = [
-  { file: 'components/notification-sheets/AdminNotificationSheet.tsx', path: '/api/admin', why: "a notification's web page link (/admin...)" },
+  { file: 'utils/notifications/target.ts', path: '/api/admin?section=${…}', why: "a notice's web page link (/admin?section=...), opened in the browser" },
   { file: 'utils/setupChecklist.ts', path: '/api/admin', why: "the server's web admin page, opened in the browser" },
+  { file: 'utils/admin/webOnlyParts.ts', path: '/api/admin', why: "the server's web admin page, opened in the browser (D5 rows)" },
   { file: 'services/powersync/uploadRoutes.ts', path: '/api/anesthesia; the phone reads the synced rows', why: 'a sentence explaining a read-only table' },
   { file: 'services/powersync/uploadRoutes.ts', path: '/api/user', why: 'the users upload base path; the row id is appended' },
 ];

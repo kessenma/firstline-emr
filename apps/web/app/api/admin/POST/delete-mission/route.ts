@@ -1,6 +1,8 @@
 export const dynamic = "force-dynamic";
 
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { missions } from "@/db/schema/missions";
 import { users } from "@/db/schema/users";
@@ -8,7 +10,6 @@ import { patients } from "@/db/schema/patients";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
 import { internalMessageThreads } from "@/db/schema/internalMessageThreads";
 import { eq } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { memberIdsOf, removeMember } from "@/lib/missions/membership";
 import { addMessageToInternalThread } from "@/lib/internal-messages-helpers";
 import { storageService } from "@/lib/storage";
@@ -17,13 +18,8 @@ import { deleteMissionRecorded } from "@/lib/fhir/api/deletions";
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { missionId, archiveChat = true } = await request.json();
 
@@ -142,8 +138,8 @@ export async function POST(request: NextRequest) {
           title: "Mission Deleted",
           subject: "Mission Deleted",
           sourceId: session.userId,
-          redirectTo: "/my-profile",
-          pushData: { type: "mission_deleted", missionId },
+          redirectTo: noticeLink("mission.deleted"),
+          pushData: { type: noticePushType("mission.deleted"), missionId },
         });
       } catch (notifError) {
         console.error("Failed to send mission deletion notifications:", notifError);

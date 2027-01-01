@@ -57,6 +57,7 @@ app from booting (no import-time throws found; Phase 0 confirms by booting with 
 | Notifications server / push | `NOTIFICATIONS_SERVER_URL`, `NEXT_PUBLIC_NOTIFICATIONS_SERVER_URL`, `GORUSH_URL`, `APNS_KEY_BASE64` (APNs check only), `FIRSTLINE_SERVICE_KEY` (shared with the notifications server) |
 | Video calls | `LIVEKIT_URL`, `NEXT_PUBLIC_LIVEKIT_URL` (build), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `NEXT_PUBLIC_APP_URL` |
 | Translation | `TRANSLATION_SERVICE_URL`, `TRANSLATION_API_KEY`, `TRANSLATION_PORT`, `NEXT_PUBLIC_TRANSLATION_API_KEY` |
+| MedGemma (optional model) | `MEDGEMMA_URL`, `MEDGEMMA_API_KEY`, `MEDGEMMA_MODEL` |
 | Offline sync health check | `POWERSYNC_SERVICE_URL` |
 | Analytics console link | `NEXT_PUBLIC_ANALYTICS_URL` (build), `ANALYTICS_PASSPHRASE` |
 | Storage console link | `NEXT_PUBLIC_RUSTFS_CONSOLE_URL` (build) |

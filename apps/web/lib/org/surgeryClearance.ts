@@ -11,7 +11,7 @@
 
 import { eq } from "drizzle-orm";
 import { surgeryClearanceOr, type SurgeryClearanceRule } from "@firstline/shared/anesthesia";
-import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
+import { ANESTHESIA_RECORD_MODULE } from "@firstline/shared/modules";
 import { db } from "@/db";
 import { organizationProfile } from "@/db/schema";
 import { invalidateOrgProfile } from "./profile";
@@ -40,13 +40,14 @@ export async function setStoredSurgeryClearance(rule: SurgeryClearanceRule, user
 
 /**
  * What GET /api/org/profile adds: `surgeryClearance`, only while the anesthesia record is on.
- * With the feature off the profile is exactly as before. Never throws: a failed read adds
- * nothing, and a client then reads the default.
+ * Pass the modules that are on (lib/modules.ts, profileSwitches). With the record off the
+ * profile is exactly as before. Never throws: a failed read adds nothing, and a client then
+ * reads the default.
  */
 export async function surgeryClearanceProfileField(
-  enabledFeatures: readonly string[],
+  modulesOn: readonly string[],
 ): Promise<{ surgeryClearance?: SurgeryClearanceRule }> {
-  if (!enabledFeatures.includes(ANESTHESIA_RECORD_FEATURE)) return {};
+  if (!modulesOn.includes(ANESTHESIA_RECORD_MODULE)) return {};
   try {
     return { surgeryClearance: await getStoredSurgeryClearance() };
   } catch {

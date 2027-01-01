@@ -77,6 +77,11 @@ export interface RequestOptions {
   idempotent?: boolean;
   /** Send the bearer token (default: when the client has one). */
   auth?: boolean;
+  /**
+   * false: a 429 is answered at once, for a limit the command explains itself (`notices send`'s
+   * once a minute), instead of being waited out as "not answering". Default true.
+   */
+  waitOnTooMany?: boolean;
 }
 
 export interface ApiResponse<T> {
@@ -196,7 +201,7 @@ export class HttpClient {
         // itself with a JSON error is another server's refusal (the OpenEMR connection routes,
         // lib/fhir/remote/api.ts): not retried, like the app's own 503.
         const retryable =
-          res.status === 429 ||
+          (res.status === 429 && options.waitOnTooMany !== false) ||
           (res.status === 502 && !isJsonError(await res.clone().text())) ||
           (idempotent && (res.status === 500 || res.status === 504)) ||
           (res.status === 503 && (res.headers.has("retry-after") || !isJsonError(await res.clone().text())));

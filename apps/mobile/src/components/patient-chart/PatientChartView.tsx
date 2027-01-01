@@ -36,6 +36,7 @@ import { SendPatientSheet } from './SendPatientSheet';
 import { PatientChartBottomBar } from './PatientChartBottomBar';
 import { chartBottomBarHeight } from '../../utils/tabBarLayout';
 import { AnesthesiaChartEntry } from './anesthesia/AnesthesiaChartEntry';
+import { ANESTHESIA_RECORD_MODULE, useModule } from '../../hooks/useModule';
 import { MedicationsView } from './medications';
 import {
   VideoCallContainer,
@@ -48,6 +49,8 @@ import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPr
 // Fixed chrome above the scrolling content (header, banners, care-team strip, tab bar).
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
 import { Button } from '../ui/Button';
+import { useAuth } from '../../contexts/AuthContext';
+import { ChartConflictResolve } from './ChartConflictResolve';
 import { ConnectedChartHeader } from './chart-header/CollapsingChartHeader';
 import {
   ChartAgeSexText,
@@ -152,6 +155,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
   onOpenAnesthesiaCases,
 }) => {
   const colors = useThemeColors();
+  const anesthesiaOn = useModule(ANESTHESIA_RECORD_MODULE);
   // The active tab follows the theme (the organization's colour, design-system Phase 9).
   const activeColor = colors.primaryText;
   const { chartView, setChartView } = usePatientChartViewPreference();
@@ -165,11 +169,13 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
     careTeam,
     isCurrentUserLead,
     hasCareTeamConflict,
+    careTeamConflicts,
     refreshMedia,
     listItems,
     loadingListItems,
     listItemsError,
   } = usePatientChart();
+  const isAdmin = !!useAuth().user?.isAdmin;
 
   const insets = useSafeAreaInsets();
   const recordNumber = formatMrn(patientInfo?.mrn);
@@ -335,8 +341,9 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
       {/* A chart opened through a 24-hour look says so while the look lasts. */}
       {patientInfo?.id ? <ChartLookBanner patientId={patientInfo.id} /> : null}
 
-      {/* Anesthesia record (Beta): renders nothing unless the organization switched it on. */}
-      {patientInfo?.id && onStartAnesthesiaCase && onOpenAnesthesiaCases ? (
+      {/* Anesthesia record (Beta): renders nothing unless the organization switched it on
+          (org-modules seam). */}
+      {anesthesiaOn && patientInfo?.id && onStartAnesthesiaCase && onOpenAnesthesiaCases ? (
         <AnesthesiaChartEntry
           patientId={patientInfo.id}
           onStartCase={onStartAnesthesiaCase}
@@ -368,10 +375,12 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
               style={[styles.conflictBannerSub, { color: colors.warningDark }]}
               maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
             >
-              An admin will resolve this conflict.
+              {isAdmin ? 'Choose who keeps the lead with Resolve.' : 'An admin will resolve this conflict.'}
               {isCurrentUserLead ? ' You can yield lead below.' : ''}
             </Text>
           </View>
+          {/* Admins settle it here as on the admin dashboard (admin parity M6a). */}
+          {isAdmin ? <ChartConflictResolve conflicts={careTeamConflicts} /> : null}
         </View>
       )}
 

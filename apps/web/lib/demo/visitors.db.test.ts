@@ -17,6 +17,7 @@ import { Pool } from "pg";
 import * as schema from "@/db/schema";
 import { DEMO_VISITOR_EMAIL_DOMAIN } from "@firstline/shared/demo";
 import { DEMO_DOMAIN, seedId } from "./seed";
+import { DEMO_SAMPLE_SOURCE } from "./sampleNotices";
 import { hashAddress, hashVisitorKey, VISITOR_LIMITS } from "./visitorRules";
 import { CLINICIAN } from "@firstline/shared/user";
 
@@ -89,17 +90,19 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
     expect(entry.user.admin).toBeTruthy();
     expect(entry.user.settings).toBeTruthy();
     expect(entry.user.demoVisitorId).toBeTruthy();
-    // The template's notifications, read state and all, are the copy's too.
-    const [{ n: tmpl }] = await q<{ n: number }>(
-      "select count(*)::int as n from user_notifications where user_id = $1",
-      [amira],
-    );
-    const [{ n: mine }] = await q<{ n: number }>(
-      "select count(*)::int as n from user_notifications where user_id = $1",
-      [adminCopy],
-    );
-    expect(tmpl).toBeGreaterThan(0);
-    expect(mine).toBe(tmpl);
+    // The template's notifications are the copy's too (the accounts visitors copy hold none
+    // now), and the copy has its own sample notices (./sampleNotices.ts).
+    const count = async (userId: string, samples: boolean) =>
+      (
+        await q<{ n: number }>(
+          `select count(*)::int as n from user_notifications l join notifications n on n.id = l.notification_id
+            where l.user_id = $1 and (n.source_id is not distinct from $2::uuid) = $3`,
+          [userId, DEMO_SAMPLE_SOURCE, samples],
+        )
+      )[0].n;
+    expect(await count(adminCopy, false)).toBe(await count(amira, false));
+    expect(await count(amira, true)).toBe(0);
+    expect(await count(adminCopy, true)).toBeGreaterThan(0);
   });
 
   test("the same id finds the same copy; the doctor role gets its own copy of sara", async () => {
@@ -453,7 +456,12 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
         .sort(([a], [b]) => a.localeCompare(b));
 
     const forAdmin = await readDoctorSpecialtyCounts(adminCopy);
-    expect(asMap(forAdmin)).toEqual(await expected(adminCopy));
+    // The statistics list the names of the fields in use: the seeded anesthesia clinician's
+    // Anesthesia (a field not in use on the demo) is not one of them, and is not counted.
+    const listed = new Set(forAdmin.map((x) => x.specialty));
+    expect(listed.has("Anesthesia")).toBe(false);
+    const expectedListed = async (viewer: string) => (await expected(viewer)).filter(([name]) => listed.has(name));
+    expect(asMap(forAdmin)).toEqual(await expectedListed(adminCopy));
     expect(forAdmin.find((x) => x.specialty === specialty)?.count).toBe(0);
     // The visitor's own doctor counts once; sara, whom that doctor was copied from, doesn't.
     const [own] = await q<{ doctor_specialty: string[] }>("select doctor_specialty from users where id = $1", [doctorCopy]);
@@ -465,7 +473,7 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
     }
     // Someone who isn't a visitor counts the seeded clinic only.
     const forSeeded = await readDoctorSpecialtyCounts(omar);
-    expect(asMap(forSeeded)).toEqual(await expected(omar));
+    expect(asMap(forSeeded)).toEqual(await expectedListed(omar));
     expect(forSeeded.find((x) => x.specialty === specialty)?.count).toBe(0);
     // Every known specialty is listed, with 0 where nobody has it.
     expect(forAdmin.length).toBe(forSeeded.length);
@@ -518,7 +526,10 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
       );
       const plain = await readDoctorSpecialtyCounts(adminCopy);
       expect(asMap(plain)).toEqual(
-        all.map((r): [string, number] => [r.s, r.n]).sort(([a], [b]) => a.localeCompare(b)),
+        all
+          .map((r): [string, number] => [r.s, r.n])
+          .filter(([name]) => listed.has(name))
+          .sort(([a], [b]) => a.localeCompare(b)),
       );
       expect(plain.find((x) => x.specialty === specialty)?.count).toBe(1);
       const [{ n: callCount }] = await q<{ n: number }>("select count(*)::int as n from calls");

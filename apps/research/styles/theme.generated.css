@@ -1,0 +1,62 @@
+/* AUTO-GENERATED from @firstline/shared/theme — do not edit manually */
+/* Source: packages/shared/src/theme/semantic.ts (lightTheme / darkTheme through webTheme.ts) */
+/* Run: pnpm --filter @firstline/shared generate:css */
+
+@layer base {
+  :root {
+    --background: 0 0% 98%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 72.2% 50.6%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-hover: 0 73.7% 41.8%;
+    --destructive-text: 0 73.7% 41.8%;
+    --warning-text: 25.9 90.5% 33.1%;
+    --success-text: 141.9 71.6% 26.3%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --border-strong: 0 0% 45.1%;
+    --ring: 0 0% 3.9%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 5.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 5.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 72.2% 50.6%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-hover: 0 73.7% 41.8%;
+    --destructive-text: 0 90.6% 70.8%;
+    --warning-text: 43.3 96.4% 56.3%;
+    --success-text: 141.9 69.2% 58%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --border-strong: 0 0% 45.1%;
+    --ring: 0 0% 83.1%;
+  }
+}

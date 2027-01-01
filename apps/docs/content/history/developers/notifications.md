@@ -1,0 +1,3 @@
+- 2026-12-30: A tap on an iPhone push opens its notice through the same router as the list, also from a cold start. (8a657490)
+- 2026-12-30: A Testing section: test notices from the command line, and the demo's samples per visitor. (b4710e77)
+- 2026-12-30: New page: how a notice goes from its sender to a tap, with every kind of notice listed from one catalog. (3883d642)

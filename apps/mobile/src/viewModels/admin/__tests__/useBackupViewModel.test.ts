@@ -39,6 +39,18 @@ const KEPT: readonly string[] = KEPT_ON_SERVER_TABLES;
 const keptIn = (tables: readonly string[]) => tables.filter(t => KEPT.includes(t));
 const noTable = (t: string) => new Error(`no such table: ${t}`);
 
+type VM = ReturnType<typeof useBackupViewModel>;
+
+/** The phone-copy button with no passphrase: the plain-backup question, then its yes. */
+async function phoneCopyWithoutPassphrase(result: { current: VM }) {
+  act(() => result.current.requestPhoneBackup());
+  expect(result.current.plainAsk).toEqual({ kind: 'phone', mode: result.current.backupMode });
+  await act(async () => {
+    result.current.confirmPlain();
+  });
+  await waitFor(() => expect(['done', 'error']).toContain(result.current.progress.phase));
+}
+
 describe('useBackupViewModel', () => {
   const uploads: RecordingFormData[] = [];
   let restoreFormData: () => void;
@@ -82,9 +94,7 @@ describe('useBackupViewModel', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const { result } = renderHook(() => useBackupViewModel());
     await waitFor(() => expect(result.current.tableCounts.length).toBeGreaterThan(0));
-    await act(async () => {
-      await result.current.createBackup();
-    });
+    await phoneCopyWithoutPassphrase(result);
     expect(uploads).toHaveLength(1);
     const manifest = JSON.parse(String(uploads[0].parts.find(([k]) => k === 'tables')![1]));
     const names = manifest.map((m: { tableName: string }) => m.tableName);
@@ -119,9 +129,7 @@ describe('useBackupViewModel', () => {
       FULL_MIGRATION_TABLES.filter(t => !KEPT.includes(t)).sort(),
     );
 
-    await act(async () => {
-      await result.current.createBackup();
-    });
+    await phoneCopyWithoutPassphrase(result);
     const asked = [...mockCount.mock.calls, ...mockGetAll.mock.calls].map(c => c[0]);
     expect(keptIn(asked)).toEqual([]);
     const manifest = JSON.parse(String(uploads[0].parts.find(([k]) => k === 'tables')![1]));

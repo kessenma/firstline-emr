@@ -8,6 +8,8 @@ import type { ExistingAdminRow } from '@firstline/shared/admin';
 interface FoundUser {
     id: string;
     email: string;
+    firstName?: string | null;
+    lastName?: string | null;
 }
 
 export function useAdminManagementViewModel() {

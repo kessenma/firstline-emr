@@ -111,7 +111,7 @@ describe('one family plus mono (Q4)', () => {
   });
 
   test('no web, site or docs source names a serif or display face', () => {
-    const hits = ['apps/web', 'apps/site', 'apps/docs'].flatMap((dir) =>
+    const hits = ['apps/web', 'apps/site', 'apps/docs', 'apps/research'].flatMap((dir) =>
       sourceFiles(join(repoRoot, dir)).flatMap((file) =>
         readFileSync(file, 'utf8')
           .split('\n')

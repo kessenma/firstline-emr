@@ -7,8 +7,8 @@
 // FIRSTLINE_STORAGE_KEY_FILE (a Docker secret, a separate volume). Read like the other
 // keys of this server: 64 hex characters are the key itself; any other value of 32 or
 // more characters is hashed with SHA-256, so the alphanumeric values installers make
-// work as they are. The notifications server reads it the same way
-// (apps/notifications-server/filecrypto, KeyFromSetting).
+// work as they are. The telegram-bots container reads it the same way
+// (apps/telegram-bots/filecrypto, KeyFromSetting).
 //
 // Without a key the server refuses to store files and keeps reading the plain files
 // stored before (StorageKeyRefusedError). Server Setup shows the key's fingerprint

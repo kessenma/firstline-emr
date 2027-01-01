@@ -1,12 +1,13 @@
 export const dynamic = "force-dynamic";
 
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { users } from "@/db/schema/users";
 import { missions } from "@/db/schema/missions";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
 import { eq, inArray } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { addParticipantsToThread } from "@/lib/internal-messages-helpers";
 import { notificationService } from "@/lib/NotificationService";
 import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
@@ -14,13 +15,8 @@ import { addMember, removeMember } from "@/lib/missions/membership";
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { missionId, userIds, action = "add" } = await request.json();
 
@@ -117,6 +113,7 @@ export async function POST(request: NextRequest) {
           .join(" ") || "An admin";
 
         const isRemove = action === "remove";
+        const kind = isRemove ? "mission.member_removed" : "mission.member_added";
         const subject = isRemove ? "Removed from Mission" : "Added to Mission";
         const notifMessage = isRemove
           ? `You've been removed from ${missionLabel} by ${adminName}.`
@@ -129,9 +126,9 @@ export async function POST(request: NextRequest) {
           title: subject,
           subject,
           sourceId: session.userId,
-          redirectTo: "/my-profile",
+          redirectTo: noticeLink(kind),
           pushData: {
-            type: isRemove ? "mission_member_removed" : "mission_member_added",
+            type: noticePushType(kind),
             missionId,
           },
         });

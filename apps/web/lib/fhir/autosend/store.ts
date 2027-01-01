@@ -41,7 +41,7 @@ export type LeaseResult =
 
 /**
  * Take the tick lease on the settings row with one atomic UPDATE (like claimJob): of two ticks
- * at once, exactly one gets it. Every tick moves `last_tick_at`; only the notifications server's
+ * at once, exactly one gets it. Every tick moves `last_tick_at`; only the telegram-bots container's
  * ticks move `ticker_seen_at` (also when the lease is busy, so the card doesn't call it silent).
  */
 export async function takeLease(db: JobsDb, connectionId: string, now: Date, from: TickSource): Promise<LeaseResult> {

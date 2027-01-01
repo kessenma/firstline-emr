@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { ANESTHESIA_BETA_NOTE } from "@firstline/shared/beta-features";
 import { evaluateChartAccess } from "@firstline/shared/care-team";
 import { DoctorSpecialties } from "@firstline/shared/constants";
+import { statusSetFor } from "@firstline/shared/patient";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 import { DEMO_GUIDES, demoEntryInfo } from "@/lib/demo/info";
 import { BUILTIN_SPECIALTY_FIELDS } from "@/lib/specialties/builtin";
@@ -61,10 +62,12 @@ const WEB = join(REPO, "apps", "web");
 /** An organization's server, with the anesthesia record off and on. */
 const ORG: StartHereServer = { demoRoles: null, anesthesiaOn: false };
 const ORG_ANESTHESIA_ON: StartHereServer = { demoRoles: null, anesthesiaOn: true };
-/** The demo as it is today: what its entry lists. */
+/** The demo as it is today: what its entry lists (triage, orthopedics, anesthesia). */
 const DEMO_TODAY = { demoRoles: demoEntryInfo().kinds.map((kind) => kind.role as string), anesthesiaOn: true, demoGuides: DEMO_GUIDES };
-/** A demo of a later day, that lists the two beta kinds as well. */
-const DEMO_LATER = { ...DEMO_TODAY, demoRoles: [...DEMO_TODAY.demoRoles, "anesthesia", "mental"] };
+/** The demo before its entry listed the anesthesia clinician. */
+const DEMO_BEFORE = { ...DEMO_TODAY, demoRoles: DEMO_TODAY.demoRoles.filter((role) => role !== "anesthesia") };
+/** A demo of a later day, that lists the two beta kinds (mental health as well). */
+const DEMO_LATER = { ...DEMO_TODAY, demoRoles: [...new Set([...DEMO_TODAY.demoRoles, "anesthesia", "mental"])] };
 
 const VISITOR = "doctor-0123456789ab@visitor.demo.firstline.local";
 /** A made-up id in the shape of a patient's or a person's (built from parts: no long literal). */
@@ -261,12 +264,14 @@ describe("which steps an account gets", () => {
 
   test("the demo's anesthesia steps name seeded cases: not shown until the demo lists that kind", () => {
     // What decides: the demo's own list of kinds (`demo.entry.kinds`), which a kind joins
-    // together with its seeded account and patients.
-    expect(DEMO_TODAY.demoRoles).not.toContain("anesthesia");
-    expect(startHereKind(ANESTHESIA_VIEWER, DEMO_TODAY)).toBe("clinician");
+    // together with its seeded account and patients. The anesthesia clinician has joined.
+    expect(DEMO_BEFORE.demoRoles).not.toContain("anesthesia");
+    expect(DEMO_TODAY.demoRoles).toContain("anesthesia");
+    expect(startHereKind(ANESTHESIA_VIEWER, DEMO_BEFORE)).toBe("clinician");
+    expect(startHereKind(ANESTHESIA_VIEWER, DEMO_TODAY)).toBe("anesthesia_demo");
     expect(startHereKind(ANESTHESIA_VIEWER, DEMO_LATER)).toBe("anesthesia_demo");
     // The organization's steps are never shown on a demo, and the demo's never on an organization's server.
-    for (const server of [DEMO_TODAY, DEMO_LATER]) expect(startHereKind(ANESTHESIA_VIEWER, server)).not.toBe("anesthesia");
+    for (const server of [DEMO_BEFORE, DEMO_TODAY, DEMO_LATER]) expect(startHereKind(ANESTHESIA_VIEWER, server)).not.toBe("anesthesia");
     for (const server of [ORG, ORG_ANESTHESIA_ON]) expect(startHereKind(ANESTHESIA_VIEWER, server)).not.toBe("anesthesia_demo");
     const shown = shownStartHere(ANESTHESIA_VIEWER, DEMO_LATER, PATIENTS)!;
     expect(shown.steps.map((step) => step.text)[0]).toBe("Open the signed sample case and read the page.");
@@ -293,31 +298,42 @@ describe("which steps an account gets", () => {
     // A specialty it holds decides first.
     expect(startHereKind(madeAs("anesthesia", ["Spine"]), DEMO_LATER)).toBe("clinician");
     // Not on a demo that does not list the kind, and never by an address on an organization's server.
-    expect(startHereKind(madeAs("anesthesia"), DEMO_TODAY)).toBe("clinician");
+    expect(startHereKind(madeAs("anesthesia"), DEMO_BEFORE)).toBe("clinician");
+    expect(startHereKind(madeAs("anesthesia"), DEMO_TODAY)).toBe("anesthesia_demo");
     expect(startHereKind(madeAs("anesthesia"), ORG_ANESTHESIA_ON)).toBe("clinician");
     expect(startHereKind(madeAs("doctor"), DEMO_LATER)).toBe("clinician");
   });
 
-  test("nobody can see the anesthesia or mental-health steps on a server as it is today", () => {
-    // The demo: every account its entry can make.
+  test("on a server as it is today only the demo's anesthesia clinician gets anesthesia steps, and nobody mental-health ones", () => {
+    // The demo: every account its entry can make. The anesthesia kind's copy holds Anesthesia,
+    // its seeded account's specialty (lib/demo/seed.ts), and reads by that kind without it too.
     for (const kind of demoEntryInfo().kinds) {
       for (const specialty of kind.specialties ?? [null]) {
         for (const isAdmin of [true, false]) {
-          const account = viewer({
-            accountType: kind.label === "Triage" ? TRIAGE : CLINICIAN,
-            specialties: specialty ? [specialty] : [],
-            isAdmin,
-            email: `${kind.role}-0123456789ab@visitor.demo.firstline.local`,
-          });
-          expect(["triage", "clinician"]).toContain(startHereKind(account, DEMO_TODAY)!);
+          for (const held of kind.role === "anesthesia" ? [["Anesthesia"], []] : [specialty ? [specialty] : []]) {
+            const account = viewer({
+              accountType: kind.label === "Triage" ? TRIAGE : CLINICIAN,
+              specialties: held,
+              isAdmin,
+              email: `${kind.role}-0123456789ab@visitor.demo.firstline.local`,
+            });
+            const expected = kind.role === "anesthesia" ? ["anesthesia_demo"] : ["triage", "clinician"];
+            expect(expected).toContain(startHereKind(account, DEMO_TODAY)!);
+          }
         }
       }
     }
     // An organization's server: a person can hold only a specialty of a field in use
-    // (lib/specialties/assign.ts), and the two fields are not in use.
+    // (lib/specialties/assign.ts), and the two fields are not in use. Only a demo visitor's own
+    // answer narrows the fields (setupOfPerson, null off a demo); with no narrowing a person's
+    // offer is the field's own switch.
     expect(BUILTIN_SPECIALTY_FIELDS.filter((field) => field.inUse).map((field) => field.key)).toEqual(["orthopedics"]);
     const assign = readFileSync(join(WEB, "lib", "specialties", "assign.ts"), "utf8");
-    expect(assign).toContain("(s.retired_at IS NULL AND f.in_use)");
+    expect(assign).toContain('? sql`(s.retired_at IS NULL AND ${inUse})`');
+    expect(assign).toContain(": sql`f.in_use`;");
+    expect(assign).toContain("options.ownSetup && userId ? narrowedFieldKeys(await setupOfPerson(userId)) : null");
+    const visitorSetup = readFileSync(join(WEB, "lib", "demo", "visitorSetup.ts"), "utf8");
+    expect(visitorSetup).toContain("if (!userId || !(await isDemo())) return null;");
   });
 
   test("admin rights add one step and one guide to any kind, and change no kind", () => {
@@ -403,6 +419,31 @@ describe("every link leads somewhere that exists and that this account may open"
       "Give a patient a specialty and a priority.",
     ]);
     expect(JSON.stringify(shown)).not.toMatch(/made-up/);
+  });
+
+  test("triage where patients follow the telehealth set: New, and the priority before the specialty", () => {
+    const shown = shownStartHere(TRIAGE_VIEWER, { ...ORG, statusSet: statusSetFor(false) }, null)!;
+    expect(shown.steps.map((step) => step.text)).toEqual([
+      "Open the Patient Dashboard and find a patient who is New.",
+      "Give a patient a specialty and a priority.",
+    ]);
+    expect(shown.steps.map((step) => step.where)).toEqual([
+      'A new patient has the status "New".',
+      "On the patient's row of the Patient Dashboard: Priority first, then Specialty. The status then moves to In care.",
+    ]);
+    expect(JSON.stringify(shown)).not.toMatch(/Pre-Op|Cleared|Status and Priority/);
+    expect(shown.steps[0].link).toEqual({ href: "/patient-dashboard", label: "Open the Patient Dashboard" });
+    // The surgical set says what it always said.
+    const surgical = shownStartHere(TRIAGE_VIEWER, { ...ORG, statusSet: statusSetFor(true) }, null)!;
+    expect(surgical).toEqual(shownStartHere(TRIAGE_VIEWER, ORG, null)!);
+    expect(surgical.steps[0].where).toBe('A new patient has the status "Pre-Op / Not Cleared".');
+  });
+
+  test("a clinician of Medicine or Psychotherapy gets the clinician row", () => {
+    expect(fieldOfSpecialties(["Family medicine"])).toBe("medicine");
+    expect(fieldOfSpecialties(["Psychotherapy"])).toBe("mental_health");
+    expect(shownStartHere(viewer({ specialties: ["Family medicine"] }), ORG, null)!.kind).toBe("clinician");
+    expect(shownStartHere(viewer({ specialties: ["Psychotherapy"] }), ORG, null)!.kind).toBe("clinician");
   });
 
   test("a clinician on a demo, without admin rights: a chart of their specialty, and one outside it that asks first", () => {

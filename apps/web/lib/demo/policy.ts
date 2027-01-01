@@ -62,6 +62,8 @@ const WHY = {
     "Privacy settings: shown; a change would apply to every visitor's phone and pushes, so none can be made",
   betaFeatures:
     "Beta features: the list is shown; a switch changes the app for every visitor, so none can be moved. The seed has the anesthesia record on",
+  modules:
+    "Organization modules and presets: the list is shown; a switch or a preset changes the app for every visitor, so none can be moved. The demo has everything on",
   anesthesiaRecord:
     "The anesthesia record (on for every visitor): cases, entries, assessments and signing are real, the reset undoes them",
   anesthesiaRound2:
@@ -108,6 +110,12 @@ const WHY = {
     "A visitor's own demo account, found by the random id only they hold: whether it exists and what kind it is. Names no account",
   ownAdminRights:
     "A visitor gives or takes the admin rights of their own demo account. The route takes the account from the session and refuses a seeded one",
+  sampleIntake:
+    "The old name of Add demo patients (phone builds released with it): five made-up Arabic patients from the pool. The route takes the account from the session and refuses anyone who is not a visitor",
+  addPatients:
+    "A visitor adds five made-up patients from the demo's pool to their own space (and sees how many are left) and MedGemma reads them. The route takes the account from the session and refuses anyone who is not a visitor",
+  ownSetup:
+    "A visitor switches their own demo between surgical missions and telehealth. The route takes the account from the session, refuses anyone who is not a visitor, and touches only their own space",
   accessRecord: "The chart access record: visitors' own opens and looks, real, the reset empties it",
   accessRetention: "How long the chart access record is kept applies to every visitor: view only",
   testAccounts:
@@ -144,6 +152,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/backups/storage-files", "block", WHY.backups),
   read("/api/admin/GET/backups/upload-parts/[uploadId]", "block", WHY.backups),
   read("/api/admin/GET/beta-features", "allow", WHY.betaFeatures),
+  read("/api/admin/GET/modules", "allow", WHY.modules),
   read("/api/admin/GET/call-logs", "allow", WHY.people),
   read("/api/admin/GET/chart-access", "allow", WHY.accessRecord),
   read("/api/admin/GET/chart-looks", "allow", WHY.accessRecord),
@@ -179,6 +188,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/storage-encryption", "block", WHY.server),
   read("/api/admin/GET/statistics/doctor-specialty-spread", "allow", WHY.people),
   read("/api/admin/GET/statistics/patient-specialty-spread", "allow", WHY.clinical),
+  read("/api/admin/GET/statistics/summary", "allow", WHY.people),
   read("/api/admin/GET/user-notifications", "allow", WHY.announcements),
   read("/api/admin/get-medical-license", "allow", WHY.people),
   read("/api/admin/notifications/validate-apns", "block", WHY.tokens),
@@ -227,6 +237,7 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/validate-verification-access", "block", WHY.accounts),
   write("/api/admin/verify-user-code", "block", WHY.accounts),
   write("/api/admin/POST/beta-features", "block", WHY.betaFeatures),
+  write("/api/admin/POST/modules", "block", WHY.modules),
   write("/api/admin/POST/org-profile", "block", WHY.orgView),
   write("/api/admin/POST/privacy-settings", "block", WHY.privacySettings),
   write("/api/admin/POST/month-names", "block", WHY.monthNames),
@@ -246,9 +257,16 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/POST/storage-encryption", "block", WHY.server),
   write("/api/admin/push-devices/[id]", "block", WHY.tokens),
   write("/api/admin/push-devices/[id]/test", "block", WHY.tokens),
+  both("/api/admin/push-gateway", "block", "block", WHY.tokens),
+  write("/api/admin/push-gateway/actions", "block", WHY.tokens),
   both("/api/admin/staff-bot", "block", "block", WHY.tokens),
   both("/api/admin/test-accounts/remove", "allow", "block", WHY.testAccounts),
+  both("/api/admin/test-accounts/overview", "allow", "block", WHY.testAccounts),
   write("/api/admin/staff-bot/actions", "block", WHY.tokens),
+  // MedGemma (docs/features/medgemma): a demo connects no model; its settings are the server's.
+  both("/api/admin/medgemma", "block", "block", WHY.server),
+  write("/api/admin/medgemma/test-prompt", "block", WHY.server),
+  write("/api/admin/medgemma/run-now", "block", WHY.server),
 
   // ── OpenEMR compatibility: code lists and data exchange ──────────────────
   read("/api/admin/GET/code-list-notices", "allow", WHY.codeListNotice),
@@ -357,9 +375,10 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/powersync/processed-queue", "block", WHY.server),
   read("/api/powersync/sync-stats", "block", WHY.server),
   read("/api/powersync/account-switches", "block", WHY.server),
-  read("/api/notifications/stats", "block", WHY.server),
   read("/api/notifications/health", "block", WHY.server),
+  // The phone's Push status tab still reads these two (app/api/notifications/*/route.ts).
   read("/api/notifications/gorush-health", "block", WHY.server),
+  read("/api/notifications/stats", "block", WHY.server),
   read("/api/translation/cache/stats", "block", WHY.server),
   write("/api/translation/cache/clear", "block", WHY.server),
 
@@ -423,7 +442,7 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/cli/cases", "block", WHY.cliKeys),
   write("/api/cli/cases/import", "block", WHY.cliKeys),
   write("/api/cli/cases/publish", "block", WHY.cliKeys),
-  // Automatic sending's tick from the notifications server: it sends to OpenEMR.
+  // Automatic sending's tick from the telegram-bots container: it sends to OpenEMR.
   write("/api/data-exchange/internal/auto-send/tick", "block", WHY.openemr),
   // The FHIR API, token and data routes alike (it answers 404 anyway while no client exists).
   both("/api/fhir/[[...path]]", "block", "block", WHY.fhirApi),
@@ -433,6 +452,9 @@ const OTHER_RULES: DemoRule[] = [
   // everything outside /api/admin; these are listed so that what they may do is written down.
   write("/api/demo/visitor", "allow", WHY.ownDemoAccount),
   write("/api/demo/me", "allow", WHY.ownAdminRights),
+  write("/api/demo/setup", "allow", WHY.ownSetup),
+  write("/api/demo/sample-intake", "allow", WHY.sampleIntake),
+  both("/api/demo/patients/add", "allow", "allow", WHY.addPatients),
 ];
 
 export const DEMO_RULES: readonly DemoRule[] = [...ADMIN_RULES, ...OTHER_RULES];

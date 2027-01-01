@@ -36,6 +36,7 @@ import { join, relative } from "node:path";
 import ts from "typescript";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { BUILTIN_SPECIALTY_FIELDS } from "./builtin";
+import { ANESTHESIA_SPECIALTY_NAME } from "@firstline/shared/anesthesia";
 import { ALLOWED_LIST_USES, ROUTES_THROUGH_ASSIGN, WRITES_NOT_THROUGH_ASSIGN, type ListUseKind } from "./readers.allow";
 
 const WEB = join(import.meta.dir, "..", "..");
@@ -275,7 +276,15 @@ describe("a list is written through lib/specialties/assign.ts", () => {
     for (const name of Object.values(compiled)) expect(`${name}: ${inUse.has(name)}`).toBe(`${name}: true`);
     const lists = [...seed.matchAll(/\bspecialties: \[([^\]]*)\]/g)].map((m) => m[1].trim()).filter(Boolean);
     expect(lists.length).toBeGreaterThan(15);
+    // One named exception: the demo's anesthesia clinician (the account the entry's Anesthesia
+    // field copies) holds the Anesthesia field's one specialty, a field that is Beta and not in
+    // use on a new server. Holding it needs no field in use (the chart rule and the anesthesia
+    // record read the held rows); a visitor's copy keeps it from the seed, never through a write.
+    const anesthesia = BUILTIN_SPECIALTY_FIELDS.find((field) => field.key === "anesthesia")!;
+    expect(anesthesia.specialties.map((s) => s.name)).toEqual([ANESTHESIA_SPECIALTY_NAME]);
+    expect(lists.filter((list) => list === "ANESTHESIA_SPECIALTY_NAME")).toHaveLength(1);
     for (const list of lists) {
+      if (list === "ANESTHESIA_SPECIALTY_NAME") continue;
       for (const item of list.split(",").map((part) => part.trim()).filter(Boolean)) {
         expect(`${item}: ${/^S\.[A-Z_]+$/.test(item) && item.slice(2) in compiled}`).toBe(`${item}: true`);
       }

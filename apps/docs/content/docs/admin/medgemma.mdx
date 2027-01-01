@@ -1,85 +1,141 @@
 ---
-title: MedGemma (planned)
-description: What an optional local MedGemma model would do in Firstline, and the computer it would need. Not built yet.
+title: MedGemma
+description: An optional model your organization runs on its own machine. How to connect it, what it needs, and the admin settings.
 code:
   - packages/shared/src/medgemma/
-  - apps/web/components/medgemma/MedGemmaButton.tsx
+  - apps/web/lib/medgemma/
+  - apps/web/app/api/admin/medgemma/
+  - apps/web/components/adminDashboard/sections/medgemma/
+  - apps/web/components/medgemma/
+  - apps/web/hooks/useMedGemma.ts
+  - apps/web/db/schema/medgemma.ts
   - apps/mobile/src/components/my-cases/MedGemmaButton.tsx
   - docs/features/medgemma/
 ---
 
-<Callout title="Planned, not built">
-Firstline doesn't use MedGemma yet. This page says what it would do and what it would need, so
-you can plan for it. Nothing in Firstline needs it, and an organization without it loses nothing.
-</Callout>
+MedGemma is a family of open medical AI models from Google. Firstline can use one that your
+organization runs, on a computer you own, to **suggest** things a person would otherwise type or
+pick. A person always decides: nothing is saved because the model said so, and nothing in
+Firstline needs a model. Without one, every screen works as before.
 
-MedGemma is a family of open medical AI models from Google that can run on a computer you own.
-Firstline would use it only where it can save typing, and only as a suggestion a person accepts,
-changes or ignores. The rules Firstline already follows (such as
-[Suggest a plan](/clinicians/planner-tools/#suggest-a-plan)) keep working without it.
+## Until a model is connected
 
-## The greyed buttons
-
-Some screens already show a MedGemma button, greyed out, with **Needs MedGemma, an optional local
-model** and a link here:
-
-- **Suggest operation**, in the dialog that opens when a patient is cleared
-  ([Triage](/clinicians/triage/#the-plan-at-clearing)).
-- **Explain this plan**, in the Theatre list's **Scheduling assistant**
-  ([Planner tools](/clinicians/planner-tools/#scheduling-assistant)). Without a model, Suggest a
-  plan already writes the plan in one line.
+Every MedGemma button shows greyed out, with **Needs MedGemma, an optional local model** and a link
+to this page. An admin can hide them all with **Hide MedGemma buttons** (below).
 
 <Shot id="medgemma-01-greyed-button" where="web" alt="The greyed Suggest operation button with the line Needs MedGemma, an optional local model, and its What it does link">
   Local demo seeded with --my-cases, signed in as huda@demo.firstline.local. Dashboard, set a
   patient to Pre-Op / Cleared; clip the dialog's Suggest operation button and its line.
 </Shot>
 
-## What it would do
+Buttons of ideas that aren't built yet (**Suggest operation**, **Explain this plan**) stay greyed
+once a model is connected, with **Not in this version of MedGemma yet**.
 
-| Idea | Who it helps | Without a model |
+## Where the model can run
+
+| Where | What it needs | Notes |
 | --- | --- | --- |
-| Suggest a specialty from the chief complaint and diagnosis | Triage staff | Triage picks by hand, as today |
-| Turn a free-text diagnosis into a planned operation and a minutes guess | Planners, clearing staff | Typed by hand; minutes from finished cases |
-| Explain a suggested plan in a sentence or two | Planners | The one-line plan Suggest a plan writes |
+| **Your own machine** (recommended) | 4 cores and 8 GB for suggestions in batches; 8 cores and 16 GB for **Suggest now** | A VM or PC your organization runs. Nothing leaves your organization |
+| **This server**, beside Firstline | 4 GB free while a batch runs: a server with 12 GB or more, or 8 GB on the Standard install ([Requirements](/self-hosting/requirements/)) | Before each batch Firstline reads the free memory; under 4 GB the batch waits for the next one and admins are told once a day |
+| An outside service (such as OpenRouter) | – | Not in this version |
 
-How it would work, as planned:
+Firstline uses one build only: **MedGemma 2 E4B at 4 bits** (Q4_K_M, a 5.7 GB file). There is no
+smaller MedGemma. Measured by the Firstline team (December 2026): it runs in 4 GB with the file
+memory-mapped, about 14 seconds a patient on 3 ARM cores, and a few seconds on an 8-core machine.
+x86 servers are not measured yet. The hosted demo connects no model.
 
-- **Off by default.** An admin points Firstline at a model the organization runs and switches each
-  idea on.
-- **Your machine.** Firstline would send the few fields an idea needs, never names or contact
-  details, to a model on a computer the organization owns. Firstline doesn't ship or host the
-  model.
-- **Suggestions only.** Nothing is saved because the model said so. Answers must be one of the
-  allowed values (your specialties, for example).
-- **Beta.** These features would be [Beta](/admin/beta-features/) until a clinician of that field
-  has looked them over.
+## Set it up
 
-## The computer it needs
+1. Download the model file ([MedGemma 2 E4B GGUF](https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF),
+   `medgemma-2-E4B-it-Q4_K_M.gguf`) and accept Google's
+   [terms of use](https://developers.google.com/health-ai-developer-foundations/terms). Firstline
+   doesn't ship or host the model.
+2. Run it with an OpenAI-compatible server on your machine. With
+   [llama.cpp](https://github.com/ggml-org/llama.cpp) (tested):
 
-Firstline plans for one build only: the smallest, **MedGemma 2 E4B at 4 bits**. There is no
-smaller MedGemma (no "E2B"). Read on 28 December 2026:
+   ```sh
+   llama-server -m medgemma-2-E4B-it-Q4_K_M.gguf --jinja -c 4096 --parallel 1 \
+     --reasoning-budget 0 --sleep-idle-seconds 120 --no-webui --host 0.0.0.0 --port 8080
+   ```
 
-| | MedGemma 2 E4B, 4-bit |
-| --- | --- |
-| Download | About 5.7 GB ([GGUF file](https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF)); Google's own 4-bit build for LiteRT-LM is about 4.7 GB |
-| Memory while it runs | Google: about 4–5 GB, with 12 GB or more in the machine ([Get started](https://developers.google.com/health-ai-developer-foundations/medgemma/get-started)). With llama.cpp or Ollama, people measured 6–7 GB |
-| Runs on | An ordinary CPU; no graphics card needed. More cores answer faster |
+   `--sleep-idle-seconds` lets the model give its memory back between batches. A model that slept
+   takes longer for its first answer (about 30 seconds on the demo's server, about 10 once awake):
+   Firstline waits up to 90 seconds for each answer, and while the first answer is slow the status
+   says **Waking up**, not down. With Ollama, pull `medgemma2:e4b` and set `MEDGEMMA_MODEL` to
+   that name.
+3. Set these in the web app's environment and restart it:
 
-Google's larger builds (E4B at 16 bits, 26B) need machines with 24 GB and 80 GB or more and aren't
-covered here.
+   | Variable | What |
+   | --- | --- |
+   | `MEDGEMMA_URL` | The model server's address, for example `http://10.0.0.5:8080` (no `/v1`) |
+   | `MEDGEMMA_API_KEY` | Only if your model server asks for a key |
+   | `MEDGEMMA_MODEL` | Only if your model server needs a model name (Ollama does) |
 
-Firstline's own server is tested with 8 GB for every feature ([Requirements](/self-hosting/requirements/)),
-so even the smallest build doesn't fit beside it. MedGemma would run on **another machine**, such
-as a Mac or PC with 16 GB or more, and Firstline would reach it over your network.
+   Keep the model server on your own network: Firstline sends it patient details (below).
+4. Open **Admin Dashboard → System Tools → MedGemma**. It should say **Address reached** (or
+   **Waking up**, which clears in a minute) and name the model. Send a **Test prompt** to see it
+   answer; while it waits it says the first answer after a sleep can take about 30 seconds.
 
-Before using it, an organization downloads the model itself and accepts Google's
-[terms of use](https://developers.google.com/health-ai-developer-foundations/terms). Google's
-[model card](https://developers.google.com/health-ai-developer-foundations/medgemma/model-card)
+## The admin section
+
+**System Tools → MedGemma**:
+
+- **Status:** whether the address answers, the model's name, where it runs, the last batch (when,
+  how many patients, how long), the next batch, the last error, and free memory when it runs on
+  this server.
+- **Where the model runs:** your own machine or this server. An outside model service is not in
+  this version.
+- **Suggestions in batches:** every 1, 3, 6, 12 or 24 hours (every hour unless you change it), and
+  **Run now**.
+- **Fast enough for Suggest now:** gives triage a button that asks for one patient at once. Turn it
+  on only when the model answers in well under a minute.
+- **What MedGemma does:** one switch per idea, on once a model is connected: the
+  [triage specialty suggestion](/clinicians/triage/#medgemmas-specialty-suggestion) and the
+  [**"Look first" flag**](#the-look-first-flag-beta) (Beta).
+- **Hide MedGemma buttons:** hides every MedGemma button and line, greyed ones included.
+- **Test prompt**, the environment as hints (the key is never shown), and the **record of
+  suggestions**: what was suggested and what triage did with it, without the text that was sent.
+
+<Shot id="medgemma-02-admin-section" where="web" alt="System Tools, MedGemma: status with the address reached and the model's name, where it runs, the schedule with Run now, the switches and the test prompt">
+  Local stack with a model on another port, signed in as amira@demo.firstline.local. Admin
+  Dashboard → System Tools → MedGemma.
+</Shot>
+
+## The "Look first" flag (Beta)
+
+A second switch under **What MedGemma does**, on by default once a model is connected, with this
+explanation beside it:
+
+- MedGemma reads the form of each new patient who has not been triaged yet and moves those that
+  might need emergency or in-person care to the top of the patient list, marked
+  **Look first** ([what triage sees](/clinicians/triage/#look-first-beta)).
+- It never sets or lowers a priority, never changes a status and never tells the patient. It shows
+  no reason: triage reads the form.
+- A patient without the mark is not checked as safe: triage reads every form as before. Batches run
+  on your schedule, so a mark can come late.
+- Tested on invented cases written by an AI, not yet by a clinician: with the prompt Firstline
+  sends, 26 of 26 danger signs found and no false alarm in 20 forms (Firstline team, 31 December
+  2026, MedGemma 2 E4B Q4_K_M). Turn it off if your triage team prefers the list's own order.
+
+The prompt carries a standard danger-sign list taken from WHO sources (the WHO/ICRC/MSF
+Interagency Integrated Triage Tool, WHO IMCI danger signs, WHO danger signs in pregnancy and
+mhGAP). Each batch reads the flag first, then makes the specialty suggestions. Off, no flag is
+asked for and the list keeps its own order. The section counts the patients flagged so far; no
+reason is ever stored.
+
+## What is sent to the model
+
+Only the fields each idea needs: never names, contact details or record numbers. Text patients
+typed is sent as they typed it, and the answer must be one of the allowed values (your
+organization's specialties, for example).
+
+Google's [model card](https://developers.google.com/health-ai-developer-foundations/medgemma/model-card)
 calls MedGemma a starting point that has to be checked for each use; what that means for your
 organization is for you and your advisers.
 
 ## Related
 
-- [Roadmap](/about/roadmap/#my-cases-follow-ups)
-- [Planner tools](/clinicians/planner-tools/)
+- [How MedGemma was tested on Arabic intake](https://research.firstline.care/medgemma-vs-falcon-arabic/) (Firstline Research)
+- [Requirements](/self-hosting/requirements/)
 - [Triage](/clinicians/triage/)
+- [Planner tools](/clinicians/planner-tools/)

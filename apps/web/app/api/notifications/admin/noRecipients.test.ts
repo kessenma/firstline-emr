@@ -17,10 +17,14 @@ const ADMIN = {
   doctorSpecialty: [],
 };
 
-let people: { id: string; firstName: string }[] = [];
+let people: { id: string; firstName: string; authorized?: boolean | null }[] = [];
 const fake = routeDb({
-  answer(table) {
-    return table === "users" ? people : [];
+  answer(table, params) {
+    if (table !== "users") return [];
+    // The route's read names `authorized = true` as a bound value when it asks for approved
+    // accounts only; model the database's answer either way.
+    const approvedOnly = params.includes(true);
+    return people.filter((p) => !approvedOnly || p.authorized === true);
   },
   answerWrite(w) {
     return w.table === "admin_notifications" && w.op === "insert" ? [{ id: "n1" }] : [];
@@ -64,6 +68,17 @@ describe("admin notification to roles with nobody in them", () => {
     const body = (await res.json()) as { error?: string; reason?: string };
     expect(body.error).toBe("No users found for the selected roles.");
     expect(body.reason).toBe("no_recipients");
+    expect(fake.writes).toEqual([]);
+  });
+
+  test("pending and denied accounts don't count: nobody approved is the same 400", async () => {
+    people = [
+      { id: "aaaaaaaa-0000-4000-8000-0000000000c1", firstName: "Pending", authorized: null },
+      { id: "aaaaaaaa-0000-4000-8000-0000000000c2", firstName: "Denied", authorized: false },
+    ];
+    const res = await post({ message: "Clinic closed Friday", type: "announcement", notifyTriage: true });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { reason?: string }).reason).toBe("no_recipients");
     expect(fake.writes).toEqual([]);
   });
 });

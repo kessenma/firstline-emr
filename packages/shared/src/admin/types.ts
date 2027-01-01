@@ -293,6 +293,22 @@ export interface StatisticsData {
   lastUpdated: string | Date;
 }
 
+// ── Sign-in move (auth migration) ──
+
+/**
+ * GET /api/admin/GET/auth-migration/status: what a server move kept for sign-in. Counts and
+ * whether each key is set; never key material.
+ */
+export interface AuthMigrationStatus {
+  passkeyCount: number;
+  totpCount: number;
+  masterkeySet: boolean;
+  totpKeySet: boolean;
+  webauthnRpId: string;
+  zitadelDomain: string;
+  zitadelReachable: boolean;
+}
+
 // ── User Feedback ──
 
 export interface FeedbackAttachment {

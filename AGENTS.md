@@ -10,12 +10,14 @@ chart, admin dashboard, notifications, PowerSync, media, Telegram).
 |---|---|
 | `apps/web` | Next.js app — API routes, patient chart, admin dashboard |
 | `apps/mobile` | React Native (bare, Rock + Re.Pack, New Arch) — offline-first via PowerSync |
-| `apps/notifications-server` | Go — Telegram bot + push notifications |
+| `apps/telegram-bots` | Go — patient bot, staff bot, OpenEMR auto-send (no push) |
+| `apps/push-gateway` | Go — Firstline's central iPhone push gateway |
 | `apps/powersync-server` | PowerSync service and sync rules |
 | `apps/translation-service` | Translation API |
 | `apps/auth` | Zitadel SSO and oauth2-proxy |
 | `apps/object-storage` | S3-compatible storage (RustFS) |
 | `apps/livekit-server` | WebRTC SFU for staff calling |
+| `apps/research` | research.firstline.care: static research write-ups (Next.js export, MDX); how to add one in its README |
 | `packages/shared` | Shared types, media/audio utilities, legal copy |
 
 ## Conventions
@@ -73,6 +75,26 @@ else: list your questions in the pull request.
   with `./sync.py --board <slug> pull-answers` and move them into the doc as decisions.
 - Don't wait on answers: build on the defaults and say which ones you used.
 - Nothing secret on a board, and no details of an unfixed security weakness.
+
+## Testing on phones and simulators
+
+Agents on the maintainer's Mac test on simulators, the Android emulator and the maintainer's
+own Android phone, using the shared Mac tools (Hermes skill `mac-agent-tools`). Anyone else:
+say in the pull request which devices you tested on.
+
+- **A locked screen is not a blocker.** `hermes-android unlock` unlocks the USB-attached
+  phone (PIN from the Mac's Keychain) and `hermes-android done` locks it again; `hermes-screen
+  unlock` / `done` do the same for the Mac's own screen. Never type or ask for a PIN or password,
+  and never retry an unlock that failed after a PIN went in.
+- **Check nobody else is using the phone** first (`./sync.py holds pixel` in `~/ws/oe-survey`),
+  then hold it with your work item (`--holds resource:pixel`) and clear the hold when done.
+- **On the phone, touch only Firstline** (`com.fajremr`): install, uninstall and its own files.
+  Other apps and their data stay as they are. Pass the device serial to every `adb` command
+  (`-s`), so nothing lands on the wrong device. Before every tap or typed text, check Firstline
+  is the app in front.
+- If you raise the screen timeout for a long check, put it back to 30 s before `done`.
+- iOS simulators come from `sim-pick` (never `simctl create`), one iOS build at a time, and
+  never a simulator and the Android emulator together (memory).
 
 ## Secrets
 

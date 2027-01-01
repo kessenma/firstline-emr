@@ -7,6 +7,8 @@ import { TABLES } from '@/db';
 import type { PatientListItem } from '@/types/patient';
 import { mapRowToListItem } from './usePatients';
 import { patientListRows, patientListSelect, patientSpecialtyFilter } from '../db/specialtySql';
+import { useLeftOutPatientsKey } from './useLeftOutPatients';
+import { leftOutPatientsFilter } from '../utils/setupListFilter';
 
 /** A search result is a list row: the shared list fields only (mapRowToListItem). */
 function mapRowToSearchResult(row: any): PatientListItem {
@@ -40,6 +42,8 @@ export function useMessagePatientSearch(
 } {
   const [debouncedTerm, setDebouncedTerm] = useState(searchTerm);
   const searchLimit = Math.max(1, options.limit ?? 50);
+  // A telehealth demo visitor's search leaves out the surgical seed copies (utils/setupListFilter.ts).
+  const leftOutKey = useLeftOutPatientsKey();
 
   // Debounce search term
   useEffect(() => {
@@ -121,6 +125,12 @@ export function useMessagePatientSearch(
       queryParams.push(filters.dateTo);
     }
 
+    const leftOut = leftOutPatientsFilter(leftOutKey, 'p');
+    if (leftOut) {
+      conditions.push(leftOut.condition);
+      queryParams.push(leftOut.param);
+    }
+
     const hasConditions = conditions.length > 0;
     const whereClause = hasConditions ? `WHERE ${conditions.join(' AND ')}` : '';
 
@@ -151,6 +161,7 @@ export function useMessagePatientSearch(
     filters.dateFrom,
     filters.dateTo,
     searchLimit,
+    leftOutKey,
   ]);
 
   // Only run query if there are some search criteria

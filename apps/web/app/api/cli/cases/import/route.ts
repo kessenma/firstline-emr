@@ -10,7 +10,7 @@ import { NextResponse } from "next/server";
 import { validateImportInput } from "@firstline/shared/my-cases";
 import { NO_STORE, readSmallJson, withCli } from "@/lib/cli/keys/http";
 import { cliImport, sessionForKeyAdmin } from "@/lib/my-cases/cliCases";
-import { errorResponse, invalid } from "@/lib/my-cases/http";
+import { errorResponse, invalid, surgeryOffResponse } from "@/lib/my-cases/http";
 
 /** 500 rows of a spreadsheet, with room to spare. */
 const MAX_BODY_BYTES = 1_048_576;
@@ -24,6 +24,11 @@ export async function POST(request: Request) {
       if (raw === null) throw invalid(["Send the rows as JSON, 1 MB at most."]);
       const v = validateImportInput(raw);
       if (!v.ok) throw invalid(v.details);
+      // Surgery off (org-modules plan, D10): a dry run still answers, an import is refused.
+      if (!v.value.dryRun) {
+        const off = await surgeryOffResponse();
+        if (off) return off;
+      }
       return NextResponse.json(await cliImport(v.value, session), { headers: NO_STORE });
     } catch (error) {
       return errorResponse(error, "cli cases import");

@@ -40,6 +40,10 @@ export interface Notification {
   createdAt: string;
   patientId?: string;
   redirectTo?: string;
+  /** The row's source: a thread, or a mission (the server keeps a mission notice's id here). */
+  sourceId?: string;
+  /** internal_message, patient_message, patient_action, case_list…: sent by the list API from notification-taps Phase 1. */
+  category?: string | null;
   isAdminNotification?: boolean;
   actionUrl?: string;
   description?: string;

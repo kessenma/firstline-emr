@@ -37,3 +37,23 @@ export function getRegistrationMessage(language: string, orgName: string): strin
     const key = language.toLowerCase() as keyof typeof registrationMessages;
     return withOrg(registrationMessages[key] ?? registrationMessages.english, orgName);
 }
+
+/** What an admin saved in Patient intake (the newest patient_intakes row), if anything. */
+export interface SavedIntakeWords {
+    mode: string | null;
+    confirmationMessage: string | null;
+}
+
+/**
+ * The message sent after a patient submits the intake form: the admin's own confirmation
+ * when Patient intake is on "custom" and it has words (the editor's rule,
+ * intakeEditorState.ts), otherwise the built-in one in the patient's language.
+ */
+export function registrationConfirmationText(
+    saved: SavedIntakeWords | null | undefined,
+    language: string,
+    orgName: string,
+): string {
+    const own = saved?.mode === "custom" ? saved.confirmationMessage?.trim() : "";
+    return own ? withOrg(own, orgName) : getRegistrationMessage(language, orgName);
+}

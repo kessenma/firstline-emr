@@ -12,7 +12,17 @@ import { NoSpecialtyDoctorsModal } from "../modals/NoSpecialtyDoctorsModal";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useAvailableSpecialties } from "@/hooks/useAvailableSpecialties";
+import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties";
+import { refreshLookFirst } from "@/components/medgemma/useLookFirst";
 import { SPECIALTY_CHANGE_DENIED_MESSAGE } from "@firstline/shared/care-team";
+import {
+  hasStatusAndPriority,
+  SPECIALTY_NEEDS_PRIORITY,
+  SPECIALTY_NEEDS_STATUS_AND_PRIORITY,
+} from "@firstline/shared/patient-dashboard";
+import { isTelehealthSet } from "@firstline/shared/patient";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
+import { TriageSuggestion } from "@/components/medgemma/TriageSuggestion";
 
 interface SpecialtyCellProps {
   specialty: DoctorSpecialtyList | "Not Selected";
@@ -44,12 +54,11 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
   patientCountry = "Unknown",
   patientLanguage = "English",
 }) => {
-  // Condition: Disable if status is "Pre-Op / Not Cleared" or priority is "Not Selected"
-  const isStatusOrPriorityMissing =
-    !status ||
-    status === "Pre-Op / Not Cleared" ||
-    !priority ||
-    priority === "Not Selected";
+  // The triage gate follows the organization's status set (org-modules D6). Surgical: a status
+  // past "Pre-Op / Not Cleared" and a priority. Telehealth: a priority; the server then moves
+  // New to In care in the same save as the specialty.
+  const statusSet = usePatientStatusSet();
+  const isStatusOrPriorityMissing = !hasStatusAndPriority(status, priority, statusSet);
   const isDisabled = isStatusOrPriorityMissing || !canChangeSpecialty || disabled;
 
   // Track hover state & mouse position
@@ -86,7 +95,9 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
   const tooltipMessage = !canChangeSpecialty
     ? SPECIALTY_CHANGE_DENIED_MESSAGE
     : isStatusOrPriorityMissing
-      ? "Select both Status and Priority before choosing a specialty."
+      ? isTelehealthSet(statusSet)
+        ? SPECIALTY_NEEDS_PRIORITY
+        : SPECIALTY_NEEDS_STATUS_AND_PRIORITY
       : disabled &&
           typeof loadingState === "string" &&
           loadingState !== "specialty"
@@ -105,6 +116,8 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
   )
     ? [specialty as DoctorSpecialtyList]
     : [];
+  // The names a patient may take here (org-modules D7; narrowed for a telehealth demo visitor).
+  const offeredForPatients = useSpecialtyChoices("patients", currentSpecialties);
 
   // Handle specialty change with notification
   const handleSpecialtyChange = useCallback(
@@ -166,6 +179,8 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
 
         // Update the UI
         onChange(newSpecialties);
+        // A specialty is triage: MedGemma's look-first mark clears now.
+        void refreshLookFirst(queryClient);
 
         // Trigger notification for the first specialty
         await sendSpecialtyNotification({
@@ -221,6 +236,8 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
 
       // Update the UI
       onChange([selectedSpecialtyForModal]);
+      // A specialty is triage: MedGemma's look-first mark clears now.
+      void refreshLookFirst(queryClient);
 
       // Send notification to triage team about specialty without doctors
       try {
@@ -275,6 +292,8 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
 
       // Update the UI
       onChange([specialty as DoctorSpecialtyList]);
+      // A specialty is triage: MedGemma's look-first mark clears now.
+      void refreshLookFirst(queryClient);
 
       // Send notifications
       await sendSpecialtyNotification({
@@ -328,6 +347,17 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
           showAvailabilityIndicators={true}
         />
 
+        {/* MedGemma's suggestion (docs/features/medgemma/triage-specialty.md): once the cell
+            is editable; Use picks it exactly like the dropdown does. */}
+        <TriageSuggestion
+          patientId={patientId}
+          editable={!isStatusOrPriorityMissing && canChangeSpecialty}
+          hasSpecialty={isSpecialtySelected(specialty)}
+          withClinicians={cachedAvailableSpecialties}
+          busy={isLoading || isNotifying || disabled}
+          onUse={(name) => void handleSpecialtyChange([name as DoctorSpecialtyList])}
+        />
+
         <AnimatePresence>
           {isHovered && isDisabled && tooltipMessage && (
             <motion.div
@@ -361,7 +391,10 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
         onProceedAnyway={handleProceedAnyway}
         onSelectAlternative={handleSelectAlternative}
         isLoadingAlternatives={isLoadingAlternatives}
-        availableSpecialties={availableSpecialties}
+        // Only names this patient may take (the organization's specialties for patients; on a
+        // demo, the visitor's own list): a clinician's specialty of a field not in use for
+        // patients would be refused on save.
+        availableSpecialties={availableSpecialties.filter((name) => offeredForPatients.includes(name))}
       />
     </>
   );

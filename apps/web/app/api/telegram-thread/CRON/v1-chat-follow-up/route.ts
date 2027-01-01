@@ -91,7 +91,7 @@ export async function GET(req: NextRequest) {
       status: thread.status,
     }));
 
-    // The organization's name, for the reminder text the notifications server sends.
+    // The organization's name, for the reminder text the telegram-bots container sends.
     const orgName = await getOrgDisplayName();
     return NextResponse.json({ followUps, orgName }, { status: 200 });
   } catch (error) {

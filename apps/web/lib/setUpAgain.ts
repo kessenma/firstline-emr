@@ -15,6 +15,7 @@
 //   per window, in its last SET_UP_AGAIN_REMINDER_HOURS. There is no job runner
 //   in the web app, so it goes out on the first status read in that time
 //   (both clients read it after sign-in and when the app opens).
+import { noticeLinks } from "@firstline/shared/notifications";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/db/connection";
 import {
@@ -34,7 +35,7 @@ import {
 } from "@firstline/shared/2fa";
 
 /** Where the reminder and the banner lead on the web (UserProfileView opens its 2FA part). */
-export const SET_UP_AGAIN_PROFILE_PATH = "/my-profile?twoFactor=again";
+export const SET_UP_AGAIN_PROFILE_PATH = noticeLinks.myProfileTwoFactorAgain();
 
 /** The account's window, if one is open or over. */
 export async function loadSetUpAgainWindow(

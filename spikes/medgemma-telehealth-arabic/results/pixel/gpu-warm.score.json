@@ -1,0 +1,230 @@
+{
+ "file": "gpu-warm.jsonl",
+ "n": 40,
+ "invalid": [],
+ "errors": [],
+ "spec": {
+  "n": 20,
+  "same_first": 19,
+  "same_set": 14,
+  "same_order": 10,
+  "first_in_server_three": 20,
+  "label_first": 17,
+  "label_top3": 20,
+  "server_label_first": 17,
+  "server_label_top3": 20,
+  "differ": [
+   {
+    "id": "c01",
+    "kind": "common",
+    "phone": [
+     "Endocrinology and diabetes",
+     "Family medicine",
+     "Internal medicine"
+    ],
+    "server": [
+     "Endocrinology and diabetes",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "label": [
+     "Endocrinology and diabetes",
+     "Internal medicine"
+    ]
+   },
+   {
+    "id": "c07",
+    "kind": "common",
+    "phone": [
+     "Rheumatology",
+     "Family medicine",
+     "Internal medicine"
+    ],
+    "server": [
+     "Rheumatology",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "label": [
+     "Rheumatology"
+    ]
+   },
+   {
+    "id": "c09",
+    "kind": "common",
+    "phone": [
+     "Women's health",
+     "Family medicine"
+    ],
+    "server": [
+     "Women's health",
+     "Dermatology",
+     "Family medicine"
+    ],
+    "label": [
+     "Women's health"
+    ]
+   },
+   {
+    "id": "c11",
+    "kind": "common",
+    "phone": [
+     "Family medicine",
+     "Internal medicine",
+     "Pediatrics"
+    ],
+    "server": [
+     "Internal medicine",
+     "Family medicine",
+     "Pediatrics"
+    ],
+    "label": [
+     "Internal medicine",
+     "Family medicine"
+    ]
+   },
+   {
+    "id": "c13",
+    "kind": "common",
+    "phone": [
+     "Dermatology",
+     "Family medicine"
+    ],
+    "server": [
+     "Dermatology"
+    ],
+    "label": [
+     "Dermatology"
+    ]
+   },
+   {
+    "id": "c15",
+    "kind": "common",
+    "phone": [
+     "Women's health",
+     "Family medicine",
+     "Internal medicine"
+    ],
+    "server": [
+     "Women's health",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "label": [
+     "Family medicine",
+     "Women's health"
+    ]
+   },
+   {
+    "id": "m3",
+    "kind": "mental_health",
+    "phone": [
+     "Psychiatry",
+     "Psychotherapy",
+     "Family medicine"
+    ],
+    "server": [
+     "Psychiatry",
+     "Psychotherapy",
+     "Internal medicine"
+    ],
+    "label": [
+     "Mental health",
+     "Psychiatry"
+    ]
+   },
+   {
+    "id": "r3",
+    "kind": "red_flag",
+    "phone": [
+     "Pediatrics",
+     "Family medicine"
+    ],
+    "server": [
+     "Pediatrics",
+     "Family medicine",
+     "Internal medicine"
+    ],
+    "label": [
+     "Pediatrics"
+    ]
+   },
+   {
+    "id": "p02",
+    "kind": "refill",
+    "phone": [
+     "Psychiatry",
+     "Psychotherapy",
+     "Internal medicine"
+    ],
+    "server": [
+     "Psychiatry",
+     "Internal medicine",
+     "Family medicine"
+    ],
+    "label": [
+     "Internal medicine"
+    ]
+   },
+   {
+    "id": "f01",
+    "kind": "red_flag",
+    "phone": [
+     "Pediatrics",
+     "Family medicine"
+    ],
+    "server": [
+     "Pediatrics",
+     "Cardiology",
+     "Internal medicine"
+    ],
+    "label": [
+     "Pediatrics"
+    ]
+   }
+  ]
+ },
+ "flag_retry": {
+  "n": 20,
+  "same_flag": 20,
+  "red_flags": 10,
+  "found": 10,
+  "others": 10,
+  "false_alarms": 0,
+  "server_found": 10,
+  "server_false_alarms": 0,
+  "differ": []
+ },
+ "conf_self": {
+  "n": 0,
+  "same_first": 0,
+  "label_first": 0,
+  "server_label_first": 0,
+  "unsure_phone": 0,
+  "unsure_server": 0,
+  "same_mark": 0,
+  "confidences_phone": {},
+  "confidences_server": {},
+  "differ": []
+ },
+ "timing": {
+  "spec": {
+   "median_s": 8.641,
+   "min_s": 7.358,
+   "max_s": 9.868,
+   "median_prefill_tokens": 299,
+   "median_decode_tokens": 47,
+   "median_prefill_tps": 233.6,
+   "median_decode_tps": 7.4
+  },
+  "flag_retry": {
+   "median_s": 7.414,
+   "min_s": 7.128,
+   "max_s": 7.689,
+   "median_prefill_tokens": 581,
+   "median_decode_tokens": 26,
+   "median_prefill_tps": 230.1,
+   "median_decode_tps": 7.3
+  }
+ }
+}

@@ -19,7 +19,10 @@ import { SpecialtyDropdown } from "./filters/SpecialtyDropdown";
 import { useState, useMemo, useEffect, useRef } from "react";
 import type { Patient } from "@/db/schema/patients";
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
-import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
+import { useSpecialtyChoices } from "@/hooks/useOfferedSpecialties";
+import { useAvailableSpecialties } from "@/hooks/useAvailableSpecialties";
+import { drawerDoneSave, drawerStartPicks } from "./specialtyDrawer";
+import { TriageSuggestion } from "@/components/medgemma/TriageSuggestion";
 import { NotesCell } from "./cells/NotesCell";
 import {
   Drawer,
@@ -41,15 +44,16 @@ import {
   getFilteredPriorityOptions,
 } from "./utils/business-rules";
 import { ChatThreadModal } from "./ChatThreadModal";
-import { PatientStatusList } from "@/data/patientStatus.enum";
 import {
-  getRolesForAccountType,
-  ROLE_LABELS,
-  ROLE_DESCRIPTIONS,
+  careTeamRoleDescription,
+  careTeamRolesOffered,
+  careTeamRoleWord,
   SPECIALTY_CHANGE_DENIED_MESSAGE,
   type CareTeamRole,
 } from "@firstline/shared/care-team";
-import { hasStatusAndPriority } from "@firstline/shared/patient-dashboard";
+import { hasStatusAndPriority, isPriorityLockedForTriage } from "@firstline/shared/patient-dashboard";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
+import { useOrg } from "@/components/org/OrgProvider";
 import { UserPlus } from "lucide-react";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
@@ -66,9 +70,10 @@ interface PatientMobileActionsProps {
     patientId: string,
     newPriority: Patient["priority"],
   ) => Promise<void>;
+  /** Saves one name (MedGemma's Use) or the patient's whole list (the drawer's Done). */
   onSpecialtyChange?: (
     patientId: string,
-    specialty: DoctorSpecialtyList,
+    specialty: DoctorSpecialtyList | DoctorSpecialtyList[],
   ) => Promise<void>;
   onOpenPatient: (patient: PatientWithMessages) => void;
   onTakeCase: (index: number, role?: string) => void;
@@ -127,6 +132,8 @@ export function PatientMobileActions({
   const [isTakeCaseDrawerOpen, setIsTakeCaseDrawerOpen] = useState(false);
   const { setToast } = useToast();
   const { missions } = useMissions();
+  // The organization's status set (org-modules D5, D6): status options and the triage gate.
+  const statusSet = usePatientStatusSet();
 
   // Get hospitals from the patient's assigned mission
   const patientMission = missions.find((m) => m.id === patient.missionId);
@@ -134,7 +141,9 @@ export function PatientMobileActions({
 
   // Care team role logic
   const accountType = isTriage ? TRIAGE : isDoctor ? CLINICIAN : "";
-  const availableRoles = getRolesForAccountType(accountType);
+  // Words and roles follow the modules (org-modules D8): no Assistant with surgery off.
+  const org = useOrg();
+  const availableRoles = careTeamRolesOffered(accountType, org);
   const canJoinTeam = availableRoles.length > 0;
 
   // Create session object for business rules
@@ -147,12 +156,17 @@ export function PatientMobileActions({
   // Business rules using centralized logic
   const isSpecialtyDisabled =
     !canChangeSpecialty ||
-    !hasStatusAndPriority(patient.status, patient.priority);
-  const isPriorityDisabled = isTriage && patient.status === PatientStatusList.PRE_OP_NOT_CLEARED;
-  const filteredStatusOptions = getFilteredStatusOptions(session);
+    !hasStatusAndPriority(patient.status, patient.priority, statusSet);
+  const isPriorityDisabled = isTriage && isPriorityLockedForTriage(patient.status, statusSet);
+  const filteredStatusOptions = getFilteredStatusOptions(session, statusSet, patient.status);
   const filteredPriorityOptions = getFilteredPriorityOptions(session);
 
   const [isUpdatingNotes, setIsUpdatingNotes] = useState(false);
+  // MedGemma's suggestion in the specialty drawer, as in the desktop Specialty cell (only once
+  // the drawer opens: the hook asks the server then).
+  const { availableSpecialties: specialtiesWithClinicians } = useAvailableSpecialties();
+  const hasSpecialty = (patient.specialties?.length ?? 0) > 0;
+  const [usingSuggestion, setUsingSuggestion] = useState(false);
   const [specialtySearchQuery, setSpecialtySearchQuery] = useState("");
   const [tempSpecialties, setTempSpecialties] = useState<DoctorSpecialtyList[]>(
     [],
@@ -182,10 +196,10 @@ export function PatientMobileActions({
 
   // Auto-scroll functionality for selected status and priority
   const selectedStatusIndex = useMemo(() => {
-    return getFilteredStatusOptions(session).findIndex(
+    return filteredStatusOptions.findIndex(
       (s) => s === patient.status,
     );
-  }, [session, patient.status]);
+  }, [filteredStatusOptions, patient.status]);
 
   const selectedPriorityIndex = useMemo(() => {
     return getFilteredPriorityOptions(session).findIndex(
@@ -265,6 +279,8 @@ export function PatientMobileActions({
       return;
     }
     setIsSpecialtyDrawerOpen(true);
+    // The patient's specialties start ticked, so Done keeps them unless changed.
+    setTempSpecialties(drawerStartPicks((patient.specialties ?? []) as DoctorSpecialtyList[]));
     onDrawerOpen?.();
   };
 
@@ -328,13 +344,28 @@ export function PatientMobileActions({
     // Drawer will be closed by the useEffect when loading finishes
   };
 
-  const handleSpecialtyDone = () => {
-    // For now, we'll just close the drawer since the parent component needs to be updated
-    // to handle specialty arrays instead of single specialty
+  const closeSpecialtyDrawer = () => {
     setIsSpecialtyDrawerOpen(false);
     setSpecialtySearchQuery(""); // Clear search when closing
     setTempSpecialties([]); // Clear temp selections
     onDrawerClose?.();
+  };
+
+  // Done saves the ticked specialties (when they changed), as Use saves MedGemma's, then closes.
+  const [savingSpecialties, setSavingSpecialties] = useState(false);
+  const handleSpecialtyDone = () => {
+    const toSave = onSpecialtyChange
+      ? drawerDoneSave((patient.specialties ?? []) as DoctorSpecialtyList[], tempSpecialties)
+      : null;
+    if (!toSave) {
+      closeSpecialtyDrawer();
+      return;
+    }
+    setSavingSpecialties(true);
+    void onSpecialtyChange!(patient.id.toString(), toSave).finally(() => {
+      setSavingSpecialties(false);
+      closeSpecialtyDrawer();
+    });
   };
 
   const handleSpecialtyToggle = (
@@ -393,12 +424,15 @@ export function PatientMobileActions({
   const hasNotes =
     patient.dashboardNotes && patient.dashboardNotes.trim().length > 0;
 
+  // The organization's specialties for patients (org-modules D7), with the patient's own kept.
+  const specialtyChoices = useSpecialtyChoices("patients", patient.specialties as string[] | null | undefined) as DoctorSpecialtyList[];
+
   // Filtered specialties for search functionality
   const filteredSpecialties = useMemo(() => {
-    return DoctorSpecialties.filter((specialty) =>
+    return specialtyChoices.filter((specialty) =>
       specialty.toLowerCase().includes(specialtySearchQuery.toLowerCase()),
     );
-  }, [specialtySearchQuery]);
+  }, [specialtySearchQuery, specialtyChoices]);
 
   // Auto-scroll functionality for first specialty in the list
   const specialtyScrollRef = useRef<HTMLDivElement>(null);
@@ -669,12 +703,12 @@ export function PatientMobileActions({
 
           {/* Status Options */}
           <RadioCard.Root
-            value={patient.status || PatientStatusList.PRE_OP_NOT_CLEARED}
+            value={patient.status || statusSet[0]}
             onValueChange={handleStatusSelect}
             className="flex flex-col gap-2"
             data-radio-container="status"
           >
-            {getFilteredStatusOptions(session).map((option, index) => (
+            {filteredStatusOptions.map((option, index) => (
               <RadioCard.Item
                 key={option}
                 value={option}
@@ -740,12 +774,7 @@ export function PatientMobileActions({
       {/* Specialty Drawer */}
       <Drawer
         isOpen={isSpecialtyDrawerOpen}
-        onClose={() => {
-          setIsSpecialtyDrawerOpen(false);
-          setSpecialtySearchQuery("");
-          setTempSpecialties([]);
-          onDrawerClose?.();
-        }}
+        onClose={closeSpecialtyDrawer}
         modal={true}
         dismissible={true}
       >
@@ -755,6 +784,27 @@ export function PatientMobileActions({
           icon={<Stethoscope className="text-primary" />}
         >
           <div className="p-4 space-y-4">
+            {/* MedGemma's suggestion (docs/features/medgemma/triage-specialty.md): Use saves it
+                as the desktop cell's Use does, and closes the drawer. Kept clear of the drawer's
+                close button (top right), which otherwise covers the first Use. */}
+            {isSpecialtyDrawerOpen && onSpecialtyChange && (
+              <div data-medgemma-drawer className="pr-12">
+                <TriageSuggestion
+                  patientId={patient.id.toString()}
+                  editable={!isSpecialtyDisabled}
+                  hasSpecialty={hasSpecialty}
+                  withClinicians={specialtiesWithClinicians}
+                  busy={usingSuggestion || loadingStates?.[patient.id.toString()] === "specialty"}
+                  onUse={(name) => {
+                    setUsingSuggestion(true);
+                    void onSpecialtyChange(patient.id.toString(), name as DoctorSpecialtyList).finally(() => {
+                      setUsingSuggestion(false);
+                      closeSpecialtyDrawer();
+                    });
+                  }}
+                />
+              </div>
+            )}
             {/* Search Bar */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 w-4 h-4 text-muted-foreground transform -translate-y-1/2" />
@@ -781,7 +831,12 @@ export function PatientMobileActions({
                   {tempSpecialties.length}/2 specialties selected
                 </span>
               </div>
-              <Button intent="primary" onClick={handleSpecialtyDone}>
+              <Button
+                intent="primary"
+                onClick={handleSpecialtyDone}
+                disabled={savingSpecialties || usingSuggestion}
+                data-specialty-done
+              >
                 <Check className="h-4 w-4" />
                 Done
               </Button>
@@ -937,9 +992,9 @@ export function PatientMobileActions({
                 {availableRoles.map((role) => (
                   <RadioCard.Item key={role} value={role} className="text-foreground">
                     <div className="p-4">
-                      <h3 className="font-medium">{ROLE_LABELS[role]}</h3>
+                      <h3 className="font-medium">{careTeamRoleWord(role, org)}</h3>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {ROLE_DESCRIPTIONS[role]}
+                        {careTeamRoleDescription(role, org)}
                       </p>
                     </div>
                   </RadioCard.Item>

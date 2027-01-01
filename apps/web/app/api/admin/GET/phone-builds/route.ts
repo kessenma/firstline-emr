@@ -8,15 +8,14 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { isDemo } from "@/lib/demo/config";
 import { readPhoneBuilds } from "@/lib/sessions/phoneBuilds";
 import { errorSummary } from "@/lib/errorSummary";
 
 export async function GET(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!session.isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
 
   try {
     // A demo shows each visitor the seeded staff's phones and their own, not other visitors'.

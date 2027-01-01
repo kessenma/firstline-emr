@@ -3,6 +3,8 @@
 // What the server, the web app and the phone app agree on for the demo.
 // The rules are in docs/features/demo-mode-contract.md.
 
+import type { DemoSetup } from './setup';
+
 /**
  * The word a visitor's demo account is made for. Each is one seeded account that is copied.
  * `admin` and `doctor` are what clients sent before the entry asked questions, and still mean
@@ -28,6 +30,25 @@ export interface DemoEntryKind {
   specialties?: string[];
   /** No practitioner of the field has reviewed it yet. */
   beta?: boolean;
+  /**
+   * What the kind offers instead for an answer to "Surgical missions or telehealth?" (org-modules
+   * D14; setup.ts): a telehealth clinician picks a Medicine specialty, not an orthopedic one.
+   * Read with `kindForSetup` (entrySetup.ts). Clients from before it read `field` and
+   * `specialties` only, and the server takes those for a request without that answer.
+   */
+  forSetup?: Partial<Record<DemoSetup, DemoEntryKindForSetup>>;
+  /**
+   * The answers to "Surgical missions or telehealth?" after which the kind is not offered: the
+   * anesthesia clinician after "Telehealth" (the anesthesia record needs surgery). Read with
+   * `kindOfferedAfter` (entrySetup.ts); the server refuses such a choice. Absent: every answer.
+   */
+  notFor?: DemoSetup[];
+}
+
+/** A kind's field and names for one answer to "Surgical missions or telehealth?". */
+export interface DemoEntryKindForSetup {
+  field?: string;
+  specialties?: string[];
 }
 
 /** What a demo's entry may ask: the kinds of account, and where each kind's guide is. */
@@ -66,6 +87,28 @@ export interface DemoInfo {
    * entry saying the same; clients show nothing when it is absent.)
    */
   notice: string;
+  /**
+   * The signed-in visitor's answer to "Surgical missions or telehealth?" (setup.ts), in the
+   * profile a visitor's own session reads; null while not asked. Absent for anyone else (signed
+   * out, the reviewer, every organization's server). Telehealth means the profile's `modules`,
+   * `specialtyFields` and the patient status set are narrowed for this visitor only.
+   */
+  setup?: DemoSetup | null;
+  /**
+   * The patient ids this visitor's lists leave out (setupPatients.ts): their space's copies of
+   * the seeded (surgical) patients, while `setup` is telehealth. Only in the profile a visitor's
+   * own session reads from GET /api/org/profile, for the phone's synced lists (the web filters
+   * on the server). Absent otherwise. A chart opened by its id still opens.
+   */
+  leftOutPatients?: string[];
+  /**
+   * The mission ids this visitor's lists leave out (setupMissions.ts): the seeded surgical
+   * missions, while `setup` is telehealth. Only in the profile a visitor's own session reads,
+   * for the phone's synced lists (the web filters on the server). Absent otherwise.
+   */
+  leftOutMissions?: string[];
+  /** The answers the entry may send as `setup` (servers from 31 Dec 2026 on). */
+  setups?: readonly DemoSetup[];
 }
 
 /**
@@ -108,6 +151,7 @@ export const DEMO_TEMPLATE_EMAILS: Readonly<Partial<Record<DemoRole, string>>> =
   admin: "amira@demo.firstline.local",
   doctor: "sara@demo.firstline.local",
   triage: "amira@demo.firstline.local",
+  anesthesia: "rana@demo.firstline.local",
 };
 
 /** The role a visitor's own account was made for (its e-mail starts with it), or null. */

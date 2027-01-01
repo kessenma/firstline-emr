@@ -10,9 +10,11 @@
  *                                           (buttonsCss.ts) and the text role utilities in
  *                                           @theme (typeRolesCss.ts)
  * - apps/site/styles/theme.generated.css    the same :root / .dark colour variables for the site
+ * - apps/research/styles/{generated-palette,theme.generated}.css  the site's two files again,
+ *                                           for the research site
  * - apps/docs/app/theme.generated.css       fumadocs --color-fd-* colours (docsTheme) and the
  *                                           docs reading roles (docsReadingCss.ts)
- * - apps/{web,site}/styles/fonts.generated.css, apps/docs/app/fonts.generated.css
+ * - apps/{web,site,research}/styles/fonts.generated.css, apps/docs/app/fonts.generated.css
  *                                           --font-sans / --font-mono (fontCss.ts)
  */
 
@@ -230,9 +232,12 @@ export function buildThemeFiles(): Record<string, string> {
   return {
     'apps/web/styles/generated-palette.css': palette,
     'apps/site/styles/generated-palette.css': palette,
+    'apps/research/styles/generated-palette.css': palette,
     'apps/web/styles/theme.generated.css': `${webThemeCss()}\n${webButtonCss()}\n${webTextRolesCss()}`,
     // The site's colour variables, the web's values (Phase 7)
     'apps/site/styles/theme.generated.css': siteThemeCss(),
+    // The research site (research.firstline.care) uses the site's colours, light and dark
+    'apps/research/styles/theme.generated.css': siteThemeCss(),
     // Docs colours, then the docs reading roles (docsReadingCss.ts, Phase 8)
     'apps/docs/app/theme.generated.css': `${docsThemeCss()}\n${docsReadingCss()}`,
     // Font variables per app (fontCss.ts, Phase 2)

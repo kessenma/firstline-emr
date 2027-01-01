@@ -9,6 +9,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { useOrg } from "@/components/org/OrgProvider";
 import { Button } from "@/components/ui/button";
 import { RadioCard } from "@/components/ui/radio-card";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
@@ -16,9 +17,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Users, Crown, Loader2, UserPlus, LogOut, ShieldMinus, MessageSquare } from "lucide-react";
 import { useSession } from "next-auth/react";
 import {
-  getRolesForAccountType,
-  ROLE_LABELS,
-  ROLE_DESCRIPTIONS,
+  careTeamRoleBadge,
+  careTeamRoleDescription,
+  careTeamRolesOffered,
+  careTeamRoleWord,
+  leadWord,
   type CareTeamRole,
 } from "@firstline/shared/care-team";
 import { buildPatientCardPayload, serializePatientCard } from "@firstline/shared/patient-share";
@@ -54,7 +57,10 @@ export function CareTeamModal({ patientId, patientName, isOpen, onClose }: CareT
 
   const currentUserId = (session?.user as any)?._id || (session?.user as any)?.id || "";
   const accountType = (session?.user as any)?.accountType || "";
-  const availableRoles = getRolesForAccountType(accountType);
+  // Words and roles follow the modules (org-modules D8): "Lead clinician" and no Assistant
+  // with surgery off; the stored role keys never change.
+  const org = useOrg();
+  const availableRoles = careTeamRolesOffered(accountType, org);
 
   const [selectedRole, setSelectedRole] = useState<CareTeamRole | "">("");
 
@@ -300,7 +306,7 @@ export function CareTeamModal({ patientId, patientName, isOpen, onClose }: CareT
                       ROLE_COLORS[member.role] || "bg-gray-100 text-gray-800"
                     }`}
                   >
-                    {member.role}
+                    {careTeamRoleBadge(member.role, org)}
                   </span>
                 </div>
               ))}
@@ -324,9 +330,9 @@ export function CareTeamModal({ patientId, patientName, isOpen, onClose }: CareT
                     {availableRoles.map((role) => (
                       <RadioCard.Item key={role} value={role}>
                         <div className="space-y-0.5">
-                          <div className="text-sm font-medium">{ROLE_LABELS[role]}</div>
+                          <div className="text-sm font-medium">{careTeamRoleWord(role, org)}</div>
                           <div className="text-xs text-muted-foreground">
-                            {ROLE_DESCRIPTIONS[role]}
+                            {careTeamRoleDescription(role, org)}
                           </div>
                         </div>
                       </RadioCard.Item>
@@ -429,7 +435,7 @@ export function CareTeamModal({ patientId, patientName, isOpen, onClose }: CareT
             <p className="text-sm text-muted-foreground">
               You will join as <strong>Assistant</strong> immediately. A message
               will be sent to the current lead asking them to accept you as the
-              new lead surgeon.
+              new {leadWord(org)}.
             </p>
 
             <div className="space-y-2">

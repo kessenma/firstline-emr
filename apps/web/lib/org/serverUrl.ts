@@ -7,6 +7,30 @@
 import { BRAND_DOMAIN } from "@firstline/shared/constants";
 import { appInviteLink } from "@firstline/shared/org";
 
+/**
+ * The address staff open the app at (PUBLIC_URL, else NEXTAUTH_URL), with no trailing slash;
+ * "" when neither is set. Telegram buttons and push data (`server`) use it. Unlike
+ * getServerBaseUrl it never falls back to the product site.
+ */
+export function publicBaseUrl(env: { PUBLIC_URL?: string; NEXTAUTH_URL?: string } = process.env): string {
+  return (env.PUBLIC_URL || env.NEXTAUTH_URL || "").replace(/\/+$/, "");
+}
+
+/**
+ * host[:port] of publicBaseUrl, lower-cased, default ports left out; "" when it is unset or not
+ * an http(s) address. Push data carries it as `server`, so a phone signed in to another server
+ * can tell the push isn't for it (docs/features/notification-taps/plan.md, Phase 3).
+ */
+export function publicServerHost(env: { PUBLIC_URL?: string; NEXTAUTH_URL?: string } = process.env): string {
+  const base = publicBaseUrl(env).trim();
+  if (!/^https?:\/\//i.test(base)) return "";
+  try {
+    return new URL(base).host.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
 export function getServerBaseUrl(): string {
   const candidates = [process.env.NEXTAUTH_URL, process.env.NEXT_PUBLIC_SITE_URL];
   for (const c of candidates) {

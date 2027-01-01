@@ -15,7 +15,8 @@ describe("registry", () => {
       (f) => !CONFIG_VARS.some((v) => v.feature === f.id && v.need === "required"),
     ).map((f) => f.id);
     expect(settingsOnly.sort()).toEqual(
-      ["admin-consoles", "app-links", "offline-sync", "sign-in-policy"].sort(),
+      // push: off until an admin turns it on; every setting has a default (push gateway).
+      ["admin-consoles", "app-links", "offline-sync", "push", "sign-in-policy"].sort(),
     );
     for (const id of settingsOnly) {
       expect(CONFIG_FEATURES.find((f) => f.id === id)!.level).toBe("optional");

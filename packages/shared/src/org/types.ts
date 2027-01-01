@@ -7,6 +7,8 @@
 import type { LegalDocument } from "../legal-content/types";
 import type { DemoInfo } from "../demo/types";
 import type { MonthNameSettings } from "../patient-utils/monthNames";
+import type { ProfileSpecialtyField } from "./specialtyFields";
+import type { MissionWordKey } from "./workStyle";
 
 /** The 8 languages the patient intake form offers. English is the base. */
 export const PATIENT_LANGUAGES = [
@@ -152,6 +154,25 @@ export interface PublicOrgProfile {
    * Absent on older servers: every beta feature is then off.
    */
   betaFeatures?: string[];
+  /**
+   * Keys of the modules that are on (`@firstline/shared/modules`), worked out on the server: the
+   * anesthesia record only when surgery and its Beta switch are both on. Read it with
+   * `modulesOn` / `isModuleOn`. Absent on older servers: the defaults (surgery on), today's app.
+   */
+  modules?: string[];
+  /**
+   * The specialty fields in use, each with the specialties it offers (not retired), in the
+   * catalogue's order (`ProfileSpecialtyField` in ./specialtyFields). Pickers read it with
+   * `offeredSpecialtyNames`. Absent on older servers (and when the catalogue could not be read):
+   * the eight orthopedic names, as before.
+   */
+  specialtyFields?: ProfileSpecialtyField[];
+  /**
+   * The organisation's word for "mission" (programs D2), a key of `MISSION_WORD_KEYS`; show it with
+   * `missionWord(key, { plural })`. On a demo, a visitor who answered "Telehealth" gets the
+   * Telehealth preset's word (org-modules D14). Absent on older servers: Mission.
+   */
+  missionWord?: MissionWordKey;
   /**
    * Present when this server is a public demo with made-up data. Absent or
    * null everywhere else, and on older servers: treat missing as "not a demo".

@@ -17,6 +17,7 @@ import { MY_CASES_SAMPLE_TIME_ZONE } from "./myCasesSample";
 import { WIPE_TABLES } from "./resetPlan";
 import {
   DEMO_ADMIN_KEY,
+  DEMO_ANESTHESIA_KEY,
   DEMO_DOCTOR_KEY,
   DEMO_ORGANIZATION,
   DEMO_REVIEWER_EMAIL,
@@ -27,6 +28,9 @@ import {
   type SeedTx,
 } from "./seed";
 import { CLINICIAN } from "@firstline/shared/user";
+import { SURGICAL_STATUSES } from "@firstline/shared/patient";
+import { orgModuleRowId } from "@/lib/orgModuleRowId";
+import { NOTICE_ROW_TYPES, noticeKind, noticeLink } from "@firstline/shared/notifications";
 
 type Row = Record<string, unknown>;
 
@@ -195,12 +199,14 @@ describe("seedDemo", () => {
     }
     // Every care-team row is on some patient's copy: none was left out, none belongs nowhere.
     expect(copied).toBe(rows.length);
-    // The three members beside a lead are there, and the patient with two leads shows both.
+    // The members beside a lead are there, and the patient with two leads shows both. The
+    // anesthesia clinician is on the sample case's patient and on the one whose case runs.
     const copyOf = (first: string) =>
       (inserted.get("patients")!.find((p) => p.firstName === first)!.careTeam as Row[]).map(
         (m) => `${String(m.email).split("@")[0]} ${m.role}${m.isLead ? " lead" : ""}`,
       );
-    expect(copyOf("Mahmoud")).toEqual(["omar surgeon lead", "sara consulting"]);
+    expect(copyOf("Mahmoud")).toEqual(["omar surgeon lead", "sara consulting", "rana consulting"]);
+    expect(copyOf("Daniel")).toContain("rana consulting");
     expect(copyOf("Gul")).toEqual(["omar surgeon lead", "huda triage"]);
     expect(copyOf("Samir")).toEqual(["james surgeon lead", "omar surgeon lead"]);
   });
@@ -242,6 +248,17 @@ describe("seedDemo", () => {
     await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" } });
     expect(inserted.has("organization_profile")).toBe(false);
     expect(inserted.get("users")!.some((u) => u.email === DEMO_REVIEWER_EMAIL)).toBe(false);
+  });
+
+  test("seeded patients use the surgical status set, the set of a fresh server and of the demo", async () => {
+    // The seed is one of the create paths (org-modules F8). It writes no module switch on a
+    // fresh server (surgery reads as on) and switches every module on for the demo (D14), so
+    // its patients take values of the surgical set only, never the telehealth ones.
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" } });
+    const statuses = new Set(inserted.get("patients")!.map((p) => p.status as string));
+    for (const s of statuses) expect(SURGICAL_STATUSES).toContain(s as (typeof SURGICAL_STATUSES)[number]);
+    expect(statuses.size).toBeGreaterThan(1);
   });
 
   test("a demo server's seed names the made-up organization", async () => {
@@ -314,6 +331,19 @@ describe("seedDemo", () => {
     expect(first.inserted.get("team_members")!.some((m) => m.userId === anesthesiaLeads[0].userId && m.missionId === amman && !m.leftAt)).toBe(true);
     expect(first.inserted.get("case_assignments")!.some((a) => a.userId === anesthesiaLeads[0].userId && a.missionId === amman)).toBe(false);
     expect(second.inserted.get("mission_roles")!.find((r) => r.role === "anesthesia_lead")!.id).toBe(anesthesiaLeads[0].id);
+    // That lead is the seeded anesthesia clinician: the account the entry's Anesthesia field
+    // copies, an approved clinician (no admin) who holds the Anesthesia field's one specialty and
+    // is on the care team of the patient with the signed sample case.
+    expect(anesthesiaLeads[0].userId).toBe(seedId("users", DEMO_ANESTHESIA_KEY));
+    const rana = first.inserted.get("users")!.find((u) => u.id === seedId("users", DEMO_ANESTHESIA_KEY))!;
+    expect([rana.email, rana.accountType, rana.authorized, rana.doctorSpecialty]).toEqual([
+      `${DEMO_ANESTHESIA_KEY}@demo.firstline.local`,
+      CLINICIAN,
+      true,
+      ["Anesthesia"],
+    ]);
+    expect(first.inserted.get("admins")!.some((r) => r.userId === rana.id)).toBe(false);
+    expect(first.inserted.get("patient_care_team")!.some((m) => m.patientId === mahmoud.id && m.userId === rana.id)).toBe(true);
     // Every assignment points at a case and a local staff row the seed wrote.
     const caseIds = new Set(withDay.map((c) => c.id));
     const staffIds = new Set(first.inserted.get("mission_local_staff")!.map((r) => r.id));
@@ -321,6 +351,15 @@ describe("seedDemo", () => {
       expect(caseIds.has(a.caseId)).toBe(true);
       if (a.localStaffId) expect(staffIds.has(a.localStaffId)).toBe(true);
     }
+  });
+
+  test("a demo server's seed writes the module switches, every module on; the local script none", async () => {
+    const demo = recordingTx();
+    await seedDemo(demo.tx, { password: { mode: "shared", password: "a-test-password" }, organization: true });
+    expect(demo.inserted.get("org_modules")).toEqual([{ key: "surgery", id: orgModuleRowId("surgery"), enabled: true }]);
+    const local = recordingTx();
+    await seedDemo(local.tx, { password: { mode: "shared", password: "a-test-password" } });
+    expect(local.inserted.has("org_modules")).toBe(false);
   });
 
   test("a demo server's seed switches the anesthesia record on, for every visitor", async () => {
@@ -619,6 +658,28 @@ describe("seedDemo", () => {
       await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, reviewerPassword });
       expect(inserted.get("users")!.some((u) => u.email === DEMO_REVIEWER_EMAIL)).toBe(false);
       expect(inserted.get("users")!.some((u) => u.id === seedId("users", "reviewer"))).toBe(false);
+    }
+  });
+
+  test("notices: stored as their kind in the catalog stores it, none for the accounts visitors copy", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" } });
+    const rows = inserted.get("notifications")!;
+    expect(rows.length).toBeGreaterThan(0);
+    const byMessage = new Map(rows.map((n) => [String(n.message), n]));
+    // The Telegram registration is the intake form's notice (an alert about the patient), not a
+    // patient update; the sign-up opens New signups.
+    const intake = byMessage.get("New patient registration: Yusuf Saad via Telegram")!;
+    expect(intake.type).toBe(noticeKind("patient.intake_form").rowType);
+    expect(intake.category).toBe("patient_action");
+    expect(intake.redirectTo).toBe(`/patient/${intake.patientId}`);
+    const signup = rows.find((n) => n.type === "new_user_signup")!;
+    expect(signup.redirectTo).toBe(noticeLink("admin.new_signup"));
+    for (const n of rows) expect(NOTICE_ROW_TYPES).toContain(n.type as never);
+    // Visitors copy amira and sara: their samples come per visitor (sampleNotices.ts).
+    const links = inserted.get("user_notifications")!;
+    for (const key of [DEMO_ADMIN_KEY, DEMO_DOCTOR_KEY]) {
+      expect(links.filter((l) => l.userId === seedId("users", key))).toEqual([]);
     }
   });
 

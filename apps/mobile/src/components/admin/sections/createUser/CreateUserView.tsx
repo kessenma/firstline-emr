@@ -23,7 +23,12 @@ import { spacing, typography, borderRadius, shadows } from '../../../../utils/th
 import { RoleIcon } from '../../../ui/RoleIcon';
 import { useUserCreationViewModel } from '../../../../viewModels/admin/useUserCreationViewModel';
 import { LoadingState, ConfirmDialog } from '../../shared';
+import { DatePickerField } from '../../../form/DatePickerField';
+import { dateFromIsoDay, isoDay } from '../../../../utils/admin/userSections';
+import { PendingAccountsCard } from './PendingAccountsCard';
+import { accountCreatedNotice } from '../../../../utils/admin/accountCreated';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { useSpecialtyChoices } from '../../../../hooks/useSpecialtyChoices';
 import {
   MAX_DOCTOR_SPECIALTIES,
   STORED_ACCOUNT_TYPES,
@@ -36,7 +41,6 @@ export const CreateUserView: React.FC = () => {
   const {
     formData,
     updateField,
-    specialtyOptions,
     languageOptions,
     countryOptions,
     toggleSpecialty,
@@ -52,9 +56,13 @@ export const CreateUserView: React.FC = () => {
     isCreating,
     error,
   } = useUserCreationViewModel();
+  // The organization's names for people (cached profile, org-modules D7), plus any picked.
+  const specialtyChoices = useSpecialtyChoices('people', formData.doctorSpecialty);
 
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [currentStep, setCurrentStep] = useState<'account' | 'basic' | 'specific'>('account');
+  // Bumped after an account is made, so the pending list shows it.
+  const [pendingKey, setPendingKey] = useState(0);
 
   const handleCreateUser = () => {
     if (!isFormComplete) {
@@ -72,24 +80,16 @@ export const CreateUserView: React.FC = () => {
       Alert.alert("Couldn't create the account", result.message);
       return;
     }
-    const name = `${formData.firstName} ${formData.lastName}`;
-    Alert.alert(
-      result.emailSent ? 'Account created' : 'Account created, email not sent',
-      result.emailSent
-        ? `${name} has been created and a setup email was sent to ${formData.email}.`
-        : `${name} has been created, but the setup email to ${formData.email} could not be sent. ` +
-            'Send it again from Existing Users on the web admin.',
-      [
-        {
-          text: 'Create Another',
-          onPress: () => {
-            resetForm();
-            setCurrentStep('account');
-          },
-        },
-        { text: 'Done' },
-      ],
+    setPendingKey((k) => k + 1);
+    // The texts are made now, before the form is cleared.
+    const notice = accountCreatedNotice(
+      { emailSent: result.emailSent, name: `${formData.firstName} ${formData.lastName}`, email: formData.email },
+      () => {
+        resetForm();
+        setCurrentStep('account');
+      },
     );
+    Alert.alert(notice.title, notice.message, notice.buttons);
   };
 
   const renderAccountTypeSelection = () => (
@@ -274,26 +274,14 @@ export const CreateUserView: React.FC = () => {
         </View>
       </View>
 
-      {/* Date of Birth (Optional) */}
-      <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>
-          Date of Birth (Optional)
-        </Text>
-        <TextInput
-          style={[
-            styles.input,
-            {
-              backgroundColor: colors.backgroundSecondary,
-              color: colors.text,
-              borderColor: colors.border,
-            },
-          ]}
-          value={formData.dob}
-          onChangeText={(value) => updateField('dob', value)}
-          placeholder="YYYY-MM-DD"
-          placeholderTextColor={colors.textSecondary}
-        />
-      </View>
+      {/* Date of Birth (Optional): a date picker, sent as YYYY-MM-DD */}
+      <DatePickerField
+        label="Date of Birth (Optional)"
+        value={dateFromIsoDay(formData.dob)}
+        onChange={(date) => updateField('dob', isoDay(date))}
+        onClear={() => updateField('dob', '')}
+        type="past"
+      />
 
       {isBasicInfoComplete && (
         <TouchableOpacity
@@ -381,7 +369,7 @@ export const CreateUserView: React.FC = () => {
             <Text style={[styles.label, { color: colors.textSecondary }]}>
               Specialties * (choose 1 or {MAX_DOCTOR_SPECIALTIES})
             </Text>
-            {renderChips(specialtyOptions, formData.doctorSpecialty, toggleSpecialty, canAddSpecialty)}
+            {renderChips(specialtyChoices, formData.doctorSpecialty, toggleSpecialty, canAddSpecialty)}
           </View>
         )}
 
@@ -407,6 +395,7 @@ export const CreateUserView: React.FC = () => {
   }
 
   return (
+    <View style={styles.container}>
     <ScrollView
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -592,12 +581,24 @@ export const CreateUserView: React.FC = () => {
         onCancel={() => setShowConfirmDialog(false)}
       />
     </ScrollView>
+
+    {/* Admin-created accounts still waiting for their owner, with a follow-up email. Kept out
+        of the form's ScrollView: inside it, the fields under First Name stopped taking focus
+        on iOS. */}
+    <View style={styles.pendingWrap}>
+      <PendingAccountsCard refreshKey={pendingKey} />
+    </View>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  pendingWrap: {
+    paddingHorizontal: spacing.base,
+    paddingBottom: spacing.base,
   },
   contentContainer: {
     padding: spacing.base,

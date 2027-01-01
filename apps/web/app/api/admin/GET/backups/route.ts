@@ -2,22 +2,17 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { backups } from "@/db/schema";
 import { users } from "@/db/schema";
 import { desc, eq, sql, and } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import type { BackupStatus, BackupMode } from "@firstline/shared/admin";
 
 export async function GET(request: Request) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get("page") || "1", 10);

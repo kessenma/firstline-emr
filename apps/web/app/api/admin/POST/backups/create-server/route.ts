@@ -2,10 +2,10 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import crypto from "crypto";
 import { db } from "@/db";
 import { backups } from "@/db/schema";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { generateServerBackup } from "@/lib/backup/backupGenerator";
 import { encryptBackup } from "@/lib/backup/encryptionService";
@@ -19,13 +19,8 @@ import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: Request) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const {
       backupMode,

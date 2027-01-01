@@ -3,6 +3,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { type NextRequest, NextResponse } from "next/server";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
@@ -233,7 +234,7 @@ export async function POST(request: NextRequest) {
         message: `New ${categoryLabel} from ${session.email}: "${title}"`,
         title: "New User Feedback",
         sourceId: created.id,
-        redirectTo: "/admin/user-feedback",
+        redirectTo: noticeLink("admin.feedback"),
       });
     } catch (notifError) {
       console.error("[feedback] Failed to send admin notification:", notifError);

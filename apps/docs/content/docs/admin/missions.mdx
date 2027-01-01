@@ -26,6 +26,11 @@ code:
   - apps/web/db/migrations/2026_02_17_07_hospitals_rich_objects.sql
   - apps/mobile/src/components/admin/sections/missions/
   - apps/mobile/src/viewModels/admin/useMissionsManagementViewModel.ts
+  - apps/mobile/src/utils/admin/missionForm.ts
+  - apps/mobile/src/components/admin/sections/missionRequests/
+  - apps/mobile/src/viewModels/admin/useMissionRequestsViewModel.ts
+  - apps/mobile/src/utils/admin/missionRequests.ts
+  - apps/mobile/src/components/admin/shared/WebOnlyPartRow.tsx
   - apps/mobile/src/screens/user-profile/components/MissionEnrollmentSheet.tsx
   - apps/web/hooks/useMissions.ts
   - packages/shared/src/my-cases/missionRoleLabels.ts
@@ -188,6 +193,24 @@ The bin button opens **Delete Mission**. Deleting:
 
 It can't be undone. To end a mission normally, set its **Status** to **Completed** instead.
 
+### On the iPhone app
+
+**Admin** tab → **Missions Management** does the same, laid out for a small screen:
+
+- **Create Mission** and **Edit Mission** take dates from a date picker. Files added under
+  **Attachments** while creating are uploaded once the mission exists; a file that can't be
+  attached is named, and you can add it later with **Edit**.
+- **Members** has **Open Group Chat** when you are in the mission's chat.
+- **Delete Mission** has the **Archive chat (keep messages read-only)** switch.
+- **Cases settings** and, with the anesthesia record on, **Anesthesia settings** are set on the
+  web: **Edit Mission** has a row for each that opens the web admin.
+
+<Shot id="missions-05-phone-web-rows" where="ios-sim" alt="Edit Mission in the iPhone app, scrolled to the On the web admin row for Cases settings">
+  iOS app in the simulator, local demo, signed in as amira@demo.firstline.local. Admin tab →
+  Missions Management, the pencil on the Amman mission, scrolled to "On the web admin". With the
+  anesthesia record off only the Cases settings row shows.
+</Shot>
+
 ## Mission Join Requests
 
 Staff can ask to join a mission when they sign up or later with **Request to Join** in their profile.
@@ -199,6 +222,12 @@ Staff can ask to join a mission when they sign up or later with **Request to Joi
 
 - Approving adds the person to the mission and its group chat.
 - The person is notified either way. The decision, reviewer and notes are kept.
+
+On the iPhone app, **Admin** tab → **Mission Join Requests** lists the requests as cards, pending first. Tap a
+count to show that status, or search by name, email or mission. **Approve** and **Deny** open the
+same notes step. The list reads what the phone has synced, so it opens without a connection; the
+decision needs one. A request you just decided shows "Waiting to sync" until the phone has the
+server's copy.
 
 <Shot id="missions-02-join-request" where="web" alt="A pending mission join request with the approve dialog open">
   The demo seeds no join requests: first sign in as karim@demo.firstline.local, open Profile and use

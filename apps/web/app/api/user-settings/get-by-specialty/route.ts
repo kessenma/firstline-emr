@@ -6,6 +6,7 @@ import { users } from "@/db/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { CLINICIAN } from "@firstline/shared/user";
 import { personHoldsSpecialty } from "@/lib/specialties/read";
+import { demoAccountFilter } from "@/lib/demo/spaceFilter";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,9 @@ export async function POST(req: NextRequest) {
           patientCountry
             ? sql`${users.countries} @> ARRAY[${patientCountry}]::text[]`
             : sql`true`, // If no country specified, don't filter by country
+          // On a demo: the seeded clinic and the visitor's own accounts (a telehealth visitor's
+          // clinicians included), never another visitor's. Every account elsewhere.
+          demoAccountFilter(session),
         ),
       );
 

@@ -2,13 +2,16 @@
 
 export const dynamic = "force-dynamic";
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
-import { eq, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { patientListResponse } from "@/lib/patient/listPage";
 import { PatientStatusList } from "@/data/patientStatus.enum";
+import { notArchivedPatient } from "@/lib/patient/archive";
+import { statusForCreate } from "@/lib/patient/statusSet";
 import { getActiveIntakeMission } from "@/lib/missions/getActiveIntakeMission";
 import { notificationService } from "@/lib/NotificationService";
 import { validateCreateListItems, type ListItemInput } from "@firstline/shared/clinical";
@@ -67,7 +70,7 @@ export async function GET(request: NextRequest) {
     return await patientListResponse(
       request.url,
       session,
-      includeDischarged ? undefined : ne(patients.status, PatientStatusList.POST_OP_DISCHARGED),
+      includeDischarged ? undefined : notArchivedPatient(),
     );
   } catch (error: any) {
     console.error("[Error] Failed to fetch all patients:", error.message);
@@ -155,6 +158,15 @@ export async function POST(request: NextRequest) {
       if (problem) return NextResponse.json({ message: problem, field }, { status: 400 });
     }
 
+    // The status follows the organization's status set (lib/patient/statusSet.ts, org-modules
+    // D5): a missing status or the surgical default becomes the set's first value ("New" in a
+    // telehealth organization); a value of the other set is refused. A demo visitor who
+    // answered "telehealth" gets that set for their own patients (org-modules D14).
+    const createStatus = await statusForCreate(status, session);
+    if (!createStatus.ok) {
+      return NextResponse.json({ message: createStatus.error, field: "status" }, { status: 400 });
+    }
+
     // Build patient data
     const patientData: any = {
       firstName,
@@ -165,7 +177,7 @@ export async function POST(request: NextRequest) {
       city,
       country,
       priority: priority || "Not Selected",
-      status: status || PatientStatusList.PRE_OP_NOT_CLEARED,
+      status: createStatus.status,
       hospital: hospital || null,
       createdById: session.userId, // audit trail: who created this patient
       createdAt: new Date(),
@@ -215,6 +227,7 @@ export async function POST(request: NextRequest) {
             db,
             sentId,
             specialty ? [specialty] : specialtiesInput(specialties),
+            session,
           )
         : null;
     if (held && !held.ok) {
@@ -330,7 +343,7 @@ export async function POST(request: NextRequest) {
         accountType: TRIAGE,
         title: "New Patient",
         patientId: newPatient[0].id,
-        redirectTo: `/patient/${newPatient[0].id}`,
+        redirectTo: noticeLink("patient.created", { patientId: newPatient[0].id }),
         authorizedOnly: false,
       })
       .catch((err) =>

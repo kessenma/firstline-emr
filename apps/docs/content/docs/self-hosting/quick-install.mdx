@@ -25,7 +25,7 @@ code:
 ---
 
 The installer sets up a complete Firstline server: web app, database, file storage and the
-notifications server for the Telegram bots. It takes about 15 minutes, most of it building the app.
+`telegram-bots` container. It takes about 15 minutes, most of it building the app.
 
 Read the script first if you like: <Source path="scripts/install/install.sh" />.
 
@@ -76,12 +76,15 @@ It asks:
 1. The address for Firstline, and for file storage (`storage.` in front, unless you change it).
 2. On a fresh server, your email for the Coolify admin account.
 3. The **patient bot** token. The installer checks it with Telegram and reads the bot's name from
-   there, so you don't type the name. See [Telegram bot](/services/telegram-bot/).
-4. About staff notifications. Apple accepts pushes to the App Store app only when they are signed
-   with the publisher's key, which stays on Firstline's own servers, so your server can't push to
-   it. On your server, staff get their notices through a **staff Telegram bot** instead,
-   so the installer recommends one. Its name is read from Telegram too. See
-   [Staff bot](/services/staff-bot/).
+   there, so you don't type the name. See [Telegram bots](/services/telegram-bot/).
+4. How staff get notices when the app is closed. It explains both ways and asks about each; both
+   stay off unless you say yes:
+   - a **staff Telegram bot** (its token; the name is read from Telegram). See
+     [Staff bot](/services/staff-bot/).
+   - **iPhone push** through [Firstline's push gateway](/services/push-gateway/). It shows what
+     leaves your server for each push first. A yes sets `PUSH_GATEWAY_ENABLED=true`; the web app
+     registers with the gateway on its first start, once your address answers. To say yes without
+     being asked, run the installer with `--push` (or `FIRSTLINE_PUSH=1`).
 5. Whether to send email through [Resend](https://resend.com) (recommended: sign-up confirmations and
    password resets).
 
@@ -121,14 +124,14 @@ over (<Source path="apps/web/lib/setup/setupCode.ts" />). Once an account exists
 any more.
 
 Then open **Admin → Server Setup**. It lists every setting Firstline uses, which are set and which
-are missing, and checks the database, file storage and notifications server.
+are missing, and checks the database, file storage, the Telegram bots and push.
 
 ## Change settings later
 
 You can change anything the installer set up:
 
-- **In Firstline's admin dashboard**: day-to-day settings such as staff accounts, sign-in rules and
-  the staff bot. These take effect without a redeploy.
+- **In Firstline's admin dashboard**: day-to-day settings such as staff accounts, sign-in rules,
+  the staff bot and iPhone push (**Notifications → iPhone Push**). These take effect without a redeploy.
 - **In Coolify**: server settings are environment variables on the **firstline** resource (your
   project → firstline → Environment Variables). Change one there and press **Redeploy**. Settings
   whose name starts with `NEXT_PUBLIC_` are built into the app, so they always need a redeploy.

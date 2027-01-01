@@ -10,7 +10,7 @@ import {
 import { BottomSheetFlatList, BottomSheetModal } from '@gorhom/bottom-sheet';
 import { ChevronDown, Check, X } from 'lucide-react-native';
 import { useSignupContext } from '../SignupContext';
-import { DoctorSpecialties } from '../../../data/doctorSpecialty';
+import { useSpecialtyChoices } from '../../../hooks/useSpecialtyChoices';
 import { LanguagesList } from '../../../data/languages';
 import { CountriesList } from '../../../data/countries';
 import { digitsOnly } from '../../../utils/numberTyping';
@@ -236,6 +236,8 @@ const GenderSelector: React.FC<{
 export const ProfileStep: React.FC = () => {
   const { formData, updateFormData } = useSignupContext();
   const isDoctor = isClinician(formData.accountType);
+  // The server's specialty names for people (its profile, org-modules D7).
+  const specialtyOptions = useSpecialtyChoices('people', formData.doctorSpecialty);
 
   return (
     <View style={styles.container}>
@@ -300,7 +302,7 @@ export const ProfileStep: React.FC = () => {
             <MultiSelectPicker
               label="Clinician Specialty (max 2)"
               placeholder="Select specialties"
-              options={DoctorSpecialties}
+              options={specialtyOptions}
               value={formData.doctorSpecialty}
               onChange={(val) =>
                 updateFormData({
