@@ -1,1 +1,2 @@
+- 2027-01-01: A mission's marks are now called Head of anesthesia and Head of surgery, and the anesthesia record is marked "In review" in place of "Beta".
 - 2026-12-29: Ask for anesthesia from a chart on the web, now or later; the Theatre list shows open requests under "Asked for, no case yet", where a request is taken, given back or handed on.

@@ -1,6 +1,6 @@
 ---
 title: Beta features
-description: What Beta means in Firstline, how an admin switches a beta feature on or off, and which features are Beta today.
+description: What Beta means in Firstline, what the anesthesia record's In review mark means, how an admin switches a beta feature on or off, and which features are in the list today.
 keyFiles:
   - apps/web/components/adminDashboard/sections/beta-features/BetaFeaturesViewModel.ts
   - apps/web/lib/betaFeatures.ts
@@ -22,8 +22,9 @@ code:
   - docs/features/demo-mode-contract.md
 ---
 
-Some features are built but still marked **Beta**. This page explains what that means and how to
-switch one on. Other pages link here instead of repeating it.
+Some features are built but still being tried. They are switched on here, in **Beta Features**.
+This page explains what the marks **Beta** and **In review** mean and how to switch a feature on.
+Other pages link here instead of repeating it.
 
 <Illustration
   name="beta-switch"
@@ -44,12 +45,27 @@ switch one on. Other pages link here instead of repeating it.
 Your organization decides whether a beta feature is ready for its patients. Try it with made-up
 patients first, and have a clinician of that field look at it before your team relies on it.
 
+## What "In review" means [#in-review]
+
+The anesthesia record has a mark of its own. Its badge reads **In review**, and the sentence
+behind it is "Built from research. Not yet reviewed by an anesthesiologist."
+
+- **The software is built and tested by the developers**, with made-up patients. The mark does
+  not say the record is unfinished or likely to fail.
+- **Built from research.** What the record asks for, and how it lays it out, came from reading
+  how established records do the same jobs ([Sources and credits](/about/sources-and-credits/)).
+  The people who read them are not clinicians.
+- **Not yet reviewed by an anesthesiologist.** Until one has looked it over the mark stays, in
+  the app and in these docs.
+- Everything above about the switch holds for it too: off until an admin switches it on, and it
+  can be switched off again.
+
 ## Switch a feature on or off
 
-<Shot id="beta-01-web-section" where="web" alt="The Beta Features section of the web admin dashboard: the Anesthesia record row with a Beta badge beside its name, switched on, the line saying who switched it, and the settings heading with its Beta badge">
+<Shot id="beta-01-web-section" where="web" alt="The Beta Features section of the web admin dashboard: the Anesthesia record row with an In review badge beside its name, switched on, the line saying who switched it, and the settings heading with its In review badge">
   Local stack, signed in as an admin. Admin Dashboard → Beta Features. The Anesthesia record row
-  with the Beta badge beside its name, its switch on and the "Switched on by … on …" line (blur
-  the name), down to the heading "Anesthesia record: settings" with its Beta badge.
+  with the In review badge beside its name, its switch on and the "Switched on by … on …" line (blur
+  the name), down to the heading "Anesthesia record: settings" with its In review badge.
 </Shot>
 
 On the web:
@@ -60,7 +76,7 @@ On the web:
 
 In the iPhone app: **Admin** tab → **Beta Features**, the same switch.
 
-<Shot id="beta-02-phone-section" where="ios-sim" alt="Beta Features in the iPhone app's Admin Dashboard: the Anesthesia record with its Beta badge, switched on, and the limit table in use under it">
+<Shot id="beta-02-phone-section" where="ios-sim" alt="Beta Features in the iPhone app's Admin Dashboard: the Anesthesia record with its In review badge, switched on, and the limit table in use under it">
   iOS app in the simulator, local stack, signed in as an admin. Admin tab → Beta Features, the
   Anesthesia record switched on and a limit table picked. Blur the staff names.
 </Shot>
@@ -72,9 +88,9 @@ In the iPhone app: **Admin** tab → **Beta Features**, the same switch.
 
 ## Beta features today
 
-| Feature | What it is | Why it is Beta |
+| Feature | What it is | Its mark, and why |
 | --- | --- | --- |
-| [Anesthesia record](/clinicians/anesthesia/) <Beta /> | The record of the anesthetic of one operation: the assessment before, readings, doses, fluids and steps during, recovery and a signature after | Not yet reviewed by an anesthesiologist |
+| [Anesthesia record](/clinicians/anesthesia/) <InReview /> | The record of the anesthetic of one operation: the assessment before, readings, doses, fluids and steps during, recovery and a signature after | In review: built from research, not yet reviewed by an anesthesiologist |
 
 The anesthesia record needs the module **Surgery and theatre** on (see [Modules](/admin/modules/)).
 While surgery is switched off the record counts as off everywhere, and its switch here keeps its
@@ -82,7 +98,7 @@ state: switching surgery back on brings the record back as it was. A module pres
 this switch.
 
 Its own settings are on [Anesthesia record settings](/admin/anesthesia-settings/). One of them
-lets a mission's lead for anesthesia change the drug list and the case templates; this switch
+lets a mission's head of anesthesia change the drug list and the case templates; this switch
 itself stays with admins. The orthopedic
 workflow is not Beta: see [Status and limits](/leadership/status-and-limits/#built-for-orthopedics).
 
@@ -109,7 +125,7 @@ before anesthesia and mark a patient Ready; with admin rights you can also read 
 record. Everything the demo blocks stays blocked however you enter.
 
 The **Anesthesia** field makes you the demo's anesthesia clinician: your account holds the
-Anesthesia specialty, leads the anesthesia of the Amman mission, and is on the care team of the
+Anesthesia specialty, is head of anesthesia for the Amman mission, and is on the care team of the
 patient with the signed sample case and of the patient whose case is running, so both records
 open without a question.
 

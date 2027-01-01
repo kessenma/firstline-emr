@@ -1,5 +1,14 @@
 # Anesthesia record, round 2: the work order
 
+> **Note, 1 Jan 2027 (Kyle, board questions Q81 and Q82).** Two words changed after this plan
+> was written, on screens and in the docs only. Q81: a mission's "Anesthesia lead" and "Surgical
+> lead" are now "Head of anesthesia" and "Head of surgery"; "lead" stays the word for a
+> patient's care team. Q82: the record's badge reads "In review" in place of "Beta", with the
+> sentence "Built from research. Not yet reviewed by an anesthesiologist."; the admin section
+> is still called Beta Features. The plan below is a record of decisions and keeps the words
+> it was written with; code names (`anesthesia_lead`, `surgical_lead`, `BETA_FEATURES`) are
+> unchanged.
+
 Status: a plan, 28 Dec 2026. Second pass the same day, after Kyle answered Q65 to Q70 and My
 cases reached `main`; a third, small one that evening, after Q71 to Q73; and dated additions
 late that night ([Added on the night of 28 Dec 2026](#added-on-the-night-of-28-dec-2026)).
