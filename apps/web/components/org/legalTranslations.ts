@@ -12,6 +12,7 @@ const NOT_AVAILABLE: Record<PatientLanguage, string> = {
   Urdu: "یہ دستاویز ابھی آپ کی زبان میں دستیاب نہیں ہے۔ اسے انگریزی میں دکھایا گیا ہے۔",
   Spanish: "Este documento aún no está disponible en su idioma. Se muestra en inglés.",
   French: "Ce document n'est pas encore disponible dans votre langue. Il est affiché en anglais.",
+  German: "Dieses Dokument gibt es noch nicht in Ihrer Sprache. Es wird auf Englisch angezeigt.",
 }
 
 const PRIVACY_LINK: Record<PatientLanguage, string> = {
@@ -23,6 +24,7 @@ const PRIVACY_LINK: Record<PatientLanguage, string> = {
   Urdu: "رازداری کا نوٹس پڑھیں",
   Spanish: "Lea el aviso de privacidad",
   French: "Lire l'avis de confidentialité",
+  German: "Datenschutzhinweis lesen",
 }
 
 export function notAvailableText(language: unknown): string {

@@ -10,6 +10,7 @@ import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/bootTheme";
 import { demoProfileField } from "@/lib/demo/info";
 import { requestI18n } from "@/lib/i18n/server";
+import { patientDraftProfileField } from "@/lib/patientDraftLanguages";
 import { isDemo } from "@/lib/demo/config";
 import { verifySession } from "@/lib/dal";
 import { profileSwitches } from "@/lib/modules";
@@ -68,6 +69,8 @@ export default async function RootLayout({
     ...specialtyFields,
     missionWord: await missionWordFor(orgProfile.work.missionWord, viewer),
     ...(await demoProfileField(viewer)),
+    // Present only when PATIENT_DRAFT_LANGUAGES switches a draft patient language on.
+    ...patientDraftProfileField(),
   };
   // The signed-in person's display formats (README D21): present only when not all defaults.
   const { formats } = await requestI18n();

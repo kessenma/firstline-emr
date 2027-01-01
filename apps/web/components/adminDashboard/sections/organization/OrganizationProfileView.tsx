@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { sections } from "../../sectionRegistry"
 import { useAdminSectionNav } from "../../context/AdminSectionNavContext"
 import { useOrganizationProfileViewModel, type DetailsForm } from "./OrganizationProfileViewModel"
+import { ArabicMonthNamesCard } from "./LanguageSwitches"
 import { MonthNamesCard } from "./MonthNamesCard"
 
 /** 5969 → "5,969". */
@@ -304,6 +305,9 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
       </Card>
 
       <MonthNamesCard />
+
+      {/* Shown only where staff can read Arabic screens (docs/features/languages D22). */}
+      <ArabicMonthNamesCard />
     </div>
   )
 }

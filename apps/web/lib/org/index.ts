@@ -16,6 +16,7 @@ export {
 } from "./legal";
 
 import { getStaffDocumentVersionIds } from "./legal";
+import { patientDraftProfileField } from "@/lib/patientDraftLanguages";
 import { getOrgProfile, toPublicProfile } from "./profile";
 import { serverDataShape } from "@/lib/dataShape";
 import { serverVersion } from "@/lib/server-config/serverVersion";
@@ -72,6 +73,8 @@ export async function getPublicOrgProfile(viewer?: SetupScope | null): Promise<P
     missionWord: await missionWordFor(profile.work.missionWord, viewer),
     ...clearance,
     ...demoField,
+    // Present only when PATIENT_DRAFT_LANGUAGES switches a draft patient language on.
+    ...patientDraftProfileField(),
     dataShape: serverDataShape(),
     version: serverVersion(),
   };

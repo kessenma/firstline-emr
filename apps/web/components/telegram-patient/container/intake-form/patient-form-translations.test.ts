@@ -49,6 +49,8 @@ const SAVED_BEFORE: Record<LanguageString, string[]> = {
   Urdu: ["خاتون", "مرد", "کوئی ترجیح نہیں"],
   Spanish: ["Femenino", "Masculino", "Sin preferencia"],
   French: ["Féminin", "Masculin", "Pas de préférence"],
+  // The German draft (languages branch, PATIENT_DRAFT_LANGUAGES) saves the words it shows.
+  German: ["Weiblich", "Männlich", "Keine Präferenz"],
 };
 
 const NAMES: Record<LanguageString, Languages> = {

@@ -36,6 +36,11 @@ import {
   type TwoFactorResetPolicy,
 } from "@firstline/shared/2fa";
 import { isArabicMonthNames, type ArabicMonthNames } from "@firstline/shared/i18n";
+import {
+  parsePatientLanguagesOff,
+  setPatientLanguagesOff,
+  type MachineWrittenPatientLanguage,
+} from "@firstline/shared/constants/patientDraftLanguages";
 import { monthNameSettingsOr, type MonthNameSettings } from "@firstline/shared/patient-utils";
 import { isModulePresetKey, type ModulePresetKey } from "@firstline/shared/modules";
 import { db } from "@/db";
@@ -85,6 +90,8 @@ export interface OrgProfile {
   twoFactorResetPolicy: TwoFactorResetPolicy;
   /** Which Arabic month names dates show (docs/features/languages D22). */
   arabicMonthNames: ArabicMonthNames;
+  /** Machine-written patient languages an admin switched off (D23). Empty: all on. */
+  patientLanguagesOff: MachineWrittenPatientLanguage[];
   /** Programs groundwork (dark): how the organisation works, its word, quarters, zone. */
   work: OrgWorkSettings;
   /** Which month names each form's date field shows by default (PR-Q20), defaults filled in. */
@@ -127,6 +134,7 @@ export function profileFromRow(row: OrganizationProfileRow | null | undefined): 
     anesthesiaLeadsEditLists: row?.anesthesiaLeadsEditLists ?? false,
     twoFactorResetPolicy: twoFactorResetPolicyOrDefault(row?.twoFactorResetPolicy),
     arabicMonthNames: isArabicMonthNames(row?.arabicMonthNames) ? row!.arabicMonthNames : "gulf",
+    patientLanguagesOff: parsePatientLanguagesOff(row?.patientLanguagesOff),
     work: {
       workStyle: workStyleOr(row?.workStyle),
       missionWord: missionWordOr(row?.missionWord),
@@ -153,6 +161,8 @@ export async function getOrgProfile(): Promise<OrgProfile> {
     });
     const value = profileFromRow(row);
     g.__orgProfileCache = { value, at: Date.now() };
+    // Every reader of a patient's language on this server follows the admin's switches (D23).
+    setPatientLanguagesOff(value.patientLanguagesOff);
     return value;
   } catch (error) {
     // Table missing (migration not applied yet) or database down: show defaults
@@ -204,7 +214,8 @@ export function toPublicProfile(
     services: publicServiceUrls(),
     phoneCodeList: profile.phoneCodeList,
     blockScreenshots: profile.blockScreenshots,
-    // Present only when not the default, so the profile is the same bytes as before (D22).
+    // Present only when not the default, so the profile is the same bytes as before (D22, D23).
+    ...(profile.patientLanguagesOff.length > 0 ? { patientLanguagesOff: [...profile.patientLanguagesOff] } : {}),
     ...(profile.arabicMonthNames !== "gulf" ? { arabicMonthNames: profile.arabicMonthNames } : {}),
     monthNames: profile.monthNames,
   };

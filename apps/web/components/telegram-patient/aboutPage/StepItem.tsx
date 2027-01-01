@@ -31,7 +31,9 @@ const StepItem = React.memo(function StepItem({ step, index, controls, isRTL }: 
         <motion.div
             ref={ref}
             key={index}
-            className={`relative flex items-start ${isRTL ? 'flex-row-reverse' : 'flex-row'} w-full`}
+            // The page around it carries dir="rtl" in a right-to-left language, so a plain row
+            // already starts at the right; the margin and alignment below stay per language.
+            className="relative flex items-start flex-row w-full"
             initial="hidden"
             animate={controls}
             variants={{
