@@ -268,6 +268,15 @@ const MARKED: readonly MessageDescriptor[] = [
   // the mark of a beta feature and the anesthesia record's sentence (shared/beta-features)
   msg("Beta"),
   msg("Beta. Not yet reviewed by an anesthesiologist."),
+  // my cases: a person's place on a case and what a case still needs
+  // (components/my-cases/caseListView.ts, ROLE_WORDS and GAP_WORDS; "Nurse" is above)
+  msg("Surgeon"),
+  msg("Assistant"),
+  msg("Anesthesia"),
+  msg("Anesthesia supervisor"),
+  msg("a surgeon"),
+  msg("an assistant"),
+  msg("anesthesia"),
 ];
 
 const keyOf = (text: string, context?: string) => (context ? `${context}\u241f${text}` : text);

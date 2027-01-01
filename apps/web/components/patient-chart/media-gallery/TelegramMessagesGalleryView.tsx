@@ -21,6 +21,7 @@ import { useTelegramMessagesVideoGalleryViewModel } from "./TelegramMessagesVide
 import { MediaViewer } from "@/components/ui/MediaViewer";
 import { ToggleGroup } from "@/components/ui/toggle-group";
 import { DEMO_MEDIA_LABEL } from "@/lib/demo/tryMedia";
+import { t } from "@firstline/shared/i18n";
 
 interface TelegramMessagesGalleryViewProps {
   patientId: string;
@@ -138,7 +139,7 @@ const TelegramMessagesGalleryView: React.FC<
                                     photos[currentPhotoIndex]?.url ||
                                     "/placeholder.svg"
                                   }
-                                  alt={`Photo ${currentPhotoIndex + 1}`}
+                                  alt={t("Photo {number}", { number: currentPhotoIndex + 1 })}
                                   className="max-w-full h-auto mx-auto cursor-pointer"
                                   width={400}
                                   height={400}
@@ -200,7 +201,7 @@ const TelegramMessagesGalleryView: React.FC<
                               {isShowingImages ? (
                                 <Image
                                   src={item.url || "/placeholder.svg"}
-                                  alt={`Thumbnail ${index + 1}`}
+                                  alt={t("Thumbnail {number}", { number: index + 1 })}
                                   className={`object-cover rounded ${currentIndex === index ?"ring-2 ring-border" : ""}`}
                                   width={75}
                                   height={75}
@@ -209,7 +210,7 @@ const TelegramMessagesGalleryView: React.FC<
                                 <div className="relative w-[75px] h-[75px]">
                                   <Image
                                     src={"/placeholder.svg"}
-                                    alt={`Video Thumbnail ${index + 1}`}
+                                    alt={t("Video Thumbnail {number}", { number: index + 1 })}
                                     width={75}
                                     height={75}
                                     className={`object-cover rounded ${currentIndex === index ? "ring-2 ring-border" : ""}`}
@@ -235,8 +236,7 @@ const TelegramMessagesGalleryView: React.FC<
                   </div>
                 ) : (
                   <p className="text-center text-muted-foreground mt-8">
-                    This user has no associated{" "}
-                    {isShowingImages ? "images" : "videos"}.
+                    {isShowingImages ? t("This user has no associated images.") : t("This user has no associated videos.")}
                   </p>
                 )}
               </>
@@ -247,7 +247,7 @@ const TelegramMessagesGalleryView: React.FC<
         {isDoctor && (
           <div>
             <h1 className="text-2xl font-bold mb-4 mt-4">
-              Upload {isShowingImages ? "Images" : "Videos"}
+              {isShowingImages ? t("Upload Images") : t("Upload Videos")}
             </h1>
             <form
               onSubmit={

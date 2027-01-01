@@ -13,6 +13,7 @@ import { Trash2 } from "lucide-react";
 import { IconButton } from "@/components/ui/button";
 import { MediaViewer } from "@/components/ui/MediaViewer";
 import type { CapturedPhoto } from "@firstline/shared/video-call";
+import { t, plural } from "@firstline/shared/i18n";
 
 interface CapturedPhotoStripProps {
   photos: CapturedPhoto[];
@@ -52,7 +53,7 @@ const CapturedPhotoStrip: React.FC<CapturedPhotoStripProps> = ({
       <div className="pointer-events-none absolute inset-x-0 bottom-2 z-30 flex justify-center">
         <div className="pointer-events-auto flex max-w-full items-center gap-2 overflow-x-auto rounded-lg bg-black/60 p-2">
           <span className="shrink-0 px-1 text-xs text-white/80">
-            {photos.length} {photos.length === 1 ? "photo" : "photos"}
+            {plural(photos.length, { one: "# photo", other: "# photos" })}
           </span>
           {photos.map((photo, index) => (
             <button
@@ -60,7 +61,7 @@ const CapturedPhotoStrip: React.FC<CapturedPhotoStripProps> = ({
               type="button"
               onClick={() => setViewerIndex(index)}
               className="h-12 w-12 shrink-0 overflow-hidden rounded border border-white/40 transition hover:border-white"
-              aria-label={`Review photo ${index + 1}`}
+              aria-label={t("Review photo {number}", { number: index + 1 })}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

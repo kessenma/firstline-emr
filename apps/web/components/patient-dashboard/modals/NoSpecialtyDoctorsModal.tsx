@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { AlertCircle, Loader2, CheckCircle } from "lucide-react";
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { cn } from "@/lib/utils";
+import { T } from "@firstline/shared/i18n/react";
 
 interface NoSpecialtyDoctorsModalProps {
   isOpen: boolean;
@@ -63,9 +64,9 @@ export function NoSpecialtyDoctorsModal({
           <AlertCircle className="h-5 w-5 text-yellow-600 dark:text-yellow-500 shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="text-sm text-foreground">
-              There are currently no clinicians with the{" "}
+              <T>There are currently no clinicians with the{" "}
               <span className="font-semibold">{selectedSpecialty}</span>{" "}
-              specialty in the system.
+              specialty in the system.</T>
             </p>
           </div>
         </div>

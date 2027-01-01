@@ -3,7 +3,7 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import { Card, CardContent } from "../../ui/card";
 import ReadOnlyField from '../../form/ReadOnlyField';
 import { Clinical } from "@firstline/shared/i18n/react";
-import { currentI18n } from "@firstline/shared/i18n";
+import { currentI18n, t } from "@firstline/shared/i18n";
 import { shown } from "@/lib/i18n/labels";
 import { usePatientDashboard } from '@/components/patient-chart/PatientViewModelContext';
 import { Button } from '@/components/ui/button';
@@ -192,7 +192,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                         } as unknown as PatientInfo); // Type assertion to ensure compatibility
                     } else {
                         console.error("Error updating patient:", response.statusText);
-                        alert("Error: " + response.statusText);
+                        alert(t("Error: {status}", { status: response.statusText }));
                     }
                 })
                 .catch((error) => {

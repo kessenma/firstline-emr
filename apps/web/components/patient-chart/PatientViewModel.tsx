@@ -206,7 +206,7 @@ const PatientDashboardContent: React.FC = () => {
                 <PatientCasesSection
                     patientId={patientId}
                     patientMissionId={patientInfo?.missionId ?? null}
-                    patientLabel={patientInfo?.patientName?.trim() || 'this patient'}
+                    patientLabel={patientInfo?.patientName?.trim() || t("this patient")}
                 />
             );
         } else if (section === 'notes') {

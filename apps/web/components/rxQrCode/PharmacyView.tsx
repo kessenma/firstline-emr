@@ -27,7 +27,7 @@ import CancelPrescriptionDialog from '@/components/patient-chart/Medications/rx/
 import { describePrescriptionCancellation, isPrescriptionExpired } from '@firstline/shared/medications';
 import { PharmacyExpiredNotice } from './ExpiredNotices';
 import { Clinical } from "@firstline/shared/i18n/react";
-import { clinicalDate } from "@firstline/shared/i18n";
+import { clinicalDate, t } from "@firstline/shared/i18n";
 
 const PharmacyView = ({ uuid }: { uuid: string }) => {
     const [rxOrder, setRxOrder] = useState<RxOrder | null>(null);
@@ -348,7 +348,7 @@ const PharmacyView = ({ uuid }: { uuid: string }) => {
                             }
                             error={
                                 !expired && !rxOrder?.rxDispenserName && !rxOrder?.submitted
-                                    ? 'RX Dispenser Name is required.'
+                                    ? t("RX Dispenser Name is required.")
                                     : undefined
                             }
                             readOnly={!isEditable}
@@ -362,7 +362,7 @@ const PharmacyView = ({ uuid }: { uuid: string }) => {
                             }
                             error={
                                 !expired && !rxOrder?.rxDispenserContact && !rxOrder?.submitted
-                                    ? 'RX Dispenser Contact Info is required.'
+                                    ? t("RX Dispenser Contact Info is required.")
                                     : undefined
                             }
                             readOnly={!isEditable}

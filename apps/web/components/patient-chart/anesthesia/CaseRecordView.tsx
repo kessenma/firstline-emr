@@ -355,7 +355,7 @@ export function CaseRecordView({ view, weightLine, allergyLine, paperPages }: Ca
           </ul>
         )}
         <p className={label}>Gaps in the record. Nothing here judges a value.</p>
-        {short && <p className={label}>{`The short case's list: ${SHORT_CASE_MISSING_NOTE.toLowerCase()}.`}</p>}
+        {short && <p className={label}>{t("The short case's list: {note}.", { note: SHORT_CASE_MISSING_NOTE.toLowerCase() })}</p>}
       </section>
 
       {view.after && (
@@ -368,7 +368,7 @@ export function CaseRecordView({ view, weightLine, allergyLine, paperPages }: Ca
               <span className="w-28 shrink-0 text-sm font-medium tabular-nums text-foreground">{h.time}</span>
               <div className="flex min-w-0 flex-col">
                 <span className="text-sm text-foreground">{h.text}</span>
-                <span className={label}>{`${h.by}${view.after && view.after.all.length > 1 && h.id === view.after.current?.id ? " · the latest" : ""}`}</span>
+                <span className={label}>{view.after && view.after.all.length >= 2 && h.id === view.after.current?.id ? t("{by} · the latest", { by: h.by }) : h.by}</span>
               </div>
             </div>
           ))}

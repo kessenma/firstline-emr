@@ -32,6 +32,7 @@ import { personName, type DirectoryPerson } from "./CaseDialogs";
 import { draftReasonsOf, suggestedLine } from "./suggestInput";
 import { teamDrafted, teamFillOf, teamOf } from "./teamEdits";
 import type { PlannerAssist } from "./usePlannerAssist";
+import { t } from "@firstline/shared/i18n";
 
 export const TEAM_ROLE_WORDS: Record<RoomTeamRole, string> = { surgeon: "Surgeon", anesthesia: "Anesthesia", assistant: "Assistant" };
 
@@ -86,7 +87,9 @@ export function SuggestBanner({ assist }: { assist: PlannerAssist }) {
         Undo
       </Button>
       <span className="text-muted-foreground">
-        {`In the draft, nothing published. Each case says why it is there. ${left > 0 ? `${left} left waiting, with the reason on each.` : "Nobody left waiting."}`}
+        {left > 0
+            ? t("In the draft, nothing published. Each case says why it is there. {left} left waiting, with the reason on each.", { left })
+            : t("In the draft, nothing published. Each case says why it is there. Nobody left waiting.")}
       </span>
       {assist.last.explain && (
         // The plan in one sentence, built from the reasons (no model needed; MedGemma's
@@ -228,11 +231,11 @@ export function RoomTeamControl({
         <Popover>
           <PopoverTrigger asChild>
             <Button type="button" intent="ghost" size="sm" className="h-7 px-1.5 text-caption" leftIcon={<Users className="h-3.5 w-3.5" />} aria-label={`${room} team: ${summary}`}>
-              {`Team ${named.length}${drafted ? " · draft" : ""}`}
+              {drafted ? t("Team {count} · draft", { count: named.length }) : t("Team {count}", { count: named.length })}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="flex w-64 flex-col gap-2 text-sm">
-            <p className="font-medium">{`${room} team · ${dayLabel(day)}${drafted ? " (draft)" : ""}`}</p>
+            <p className="font-medium">{drafted ? t("{room} team · {day} (draft)", { room, day: dayLabel(day) }) : t("{room} team · {day}", { room, day: dayLabel(day) })}</p>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-caption">
               {ROOM_TEAM_ROLES.map((r) => (
                 <div key={r} className="contents">
@@ -300,7 +303,7 @@ function RoomTeamDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{`${room} team · ${dayLabel(day)}`}</DialogTitle>
+          <DialogTitle>{t("{room} team · {day}", { room, day: dayLabel(day) })}</DialogTitle>
           <DialogDescription>Cases in this room that day take these people for the places they have empty.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
@@ -361,7 +364,7 @@ export function DayTools({
     <span className="flex flex-wrap items-center gap-1">
       {unstarted > 0 && (
         <Button type="button" size="sm" intent="outline" className="h-7 px-2 text-caption" leftIcon={<ArrowRightToLine className="h-3.5 w-3.5" />} onClick={() => void assist.moveToTomorrow(day)}>
-          {`Move ${unstarted} not done to ${dayLabel(addDays(day, 1))}`}
+          {t("Move {unstarted} not done to {day}", { unstarted, day: dayLabel(addDays(day, 1)) })}
         </Button>
       )}
       {canTeam && (
@@ -407,7 +410,7 @@ export function useWaitingSelection(waiting: readonly WaitingPatient[]) {
 export type WaitingSelection = ReturnType<typeof useWaitingSelection>;
 
 export function WaitingCheck({ sel, w }: { sel: WaitingSelection; w: WaitingPatient }) {
-  return <Checkbox checked={sel.picked.has(w.id)} onCheckedChange={() => sel.toggle(w.id)} aria-label={`Select ${w.initials}${w.mrn ? ` #${w.mrn}` : ""}`} />;
+  return <Checkbox checked={sel.picked.has(w.id)} onCheckedChange={() => sel.toggle(w.id)} aria-label={w.mrn ? t("Select {initials} #{mrn}", { initials: w.initials, mrn: w.mrn }) : t("Select {initials}", { initials: w.initials })} />;
 }
 
 /** Beside Waiting's heading: Select all, or how many are ticked and Clear. */
@@ -483,7 +486,7 @@ export function SelectSeveralBar({
           sel.clear();
         }}
       >
-        {`Put on ${dayLabel(day)}${room === NO_ROOM ? "" : ` · ${room}`}`}
+        {room === NO_ROOM ? t("Put on {day}", { day: dayLabel(day) }) : t("Put on {day} · {room}", { day: dayLabel(day), room })}
       </Button>
       <Button type="button" size="sm" intent="ghost" onClick={sel.clear}>
         Clear

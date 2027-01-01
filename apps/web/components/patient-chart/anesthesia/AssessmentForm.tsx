@@ -134,7 +134,7 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
           <BetaBadge />
         </div>
         <p className="text-xs text-muted-foreground">
-          {`${t("{draft}: the wording of these lists.", { draft: recordWord(DRAFT_LABEL) })} `}
+          {t("{draft}: the wording of these lists.", { draft: recordWord(DRAFT_LABEL) })}{" "}
           {replaces ? "Saving makes a new assessment. The one before it stays on the record, struck through." : ""}
         </p>
       </div>
