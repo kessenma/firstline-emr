@@ -21,6 +21,7 @@ import { Text } from '../../components/ui/Text';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAnesthesiaMissionSettings } from '../../hooks/useAnesthesiaMissionSettings';
 import { useBackToNotifications, type BackNavigation } from '../../hooks/useBackToNotifications';
+import { said } from '../../utils/anesthesia/reader';
 import type { PatientStackParamList } from '../../navigation/PatientStackNavigator';
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
 import { spacing } from '../../utils/theme';
@@ -36,7 +37,7 @@ const SettingsBody: React.FC<{ missionId: string | null; onBack: () => void }> =
           <ChevronLeft size={28} color={colors.text} />
         </TouchableOpacity>
         <Text role="sectionTitle" accessibilityRole="header" style={styles.title} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
-          {SETTINGS_PAGE_TITLE}
+          {said(SETTINGS_PAGE_TITLE)}
         </Text>
       </View>
       <MissionAnesthesiaSettingsView page={page} />

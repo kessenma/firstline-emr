@@ -25,6 +25,7 @@ import {
 import { useThemeColors } from '../../contexts/ThemeContext';
 import type { MissionSettingsOnPhone } from '../../hooks/useAnesthesiaMissionSettings';
 import { initialsForName } from '../../utils/myCases/faces';
+import { said } from '../../utils/anesthesia/reader';
 import { borderRadius, spacing } from '../../utils/theme';
 import { Avatar } from '../ui/Avatar';
 import { LEAD_NAME_ROW, LeadLabel } from '../ui/LeadLabel';
@@ -40,7 +41,7 @@ export function TeamBlock({ page }: { page: Page }) {
   const [open, setOpen] = useState(true);
   const { mission, team, localStaff, levelsKnown } = page;
 
-  if (mission.id === null) return <Block title={TEAM_TITLE} description={NO_MISSION_TEAM} testID="anesthesia-settings-team" />;
+  if (mission.id === null) return <Block title={said(TEAM_TITLE)} description={said(NO_MISSION_TEAM)} testID="anesthesia-settings-team" />;
 
   const Chevron = open ? ChevronUp : ChevronDown;
   return (
@@ -50,12 +51,12 @@ export function TeamBlock({ page }: { page: Page }) {
         style={styles.head}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={TEAM_TITLE}
+        accessibilityLabel={said(TEAM_TITLE)}
         testID="anesthesia-settings-team-fold"
       >
         <View style={styles.grow}>
           <Text role="sectionTitle" accessibilityRole="header">
-            {TEAM_TITLE}
+            {said(TEAM_TITLE)}
           </Text>
           <Text role="label" color="secondary" testID="anesthesia-settings-team-count">
             {teamCountWords(team.length, localStaff.length)}
@@ -67,11 +68,11 @@ export function TeamBlock({ page }: { page: Page }) {
       {open ? (
         <>
           <Text role="label" color="secondary" testID="anesthesia-settings-level-note">
-            {levelsKnown ? LEVEL_IS_A_LABEL : LEVELS_NEED_A_CONNECTION}
+            {said(levelsKnown ? LEVEL_IS_A_LABEL : LEVELS_NEED_A_CONNECTION)}
           </Text>
           {team.length === 0 ? (
             <Text role="reading" color="secondary">
-              {TEAM_EMPTY}
+              {said(TEAM_EMPTY)}
             </Text>
           ) : (
             team.map((person) => (
@@ -97,7 +98,7 @@ export function TeamBlock({ page }: { page: Page }) {
                       ))}
                     </View>
                     <Text role="label" color="secondary">
-                      {person.specialties.length > 0 ? person.specialties.join(', ') : NO_SPECIALTY_ON_ACCOUNT}
+                      {person.specialties.length > 0 ? person.specialties.join(', ') : said(NO_SPECIALTY_ON_ACCOUNT)}
                     </Text>
                     {person.level !== null ? (
                       <Text role="label" testID={`anesthesia-team-${person.id}-level`}>
@@ -113,7 +114,7 @@ export function TeamBlock({ page }: { page: Page }) {
             <View style={styles.staff} testID="anesthesia-settings-local-staff">
               <Rule />
               <Text role="label" color="secondary" accessibilityRole="header">
-                {LOCAL_STAFF_TITLE}
+                {said(LOCAL_STAFF_TITLE)}
               </Text>
               {localStaff.map((person) => (
                 <View key={`${person.name}|${person.role ?? ''}`}>

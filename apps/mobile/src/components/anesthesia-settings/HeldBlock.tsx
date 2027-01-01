@@ -10,6 +10,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ADMIN_HOLDS_TITLE, DRUGS_LINK_NOT_YET, DRUGS_LINK_TITLE, askAnAdmin } from '@firstline/shared/anesthesia';
 import type { MissionSettingsOnPhone } from '../../hooks/useAnesthesiaMissionSettings';
+import { said } from '../../utils/anesthesia/reader';
 import { spacing } from '../../utils/theme';
 import { Text } from '../ui/Text';
 import { Block, Rule } from './parts';
@@ -18,7 +19,7 @@ type Page = Pick<MissionSettingsOnPhone, 'held' | 'organization'>;
 
 export function HeldBlock({ page }: { page: Page }) {
   return (
-    <Block title={ADMIN_HOLDS_TITLE} description={askAnAdmin(page.organization)} testID="anesthesia-settings-held">
+    <Block title={said(ADMIN_HOLDS_TITLE)} description={askAnAdmin(page.organization)} testID="anesthesia-settings-held">
       {page.held.map((line) => (
         <React.Fragment key={line.key}>
           <Rule />
@@ -29,7 +30,7 @@ export function HeldBlock({ page }: { page: Page }) {
             <Text role="reading">{line.value}</Text>
             {line.where ? (
               <Text role="label" color="secondary" testID={`anesthesia-held-${line.key}-where`}>
-                {line.where}
+                {said(line.where)}
               </Text>
             ) : null}
           </View>
@@ -40,7 +41,7 @@ export function HeldBlock({ page }: { page: Page }) {
 }
 
 export function DrugsBlock() {
-  return <Block title={DRUGS_LINK_TITLE} description={DRUGS_LINK_NOT_YET} testID="anesthesia-settings-drugs" />;
+  return <Block title={said(DRUGS_LINK_TITLE)} description={said(DRUGS_LINK_NOT_YET)} testID="anesthesia-settings-drugs" />;
 }
 
 const styles = StyleSheet.create({

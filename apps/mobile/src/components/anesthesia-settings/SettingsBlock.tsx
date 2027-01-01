@@ -42,6 +42,7 @@ import {
 import { useThemeColors } from '../../contexts/ThemeContext';
 import type { MissionSettingsOnPhone } from '../../hooks/useAnesthesiaMissionSettings';
 import { typeStyles } from '../../theme/typography';
+import { said } from '../../utils/anesthesia/reader';
 import { formatWhen } from '../../utils/anesthesia/settingsPage';
 import { borderRadius, spacing } from '../../utils/theme';
 import { Button } from '../ui/Button';
@@ -65,22 +66,24 @@ export function thumbColor(colors: { white: string; primaryForeground: string },
 /** What the server said about changing the settings, as one sentence; nothing when the person may. */
 function ServerLine({ page }: { page: Page }) {
   const { ask, mission, on } = page;
-  if (ask.phase === 'asking') return <Note testID="anesthesia-settings-asking">{ASKING_THE_SERVER}</Note>;
+  if (ask.phase === 'asking') return <Note testID="anesthesia-settings-asking">{said(ASKING_THE_SERVER)}</Note>;
   if (ask.phase === 'unreachable') {
     return (
       <Note alert testID="anesthesia-settings-no-connection">
-        <Text role="reading">{NEEDS_A_CONNECTION}</Text>
+        <Text role="reading">{said(NEEDS_A_CONNECTION)}</Text>
         <Button variant="outline" onPress={on.retry} style={styles.start} testID="anesthesia-settings-retry">
-          {TRY_AGAIN}
+          {said(TRY_AGAIN)}
         </Button>
       </Note>
     );
   }
   if (ask.phase === 'answered' && ask.canEdit) return null;
-  const readOnly = mission.completed ? READ_ONLY_COMPLETED : READ_ONLY_MEMBER;
+  // The member's sentence names the mission's mark, whose words are being renamed: it is
+  // drawn as the shared file spells it and has no row for the translators yet.
+  const readOnly = mission.completed ? said(READ_ONLY_COMPLETED) : READ_ONLY_MEMBER;
   // A refusal that came with a sentence of its own is shown as it came.
-  const said = ask.phase === 'refused' && ask.status === 403 && ask.message ? ask.message : readOnly;
-  return <Note testID="anesthesia-settings-read-only">{said}</Note>;
+  const sentence = ask.phase === 'refused' && ask.status === 403 && ask.message ? ask.message : readOnly;
+  return <Note testID="anesthesia-settings-read-only">{sentence}</Note>;
 }
 
 function SwitchSetting({
@@ -101,9 +104,9 @@ function SwitchSetting({
   const colors = useThemeColors();
   return (
     <View style={styles.setting} testID={`anesthesia-setting-${id}`}>
-      <Text role="cardTitle">{words.label}</Text>
+      <Text role="cardTitle">{said(words.label)}</Text>
       <Text role="reading" color="secondary">
-        {words.help}
+        {said(words.help)}
       </Text>
       <View style={styles.control}>
         <Switch
@@ -113,12 +116,12 @@ function SwitchSetting({
           trackColor={{ false: colors.border, true: colors.primary }}
           thumbColor={thumbColor(colors, checked)}
           ios_backgroundColor={colors.border}
-          accessibilityLabel={words.label}
-          accessibilityHint={words.help}
+          accessibilityLabel={said(words.label)}
+          accessibilityHint={said(words.help)}
           testID={`anesthesia-setting-${id}-switch`}
         />
         <Text role="bodyStrong" testID={`anesthesia-setting-${id}-state`}>
-          {switchStateWord(checked)}
+          {said(switchStateWord(checked))}
         </Text>
         <Text role="label" color="secondary">
           {defaultMarkWords(isDefault, words.defaultWords)}
@@ -143,10 +146,10 @@ export function SettingsBlock({ page }: { page: Page }) {
   const field = [styles.field, { borderColor: colors.borderStrong, color: colors.text, backgroundColor: colors.background }];
 
   return (
-    <Block title={settingsBlockTitle(mission.id)} testID="anesthesia-settings-block">
+    <Block title={said(settingsBlockTitle(mission.id))} testID="anesthesia-settings-block">
       {!inForce.ownRow ? (
         <Text role="reading" color="secondary" testID="anesthesia-settings-defaults">
-          {SETTINGS_ARE_DEFAULTS}
+          {said(SETTINGS_ARE_DEFAULTS)}
         </Text>
       ) : null}
       {changed ? (
@@ -177,9 +180,9 @@ export function SettingsBlock({ page }: { page: Page }) {
 
       <Rule />
       <View style={styles.setting} testID="anesthesia-setting-recoveryRoundMinutes">
-        <Text role="cardTitle">{minutes.label}</Text>
+        <Text role="cardTitle">{said(minutes.label)}</Text>
         <Text role="reading" color="secondary">
-          {minutes.help}
+          {said(minutes.help)}
         </Text>
         <View style={styles.control}>
           <TextInput
@@ -187,12 +190,12 @@ export function SettingsBlock({ page }: { page: Page }) {
             onChangeText={(text) => on.change({ recoveryRoundMinutes: text })}
             editable={!disabled}
             keyboardType="number-pad"
-            accessibilityLabel={minutes.label}
-            accessibilityHint={minutes.help}
+            accessibilityLabel={said(minutes.label)}
+            accessibilityHint={said(minutes.help)}
             style={[field, styles.minutes]}
             testID="anesthesia-setting-minutes-input"
           />
-          <Text role="label">{MINUTES_WORD}</Text>
+          <Text role="label">{said(MINUTES_WORD)}</Text>
           <Text role="label" color="secondary">
             {defaultMarkWords(minutesAreDefault, minutes.defaultWords)}
           </Text>
@@ -206,13 +209,13 @@ export function SettingsBlock({ page }: { page: Page }) {
 
       <Rule />
       <View style={styles.setting} testID="anesthesia-setting-destinations">
-        <Text role="cardTitle">{places.label}</Text>
+        <Text role="cardTitle">{said(places.label)}</Text>
         <Text role="reading" color="secondary">
-          {places.help}
+          {said(places.help)}
         </Text>
         {listIsDraft ? (
           <Text role="label" testID="anesthesia-places-draft">
-            {DESTINATIONS_DRAFT_NOTE}
+            {said(DESTINATIONS_DRAFT_NOTE)}
           </Text>
         ) : null}
         <View style={[styles.list, { borderColor: colors.border }]}>
@@ -245,7 +248,7 @@ export function SettingsBlock({ page }: { page: Page }) {
                   accessibilityLabel={removePlaceLabel(place.label)}
                   testID={`anesthesia-place-${place.key}-remove`}
                 >
-                  {REMOVE_PLACE_BUTTON}
+                  {said(REMOVE_PLACE_BUTTON)}
                 </Button>
               ) : null}
             </View>
@@ -253,7 +256,7 @@ export function SettingsBlock({ page }: { page: Page }) {
         </View>
         {canEdit ? (
           <View style={styles.setting}>
-            <Text role="label">{ADD_A_PLACE}</Text>
+            <Text role="label">{said(ADD_A_PLACE)}</Text>
             <View style={styles.control}>
               <TextInput
                 value={page.newPlace}
@@ -262,12 +265,12 @@ export function SettingsBlock({ page }: { page: Page }) {
                 returnKeyType="done"
                 submitBehavior="blurAndSubmit"
                 onSubmitEditing={on.addPlace}
-                accessibilityLabel={ADD_A_PLACE}
+                accessibilityLabel={said(ADD_A_PLACE)}
                 style={[field, styles.grow, styles.placeField]}
                 testID="anesthesia-new-place"
               />
               <Button variant="outline" disabled={saving || page.newPlace.trim() === ''} onPress={on.addPlace} testID="anesthesia-add-place">
-                {ADD_PLACE_BUTTON}
+                {said(ADD_PLACE_BUTTON)}
               </Button>
             </View>
             {page.placeError ? (
@@ -277,12 +280,12 @@ export function SettingsBlock({ page }: { page: Page }) {
             ) : null}
             {listIsDraft && !page.confirmList ? (
               <Button variant="outline" disabled={saving} onPress={on.confirmList} style={styles.start} testID="anesthesia-confirm-list">
-                {USE_LIST_AS_IT_IS}
+                {said(USE_LIST_AS_IT_IS)}
               </Button>
             ) : null}
             {listIsDraft && page.confirmList ? (
               <Text role="label" color="secondary" testID="anesthesia-list-kept">
-                {LIST_KEPT_AS_OWN}
+                {said(LIST_KEPT_AS_OWN)}
               </Text>
             ) : null}
           </View>
@@ -291,24 +294,24 @@ export function SettingsBlock({ page }: { page: Page }) {
 
       {canEdit ? (
         <Button size="lg" loading={saving} disabled={saving || !page.canSave} onPress={on.save} testID="anesthesia-settings-save">
-          {SAVE_SETTINGS}
+          {said(SAVE_SETTINGS)}
         </Button>
       ) : null}
       {save.phase === 'saving' ? (
         <Text role="label" color="secondary" accessibilityLiveRegion="polite">
-          {SAVING_SETTINGS}
+          {said(SAVING_SETTINGS)}
         </Text>
       ) : null}
       {save.phase === 'saved' ? (
         <Text role="bodyStrong" accessibilityLiveRegion="polite" testID="anesthesia-settings-saved">
-          {SETTINGS_SAVED}
+          {said(SETTINGS_SAVED)}
         </Text>
       ) : null}
       {save.phase === 'invalid' ? (
         <Note alert testID="anesthesia-settings-invalid">
           {save.errors.map((line) => (
             <Text key={line} role="reading">
-              {line}
+              {said(line)}
             </Text>
           ))}
         </Note>

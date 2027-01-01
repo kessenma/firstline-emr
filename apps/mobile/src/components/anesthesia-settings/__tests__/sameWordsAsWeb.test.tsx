@@ -4,6 +4,8 @@
 // Three things are held here:
 //   1. No file of the phone's page types a sentence of its own: every word a person reads comes
 //      from the shared files. Read from the source, so a sentence typed later fails here.
+//      (The marks for the translators write the fixed sentences out once more, in
+//      utils/anesthesia/settingsWords.ts; its own test holds them to the shared words.)
 //   2. Every shared word the phone's page draws is one the web page draws too, apart from the
 //      short list of sentences only a phone needs (no connection, where a list is edited).
 //   3. The blocks, and the four settings inside the first, come in the web page's order, on the

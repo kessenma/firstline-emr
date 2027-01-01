@@ -27,6 +27,7 @@ import {
   type SurgeryClearanceRule,
 } from '@firstline/shared/anesthesia';
 import { syncTimestamp } from '@firstline/shared/clinical';
+import { clinicalDateOr, t } from '@firstline/shared/i18n';
 import { scopeKeyOf } from '@firstline/shared/my-cases';
 import { USER_SPECIALTIES_KEY, userSpecialtiesColumn } from '../../db/specialtySql';
 import { membershipByUser } from '../missionMembership';
@@ -50,7 +51,7 @@ export interface MissionOnPage {
 /** The mission from its synced row; an organization without missions is named by its own name. */
 export function missionOnPage(missionId: string | null, row: Row | null | undefined, organization: string): MissionOnPage {
   if (missionId === null) return { id: null, name: organization, completed: false };
-  return { id: missionId, name: text(row?.name) ?? 'Mission', completed: text(row?.status) === 'completed' };
+  return { id: missionId, name: text(row?.name) ?? t('Mission'), completed: text(row?.status) === 'completed' };
 }
 
 // ── The settings in force ──────────────────────────────────────────────────────────────────
@@ -100,7 +101,9 @@ export function formatWhen(iso: string | null | undefined): string {
   if (!when || Number.isNaN(when.getTime())) return '';
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const two = (n: number) => String(n).padStart(2, '0');
-  return `${when.getDate()} ${MONTHS[when.getMonth()]} ${when.getFullYear()}, ${two(when.getHours())}:${two(when.getMinutes())}`;
+  const english = `${when.getDate()} ${MONTHS[when.getMonth()]} ${when.getFullYear()}, ${two(when.getHours())}:${two(when.getMinutes())}`;
+  // English reads as before; another language gets the date in the person's own formats.
+  return clinicalDateOr(english, when, 'dateTime');
 }
 
 // ── The team ───────────────────────────────────────────────────────────────────────────────
@@ -153,7 +156,7 @@ export function teamOnPhone(input: {
     const held = markers.filter((m) => m.userId === id).map((m) => m.role);
     team.push({
       id,
-      name: [text(row.first_name), text(row.last_name)].filter(Boolean).join(' ').trim() || 'Someone',
+      name: [text(row.first_name), text(row.last_name)].filter(Boolean).join(' ').trim() || t('Someone'),
       image: input.imageOf(id),
       specialties: specialtiesOf(row),
       markers: held,

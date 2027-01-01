@@ -37,6 +37,7 @@ import { useFacePhotos } from './useFacePhotos';
 import { useOrgProfile } from './useOrgProfile';
 import { askMissionSettings, getClearanceRule, getMissionTeam, saveMissionSettings } from '../services/anesthesiaMissionSettings';
 import { CASE_MISSION_SETTINGS_SQL, caseSettingsScope } from '../utils/anesthesia/caseSettings';
+import { said as inWords } from '../utils/anesthesia/reader';
 import { DRUG_ROWS_SQL, TEMPLATE_ROWS_SQL, type Row } from '../utils/anesthesia/rows';
 import {
   LOCAL_STAFF_SQL,
@@ -214,11 +215,11 @@ export function useAnesthesiaMissionSettings(missionId: string | null): MissionS
     } else if (said.kind === 'refused') {
       // The right ended while the page was open: keep what was set, and stop offering to save.
       setLocked(true);
-      setSave({ phase: 'refused', message: `${said.status === 403 && said.message ? `${said.message} ` : ''}${SAVE_REFUSED_KEPT}` });
+      setSave({ phase: 'refused', message: `${said.status === 403 && said.message ? `${said.message} ` : ''}${inWords(SAVE_REFUSED_KEPT)}` });
     } else {
       // No answer. Nothing is kept to send later: what was set stays on screen.
       setAsk({ phase: 'unreachable' });
-      setSave({ phase: 'failed', message: SAVE_FAILED });
+      setSave({ phase: 'failed', message: inWords(SAVE_FAILED) });
     }
   }, [canEdit, save.phase, read, missionId]);
 

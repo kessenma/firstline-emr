@@ -18,6 +18,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAnesthesiaFeature } from '../../hooks/useAnesthesiaFeature';
 import { useMissionMarkers } from '../../hooks/useLeadLabels';
+import { said } from '../../utils/anesthesia/reader';
 import { drawsSettingsDoor } from '../../utils/anesthesia/settingsPage';
 import { borderRadius, spacing } from '../../utils/theme';
 import { Text } from '../ui/Text';
@@ -32,12 +33,12 @@ const DoorRow: React.FC<{ line?: string | null; onPress: () => void; testID: str
       onPress={onPress}
       style={[styles.row, { borderColor: colors.border, backgroundColor: colors.surface }]}
       accessibilityRole="button"
-      accessibilityLabel={SETTINGS_PAGE_TITLE}
+      accessibilityLabel={said(SETTINGS_PAGE_TITLE)}
       accessibilityHint={line ?? undefined}
       testID={testID}
     >
       <View style={styles.text}>
-        <Text role="bodyStrong">{SETTINGS_PAGE_TITLE}</Text>
+        <Text role="bodyStrong">{said(SETTINGS_PAGE_TITLE)}</Text>
         {line ? (
           <Text role="label" color="secondary">
             {line}
