@@ -33,7 +33,14 @@ Firstline could help with that step. A small model on the organisation's own ser
 
 I was already planning around MedGemma, Google's medical model. Google doesn't list Arabic as one of its strengths, though, and TII trains its Falcon models with Arabic in the mix. So before building anything I wanted to know which one reads these forms better. My rule for every model feature in Firstline is to test it properly and drop it if it doesn't work.
 
-{/* Figure spot: the article's first image goes here (feat/research-imagery). */}
+<Sandwich
+  intake="A patient's messages become one form."
+  routing="The magnifying glass is the AI model. It reads the form and lights up one specialty. A person still decides."
+>
+
+A patient's answers arrive as one intake form, in Arabic and in their own dialect. MedGemma reads it and suggests the specialty it thinks fits best from the service's 11. The volunteer still reads the form and picks. In these pictures, the magnifying glass with a circuit in its lens is the model.
+
+</Sandwich>
 
 ## Why these models
 
@@ -62,6 +69,8 @@ The cases:
 Every model got the same prompts at temperature 0, with the answer forced into a JSON shape and the specialty forced onto that list. They ran one at a time on llama.cpp, on a Mac mini.
 
 ## Results
+
+<TwoModelsFigure caption="Two models reading the same forms: MedGemma is the teal glass, Falcon-H1 the coral one. The table shows how often each picked the right specialty." />
 
 | | MedGemma E4B | Falcon-H1 7B | Falcon-H1 3B |
 | --- | --- | --- | --- |
@@ -106,6 +115,8 @@ The self-reported scores barely move. MedGemma answered 95, 90 or 85 for 88% of 
 
 The other two signals were weaker. When MedGemma put less than half its probability on its first answer, it was still right 78% of the time, against 89% when it put 90% or more on it. And neither model picked "Not sure" on its own. MedGemma did it twice in 274, never on one of the vague forms.
 
+<UnsureFigure caption={'When MedGemma rates its own suggestion under 90, Firstline marks it "unsure, check the form" instead of showing a number.'} />
+
 So Firstline doesn't show a number. A number on screen invites more trust than these scores deserve. When MedGemma rates a suggestion under 90, it shows with "unsure, check the form". When a form is too thin to go on (a short complaint and nothing else filled in), Firstline doesn't ask the model at all and marks it as needing a person.
 
 ## What shipped
@@ -113,6 +124,8 @@ So Firstline doesn't show a number. A number on screen invites more trust than t
 Two things are in Firstline now. Both are off by default, and both are switched on in the telehealth demo.
 
 The first is the specialty suggestion, with the "unsure, check the form" mark and the "needs a person" rule.
+
+<LookFirstFigure caption={'The model can also flag a form "look at this first" when it might describe an emergency. The flag doesn\'t set a priority, and a form without it isn\'t marked safe.'} />
 
 The second is the "look at this first" flag, as a Beta. It failed the first time, and I'd allowed it one retry before dropping it. For the retry, MedGemma got a standard danger-sign list taken from WHO material: the [Interagency Integrated Triage Tool](https://www.who.int/tools/triage), the [IMCI danger signs](https://iris.who.int/bitstream/handle/10665/104772/9789241506823_Module-1_eng.pdf) for children, the [danger signs in pregnancy](https://www.ncbi.nlm.nih.gov/books/NBK304178/) and [mhGAP](https://www.ncbi.nlm.nih.gov/books/NBK390823/bin/self-harm-fs2.pdf) on self-harm. On 46 new forms it found all 26 urgent ones and raised 1 false alarm in 20 (morning sickness read as "vomiting everything"). I'm careful with that 26 of 26. The same AI wrote the danger-sign list and the cases, and real messages will be messier. The flag never sets a priority, a form without it isn't marked safe, and admins can turn it off.
 
