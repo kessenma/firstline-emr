@@ -200,7 +200,7 @@ describe.skipIf(!url)("triage specialty suggestions (database)", () => {
       const before = (await pool.query("select priority, status from patients where id = $1", [ids.danger])).rows[0];
       seen.length = 0;
       const r = await runner.runLookFirstBatch(conn(), { runsOn: "own_machine" }, deadline());
-      expect(r).toEqual({ count: 2, error: null, unreachable: false });
+      expect(r).toEqual({ count: 2, error: null, unreachable: false, paused: null });
       // The danger-sign prompt and the {flag} schema, the form's text as typed.
       expect(seen.every((s) => s.system.includes("danger signs") && s.system.includes("Mental health:"))).toBe(true);
       expect(seen.every((s) => JSON.stringify(s.schema) === JSON.stringify({ type: "object", properties: { flag: { type: "boolean" } }, required: ["flag"] }))).toBe(true);
@@ -242,6 +242,44 @@ describe.skipIf(!url)("triage specialty suggestions (database)", () => {
       // The suggestion was off: no specialty row for it.
       expect((await pool.query("select 1 from medgemma_suggestions where patient_id = $1 and request = 'triage_specialty'", [ids.late])).rows).toEqual([]);
       await writeRunnerFields({ triageSpecialtyOn: true });
+    });
+
+    // Builds and the model: the gate before every patient.
+    test("a pause before the second patient: one read, the other waits and goes first in the next batch", async () => {
+      await addPatient("first", { chief_complaint: "DANGER cannot breathe well since an hour and the lips look blue", created_at: "2000-01-05T00:00:00Z" });
+      await addPatient("second", { chief_complaint: "itchy eyes every spring for years and now again this week", created_at: "2000-01-05T00:00:01Z" });
+      const pause = { run: false as const, reason: "memory" as const, freeGb: 1.2, pressure: 0, text: "Suggestions paused: server memory is low (1.2 GB free)" };
+      let asked = 0;
+      const r = await runner.runLookFirstBatch(conn(), { runsOn: "this_server" }, deadline(), undefined, null, async () => (++asked === 1 ? { run: true } : pause));
+      expect(r).toEqual({ count: 1, error: null, unreachable: false, paused: pause });
+      expect((await pool.query("select 1 from medgemma_suggestions where patient_id = $1", [ids.first])).rows).toHaveLength(1);
+      expect((await pool.query("select 1 from medgemma_suggestions where patient_id = $1", [ids.second])).rows).toEqual([]);
+      seen.length = 0;
+      const next = await runner.runLookFirstBatch(conn(), { runsOn: "this_server" }, deadline(), undefined, null, async () => ({ run: true }));
+      expect(next.count).toBe(1);
+      expect(seen[0].user).toContain("itchy eyes every spring");
+    });
+
+    test("a hold pauses the tick before any patient, a minute later it runs once the hold is gone", async () => {
+      const { writeRunnerFields, readMedGemmaSettings } = await import("./settings");
+      const hold = await import("./holdStore");
+      await addPatient("held", { chief_complaint: "DANGER a child with a fit for ten minutes that has not stopped", created_at: "2000-01-06T00:00:00Z" });
+      await hold.startHold({ minutes: 10, reason: "test" });
+      seen.length = 0;
+      await writeRunnerFields({ runRequestedAt: new Date() });
+      expect(await runner.medgemmaTick()).toBe("postponed");
+      expect(seen).toHaveLength(0);
+      const s = await readMedGemmaSettings();
+      expect(s.pausedReason).toBe("hold");
+      expect(s.lastPostponedDetail).toBe("Suggestions paused while the server updates");
+      expect(s.runningSince).toBeNull();
+      expect(s.nextRunAt!.getTime()).toBeLessThanOrEqual(Date.now() + 61_000);
+      await hold.endHold("test");
+      expect((await readMedGemmaSettings()).pausedReason).toBeNull();
+      await writeRunnerFields({ nextRunAt: new Date(Date.now() - 1000) });
+      expect(await runner.medgemmaTick()).toBe("ran");
+      expect(await lf.lookFirstPatientIds(await visible())).toContain(ids.held);
+      expect((await readMedGemmaSettings()).pausedReason).toBeNull();
     });
   });
 
