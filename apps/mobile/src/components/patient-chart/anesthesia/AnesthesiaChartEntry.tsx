@@ -1,6 +1,7 @@
 // apps/mobile/src/components/patient-chart/anesthesia/AnesthesiaChartEntry.tsx
-// The way in from a patient chart: a slim bar under the chart header with "Start a case" and
-// this patient's cases. It renders only while the organization has the anesthesia record
+// The way in from a patient chart: a slim bar under the chart header with "Start a case", this
+// patient's cases and, when the chart screen offers it, the assessment before anesthesia. It
+// renders only while the organization has the anesthesia record
 // switched on (the Beta feature, plan D21). With the feature off this returns null before any
 // query runs, so the chart is exactly as it was.
 //
@@ -9,14 +10,14 @@
 // open: the bar itself still runs the one count it always ran.
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { ASK_BUTTON } from '@firstline/shared/anesthesia';
+import { ASK_BUTTON, assessmentWords } from '@firstline/shared/anesthesia';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, typography } from '../../../utils/theme';
 import { CHROME_MAX_FONT_SCALE } from '../../../utils/textScale';
 import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
 import { usePatientCaseCount } from '../../../hooks/useAnesthesiaCase';
 import { FEATURE_TITLE } from '../../../utils/anesthesia/feature';
-import { said } from '../../../utils/anesthesia/reader';
+import { said, screenReader } from '../../../utils/anesthesia/reader';
 import { requestSaid } from '../../../utils/anesthesia/requests';
 import { Button } from '../../ui/Button';
 import { BetaBadge, BigButton } from './parts';
@@ -30,9 +31,11 @@ interface Props {
   patientId: string;
   onStartCase: () => void;
   onOpenCases: () => void;
+  /** Opens "Before: assessment". Left out: the bar is as it was. */
+  onOpenAssessment?: () => void;
 }
 
-const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases }) => {
+const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases, onOpenAssessment }) => {
   const colors = useThemeColors();
   const count = usePatientCaseCount(patientId, true);
   const [asking, setAsking] = useState(false);
@@ -76,6 +79,17 @@ const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases }) => {
           testID="anesthesia-open-cases"
           maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
         />
+        {onOpenAssessment ? (
+          <BigButton
+            label={assessmentWords(screenReader()).heading}
+            variant="outline"
+            compact
+            onPress={onOpenAssessment}
+            style={styles.button}
+            testID="anesthesia-open-assessment"
+            maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+          />
+        ) : null}
       </View>
       {RequestSheet ? <RequestSheet visible patientId={patientId} onClose={() => setAsking(false)} /> : null}
     </View>

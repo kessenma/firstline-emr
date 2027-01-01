@@ -201,7 +201,8 @@ const case_controlled_drugs = new Table(
   caseEntryOptions,
 );
 
-// The assessment before. Synced so a later screen can read it; this app does not write it yet.
+// The assessment before. Written on the phone too (utils/anesthesia/assessment.ts): a new row per
+// assessment, and a correction strikes the one before it. Never deleted.
 const anesthesia_assessments = new Table(
   {
     patient_id: column.text,

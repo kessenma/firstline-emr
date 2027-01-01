@@ -504,3 +504,74 @@ Counts written as "label: {n}" or "(…)" to avoid a plural: `r639ea13e4d`, `re0
 - No glossary word changed or doubted this round. Most `check` reports on these rows are the
   glossary word's other meaning: sign-in (Sign), backup codes (Backup), recovery code
   (Recovery), local staff (Local), order as sequence (Order), edit history (History).
+
+## Anesthesia rows (2027-01)
+
+Written by the drafting worker on 2027-01-01, branch `lang/drafts-anes-words`: the rows the
+anesthesia thread's new screens left `new` (requests for anesthesia, paper pages, the phone's
+assessment). **Machine drafts, status `machine`; no native speaker has read them.**
+
+### What was drafted
+
+| Audience | Rows drafted |
+|---|---|
+| patient | 0 |
+| clinical | 127 |
+| admin | 1 |
+| all | 128 (of them safety: 126) |
+
+- Arabic: one batch of 128 rows through the tool's import, then one second-look batch. The tool
+  refused no row; `check` passed after each. No row drafted before this round changed (a script
+  compares every row with main 5da2c8ae).
+- Worded as the drafted anesthesia rows are. New words this round:
+  Request طلب; take تولّي; give to إسناد … إلى; give back إرجاع; withdraw سحب (as the existing
+  "Withdraw" row); close as done إغلاق كمُنجَز (as "Done ({count})" منجزة); notice إشعار; told
+  أُبلغ (as "# person was told"); passed up رُفع; head of anesthesia رئيس/رئيسة التخدير (pair form,
+  as طبيب/طبيبة التخدير); planners المخطّطون; paper pages الصفحات الورقية; Theatre list قائمة العمليات.
+
+### The second look
+
+I read the Arabic of all 128 rows alone (all are safety rows), wrote down what each says in
+English, and compared by script. **1 row changed in meaning.** No lost negation, no
+swapped before/after or now/later was found; the same reader wrote and re-read the texts.
+
+| Id | Before | After | Why |
+|---|---|---|---|
+| `r8bd1597f64` | …ّطين في البعثة، إن وُجدوا. لا يُرسَل شيء آخر. | …في البعثة، إن وُجدوا. ولا يُرسَل شيء بعد ذلك. | Read back as "nothing other is sent"; the English says nothing more is sent after that |
+
+### Rows I am least sure of
+
+| Id | English | Draft | Why |
+|---|---|---|---|
+| `r4e4d664861` | A request asks for a person. It is not an order: it names no drug, no … | الطلب يطلب شخصًا، وليس طلبًا علاجيًا: لا يذكر أي دواء ولا جرعة ولا خطة… | Glossary: Order (medication) = الطلب, the same word as request. Kept الطلب as "طلبًا علاجيًا" (a treatment order) so the sentence does not deny itself |
+| `r3dd8a381f4` | Give it back | إرجاع الطلب | Give it back: the person who holds the request lets it go; إرجاع could be read as sending it back to the one who asked. Same word in `re0b347a82d` and `r0d61cbd322` |
+| `r987709e1dd` | Line placement | تركيب قثطار وعائي | Line placement drafted as placing a vascular catheter; a reviewer may prefer a shorter word |
+| `r3abbc5f00c` | Epidural or pain procedure | تخدير فوق الجافية أو إجراء طبي لتسكين الألم | Epidural drafted as تخدير فوق الجافية; pain procedure with the glossary's الإجراء الطبي |
+| `refcfbd7110` | Who can take one: a clinician who is this mission's head of anesthesia… | من يمكنه تولّي الطلب: مقدّم رعاية صحية يكون رئيس/رئيسة التخدير في هذه … | The clinician rule holds for all three ways (as the server's rule): the three are in the accusative after يكون |
+| `r2f2f3f3122` | Photos of a paper record, kept with the chart's photos. Nothing is rea… | صور لسجل ورقي، محفوظة مع صور السجل الطبي. لا يُقرأ أي شيء من الصورة آل… | "Nothing is read out of a picture" drafted with آليًا (by the app), to say no text recognition runs |
+| `r337bac786a` | {age} ago | منذ {age} | "{age} ago" as منذ {age}: with the "two" form يومان the line reads منذ يومان (see below) |
+
+### Needs a code change
+
+| Id | English | Draft | Why |
+|---|---|---|---|
+| `r337bac786a` | {age} ago | منذ {age} | "{age} ago" wraps "# days", which is also shown alone. After منذ modern Arabic wants يومين; the two form can only be يومان. A separate plural for the "ago" line would fix it |
+
+### May not fit
+
+None found: the buttons are one or two words (تولّي الطلب، إرجاع الطلب، إسناد، إغلاق كمُنجَز).
+
+### Glossary
+
+- Order (noun: medication) = الطلب clashes with request (طلب) on the anesthesia request screens:
+  `r4e4d664861` keeps الطلب with a qualifier. A reviewer may prefer أمر علاجي for Order here.
+- Done (button) = تم: "Close as done" and its three lines use مُنجَز (a state, not a button).
+
+### Drafts from before this round that look wrong (not changed)
+
+None seen among the anesthesia rows read for this round.
+
+### English texts that are unclear
+
+- "passed up" (escalated) is an idiom a reader may not know; drafted as "raised once".
+- "Give it", "Give it to" and "Give this request to" are three rows for one dialog.
