@@ -340,6 +340,9 @@ describe('the list of pages and the text size', () => {
     await waitFor(() => expect(mockWork.paperPageAddresses).toHaveBeenCalled());
     const picture = StyleSheet.flatten(view.getByLabelText('Open paper page 1 of 1').props.style);
     expect(picture.maxWidth).toBe(220);
+    // Four to three at its widest too: without the second limit the box came out 220 by 255.
+    expect(picture.maxHeight).toBe(165);
+    expect(picture.aspectRatio).toBe(4 / 3);
     expect(picture.width).toBe('100%');
   });
 });

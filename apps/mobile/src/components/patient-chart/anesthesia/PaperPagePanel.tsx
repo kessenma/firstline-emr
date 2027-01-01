@@ -234,8 +234,10 @@ const styles = StyleSheet.create({
   picture: {
     // A picture does not stretch over the whole panel when its page has a row to itself: the
     // list draws the server's reduced copy, which is small.
+    // Both limits: the height comes from the row's width before the width is held back.
     width: '100%',
     maxWidth: PICTURE_MAX_WIDTH,
+    maxHeight: (PICTURE_MAX_WIDTH * 3) / 4,
     aspectRatio: 4 / 3,
     borderWidth: 1,
     borderRadius: borderRadius.md,
