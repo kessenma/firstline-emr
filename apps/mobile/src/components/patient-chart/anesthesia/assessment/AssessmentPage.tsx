@@ -18,7 +18,8 @@ import {
   type AssessmentDraft,
 } from '@firstline/shared/anesthesia';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { scrollsUpright, turnsWithDirection } from '../../../../i18n/neverMirrors';
+import { scrollsUpright } from '../../../../i18n/neverMirrors';
+import { Turned } from '../../../../i18n/Turned';
 import { said, screenReader } from '../../../../utils/anesthesia/reader';
 import { spacing, typography } from '../../../../utils/theme';
 import {
@@ -101,8 +102,8 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({
         key={row.id}
         row={row}
         heading={heading}
-        syncMark={assessmentSyncMark(row, held)}
-        syncReason={refused ? unsentWhy(refused) : null}
+        syncLabel={assessmentSyncMark(row, held)}
+        syncLine={refused ? unsentWhy(refused) : null}
       />
     );
   };
@@ -112,7 +113,7 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({
     <ScrollView style={upright?.outer} contentContainerStyle={upright ? [styles.content, upright.inner] : styles.content} testID="assessment-page">
       <View style={styles.header}>
         <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel={said(ASSESSMENT_BACK)} testID="assessment-back">
-          <ChevronLeft size={28} color={colors.text} style={turnsWithDirection()} />
+          <Turned><ChevronLeft size={28} color={colors.text} /></Turned>
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
           {W.section}

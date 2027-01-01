@@ -24,11 +24,11 @@ export const AssessmentCardView: React.FC<{
   row: AnesthesiaAssessmentRow;
   heading?: string;
   /** "Waiting to sync" or a refusal's mark; null once the server has it. */
-  syncMark?: string | null;
+  syncLabel?: string | null;
   /** Why the server refused it, in its own sentence. */
-  syncReason?: string | null;
+  syncLine?: string | null;
   testID?: string;
-}> = ({ row, heading, syncMark, syncReason, testID }) => {
+}> = ({ row, heading, syncLabel, syncLine, testID }) => {
   const colors = useThemeColors();
   const struck = row.status === 'entered_in_error';
   const lineColor = struck ? colors.textSecondary : colors.text;
@@ -46,12 +46,12 @@ export const AssessmentCardView: React.FC<{
           {recordWord(row.ready ? READY_LABEL : NOT_READY_LABEL)}
         </Text>
       </View>
-      {syncMark ? (
+      {syncLabel ? (
         <Text style={[styles.badge, styles.mark, { color: colors.text, borderColor: colors.borderStrong }]} testID="assessment-card-sync-mark">
-          {syncMark}
+          {syncLabel}
         </Text>
       ) : null}
-      {syncReason ? <Text style={[styles.by, { color: colors.text }]}>{syncReason}</Text> : null}
+      {syncLine ? <Text style={[styles.by, { color: colors.text }]}>{syncLine}</Text> : null}
       {assessmentLines(row, reader).map((l) => (
         <View key={l.label} style={styles.line} accessible accessibilityLabel={`${l.label}: ${l.value}`}>
           <Text style={[styles.label, { color: colors.textSecondary }]}>{l.label}</Text>
