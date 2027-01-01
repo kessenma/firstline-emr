@@ -40,11 +40,23 @@ Checked 1 Jan 2027 against the on-device MedGemma research (branch `docs/medgemm
   refills (60 false alarms of 108), both miss one real danger sign the server and LiteRT-LM catch.
   MLX also has no built-in JSON constraint (needs `mlx-swift-structured`, a small project), and
   this spike showed the draft needs one. An MLX file would be a third file with its own gate.
-- **Cactus: no.** Its React Native package was archived in April 2026 and its general engine has
-  ended; there is no MedGemma file, and converting one ran out of memory on this Mac. Die Kartei
-  closed its own Cactus track in July 2026: 4-bit conversions wrecked Gemma 4's per-layer
-  embeddings. Google's own `.litertlm` keeps those at 8 bits, which is why it passes where
-  home-made 4-bit files didn't.
+- **Cactus: not now, because there is no MedGemma file for it.** React Native still works: the
+  npm package (`cactus-react-native`, v1 engine) is archived, but engine v2 ships bridge files and
+  Swift/Kotlin bindings to copy into the app (`cactus build --apple` / `--android`, then
+  `Cactus.init`/`Cactus.complete` from JS; [docs](https://docs.cactuscompute.com/v2.2.0/docs/quickstart/)).
+  What blocks it (checked 1 Jan 2027):
+  - Cactus publishes Gemma 4 E4B (April 2026) but no MedGemma, and v2.2's docs say local bundle
+    generation for other models "is unavailable while the graph builder is being rewritten".
+    The on-device run's own conversion also ran out of memory on this Mac.
+  - The general engine's last release is v2.2.2 (26 Sep 2026; on PyPI as `cactus-engine`, 5 Nov).
+    Its repository became Jacobi, a Rust training framework, on 19 Dec 2026. Cactus 4 is a Python
+    package for Cactus's own small models.
+  - No JSON-schema option in the v2.2 API reference (tool calls with a schema may stand in; not tried).
+  - Die Kartei closed its Cactus track in July 2026: its 4-bit conversions wrecked Gemma 4's
+    per-layer embeddings. Google's `.litertlm` keeps those at 8 bits.
+
+  Reopen if Cactus publishes a MedGemma bundle or local bundles come back; its Apple-specific builds
+  might be faster on iPhones (not measured).
 - **Training: later.** Die Kartei fine-tunes its tutors (one master, converted to MLX for iOS and
   GGUF for Android, each file scored). The on-device research puts a MedGemma fine-tune after
   doctor-checked labels exist; Google's file stays unchanged. For visit notes a fine-tune would
