@@ -33,12 +33,12 @@ export function PatientConsentLine({ patientId }: { patientId?: string | null })
   const latest = consents[0]
   const agreed = {
     version: latest.version,
-    language: patientLanguageLabel(latest.language) ?? latest.language,
+    languageName: patientLanguageLabel(latest.language) ?? latest.language,
     date: clinicalDateOr(format(new Date(latest.acceptedAt), "PPP"), new Date(latest.acceptedAt)),
   }
   const agreedLine = latest.version
-    ? t("Agreed to the patient agreement v{version} in {language} on {date}", agreed)
-    : t("Agreed to the patient agreement (built-in text) in {language} on {date}", agreed)
+    ? t("Agreed to the patient agreement v{version} in {languageName} on {date}", agreed)
+    : t("Agreed to the patient agreement (built-in text) in {languageName} on {date}", agreed)
   return (
     <p className="flex items-center gap-2 px-2 text-sm text-muted-foreground">
       <FileCheck2 className="h-4 w-4" />
