@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { T } from '@firstline/shared/i18n/react';
 
 interface AdminApprovalWarningModalProps {
   isOpen: boolean;
@@ -58,9 +59,9 @@ export function AdminApprovalWarningModal({
             <DialogTitle className="text-xl">Admin Approval Required</DialogTitle>
           </div>
           <DialogDescription className="text-base pt-2">
-            Changes to <span className="font-semibold">{displayName}</span> require
+            <T>Changes to <span className="font-semibold">{displayName}</span> require
             administrator approval. Your request will be reviewed by an admin before
-            taking effect.
+            taking effect.</T>
           </DialogDescription>
         </DialogHeader>
 
@@ -84,9 +85,9 @@ export function AdminApprovalWarningModal({
 
           <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-lg p-3">
             <p className="text-sm text-amber-900 dark:text-amber-200">
-              <strong>Note:</strong> You will continue to see your current value until
+              <T><strong>Note:</strong> You will continue to see your current value until
               an administrator approves your request. You'll be able to track the status
-              of your request in your profile.
+              of your request in your profile.</T>
             </p>
           </div>
         </div>

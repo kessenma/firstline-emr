@@ -11,6 +11,7 @@ import { useSignupContext } from "./container/SignupContext";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 import PdfViewer from "@/components/ui/pdfViewer";
+import { t } from "@firstline/shared/i18n";
 
 const MedicalLicenseUpload: React.FC = () => {
     const { 
@@ -236,8 +237,9 @@ const MedicalLicenseUpload: React.FC = () => {
             <div className="text-center">
                 <h2 className="text-2xl font-bold text-foreground mb-2">Medical Licenses</h2>
                 <p className="text-muted-foreground">
-                    Upload your medical license{requiredSpecialties.length > 1 ? 's' : ''} for {requiredSpecialties.length > 1 ? 'each of your specialties' : 'your specialty'}.
-                    Accepted formats: PDF, PNG, JPG
+                    {requiredSpecialties.length >= 2
+                        ? t("Upload your medical licenses for each of your specialties. Accepted formats: PDF, PNG, JPG")
+                        : t("Upload your medical license for your specialty. Accepted formats: PDF, PNG, JPG")}
                 </p>
                 {requiredSpecialties.length > 1 && (
                     <p className="text-sm text-primary mt-2">
@@ -252,7 +254,7 @@ const MedicalLicenseUpload: React.FC = () => {
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-sm font-medium text-foreground">Selection Progress</span>
                         <span className="text-sm text-primary/80">
-                            {requiredSpecialties.filter(specialty => getMedicalLicenseForSpecialty(specialty)).length} of {requiredSpecialties.length} selected
+                            {t("{selected} of {total} selected", { selected: requiredSpecialties.filter(specialty => getMedicalLicenseForSpecialty(specialty)).length, total: requiredSpecialties.length })}
                         </span>
                     </div>
                     <div className="w-full bg-primary/10 rounded-full h-2">

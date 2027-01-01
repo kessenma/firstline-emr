@@ -20,6 +20,8 @@ import { motion } from "framer-motion";
 import Tooltip from "@/components/form/Tooltip";
 import { useDropzone } from "react-dropzone";
 import Image from "next/image";
+import { t } from "@firstline/shared/i18n";
+import { T } from "@firstline/shared/i18n/react";
 
 
 interface UserData {
@@ -187,7 +189,7 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
     if (userData?.accountType === 'doctor' && userData?.doctorSpecialty && userData.doctorSpecialty.length > 0) {
       const missingLicenses = userData.doctorSpecialty.filter(specialty => !medicalLicenses.has(specialty));
       if (missingLicenses.length > 0) {
-        setError(`Please upload medical licenses for: ${missingLicenses.join(', ')}`);
+        setError(t("Please upload medical licenses for: {specialties}", { specialties: missingLicenses.join(", ") }));
         return;
       }
     }
@@ -411,7 +413,7 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
                 <div className="flex items-start">
                   <AlertTriangle className="mr-2 w-5 h-5 text-accent shrink-0 mt-0.5" />
                   <p className="font-mono text-sm text-accent-foreground">
-                    <span className="font-semibold uppercase">Important:</span> You must complete this form before your session expires. If you close the browser or navigate away, you will need to request a new verification code from an admin.
+                    <T><span className="font-semibold uppercase">Important:</span> You must complete this form before your session expires. If you close the browser or navigate away, you will need to request a new verification code from an admin.</T>
                   </p>
                 </div>
               </div>
@@ -511,7 +513,7 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
               >
                 <Label htmlFor="doctorSpecialty" className="flex gap-2 items-center">
                   <Shield className="w-4 h-4" />
-                  Clinician Specialt{userData.doctorSpecialty.length > 1 ? 'ies' : 'y'}
+                  {userData.doctorSpecialty.length >= 2 ? t("Clinician Specialties") : t("Clinician Specialty")}
                 </Label>
                 <div className="p-3 bg-muted/50 rounded-md border">
                   <div className="flex flex-wrap gap-2">
@@ -522,7 +524,7 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
                     ))}
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Specialt{userData.doctorSpecialty.length > 1 ? 'ies are' : 'y is'} set by your administrator and cannot be changed.
+                    {userData.doctorSpecialty.length >= 2 ? t("Specialties are set by your administrator and cannot be changed.") : t("Specialty is set by your administrator and cannot be changed.")}
                   </p>
                 </div>
               </motion.div>
@@ -600,7 +602,7 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
                   Medical Licenses *
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Upload your medical license{userData.doctorSpecialty.length > 1 ? 's' : ''} for {userData.doctorSpecialty.length > 1 ? 'each of your specialties' : 'your specialty'}.
+                  {userData.doctorSpecialty.length >= 2 ? t("Upload your medical licenses for each of your specialties.") : t("Upload your medical license for your specialty.")}
                 </p>
                 
                 {userData.doctorSpecialty.map((specialty) => (

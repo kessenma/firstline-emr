@@ -5,6 +5,7 @@ import { Loader2, Globe, RefreshCw } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { useSignupContext } from "./container/SignupContext";
+import { plural } from "@firstline/shared/i18n";
 
 interface SignupMission {
     id: string;
@@ -117,7 +118,7 @@ const MissionSelectionForm: React.FC = () => {
 
             {selectedIds.length > 0 && (
                 <p className="text-xs text-muted-foreground text-center">
-                    {selectedIds.length} mission request{selectedIds.length > 1 ? "s" : ""} will be sent for admin approval.
+                    {plural(selectedIds.length, { one: "# mission request will be sent for admin approval.", other: "# mission requests will be sent for admin approval." })}
                 </p>
             )}
         </div>
