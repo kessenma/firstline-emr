@@ -44,6 +44,7 @@ export interface DemoRule {
 }
 
 const WHY = {
+  medgemmaHold: "A deploy's hold on MedGemma suggestions: the deploy token only, no patient data",
   clinical: "Patient and clinical data: real, the reset undoes it",
   people: "Signups, staff lists, feedback, profile requests: real, on seeded people",
   denyWaiting:
@@ -442,6 +443,9 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/cli/cases", "block", WHY.cliKeys),
   write("/api/cli/cases/import", "block", WHY.cliKeys),
   write("/api/cli/cases/publish", "block", WHY.cliKeys),
+  // MedGemma's hold from a deploy (Builds and the model): the deploy token only, no patient data;
+  // the demo runs no model, so a hold there only proves the path.
+  both("/api/medgemma/hold", "allow", "allow", WHY.medgemmaHold),
   // Automatic sending's tick from the telegram-bots container: it sends to OpenEMR.
   write("/api/data-exchange/internal/auto-send/tick", "block", WHY.openemr),
   // The FHIR API, token and data routes alike (it answers 404 anyway while no client exists).

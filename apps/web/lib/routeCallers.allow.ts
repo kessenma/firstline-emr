@@ -93,6 +93,7 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/cli/token/route.ts", kind: "own-gate", holds: "issueCliToken(", why: "The command-line tool asking for a token, with an assertion its paired key signed." },
   { file: "app/api/cli/test-accounts/route.ts", kind: "own-gate", holds: "listRoute(", why: TEST_ACCOUNTS_CLI },
   { file: "app/api/cli/test-accounts/remove/route.ts", kind: "own-gate", holds: "removeRoute(", why: TEST_ACCOUNTS_CLI },
+  { file: "app/api/medgemma/hold/route.ts", kind: "own-gate", holds: "answerHold(", why: "A deploy holding MedGemma suggestions, with the deploy token (MEDGEMMA_HOLD_TOKEN); no patient data in or out." },
   { file: "app/api/cli/test-accounts/rotate/route.ts", kind: "own-gate", holds: "rotateRoute(", why: TEST_ACCOUNTS_CLI },
   { file: "app/api/cli/test-accounts/status/route.ts", kind: "own-gate", holds: "statusRoute(", why: TEST_ACCOUNTS_CLI },
   {

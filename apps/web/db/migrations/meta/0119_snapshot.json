@@ -1,6 +1,6 @@
 {
-  "id": "7d955b7e-35e6-40de-88aa-63921f72cc08",
-  "prevId": "56530633-6c7c-408e-ad52-71d2cc119bb8",
+  "id": "1c8f37fd-5805-4797-8f04-459e6482cd2a",
+  "prevId": "94a2751f-8b13-44b4-b5db-04cf2b487e6b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11881,6 +11881,30 @@
         "waited_notice_on": {
           "name": "waited_notice_on",
           "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hold_until": {
+          "name": "hold_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hold_reason": {
+          "name": "hold_reason",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hold_commit": {
+          "name": "hold_commit",
+          "type": "varchar(40)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "paused_reason": {
+          "name": "paused_reason",
+          "type": "varchar(20)",
           "primaryKey": false,
           "notNull": false
         },

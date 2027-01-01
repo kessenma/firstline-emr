@@ -346,6 +346,7 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "MEDGEMMA_URL", feature: "medgemma", need: "required", source: "you", secret: false, services: W, description: "Address of an OpenAI-compatible model server running MedGemma (llama.cpp server or Ollama), without /v1.", example: "http://10.0.0.5:8080", fallback: "MedGemma is not connected: its buttons show greyed." },
   { name: "MEDGEMMA_API_KEY", feature: "medgemma", need: "optional", source: "you", secret: true, services: W, description: "Key the model server asks for, sent as a Bearer token.", fallback: "No key is sent." },
   { name: "MEDGEMMA_MODEL", feature: "medgemma", need: "optional", source: "you", secret: false, services: W, description: "Model name sent with each request (Ollama needs it; llama.cpp server ignores it).", example: "medgemma2:e4b", fallback: "The server's own model." },
+  { name: "MEDGEMMA_HOLD_TOKEN", feature: "medgemma", need: "optional", source: "you", secret: true, services: W, description: "Token a deploy script sends to POST /api/medgemma/hold to pause MedGemma suggestions while it builds (30 minutes at most).", fallback: "No hold route (it answers 404); the memory check still pauses a batch while a build runs." },
   { name: "TELEGRAM_OPS_CHAT_ID", feature: "deploy-alerts", need: "required", source: "you", secret: false, services: ["migrate"], description: "Chat the deploy alerts go to." },
 ];
 
