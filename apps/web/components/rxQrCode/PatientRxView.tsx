@@ -253,9 +253,12 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
 
                         <div className="space-y-4">
                             <h3 className="text-lg font-semibold mb-2">{t('prescriptions')}</h3>
-                            {/* Its header cells are drawn left-aligned by the shared table; here
+                            {/* The table's width must not widen the card: the page sits in a
+                                scroll area that grows with its widest child, and on a phone the
+                                card then ran off the screen. The table scrolls inside this box.
+                                Its header cells are drawn left-aligned by the shared table; here
                                 they line up with the start of their column in both directions. */}
-                            <div className="[&_th]:text-start">
+                            <div style={{ contain: 'inline-size' }} className="[&_th]:text-start">
                             <Table
                                 data={prescriptions}
                                 columns={patientPrescriptionColumns({

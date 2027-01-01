@@ -33,6 +33,32 @@ const EVENT_ROW_HEIGHT = 58;
 /** Grid text may grow this much with the phone's text size and no more. */
 const GRID_FONT_SCALE = 1.25;
 
+/**
+ * A row's name in the left column. A name that ends in its unit, "Ketamine (mg)", is drawn in
+ * two parts: the name may be cut short, the unit never is, so a long drug name cannot hide
+ * what its numbers are counted in.
+ */
+const RowLabel: React.FC<{ label: string; color: string }> = ({ label, color }) => {
+  const at = label.endsWith(')') ? label.lastIndexOf(' (') : -1;
+  if (at <= 0) {
+    return (
+      <Text style={[styles.sideText, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2}>
+        {label}
+      </Text>
+    );
+  }
+  return (
+    <View style={styles.labelParts} accessible accessibilityLabel={label}>
+      <Text style={[styles.sideText, styles.labelName, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2}>
+        {label.slice(0, at)}
+      </Text>
+      <Text style={[styles.sideText, styles.labelUnit, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={1} testID="anesthesia-page-row-unit">
+        {label.slice(at + 1)}
+      </Text>
+    </View>
+  );
+};
+
 type RowKind = { kind: 'header' } | { kind: 'section'; title: string } | { kind: 'row'; row: PageRow } | { kind: 'graph' } | { kind: 'events' };
 
 /** Text rows grow with the (capped) text size so two lines of a label still fit; the graph doesn't. */
@@ -98,9 +124,7 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
                   {r.title}
                 </Text>
               ) : r.kind === 'row' ? (
-                <Text style={[styles.sideText, { color: colors.text }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2}>
-                  {r.row.label}
-                </Text>
+                <RowLabel label={r.row.label} color={colors.text} />
               ) : r.kind === 'graph' ? (
                 <View style={styles.axis}>
                   {GRAPH_LINES.filter((v) => v % 40 === 0).map((v) => (
@@ -265,6 +289,17 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.xs,
     fontWeight: typography.fontWeight.bold,
     textTransform: 'uppercase',
+  },
+  labelParts: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  labelName: {
+    flexShrink: 1,
+  },
+  labelUnit: {
+    flexShrink: 0,
+    marginLeft: 3,
   },
   totalText: {
     fontSize: typography.fontSize.sm,
