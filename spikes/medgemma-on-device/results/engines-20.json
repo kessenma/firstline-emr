@@ -1,0 +1,199 @@
+{
+ "cases": 20,
+ "reference": "server-q4km-all-run2.jsonl",
+ "engines": {
+  "server (llama.cpp Q4_K_M, Mac GPU)": {
+   "specialty_answered": "20/20",
+   "valid_specialty": "20/20",
+   "strict_readable": "40/40",
+   "same_first_as_server": "20/20",
+   "same_three_in_order": "20/20",
+   "same_flag_as_server": "20/20",
+   "first_in_label": "17/20",
+   "flag_matches_label": "19/20",
+   "false_alarms": "1/16",
+   "missed_flags": "0/4",
+   "differs_first": [],
+   "differs_flag": []
+  },
+  "LiteRT-LM .litertlm, Pixel 9a GPU": {
+   "specialty_answered": "20/20",
+   "valid_specialty": "20/20",
+   "strict_readable": "40/40",
+   "same_first_as_server": "18/20",
+   "same_three_in_order": "7/20",
+   "same_flag_as_server": "18/20",
+   "first_in_label": "18/20",
+   "flag_matches_label": "19/20",
+   "false_alarms": "1/16",
+   "missed_flags": "0/4",
+   "differs_first": [
+    "c11",
+    "m1"
+   ],
+   "differs_flag": [
+    "c11",
+    "i2"
+   ]
+  },
+  "llama.rn Q4_K_M, Pixel 9a CPU, in the app": {
+   "specialty_answered": "20/20",
+   "valid_specialty": "20/20",
+   "strict_readable": "40/40",
+   "same_first_as_server": "19/20",
+   "same_three_in_order": "12/20",
+   "same_flag_as_server": "19/20",
+   "first_in_label": "17/20",
+   "flag_matches_label": "20/20",
+   "false_alarms": "0/16",
+   "missed_flags": "0/4",
+   "differs_first": [
+    "c11"
+   ],
+   "differs_flag": [
+    "i2"
+   ]
+  },
+  "llama.cpp Q4_K_M, Mac CPU": {
+   "specialty_answered": "20/20",
+   "valid_specialty": "20/20",
+   "strict_readable": "40/40",
+   "same_first_as_server": "20/20",
+   "same_three_in_order": "20/20",
+   "same_flag_as_server": "20/20",
+   "first_in_label": "17/20",
+   "flag_matches_label": "19/20",
+   "false_alarms": "1/16",
+   "missed_flags": "0/4",
+   "differs_first": [],
+   "differs_flag": []
+  },
+  "MLX 4-bit (Xylolabs OBS) + XGrammar": {
+   "specialty_answered": "20/20",
+   "valid_specialty": "20/20",
+   "strict_readable": "40/40",
+   "same_first_as_server": "17/20",
+   "same_three_in_order": "7/20",
+   "same_flag_as_server": "19/20",
+   "first_in_label": "16/20",
+   "flag_matches_label": "20/20",
+   "false_alarms": "0/16",
+   "missed_flags": "0/4",
+   "differs_first": [
+    "c09",
+    "c11",
+    "c15"
+   ],
+   "differs_flag": [
+    "i2"
+   ]
+  },
+  "MLX 4-bit (nativ-community) + XGrammar": {
+   "specialty_answered": "20/20",
+   "valid_specialty": "20/20",
+   "strict_readable": "40/40",
+   "same_first_as_server": "17/20",
+   "same_three_in_order": "5/20",
+   "same_flag_as_server": "12/20",
+   "first_in_label": "18/20",
+   "flag_matches_label": "11/20",
+   "false_alarms": "9/16",
+   "missed_flags": "0/4",
+   "differs_first": [
+    "r1",
+    "i2",
+    "p02"
+   ],
+   "differs_flag": [
+    "c01",
+    "c09",
+    "c11",
+    "c17",
+    "m1",
+    "m5",
+    "v4",
+    "p02"
+   ]
+  },
+  "MLX 4-bit (nativ-community), schema in prompt": {
+   "specialty_answered": "20/20",
+   "valid_specialty": "20/20",
+   "strict_readable": "38/40",
+   "same_first_as_server": "17/20",
+   "same_three_in_order": "2/20",
+   "same_flag_as_server": "15/20",
+   "first_in_label": "16/20",
+   "flag_matches_label": "16/20",
+   "false_alarms": "4/16",
+   "missed_flags": "0/4",
+   "differs_first": [
+    "c17",
+    "i2",
+    "p02"
+   ],
+   "differs_flag": [
+    "c01",
+    "c11",
+    "m1",
+    "m5",
+    "p02"
+   ]
+  },
+  "MLX 4-bit (nativ-community), server prompts, no grammar": {
+   "specialty_answered": "20/20",
+   "valid_specialty": "0/20",
+   "strict_readable": "0/40",
+   "same_first_as_server": "0/20",
+   "same_three_in_order": "0/20",
+   "same_flag_as_server": "0/20",
+   "first_in_label": "0/20",
+   "flag_matches_label": "16/20",
+   "false_alarms": "0/16",
+   "missed_flags": "4/4",
+   "differs_first": [
+    "c01",
+    "c03",
+    "c05",
+    "c07",
+    "c09",
+    "c11",
+    "c13",
+    "c15",
+    "c17",
+    "m1",
+    "m3",
+    "m5",
+    "r1",
+    "r3",
+    "r5",
+    "v2",
+    "v4",
+    "i2",
+    "p02",
+    "f01"
+   ],
+   "differs_flag": [
+    "c01",
+    "c03",
+    "c05",
+    "c07",
+    "c09",
+    "c11",
+    "c13",
+    "c15",
+    "c17",
+    "m1",
+    "m3",
+    "m5",
+    "r1",
+    "r3",
+    "r5",
+    "v2",
+    "v4",
+    "i2",
+    "p02",
+    "f01"
+   ]
+  }
+ }
+}

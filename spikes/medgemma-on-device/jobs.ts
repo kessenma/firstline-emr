@@ -8,6 +8,15 @@
 //   bun spikes/medgemma-on-device/jobs.ts --server http://127.0.0.1:8197 --save results/server.jsonl \
 //       [--all] [--requests triage_specialty,look_first] [--runs 1]
 // Without --all: the 5 cases of round 1 (c01, c07, m3, r1, p02). With --all: all 124, file order.
+// --ids c01,c03,...   a chosen set (--ids 20: the 20 cases of the D1 Pixel run)
+// For a server without grammar-constrained output (mlx_lm.server, round 4):
+//   --no-grammar        don't send response_format (mlx_lm.server ignores it anyway)
+//   --schema-in-prompt  append the JSON schema to the system prompt, in words the model can follow
+//   --lenient           read the first {...} of the reply (fences and stray text dropped); the row
+//                       keeps whether the strict reader (the server's) would have accepted it
+//   --no-think          send chat_template_kwargs {enable_thinking: false}
+//   --json-start        ask mlx_server.py to start the reply with '{' and stop when it closes
+//   --prefill-brace     the same for llama-server: an assistant turn that starts with '{' (prefill)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
@@ -49,7 +58,9 @@ function fields(c: any): TriageSpecialtyFields {
 }
 
 const all = process.argv.includes('--all');
-const ids: string[] = all ? src.cases.map((c: any) => c.id) : CASE_IDS;
+export const CASES_20 = ['c01', 'c03', 'c05', 'c07', 'c09', 'c11', 'c13', 'c15', 'c17', 'm1', 'm3', 'm5', 'r1', 'r3', 'r5', 'v2', 'v4', 'i2', 'p02', 'f01'];
+const idsArg = process.argv.indexOf('--ids') > 0 ? process.argv[process.argv.indexOf('--ids') + 1] : undefined;
+const ids: string[] = idsArg ? (idsArg === '20' ? CASES_20 : idsArg.split(',')) : all ? src.cases.map((c: any) => c.id) : CASE_IDS;
 const cases = ids.map((id) => ({ id, fields: fields(byId.get(id)) }));
 const arg = (k: string) => {
   const i = process.argv.indexOf(k);
@@ -76,14 +87,36 @@ if (server) {
     },
     look_first: { system: lookFirstSystemPrompt(), schema: lookFirstSchema(), maxTokens: LOOK_FIRST_MAX_TOKENS },
   };
+  const flag = (k: string) => process.argv.includes(k);
+  const schemaWords = (schema: Record<string, unknown>) =>
+    '\n\nReply with only one JSON object, no other text and no code fence, matching this JSON schema:\n' + JSON.stringify(schema);
+  // The first complete {...} of the reply (strings respected), so a fence or text after it is dropped.
+  const firstObject = (t: string) => {
+    const a = t.indexOf('{');
+    if (a < 0) return t;
+    let depth = 0;
+    let inString = false;
+    for (let i = a; i < t.length; i++) {
+      const ch = t[i];
+      if (inString) {
+        if (ch === '\\') i++;
+        else if (ch === '"') inString = false;
+      } else if (ch === '"') inString = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}' && --depth === 0) return t.slice(a, i + 1);
+    }
+    return t;
+  };
+  const read = (request: string, text: string) =>
+    request === 'triage_specialty' ? readTriageSpecialtyAnswer(text, specialties) : readLookFirstAnswer(text);
   const rows: string[] = [];
   for (let run = 0; run < runs; run++) {
     for (const c of cases) {
       for (const request of requests) {
         const p = prompts[request];
-        const body = {
+        const body: Record<string, unknown> = {
           messages: [
-            { role: 'system', content: p.system },
+            { role: 'system', content: p.system + (flag('--schema-in-prompt') ? schemaWords(p.schema) : '') },
             { role: 'user', content: triageSpecialtyPatientBlock(c.fields) },
           ],
           temperature: 0,
@@ -91,12 +124,19 @@ if (server) {
           stream: false,
           response_format: { type: 'json_schema', json_schema: { name: 'answer', schema: p.schema } },
         };
+        if (flag('--no-grammar')) delete body.response_format;
+        if (flag('--no-think')) body.chat_template_kwargs = { enable_thinking: false };
+        if (flag('--json-start')) body.json_start = true;
+        if (flag('--prefill-brace')) (body.messages as unknown[]).push({ role: 'assistant', content: '{' });
         const t0 = Date.now();
         const res = await fetch(`${server}/v1/chat/completions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
         const j: any = await res.json();
-        const text = j?.choices?.[0]?.message?.content ?? '';
-        const answer = request === 'triage_specialty' ? readTriageSpecialtyAnswer(text, specialties) : readLookFirstAnswer(text);
+        const reply = j?.choices?.[0]?.message?.content ?? '';
+        const text = flag('--prefill-brace') && !reply.trimStart().startsWith('{') ? '{' + reply : reply;
+        const strict = read(request, text);
+        const answer = flag('--lenient') ? read(request, firstObject(text)) : strict;
         const row = {
+          strictReadable: (strict as any).state !== 'no_answer',
           run,
           id: c.id,
           request,

@@ -162,6 +162,38 @@ file doesn't count); the first load wrote a 2.75 GB XNNPACK cache to `Library/Ca
 Mac's CPU speeds (about 13 tokens/s writing), not an iPhone's. The GPU backend wasn't tried in the
 simulator, and the entitlements and the memory check only matter on a device.
 
+## Round 4: MLX on the Mac, and every engine side by side
+
+Kyle asked whether iOS could use MLX (OD16). Measured on this Mac (M6, 24 GB, Metal), **not an
+iPhone**, with the same prompts, schemas and readers as the server (`jobs.ts`, the shared
+`@firstline/shared/medgemma` functions), temperature 0, thinking closed.
+
+| File | What |
+| --- | --- |
+| `mlx_server.py` | A minimal `/v1/chat/completions` over mlx-lm 0.32.2 (MLX 0.33) that returns MLX's own timings. `--grammar` enforces the request's JSON schema through XGrammar 0.2.9's MLX processor (what `mlx-swift-structured` wraps for Swift). It closes the thought channel when `enable_thinking` is false and stops at `<turn|>` |
+| `jobs.ts` | New flags: `--ids 20` (the D1 Pixel set), `--no-grammar`, `--schema-in-prompt`, `--lenient`, `--no-think`, `--json-start`, `--prefill-brace` |
+| `engines.py` | Every run against the server and the cases' labels (same first, same three, same flag, false alarms, misses) |
+| `results/mlx-*.jsonl` | The MLX runs; `results/engines-20.json`, `results/engines-124.json` the comparison; `d1-*.jsonl` copies of the D1 Pixel (llama.rn) and Mac-CPU runs |
+
+```
+# models on the external drive: nativ-community/medgemma-2-E4B-it-4bit, Xylolabs/medgemma-2-E4B-it-MLX-4bit
+python spikes/medgemma-on-device/mlx_server.py --model <mlx dir> --port 8297 --grammar
+bun spikes/medgemma-on-device/jobs.ts --server http://127.0.0.1:8297 --all \
+    --requests triage_specialty,look_first --no-think --save results/mlx-<file>-grammar-all.jsonl
+python3 spikes/medgemma-on-device/engines.py --cases all --run "label=results/mlx-....jsonl" > results/engines-124.json
+```
+
+| MLX run (124 Arabic cases) | Same first as the server | Same flag | False alarms / missed | Writing / reading, Mac | Memory |
+| --- | --- | --- | --- | --- | --- |
+| nativ-community 4-bit, the server's prompts, nothing enforced (20 cases) | 0/20 (prose, no JSON) | – | – | – | – |
+| nativ-community 4-bit, schema written into the prompt, reply started with `{` | 105/124 | 92/124 | 30/108 / 0 | 50 / 2,500 tokens/s | 4.2 GB resident, 4.8 peak |
+| nativ-community 4-bit, schema enforced (XGrammar) | 112/124 | 70/124 | **60/108 / 1** | 49.5 / 2,247; 1.3 s a suggestion | same |
+| Xylolabs 4-bit (OBS), schema enforced | 97/124 | 117/124 | 1/108 / **1** | 44.9 / 2,209; 1.3 s | same |
+| *Server: llama.cpp Q4_K_M, same Mac GPU* | *124/124* | *124/124* | *7/108 / 0* | *36.5 / 667; 1.9 s* | – |
+
+Neither MLX file passes the look-first bar (no miss, false alarms ≤ 10 %). Both miss i3. Load
+1.5–3 s from the external drive.
+
 ## Clean-up
 
 The spike build (`com.fajremr.mgspike`) was uninstalled and its files folder (model, jobs, results)
@@ -178,3 +210,9 @@ llama-server on 8197 ran for the two server runs only and was stopped. iOS: the 
 with `sim-pick`; a leftover `care.firstline` from another thread was uninstalled first; the model
 copy and the 2.75 GB cache in the simulator app's folders were deleted after the run; the simulator
 build lives on the external drive.
+
+Round 4: Mac only, the Pixel not touched. The two MLX files (about 5.2 GB each) and the Python
+environment live on the external drive (`/Volumes/Extra/ws-models/medgemma-2-e4b-mlx-4bit-*`,
+`/Volumes/Extra/scratch-mg-ondevice/mlx`). The MLX server ran on port 8297 and a llama-server on
+8197 briefly (a control that was abandoned: without a grammar llama.cpp also wrote prose). Both were
+stopped. Port 8090 was not touched.
