@@ -1,3 +1,4 @@
+- 2026-12-31: Dictation gives the transcript only: the Smart tab and proofreading suggestions, which needed a downloaded language model, are gone, and the app deletes that model from the phone once. The sheet says dictation is English only for now. (7464d7f2)
 - 2026-12-30: Tapping a push on the lock screen opens what it is about, also when the app was closed. (fcf973b2)
 - 2026-12-30: Tapping a notice in the iPhone app opens the screen or quick sheet it is about, and Back returns to Notifications. (9843d95f)
 - 2026-12-29: Dictation works on Android with TinyASR, offline; iPhones can try it with a beta switch. (7e8d7868)

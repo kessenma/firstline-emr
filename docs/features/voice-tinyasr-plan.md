@@ -49,8 +49,21 @@ Non-goals (this plan):
 - Replacing Apple for English/German/Spanish/French on iPhone by default (spike F6). Only by the
   per-user beta switch (D6) or the admin switch (Q6, Phase 3).
 - Any server-side speech recognition. Audio never leaves the phone on the TinyASR path.
-- Changing the LLM extraction or proofreading (`useProcedureExtraction.ts`,
-  `useProofreadingSuggestions.ts`); they read the transcript, whatever engine made it.
+- Picking a replacement on-phone language model (a separate study does that; see "Removed:
+  on-phone Llama" below).
+
+### Removed: on-phone Llama (7464d7f2)
+
+Kyle (2026-12-31): Llama 3.2 1B "is not good at those languages", so it went from dictation on
+this branch. What users lose: the **Smart** tab (one long dictation sorted by the model into
+procedure name, diagnosis, notes and plan), the proofreading suggestions under each field in
+Guided and Hands-Free review, and the **Smart Note Extraction** download (about 900 MB) in Model
+downloads and first setup. Dictation gives the transcript only; Guided fills the field you are
+on, Hands-Free the field it prompted for. On the first start after the update the app deletes the
+model's files from ExecuTorch's folder once (`services/llamaCleanup.ts`,
+`utils/speech/llamaLeftovers.ts`). `react-native-executorch` stays for the Kokoro voice prompts.
+Until dictation languages (Phase 2) land, the sheet and Profile → Voice dictation say "Dictation
+is English only for now." (board Q11, e83bedae).
 
 ## Findings that shape the plan
 
@@ -184,8 +197,11 @@ review screen (existing) ─► user taps Save / Use as notes
 
 ### Phase 2: dictation languages
 
-- [ ] `user_settings`: dictation language + Arabic dialect (migration, sync rules, web types).
-- [ ] Profile → Voice dictation → Language and dialect; packs per chosen language.
+- [ ] Dictation language = the person's first known language (board Q11), with a switch in the
+      dictation sheet; Arabic dialect. Known languages come from `users.languages`
+      (branch `feat/known-languages`).
+- [ ] Profile → Voice dictation → Language and dialect; packs per chosen language. Then drop the
+      "English only for now" line (`SPEECH_SECTION.englishOnly`).
 - [ ] `pickEngine` per language: Apple where it has the language on the device, else TinyASR.
 - [ ] Hotword lists per note type (D5). Pashto sentence (D8). RTL transcript review screen check.
 - Done when: Arabic and Farsi test lines (sheet 16-19) come out right-to-left in the review
@@ -222,6 +238,7 @@ None open.
 |---|---|---|
 | 0 Groundwork | done | `feat/tinyasr-voice` |
 | 1 Engine on both phones | done on the iOS simulator, the Android emulator and the Pixel 9a (2026-12-29: pack download 7 s, test clip from file and the same clip played to the real mic both transcribed); TestFlight to come | `feat/tinyasr-voice` |
+| Llama removed from dictation | done (7464d7f2; English-only line e83bedae) | `feat/tinyasr-voice` |
 | 2 Languages | not started | |
 | 3 Admin switch | not started | |
 
