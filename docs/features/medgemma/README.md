@@ -203,8 +203,12 @@ The [Health AI Developer Foundations terms](https://developers.google.com/health
 a Health Regulatory Authority to deem Google to be a 'manufacturer' of a medical device" are
 excluded (3.2); redistribution passes the restrictions on (3.1); "You and your users are solely
 responsible for Outputs" (3.3). The model card calls MedGemma "a starting point" to adapt and
-validate. **Firstline doesn't ship or host the weights**; the organisation downloads them and
-accepts the terms itself.
+validate. **Firstline doesn't ship or host the server's weights**; the organisation downloads them
+and accepts the terms itself. The phone file is the exception: Google's unchanged MedGemma 2 E4B
+`.litertlm` (sha-256 `559f7104…d793`) is re-hosted, public and without a login, at
+[firstline-care/medgemma-2-e4b-it-litertlm](https://huggingface.co/firstline-care/medgemma-2-e4b-it-litertlm),
+with the terms, Google's notice, the prohibited use policy and a note that nothing was changed
+(3.1).
 
 ## Running it
 
