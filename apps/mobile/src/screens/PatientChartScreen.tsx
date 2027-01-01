@@ -104,6 +104,7 @@ export default function PatientChartScreen() {
           // the module on (org-modules seam), and only here, where these screens can be reached.
           onStartAnesthesiaCase={anesthesiaOn ? () => navigationAny.navigate('AnesthesiaStart', { patientId }) : undefined}
           onOpenAnesthesiaCases={anesthesiaOn ? () => navigationAny.navigate('AnesthesiaCases', { patientId }) : undefined}
+          onOpenAnesthesiaAssessment={anesthesiaOn ? () => navigationAny.navigate('AnesthesiaAssessment', { patientId }) : undefined}
         />
       </PatientChartProvider>
     </View>
