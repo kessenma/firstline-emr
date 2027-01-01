@@ -3,8 +3,13 @@
 // this patient's cases. It renders only while the organization has the anesthesia record
 // switched on (the Beta feature, plan D21). With the feature off this returns null before any
 // query runs, so the chart is exactly as it was.
-import React from 'react';
+//
+// Round 2: "Ask for anesthesia" stands beside the bar's title and opens the request sheet
+// (AnesthesiaRequestSheet.tsx). The sheet, its reads and its requests exist only while it is
+// open: the bar itself still runs the one count it always ran.
+import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { ASK_BUTTON } from '@firstline/shared/anesthesia';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, typography } from '../../../utils/theme';
 import { CHROME_MAX_FONT_SCALE } from '../../../utils/textScale';
@@ -12,7 +17,13 @@ import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
 import { usePatientCaseCount } from '../../../hooks/useAnesthesiaCase';
 import { FEATURE_TITLE } from '../../../utils/anesthesia/feature';
 import { said } from '../../../utils/anesthesia/reader';
+import { Button } from '../../ui/Button';
 import { BetaBadge, BigButton } from './parts';
+
+/** The request sheet and what it reads are loaded on the first opening, not before. */
+function requestSheet() {
+  return (require('./AnesthesiaRequestSheet') as typeof import('./AnesthesiaRequestSheet')).AnesthesiaRequestSheet;
+}
 
 interface Props {
   patientId: string;
@@ -23,6 +34,8 @@ interface Props {
 const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases }) => {
   const colors = useThemeColors();
   const count = usePatientCaseCount(patientId, true);
+  const [asking, setAsking] = useState(false);
+  const RequestSheet = asking ? requestSheet() : null;
   return (
     <View
       style={[styles.bar, { backgroundColor: colors.surfaceSecondary, borderBottomColor: colors.border }]}
@@ -33,6 +46,16 @@ const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases }) => {
           {said(FEATURE_TITLE)}
         </Text>
         <BetaBadge testID="anesthesia-chart-entry-beta" maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE} />
+        <Button
+          variant="outline"
+          size="sm"
+          onPress={() => setAsking(true)}
+          style={styles.ask}
+          maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+          testID="anesthesia-ask"
+        >
+          {ASK_BUTTON}
+        </Button>
       </View>
       <View style={styles.buttons}>
         <BigButton
@@ -53,6 +76,7 @@ const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases }) => {
           maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
         />
       </View>
+      {RequestSheet ? <RequestSheet visible patientId={patientId} onClose={() => setAsking(false)} /> : null}
     </View>
   );
 };
@@ -72,8 +96,14 @@ const styles = StyleSheet.create({
   },
   titleRow: {
     flexDirection: 'row',
+    // The asking button moves under the title where the two do not fit on one line.
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  // At the end of the title's line.
+  ask: {
+    marginLeft: 'auto',
   },
   title: {
     fontSize: typography.fontSize.sm,

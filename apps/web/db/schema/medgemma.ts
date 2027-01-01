@@ -49,6 +49,14 @@ export const medgemmaSettings = pgTable("medgemma_settings", {
   lastPostponedAt: timestamp("last_postponed_at", { withTimezone: true }),
   lastPostponedDetail: varchar("last_postponed_detail", { length: 200 }),
   waitedNoticeOn: varchar("waited_notice_on", { length: 10 }),
+  // Builds and the model (MG10). The update's hold: until when, why, and the commit of the
+  // process that took it; a process of another commit ends it (lib/medgemma/hold.ts).
+  holdUntil: timestamp("hold_until", { withTimezone: true }),
+  holdReason: varchar("hold_reason", { length: 80 }),
+  holdCommit: varchar("hold_commit", { length: 40 }),
+  // Why the last batch paused between two patients ("hold", "memory" or "pressure"); cleared
+  // when a batch runs to its end. The line itself is last_postponed_detail.
+  pausedReason: varchar("paused_reason", { length: 20 }),
 
   updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

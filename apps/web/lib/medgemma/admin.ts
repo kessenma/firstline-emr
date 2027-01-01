@@ -13,7 +13,9 @@ import {
 import { errorSummary } from "@/lib/errorSummary";
 import { chat, checkHealth, MedGemmaError, MEDGEMMA_CALL_TIMEOUT_MS, testAnswerText } from "./client";
 import { connectionHint, medgemmaConnection } from "./config";
+import { processCommit } from "./hold";
 import { asGb, readFreeMemoryBytes } from "./memory";
+import { pauseView } from "./pauseGate";
 import { readRecentRecord, readRecordCounts } from "./record";
 import { readLookFirstCounts } from "./lookFirst";
 import { anyRequestOn, readMedGemmaSettings } from "./settings";
@@ -64,6 +66,7 @@ export async function getMedGemmaAdminOverview(extras: OverviewExtras = {}): Pro
       lastPostponedAt: iso(s.lastPostponedAt),
       lastPostponedDetail: s.lastPostponedDetail,
       waitingPatients: waiting,
+      pause: c && anyRequestOn(s) ? pauseView(s, new Date(), processCommit()) : null,
     },
     freeMemoryGb: free === null ? null : asGb(free),
     record: { counts, recent },
