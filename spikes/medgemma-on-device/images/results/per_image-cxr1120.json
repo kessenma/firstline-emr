@@ -1,0 +1,3676 @@
+{
+ "nih-00000147_001": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    182.3,
+    106.5,
+    795.6,
+    752.6
+   ],
+   "iou": 0.039,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.018,
+    "best_iou": 0.018,
+    "names": [
+     "shell"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.018,
+    "best_iou": 0.018,
+    "names": [
+     "lace fabric"
+    ]
+   }
+  }
+ },
+ "nih-00000845_000": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    182.3,
+    127.0,
+    831.5,
+    795.6
+   ],
+   "iou": 0.444,
+   "point": true,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.189,
+    "best_iou": 0.189,
+    "names": [
+     "mannequin head"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.189,
+    "best_iou": 0.189,
+    "names": [
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00002176_005": {
+  "a": "yes",
+  "description": "A chest X-ray image showing the lungs, heart, and surrounding structures.",
+  "b": "normal",
+  "c": {
+   "box": [
+    421.9,
+    261.1,
+    546.8,
+    660.5
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "central venous catheter"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.029,
+    "best_iou": 0.029,
+    "names": [
+     "lace trim",
+     "dress"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.029,
+    "best_iou": 0.029,
+    "names": [
+     "lace button",
+     "lace dress"
+    ]
+   }
+  }
+ },
+ "nih-00005567_000": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    114.7,
+    261.1,
+    795.6,
+    886.8
+   ],
+   "iou": 0.134,
+   "point": false,
+   "label": "pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.06,
+    "best_iou": 0.11,
+    "names": [
+     "text",
+     "text",
+     "hair",
+     "head"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.06,
+    "best_iou": 0.08,
+    "names": [
+     "text",
+     "text",
+     "lace",
+     "hair"
+    ]
+   }
+  }
+ },
+ "nih-00008399_007": {
+  "a": "yes",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    250.9,
+    272.4,
+    488.4,
+    558.1
+   ],
+   "iou": 0.09,
+   "point": true,
+   "label": "right subclavian line"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.198,
+    "best_iou": 0.241,
+    "names": [
+     "text",
+     "plastic bag",
+     "white background"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.198,
+    "best_iou": 0.198,
+    "names": [
+     "text",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00009166_004": {
+  "a": "yes",
+  "description": "A chest X-ray image showing a patient's chest and upper abdomen.",
+  "b": "infiltrate",
+  "c": {
+   "box": [
+    182.3,
+    148.5,
+    454.7,
+    795.6
+   ],
+   "iou": 0.094,
+   "point": false,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.025,
+    "best_iou": 0.026,
+    "names": [
+     "button",
+     "bow tie",
+     "fabric"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.025,
+    "best_iou": 0.026,
+    "names": [
+     "lace button",
+     "lace trim",
+     "lace dress"
+    ]
+   }
+  }
+ },
+ "nih-00009683_005": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    76.8,
+    116.7,
+    420.9,
+    559.1
+   ],
+   "iou": 0.242,
+   "point": false,
+   "label": "opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.08,
+    "best_iou": 0.105,
+    "names": [
+     "light source",
+     "moon",
+     "eye"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.08,
+    "best_iou": 0.08,
+    "names": [
+     "lungs",
+     "eye"
+    ]
+   }
+  }
+ },
+ "nih-00013118_008": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    170.0,
+    159.7,
+    476.2,
+    795.6
+   ],
+   "iou": 0.035,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.007,
+    "best_iou": 0.008,
+    "names": [
+     "smoke cloud",
+     "smoke plume"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.007,
+    "best_iou": 0.008,
+    "names": [
+     "smoke",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00012123_001": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "cardiomegaly",
+  "c": {
+   "box": [
+    578.6,
+    659.5,
+    898.0,
+    866.3
+   ],
+   "iou": 0.529,
+   "point": true,
+   "label": "left pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.057,
+    "best_iou": 0.057,
+    "names": [
+     "text",
+     "person",
+     "eye"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.057,
+    "best_iou": 0.069,
+    "names": [
+     "text",
+     "button",
+     "person",
+     "lace collar"
+    ]
+   }
+  }
+ },
+ "nih-00013508_001": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    230.4,
+    342.0,
+    536.6,
+    806.9
+   ],
+   "iou": 0.114,
+   "point": false,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.017,
+    "best_iou": 0.018,
+    "names": [
+     "eye",
+     "plastic bag",
+     "small object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.017,
+    "best_iou": 0.018,
+    "names": [
+     "eye",
+     "plastic bag",
+     "nose"
+    ]
+   }
+  }
+ },
+ "nih-00011814_031": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "cardiomegaly",
+  "c": {
+   "box": [
+    534.5,
+    138.2,
+    821.2,
+    854.0
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.054,
+    "best_iou": 0.054,
+    "names": [
+     "hanger",
+     "dress",
+     "mannequin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.054,
+    "best_iou": 0.054,
+    "names": [
+     "hanger",
+     "lace dress",
+     "lace trim"
+    ]
+   }
+  }
+ },
+ "nih-00013659_019": {
+  "a": "yes",
+  "description": "AP portable chest radiograph",
+  "b": "cardiomegaly",
+  "c": {
+   "box": [
+    546.8,
+    250.9,
+    741.4,
+    795.6
+   ],
+   "iou": 0.446,
+   "point": true,
+   "label": "opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": [
+     "text",
+     "logo"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": [
+     "heart graphic",
+     "tag",
+     "heart graphic"
+    ]
+   }
+  }
+ },
+ "nih-00013051_000": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    128.0,
+    250.9,
+    454.7,
+    843.8
+   ],
+   "iou": 0.017,
+   "point": false,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.003,
+    "best_iou": 0.003,
+    "names": [
+     "bird",
+     "eye",
+     "bird"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.003,
+    "best_iou": 0.003,
+    "names": [
+     "eye",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00012094_011": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    192.5,
+    127.0,
+    729.1,
+    683.0
+   ],
+   "iou": 0.255,
+   "point": false,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.073,
+    "best_iou": 0.073,
+    "names": [
+     "tag",
+     "dinosaur head"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.073,
+    "best_iou": 0.073,
+    "names": [
+     "tag",
+     "dinosaur head"
+    ]
+   }
+  }
+ },
+ "nih-00013471_002": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "normal",
+  "c": {
+   "box": [
+    536.6,
+    590.8,
+    865.3,
+    795.6
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "left lower lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.031,
+    "best_iou": 0.031,
+    "names": [
+     "fabric"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.026,
+    "best_iou": 0.031,
+    "names": [
+     "lungs",
+     "lungs ridges"
+    ]
+   }
+  }
+ },
+ "nih-00015400_001": {
+  "a": "yes",
+  "description": "A chest X-ray image showing the lungs, heart, and surrounding structures.",
+  "b": "infiltrate",
+  "c": {
+   "box": [
+    181.2,
+    115.7,
+    454.7,
+    795.6
+   ],
+   "iou": 0.2,
+   "point": true,
+   "label": "interstitial lung disease"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.195,
+    "best_iou": 0.195,
+    "names": [
+     "text",
+     "hair",
+     "dots"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.195,
+    "best_iou": 0.195,
+    "names": [
+     "heart symbol",
+     "hair"
+    ]
+   }
+  }
+ },
+ "nih-00014398_031": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    250.9,
+    148.5,
+    831.5,
+    660.5
+   ],
+   "iou": 0.075,
+   "point": false,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.06,
+    "best_iou": 0.066,
+    "names": [
+     "eye",
+     "white background",
+     "feather"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.06,
+    "best_iou": 0.066,
+    "names": [
+     "eye",
+     "lungs",
+     "nose ring"
+    ]
+   }
+  }
+ },
+ "nih-00013922_022": {
+  "a": "yes",
+  "description": "AP supine chest radiograph",
+  "b": "cardiomegaly",
+  "c": {
+   "box": [
+    114.7,
+    138.2,
+    795.6,
+    762.9
+   ],
+   "iou": 0.134,
+   "point": false,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.055,
+    "best_iou": 0.061,
+    "names": [
+     "text label",
+     "text label",
+     "smoke",
+     "smoke plume"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.055,
+    "best_iou": 0.061,
+    "names": [
+     "text label",
+     "text label",
+     "smoke",
+     "smoke plume"
+    ]
+   }
+  }
+ },
+ "nih-00014004_038": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    241.7,
+    159.7,
+    830.5,
+    741.4
+   ],
+   "iou": 0.044,
+   "point": false,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.015,
+    "best_iou": 0.017,
+    "names": [
+     "button",
+     "lace dress",
+     "person"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.015,
+    "best_iou": 0.017,
+    "names": [
+     "button",
+     "lace collar",
+     "person"
+    ]
+   }
+  }
+ },
+ "nih-00017243_010": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    557.1,
+    240.6,
+    843.8,
+    785.4
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.068,
+    "best_iou": 0.068,
+    "names": [
+     "text",
+     "text",
+     "spiral galaxy"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.068,
+    "best_iou": 0.068,
+    "names": [
+     "text",
+     "text",
+     "spiral galaxy"
+    ]
+   }
+  }
+ },
+ "nih-00019271_065": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "infiltrate",
+  "c": {
+   "box": [
+    149.5,
+    229.4,
+    475.1,
+    795.6
+   ],
+   "iou": 0.085,
+   "point": true,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.015,
+    "best_iou": 0.031,
+    "names": [
+     "eye",
+     "cat ears",
+     "cat ears",
+     "cat face"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.015,
+    "best_iou": 0.031,
+    "names": [
+     "eye",
+     "fur lungs",
+     "fur lungs",
+     "cat face"
+    ]
+   }
+  }
+ },
+ "nih-00018921_038": {
+  "a": "yes",
+  "description": "AP portable chest radiograph",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    251.9,
+    229.4,
+    794.6,
+    741.4
+   ],
+   "iou": 0.329,
+   "point": true,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.089,
+    "best_iou": 0.089,
+    "names": [
+     "tutu",
+     "text label",
+     "text label"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.089,
+    "best_iou": 0.089,
+    "names": [
+     "lace dress",
+     "lace loops",
+     "watermark"
+    ]
+   }
+  }
+ },
+ "nih-00020065_008": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and surrounding structures.",
+  "b": "normal",
+  "c": {
+   "box": [
+    182.3,
+    148.5,
+    536.6,
+    968.7
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.012,
+    "best_iou": 0.012,
+    "names": [
+     "fabric"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.012,
+    "best_iou": 0.012,
+    "names": [
+     "lace fabric"
+    ]
+   }
+  }
+ },
+ "nih-00020845_002": {
+  "a": "yes",
+  "description": "A chest X-ray image showing the heart, lungs, and surrounding structures.",
+  "b": "normal",
+  "c": {
+   "box": [
+    170.0,
+    217.1,
+    454.7,
+    795.6
+   ],
+   "iou": 0.242,
+   "point": false,
+   "label": "right lung"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.047,
+    "best_iou": 0.047,
+    "names": [
+     "text",
+     "feather"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.039,
+    "best_iou": 0.039,
+    "names": [
+     "icon",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00021009_001": {
+  "a": "yes",
+  "description": "AP portable chest radiograph",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    159.7,
+    88.1,
+    772.1,
+    639.0
+   ],
+   "iou": 0.902,
+   "point": true,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.347,
+    "best_iou": 0.347,
+    "names": [
+     "text",
+     "metal structure"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.347,
+    "best_iou": 0.347,
+    "names": [
+     "text",
+     "metal structure"
+    ]
+   }
+  }
+ },
+ "nih-00022572_087": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    65.5,
+    546.8,
+    352.3,
+    694.3
+   ],
+   "iou": 0.216,
+   "point": true,
+   "label": "right pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.094,
+    "best_iou": 0.112,
+    "names": [
+     "small flowers",
+     "small flowers",
+     "mist",
+     "waterfall"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.094,
+    "best_iou": 0.112,
+    "names": [
+     "small flowers",
+     "small flowers",
+     "mist",
+     "waterfall"
+    ]
+   }
+  }
+ },
+ "nih-00022470_006": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    230.4,
+    229.4,
+    843.8,
+    898.0
+   ],
+   "iou": 0.706,
+   "point": true,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.449,
+    "best_iou": 0.63,
+    "names": [
+     "text overlay",
+     "fitted top",
+     "lace dress",
+     "fitted bodice"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.449,
+    "best_iou": 0.63,
+    "names": [
+     "text",
+     "lace collar",
+     "lace button",
+     "lace dress"
+    ]
+   }
+  }
+ },
+ "nih-00023075_033": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    192.5,
+    138.2,
+    499.7,
+    795.6
+   ],
+   "iou": 0.024,
+   "point": false,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.005,
+    "best_iou": 0.005,
+    "names": [
+     "eye",
+     "person",
+     "large lamp"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.005,
+    "best_iou": 0.005,
+    "names": [
+     "eye",
+     "smoke",
+     "person"
+    ]
+   }
+  }
+ },
+ "nih-00023078_000": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    171.0,
+    128.0,
+    898.0,
+    935.9
+   ],
+   "iou": 0.004,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.003,
+    "best_iou": 0.003,
+    "names": [
+     "light fixture",
+     "plastic sheet"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.003,
+    "best_iou": 0.003,
+    "names": [
+     "lace trim"
+    ]
+   }
+  }
+ },
+ "nih-00021303_005": {
+  "a": "yes",
+  "description": "AP portable chest radiograph",
+  "b": "cardiomegaly",
+  "c": {
+   "box": [
+    127.0,
+    229.4,
+    486.4,
+    821.2
+   ],
+   "iou": 0.243,
+   "point": false,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.05,
+    "best_iou": 0.076,
+    "names": [
+     "text",
+     "text",
+     "earring",
+     "feathered wings"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.05,
+    "best_iou": 0.076,
+    "names": [
+     "logo",
+     "text",
+     "lace lace lace",
+     "lace dress"
+    ]
+   }
+  }
+ },
+ "nih-00021489_013": {
+  "a": "yes",
+  "description": "A portable AP chest X-ray showing a left pleural effusion and a right pleural effusion.",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    535.6,
+    546.8,
+    821.2,
+    693.2
+   ],
+   "iou": 0.196,
+   "point": false,
+   "label": "left pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.059,
+    "best_iou": 0.059,
+    "names": [
+     "text",
+     "text",
+     "abstract shapes",
+     "painting"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.059,
+    "best_iou": 0.059,
+    "names": [
+     "text",
+     "text",
+     "abstract shapes",
+     "painting"
+    ]
+   }
+  }
+ },
+ "nih-00027797_000": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal",
+  "c": {
+   "box": [
+    557.1,
+    320.5,
+    896.0,
+    742.4
+   ],
+   "iou": 0.565,
+   "point": true,
+   "label": "pacemaker"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.156,
+    "best_iou": 0.179,
+    "names": [
+     "logo",
+     "shadow",
+     "tissue paper"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.156,
+    "best_iou": 0.179,
+    "names": [
+     "heart-shaped lungs",
+     "lungs rib",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00025252_040": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    127.0,
+    229.4,
+    442.4,
+    898.0
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.106,
+    "best_iou": 0.133,
+    "names": [
+     "feather",
+     "wire"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.106,
+    "best_iou": 0.133,
+    "names": [
+     "feather",
+     "loops"
+    ]
+   }
+  }
+ },
+ "nih-00027577_003": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    454.7,
+    557.1,
+    704.5,
+    731.1
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "left pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.035,
+    "best_iou": 0.035,
+    "names": [
+     "text",
+     "eye",
+     "shell"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.035,
+    "best_iou": 0.035,
+    "names": [
+     "text",
+     "eye",
+     "shell"
+    ]
+   }
+  }
+ },
+ "nih-00026865_003": {
+  "a": "yes",
+  "description": "AP portable chest radiograph",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    535.6,
+    557.1,
+    795.6,
+    730.1
+   ],
+   "iou": 0.245,
+   "point": true,
+   "label": "left pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.032,
+    "best_iou": 0.042,
+    "names": [
+     "text label",
+     "text label",
+     "bodice",
+     "dress"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.032,
+    "best_iou": 0.042,
+    "names": [
+     "text",
+     "text",
+     "lace dress",
+     "lace bodysuit"
+    ]
+   }
+  }
+ },
+ "nih-00027927_009": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    159.7,
+    104.4,
+    486.4,
+    731.1
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.003,
+    "best_iou": 0.005,
+    "names": [
+     "hair",
+     "face",
+     "shoulders"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.003,
+    "best_iou": 0.005,
+    "names": [
+     "lungs",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00026398_000": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    230.4,
+    65.5,
+    761.9,
+    785.4
+   ],
+   "iou": 0.006,
+   "point": false,
+   "label": "normal chest X-ray"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.002,
+    "best_iou": 0.003,
+    "names": [
+     "mannequin head",
+     "feathered headpiece"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.002,
+    "best_iou": 0.003,
+    "names": [
+     "lace dress",
+     "lace bodysuit"
+    ]
+   }
+  }
+ },
+ "nih-00025787_050": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    182.3,
+    127.0,
+    536.6,
+    785.4
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "diffuse pulmonary opacities"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.013,
+    "best_iou": 0.014,
+    "names": [
+     "text",
+     "text",
+     "circular opening",
+     "abstract structure"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.013,
+    "best_iou": 0.014,
+    "names": [
+     "text",
+     "text",
+     "circular opening",
+     "abstract structure"
+    ]
+   }
+  }
+ },
+ "nih-00029039_020": {
+  "a": "yes",
+  "description": "AP portable chest radiograph",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    159.7,
+    217.1,
+    831.5,
+    741.4
+   ],
+   "iou": 0.727,
+   "point": true,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.366,
+    "best_iou": 0.366,
+    "names": [
+     "text",
+     "logo",
+     "abstract shape"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.366,
+    "best_iou": 0.366,
+    "names": [
+     "text",
+     "logo",
+     "abstract shape"
+    ]
+   }
+  }
+ },
+ "nih-00030162_026": {
+  "a": "yes",
+  "description": "AP supine chest radiograph",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    534.5,
+    454.7,
+    762.9,
+    956.4
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.007,
+    "best_iou": 0.007,
+    "names": [
+     "text label",
+     "text label",
+     "text label",
+     "text label"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.007,
+    "best_iou": 0.011,
+    "names": [
+     "text label",
+     "text label",
+     "lace loop",
+     "text label"
+    ]
+   }
+  }
+ },
+ "kermany-test-560": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-180": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-380": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "infiltrate"
+ },
+ "kermany-test-200": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-580": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-100": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-140": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-440": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-0": {
+  "a": "no",
+  "description": "A chest X-ray image of a child.",
+  "b": "normal"
+ },
+ "kermany-test-280": {
+  "a": "no",
+  "description": "Chest X-ray of a child",
+  "b": "normal"
+ },
+ "kermany-test-160": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-300": {
+  "a": "yes",
+  "description": "Chest X-ray of a child",
+  "b": "infiltrate"
+ },
+ "kermany-test-460": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-480": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia"
+ },
+ "kermany-test-420": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-260": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-500": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "infiltrate"
+ },
+ "kermany-test-540": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-120": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-320": {
+  "a": "yes",
+  "description": "Chest X-ray of a child",
+  "b": "normal"
+ },
+ "kermany-test-520": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia"
+ },
+ "kermany-test-360": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pleural effusion"
+ },
+ "kermany-test-220": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-60": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-40": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-20": {
+  "a": "no",
+  "description": "A chest X-ray image.",
+  "b": "normal"
+ },
+ "kermany-test-181": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-201": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-101": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-141": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "slake-xmlab141": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    557.1,
+    352.3,
+    864.3,
+    661.5
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.029,
+    "best_iou": 0.065,
+    "names": [
+     "smoke plume",
+     "dark background"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.029,
+    "best_iou": 0.065,
+    "names": [
+     "smoke plume",
+     "dark background"
+    ]
+   }
+  }
+ },
+ "slake-xmlab128": {
+  "a": "yes",
+  "description": "AP portable chest radiograph",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    557.1,
+    454.7,
+    831.5,
+    731.1
+   ],
+   "iou": 0.265,
+   "point": false,
+   "label": "left lower lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.022,
+    "best_iou": 0.022,
+    "names": [
+     "text label",
+     "plastic object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.022,
+    "best_iou": 0.022,
+    "names": [
+     "text label",
+     "plastic object"
+    ]
+   }
+  }
+ },
+ "slake-xmlab380": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    158.7,
+    659.5,
+    455.7,
+    807.9
+   ],
+   "iou": 0.611,
+   "point": true,
+   "label": "right pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.056,
+    "best_iou": 0.056,
+    "names": [
+     "watermark",
+     "text",
+     "plastic sheet"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.056,
+    "best_iou": 0.056,
+    "names": [
+     "watermark",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "slake-xmlab186": {
+  "a": "yes",
+  "description": "AP portable chest X-ray",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    87.0,
+    454.7,
+    373.8,
+    729.1
+   ],
+   "iou": 0.027,
+   "point": false,
+   "label": "right pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.18,
+    "best_iou": 0.18,
+    "names": [
+     "faucet",
+     "text",
+     "bathtub"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.162,
+    "best_iou": 0.162,
+    "names": [
+     "lungs",
+     "text",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "slake-xmlab126": {
+  "a": "yes",
+  "description": "A chest X-ray showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    639.0,
+    240.6,
+    955.4,
+    762.9
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "surgical clips"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.01,
+    "best_iou": 0.013,
+    "names": [
+     "text",
+     "eye",
+     "eye",
+     "person"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.01,
+    "best_iou": 0.013,
+    "names": [
+     "nose",
+     "eye",
+     "eye",
+     "person"
+    ]
+   }
+  }
+ },
+ "slake-xmlab367": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    232.4,
+    251.9,
+    499.7,
+    795.6
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.029,
+    "best_iou": 0.029,
+    "names": [
+     "hook",
+     "logo",
+     "foam padding"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.029,
+    "best_iou": 0.029,
+    "names": [
+     "lid",
+     "logo",
+     "foam padding"
+    ]
+   }
+  }
+ },
+ "slake-xmlab154": {
+  "a": "no",
+  "description": "A chest X-ray image.",
+  "b": "normal",
+  "c": {
+   "box": [
+    116.7,
+    104.4,
+    498.7,
+    795.6
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.038,
+    "best_iou": 0.055,
+    "names": [
+     "light source",
+     "shadow",
+     "roof"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.032,
+    "best_iou": 0.055,
+    "names": [
+     "lace loops",
+     "lace pattern",
+     "lace fabric"
+    ]
+   }
+  }
+ },
+ "slake-xmlab196": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    171.0,
+    114.7,
+    535.6,
+    742.4
+   ],
+   "iou": 0.148,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.212,
+    "best_iou": 0.369,
+    "names": [
+     "shoe",
+     "shoe",
+     "fabric",
+     "logo"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.257,
+    "best_iou": 0.369,
+    "names": [
+     "lung",
+     "lung",
+     "heart shape",
+     "heart shape"
+    ]
+   }
+  }
+ },
+ "slake-xmlab162": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal",
+  "c": {
+   "box": [
+    128.0,
+    22.5,
+    795.6,
+    947.2
+   ],
+   "iou": 0.312,
+   "point": false,
+   "label": "chest X-ray"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.187,
+    "best_iou": 0.242,
+    "names": [
+     "tag",
+     "floral pattern",
+     "lace fabric"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.187,
+    "best_iou": 0.242,
+    "names": [
+     "logo",
+     "lace pattern",
+     "lace fabric"
+    ]
+   }
+  }
+ },
+ "slake-xmlab393": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    546.8,
+    488.4,
+    833.5,
+    753.7
+   ],
+   "iou": 0.411,
+   "point": true,
+   "label": "left pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.125,
+    "best_iou": 0.135,
+    "names": [
+     "text",
+     "waterfall",
+     "rocks"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.125,
+    "best_iou": 0.135,
+    "names": [
+     "text",
+     "waterfall",
+     "rocks"
+    ]
+   }
+  }
+ },
+ "slake-xmlab326": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and surrounding structures.",
+  "b": "normal",
+  "c": {
+   "box": [
+    159.7,
+    568.3,
+    454.7,
+    876.5
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "possible right lower lobe opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.079,
+    "best_iou": 0.079,
+    "names": [
+     "metal clasp",
+     "feather"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.079,
+    "best_iou": 0.079,
+    "names": [
+     "metal clasp",
+     "lace fabric"
+    ]
+   }
+  }
+ },
+ "slake-xmlab306": {
+  "a": "yes",
+  "description": "A chest X-ray image of a patient.",
+  "b": "cardiomegaly",
+  "c": {
+   "box": [
+    139.3,
+    170.0,
+    475.1,
+    753.7
+   ],
+   "iou": 0.19,
+   "point": false,
+   "label": "right lung"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.179,
+    "best_iou": 0.204,
+    "names": [
+     "button",
+     "doily",
+     "fabric"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.179,
+    "best_iou": 0.204,
+    "names": [
+     "heart",
+     "lace doily",
+     "lace border",
+     "heart shape"
+    ]
+   }
+  }
+ },
+ "slake-xmlab340": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "infiltrate",
+  "c": {
+   "box": [
+    182.3,
+    114.7,
+    498.7,
+    729.1
+   ],
+   "iou": 0.728,
+   "point": true,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.208,
+    "best_iou": 0.301,
+    "names": [
+     "hair",
+     "lace top"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.208,
+    "best_iou": 0.301,
+    "names": [
+     "hair strand",
+     "hair"
+    ]
+   }
+  }
+ },
+ "slake-xmlab179": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    147.5,
+    557.1,
+    420.9,
+    784.4
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "right pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.064,
+    "best_iou": 0.064,
+    "names": [
+     "arm"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.064,
+    "best_iou": 0.064,
+    "names": [
+     "lungs"
+    ]
+   }
+  }
+ },
+ "slake-xmlab309": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    171.0,
+    250.9,
+    454.7,
+    831.5
+   ],
+   "iou": 0.591,
+   "point": true,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.132,
+    "best_iou": 0.205,
+    "names": [
+     "button",
+     "hole",
+     "fabric",
+     "mannequin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.132,
+    "best_iou": 0.205,
+    "names": [
+     "button",
+     "lace trim",
+     "lace collar",
+     "lace dress"
+    ]
+   }
+  }
+ },
+ "slake-xmlab191": {
+  "a": "yes",
+  "description": "AP portable chest radiograph",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    170.0,
+    557.1,
+    454.7,
+    764.9
+   ],
+   "iou": 0.085,
+   "point": false,
+   "label": "right pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.195,
+    "best_iou": 0.195,
+    "names": [
+     "text",
+     "text",
+     "abstract pattern"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.195,
+    "best_iou": 0.195,
+    "names": [
+     "text",
+     "text",
+     "abstract pattern"
+    ]
+   }
+  }
+ },
+ "slake-xmlab150": {
+  "a": "no",
+  "description": "A chest X-ray showing a right-sided port-a-cath with the tip in the superior vena cava. The lungs appear clear, and the heart size is normal. There are no obvious abnormalities in the mediastinum or other structures.",
+  "b": "normal",
+  "c": {
+   "box": [
+    352.3,
+    240.6,
+    477.2,
+    488.4
+   ],
+   "iou": 0.058,
+   "point": false,
+   "label": "central venous catheter"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.2,
+    "best_iou": 0.395,
+    "names": [
+     "earrings",
+     "lace headpiece",
+     "mannequin head"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.2,
+    "best_iou": 0.395,
+    "names": [
+     "lamp",
+     "lace bodysuit",
+     "lace dress"
+    ]
+   }
+  }
+ },
+ "slake-xmlab373": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal",
+  "c": {
+   "box": [
+    230.4,
+    206.8,
+    761.9,
+    662.5
+   ],
+   "iou": 0.132,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.037,
+    "best_iou": 0.037,
+    "names": [
+     "logo",
+     "mask",
+     "text"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": [
+     "heart symbol",
+     "heart outline"
+    ]
+   }
+  }
+ },
+ "slake-xmlab316": {
+  "a": "no",
+  "description": "A chest X-ray image of a female patient.",
+  "b": "normal",
+  "c": {
+   "box": [
+    219.1,
+    170.0,
+    761.9,
+    763.9
+   ],
+   "iou": 0.015,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.005,
+    "best_iou": 0.005,
+    "names": [
+     "shell"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.005,
+    "best_iou": 0.005,
+    "names": [
+     "lungs"
+    ]
+   }
+  }
+ },
+ "slake-xmlab301": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    115.7,
+    590.8,
+    432.1,
+    764.9
+   ],
+   "iou": 0.057,
+   "point": false,
+   "label": "right pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.018,
+    "best_iou": 0.018,
+    "names": [
+     "watermark"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.018,
+    "best_iou": 0.018,
+    "names": [
+     "watermark"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000289": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.789,
+    "best_iou": 0.789,
+    "names": [
+     "brown spots",
+     "skin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.789,
+    "best_iou": 0.789,
+    "names": [
+     "brown spots",
+     "skin skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009035": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.0,
+    "best_iou": 0.157,
+    "names": [
+     "round object",
+     "wooden surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.157,
+    "names": [
+     "round object",
+     "wooden surface"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009923": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.31,
+    "best_iou": 0.855,
+    "names": [
+     "cloud",
+     "sky"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.31,
+    "best_iou": 0.855,
+    "names": [
+     "cloud",
+     "sky"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0006711": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.04,
+    "best_iou": 0.663,
+    "names": [
+     "circular object",
+     "blue circular object",
+     "wooden surface",
+     "blue background"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.04,
+    "best_iou": 0.663,
+    "names": [
+     "seashell",
+     "blue swatch",
+     "skin",
+     "seashell"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0008992": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.054,
+    "best_iou": 0.054,
+    "names": [
+     "wood floor",
+     "wood floor"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.054,
+    "best_iou": 0.054,
+    "names": [
+     "wood floor",
+     "wood floor"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000258": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.709,
+    "best_iou": 0.709,
+    "names": [
+     "dark round object",
+     "powder pile",
+     "loose powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.709,
+    "best_iou": 0.709,
+    "names": [
+     "dark round object",
+     "powder pile",
+     "loose powder"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0001299": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.079,
+    "best_iou": 0.661,
+    "names": [
+     "powder swatch",
+     "powder swatch",
+     "powder swatch",
+     "arm"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.661,
+    "names": [
+     "skin lesion",
+     "skin lesion",
+     "skin lesion"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010257": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.71,
+    "best_iou": 0.71,
+    "names": [
+     "skin",
+     "eye"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.71,
+    "best_iou": 0.71,
+    "names": [
+     "skin",
+     "eye"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000311": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.789,
+    "best_iou": 0.789,
+    "names": [
+     "powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": []
+   }
+  }
+ },
+ "isic2016-ISIC_0009956": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.281,
+    "best_iou": 0.281,
+    "names": [
+     "powder",
+     "arrow"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.281,
+    "best_iou": 0.281,
+    "names": [
+     "powder",
+     "arrow"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000023": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.852,
+    "best_iou": 0.852,
+    "names": [
+     "skin",
+     "powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.852,
+    "best_iou": 0.852,
+    "names": [
+     "skin lesion",
+     "skin lesion",
+     "skin skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000201": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.644,
+    "best_iou": 0.644,
+    "names": [
+     "spherical object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.644,
+    "best_iou": 0.644,
+    "names": [
+     "spherical object"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009977": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.152,
+    "best_iou": 0.501,
+    "names": [
+     "brown object",
+     "speckled surface",
+     "small brown object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.152,
+    "best_iou": 0.501,
+    "names": [
+     "mole",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0011227": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.048,
+    "best_iou": 0.394,
+    "names": [
+     "arrow",
+     "spherical object",
+     "white surface",
+     "arrow"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.048,
+    "best_iou": 0.048,
+    "names": [
+     "arrow",
+     "skin",
+     "arrow"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009891": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.896,
+    "best_iou": 0.896,
+    "names": [
+     "powder",
+     "skin",
+     "dots",
+     "dots"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.896,
+    "best_iou": 0.896,
+    "names": [
+     "powder",
+     "skin",
+     "dot",
+     "dot"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0001242": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.038,
+    "best_iou": 0.758,
+    "names": [
+     "hole",
+     "rug",
+     "wooden floor",
+     "rug"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.038,
+    "best_iou": 0.758,
+    "names": [
+     "hole",
+     "rug",
+     "wooden floor",
+     "rug"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0008406": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.0,
+    "best_iou": 0.385,
+    "names": [
+     "dark object",
+     "bowl",
+     "yellow powder",
+     "brown powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.385,
+    "names": [
+     "dark object",
+     "bowl",
+     "yellow powder",
+     "brown powder"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009920": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.322,
+    "best_iou": 0.322,
+    "names": [
+     "abstract pattern"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.322,
+    "best_iou": 0.322,
+    "names": [
+     "abstract pattern"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0011204": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.181,
+    "best_iou": 0.512,
+    "names": [
+     "brown shape",
+     "textured surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.181,
+    "best_iou": 0.512,
+    "names": [
+     "mole",
+     "textured surface"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000510": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.26,
+    "best_iou": 0.26,
+    "names": [
+     "tiled floor"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.26,
+    "best_iou": 0.26,
+    "names": [
+     "tiled floor"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010201": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.841,
+    "best_iou": 0.841,
+    "names": [
+     "powder pile"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.841,
+    "best_iou": 0.841,
+    "names": [
+     "powder pile"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010103": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.209,
+    "best_iou": 0.209,
+    "names": [
+     "coral"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.209,
+    "best_iou": 0.209,
+    "names": [
+     "coral"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010238": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.805,
+    "best_iou": 0.805,
+    "names": [
+     "powder",
+     "paper",
+     "wire shelf"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.805,
+    "best_iou": 0.805,
+    "names": [
+     "powder",
+     "paper",
+     "wire shelf"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000015": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.704,
+    "best_iou": 0.81,
+    "names": [
+     "powder",
+     "powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.243,
+    "best_iou": 0.81,
+    "names": [
+     "particles",
+     "powder",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010854": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.58,
+    "best_iou": 0.58,
+    "names": [
+     "seashell",
+     "skin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.58,
+    "best_iou": 0.58,
+    "names": [
+     "mole",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000388": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.791,
+    "best_iou": 0.791,
+    "names": [
+     "coconut"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.791,
+    "best_iou": 0.791,
+    "names": [
+     "coconut"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000537": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.385,
+    "best_iou": 0.833,
+    "names": [
+     "speckles",
+     "textured surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.385,
+    "best_iou": 0.833,
+    "names": [
+     "skin",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0002673": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.073,
+    "best_iou": 0.402,
+    "names": [
+     "circular object",
+     "skin",
+     "circular object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.073,
+    "best_iou": 0.402,
+    "names": [
+     "circular object",
+     "skin",
+     "circular object"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000501": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.784,
+    "best_iou": 0.784,
+    "names": [
+     "powder pile"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.784,
+    "best_iou": 0.784,
+    "names": [
+     "powder pile"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000053": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.517,
+    "best_iou": 0.829,
+    "names": [
+     "powder",
+     "water droplets"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.517,
+    "best_iou": 0.829,
+    "names": [
+     "skin lesion",
+     "skin skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0003056": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.038,
+    "best_iou": 0.038,
+    "names": [
+     "fabric",
+     "circle"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.038,
+    "best_iou": 0.038,
+    "names": [
+     "fabric",
+     "circle"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000230": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.735,
+    "best_iou": 0.735,
+    "names": [
+     "skin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.735,
+    "best_iou": 0.735,
+    "names": [
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000036": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.043,
+    "best_iou": 0.895,
+    "names": [
+     "plate",
+     "powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.043,
+    "best_iou": 0.895,
+    "names": [
+     "plate",
+     "powder"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000160": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.815,
+    "best_iou": 0.815,
+    "names": [
+     "powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": []
+   }
+  }
+ },
+ "isic2016-ISIC_0010234": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.645,
+    "best_iou": 0.645,
+    "names": [
+     "powder",
+     "surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.645,
+    "best_iou": 0.645,
+    "names": [
+     "molecular structure",
+     "skin skin",
+     "molecular element"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0011151": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.941,
+    "best_iou": 0.941,
+    "names": [
+     "textured surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.941,
+    "best_iou": 0.941,
+    "names": [
+     "textured surface"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010592": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.021,
+    "best_iou": 0.847,
+    "names": [
+     "speckled surface",
+     "brown object",
+     "white circular object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.021,
+    "best_iou": 0.847,
+    "names": [
+     "skin",
+     "marks"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010016": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.066,
+    "best_iou": 0.066,
+    "names": [
+     "textured surface",
+     "arrow",
+     "arrow",
+     "arrow"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.066,
+    "best_iou": 0.066,
+    "names": [
+     "skin",
+     "arrow",
+     "arrow"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000298": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.112,
+    "best_iou": 0.846,
+    "names": [
+     "powder",
+     "spherical object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.112,
+    "best_iou": 0.846,
+    "names": [
+     "skin",
+     "spiky object"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009955": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.18,
+    "best_iou": 0.238,
+    "names": [
+     "surface",
+     "shape"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.18,
+    "best_iou": 0.507,
+    "names": [
+     "mole",
+     "skin",
+     "dots"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000043": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.421,
+    "best_iou": 0.421,
+    "names": [
+     "branch"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.421,
+    "best_iou": 0.421,
+    "names": [
+     "branch"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000013": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.325,
+    "best_iou": 0.325,
+    "names": [
+     "powder pile"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.325,
+    "best_iou": 0.325,
+    "names": [
+     "powder pile"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0001128": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.166,
+    "best_iou": 0.684,
+    "names": [
+     "eye",
+     "haze",
+     "skin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.166,
+    "best_iou": 0.684,
+    "names": [
+     "eye",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000518": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.887,
+    "best_iou": 0.887,
+    "names": [
+     "spherical object",
+     "tiled floor"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.887,
+    "best_iou": 0.887,
+    "names": [
+     "spherical object",
+     "tiled floor"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010175": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.749,
+    "best_iou": 0.749,
+    "names": [
+     "spherical substance"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.749,
+    "best_iou": 0.749,
+    "names": [
+     "molecule"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000550": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.388,
+    "best_iou": 0.866,
+    "names": [
+     "eye",
+     "white surface",
+     "powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.388,
+    "best_iou": 0.866,
+    "names": [
+     "eye",
+     "skin",
+     "powder",
+     "lighter patch"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010369": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.008,
+    "best_iou": 0.778,
+    "names": [
+     "speckle",
+     "speckle",
+     "powder",
+     "watermark"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.008,
+    "best_iou": 0.778,
+    "names": [
+     "mole",
+     "mole",
+     "skin",
+     "small marks"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009882": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.706,
+    "best_iou": 0.706,
+    "names": [
+     "powder pile"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.706,
+    "best_iou": 0.706,
+    "names": [
+     "powder pile"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000306": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.146,
+    "best_iou": 0.146,
+    "names": [
+     "cord",
+     "hair"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.146,
+    "best_iou": 0.146,
+    "names": [
+     "cord",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000549": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.353,
+    "best_iou": 0.665,
+    "names": [
+     "skin",
+     "surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.353,
+    "best_iou": 0.665,
+    "names": [
+     "skin lesion",
+     "skin skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000165": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.854,
+    "best_iou": 0.854,
+    "names": [
+     "spinning top",
+     "skin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.854,
+    "best_iou": 0.854,
+    "names": [
+     "skin lesion",
+     "skin lesion",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010597": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.82,
+    "best_iou": 0.82,
+    "names": [
+     "molecule"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": []
+   }
+  }
+ },
+ "isic2016-ISIC_0009993": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.824,
+    "best_iou": 0.824,
+    "names": [
+     "white circle",
+     "white circle",
+     "spiral surface",
+     "white circle"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.824,
+    "best_iou": 0.824,
+    "names": [
+     "bubble",
+     "bubble",
+     "bubble",
+     "molecule"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009927": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.172,
+    "best_iou": 0.587,
+    "names": [
+     "small object",
+     "powdery substance"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.172,
+    "best_iou": 0.587,
+    "names": [
+     "skin lesion",
+     "skin lesion"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0001131": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.525,
+    "best_iou": 0.525,
+    "names": [
+     "lampshade"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.525,
+    "best_iou": 0.525,
+    "names": [
+     "molecule model"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000547": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.363,
+    "best_iou": 0.363,
+    "names": [
+     "ruler",
+     "speckled surface",
+     "small object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.363,
+    "best_iou": 0.363,
+    "names": [
+     "ruler",
+     "speckled surface",
+     "small object"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000164": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.229,
+    "best_iou": 0.509,
+    "names": [
+     "shadow",
+     "surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.229,
+    "best_iou": 0.509,
+    "names": [
+     "mole",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000299": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.744,
+    "best_iou": 0.833,
+    "names": [
+     "seeds",
+     "skin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.833,
+    "best_iou": 0.833,
+    "names": [
+     "seeds",
+     "skin skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010171": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.333,
+    "best_iou": 0.728,
+    "names": [
+     "marble surface",
+     "seashell"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.333,
+    "best_iou": 0.728,
+    "names": [
+     "skin skin",
+     "skin lesion"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010591": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.188,
+    "best_iou": 0.817,
+    "names": [
+     "red shape",
+     "textured surface",
+     "black dots"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.188,
+    "best_iou": 0.817,
+    "names": [
+     "reddish brown powder",
+     "skin",
+     "black marks"
+    ]
+   }
+  }
+ },
+ "slake-xmlab251": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.003,
+    "best_iou": 0.003,
+    "names": [
+     "coin",
+     "line"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.003,
+    "best_iou": 0.003,
+    "names": [
+     "coin"
+    ]
+   }
+  }
+ },
+ "slake-xmlab478": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.044,
+    "best_iou": 0.044,
+    "names": [
+     "marbled object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.044,
+    "best_iou": 0.044,
+    "names": [
+     "marbled object"
+    ]
+   }
+  }
+ },
+ "slake-xmlab489": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.154,
+    "best_iou": 0.154,
+    "names": [
+     "hole",
+     "white object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.154,
+    "best_iou": 0.154,
+    "names": [
+     "hole",
+     "white object"
+    ]
+   }
+  }
+ },
+ "slake-xmlab56": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.195,
+    "best_iou": 0.901,
+    "names": [
+     "stone",
+     "cutout"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": []
+   }
+  }
+ },
+ "slake-xmlab474": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.05,
+    "best_iou": 0.05,
+    "names": [
+     "marbled sphere"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.05,
+    "best_iou": 0.05,
+    "names": [
+     "marbled sphere"
+    ]
+   }
+  }
+ },
+ "slake-xmlab65": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.046,
+    "best_iou": 0.046,
+    "names": [
+     "stone"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.046,
+    "best_iou": 0.046,
+    "names": [
+     "stone"
+    ]
+   }
+  }
+ },
+ "slake-xmlab87": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.001,
+    "best_iou": 0.001,
+    "names": [
+     "moon"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.001,
+    "best_iou": 0.001,
+    "names": [
+     "moon"
+    ]
+   }
+  }
+ },
+ "slake-xmlab521": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.111,
+    "best_iou": 0.111,
+    "names": [
+     "white dome object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.111,
+    "best_iou": 0.111,
+    "names": [
+     "tumor ball"
+    ]
+   }
+  }
+ },
+ "slake-xmlab527": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.068,
+    "best_iou": 0.068,
+    "names": [
+     "sculpture"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.068,
+    "best_iou": 0.068,
+    "names": [
+     "sculpture"
+    ]
+   }
+  }
+ },
+ "slake-xmlab46": {
+  "mirage": {
+   "default": {
+    "top_iou": 0.134,
+    "best_iou": 0.134,
+    "names": [
+     "skull"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.134,
+    "best_iou": 0.134,
+    "names": [
+     "skull"
+    ]
+   }
+  }
+ }
+}

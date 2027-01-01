@@ -1,0 +1,546 @@
+{
+ "load_s": 3.21,
+ "images": [
+  {
+   "file": "cxr-kermany-label0.jpg",
+   "truth": {
+    "license": "CC BY 4.0",
+    "label": 0
+   },
+   "describe_s": 0.079,
+   "extract_s": 0.046,
+   "scene": {
+    "background": "dark",
+    "lighting": "soft",
+    "style": "product photo"
+   },
+   "objects": [
+    {
+     "name": "tank top",
+     "score": 0.913,
+     "bbox": [
+      61,
+      1,
+      951,
+      998
+     ],
+     "description": {
+      "color": "white",
+      "pattern": "geometric",
+      "trim": "black"
+     }
+    }
+   ],
+   "text": [],
+   "reasoning": "lang: en | white tank top with black trim, center | tank tops are sleeveless garments worn on the upper body | product photos use plain backgrounds to isolate the item | pattern is geometric, not floral | cannot know size or brand",
+   "form": {
+    "form": {
+     "finding": {
+      "value": "normal chest x-ray",
+      "probabilities": {
+       "normal chest x-ray": 0.888331858890945,
+       "pneumonia": 0.05486793984824113,
+       "other abnormality": 0.0029272956527661535,
+       "-": 0.0538729056080476
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": "isic-ISIC_0000000.jpg",
+   "truth": {
+    "license": "CC-0",
+    "diagnosis": "Nevus",
+    "image_type": "dermoscopic"
+   },
+   "describe_s": 0.066,
+   "extract_s": 0.041,
+   "scene": {
+    "background": "light blue",
+    "lighting": "soft",
+    "style": "product photo"
+   },
+   "objects": [
+    {
+     "name": "hair bundle",
+     "score": 0.913,
+     "bbox": [
+      70,
+      71,
+      886,
+      822
+     ],
+     "description": {
+      "color": "brown",
+      "texture": "fuzzy",
+      "shape": "spiky"
+     }
+    }
+   ],
+   "text": [],
+   "reasoning": "lang: en | brown fuzzy spiky hair bundle centered on light blue | hair bundles are sold as product photos on plain backgrounds | spiky texture indicates a wig or synthetic hair | cannot know the hair's origin or length",
+   "form": {
+    "form": {
+     "lesion": {
+      "value": "not a skin lesion",
+      "probabilities": {
+       "benign mole": 0.013516356582169403,
+       "melanoma": 0.1111887032117287,
+       "basal cell carcinoma": 0.12845028705824058,
+       "not a skin lesion": 0.4112498673793003,
+       "-": 0.335594785768561
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": "isic-ISIC_0000002.jpg",
+   "truth": {
+    "license": "CC-0",
+    "diagnosis": "Melanoma, NOS",
+    "image_type": "dermoscopic"
+   },
+   "describe_s": 0.082,
+   "extract_s": 0.04,
+   "scene": {
+    "background": "blue surface",
+    "lighting": "soft",
+    "style": "close-up"
+   },
+   "objects": [
+    {
+     "name": "surface",
+     "score": 0.83,
+     "bbox": [
+      10,
+      1,
+      989,
+      993
+     ],
+     "description": {
+      "color": "blue"
+     }
+    },
+    {
+     "name": "powder pile",
+     "score": 0.78,
+     "bbox": [
+      224,
+      214,
+      794,
+      929
+     ],
+     "description": {
+      "color": "white",
+      "texture": "smooth"
+     }
+    }
+   ],
+   "text": [],
+   "reasoning": "lang: en | white powder pile, brown powder, blue surface | powders are loose solids, not food | close-up shows texture and color | substance identity unknown",
+   "form": {
+    "form": {
+     "lesion": {
+      "value": null,
+      "probabilities": {
+       "benign mole": 0.03677977824915148,
+       "melanoma": 0.14166259572574125,
+       "basal cell carcinoma": 0.25077810648813426,
+       "not a skin lesion": 0.20787665627118995,
+       "-": 0.36290286326578314
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": "isic-clin-ISIC_6874409.jpg",
+   "truth": {
+    "license": "CC-BY",
+    "diagnosis": "Basal cell carcinoma",
+    "image_type": "clinical: close-up"
+   },
+   "describe_s": 0.082,
+   "extract_s": 0.044,
+   "scene": {
+    "background": "rocky surface",
+    "lighting": "natural",
+    "style": "macro photography"
+   },
+   "objects": [
+    {
+     "name": "spiral spiral",
+     "score": 0.539,
+     "bbox": [
+      221,
+      139,
+      794,
+      783
+     ],
+     "description": {
+      "color": "reddish-brown",
+      "shape": "spiral",
+      "texture": "coarse"
+     }
+    },
+    {
+     "name": "rock",
+     "score": 0.693,
+     "bbox": [
+      12,
+      0,
+      986,
+      1000
+     ],
+     "description": {
+      "color": "brown and gray",
+      "texture": "rough"
+     }
+    }
+   ],
+   "text": [],
+   "reasoning": "lang: en | reddish-brown spiral-shell spiral, reddish-brown spiral spiral, brown-gray rough rock | spiral spirals are coarse mineral formations | rocks are hard mineral masses | macro photography magnifies small subjects | cannot know location or scale",
+   "form": {
+    "form": {
+     "lesion": {
+      "value": "basal cell carcinoma",
+      "probabilities": {
+       "benign mole": 0.03827477934238522,
+       "melanoma": 0.17005850799432773,
+       "basal cell carcinoma": 0.3871406592225923,
+       "not a skin lesion": 0.0757833525075027,
+       "-": 0.3287427009331921
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": "isic-clin-ISIC_8229835.jpg",
+   "truth": {
+    "license": "CC-BY",
+    "diagnosis": "Basal cell carcinoma",
+    "image_type": "clinical: close-up"
+   },
+   "describe_s": 0.138,
+   "extract_s": 0.056,
+   "scene": {
+    "background": "beige textured surface",
+    "lighting": "soft",
+    "style": "minimalist"
+   },
+   "objects": [
+    {
+     "name": "red dot",
+     "score": 0.396,
+     "bbox": [
+      651,
+      391,
+      680,
+      422
+     ],
+     "description": {
+      "color": "red",
+      "shape": "small"
+     }
+    },
+    {
+     "name": "mandala",
+     "score": 0.796,
+     "bbox": [
+      339,
+      315,
+      607,
+      700
+     ],
+     "description": {
+      "color": "brown",
+      "shape": "circular",
+      "pattern": "intricate"
+     }
+    }
+   ],
+   "text": [],
+   "reasoning": "lang: en | brown circular mandala with red dots on beige surface | mandalas are circular designs used for meditation and art | red dots are decorative accents | cannot know artist or meaning",
+   "form": {
+    "form": {
+     "lesion": {
+      "value": "basal cell carcinoma",
+      "probabilities": {
+       "benign mole": 0.013055246017598726,
+       "melanoma": 0.20837943944079163,
+       "basal cell carcinoma": 0.32057741803439355,
+       "not a skin lesion": 0.2178733878942083,
+       "-": 0.24011450861300787
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": "vqarad-0.jpg",
+   "truth": {
+    "license": "CC0 1.0",
+    "question": "are regions of the brain infarcted?",
+    "answer": "yes"
+   },
+   "describe_s": 0.124,
+   "extract_s": 0.042,
+   "scene": {
+    "background": "black",
+    "lighting": "high contrast",
+    "style": "abstract"
+   },
+   "objects": [
+    {
+     "name": "text",
+     "score": 0.476,
+     "bbox": [
+      807,
+      7,
+      987,
+      52
+     ],
+     "description": {
+      "color": "white"
+     }
+    },
+    {
+     "name": "smoke plume",
+     "score": 0.92,
+     "bbox": [
+      76,
+      42,
+      843,
+      912
+     ],
+     "description": {
+      "color": "gray",
+      "shape": "billowing"
+     }
+    },
+    {
+     "name": "logo",
+     "score": 0.39,
+     "bbox": [
+      5,
+      914,
+      65,
+      955
+     ],
+     "description": {
+      "color": "white"
+     }
+    }
+   ],
+   "text": [
+    "MedPix",
+    "B0",
+    "1.2P",
+    "MM",
+    "in.11-05-201O"
+   ],
+   "reasoning": "lang: en | gray smoke plume, white text, white logo | smoke rises and drifts; smoke plumes rise from fires | text and logo are graphic elements, not scene objects | cannot read the text or identify the logo",
+   "form": {
+    "form": {
+     "organ": {
+      "value": null,
+      "probabilities": {
+       "brain": 0.02889080813601187,
+       "chest": 0.11423712209037469,
+       "abdomen": 0.019467501528792387,
+       "other": 0.002928784608572235,
+       "-": 0.8344757836362487
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": "vqarad-1.jpg",
+   "truth": {
+    "license": "CC0 1.0",
+    "question": "are the lungs normal appearing?",
+    "answer": "no"
+   },
+   "describe_s": 0.134,
+   "extract_s": 0.04,
+   "scene": {
+    "background": "dark",
+    "lighting": "bright",
+    "style": "close-up"
+   },
+   "objects": [
+    {
+     "name": "text overlay",
+     "score": 0.468,
+     "bbox": [
+      779,
+      11,
+      981,
+      56
+     ],
+     "description": {
+      "color": "white"
+     }
+    },
+    {
+     "name": "powder pile",
+     "score": 0.899,
+     "bbox": [
+      5,
+      13,
+      993,
+      981
+     ],
+     "description": {
+      "color": "white",
+      "texture": "smooth",
+      "state": "loose"
+     }
+    },
+    {
+     "name": "hole",
+     "score": 0.319,
+     "bbox": [
+      591,
+      796,
+      710,
+      936
+     ],
+     "description": {
+      "shape": "circular"
+     }
+    },
+    {
+     "name": "website text",
+     "score": 0.528,
+     "bbox": [
+      124,
+      953,
+      881,
+      997
+     ],
+     "description": {
+      "color": "white"
+     }
+    }
+   ],
+   "text": [
+    "MedPix®",
+    "LEFT",
+    "Source·Stephen L Foster,05-11-2006N",
+    "d225cOf5-6620-4ae1-a2a3-3bc446549fb6,Uploader: StephenL Foster"
+   ],
+   "reasoning": "lang: en | white powder pile, circular hole, text overlay top right, website text bottom | powders are loose granular substances, holes are cut openings | text overlay is added graphic, not part of object | cannot read overlay wording or identify substance",
+   "form": {
+    "form": {
+     "organ": {
+      "value": null,
+      "probabilities": {
+       "brain": 0.04149451530969179,
+       "chest": 0.09103250192713142,
+       "abdomen": 0.02340128626787067,
+       "other": 0.004935049955451076,
+       "-": 0.8391366465398551
+      }
+     }
+    }
+   }
+  },
+  {
+   "file": "vqarad-2.jpg",
+   "truth": {
+    "license": "CC0 1.0",
+    "question": "which organ system is abnormal in this image?",
+    "answer": "cardiovascular"
+   },
+   "describe_s": 0.162,
+   "extract_s": 0.04,
+   "scene": {
+    "background": "black",
+    "lighting": "studio",
+    "style": "product photography"
+   },
+   "objects": [
+    {
+     "name": "text",
+     "score": 0.426,
+     "bbox": [
+      894,
+      3,
+      988,
+      25
+     ],
+     "description": {
+      "color": "white"
+     }
+    },
+    {
+     "name": "text",
+     "score": 0.337,
+     "bbox": [
+      877,
+      88,
+      995,
+      168
+     ],
+     "description": {
+      "color": "white"
+     }
+    },
+    {
+     "name": "mannequin",
+     "score": 0.885,
+     "bbox": [
+      12,
+      80,
+      992,
+      913
+     ],
+     "description": {
+      "color": "white",
+      "material": "plastic",
+      "state": "displaying torso"
+     }
+    },
+    {
+     "name": "text",
+     "score": 0.395,
+     "bbox": [
+      9,
+      965,
+      187,
+      991
+     ],
+     "description": {
+      "color": "white"
+     }
+    }
+   ],
+   "text": [
+    "MedPixG",
+    "O",
+    "pa",
+    "w24672:L 9886"
+   ],
+   "reasoning": "lang: en | white mannequin, bare torso, black shirt, black shirt, white text top right and bottom | mannequins display clothing in product photos | bare torso is a display form, not a person | text is unreadable so left empty | cannot know brand or price",
+   "form": {
+    "form": {
+     "organ": {
+      "value": null,
+      "probabilities": {
+       "brain": 0.02981527565134783,
+       "chest": 0.16819009479563624,
+       "abdomen": 0.0291031309287978,
+       "other": 0.004691887083332256,
+       "-": 0.7681996115408859
+      }
+     }
+    }
+   }
+  }
+ ]
+}

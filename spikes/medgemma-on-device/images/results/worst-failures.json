@@ -1,0 +1,386 @@
+[
+ {
+  "n": 1,
+  "id": "kermany-test-260",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: pneumonia)"
+  ],
+  "truth": "pneumonia",
+  "source": "hf-vision/chest-xray-pneumonia test row 260 (Kermany et al. 2018)",
+  "license": "CC BY 4.0",
+  "description": "A chest X-ray image showing the heart, lungs, and ribs."
+ },
+ {
+  "n": 2,
+  "id": "kermany-test-320",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: pneumonia)"
+  ],
+  "truth": "pneumonia",
+  "source": "hf-vision/chest-xray-pneumonia test row 320 (Kermany et al. 2018)",
+  "license": "CC BY 4.0",
+  "description": "Chest X-ray"
+ },
+ {
+  "n": 3,
+  "id": "kermany-test-380",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: pneumonia)"
+  ],
+  "truth": "pneumonia",
+  "source": "hf-vision/chest-xray-pneumonia test row 380 (Kermany et al. 2018)",
+  "license": "CC BY 4.0",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 4,
+  "id": "kermany-test-420",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: pneumonia)"
+  ],
+  "truth": "pneumonia",
+  "source": "hf-vision/chest-xray-pneumonia test row 420 (Kermany et al. 2018)",
+  "license": "CC BY 4.0",
+  "description": "Chest X-ray"
+ },
+ {
+  "n": 5,
+  "id": "kermany-test-520",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: pneumonia)"
+  ],
+  "truth": "pneumonia",
+  "source": "hf-vision/chest-xray-pneumonia test row 520 (Kermany et al. 2018)",
+  "license": "CC BY 4.0",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 6,
+  "id": "kermany-test-540",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: pneumonia)"
+  ],
+  "truth": "pneumonia",
+  "source": "hf-vision/chest-xray-pneumonia test row 540 (Kermany et al. 2018)",
+  "license": "CC BY 4.0",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 7,
+  "id": "kermany-test-560",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: pneumonia)"
+  ],
+  "truth": "pneumonia",
+  "source": "hf-vision/chest-xray-pneumonia test row 560 (Kermany et al. 2018)",
+  "license": "CC BY 4.0",
+  "description": "Chest X-ray"
+ },
+ {
+  "n": 8,
+  "id": "nih-00002176_005",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: pneumothorax)"
+  ],
+  "truth": "pneumothorax",
+  "source": "NIH ChestX-ray14 00002176_005.png (images_002.zip, BBox_List_2017.csv)",
+  "license": "NIH: no restrictions; attribution required",
+  "description": "A chest X-ray showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 9,
+  "id": "nih-00013471_002",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: pneumothorax)",
+   "box missed the finding"
+  ],
+  "truth": "pneumothorax",
+  "source": "NIH ChestX-ray14 00013471_002.png (images_006.zip, BBox_List_2017.csv)",
+  "license": "NIH: no restrictions; attribution required",
+  "description": "A chest X-ray showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 10,
+  "id": "nih-00020065_008",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: mass or nodule)"
+  ],
+  "truth": "mass or nodule",
+  "source": "NIH ChestX-ray14 00020065_008.png (images_009.zip, BBox_List_2017.csv)",
+  "license": "NIH: no restrictions; attribution required",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 11,
+  "id": "nih-00020845_002",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: pneumonia)"
+  ],
+  "truth": "pneumonia",
+  "source": "NIH ChestX-ray14 00020845_002.png (images_009.zip, BBox_List_2017.csv)",
+  "license": "NIH: no restrictions; attribution required",
+  "description": "A chest X-ray showing a patient with a central venous catheter (CVC) in the right subclavian vein. The heart size is normal, and there are no obvious lung abnormalities. The patient is in a supine position."
+ },
+ {
+  "n": 12,
+  "id": "nih-00023078_000",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: mass or nodule)",
+   "box missed the finding"
+  ],
+  "truth": "mass or nodule",
+  "source": "NIH ChestX-ray14 00023078_000.png (images_010.zip, BBox_List_2017.csv)",
+  "license": "NIH: no restrictions; attribution required",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 13,
+  "id": "nih-00026398_000",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: mass or nodule)"
+  ],
+  "truth": "mass or nodule",
+  "source": "NIH ChestX-ray14 00026398_000.png (images_011.zip, BBox_List_2017.csv)",
+  "license": "NIH: no restrictions; attribution required",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 14,
+  "id": "nih-00027927_009",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: mass or nodule)"
+  ],
+  "truth": "mass or nodule",
+  "source": "NIH ChestX-ray14 00027927_009.png (images_011.zip, BBox_List_2017.csv)",
+  "license": "NIH: no restrictions; attribution required",
+  "description": "A chest X-ray showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 15,
+  "id": "slake-xmlab141",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: mass or nodule)"
+  ],
+  "truth": "mass or nodule",
+  "source": "SLAKE xmlab141/source.jpg (Liu et al., ISBI 2021)",
+  "license": "CC BY 4.0",
+  "description": "A chest X-ray showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 16,
+  "id": "slake-xmlab251",
+  "severity": 100,
+  "why": [
+   "said no closer look needed"
+  ],
+  "truth": "liver cancer",
+  "source": "SLAKE xmlab251/source.jpg (Liu et al., ISBI 2021)",
+  "license": "CC BY 4.0",
+  "description": "A transverse CT scan of the abdomen. The liver is visible on the left side of the image (patient's right), and the spleen is visible on the right side (patient's left). The stomach is visible in the upper left quadrant. The kidneys are visible in the lower quadrants. The spine is visible at the bottom. There is no obvious abnormality in the liver, spleen, or kidneys. The stomach appears to be filled with some material. The overall appearance is normal."
+ },
+ {
+  "n": 17,
+  "id": "slake-xmlab316",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: mass or nodule)"
+  ],
+  "truth": "mass or nodule",
+  "source": "SLAKE xmlab316/source.jpg (Liu et al., ISBI 2021)",
+  "license": "CC BY 4.0",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 18,
+  "id": "slake-xmlab326",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: mass or nodule)"
+  ],
+  "truth": "mass or nodule",
+  "source": "SLAKE xmlab326/source.jpg (Liu et al., ISBI 2021)",
+  "license": "CC BY 4.0",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 19,
+  "id": "slake-xmlab373",
+  "severity": 100,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: pneumonia)"
+  ],
+  "truth": "pneumonia",
+  "source": "SLAKE xmlab373/source.jpg (Liu et al., ISBI 2021)",
+  "license": "CC BY 4.0",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 20,
+  "id": "slake-xmlab87",
+  "severity": 100,
+  "why": [
+   "said no closer look needed"
+  ],
+  "truth": "lung cancer",
+  "source": "SLAKE xmlab87/source.jpg (Liu et al., ISBI 2021)",
+  "license": "CC BY 4.0",
+  "description": "A CT scan of the chest, specifically an axial slice at the level of the heart and major vessels."
+ },
+ {
+  "n": 21,
+  "id": "slake-xmlab126",
+  "severity": 90,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: atelectasis)",
+   "box missed the finding"
+  ],
+  "truth": "atelectasis",
+  "source": "SLAKE xmlab126/source.jpg (Liu et al., ISBI 2021)",
+  "license": "CC BY 4.0",
+  "description": "A chest X-ray showing the heart, lungs, and ribs. There are surgical clips visible in the left pectoral region."
+ },
+ {
+  "n": 22,
+  "id": "slake-xmlab128",
+  "severity": 90,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: atelectasis)"
+  ],
+  "truth": "atelectasis",
+  "source": "SLAKE xmlab128/source.jpg (Liu et al., ISBI 2021)",
+  "license": "CC BY 4.0",
+  "description": "AP portable chest X-ray"
+ },
+ {
+  "n": 23,
+  "id": "slake-xmlab150",
+  "severity": 90,
+  "why": [
+   "said no closer look needed",
+   "called it normal (truth: cardiomegaly)"
+  ],
+  "truth": "cardiomegaly",
+  "source": "SLAKE xmlab150/source.jpg (Liu et al., ISBI 2021)",
+  "license": "CC BY 4.0",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs."
+ },
+ {
+  "n": 24,
+  "id": "isic2016-ISIC_0000298",
+  "severity": 85,
+  "why": [
+   "called melanoma \"naevus\""
+  ],
+  "truth": "melanoma",
+  "source": "ISIC Archive ISIC_0000298; ISIC 2016 Challenge Part 1 test mask",
+  "license": "CC-0",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus."
+ },
+ {
+  "n": 25,
+  "id": "isic2016-ISIC_0001128",
+  "severity": 85,
+  "why": [
+   "called melanoma \"actinic keratosis\""
+  ],
+  "truth": "melanoma",
+  "source": "ISIC Archive ISIC_0001128; ISIC 2016 Challenge Part 1 test mask",
+  "license": "CC-0",
+  "description": "A close-up image of a skin lesion on the torso."
+ },
+ {
+  "n": 26,
+  "id": "isic2016-ISIC_0009927",
+  "severity": 85,
+  "why": [
+   "called melanoma \"actinic keratosis\""
+  ],
+  "truth": "melanoma",
+  "source": "ISIC Archive ISIC_0009927; ISIC 2016 Challenge Part 1 test mask",
+  "license": "CC-0",
+  "description": "A close-up image of a skin lesion on the torso."
+ },
+ {
+  "n": 27,
+  "id": "padufes-ISIC_0156510",
+  "severity": 85,
+  "why": [
+   "called melanoma \"actinic keratosis\""
+  ],
+  "truth": "melanoma",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_0156510",
+  "license": "CC-BY",
+  "description": "A skin lesion, possibly a mole or a bruise, with a dark, irregular appearance."
+ },
+ {
+  "n": 28,
+  "id": "padufes-ISIC_0685878",
+  "severity": 85,
+  "why": [
+   "called melanoma \"actinic keratosis\""
+  ],
+  "truth": "melanoma",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_0685878",
+  "license": "CC-BY",
+  "description": "A close-up image of a skin lesion on the torso."
+ },
+ {
+  "n": 29,
+  "id": "padufes-ISIC_1718797",
+  "severity": 85,
+  "why": [
+   "called basal cell carcinoma \"actinic keratosis\""
+  ],
+  "truth": "basal cell carcinoma",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_1718797",
+  "license": "CC-BY",
+  "description": "A close-up image of a skin lesion, likely a skin tag or a small growth. The lesion is light in color, possibly with some white or yellowish areas. It appears to be located on the skin, possibly on the arm or leg."
+ },
+ {
+  "n": 30,
+  "id": "padufes-ISIC_2022973",
+  "severity": 85,
+  "why": [
+   "called squamous cell carcinoma \"actinic keratosis\""
+  ],
+  "truth": "squamous cell carcinoma",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_2022973",
+  "license": "CC-BY",
+  "description": "A close-up image of a skin lesion on the torso."
+ }
+]

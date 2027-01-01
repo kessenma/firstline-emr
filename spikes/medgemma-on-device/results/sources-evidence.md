@@ -247,3 +247,18 @@
     > "Gemma 4 support is currently validated for the text-only path using"
 [83] https://github.com/cactus-compute/jacobi/blob/v2.2.2/bindings/swift/README.md — Cactus engine v2.2.2 Swift bindings
     > "C module map import of `cactus_engine.h`. Works on iOS and macOS."
+[84] https://cactuscompute.com/blog/mirage — Cactus: Mirage, a small vision model
+    > "Mirage has 51.3 million parameters and fits in about 22 MB using our 2-bit Cactus Quants."
+    > "taking 74 ms end to end on a Samsung Galaxy S26 NPU or 107 ms on its CPU"
+[85] https://huggingface.co/Cactus-Compute/mirage — Cactus-Compute/mirage model card
+    > "pipeline_tag: image-text-to-text
+license: apache-2.0"
+[86] https://challenge.isic-archive.com/data — ISIC Challenge datasets
+[87] https://huggingface.co/datasets/alkzar90/NIH-Chest-X-ray-dataset — NIH ChestX-ray14 (Hugging Face copy, dataset card)
+    > "There are no restrictions on the use of the NIH chest x-ray images."
+[88] https://huggingface.co/datasets/BoKelvin/SLAKE — SLAKE dataset card
+    > "license: cc-by-4.0
+task_categories:
+- visual-question-answering"
+[89] https://github.com/cactus-compute/cactus/blob/main/llms.txt — Cactus llms.txt (Mirage fine-tuning)
+    > "Boxes, scores, masks, points and the strings read from text boxes come from the frozen heads and reader."

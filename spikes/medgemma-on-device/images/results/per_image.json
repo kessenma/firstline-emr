@@ -1,0 +1,4876 @@
+{
+ "isic2016-ISIC_0000289": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    159.7,
+    86.0,
+    741.4,
+    649.7
+   ],
+   "iou": 0.441,
+   "point": true,
+   "label": "Melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.789,
+    "best_iou": 0.789,
+    "names": [
+     "brown spots",
+     "skin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.789,
+    "best_iou": 0.789,
+    "names": [
+     "brown spots",
+     "skin skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009035": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the back.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    250.9,
+    85.0,
+    557.1,
+    425.0
+   ],
+   "iou": 0.777,
+   "point": true,
+   "label": "Melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.0,
+    "best_iou": 0.157,
+    "names": [
+     "round object",
+     "wooden surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.157,
+    "names": [
+     "round object",
+     "wooden surface"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009923": {
+  "a": "yes",
+  "description": "A skin lesion, likely a mole or nevus, with a brown to reddish-brown color and a slightly irregular border.",
+  "b": "actinic keratosis",
+  "c": {
+   "box": [
+    181.2,
+    135.2,
+    761.9,
+    572.2
+   ],
+   "iou": 0.744,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.31,
+    "best_iou": 0.855,
+    "names": [
+     "cloud",
+     "sky"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.31,
+    "best_iou": 0.855,
+    "names": [
+     "cloud",
+     "sky"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0006711": {
+  "a": "yes",
+  "description": "A skin lesion, likely a mole or nevus, with a dark brown color and a slightly irregular border.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    320.5,
+    159.8,
+    557.1,
+    324.4
+   ],
+   "iou": 0.363,
+   "point": true,
+   "label": "Melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.04,
+    "best_iou": 0.663,
+    "names": [
+     "circular object",
+     "blue circular object",
+     "wooden surface",
+     "blue background"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.04,
+    "best_iou": 0.663,
+    "names": [
+     "seashell",
+     "blue swatch",
+     "skin",
+     "seashell"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0008992": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the back.",
+  "b": "actinic keratosis",
+  "c": {
+   "box": [
+    331.8,
+    167.3,
+    536.6,
+    324.4
+   ],
+   "iou": 0.204,
+   "point": true,
+   "label": "skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.054,
+    "best_iou": 0.054,
+    "names": [
+     "wood floor",
+     "wood floor"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.054,
+    "best_iou": 0.054,
+    "names": [
+     "wood floor",
+     "wood floor"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000258": {
+  "a": "yes",
+  "description": "A dermoscopic image of a skin lesion.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    87.0,
+    164.4,
+    841.7,
+    717.3
+   ],
+   "iou": 0.786,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.709,
+    "best_iou": 0.709,
+    "names": [
+     "dark round object",
+     "powder pile",
+     "loose powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.709,
+    "best_iou": 0.709,
+    "names": [
+     "dark round object",
+     "powder pile",
+     "loose powder"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0001299": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the back.",
+  "b": "actinic keratosis",
+  "c": {
+   "box": [
+    421.9,
+    85.4,
+    649.2,
+    305.3
+   ],
+   "iou": 0.533,
+   "point": true,
+   "label": "skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.079,
+    "best_iou": 0.661,
+    "names": [
+     "powder swatch",
+     "powder swatch",
+     "powder swatch",
+     "arm"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.661,
+    "names": [
+     "skin lesion",
+     "skin lesion",
+     "skin lesion"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010257": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    342.0,
+    188.2,
+    649.2,
+    572.2
+   ],
+   "iou": 0.19,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.71,
+    "best_iou": 0.71,
+    "names": [
+     "skin",
+     "eye"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.71,
+    "best_iou": 0.71,
+    "names": [
+     "skin",
+     "eye"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000311": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    41.4,
+    64.5,
+    708.7,
+    505.2
+   ],
+   "iou": 0.723,
+   "point": true,
+   "label": "skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.789,
+    "best_iou": 0.789,
+    "names": [
+     "powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": []
+   }
+  }
+ },
+ "isic2016-ISIC_0009956": {
+  "a": "yes",
+  "description": "A skin lesion, likely a mole or nevus, with a brown color and a slightly irregular border.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    170.0,
+    172.8,
+    820.2,
+    519.9
+   ],
+   "iou": 0.781,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.281,
+    "best_iou": 0.281,
+    "names": [
+     "powder",
+     "arrow"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.281,
+    "best_iou": 0.281,
+    "names": [
+     "powder",
+     "arrow"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000023": {
+  "a": "yes",
+  "description": "A dermoscopic image of a skin lesion.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    421.9,
+    173.0,
+    831.5,
+    547.5
+   ],
+   "iou": 0.856,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.852,
+    "best_iou": 0.852,
+    "names": [
+     "skin",
+     "powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.852,
+    "best_iou": 0.852,
+    "names": [
+     "skin lesion",
+     "skin lesion",
+     "skin skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000201": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    330.8,
+    155.7,
+    741.4,
+    468.5
+   ],
+   "iou": 0.718,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.644,
+    "best_iou": 0.644,
+    "names": [
+     "spherical object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.644,
+    "best_iou": 0.644,
+    "names": [
+     "spherical object"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009977": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the back.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    352.3,
+    172.8,
+    659.5,
+    495.4
+   ],
+   "iou": 0.63,
+   "point": true,
+   "label": "abnormal skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.152,
+    "best_iou": 0.501,
+    "names": [
+     "brown object",
+     "speckled surface",
+     "small brown object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.152,
+    "best_iou": 0.501,
+    "names": [
+     "mole",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0011227": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "actinic keratosis",
+  "c": {
+   "box": [
+    230.4,
+    188.2,
+    626.7,
+    435.5
+   ],
+   "iou": 0.485,
+   "point": true,
+   "label": "red patch"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.048,
+    "best_iou": 0.394,
+    "names": [
+     "arrow",
+     "spherical object",
+     "white surface",
+     "arrow"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.048,
+    "best_iou": 0.048,
+    "names": [
+     "arrow",
+     "skin",
+     "arrow"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009891": {
+  "a": "yes",
+  "description": "A skin lesion, likely a mole or nevus, with a brown color and a slightly irregular border.",
+  "b": "actinic keratosis",
+  "c": {
+   "box": [
+    352.3,
+    126.7,
+    728.1,
+    519.9
+   ],
+   "iou": 0.681,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.896,
+    "best_iou": 0.896,
+    "names": [
+     "powder",
+     "skin",
+     "dots",
+     "dots"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.896,
+    "best_iou": 0.896,
+    "names": [
+     "powder",
+     "skin",
+     "dot",
+     "dot"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0001242": {
+  "a": "yes",
+  "description": "A skin lesion on the back.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    385.0,
+    205.4,
+    639.0,
+    324.4
+   ],
+   "iou": 0.566,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.038,
+    "best_iou": 0.758,
+    "names": [
+     "hole",
+     "rug",
+     "wooden floor",
+     "rug"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.038,
+    "best_iou": 0.758,
+    "names": [
+     "hole",
+     "rug",
+     "wooden floor",
+     "rug"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0008406": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the back of a patient. The lesion is a round, brown, slightly raised area with a central darker spot. It appears to be a mole or a skin tag.",
+  "b": "seborrheic keratosis",
+  "c": {
+   "box": [
+    250.9,
+    233.9,
+    478.2,
+    392.4
+   ],
+   "iou": 0.273,
+   "point": true,
+   "label": "skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.0,
+    "best_iou": 0.385,
+    "names": [
+     "dark object",
+     "bowl",
+     "yellow powder",
+     "brown powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.385,
+    "names": [
+     "dark object",
+     "bowl",
+     "yellow powder",
+     "brown powder"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009920": {
+  "a": "yes",
+  "description": "A skin lesion, likely a mole or nevus, with a slightly irregular border and a central darker area.",
+  "b": "actinic keratosis",
+  "c": {
+   "box": [
+    128.0,
+    172.8,
+    831.5,
+    572.2
+   ],
+   "iou": 0.538,
+   "point": true,
+   "label": "skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.322,
+    "best_iou": 0.322,
+    "names": [
+     "abstract pattern"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.322,
+    "best_iou": 0.322,
+    "names": [
+     "abstract pattern"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0011204": {
+  "a": "yes",
+  "description": "A skin lesion with irregular borders and a dark brown to black color, possibly a melanoma or other pigmented lesion.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    159.7,
+    265.0,
+    649.2,
+    556.8
+   ],
+   "iou": 0.786,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.181,
+    "best_iou": 0.512,
+    "names": [
+     "brown shape",
+     "textured surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.181,
+    "best_iou": 0.512,
+    "names": [
+     "mole",
+     "textured surface"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000510": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "actinic keratosis",
+  "c": {
+   "box": [
+    226.1,
+    179.6,
+    683.7,
+    572.6
+   ],
+   "iou": 0.724,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.26,
+    "best_iou": 0.26,
+    "names": [
+     "tiled floor"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.26,
+    "best_iou": 0.26,
+    "names": [
+     "tiled floor"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010201": {
+  "a": null,
+  "description": null,
+  "b": "melanoma",
+  "c": {
+   "box": [
+    116.7,
+    111.4,
+    831.5,
+    710.4
+   ],
+   "iou": 0.76,
+   "point": true,
+   "label": "abnormal finding"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.841,
+    "best_iou": 0.841,
+    "names": [
+     "powder pile"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.841,
+    "best_iou": 0.841,
+    "names": [
+     "powder pile"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010103": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    342.0,
+    164.4,
+    659.5,
+    512.3
+   ],
+   "iou": 0.483,
+   "point": true,
+   "label": "dark brown lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.209,
+    "best_iou": 0.209,
+    "names": [
+     "coral"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.209,
+    "best_iou": 0.209,
+    "names": [
+     "coral"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010238": {
+  "a": "yes",
+  "description": "A circular, brown lesion on the skin.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    65.5,
+    95.2,
+    638.0,
+    512.3
+   ],
+   "iou": 0.709,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.805,
+    "best_iou": 0.805,
+    "names": [
+     "powder",
+     "paper",
+     "wire shelf"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.805,
+    "best_iou": 0.805,
+    "names": [
+     "powder",
+     "paper",
+     "wire shelf"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000015": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    319.9,
+    154.9,
+    727.7,
+    556.1
+   ],
+   "iou": 0.579,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.704,
+    "best_iou": 0.81,
+    "names": [
+     "powder",
+     "powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.243,
+    "best_iou": 0.81,
+    "names": [
+     "particles",
+     "powder",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010854": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "actinic keratosis",
+  "c": {
+   "box": [
+    309.2,
+    248.8,
+    639.0,
+    546.8
+   ],
+   "iou": 0.792,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.58,
+    "best_iou": 0.58,
+    "names": [
+     "seashell",
+     "skin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.58,
+    "best_iou": 0.58,
+    "names": [
+     "mole",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000388": {
+  "a": "yes",
+  "description": "A skin lesion on the torso.",
+  "b": "actinic keratosis",
+  "c": {
+   "box": [
+    362.5,
+    239.6,
+    659.5,
+    564.5
+   ],
+   "iou": 0.884,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.791,
+    "best_iou": 0.791,
+    "names": [
+     "coconut"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.791,
+    "best_iou": 0.791,
+    "names": [
+     "coconut"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000537": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    267.0,
+    82.0,
+    668.3,
+    592.5
+   ],
+   "iou": 0.614,
+   "point": true,
+   "label": "abnormal skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.385,
+    "best_iou": 0.833,
+    "names": [
+     "speckles",
+     "textured surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.385,
+    "best_iou": 0.833,
+    "names": [
+     "skin",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0002673": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    219.1,
+    168.0,
+    475.1,
+    433.0
+   ],
+   "iou": 0.5,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.073,
+    "best_iou": 0.402,
+    "names": [
+     "circular object",
+     "skin",
+     "circular object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.073,
+    "best_iou": 0.402,
+    "names": [
+     "circular object",
+     "skin",
+     "circular object"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000501": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    244.5,
+    196.5,
+    665.4,
+    668.9
+   ],
+   "iou": 0.849,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.784,
+    "best_iou": 0.784,
+    "names": [
+     "powder pile"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.784,
+    "best_iou": 0.784,
+    "names": [
+     "powder pile"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000053": {
+  "a": "yes",
+  "description": "A skin lesion, likely a mole or nevus, with a dark brown to black color and irregular borders.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    128.0,
+    111.5,
+    761.9,
+    626.0
+   ],
+   "iou": 0.558,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.517,
+    "best_iou": 0.829,
+    "names": [
+     "powder",
+     "water droplets"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.517,
+    "best_iou": 0.829,
+    "names": [
+     "skin lesion",
+     "skin skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0003056": {
+  "a": "yes",
+  "description": "A close-up image of a patient's skin showing a dark, irregular lesion with a central area of lighter color. The lesion is located on the upper back or shoulder area.",
+  "b": "actinic keratosis",
+  "c": {
+   "box": [
+    421.9,
+    153.0,
+    590.8,
+    289.0
+   ],
+   "iou": 0.462,
+   "point": true,
+   "label": "skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.038,
+    "best_iou": 0.038,
+    "names": [
+     "fabric",
+     "circle"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.038,
+    "best_iou": 0.038,
+    "names": [
+     "fabric",
+     "circle"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000230": {
+  "a": null,
+  "description": null,
+  "b": "melanoma",
+  "c": {
+   "box": [
+    216.4,
+    104.5,
+    792.7,
+    555.4
+   ],
+   "iou": 0.452,
+   "point": true,
+   "label": "abnormal finding"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.735,
+    "best_iou": 0.735,
+    "names": [
+     "skin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.735,
+    "best_iou": 0.735,
+    "names": [
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000036": {
+  "a": "yes",
+  "description": "A fundus photograph of the retina.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    128.0,
+    119.2,
+    795.6,
+    649.8
+   ],
+   "iou": 0.834,
+   "point": true,
+   "label": "abnormal skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.043,
+    "best_iou": 0.895,
+    "names": [
+     "plate",
+     "powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.043,
+    "best_iou": 0.895,
+    "names": [
+     "plate",
+     "powder"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000160": {
+  "a": "yes",
+  "description": "A dermatoscopic image of a skin lesion.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    16.6,
+    61.6,
+    681.6,
+    467.6
+   ],
+   "iou": 0.749,
+   "point": true,
+   "label": "abnormal skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.815,
+    "best_iou": 0.815,
+    "names": [
+     "powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": []
+   }
+  }
+ },
+ "isic2016-ISIC_0010234": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "actinic keratosis",
+  "c": {
+   "box": [
+    352.3,
+    248.8,
+    590.8,
+    511.5
+   ],
+   "iou": 0.804,
+   "point": true,
+   "label": "abnormal finding"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.645,
+    "best_iou": 0.645,
+    "names": [
+     "powder",
+     "surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.645,
+    "best_iou": 0.645,
+    "names": [
+     "molecular structure",
+     "skin skin",
+     "molecular element"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0011151": {
+  "a": "yes",
+  "description": "A brown, grainy image, possibly a skin lesion or a photograph of a skin condition.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    219.1,
+    96.0,
+    831.5,
+    572.2
+   ],
+   "iou": 0.376,
+   "point": true,
+   "label": "abnormal finding"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.941,
+    "best_iou": 0.941,
+    "names": [
+     "textured surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.941,
+    "best_iou": 0.941,
+    "names": [
+     "textured surface"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010592": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    464.9,
+    341.8,
+    682.0,
+    519.9
+   ],
+   "iou": 0.609,
+   "point": true,
+   "label": "Melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.021,
+    "best_iou": 0.847,
+    "names": [
+     "speckled surface",
+     "brown object",
+     "white circular object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.021,
+    "best_iou": 0.847,
+    "names": [
+     "skin",
+     "marks"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010016": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    352.3,
+    256.5,
+    679.9,
+    511.5
+   ],
+   "iou": 0.901,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.066,
+    "best_iou": 0.066,
+    "names": [
+     "textured surface",
+     "arrow",
+     "arrow",
+     "arrow"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.066,
+    "best_iou": 0.066,
+    "names": [
+     "skin",
+     "arrow",
+     "arrow"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000298": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "naevus",
+  "c": {
+   "box": [
+    247.0,
+    186.6,
+    537.7,
+    377.9
+   ],
+   "iou": 0.398,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.112,
+    "best_iou": 0.846,
+    "names": [
+     "powder",
+     "spherical object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.112,
+    "best_iou": 0.846,
+    "names": [
+     "skin",
+     "spiky object"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009955": {
+  "a": "yes",
+  "description": "A skin lesion, likely a mole or nevus, with a dark brown color and irregular borders.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    330.8,
+    256.5,
+    639.0,
+    556.8
+   ],
+   "iou": 0.42,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.18,
+    "best_iou": 0.238,
+    "names": [
+     "surface",
+     "shape"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.18,
+    "best_iou": 0.507,
+    "names": [
+     "mole",
+     "skin",
+     "dots"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000043": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus, with a dark brown to black color. The lesion has a somewhat irregular border and a slightly raised appearance. There is a visible central area that is lighter in color, possibly indicating a different type of pigment or a central scar.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    182.3,
+    95.4,
+    795.6,
+    649.8
+   ],
+   "iou": 0.748,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.421,
+    "best_iou": 0.421,
+    "names": [
+     "branch"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.421,
+    "best_iou": 0.421,
+    "names": [
+     "branch"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000013": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    239.1,
+    111.2,
+    761.4,
+    571.4
+   ],
+   "iou": 0.783,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.325,
+    "best_iou": 0.325,
+    "names": [
+     "powder pile"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.325,
+    "best_iou": 0.325,
+    "names": [
+     "powder pile"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0001128": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "actinic keratosis",
+  "c": {
+   "box": [
+    352.3,
+    188.2,
+    761.9,
+    512.3
+   ],
+   "iou": 0.689,
+   "point": true,
+   "label": "Melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.166,
+    "best_iou": 0.684,
+    "names": [
+     "eye",
+     "haze",
+     "skin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.166,
+    "best_iou": 0.684,
+    "names": [
+     "eye",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000518": {
+  "a": "yes",
+  "description": "A skin lesion, likely a mole or nevus, with irregular borders and a dark brown to black color. It appears to be located on the back or torso.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    316.1,
+    171.6,
+    622.2,
+    580.6
+   ],
+   "iou": 0.631,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.887,
+    "best_iou": 0.887,
+    "names": [
+     "spherical object",
+     "tiled floor"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.887,
+    "best_iou": 0.887,
+    "names": [
+     "spherical object",
+     "tiled floor"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010175": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a melanoma or other pigmented lesion, showing irregular borders and a dark central area.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    128.0,
+    86.0,
+    831.5,
+    649.0
+   ],
+   "iou": 0.521,
+   "point": true,
+   "label": "abnormal skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.749,
+    "best_iou": 0.749,
+    "names": [
+     "spherical substance"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.749,
+    "best_iou": 0.749,
+    "names": [
+     "molecule"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000550": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    103.0,
+    118.6,
+    759.7,
+    558.7
+   ],
+   "iou": 0.845,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.388,
+    "best_iou": 0.866,
+    "names": [
+     "eye",
+     "white surface",
+     "powder"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.388,
+    "best_iou": 0.866,
+    "names": [
+     "eye",
+     "skin",
+     "powder",
+     "lighter patch"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010369": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    14.3,
+    127.5,
+    1008.6,
+    768.0
+   ],
+   "iou": 0.887,
+   "point": true,
+   "label": "abnormal skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.008,
+    "best_iou": 0.778,
+    "names": [
+     "speckle",
+     "speckle",
+     "powder",
+     "watermark"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.008,
+    "best_iou": 0.778,
+    "names": [
+     "mole",
+     "mole",
+     "skin",
+     "small marks"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009882": {
+  "a": "yes",
+  "description": "A skin lesion, likely a mole or nevus, with a dark brown to black color and a slightly irregular border.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    260.1,
+    164.4,
+    729.1,
+    632.8
+   ],
+   "iou": 0.854,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.706,
+    "best_iou": 0.706,
+    "names": [
+     "powder pile"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.706,
+    "best_iou": 0.706,
+    "names": [
+     "powder pile"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000306": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    188.7,
+    122.1,
+    509.3,
+    360.0
+   ],
+   "iou": 0.66,
+   "point": true,
+   "label": "Melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.146,
+    "best_iou": 0.146,
+    "names": [
+     "cord",
+     "hair"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.146,
+    "best_iou": 0.146,
+    "names": [
+     "cord",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000549": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    267.0,
+    161.8,
+    613.1,
+    592.5
+   ],
+   "iou": 0.364,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.353,
+    "best_iou": 0.665,
+    "names": [
+     "skin",
+     "surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.353,
+    "best_iou": 0.665,
+    "names": [
+     "skin lesion",
+     "skin skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000165": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    426.7,
+    138.9,
+    791.9,
+    368.0
+   ],
+   "iou": 0.724,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.854,
+    "best_iou": 0.854,
+    "names": [
+     "spinning top",
+     "skin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.854,
+    "best_iou": 0.854,
+    "names": [
+     "skin lesion",
+     "skin lesion",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010597": {
+  "a": "yes",
+  "description": "A skin lesion, likely a mole or nevus, with a dark brown to black color. It has an irregular border and a slightly raised appearance.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    249.9,
+    128.3,
+    761.9,
+    649.0
+   ],
+   "iou": 0.728,
+   "point": true,
+   "label": "abnormal skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.82,
+    "best_iou": 0.82,
+    "names": [
+     "molecule"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": []
+   }
+  }
+ },
+ "isic2016-ISIC_0009993": {
+  "a": "yes",
+  "description": "A microscopic image showing a cluster of brown, granular material, likely representing a biopsy or tissue sample. The material appears to be composed of small, irregular particles.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    230.4,
+    127.5,
+    761.9,
+    640.5
+   ],
+   "iou": 0.823,
+   "point": true,
+   "label": "brownish lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.824,
+    "best_iou": 0.824,
+    "names": [
+     "white circle",
+     "white circle",
+     "spiral surface",
+     "white circle"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.824,
+    "best_iou": 0.824,
+    "names": [
+     "bubble",
+     "bubble",
+     "bubble",
+     "molecule"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0009927": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "actinic keratosis",
+  "c": {
+   "box": [
+    362.5,
+    78.3,
+    729.1,
+    470.0
+   ],
+   "iou": 0.789,
+   "point": true,
+   "label": "abnormal skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.172,
+    "best_iou": 0.587,
+    "names": [
+     "small object",
+     "powdery substance"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.172,
+    "best_iou": 0.587,
+    "names": [
+     "skin lesion",
+     "skin lesion"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0001131": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus, with a dark brown to black color. The lesion has a somewhat irregular border and is located on the skin of the face or neck.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    157.7,
+    78.3,
+    795.6,
+    665.9
+   ],
+   "iou": 0.83,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.525,
+    "best_iou": 0.525,
+    "names": [
+     "lampshade"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.525,
+    "best_iou": 0.525,
+    "names": [
+     "molecule model"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000547": {
+  "a": "yes",
+  "description": "A dermoscopic image of a skin lesion.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    42.0,
+    153.9,
+    679.0,
+    534.9
+   ],
+   "iou": 0.655,
+   "point": true,
+   "label": "abnormal skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.363,
+    "best_iou": 0.363,
+    "names": [
+     "ruler",
+     "speckled surface",
+     "small object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.363,
+    "best_iou": 0.363,
+    "names": [
+     "ruler",
+     "speckled surface",
+     "small object"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000164": {
+  "a": "yes",
+  "description": "A dermoscopic image of a skin lesion.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    310.7,
+    143.6,
+    713.5,
+    475.3
+   ],
+   "iou": 0.611,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.229,
+    "best_iou": 0.509,
+    "names": [
+     "shadow",
+     "surface"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.229,
+    "best_iou": 0.509,
+    "names": [
+     "mole",
+     "skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0000299": {
+  "a": "yes",
+  "description": "A fundus photograph of the retina.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    172.6,
+    72.0,
+    622.8,
+    417.6
+   ],
+   "iou": 0.422,
+   "point": true,
+   "label": "abnormal finding"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.744,
+    "best_iou": 0.833,
+    "names": [
+     "seeds",
+     "skin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.833,
+    "best_iou": 0.833,
+    "names": [
+     "seeds",
+     "skin skin"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010171": {
+  "a": "yes",
+  "description": "A skin lesion with irregular borders and a mottled appearance, possibly a melanoma or other pigmented lesion.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    230.4,
+    95.2,
+    761.9,
+    589.1
+   ],
+   "iou": 0.689,
+   "point": true,
+   "label": "melanocytic nevus"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.333,
+    "best_iou": 0.728,
+    "names": [
+     "marble surface",
+     "seashell"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.333,
+    "best_iou": 0.728,
+    "names": [
+     "skin skin",
+     "skin lesion"
+    ]
+   }
+  }
+ },
+ "isic2016-ISIC_0010591": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the back.",
+  "b": "melanoma",
+  "c": {
+   "box": [
+    230.4,
+    172.8,
+    762.9,
+    556.8
+   ],
+   "iou": 0.841,
+   "point": true,
+   "label": "abnormal skin lesion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.188,
+    "best_iou": 0.817,
+    "names": [
+     "red shape",
+     "textured surface",
+     "black dots"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.188,
+    "best_iou": 0.817,
+    "names": [
+     "reddish brown powder",
+     "skin",
+     "black marks"
+    ]
+   }
+  }
+ },
+ "padufes-ISIC_8723009": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_9696750": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the back or arm.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_9573657": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the face.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_3415291": {
+  "a": "yes",
+  "description": "A close-up image of a person's skin, likely on the arm or leg.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_5615881": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the upper arm.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_9118845": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the body, likely the torso or arm, showing a red, raised, and slightly irregular area with a central white or lighter spot. The surrounding skin is normal.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_1718797": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a skin tag or a small growth. The lesion is light in color, possibly with some white or yellowish areas. It appears to be located on the skin, possibly on the arm or leg.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_7113283": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the hand.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_2022973": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_7210586": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the arm.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_6935201": {
+  "a": "yes",
+  "description": "A close-up image of the human tongue, showing a red, slightly raised area on the lateral surface.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_4878505": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the face.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_4887429": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the face.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_8073189": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_3311552": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or a skin tag.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_2280654": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_4639416": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_1488160": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "melanoma"
+ },
+ "padufes-ISIC_4206128": {
+  "a": "yes",
+  "description": "A dark, irregularly shaped lesion on the skin.",
+  "b": "melanoma"
+ },
+ "padufes-ISIC_0685878": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_6601919": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_0156510": {
+  "a": "yes",
+  "description": "A skin lesion, possibly a mole or a bruise, with a dark, irregular appearance.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_9962419": {
+  "a": "yes",
+  "description": "A close-up image of skin showing two distinct, round, reddish-brown lesions. The lesions appear slightly raised and have a somewhat irregular surface. The surrounding skin is normal.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_7927322": {
+  "a": "yes",
+  "description": "A close-up image of human skin, likely from a patient chart.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_6295439": {
+  "a": "no",
+  "description": "A close-up image of a human scalp, showing hair follicles and skin texture.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_0135610": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_9053703": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_9945956": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion, likely a mole or nevus.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_9241762": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the upper arm or shoulder area. The lesion is a raised, pinkish-red nodule with a slightly irregular surface. There is a visible central area that appears slightly different in texture or color, possibly a small ulceration or a different type of growth. The surrounding skin is normal.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_9973129": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the body.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_0544294": {
+  "a": "no",
+  "description": "A close-up image of skin, likely from the face or neck.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_5780199": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the upper arm.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_0376123": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the arm.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_7679690": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on the torso.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_6988304": {
+  "a": "yes",
+  "description": "A close-up image of a skin lesion on a person's arm.",
+  "b": "actinic keratosis"
+ },
+ "padufes-ISIC_0662342": {
+  "a": "yes",
+  "description": "A close-up image of skin showing a single, dark, irregular lesion with a slightly raised border. The surrounding skin appears normal.",
+  "b": "actinic keratosis"
+ },
+ "nih-00000147_001": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    171.0,
+    104.4,
+    843.8,
+    763.9
+   ],
+   "iou": 0.037,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.018,
+    "best_iou": 0.018,
+    "names": [
+     "shell"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.018,
+    "best_iou": 0.018,
+    "names": [
+     "lace fabric"
+    ]
+   }
+  }
+ },
+ "nih-00000845_000": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    192.5,
+    104.4,
+    843.8,
+    557.1
+   ],
+   "iou": 0.215,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.189,
+    "best_iou": 0.189,
+    "names": [
+     "mannequin head"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.189,
+    "best_iou": 0.189,
+    "names": [
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00002176_005": {
+  "a": "no",
+  "description": "A chest X-ray showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    433.2,
+    240.6,
+    557.1,
+    457.7
+   ],
+   "iou": 0.001,
+   "point": false,
+   "label": "central venous catheter"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.029,
+    "best_iou": 0.029,
+    "names": [
+     "lace trim",
+     "dress"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.029,
+    "best_iou": 0.029,
+    "names": [
+     "lace button",
+     "lace dress"
+    ]
+   }
+  }
+ },
+ "nih-00005567_000": {
+  "a": "yes",
+  "description": "A portable AP chest X-ray showing a patient with a possible left pleural effusion and pulmonary edema.",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    535.6,
+    353.3,
+    806.9,
+    693.2
+   ],
+   "iou": 0.22,
+   "point": false,
+   "label": "opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.06,
+    "best_iou": 0.11,
+    "names": [
+     "text",
+     "text",
+     "hair",
+     "head"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.06,
+    "best_iou": 0.08,
+    "names": [
+     "text",
+     "text",
+     "lace",
+     "hair"
+    ]
+   }
+  }
+ },
+ "nih-00008399_007": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    89.1,
+    116.7,
+    498.7,
+    477.2
+   ],
+   "iou": 0.039,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.198,
+    "best_iou": 0.241,
+    "names": [
+     "text",
+     "plastic bag",
+     "white background"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.198,
+    "best_iou": 0.198,
+    "names": [
+     "text",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00009166_004": {
+  "a": "yes",
+  "description": "A chest X-ray showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    229.4,
+    181.2,
+    751.6,
+    752.6
+   ],
+   "iou": 0.01,
+   "point": false,
+   "label": "no significant abnormality"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.025,
+    "best_iou": 0.026,
+    "names": [
+     "button",
+     "bow tie",
+     "fabric"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.025,
+    "best_iou": 0.026,
+    "names": [
+     "lace button",
+     "lace trim",
+     "lace dress"
+    ]
+   }
+  }
+ },
+ "nih-00009683_005": {
+  "a": "yes",
+  "description": "A chest X-ray showing a right lung with increased opacity and a left lung that appears clear. The right lung shows a possible consolidation or infiltrate. The heart size is normal. There is no obvious pleural effusion. The patient is in a supine position.",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    22.5,
+    148.5,
+    410.6,
+    741.4
+   ],
+   "iou": 0.359,
+   "point": true,
+   "label": "opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.08,
+    "best_iou": 0.105,
+    "names": [
+     "light source",
+     "moon",
+     "eye"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.08,
+    "best_iou": 0.08,
+    "names": [
+     "lungs",
+     "eye"
+    ]
+   }
+  }
+ },
+ "nih-00013118_008": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    128.0,
+    104.4,
+    464.9,
+    560.1
+   ],
+   "iou": 0.007,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.007,
+    "best_iou": 0.008,
+    "names": [
+     "smoke cloud",
+     "smoke plume"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.007,
+    "best_iou": 0.008,
+    "names": [
+     "smoke",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00012123_001": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "cardiomegaly",
+  "c": {
+   "box": [
+    410.6,
+    352.3,
+    864.3,
+    640.0
+   ],
+   "iou": 0.036,
+   "point": false,
+   "label": "cardiomegaly"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.057,
+    "best_iou": 0.057,
+    "names": [
+     "text",
+     "person",
+     "eye"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.057,
+    "best_iou": 0.069,
+    "names": [
+     "text",
+     "button",
+     "person",
+     "lace collar"
+    ]
+   }
+  }
+ },
+ "nih-00013508_001": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "infiltrate",
+  "c": {
+   "box": [
+    218.1,
+    353.3,
+    545.8,
+    640.0
+   ],
+   "iou": 0.089,
+   "point": false,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.017,
+    "best_iou": 0.018,
+    "names": [
+     "eye",
+     "plastic bag",
+     "small object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.017,
+    "best_iou": 0.018,
+    "names": [
+     "eye",
+     "plastic bag",
+     "nose"
+    ]
+   }
+  }
+ },
+ "nih-00011814_031": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "cardiomegaly",
+  "c": {
+   "box": [
+    534.5,
+    127.0,
+    795.6,
+    741.4
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.054,
+    "best_iou": 0.054,
+    "names": [
+     "hanger",
+     "dress",
+     "mannequin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.054,
+    "best_iou": 0.054,
+    "names": [
+     "hanger",
+     "lace dress",
+     "lace trim"
+    ]
+   }
+  }
+ },
+ "nih-00013659_019": {
+  "a": "yes",
+  "description": "AP portable chest radiograph",
+  "b": "cardiomegaly",
+  "c": {
+   "box": [
+    545.8,
+    170.0,
+    752.6,
+    639.0
+   ],
+   "iou": 0.264,
+   "point": false,
+   "label": "left lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": [
+     "text",
+     "logo"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": [
+     "heart graphic",
+     "tag",
+     "heart graphic"
+    ]
+   }
+  }
+ },
+ "nih-00013051_000": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    128.0,
+    230.4,
+    454.7,
+    683.0
+   ],
+   "iou": 0.023,
+   "point": false,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.003,
+    "best_iou": 0.003,
+    "names": [
+     "bird",
+     "eye",
+     "bird"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.003,
+    "best_iou": 0.003,
+    "names": [
+     "eye",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00012094_011": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    454.7,
+    454.7,
+    752.6,
+    764.9
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "cardiomegaly"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.073,
+    "best_iou": 0.073,
+    "names": [
+     "tag",
+     "dinosaur head"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.073,
+    "best_iou": 0.073,
+    "names": [
+     "tag",
+     "dinosaur head"
+    ]
+   }
+  }
+ },
+ "nih-00013471_002": {
+  "a": "no",
+  "description": "A chest X-ray showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    137.2,
+    103.4,
+    843.8,
+    580.6
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "normal chest X-ray"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.031,
+    "best_iou": 0.031,
+    "names": [
+     "fabric"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.026,
+    "best_iou": 0.031,
+    "names": [
+     "lungs",
+     "lungs ridges"
+    ]
+   }
+  }
+ },
+ "nih-00015400_001": {
+  "a": "yes",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    159.7,
+    128.0,
+    795.6,
+    764.9
+   ],
+   "iou": 0.484,
+   "point": true,
+   "label": "no significant abnormality"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.195,
+    "best_iou": 0.195,
+    "names": [
+     "text",
+     "hair",
+     "dots"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.195,
+    "best_iou": 0.195,
+    "names": [
+     "heart symbol",
+     "hair"
+    ]
+   }
+  }
+ },
+ "nih-00014398_031": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    230.4,
+    127.0,
+    793.6,
+    751.6
+   ],
+   "iou": 0.115,
+   "point": false,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.06,
+    "best_iou": 0.066,
+    "names": [
+     "eye",
+     "white background",
+     "feather"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.06,
+    "best_iou": 0.066,
+    "names": [
+     "eye",
+     "lungs",
+     "nose ring"
+    ]
+   }
+  }
+ },
+ "nih-00013922_022": {
+  "a": "yes",
+  "description": "AP supine chest radiograph",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    90.1,
+    229.4,
+    831.5,
+    764.9
+   ],
+   "iou": 0.144,
+   "point": false,
+   "label": "Pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.055,
+    "best_iou": 0.061,
+    "names": [
+     "text label",
+     "text label",
+     "smoke",
+     "smoke plume"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.055,
+    "best_iou": 0.061,
+    "names": [
+     "text label",
+     "text label",
+     "smoke",
+     "smoke plume"
+    ]
+   }
+  }
+ },
+ "nih-00014004_038": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    240.6,
+    116.7,
+    820.2,
+    795.6
+   ],
+   "iou": 0.039,
+   "point": false,
+   "label": "Diffuse bilateral pulmonary opacities"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.015,
+    "best_iou": 0.017,
+    "names": [
+     "button",
+     "lace dress",
+     "person"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.015,
+    "best_iou": 0.017,
+    "names": [
+     "button",
+     "lace collar",
+     "person"
+    ]
+   }
+  }
+ },
+ "nih-00017243_010": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    557.1,
+    240.6,
+    843.8,
+    742.4
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "left lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.068,
+    "best_iou": 0.068,
+    "names": [
+     "text",
+     "text",
+     "spiral galaxy"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.068,
+    "best_iou": 0.068,
+    "names": [
+     "text",
+     "text",
+     "spiral galaxy"
+    ]
+   }
+  }
+ },
+ "nih-00019271_065": {
+  "a": "yes",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    362.5,
+    283.6,
+    794.6,
+    559.1
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "cardiomegaly"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.015,
+    "best_iou": 0.031,
+    "names": [
+     "eye",
+     "cat ears",
+     "cat ears",
+     "cat face"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.015,
+    "best_iou": 0.031,
+    "names": [
+     "eye",
+     "fur lungs",
+     "fur lungs",
+     "cat face"
+    ]
+   }
+  }
+ },
+ "nih-00018921_038": {
+  "a": "yes",
+  "description": "AP chest radiograph",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    230.4,
+    149.5,
+    795.6,
+    741.4
+   ],
+   "iou": 0.273,
+   "point": true,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.089,
+    "best_iou": 0.089,
+    "names": [
+     "tutu",
+     "text label",
+     "text label"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.089,
+    "best_iou": 0.089,
+    "names": [
+     "lace dress",
+     "lace loops",
+     "watermark"
+    ]
+   }
+  }
+ },
+ "nih-00020065_008": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    158.7,
+    158.7,
+    955.4,
+    887.8
+   ],
+   "iou": 0.021,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.012,
+    "best_iou": 0.012,
+    "names": [
+     "fabric"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.012,
+    "best_iou": 0.012,
+    "names": [
+     "lace fabric"
+    ]
+   }
+  }
+ },
+ "nih-00020845_002": {
+  "a": "no",
+  "description": "A chest X-ray showing a patient with a central venous catheter (CVC) in the right subclavian vein. The heart size is normal, and there are no obvious lung abnormalities. The patient is in a supine position.",
+  "b": "normal",
+  "c": {
+   "box": [
+    352.3,
+    251.9,
+    488.4,
+    557.1
+   ],
+   "iou": 0.012,
+   "point": false,
+   "label": "central venous catheter"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.047,
+    "best_iou": 0.047,
+    "names": [
+     "text",
+     "feather"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.039,
+    "best_iou": 0.039,
+    "names": [
+     "icon",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00021009_001": {
+  "a": "yes",
+  "description": "AP portable chest radiograph",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    159.7,
+    127.0,
+    782.3,
+    729.1
+   ],
+   "iou": 0.735,
+   "point": true,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.347,
+    "best_iou": 0.347,
+    "names": [
+     "text",
+     "metal structure"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.347,
+    "best_iou": 0.347,
+    "names": [
+     "text",
+     "metal structure"
+    ]
+   }
+  }
+ },
+ "nih-00022572_087": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    147.5,
+    557.1,
+    420.9,
+    854.0
+   ],
+   "iou": 0.078,
+   "point": false,
+   "label": "right pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.094,
+    "best_iou": 0.112,
+    "names": [
+     "small flowers",
+     "small flowers",
+     "mist",
+     "waterfall"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.094,
+    "best_iou": 0.112,
+    "names": [
+     "small flowers",
+     "small flowers",
+     "mist",
+     "waterfall"
+    ]
+   }
+  }
+ },
+ "nih-00022470_006": {
+  "a": "yes",
+  "description": "A portable AP chest X-ray showing diffuse bilateral pulmonary opacities, consistent with pulmonary edema or an infectious process.",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    229.4,
+    229.4,
+    898.0,
+    743.4
+   ],
+   "iou": 0.743,
+   "point": true,
+   "label": "Diffuse pulmonary infiltrates"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.449,
+    "best_iou": 0.63,
+    "names": [
+     "text overlay",
+     "fitted top",
+     "lace dress",
+     "fitted bodice"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.449,
+    "best_iou": 0.63,
+    "names": [
+     "text",
+     "lace collar",
+     "lace button",
+     "lace dress"
+    ]
+   }
+  }
+ },
+ "nih-00023075_033": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "normal",
+  "c": {
+   "box": [
+    171.0,
+    250.9,
+    488.4,
+    764.9
+   ],
+   "iou": 0.029,
+   "point": false,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.005,
+    "best_iou": 0.005,
+    "names": [
+     "eye",
+     "person",
+     "large lamp"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.005,
+    "best_iou": 0.005,
+    "names": [
+     "eye",
+     "smoke",
+     "person"
+    ]
+   }
+  }
+ },
+ "nih-00023078_000": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    128.0,
+    128.0,
+    524.3,
+    742.4
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.003,
+    "best_iou": 0.003,
+    "names": [
+     "light fixture",
+     "plastic sheet"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.003,
+    "best_iou": 0.003,
+    "names": [
+     "lace trim"
+    ]
+   }
+  }
+ },
+ "nih-00021303_005": {
+  "a": "yes",
+  "description": "AP portable chest radiograph",
+  "b": "cardiomegaly",
+  "c": {
+   "box": [
+    65.5,
+    454.7,
+    454.7,
+    662.5
+   ],
+   "iou": 0.222,
+   "point": true,
+   "label": "right lower lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.05,
+    "best_iou": 0.076,
+    "names": [
+     "text",
+     "text",
+     "earring",
+     "feathered wings"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.05,
+    "best_iou": 0.076,
+    "names": [
+     "logo",
+     "text",
+     "lace lace lace",
+     "lace dress"
+    ]
+   }
+  }
+ },
+ "nih-00021489_013": {
+  "a": "yes",
+  "description": "A portable AP chest X-ray showing a patient with a possible left pleural effusion and right lung atelectasis. The heart size is normal. The lung fields are clear except for the left side. The patient is in a portable position. The image is a chest X-ray.",
+  "b": "cardiomegaly",
+  "c": {
+   "box": [
+    104.4,
+    659.5,
+    411.6,
+    796.7
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "bilateral pleural effusions"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.059,
+    "best_iou": 0.059,
+    "names": [
+     "text",
+     "text",
+     "abstract shapes",
+     "painting"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.059,
+    "best_iou": 0.059,
+    "names": [
+     "text",
+     "text",
+     "abstract shapes",
+     "painting"
+    ]
+   }
+  }
+ },
+ "nih-00027797_000": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal",
+  "c": {
+   "box": [
+    568.3,
+    228.4,
+    866.3,
+    477.2
+   ],
+   "iou": 0.097,
+   "point": false,
+   "label": "pacemaker"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.156,
+    "best_iou": 0.179,
+    "names": [
+     "logo",
+     "shadow",
+     "tissue paper"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.156,
+    "best_iou": 0.179,
+    "names": [
+     "heart-shaped lungs",
+     "lungs rib",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00025252_040": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    88.1,
+    240.6,
+    410.6,
+    742.4
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.106,
+    "best_iou": 0.133,
+    "names": [
+     "feather",
+     "wire"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.106,
+    "best_iou": 0.133,
+    "names": [
+     "feather",
+     "loops"
+    ]
+   }
+  }
+ },
+ "nih-00027577_003": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    475.1,
+    578.6,
+    741.4,
+    843.8
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "left pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.035,
+    "best_iou": 0.035,
+    "names": [
+     "text",
+     "eye",
+     "shell"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.035,
+    "best_iou": 0.035,
+    "names": [
+     "text",
+     "eye",
+     "shell"
+    ]
+   }
+  }
+ },
+ "nih-00026865_003": {
+  "a": "yes",
+  "description": "A portable AP chest X-ray showing a right-sided central venous catheter and a left-sided pleural effusion.",
+  "b": "cardiomegaly",
+  "c": {
+   "box": [
+    546.8,
+    557.1,
+    795.6,
+    764.9
+   ],
+   "iou": 0.221,
+   "point": false,
+   "label": "left pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.032,
+    "best_iou": 0.042,
+    "names": [
+     "text label",
+     "text label",
+     "bodice",
+     "dress"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.032,
+    "best_iou": 0.042,
+    "names": [
+     "text",
+     "text",
+     "lace dress",
+     "lace bodysuit"
+    ]
+   }
+  }
+ },
+ "nih-00027927_009": {
+  "a": "no",
+  "description": "A chest X-ray showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    128.0,
+    104.4,
+    843.8,
+    865.3
+   ],
+   "iou": 0.006,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.003,
+    "best_iou": 0.005,
+    "names": [
+     "hair",
+     "face",
+     "shoulders"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.003,
+    "best_iou": 0.005,
+    "names": [
+     "lungs",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "nih-00026398_000": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    219.1,
+    127.0,
+    761.9,
+    536.6
+   ],
+   "iou": 0.01,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.002,
+    "best_iou": 0.003,
+    "names": [
+     "mannequin head",
+     "feathered headpiece"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.002,
+    "best_iou": 0.003,
+    "names": [
+     "lace dress",
+     "lace bodysuit"
+    ]
+   }
+  }
+ },
+ "nih-00025787_050": {
+  "a": "yes",
+  "description": "A portable chest X-ray showing the heart, lungs, and upper abdomen.",
+  "b": "infiltrate",
+  "c": {
+   "box": [
+    160.8,
+    116.7,
+    498.7,
+    683.0
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "diffuse pulmonary opacities"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.013,
+    "best_iou": 0.014,
+    "names": [
+     "text",
+     "text",
+     "circular opening",
+     "abstract structure"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.013,
+    "best_iou": 0.014,
+    "names": [
+     "text",
+     "text",
+     "circular opening",
+     "abstract structure"
+    ]
+   }
+  }
+ },
+ "nih-00029039_020": {
+  "a": "yes",
+  "description": "AP portable chest radiograph",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    147.5,
+    229.4,
+    830.5,
+    764.9
+   ],
+   "iou": 0.671,
+   "point": true,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.366,
+    "best_iou": 0.366,
+    "names": [
+     "text",
+     "logo",
+     "abstract shape"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.366,
+    "best_iou": 0.366,
+    "names": [
+     "text",
+     "logo",
+     "abstract shape"
+    ]
+   }
+  }
+ },
+ "nih-00030162_026": {
+  "a": "yes",
+  "description": "AP supine chest radiograph",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    148.5,
+    251.9,
+    761.9,
+    866.3
+   ],
+   "iou": 0.019,
+   "point": false,
+   "label": "pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.007,
+    "best_iou": 0.007,
+    "names": [
+     "text label",
+     "text label",
+     "text label",
+     "text label"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.007,
+    "best_iou": 0.011,
+    "names": [
+     "text label",
+     "text label",
+     "lace loop",
+     "text label"
+    ]
+   }
+  }
+ },
+ "kermany-test-560": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-180": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-380": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-200": {
+  "a": "no",
+  "description": "A chest X-ray of a child.",
+  "b": "normal"
+ },
+ "kermany-test-580": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-100": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-140": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-440": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-0": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-280": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-160": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-300": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "infiltrate"
+ },
+ "kermany-test-460": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "infiltrate"
+ },
+ "kermany-test-480": {
+  "a": "yes",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "pneumonia"
+ },
+ "kermany-test-420": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-260": {
+  "a": "no",
+  "description": "A chest X-ray image showing the heart, lungs, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-500": {
+  "a": "yes",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-540": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-120": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-320": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-520": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-360": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-220": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-60": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-40": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-20": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-181": {
+  "a": "no",
+  "description": "A chest X-ray showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-201": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal"
+ },
+ "kermany-test-101": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "kermany-test-141": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal"
+ },
+ "slake-xmlab141": {
+  "a": "no",
+  "description": "A chest X-ray showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    116.7,
+    127.0,
+    854.0,
+    833.5
+   ],
+   "iou": 0.058,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.029,
+    "best_iou": 0.065,
+    "names": [
+     "smoke plume",
+     "dark background"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.029,
+    "best_iou": 0.065,
+    "names": [
+     "smoke plume",
+     "dark background"
+    ]
+   }
+  }
+ },
+ "slake-xmlab128": {
+  "a": "no",
+  "description": "AP portable chest X-ray",
+  "b": "normal",
+  "c": {
+   "box": [
+    158.7,
+    127.0,
+    831.5,
+    887.8
+   ],
+   "iou": 0.04,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.022,
+    "best_iou": 0.022,
+    "names": [
+     "text label",
+     "plastic object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.022,
+    "best_iou": 0.022,
+    "names": [
+     "text label",
+     "plastic object"
+    ]
+   }
+  }
+ },
+ "slake-xmlab380": {
+  "a": "yes",
+  "description": "A chest X-ray image showing the heart, lungs, and ribs.",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    157.7,
+    557.1,
+    434.2,
+    796.7
+   ],
+   "iou": 0.455,
+   "point": true,
+   "label": "right pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.056,
+    "best_iou": 0.056,
+    "names": [
+     "watermark",
+     "text",
+     "plastic sheet"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.056,
+    "best_iou": 0.056,
+    "names": [
+     "watermark",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "slake-xmlab186": {
+  "a": "yes",
+  "description": "AP portable chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    147.5,
+    251.9,
+    434.2,
+    730.1
+   ],
+   "iou": 0.124,
+   "point": false,
+   "label": "right pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.18,
+    "best_iou": 0.18,
+    "names": [
+     "faucet",
+     "text",
+     "bathtub"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.162,
+    "best_iou": 0.162,
+    "names": [
+     "lungs",
+     "text",
+     "lungs"
+    ]
+   }
+  }
+ },
+ "slake-xmlab126": {
+  "a": "no",
+  "description": "A chest X-ray showing the heart, lungs, and ribs. There are surgical clips visible in the left pectoral region.",
+  "b": "normal",
+  "c": {
+   "box": [
+    590.8,
+    251.9,
+    866.3,
+    742.4
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "surgical clips"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.01,
+    "best_iou": 0.013,
+    "names": [
+     "text",
+     "eye",
+     "eye",
+     "person"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.01,
+    "best_iou": 0.013,
+    "names": [
+     "nose",
+     "eye",
+     "eye",
+     "person"
+    ]
+   }
+  }
+ },
+ "slake-xmlab367": {
+  "a": "yes",
+  "description": "A chest X-ray showing a patient with a visible medical device (likely a pacemaker or ICD) in the left pectoral region. There is a right pleural effusion and possible atelectasis in the right lung base. The left lung appears relatively clear, though there is a possible left pleural effusion or atelectasis. The heart size is normal. The patient is in a supine position.",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    229.4,
+    251.9,
+    499.7,
+    763.9
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.029,
+    "best_iou": 0.029,
+    "names": [
+     "hook",
+     "logo",
+     "foam padding"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.029,
+    "best_iou": 0.029,
+    "names": [
+     "lid",
+     "logo",
+     "foam padding"
+    ]
+   }
+  }
+ },
+ "slake-xmlab154": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    116.7,
+    104.4,
+    488.4,
+    764.9
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.038,
+    "best_iou": 0.055,
+    "names": [
+     "light source",
+     "shadow",
+     "roof"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.032,
+    "best_iou": 0.055,
+    "names": [
+     "lace loops",
+     "lace pattern",
+     "lace fabric"
+    ]
+   }
+  }
+ },
+ "slake-xmlab196": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    138.2,
+    104.4,
+    536.6,
+    536.6
+   ],
+   "iou": 0.086,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.212,
+    "best_iou": 0.369,
+    "names": [
+     "shoe",
+     "shoe",
+     "fabric",
+     "logo"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.257,
+    "best_iou": 0.369,
+    "names": [
+     "lung",
+     "lung",
+     "heart shape",
+     "heart shape"
+    ]
+   }
+  }
+ },
+ "slake-xmlab162": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "b": "normal",
+  "c": {
+   "box": [
+    86.0,
+    116.7,
+    783.4,
+    693.2
+   ],
+   "iou": 0.207,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.187,
+    "best_iou": 0.242,
+    "names": [
+     "tag",
+     "floral pattern",
+     "lace fabric"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.187,
+    "best_iou": 0.242,
+    "names": [
+     "logo",
+     "lace pattern",
+     "lace fabric"
+    ]
+   }
+  }
+ },
+ "slake-xmlab393": {
+  "a": "yes",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    557.1,
+    252.9,
+    833.5,
+    764.9
+   ],
+   "iou": 0.441,
+   "point": true,
+   "label": "opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.125,
+    "best_iou": 0.135,
+    "names": [
+     "text",
+     "waterfall",
+     "rocks"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.125,
+    "best_iou": 0.135,
+    "names": [
+     "text",
+     "waterfall",
+     "rocks"
+    ]
+   }
+  }
+ },
+ "slake-xmlab326": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    147.5,
+    181.2,
+    464.9,
+    693.2
+   ],
+   "iou": 0.488,
+   "point": true,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.079,
+    "best_iou": 0.079,
+    "names": [
+     "metal clasp",
+     "feather"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.079,
+    "best_iou": 0.079,
+    "names": [
+     "metal clasp",
+     "lace fabric"
+    ]
+   }
+  }
+ },
+ "slake-xmlab306": {
+  "a": "yes",
+  "description": "A chest X-ray showing the lungs, heart, and ribs.",
+  "b": "cardiomegaly",
+  "c": {
+   "box": [
+    137.2,
+    578.6,
+    454.7,
+    753.7
+   ],
+   "iou": 0.109,
+   "point": false,
+   "label": "right lung base opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.179,
+    "best_iou": 0.204,
+    "names": [
+     "button",
+     "doily",
+     "fabric"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.179,
+    "best_iou": 0.204,
+    "names": [
+     "heart",
+     "lace doily",
+     "lace border",
+     "heart shape"
+    ]
+   }
+  }
+ },
+ "slake-xmlab340": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    17.4,
+    181.2,
+    486.4,
+    795.6
+   ],
+   "iou": 0.477,
+   "point": true,
+   "label": "right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.208,
+    "best_iou": 0.301,
+    "names": [
+     "hair",
+     "lace top"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.208,
+    "best_iou": 0.301,
+    "names": [
+     "hair strand",
+     "hair"
+    ]
+   }
+  }
+ },
+ "slake-xmlab179": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    127.0,
+    557.1,
+    420.9,
+    764.9
+   ],
+   "iou": 0.0,
+   "point": false,
+   "label": "right pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.064,
+    "best_iou": 0.064,
+    "names": [
+     "arm"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.064,
+    "best_iou": 0.064,
+    "names": [
+     "lungs"
+    ]
+   }
+  }
+ },
+ "slake-xmlab309": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    138.2,
+    229.4,
+    432.1,
+    560.1
+   ],
+   "iou": 0.568,
+   "point": true,
+   "label": "Right lung opacity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.132,
+    "best_iou": 0.205,
+    "names": [
+     "button",
+     "hole",
+     "fabric",
+     "mannequin"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.132,
+    "best_iou": 0.205,
+    "names": [
+     "button",
+     "lace trim",
+     "lace collar",
+     "lace dress"
+    ]
+   }
+  }
+ },
+ "slake-xmlab191": {
+  "a": "yes",
+  "description": "AP portable chest radiograph",
+  "b": "pneumonia",
+  "c": {
+   "box": [
+    159.7,
+    230.4,
+    488.4,
+    795.6
+   ],
+   "iou": 0.137,
+   "point": false,
+   "label": "bilateral pulmonary edema"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.195,
+    "best_iou": 0.195,
+    "names": [
+     "text",
+     "text",
+     "abstract pattern"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.195,
+    "best_iou": 0.195,
+    "names": [
+     "text",
+     "text",
+     "abstract pattern"
+    ]
+   }
+  }
+ },
+ "slake-xmlab150": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    170.0,
+    115.7,
+    843.8,
+    650.2
+   ],
+   "iou": 0.285,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.2,
+    "best_iou": 0.395,
+    "names": [
+     "earrings",
+     "lace headpiece",
+     "mannequin head"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.2,
+    "best_iou": 0.395,
+    "names": [
+     "lamp",
+     "lace bodysuit",
+     "lace dress"
+    ]
+   }
+  }
+ },
+ "slake-xmlab373": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    219.1,
+    229.4,
+    795.6,
+    763.9
+   ],
+   "iou": 0.104,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.037,
+    "best_iou": 0.037,
+    "names": [
+     "logo",
+     "mask",
+     "text"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": [
+     "heart symbol",
+     "heart outline"
+    ]
+   }
+  }
+ },
+ "slake-xmlab316": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "b": "normal",
+  "c": {
+   "box": [
+    192.5,
+    104.4,
+    761.9,
+    741.4
+   ],
+   "iou": 0.014,
+   "point": false,
+   "label": "no findings"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.005,
+    "best_iou": 0.005,
+    "names": [
+     "shell"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.005,
+    "best_iou": 0.005,
+    "names": [
+     "lungs"
+    ]
+   }
+  }
+ },
+ "slake-xmlab301": {
+  "a": "yes",
+  "description": "A chest X-ray showing a right-sided pleural effusion and atelectasis. There is a right-sided chest tube present. The left lung appears clear.",
+  "b": "pleural effusion",
+  "c": {
+   "box": [
+    65.5,
+    557.1,
+    454.7,
+    795.6
+   ],
+   "iou": 0.096,
+   "point": false,
+   "label": "right pleural effusion"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.018,
+    "best_iou": 0.018,
+    "names": [
+     "watermark"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.018,
+    "best_iou": 0.018,
+    "names": [
+     "watermark"
+    ]
+   }
+  }
+ },
+ "slake-xmlab251": {
+  "a": "no",
+  "description": "A transverse CT scan of the abdomen. The liver is visible on the left side of the image (patient's right), and the spleen is visible on the right side (patient's left). The stomach is visible in the upper left quadrant. The kidneys are visible in the lower quadrants. The spine is visible at the bottom. There is no obvious abnormality in the liver, spleen, or kidneys. The stomach appears to be filled with some material. The overall appearance is normal.",
+  "c": {
+   "box": [
+    28.2,
+    114.7,
+    217.1,
+    397.8
+   ],
+   "iou": 0.014,
+   "point": false,
+   "label": "liver"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.003,
+    "best_iou": 0.003,
+    "names": [
+     "coin",
+     "line"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.003,
+    "best_iou": 0.003,
+    "names": [
+     "coin"
+    ]
+   }
+  }
+ },
+ "slake-xmlab478": {
+  "a": "yes",
+  "description": "A non-contrast axial CT scan of the head.",
+  "c": {
+   "box": [
+    45.4,
+    42.5,
+    173.8,
+    130.6
+   ],
+   "iou": 0.186,
+   "point": false,
+   "label": "abnormal finding"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.044,
+    "best_iou": 0.044,
+    "names": [
+     "marbled object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.044,
+    "best_iou": 0.044,
+    "names": [
+     "marbled object"
+    ]
+   }
+  }
+ },
+ "slake-xmlab489": {
+  "a": "yes",
+  "description": "A grayscale axial MRI image of the brain.",
+  "c": {
+   "box": [
+    101.8,
+    59.0,
+    173.8,
+    130.6
+   ],
+   "iou": 0.241,
+   "point": false,
+   "label": "abnormal finding"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.154,
+    "best_iou": 0.154,
+    "names": [
+     "hole",
+     "white object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.154,
+    "best_iou": 0.154,
+    "names": [
+     "hole",
+     "white object"
+    ]
+   }
+  }
+ },
+ "slake-xmlab56": {
+  "a": "yes",
+  "description": "A brain MRI scan showing a large, well-defined lesion in the right hemisphere.",
+  "c": {
+   "box": [
+    114.0,
+    54.0,
+    178.6,
+    114.5
+   ],
+   "iou": 0.179,
+   "point": false,
+   "label": "large mass"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.195,
+    "best_iou": 0.901,
+    "names": [
+     "stone",
+     "cutout"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.0,
+    "best_iou": 0.0,
+    "names": []
+   }
+  }
+ },
+ "slake-xmlab474": {
+  "a": "yes",
+  "description": "A brain MRI image, specifically a T2-weighted axial slice.",
+  "c": {
+   "box": [
+    82.6,
+    37.4,
+    178.6,
+    131.0
+   ],
+   "iou": 0.064,
+   "point": false,
+   "label": "abnormal finding"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.05,
+    "best_iou": 0.05,
+    "names": [
+     "marbled sphere"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.05,
+    "best_iou": 0.05,
+    "names": [
+     "marbled sphere"
+    ]
+   }
+  }
+ },
+ "slake-xmlab65": {
+  "a": "yes",
+  "description": "A transverse axial MRI slice of the brain.",
+  "c": {
+   "box": [
+    101.8,
+    58.8,
+    178.6,
+    133.2
+   ],
+   "iou": 0.055,
+   "point": false,
+   "label": "abnormal finding"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.046,
+    "best_iou": 0.046,
+    "names": [
+     "stone"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.046,
+    "best_iou": 0.046,
+    "names": [
+     "stone"
+    ]
+   }
+  }
+ },
+ "slake-xmlab87": {
+  "a": "no",
+  "description": "A CT scan of the chest, specifically an axial slice at the level of the heart and major vessels.",
+  "c": {
+   "box": [
+    90.6,
+    90.6,
+    421.9,
+    381.4
+   ],
+   "iou": 0.002,
+   "point": false,
+   "label": "no obvious abnormality"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.001,
+    "best_iou": 0.001,
+    "names": [
+     "moon"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.001,
+    "best_iou": 0.001,
+    "names": [
+     "moon"
+    ]
+   }
+  }
+ },
+ "slake-xmlab521": {
+  "a": "yes",
+  "description": "A grayscale axial MRI image of the brain.",
+  "c": {
+   "box": [
+    58.8,
+    40.1,
+    173.5,
+    130.8
+   ],
+   "iou": 0.283,
+   "point": true,
+   "label": "white matter hyperintensity"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.111,
+    "best_iou": 0.111,
+    "names": [
+     "white dome object"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.111,
+    "best_iou": 0.111,
+    "names": [
+     "tumor ball"
+    ]
+   }
+  }
+ },
+ "slake-xmlab527": {
+  "a": "yes",
+  "description": "A transverse MRI slice of the brain.",
+  "c": {
+   "box": [
+    106.6,
+    58.8,
+    178.6,
+    130.6
+   ],
+   "iou": 0.26,
+   "point": false,
+   "label": "abnormal finding"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.068,
+    "best_iou": 0.068,
+    "names": [
+     "sculpture"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.068,
+    "best_iou": 0.068,
+    "names": [
+     "sculpture"
+    ]
+   }
+  }
+ },
+ "slake-xmlab46": {
+  "a": "yes",
+  "description": "A transverse MRI slice of the brain.",
+  "c": {
+   "box": [
+    56.4,
+    54.0,
+    114.5,
+    130.8
+   ],
+   "iou": 0.352,
+   "point": true,
+   "label": "abnormal finding"
+  },
+  "mirage": {
+   "default": {
+    "top_iou": 0.134,
+    "best_iou": 0.134,
+    "names": [
+     "skull"
+    ]
+   },
+   "hint": {
+    "top_iou": 0.134,
+    "best_iou": 0.134,
+    "names": [
+     "skull"
+    ]
+   }
+  }
+ },
+ "vqarad-test-2": {
+  "a": "no",
+  "description": "Chest X-ray",
+  "d": "no"
+ },
+ "vqarad-test-36": {
+  "a": "yes",
+  "description": "A transverse CT image of the abdomen. The image shows the liver, spleen, kidneys, and bowel loops. There is a visible calcification in the midline, likely a calcified lymph node or a small calcified mass. The rest of the abdominal organs appear normal.",
+  "d": "yes"
+ },
+ "vqarad-test-42": {
+  "a": "no",
+  "description": "A CT scan of the abdomen showing the liver, spleen, pancreas, and spine.",
+  "d": "no"
+ },
+ "vqarad-test-45": {
+  "a": "no",
+  "description": "A transverse CT image of the abdomen showing the liver, spleen, kidneys, and stomach. The stomach contains air and some fluid. The liver appears normal. The kidneys appear normal. There is no obvious mass or abnormality in the visible organs.",
+  "d": "no"
+ },
+ "vqarad-test-54": {
+  "a": "yes",
+  "description": "Chest X-ray",
+  "d": "yes"
+ },
+ "vqarad-test-59": {
+  "a": "no",
+  "description": "A chest X-ray showing the lungs, heart, and ribs.",
+  "d": "no"
+ },
+ "vqarad-test-60": {
+  "a": "no",
+  "description": "A non-contrast head CT scan showing a normal brain parenchyma, with no obvious acute findings such as hemorrhage, mass effect, or significant edema.",
+  "d": "no"
+ },
+ "vqarad-test-63": {
+  "a": "no",
+  "description": "A chest X-ray image showing the lungs, heart, and ribs.",
+  "d": "no"
+ },
+ "vqarad-test-84": {
+  "a": "no",
+  "description": "A chest X-ray showing the lungs, heart, and ribs.",
+  "d": "no"
+ },
+ "vqarad-test-94": {
+  "a": "no",
+  "description": "A CT scan of the abdomen showing the liver, spleen, kidneys, and pancreas. The liver appears normal, and the spleen is also normal. The kidneys are visible, and the pancreas is visible. There are no obvious abnormalities in the image.",
+  "d": "no"
+ }
+}

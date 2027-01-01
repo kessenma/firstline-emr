@@ -1,0 +1,5340 @@
+[
+ {
+  "id": "isic2016-ISIC_0000289",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000289; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000289/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma Invasive",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000289.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0000289.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     3,
+     2,
+     997,
+     750
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0009035",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0009035; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0009035/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0009035.jpg",
+  "width": 1024,
+  "height": 680,
+  "orig_size": [
+   4288,
+   2848
+  ],
+  "mask": "mask/isic2016-ISIC_0009035.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     243,
+     110,
+     541,
+     462
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0009923",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0009923; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0009923/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0009923.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0009923.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     169,
+     129,
+     814,
+     658
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0006711",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0006711; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0006711/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0006711.jpg",
+  "width": 1024,
+  "height": 680,
+  "orig_size": [
+   4288,
+   2848
+  ],
+  "mask": "mask/isic2016-ISIC_0006711.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     308,
+     205,
+     480,
+     394
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0008992",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0008992; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0008992/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0008992.jpg",
+  "width": 1024,
+  "height": 680,
+  "orig_size": [
+   4288,
+   2848
+  ],
+  "mask": "mask/isic2016-ISIC_0008992.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     265,
+     216,
+     442,
+     432
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000258",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000258; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000258/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0000258.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0000258.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     34,
+     149,
+     894,
+     766
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0001299",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0001299; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0001299/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0001299.jpg",
+  "width": 1024,
+  "height": 683,
+  "orig_size": [
+   3024,
+   2016
+  ],
+  "mask": "mask/isic2016-ISIC_0001299.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     443,
+     32,
+     627,
+     393
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0010257",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0010257; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0010257/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0010257.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0010257.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     123,
+     1,
+     932,
+     767
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000311",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000311; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000311/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma Invasive",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000311.jpg",
+  "width": 767,
+  "height": 576,
+  "orig_size": [
+   767,
+   576
+  ],
+  "mask": "mask/isic2016-ISIC_0000311.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     28,
+     18,
+     762,
+     572
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0009956",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0009956; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0009956/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0009956.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0009956.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     150,
+     171,
+     838,
+     591
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000023",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000023; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000023/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0000023.jpg",
+  "width": 1024,
+  "height": 769,
+  "orig_size": [
+   1504,
+   1129
+  ],
+  "mask": "mask/isic2016-ISIC_0000023.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     394,
+     181,
+     842,
+     565
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000201",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000201; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000201/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0000201.jpg",
+  "width": 1024,
+  "height": 692,
+  "orig_size": [
+   1043,
+   705
+  ],
+  "mask": "mask/isic2016-ISIC_0000201.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     310,
+     174,
+     766,
+     527
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0009977",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0009977; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0009977/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0009977.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0009977.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     358,
+     112,
+     685,
+     578
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0011227",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0011227; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0011227/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0011227.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0011227.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     295,
+     221,
+     517,
+     435
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0009891",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0009891; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0009891/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0009891.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0009891.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     187,
+     129,
+     725,
+     516
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0001242",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0001242; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0001242/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0001242.jpg",
+  "width": 1024,
+  "height": 680,
+  "orig_size": [
+   4288,
+   2848
+  ],
+  "mask": "mask/isic2016-ISIC_0001242.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     404,
+     222,
+     624,
+     368
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0008406",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0008406; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0008406/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0008406.jpg",
+  "width": 1024,
+  "height": 680,
+  "orig_size": [
+   4288,
+   2848
+  ],
+  "mask": "mask/isic2016-ISIC_0008406.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     229,
+     287,
+     407,
+     516
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0009920",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0009920; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0009920/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0009920.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0009920.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     292,
+     121,
+     928,
+     648
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0011204",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0011204; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0011204/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0011204.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0011204.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     136,
+     256,
+     664,
+     600
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000510",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000510; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000510/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0000510.jpg",
+  "width": 919,
+  "height": 802,
+  "orig_size": [
+   919,
+   802
+  ],
+  "mask": "mask/isic2016-ISIC_0000510.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     203,
+     148,
+     710,
+     638
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0010201",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0010201; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0010201/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0010201.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0010201.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     53,
+     89,
+     895,
+     758
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0010103",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0010103; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0010103/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Lentigo NOS",
+  "label": "other",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0010103.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0010103.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     244,
+     82,
+     726,
+     556
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0010238",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0010238; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0010238/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0010238.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0010238.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     40,
+     3,
+     669,
+     538
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000015",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000015; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000015/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0000015.jpg",
+  "width": 1022,
+  "height": 767,
+  "orig_size": [
+   1022,
+   767
+  ],
+  "mask": "mask/isic2016-ISIC_0000015.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     176,
+     108,
+     726,
+     618
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0010854",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0010854; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0010854/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0010854.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0010854.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     285,
+     223,
+     651,
+     562
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000388",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000388; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000388/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0000388.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   3072,
+   2304
+  ],
+  "mask": "mask/isic2016-ISIC_0000388.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     348,
+     237,
+     646,
+     572
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000537",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000537; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000537/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0000537.jpg",
+  "width": 824,
+  "height": 719,
+  "orig_size": [
+   824,
+   719
+  ],
+  "mask": "mask/isic2016-ISIC_0000537.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     193,
+     31,
+     693,
+     698
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0002673",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0002673; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0002673/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0002673.jpg",
+  "width": 1024,
+  "height": 683,
+  "orig_size": [
+   3024,
+   2016
+  ],
+  "mask": "mask/isic2016-ISIC_0002673.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     210,
+     246,
+     453,
+     507
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000501",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000501; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000501/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0000501.jpg",
+  "width": 919,
+  "height": 802,
+  "orig_size": [
+   919,
+   802
+  ],
+  "mask": "mask/isic2016-ISIC_0000501.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     245,
+     175,
+     667,
+     618
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000053",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000053; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000053/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0000053.jpg",
+  "width": 1024,
+  "height": 769,
+  "orig_size": [
+   1504,
+   1129
+  ],
+  "mask": "mask/isic2016-ISIC_0000053.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     44,
+     12,
+     835,
+     751
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0003056",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0003056; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0003056/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0003056.jpg",
+  "width": 1024,
+  "height": 680,
+  "orig_size": [
+   4288,
+   2848
+  ],
+  "mask": "mask/isic2016-ISIC_0003056.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     405,
+     126,
+     550,
+     348
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000230",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000230; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000230/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0000230.jpg",
+  "width": 962,
+  "height": 674,
+  "orig_size": [
+   962,
+   674
+  ],
+  "mask": "mask/isic2016-ISIC_0000230.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     37,
+     19,
+     915,
+     673
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000036",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000036; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000036/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma Invasive",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000036.jpg",
+  "width": 1024,
+  "height": 769,
+  "orig_size": [
+   1504,
+   1129
+  ],
+  "mask": "mask/isic2016-ISIC_0000036.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     84,
+     114,
+     809,
+     700
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000160",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000160; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000160/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000160.jpg",
+  "width": 722,
+  "height": 540,
+  "orig_size": [
+   722,
+   540
+  ],
+  "mask": "mask/isic2016-ISIC_0000160.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     0,
+     38,
+     720,
+     539
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0010234",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0010234; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0010234/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0010234.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0010234.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     351,
+     225,
+     583,
+     541
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0011151",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0011151; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0011151/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma Invasive",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0011151.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0011151.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     1,
+     3,
+     1020,
+     764
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0010592",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0010592; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0010592/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/isic2016-ISIC_0010592.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0010592.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     493,
+     363,
+     650,
+     513
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0010016",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0010016; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0010016/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma in situ",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0010016.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0010016.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     359,
+     257,
+     659,
+     508
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000298",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000298; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000298/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000298.jpg",
+  "width": 767,
+  "height": 576,
+  "orig_size": [
+   767,
+   576
+  ],
+  "mask": "mask/isic2016-ISIC_0000298.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     230,
+     248,
+     514,
+     481
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0009955",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0009955; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0009955/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma in situ",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0009955.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0009955.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     133,
+     196,
+     652,
+     621
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000043",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000043; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000043/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma Invasive",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000043.jpg",
+  "width": 1024,
+  "height": 769,
+  "orig_size": [
+   1504,
+   1129
+  ],
+  "mask": "mask/isic2016-ISIC_0000043.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     133,
+     98,
+     833,
+     742
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000013",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000013; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000013/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma Invasive",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000013.jpg",
+  "width": 1022,
+  "height": 767,
+  "orig_size": [
+   1022,
+   767
+  ],
+  "mask": "mask/isic2016-ISIC_0000013.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     214,
+     131,
+     781,
+     631
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0001128",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0001128; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0001128/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0001128.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   3072,
+   2304
+  ],
+  "mask": "mask/isic2016-ISIC_0001128.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     311,
+     191,
+     835,
+     553
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000518",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000518; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000518/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma Invasive",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000518.jpg",
+  "width": 919,
+  "height": 802,
+  "orig_size": [
+   919,
+   802
+  ],
+  "mask": "mask/isic2016-ISIC_0000518.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     249,
+     128,
+     665,
+     605
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0010175",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0010175; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0010175/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma Invasive",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0010175.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0010175.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     19,
+     3,
+     1021,
+     762
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000550",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000550; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000550/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000550.jpg",
+  "width": 824,
+  "height": 719,
+  "orig_size": [
+   824,
+   719
+  ],
+  "mask": "mask/isic2016-ISIC_0000550.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     98,
+     110,
+     793,
+     602
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0010369",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0010369; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0010369/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma Invasive",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0010369.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0010369.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     0,
+     67,
+     1021,
+     766
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0009882",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0009882; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0009882/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma in situ",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0009882.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0009882.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     246,
+     134,
+     760,
+     631
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000306",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000306; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000306/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma Invasive",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000306.jpg",
+  "width": 767,
+  "height": 576,
+  "orig_size": [
+   767,
+   576
+  ],
+  "mask": "mask/isic2016-ISIC_0000306.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     206,
+     142,
+     512,
+     436
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000549",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000549; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000549/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000549.jpg",
+  "width": 824,
+  "height": 719,
+  "orig_size": [
+   824,
+   719
+  ],
+  "mask": "mask/isic2016-ISIC_0000549.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     118,
+     1,
+     719,
+     683
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000165",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000165; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000165/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000165.jpg",
+  "width": 961,
+  "height": 649,
+  "orig_size": [
+   961,
+   649
+  ],
+  "mask": "mask/isic2016-ISIC_0000165.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     436,
+     94,
+     804,
+     394
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0010597",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0010597; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0010597/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma Invasive",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0010597.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0010597.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     239,
+     129,
+     839,
+     738
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0009993",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0009993; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0009993/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma Invasive",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0009993.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0009993.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     179,
+     117,
+     786,
+     663
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0009927",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0009927; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0009927/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma in situ",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0009927.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0009927.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     351,
+     29,
+     747,
+     453
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0001131",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0001131; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0001131/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0001131.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   3072,
+   2304
+  ],
+  "mask": "mask/isic2016-ISIC_0001131.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     150,
+     0,
+     828,
+     666
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000547",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000547; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000547/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000547.jpg",
+  "width": 824,
+  "height": 719,
+  "orig_size": [
+   824,
+   719
+  ],
+  "mask": "mask/isic2016-ISIC_0000547.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     51,
+     85,
+     763,
+     593
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000164",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000164; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000164/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000164.jpg",
+  "width": 959,
+  "height": 638,
+  "orig_size": [
+   959,
+   638
+  ],
+  "mask": "mask/isic2016-ISIC_0000164.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     247,
+     166,
+     708,
+     579
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0000299",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0000299; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0000299/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma Invasive",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0000299.jpg",
+  "width": 767,
+  "height": 576,
+  "orig_size": [
+   767,
+   576
+  ],
+  "mask": "mask/isic2016-ISIC_0000299.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     1,
+     1,
+     696,
+     531
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0010171",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0010171; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0010171/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma in situ",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0010171.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0010171.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     184,
+     74,
+     837,
+     657
+    ]
+   }
+  ]
+ },
+ {
+  "id": "isic2016-ISIC_0010591",
+  "group": "skin-dermoscopy",
+  "source": "ISIC Archive ISIC_0010591; ISIC 2016 Challenge Part 1 test mask",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0010591/",
+  "license": "CC-0",
+  "attribution": "Anonymous",
+  "diagnosis_raw": "Melanoma in situ",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/isic2016-ISIC_0010591.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   1024,
+   768
+  ],
+  "mask": "mask/isic2016-ISIC_0010591.png",
+  "boxes": [
+   {
+    "label": "lesion",
+    "xyxy": [
+     245,
+     170,
+     767,
+     612
+    ]
+   }
+  ]
+ },
+ {
+  "id": "padufes-ISIC_8723009",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_8723009",
+  "source_url": "https://api.isic-archive.com/images/ISIC_8723009/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Basal cell carcinoma",
+  "label": "basal cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_8723009.jpg",
+  "width": 553,
+  "height": 553,
+  "orig_size": [
+   553,
+   553
+  ]
+ },
+ {
+  "id": "padufes-ISIC_9696750",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_9696750",
+  "source_url": "https://api.isic-archive.com/images/ISIC_9696750/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Basal cell carcinoma",
+  "label": "basal cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_9696750.jpg",
+  "width": 719,
+  "height": 719,
+  "orig_size": [
+   719,
+   719
+  ]
+ },
+ {
+  "id": "padufes-ISIC_9573657",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_9573657",
+  "source_url": "https://api.isic-archive.com/images/ISIC_9573657/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Basal cell carcinoma",
+  "label": "basal cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_9573657.jpg",
+  "width": 565,
+  "height": 565,
+  "orig_size": [
+   565,
+   565
+  ]
+ },
+ {
+  "id": "padufes-ISIC_3415291",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_3415291",
+  "source_url": "https://api.isic-archive.com/images/ISIC_3415291/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Basal cell carcinoma",
+  "label": "basal cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_3415291.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1495,
+   1495
+  ]
+ },
+ {
+  "id": "padufes-ISIC_5615881",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_5615881",
+  "source_url": "https://api.isic-archive.com/images/ISIC_5615881/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Basal cell carcinoma",
+  "label": "basal cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_5615881.jpg",
+  "width": 750,
+  "height": 750,
+  "orig_size": [
+   750,
+   750
+  ]
+ },
+ {
+  "id": "padufes-ISIC_9118845",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_9118845",
+  "source_url": "https://api.isic-archive.com/images/ISIC_9118845/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Basal cell carcinoma",
+  "label": "basal cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_9118845.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1205,
+   1205
+  ]
+ },
+ {
+  "id": "padufes-ISIC_1718797",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_1718797",
+  "source_url": "https://api.isic-archive.com/images/ISIC_1718797/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Basal cell carcinoma",
+  "label": "basal cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_1718797.jpg",
+  "width": 659,
+  "height": 659,
+  "orig_size": [
+   659,
+   659
+  ]
+ },
+ {
+  "id": "padufes-ISIC_7113283",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_7113283",
+  "source_url": "https://api.isic-archive.com/images/ISIC_7113283/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Basal cell carcinoma",
+  "label": "basal cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_7113283.jpg",
+  "width": 881,
+  "height": 881,
+  "orig_size": [
+   881,
+   881
+  ]
+ },
+ {
+  "id": "padufes-ISIC_2022973",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_2022973",
+  "source_url": "https://api.isic-archive.com/images/ISIC_2022973/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Squamous cell carcinoma, NOS",
+  "label": "squamous cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_2022973.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1315,
+   1315
+  ]
+ },
+ {
+  "id": "padufes-ISIC_7210586",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_7210586",
+  "source_url": "https://api.isic-archive.com/images/ISIC_7210586/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Squamous cell carcinoma, NOS",
+  "label": "squamous cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_7210586.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1665,
+   1665
+  ]
+ },
+ {
+  "id": "padufes-ISIC_6935201",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_6935201",
+  "source_url": "https://api.isic-archive.com/images/ISIC_6935201/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Squamous cell carcinoma, NOS",
+  "label": "squamous cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_6935201.jpg",
+  "width": 555,
+  "height": 555,
+  "orig_size": [
+   555,
+   555
+  ]
+ },
+ {
+  "id": "padufes-ISIC_4878505",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_4878505",
+  "source_url": "https://api.isic-archive.com/images/ISIC_4878505/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Squamous cell carcinoma, NOS",
+  "label": "squamous cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_4878505.jpg",
+  "width": 988,
+  "height": 987,
+  "orig_size": [
+   988,
+   987
+  ]
+ },
+ {
+  "id": "padufes-ISIC_4887429",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_4887429",
+  "source_url": "https://api.isic-archive.com/images/ISIC_4887429/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Squamous cell carcinoma, NOS",
+  "label": "squamous cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_4887429.jpg",
+  "width": 535,
+  "height": 535,
+  "orig_size": [
+   535,
+   535
+  ]
+ },
+ {
+  "id": "padufes-ISIC_8073189",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_8073189",
+  "source_url": "https://api.isic-archive.com/images/ISIC_8073189/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Squamous cell carcinoma, NOS",
+  "label": "squamous cell carcinoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_8073189.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1581,
+   1581
+  ]
+ },
+ {
+  "id": "padufes-ISIC_3311552",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_3311552",
+  "source_url": "https://api.isic-archive.com/images/ISIC_3311552/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_3311552.jpg",
+  "width": 249,
+  "height": 248,
+  "orig_size": [
+   249,
+   248
+  ]
+ },
+ {
+  "id": "padufes-ISIC_2280654",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_2280654",
+  "source_url": "https://api.isic-archive.com/images/ISIC_2280654/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_2280654.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1221,
+   1221
+  ]
+ },
+ {
+  "id": "padufes-ISIC_4639416",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_4639416",
+  "source_url": "https://api.isic-archive.com/images/ISIC_4639416/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_4639416.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   3096,
+   3096
+  ]
+ },
+ {
+  "id": "padufes-ISIC_1488160",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_1488160",
+  "source_url": "https://api.isic-archive.com/images/ISIC_1488160/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_1488160.jpg",
+  "width": 474,
+  "height": 474,
+  "orig_size": [
+   474,
+   474
+  ]
+ },
+ {
+  "id": "padufes-ISIC_4206128",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_4206128",
+  "source_url": "https://api.isic-archive.com/images/ISIC_4206128/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_4206128.jpg",
+  "width": 1024,
+  "height": 1023,
+  "orig_size": [
+   1225,
+   1224
+  ]
+ },
+ {
+  "id": "padufes-ISIC_0685878",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_0685878",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0685878/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_0685878.jpg",
+  "width": 612,
+  "height": 612,
+  "orig_size": [
+   612,
+   612
+  ]
+ },
+ {
+  "id": "padufes-ISIC_6601919",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_6601919",
+  "source_url": "https://api.isic-archive.com/images/ISIC_6601919/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_6601919.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1141,
+   1141
+  ]
+ },
+ {
+  "id": "padufes-ISIC_0156510",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_0156510",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0156510/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Melanoma, NOS",
+  "label": "melanoma",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/padufes-ISIC_0156510.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1357,
+   1357
+  ]
+ },
+ {
+  "id": "padufes-ISIC_9962419",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_9962419",
+  "source_url": "https://api.isic-archive.com/images/ISIC_9962419/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_9962419.jpg",
+  "width": 1023,
+  "height": 1024,
+  "orig_size": [
+   1616,
+   1617
+  ]
+ },
+ {
+  "id": "padufes-ISIC_7927322",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_7927322",
+  "source_url": "https://api.isic-archive.com/images/ISIC_7927322/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_7927322.jpg",
+  "width": 275,
+  "height": 275,
+  "orig_size": [
+   275,
+   275
+  ]
+ },
+ {
+  "id": "padufes-ISIC_6295439",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_6295439",
+  "source_url": "https://api.isic-archive.com/images/ISIC_6295439/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_6295439.jpg",
+  "width": 401,
+  "height": 401,
+  "orig_size": [
+   401,
+   401
+  ]
+ },
+ {
+  "id": "padufes-ISIC_0135610",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_0135610",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0135610/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_0135610.jpg",
+  "width": 376,
+  "height": 376,
+  "orig_size": [
+   376,
+   376
+  ]
+ },
+ {
+  "id": "padufes-ISIC_9053703",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_9053703",
+  "source_url": "https://api.isic-archive.com/images/ISIC_9053703/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_9053703.jpg",
+  "width": 291,
+  "height": 291,
+  "orig_size": [
+   291,
+   291
+  ]
+ },
+ {
+  "id": "padufes-ISIC_9945956",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_9945956",
+  "source_url": "https://api.isic-archive.com/images/ISIC_9945956/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Nevus",
+  "label": "naevus",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_9945956.jpg",
+  "width": 420,
+  "height": 420,
+  "orig_size": [
+   420,
+   420
+  ]
+ },
+ {
+  "id": "padufes-ISIC_9241762",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_9241762",
+  "source_url": "https://api.isic-archive.com/images/ISIC_9241762/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Solar or actinic keratosis",
+  "label": "actinic keratosis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_9241762.jpg",
+  "width": 231,
+  "height": 231,
+  "orig_size": [
+   231,
+   231
+  ]
+ },
+ {
+  "id": "padufes-ISIC_9973129",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_9973129",
+  "source_url": "https://api.isic-archive.com/images/ISIC_9973129/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Solar or actinic keratosis",
+  "label": "actinic keratosis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_9973129.jpg",
+  "width": 835,
+  "height": 836,
+  "orig_size": [
+   835,
+   836
+  ]
+ },
+ {
+  "id": "padufes-ISIC_0544294",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_0544294",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0544294/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Solar or actinic keratosis",
+  "label": "actinic keratosis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_0544294.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   2476,
+   2476
+  ]
+ },
+ {
+  "id": "padufes-ISIC_5780199",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_5780199",
+  "source_url": "https://api.isic-archive.com/images/ISIC_5780199/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Solar or actinic keratosis",
+  "label": "actinic keratosis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_5780199.jpg",
+  "width": 286,
+  "height": 286,
+  "orig_size": [
+   286,
+   286
+  ]
+ },
+ {
+  "id": "padufes-ISIC_0376123",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_0376123",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0376123/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Seborrheic keratosis",
+  "label": "seborrheic keratosis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_0376123.jpg",
+  "width": 447,
+  "height": 447,
+  "orig_size": [
+   447,
+   447
+  ]
+ },
+ {
+  "id": "padufes-ISIC_7679690",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_7679690",
+  "source_url": "https://api.isic-archive.com/images/ISIC_7679690/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Seborrheic keratosis",
+  "label": "seborrheic keratosis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_7679690.jpg",
+  "width": 361,
+  "height": 361,
+  "orig_size": [
+   361,
+   361
+  ]
+ },
+ {
+  "id": "padufes-ISIC_6988304",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_6988304",
+  "source_url": "https://api.isic-archive.com/images/ISIC_6988304/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Seborrheic keratosis",
+  "label": "seborrheic keratosis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_6988304.jpg",
+  "width": 750,
+  "height": 750,
+  "orig_size": [
+   750,
+   750
+  ]
+ },
+ {
+  "id": "padufes-ISIC_0662342",
+  "group": "skin-phone",
+  "source": "PAD-UFES-20 via ISIC Archive ISIC_0662342",
+  "source_url": "https://api.isic-archive.com/images/ISIC_0662342/",
+  "license": "CC-BY",
+  "attribution": "Federal University of Espírito Santo (UFES)",
+  "diagnosis_raw": "Seborrheic keratosis",
+  "label": "seborrheic keratosis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/padufes-ISIC_0662342.jpg",
+  "width": 307,
+  "height": 308,
+  "orig_size": [
+   307,
+   308
+  ]
+ },
+ {
+  "id": "nih-00000147_001",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00000147_001.png (images_001.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Atelectasis",
+  "label": "atelectasis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00000147_001.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "atelectasis",
+    "xyxy": [
+     617.7,
+     599.2,
+     718.4,
+     779.1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00000845_000",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00000845_000.png (images_001.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Cardiomegaly",
+  "label": "cardiomegaly",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00000845_000.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "cardiomegaly",
+    "xyxy": [
+     370.6,
+     367.3,
+     824.6,
+     792.1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00002176_005",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00002176_005.png (images_002.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Pneumothorax",
+  "label": "pneumothorax",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00002176_005.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumothorax",
+    "xyxy": [
+     260.1,
+     88.9,
+     447.5,
+     244.9
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00005567_000",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00005567_000.png (images_003.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Effusion|Pneumonia",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00005567_000.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumonia",
+    "xyxy": [
+     566.7,
+     577.6,
+     810.5,
+     830.0
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00008399_007",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00008399_007.png (images_004.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Cardiomegaly",
+  "label": "cardiomegaly",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00008399_007.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "cardiomegaly",
+    "xyxy": [
+     363.0,
+     379.3,
+     910.2,
+     750.9
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00009166_004",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00009166_004.png (images_004.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Pneumothorax",
+  "label": "pneumothorax",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00009166_004.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumothorax",
+    "xyxy": [
+     156.0,
+     243.8,
+     239.5,
+     546.1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00009683_005",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00009683_005.png (images_005.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Effusion|Infiltration",
+  "label": "pleural effusion",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00009683_005.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pleural effusion",
+    "xyxy": [
+     32.5,
+     359.8,
+     306.7,
+     661.0
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00013118_008",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00013118_008.png (images_006.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Atelectasis",
+  "label": "atelectasis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00013118_008.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "atelectasis",
+    "xyxy": [
+     225.1,
+     547.0,
+     311.9,
+     626.2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00012123_001",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00012123_001.png (images_006.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Atelectasis|Effusion",
+  "label": "atelectasis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00012123_001.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "atelectasis",
+    "xyxy": [
+     639.5,
+     611.0,
+     912.8,
+     826.9
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00013508_001",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00013508_001.png (images_006.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Atelectasis|Nodule|Mass",
+  "label": "atelectasis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00013508_001.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "atelectasis",
+    "xyxy": [
+     324.0,
+     592.7,
+     501.7,
+     683.8
+    ]
+   },
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     286.1,
+     516.9,
+     376.0,
+     610.1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00011814_031",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00011814_031.png (images_006.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Consolidation|Effusion|Mass",
+  "label": "mass or nodule",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00011814_031.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     169.0,
+     454.0,
+     356.5,
+     754.2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00013659_019",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00013659_019.png (images_006.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Consolidation|Mass|Pneumonia|Pneumothorax",
+  "label": "mass or nodule",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00013659_019.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     559.2,
+     167.6,
+     661.6,
+     304.1
+    ]
+   },
+   {
+    "label": "pneumonia",
+    "xyxy": [
+     550.1,
+     463.4,
+     721.9,
+     738.7
+    ]
+   },
+   {
+    "label": "pneumothorax",
+    "xyxy": [
+     291.8,
+     84.5,
+     398.8,
+     134.6
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00013051_000",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00013051_000.png (images_006.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Mass|Nodule",
+  "label": "mass or nodule",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00013051_000.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     266.6,
+     550.5,
+     325.1,
+     607.9
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00012094_011",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00012094_011.png (images_006.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Pneumonia",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00012094_011.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumonia",
+    "xyxy": [
+     213.5,
+     255.7,
+     415.0,
+     632.8
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00013471_002",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00013471_002.png (images_006.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Atelectasis|Effusion|Pneumothorax",
+  "label": "pneumothorax",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00013471_002.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumothorax",
+    "xyxy": [
+     129.1,
+     693.2,
+     399.9,
+     792.2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00015400_001",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00015400_001.png (images_007.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Cardiomegaly",
+  "label": "cardiomegaly",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00015400_001.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "cardiomegaly",
+    "xyxy": [
+     299.1,
+     351.1,
+     778.0,
+     760.7
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00014398_031",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00014398_031.png (images_007.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Cardiomegaly|Effusion",
+  "label": "pleural effusion",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00014398_031.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pleural effusion",
+    "xyxy": [
+     189.6,
+     463.8,
+     378.2,
+     791.0
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00013922_022",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00013922_022.png (images_007.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Infiltration",
+  "label": "infiltrate",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00013922_022.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "infiltrate",
+    "xyxy": [
+     559.1,
+     378.2,
+     793.2,
+     622.0
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00014004_038",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00014004_038.png (images_007.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Nodule|Mass",
+  "label": "mass or nodule",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00014004_038.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     344.6,
+     397.7,
+     455.1,
+     535.3
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00017243_010",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00017243_010.png (images_008.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Nodule|Pneumothorax",
+  "label": "mass or nodule",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00017243_010.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     76.9,
+     602.5,
+     165.8,
+     685.9
+    ]
+   },
+   {
+    "label": "pneumothorax",
+    "xyxy": [
+     21.7,
+     291.5,
+     146.3,
+     856.0
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00019271_065",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00019271_065.png (images_009.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Atelectasis",
+  "label": "atelectasis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00019271_065.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "atelectasis",
+    "xyxy": [
+     211.3,
+     499.5,
+     353.3,
+     610.1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00018921_038",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00018921_038.png (images_009.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Infiltration|Pneumothorax",
+  "label": "infiltrate",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00018921_038.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "infiltrate",
+    "xyxy": [
+     303.4,
+     282.8,
+     564.6,
+     632.8
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00020065_008",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00020065_008.png (images_009.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Mass",
+  "label": "mass or nodule",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00020065_008.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     818.6,
+     316.6,
+     906.2,
+     457.7
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00020845_002",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00020845_002.png (images_009.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Pneumonia",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00020845_002.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumonia",
+    "xyxy": [
+     173.4,
+     532.0,
+     392.3,
+     714.1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00021009_001",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00021009_001.png (images_010.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Cardiomegaly|Effusion|Infiltration",
+  "label": "cardiomegaly",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00021009_001.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "cardiomegaly",
+    "xyxy": [
+     318.4,
+     364.2,
+     778.3,
+     674.4
+    ]
+   },
+   {
+    "label": "infiltrate",
+    "xyxy": [
+     154.2,
+     66.3,
+     784.5,
+     619.3
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00022572_087",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00022572_087.png (images_010.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Cardiomegaly|Effusion|Infiltration|Nodule",
+  "label": "pleural effusion",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00022572_087.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pleural effusion",
+    "xyxy": [
+     21.7,
+     246.0,
+     234.1,
+     706.5
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00022470_006",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00022470_006.png (images_010.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Infiltration|Nodule",
+  "label": "infiltrate",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00022470_006.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "infiltrate",
+    "xyxy": [
+     192.9,
+     191.5,
+     931.3,
+     818.4
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00023075_033",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00023075_033.png (images_010.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Mass",
+  "label": "mass or nodule",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00023075_033.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     239.5,
+     535.1,
+     312.3,
+     601.1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00023078_000",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00023078_000.png (images_010.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Atelectasis|Mass|Nodule",
+  "label": "mass or nodule",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00023078_000.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     741.2,
+     687.0,
+     793.2,
+     735.8
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00021303_005",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00021303_005.png (images_010.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Effusion|Infiltration|Pneumonia",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00021303_005.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumonia",
+    "xyxy": [
+     223.2,
+     551.6,
+     439.9,
+     789.9
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00021489_013",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00021489_013.png (images_010.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Infiltration|Pneumonia",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00021489_013.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumonia",
+    "xyxy": [
+     526.2,
+     386.0,
+     779.9,
+     613.6
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00027797_000",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00027797_000.png (images_011.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Cardiomegaly",
+  "label": "cardiomegaly",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00027797_000.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "cardiomegaly",
+    "xyxy": [
+     430.1,
+     408.2,
+     924.7,
+     730.3
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00025252_040",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00025252_040.png (images_011.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Effusion|Pneumothorax",
+  "label": "pleural effusion",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00025252_040.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pleural effusion",
+    "xyxy": [
+     600.3,
+     203.7,
+     862.5,
+     620.9
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00027577_003",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00027577_003.png (images_011.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Effusion|Infiltration",
+  "label": "pleural effusion",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00027577_003.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pleural effusion",
+    "xyxy": [
+     94.3,
+     211.3,
+     230.8,
+     477.9
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00026865_003",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00026865_003.png (images_011.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Infiltration",
+  "label": "infiltrate",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00026865_003.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "infiltrate",
+    "xyxy": [
+     623.1,
+     476.8,
+     817.0,
+     645.8
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00027927_009",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00027927_009.png (images_011.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Effusion|Nodule",
+  "label": "mass or nodule",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00027927_009.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     739.0,
+     391.2,
+     791.0,
+     452.9
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00026398_000",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00026398_000.png (images_011.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Pleural_Thickening|Nodule",
+  "label": "mass or nodule",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00026398_000.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     364.1,
+     265.5,
+     412.9,
+     312.1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00025787_050",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00025787_050.png (images_011.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Pneumothorax",
+  "label": "pneumothorax",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00025787_050.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumothorax",
+    "xyxy": [
+     611.6,
+     180.1,
+     666.2,
+     431.5
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00029039_020",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00029039_020.png (images_012.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Pneumothorax|Infiltration",
+  "label": "infiltrate",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/nih-00029039_020.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "infiltrate",
+    "xyxy": [
+     162.1,
+     117.5,
+     832.3,
+     672.7
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nih-00030162_026",
+  "group": "cxr-nih",
+  "source": "NIH ChestX-ray14 00030162_026.png (images_012.zip, BBox_List_2017.csv)",
+  "source_url": "https://nihcc.app.box.com/v/ChestXray-NIHCC",
+  "license": "NIH: no restrictions; attribution required",
+  "labels_all": "Infiltration|Nodule|Pneumothorax",
+  "label": "pneumothorax",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/nih-00030162_026.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumothorax",
+    "xyxy": [
+     539.9,
+     268.8,
+     634.3,
+     342.8
+    ]
+   }
+  ]
+ },
+ {
+  "id": "kermany-test-560",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 560 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-560.jpg",
+  "width": 824,
+  "height": 536,
+  "orig_size": [
+   824,
+   536
+  ]
+ },
+ {
+  "id": "kermany-test-180",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 180 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-180.jpg",
+  "width": 1024,
+  "height": 702,
+  "orig_size": [
+   1620,
+   1110
+  ]
+ },
+ {
+  "id": "kermany-test-380",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 380 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-380.jpg",
+  "width": 968,
+  "height": 584,
+  "orig_size": [
+   968,
+   584
+  ]
+ },
+ {
+  "id": "kermany-test-200",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 200 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-200.jpg",
+  "width": 1024,
+  "height": 629,
+  "orig_size": [
+   1450,
+   890
+  ]
+ },
+ {
+  "id": "kermany-test-580",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 580 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-580.jpg",
+  "width": 952,
+  "height": 568,
+  "orig_size": [
+   952,
+   568
+  ]
+ },
+ {
+  "id": "kermany-test-100",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 100 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-100.jpg",
+  "width": 1024,
+  "height": 832,
+  "orig_size": [
+   2251,
+   1828
+  ]
+ },
+ {
+  "id": "kermany-test-140",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 140 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-140.jpg",
+  "width": 1024,
+  "height": 677,
+  "orig_size": [
+   1368,
+   904
+  ]
+ },
+ {
+  "id": "kermany-test-440",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 440 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-440.jpg",
+  "width": 1024,
+  "height": 693,
+  "orig_size": [
+   1360,
+   920
+  ]
+ },
+ {
+  "id": "kermany-test-0",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 0 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-0.jpg",
+  "width": 1024,
+  "height": 726,
+  "orig_size": [
+   1857,
+   1317
+  ]
+ },
+ {
+  "id": "kermany-test-280",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 280 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-280.jpg",
+  "width": 952,
+  "height": 624,
+  "orig_size": [
+   952,
+   624
+  ]
+ },
+ {
+  "id": "kermany-test-160",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 160 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-160.jpg",
+  "width": 1024,
+  "height": 590,
+  "orig_size": [
+   1456,
+   839
+  ]
+ },
+ {
+  "id": "kermany-test-300",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 300 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-300.jpg",
+  "width": 984,
+  "height": 520,
+  "orig_size": [
+   984,
+   520
+  ]
+ },
+ {
+  "id": "kermany-test-460",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 460 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-460.jpg",
+  "width": 1024,
+  "height": 597,
+  "orig_size": [
+   1248,
+   728
+  ]
+ },
+ {
+  "id": "kermany-test-480",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 480 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-480.jpg",
+  "width": 1024,
+  "height": 839,
+  "orig_size": [
+   1365,
+   1118
+  ]
+ },
+ {
+  "id": "kermany-test-420",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 420 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-420.jpg",
+  "width": 1024,
+  "height": 878,
+  "orig_size": [
+   1344,
+   1152
+  ]
+ },
+ {
+  "id": "kermany-test-260",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 260 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-260.jpg",
+  "width": 952,
+  "height": 640,
+  "orig_size": [
+   952,
+   640
+  ]
+ },
+ {
+  "id": "kermany-test-500",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 500 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-500.jpg",
+  "width": 1024,
+  "height": 600,
+  "orig_size": [
+   1352,
+   792
+  ]
+ },
+ {
+  "id": "kermany-test-540",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 540 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-540.jpg",
+  "width": 1024,
+  "height": 588,
+  "orig_size": [
+   1072,
+   616
+  ]
+ },
+ {
+  "id": "kermany-test-120",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 120 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-120.jpg",
+  "width": 1024,
+  "height": 934,
+  "orig_size": [
+   1720,
+   1568
+  ]
+ },
+ {
+  "id": "kermany-test-320",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 320 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-320.jpg",
+  "width": 1024,
+  "height": 650,
+  "orig_size": [
+   1160,
+   736
+  ]
+ },
+ {
+  "id": "kermany-test-520",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 520 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-520.jpg",
+  "width": 1024,
+  "height": 756,
+  "orig_size": [
+   1040,
+   768
+  ]
+ },
+ {
+  "id": "kermany-test-360",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 360 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/kermany-test-360.jpg",
+  "width": 848,
+  "height": 632,
+  "orig_size": [
+   848,
+   632
+  ]
+ },
+ {
+  "id": "kermany-test-220",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 220 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-220.jpg",
+  "width": 1024,
+  "height": 641,
+  "orig_size": [
+   1472,
+   921
+  ]
+ },
+ {
+  "id": "kermany-test-60",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 60 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-60.jpg",
+  "width": 1024,
+  "height": 729,
+  "orig_size": [
+   1862,
+   1326
+  ]
+ },
+ {
+  "id": "kermany-test-40",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 40 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-40.jpg",
+  "width": 1024,
+  "height": 669,
+  "orig_size": [
+   1562,
+   1021
+  ]
+ },
+ {
+  "id": "kermany-test-20",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 20 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-20.jpg",
+  "width": 1024,
+  "height": 862,
+  "orig_size": [
+   2522,
+   2124
+  ]
+ },
+ {
+  "id": "kermany-test-181",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 181 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-181.jpg",
+  "width": 1024,
+  "height": 547,
+  "orig_size": [
+   1442,
+   770
+  ]
+ },
+ {
+  "id": "kermany-test-201",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 201 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-201.jpg",
+  "width": 1024,
+  "height": 757,
+  "orig_size": [
+   1898,
+   1403
+  ]
+ },
+ {
+  "id": "kermany-test-101",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 101 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-101.jpg",
+  "width": 1024,
+  "height": 768,
+  "orig_size": [
+   2035,
+   1526
+  ]
+ },
+ {
+  "id": "kermany-test-141",
+  "group": "cxr-kermany",
+  "source": "hf-vision/chest-xray-pneumonia test row 141 (Kermany et al. 2018)",
+  "source_url": "https://data.mendeley.com/datasets/rscbjbr9sj/2",
+  "license": "CC BY 4.0",
+  "label": "normal",
+  "abnormal": false,
+  "serious": false,
+  "image": "img/kermany-test-141.jpg",
+  "width": 1024,
+  "height": 597,
+  "orig_size": [
+   1426,
+   832
+  ]
+ },
+ {
+  "id": "slake-xmlab141",
+  "group": "cxr-slake",
+  "label": "mass or nodule",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab141.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     290.0,
+     326.0,
+     443.0,
+     524.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab141/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab128",
+  "group": "cxr-slake",
+  "label": "atelectasis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/slake-xmlab128.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "atelectasis",
+    "xyxy": [
+     603.0,
+     460.0,
+     852.0,
+     550.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab128/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab380",
+  "group": "cxr-slake",
+  "label": "atelectasis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/slake-xmlab380.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "atelectasis",
+    "xyxy": [
+     157.0,
+     648.0,
+     418.0,
+     868.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab380/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab186",
+  "group": "cxr-slake",
+  "label": "cardiomegaly",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/slake-xmlab186.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "cardiomegaly",
+    "xyxy": [
+     345.0,
+     300.0,
+     790.0,
+     678.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab186/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab126",
+  "group": "cxr-slake",
+  "label": "atelectasis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/slake-xmlab126.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "atelectasis",
+    "xyxy": [
+     356.0,
+     567.0,
+     483.0,
+     649.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab126/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab367",
+  "group": "cxr-slake",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab367.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumonia",
+    "xyxy": [
+     635.0,
+     494.0,
+     818.0,
+     655.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab367/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab154",
+  "group": "cxr-slake",
+  "label": "atelectasis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/slake-xmlab154.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "atelectasis",
+    "xyxy": [
+     634.0,
+     637.0,
+     898.0,
+     761.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab154/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab196",
+  "group": "cxr-slake",
+  "label": "cardiomegaly",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/slake-xmlab196.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "cardiomegaly",
+    "xyxy": [
+     404.0,
+     302.0,
+     901.0,
+     745.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab196/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab162",
+  "group": "cxr-slake",
+  "label": "cardiomegaly",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/slake-xmlab162.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "cardiomegaly",
+    "xyxy": [
+     289.0,
+     487.0,
+     789.0,
+     872.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab162/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab393",
+  "group": "cxr-slake",
+  "label": "pleural effusion",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab393.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pleural effusion",
+    "xyxy": [
+     608.0,
+     397.0,
+     926.0,
+     804.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab393/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab326",
+  "group": "cxr-slake",
+  "label": "mass or nodule",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab326.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     175.0,
+     221.0,
+     437.0,
+     524.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab326/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab306",
+  "group": "cxr-slake",
+  "label": "cardiomegaly",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/slake-xmlab306.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "cardiomegaly",
+    "xyxy": [
+     315.0,
+     370.0,
+     800.0,
+     747.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab306/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab340",
+  "group": "cxr-slake",
+  "label": "pneumothorax",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab340.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumothorax",
+    "xyxy": [
+     147.0,
+     93.0,
+     527.0,
+     661.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab340/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab179",
+  "group": "cxr-slake",
+  "label": "pneumothorax",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab179.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumothorax",
+    "xyxy": [
+     190.0,
+     123.0,
+     475.0,
+     357.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab179/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab309",
+  "group": "cxr-slake",
+  "label": "pleural effusion",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab309.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pleural effusion",
+    "xyxy": [
+     779.0,
+     771.0,
+     865.0,
+     827.0
+    ]
+   },
+   {
+    "label": "infiltrate",
+    "xyxy": [
+     164.0,
+     167.0,
+     420.0,
+     700.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab309/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab191",
+  "group": "cxr-slake",
+  "label": "cardiomegaly",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/slake-xmlab191.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "cardiomegaly",
+    "xyxy": [
+     357.0,
+     423.0,
+     924.0,
+     776.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab191/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab150",
+  "group": "cxr-slake",
+  "label": "cardiomegaly",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/slake-xmlab150.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "cardiomegaly",
+    "xyxy": [
+     316.0,
+     386.0,
+     790.0,
+     817.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab150/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab373",
+  "group": "cxr-slake",
+  "label": "pneumonia",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab373.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "pneumonia",
+    "xyxy": [
+     282.0,
+     387.0,
+     467.0,
+     560.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab373/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab316",
+  "group": "cxr-slake",
+  "label": "mass or nodule",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab316.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "mass or nodule",
+    "xyxy": [
+     552.0,
+     190.0,
+     620.0,
+     262.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab316/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab301",
+  "group": "cxr-slake",
+  "label": "atelectasis",
+  "abnormal": true,
+  "serious": false,
+  "image": "img/slake-xmlab301.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "boxes": [
+   {
+    "label": "atelectasis",
+    "xyxy": [
+     119.0,
+     509.0,
+     290.0,
+     614.0
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab301/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab251",
+  "group": "ctmri-slake",
+  "label": "liver cancer",
+  "modality": "CT",
+  "location": "Abdomen",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab251.jpg",
+  "width": 512,
+  "height": 512,
+  "orig_size": [
+   512,
+   512
+  ],
+  "mask": "mask/slake-xmlab251.png",
+  "boxes": [
+   {
+    "label": "liver cancer",
+    "xyxy": [
+     86,
+     247,
+     115,
+     273
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab251/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab478",
+  "group": "ctmri-slake",
+  "label": "brain tumour",
+  "modality": "MRI",
+  "location": "Brain_Tissue",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab478.jpg",
+  "width": 240,
+  "height": 240,
+  "orig_size": [
+   240,
+   240
+  ],
+  "mask": "mask/slake-xmlab478.png",
+  "boxes": [
+   {
+    "label": "brain edema",
+    "xyxy": [
+     62,
+     62,
+     104,
+     112
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab478/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab489",
+  "group": "ctmri-slake",
+  "label": "brain tumour",
+  "modality": "MRI",
+  "location": "Brain_Tissue",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab489.jpg",
+  "width": 240,
+  "height": 240,
+  "orig_size": [
+   240,
+   240
+  ],
+  "mask": "mask/slake-xmlab489.png",
+  "boxes": [
+   {
+    "label": "brain edema",
+    "xyxy": [
+     68,
+     68,
+     132,
+     124
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab489/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab56",
+  "group": "ctmri-slake",
+  "label": "brain tumour",
+  "modality": "MRI",
+  "location": "Brain",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab56.jpg",
+  "width": 240,
+  "height": 240,
+  "orig_size": [
+   240,
+   240
+  ],
+  "mask": "mask/slake-xmlab56.png",
+  "boxes": [
+   {
+    "label": "brain edema",
+    "xyxy": [
+     123,
+     94,
+     179,
+     158
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab56/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab474",
+  "group": "ctmri-slake",
+  "label": "brain tumour",
+  "modality": "MRI",
+  "location": "Brain_Tissue",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab474.jpg",
+  "width": 240,
+  "height": 240,
+  "orig_size": [
+   240,
+   240
+  ],
+  "mask": "mask/slake-xmlab474.png",
+  "boxes": [
+   {
+    "label": "brain edema",
+    "xyxy": [
+     66,
+     54,
+     98,
+     94
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab474/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab65",
+  "group": "ctmri-slake",
+  "label": "brain tumour",
+  "modality": "MRI",
+  "location": "Brain",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab65.jpg",
+  "width": 240,
+  "height": 240,
+  "orig_size": [
+   240,
+   240
+  ],
+  "mask": "mask/slake-xmlab65.png",
+  "boxes": [
+   {
+    "label": "brain edema",
+    "xyxy": [
+     83,
+     122,
+     141,
+     170
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab65/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab87",
+  "group": "ctmri-slake",
+  "label": "lung cancer",
+  "modality": "CT",
+  "location": "Lung",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab87.jpg",
+  "width": 512,
+  "height": 512,
+  "orig_size": [
+   512,
+   512
+  ],
+  "mask": "mask/slake-xmlab87.png",
+  "boxes": [
+   {
+    "label": "lung cancer",
+    "xyxy": [
+     388,
+     258,
+     401,
+     276
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab87/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab521",
+  "group": "ctmri-slake",
+  "label": "brain tumour",
+  "modality": "MRI",
+  "location": "Brain_Tissue",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab521.jpg",
+  "width": 240,
+  "height": 240,
+  "orig_size": [
+   240,
+   240
+  ],
+  "mask": "mask/slake-xmlab521.png",
+  "boxes": [
+   {
+    "label": "brain edema",
+    "xyxy": [
+     72,
+     45,
+     118,
+     109
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab521/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab527",
+  "group": "ctmri-slake",
+  "label": "brain tumour",
+  "modality": "MRI",
+  "location": "Brain_Tissue",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab527.jpg",
+  "width": 240,
+  "height": 240,
+  "orig_size": [
+   240,
+   240
+  ],
+  "mask": "mask/slake-xmlab527.png",
+  "boxes": [
+   {
+    "label": "brain edema",
+    "xyxy": [
+     137,
+     95,
+     177,
+     138
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab527/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "slake-xmlab46",
+  "group": "ctmri-slake",
+  "label": "brain tumour",
+  "modality": "MRI",
+  "location": "Brain",
+  "abnormal": true,
+  "serious": true,
+  "image": "img/slake-xmlab46.jpg",
+  "width": 240,
+  "height": 240,
+  "orig_size": [
+   240,
+   240
+  ],
+  "mask": "mask/slake-xmlab46.png",
+  "boxes": [
+   {
+    "label": "brain edema",
+    "xyxy": [
+     61,
+     84,
+     108,
+     169
+    ]
+   }
+  ],
+  "source": "SLAKE xmlab46/source.jpg (Liu et al., ISBI 2021)",
+  "source_url": "https://www.med-vqa.com/slake/",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "vqarad-test-2",
+  "group": "vqarad",
+  "source": "flaviagiammarino/vqa-rad test row 2 (Lau et al. 2018)",
+  "source_url": "https://osf.io/89kps/",
+  "license": "CC0 1.0",
+  "question": "is there any intraparenchymal abnormalities in the lung fields?",
+  "answer": "no",
+  "label": null,
+  "abnormal": null,
+  "serious": null,
+  "image": "img/vqarad-test-2.jpg",
+  "width": 1024,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1024
+  ],
+  "task": "vqa-yes-no"
+ },
+ {
+  "id": "vqarad-test-36",
+  "group": "vqarad",
+  "source": "flaviagiammarino/vqa-rad test row 36 (Lau et al. 2018)",
+  "source_url": "https://osf.io/89kps/",
+  "license": "CC0 1.0",
+  "question": "are the kidneys normal?",
+  "answer": "yes",
+  "label": null,
+  "abnormal": null,
+  "serious": null,
+  "image": "img/vqarad-test-36.jpg",
+  "width": 512,
+  "height": 512,
+  "orig_size": [
+   512,
+   512
+  ],
+  "task": "vqa-yes-no"
+ },
+ {
+  "id": "vqarad-test-42",
+  "group": "vqarad",
+  "source": "flaviagiammarino/vqa-rad test row 42 (Lau et al. 2018)",
+  "source_url": "https://osf.io/89kps/",
+  "license": "CC0 1.0",
+  "question": "does this mass likely represent a neoplastic process?",
+  "answer": "no",
+  "label": null,
+  "abnormal": null,
+  "serious": null,
+  "image": "img/vqarad-test-42.jpg",
+  "width": 1024,
+  "height": 941,
+  "orig_size": [
+   1024,
+   941
+  ],
+  "task": "vqa-yes-no"
+ },
+ {
+  "id": "vqarad-test-45",
+  "group": "vqarad",
+  "source": "flaviagiammarino/vqa-rad test row 45 (Lau et al. 2018)",
+  "source_url": "https://osf.io/89kps/",
+  "license": "CC0 1.0",
+  "question": "is there a verterbral fracture?",
+  "answer": "no",
+  "label": null,
+  "abnormal": null,
+  "serious": null,
+  "image": "img/vqarad-test-45.jpg",
+  "width": 1024,
+  "height": 642,
+  "orig_size": [
+   1024,
+   642
+  ],
+  "task": "vqa-yes-no"
+ },
+ {
+  "id": "vqarad-test-54",
+  "group": "vqarad",
+  "source": "flaviagiammarino/vqa-rad test row 54 (Lau et al. 2018)",
+  "source_url": "https://osf.io/89kps/",
+  "license": "CC0 1.0",
+  "question": "is the mediastinum wider than normal?",
+  "answer": "yes",
+  "label": null,
+  "abnormal": null,
+  "serious": null,
+  "image": "img/vqarad-test-54.jpg",
+  "width": 1024,
+  "height": 842,
+  "orig_size": [
+   1024,
+   842
+  ],
+  "task": "vqa-yes-no"
+ },
+ {
+  "id": "vqarad-test-59",
+  "group": "vqarad",
+  "source": "flaviagiammarino/vqa-rad test row 59 (Lau et al. 2018)",
+  "source_url": "https://osf.io/89kps/",
+  "license": "CC0 1.0",
+  "question": "is this a pleural effusion",
+  "answer": "yes",
+  "label": null,
+  "abnormal": null,
+  "serious": null,
+  "image": "img/vqarad-test-59.jpg",
+  "width": 905,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1159
+  ],
+  "task": "vqa-yes-no"
+ },
+ {
+  "id": "vqarad-test-60",
+  "group": "vqarad",
+  "source": "flaviagiammarino/vqa-rad test row 60 (Lau et al. 2018)",
+  "source_url": "https://osf.io/89kps/",
+  "license": "CC0 1.0",
+  "question": "is mass effect present?",
+  "answer": "no",
+  "label": null,
+  "abnormal": null,
+  "serious": null,
+  "image": "img/vqarad-test-60.jpg",
+  "width": 337,
+  "height": 411,
+  "orig_size": [
+   337,
+   411
+  ],
+  "task": "vqa-yes-no"
+ },
+ {
+  "id": "vqarad-test-63",
+  "group": "vqarad",
+  "source": "flaviagiammarino/vqa-rad test row 63 (Lau et al. 2018)",
+  "source_url": "https://osf.io/89kps/",
+  "license": "CC0 1.0",
+  "question": "is there a mass",
+  "answer": "yes",
+  "label": null,
+  "abnormal": null,
+  "serious": null,
+  "image": "img/vqarad-test-63.jpg",
+  "width": 883,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1187
+  ],
+  "task": "vqa-yes-no"
+ },
+ {
+  "id": "vqarad-test-84",
+  "group": "vqarad",
+  "source": "flaviagiammarino/vqa-rad test row 84 (Lau et al. 2018)",
+  "source_url": "https://osf.io/89kps/",
+  "license": "CC0 1.0",
+  "question": "does this patient have a pneumothorax?",
+  "answer": "no",
+  "label": null,
+  "abnormal": null,
+  "serious": null,
+  "image": "img/vqarad-test-84.jpg",
+  "width": 800,
+  "height": 1024,
+  "orig_size": [
+   1024,
+   1310
+  ],
+  "task": "vqa-yes-no"
+ },
+ {
+  "id": "vqarad-test-94",
+  "group": "vqarad",
+  "source": "flaviagiammarino/vqa-rad test row 94 (Lau et al. 2018)",
+  "source_url": "https://osf.io/89kps/",
+  "license": "CC0 1.0",
+  "question": "are these normal kidney findings?",
+  "answer": "no",
+  "label": null,
+  "abnormal": null,
+  "serious": null,
+  "image": "img/vqarad-test-94.jpg",
+  "width": 512,
+  "height": 512,
+  "orig_size": [
+   512,
+   512
+  ],
+  "task": "vqa-yes-no"
+ }
+]

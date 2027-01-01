@@ -1,0 +1,146 @@
+[
+ {
+  "file": "cxr-kermany-label0.jpg",
+  "describe": "The user wants to know the type of medical image and the main finding, based on the provided chest X-ray.\n\n    *   *Image Type:* It is a posterior-anterior (PA) chest X-ray.\n    *   *Main Finding:* The lungs appear clear. There are no obvious focal opacities, consolidations, or masses. The heart size is normal. The mediastinum is unremarkable.\n    *   *Conclusion:* The image shows a normal chest X-ray.\n\n    *   *Sentence 1:* This is a posterior-anterior (PA) chest X-ray.\n    *   *Sentence 2:* The lungs appear clear with no obvious focal opacities or abnormalities.",
+  "describe_s": 6.1,
+  "boxes_raw": "{\"findings\": [\n  {\"label\": \"lung parenchyma\", \"box_2d\": [124, 155, 767, 524]}\n]}",
+  "findings": [
+   {
+    "label": "lung parenchyma",
+    "box_2d": [
+     124,
+     155,
+     767,
+     524
+    ]
+   }
+  ],
+  "boxes_s": 1.95
+ },
+ {
+  "file": "isic-ISIC_0000000.jpg",
+  "describe": "The user wants me to identify the type of medical image and the main finding, based on the provided image.\n\n    *   *Image content:* A dark, brown, irregular shape with a fuzzy edge. It looks like a skin lesion or a biopsy sample.\n    *   *Context:* The prompt asks for a brief, factual description, avoiding definitive diagnosis.\n    *   *Image type:* This is a dermatoscopic image (a magnified view of skin).\n    *   *Main finding:* There is a dark, irregular lesion with a somewhat fuzzy border.\n\n    *   *Sentence 1 (Type):* This is a dermatoscopic image of a skin lesion.\n    *   *Sentence 2 (Finding):* The image shows a dark, irregular lesion with a fuzzy border.\n\n    *   Brief? Yes.\n    *   Factual? Yes.\n    *   No diagnosis? Yes.\n    *   Two sentences? Yes.",
+  "describe_s": 6.85,
+  "boxes_raw": "{\"findings\": [{\"label\": \"skin lesion\", \"box_2d\": [102, 84, 824, 824]}]}",
+  "findings": [
+   {
+    "label": "skin lesion",
+    "box_2d": [
+     102,
+     84,
+     824,
+     824
+    ]
+   }
+  ],
+  "boxes_s": 1.92
+ },
+ {
+  "file": "isic-ISIC_0000002.jpg",
+  "describe": "The user wants to know the type of medical image and the main finding, based on the provided image.\n\n    *   *Image type:* It's a dermoscopic image (a magnified view of skin).\n    *   *Main finding:* There is a pigmented lesion (a brown/black area) on the skin. It appears irregular in shape and has some variation in color.\n\n    *   *Sentence 1 (Type):* This is a dermoscopic image of the skin.\n    *   *Sentence 2 (Finding):* The main finding is a pigmented lesion with irregular borders and varying shades of brown.\n\n    *   Brief and factual? Yes.\n    *   No diagnosis with certainty? Yes.\n    *   Two sentences? Yes.",
+  "describe_s": 6.06,
+  "boxes_raw": "{\"findings\": [\n  {\"label\": \"pigmented lesion\", \"box_2d\": [214, 256, 845, 812]}\n]}",
+  "findings": [
+   {
+    "label": "pigmented lesion",
+    "box_2d": [
+     214,
+     256,
+     845,
+     812
+    ]
+   }
+  ],
+  "boxes_s": 1.95
+ },
+ {
+  "file": "isic-clin-ISIC_6874409.jpg",
+  "describe": "The user wants a brief, factual description of the medical image.\n    *   Image: A close-up of skin showing a lesion.\n    *   Main finding: A reddish, slightly raised, irregular lesion with a central area of darker pigmentation (possibly a crust or ulceration).\n    *   Medical image type: Clinical skin lesion/dermatological image.\n    *   Constraint: Two sentences. No definitive diagnosis.\n\n    *   *Sentence 1 (Type):* This is a clinical image of a skin lesion.\n    *   *Sentence 2 (Finding):* The image shows a reddish, slightly raised area with a central darker patch, which may represent a skin ulcer or crust.\n\n    *   \"This is a clinical image of a skin lesion. The image shows a reddish, slightly raised area with a central darker patch, which may represent a skin ulcer or crust.\"\n\n    *   Brief? Yes.\n    *   Factual? Yes.\n    *   No diagnosis? Yes.\n    *   Two sentences? Yes.",
+  "describe_s": 8.32,
+  "boxes_raw": "{\"findings\": [\n  {\"label\": \"skin lesion\", \"box_2d\": [214, 246, 834, 812]}\n]}",
+  "findings": [
+   {
+    "label": "skin lesion",
+    "box_2d": [
+     214,
+     246,
+     834,
+     812
+    ]
+   }
+  ],
+  "boxes_s": 2.01
+ },
+ {
+  "file": "isic-clin-ISIC_8229835.jpg",
+  "describe": "The user wants to know the type of medical image and the main finding, based on the provided image.\n\n    *   *Image Analysis:* The image shows a circular, slightly raised lesion with a central darker area (possibly a pigment or a small hemorrhage) and a lighter, more defined border. It looks like a skin lesion, specifically a mole or a nevus.\n    *   *Image Type:* This is a clinical photograph of a skin lesion.\n    *   *Main Finding:* There is a circular, pigmented lesion on the skin.\n\n    *   *Sentence 1 (Type):* This is a clinical photograph of a skin lesion.\n    *   *Sentence 2 (Finding):* The image shows a circular, pigmented lesion with a central darker area.\n\n    *   Brief and factual? Yes.\n    *   No diagnosis with certainty? Yes.\n    *   Two sentences? Yes.",
+  "describe_s": 6.62,
+  "boxes_raw": "{\"findings\": [\n  {\"label\": \"skin lesion\", \"box_2d\": [412, 343, 724, 611]}\n]}",
+  "findings": [
+   {
+    "label": "skin lesion",
+    "box_2d": [
+     412,
+     343,
+     724,
+     611
+    ]
+   }
+  ],
+  "boxes_s": 1.75
+ },
+ {
+  "file": "vqarad-0.jpg",
+  "describe": "The user wants to know the type of medical image and the main finding, based on the provided image.\n\n    *   *Image Type:* It's a cross-sectional view of the brain. The appearance (gray/white matter contrast, lack of bone detail) suggests a Diffusion-Weighted Imaging (DWI) sequence from an MRI.\n    *   *Main Finding:* There is a bright (hyperintense) area in the right hemisphere (left side of the image). This is characteristic of restricted diffusion, often seen in acute ischemic stroke.\n\n    *   *Sentence 1 (Type):* This is a Diffusion-Weighted Imaging (DWI) MRI scan of the brain.\n    *   *Sentence 2 (Finding):* There is a hyperintense lesion in the right cerebral hemisphere, which is suggestive of an acute ischemic stroke.\n\n    *   Brief and factual? Yes.\n    *   No diagnosis with certainty? Use \"suggestive of\" or \"consistent with.\"\n    *   Two sentences? Yes.",
+  "describe_s": 7.98,
+  "boxes_raw": "{\"findings\": [\n  {\"label\": \"lesion\", \"box_2d\": [246, 125, 824, 424]}\n]}",
+  "findings": [
+   {
+    "label": "lesion",
+    "box_2d": [
+     246,
+     125,
+     824,
+     424
+    ]
+   }
+  ],
+  "boxes_s": 1.75
+ },
+ {
+  "file": "vqarad-1.jpg",
+  "describe": "The user wants to know the type of medical image and the main finding, based on the provided image.\n\n    *   *Image Type:* It's a chest X-ray (CXR).\n    *   *Main Finding:* The image shows a clear lung field on the left side. The right lung appears normal. There is no obvious consolidation, pneumothorax, or pleural effusion. The heart size is within normal limits.\n    *   *Specific Detail:* The image is labeled \"LEFT\" and \"MedPix®\". It shows a standard posterior-anterior (PA) or anterior-posterior (AP) view of the chest.\n\n    *   *Sentence 1 (Type):* This is a chest X-ray.\n    *   *Sentence 2 (Finding):* The lungs appear clear with no obvious focal consolidation or other acute abnormalities.\n\n    *   *Constraint Check:* Brief and factual. Do not diagnose with certainty. Two sentences.\n\n    *   *Draft:* This is a chest X-ray. The lungs appear clear with no obvious focal consolidation or other acute abnormalities.\n\n    *   *Refinement:* \"This is a chest X-ray. The lungs appear clear with no obvious focal consolidation or other acute abnormalities.\" (This is accurate and follows all constraints).",
+  "describe_s": 8.56,
+  "boxes_raw": "{\"findings\": [\n  {\"label\": \"opacity\", \"box_2d\": [245, 534, 725, 812]}\n]}",
+  "findings": [
+   {
+    "label": "opacity",
+    "box_2d": [
+     245,
+     534,
+     725,
+     812
+    ]
+   }
+  ],
+  "boxes_s": 1.84
+ },
+ {
+  "file": "vqarad-2.jpg",
+  "describe": "The user wants to know the type of medical image and the main finding, based on the provided image.\n\n    *   *Image Type:* It's a chest X-ray (CXR).\n    *   *Main Finding:* There is a pacemaker/ICD device visible in the left pectoral region with leads extending into the right atrium and right ventricle.\n    *   *Other findings:* The heart size appears normal, and there are no obvious acute pulmonary findings.\n\n    *   *Sentence 1 (Type):* This is a posterior-anterior (PA) chest X-ray.\n    *   *Sentence 2 (Finding):* The main finding is a pacemaker device with leads terminating in the right atrium and right ventricle.",
+  "describe_s": 6.18,
+  "boxes_raw": "{\"findings\": [\n  {\"label\": \"pacemaker\", \"box_2d\": [366, 544, 744, 812]}\n]}",
+  "findings": [
+   {
+    "label": "pacemaker",
+    "box_2d": [
+     366,
+     544,
+     744,
+     812
+    ]
+   }
+  ],
+  "boxes_s": 2.17
+ }
+]

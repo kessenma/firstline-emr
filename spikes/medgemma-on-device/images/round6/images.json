@@ -1,0 +1,61 @@
+[
+ {
+  "file": "cxr-kermany-label0.jpg",
+  "source": "hf-vision/chest-xray-pneumonia (Kermany et al. 2018, Mendeley Data)",
+  "license": "CC BY 4.0",
+  "label": 0
+ },
+ {
+  "file": "vqarad-0.jpg",
+  "source": "flaviagiammarino/vqa-rad (VQA-RAD, Lau et al. 2018)",
+  "license": "CC0 1.0",
+  "question": "are regions of the brain infarcted?",
+  "answer": "yes"
+ },
+ {
+  "file": "vqarad-1.jpg",
+  "source": "flaviagiammarino/vqa-rad (VQA-RAD, Lau et al. 2018)",
+  "license": "CC0 1.0",
+  "question": "are the lungs normal appearing?",
+  "answer": "no"
+ },
+ {
+  "file": "vqarad-2.jpg",
+  "source": "flaviagiammarino/vqa-rad (VQA-RAD, Lau et al. 2018)",
+  "license": "CC0 1.0",
+  "question": "which organ system is abnormal in this image?",
+  "answer": "cardiovascular"
+ },
+ {
+  "file": "isic-ISIC_0000000.jpg",
+  "source": "ISIC Archive ISIC_0000000",
+  "license": "CC-0",
+  "diagnosis": "Nevus",
+  "image_type": "dermoscopic",
+  "attribution": "Anonymous"
+ },
+ {
+  "file": "isic-ISIC_0000002.jpg",
+  "source": "ISIC Archive ISIC_0000002",
+  "license": "CC-0",
+  "diagnosis": "Melanoma, NOS",
+  "image_type": "dermoscopic",
+  "attribution": "Anonymous"
+ },
+ {
+  "file": "isic-clin-ISIC_8229835.jpg",
+  "source": "ISIC Archive ISIC_8229835",
+  "license": "CC-BY",
+  "diagnosis": "Basal cell carcinoma",
+  "image_type": "clinical: close-up",
+  "attribution": "Hospital Italiano de Buenos Aires"
+ },
+ {
+  "file": "isic-clin-ISIC_6874409.jpg",
+  "source": "ISIC Archive ISIC_6874409",
+  "license": "CC-BY",
+  "diagnosis": "Basal cell carcinoma",
+  "image_type": "clinical: close-up",
+  "attribution": "Hospital Italiano de Buenos Aires"
+ }
+]

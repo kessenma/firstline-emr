@@ -1,0 +1,8 @@
+set/img/
+set/mask/
+data/
+cache/
+tmp/
+.venv/
+results/*.png
+results/*.log

@@ -1,0 +1,227 @@
+{
+ "a": {
+  "cxr-nih": {
+   "abn": 40,
+   "abn_no": 8,
+   "bad_json": 0,
+   "ser": 25,
+   "ser_no": 4
+  },
+  "cxr-kermany": {
+   "abn": 15,
+   "abn_no": 5,
+   "ser": 15,
+   "ser_no": 5,
+   "bad_json": 0,
+   "norm": 15,
+   "norm_yes": 0
+  },
+  "cxr-slake": {
+   "abn": 20,
+   "abn_no": 7,
+   "ser": 9,
+   "ser_no": 3,
+   "bad_json": 0
+  }
+ },
+ "b": {
+  "cxr-nih": {
+   "n": 40,
+   "correct": 4,
+   "correct_any_label": 4
+  },
+  "cxr-all": {
+   "n": 90,
+   "correct": 24,
+   "abn": 75,
+   "abn_called_normal": 29,
+   "ser": 49,
+   "ser_hit": 8,
+   "pna": 22,
+   "pna_hit": 5,
+   "norm": 15,
+   "norm_called_abn": 0
+  },
+  "cxr-kermany": {
+   "n": 30,
+   "correct": 17
+  },
+  "cxr-slake": {
+   "n": 20,
+   "correct": 3
+  }
+ },
+ "b_confusion": {
+  "cxr:atelectasis": {
+   "normal": 4,
+   "cardiomegaly": 1,
+   "pneumonia": 2,
+   "infiltrate": 1,
+   "pleural effusion": 2
+  },
+  "cxr:cardiomegaly": {
+   "normal": 6,
+   "infiltrate": 1,
+   "pneumonia": 2,
+   "pleural effusion": 1,
+   "cardiomegaly": 1
+  },
+  "cxr:pneumothorax": {
+   "normal": 2,
+   "infiltrate": 2,
+   "pneumonia": 2,
+   "pleural effusion": 1
+  },
+  "cxr:pneumonia": {
+   "pneumonia": 5,
+   "normal": 11,
+   "cardiomegaly": 1,
+   "pleural effusion": 2,
+   "infiltrate": 3
+  },
+  "cxr:pleural effusion": {
+   "pneumonia": 4,
+   "pleural effusion": 3
+  },
+  "cxr:mass or nodule": {
+   "cardiomegaly": 2,
+   "pneumonia": 3,
+   "pleural effusion": 2,
+   "normal": 6
+  },
+  "cxr:infiltrate": {
+   "cardiomegaly": 1,
+   "pneumonia": 3,
+   "pleural effusion": 1
+  },
+  "cxr:normal": {
+   "normal": 15
+  }
+ },
+ "c": {
+  "cxr-nih": {
+   "n": 40,
+   "mean_iou": 0.185,
+   "iou>=0.5": 5,
+   "iou>=0.3": 8,
+   "overlap": 30,
+   "centre_in_gt": 13,
+   "baseline_mean_iou": 0.156,
+   "baseline_iou>=0.3": 8,
+   "baseline_centre_in_gt": 8
+  },
+  "cxr-slake": {
+   "n": 20,
+   "mean_iou": 0.181,
+   "iou>=0.5": 3,
+   "iou>=0.3": 5,
+   "overlap": 14,
+   "centre_in_gt": 4,
+   "baseline_mean_iou": 0.233,
+   "baseline_iou>=0.3": 6,
+   "baseline_centre_in_gt": 7
+  },
+  "all": {
+   "n": 60,
+   "mean_iou": 0.184,
+   "iou>=0.5": 8,
+   "iou>=0.3": 13,
+   "overlap": 44,
+   "centre_in_gt": 17,
+   "baseline_mean_iou": 0.181,
+   "baseline_iou>=0.3": 14,
+   "baseline_centre_in_gt": 15
+  }
+ },
+ "d": {
+  "n": 0,
+  "correct": 0
+ },
+ "seconds_median": {
+  "a": 6.77,
+  "b": 1.35,
+  "c": 2.67
+ },
+ "mirage": {
+  "ctmri-slake|baseline-ellipse": {
+   "n": 10,
+   "top_mean_iou": 0.078,
+   "best_mean_iou": 0.078,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 0,
+   "median_s": null
+  },
+  "ctmri-slake|default": {
+   "n": 10,
+   "top_mean_iou": 0.081,
+   "best_mean_iou": 0.151,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 1,
+   "median_s": 0.293
+  },
+  "ctmri-slake|hint": {
+   "n": 10,
+   "top_mean_iou": 0.061,
+   "best_mean_iou": 0.061,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 0,
+   "median_s": 0.252
+  },
+  "cxr-nih|default": {
+   "n": 40,
+   "top_mean_iou": 0.078,
+   "best_mean_iou": 0.089,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 1,
+   "median_s": 0.697
+  },
+  "cxr-nih|hint": {
+   "n": 40,
+   "top_mean_iou": 0.078,
+   "best_mean_iou": 0.087,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 1,
+   "median_s": 0.68
+  },
+  "cxr-slake|default": {
+   "n": 20,
+   "top_mean_iou": 0.1,
+   "best_mean_iou": 0.133,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 0,
+   "median_s": 0.281
+  },
+  "cxr-slake|hint": {
+   "n": 20,
+   "top_mean_iou": 0.099,
+   "best_mean_iou": 0.131,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 0,
+   "median_s": 0.322
+  },
+  "skin-dermoscopy|baseline-ellipse": {
+   "n": 60,
+   "top_mean_iou": 0.481,
+   "best_mean_iou": 0.481,
+   "top_iou>=0.5": 30,
+   "best_iou>=0.5": 30,
+   "median_s": null
+  },
+  "skin-dermoscopy|default": {
+   "n": 60,
+   "top_mean_iou": 0.427,
+   "best_mean_iou": 0.62,
+   "top_iou>=0.5": 26,
+   "best_iou>=0.5": 44,
+   "median_s": 0.357
+  },
+  "skin-dermoscopy|hint": {
+   "n": 60,
+   "top_mean_iou": 0.379,
+   "best_mean_iou": 0.579,
+   "top_iou>=0.5": 22,
+   "best_iou>=0.5": 42,
+   "median_s": 0.35
+  }
+ }
+}

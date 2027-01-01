@@ -1,0 +1,107 @@
+[
+ {
+  "group": "skin-dermoscopy",
+  "n": 60,
+  "labels": {
+   "melanoma": 28,
+   "naevus": 31,
+   "other": 1
+  },
+  "licences": [
+   "CC-0"
+  ],
+  "with_mask": 60,
+  "with_boxes": 60
+ },
+ {
+  "group": "skin-phone",
+  "n": 36,
+  "labels": {
+   "basal cell carcinoma": 8,
+   "squamous cell carcinoma": 6,
+   "melanoma": 8,
+   "naevus": 6,
+   "actinic keratosis": 4,
+   "seborrheic keratosis": 4
+  },
+  "licences": [
+   "CC-BY"
+  ],
+  "with_mask": 0,
+  "with_boxes": 0
+ },
+ {
+  "group": "cxr-nih",
+  "n": 40,
+  "labels": {
+   "atelectasis": 5,
+   "cardiomegaly": 5,
+   "pneumothorax": 5,
+   "pneumonia": 5,
+   "pleural effusion": 5,
+   "mass or nodule": 10,
+   "infiltrate": 5
+  },
+  "licences": [
+   "NIH: no restrictions; attribution required"
+  ],
+  "with_mask": 0,
+  "with_boxes": 40
+ },
+ {
+  "group": "cxr-kermany",
+  "n": 30,
+  "labels": {
+   "pneumonia": 15,
+   "normal": 15
+  },
+  "licences": [
+   "CC BY 4.0"
+  ],
+  "with_mask": 0,
+  "with_boxes": 0
+ },
+ {
+  "group": "cxr-slake",
+  "n": 20,
+  "labels": {
+   "mass or nodule": 3,
+   "atelectasis": 5,
+   "cardiomegaly": 6,
+   "pneumonia": 2,
+   "pleural effusion": 2,
+   "pneumothorax": 2
+  },
+  "licences": [
+   "CC BY 4.0"
+  ],
+  "with_mask": 0,
+  "with_boxes": 20
+ },
+ {
+  "group": "ctmri-slake",
+  "n": 10,
+  "labels": {
+   "liver cancer": 1,
+   "brain tumour": 8,
+   "lung cancer": 1
+  },
+  "licences": [
+   "CC BY 4.0"
+  ],
+  "with_mask": 10,
+  "with_boxes": 10
+ },
+ {
+  "group": "vqarad",
+  "n": 10,
+  "labels": {
+   "question": 10
+  },
+  "licences": [
+   "CC0 1.0"
+  ],
+  "with_mask": 0,
+  "with_boxes": 0
+ }
+]

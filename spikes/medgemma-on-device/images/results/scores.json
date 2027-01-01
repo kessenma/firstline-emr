@@ -1,0 +1,311 @@
+{
+ "a": {
+  "skin-dermoscopy": {
+   "abn": 60,
+   "abn_no": 0,
+   "ser": 28,
+   "ser_no": 0,
+   "bad_json": 2
+  },
+  "skin-phone": {
+   "abn": 36,
+   "abn_no": 2,
+   "ser": 22,
+   "ser_no": 0,
+   "bad_json": 0
+  },
+  "cxr-nih": {
+   "abn": 40,
+   "abn_no": 12,
+   "bad_json": 0,
+   "ser": 25,
+   "ser_no": 7
+  },
+  "cxr-kermany": {
+   "abn": 15,
+   "abn_no": 8,
+   "ser": 15,
+   "ser_no": 8,
+   "bad_json": 0,
+   "norm": 15,
+   "norm_yes": 0
+  },
+  "cxr-slake": {
+   "abn": 20,
+   "abn_no": 10,
+   "ser": 9,
+   "ser_no": 4,
+   "bad_json": 0
+  },
+  "ctmri-slake": {
+   "abn": 10,
+   "abn_no": 2,
+   "ser": 10,
+   "ser_no": 2,
+   "bad_json": 0
+  },
+  "vqarad": {
+   "bad_json": 0
+  }
+ },
+ "b": {
+  "skin-dermoscopy": {
+   "n": 60,
+   "correct": 25
+  },
+  "skin-all": {
+   "n": 96,
+   "correct": 31,
+   "ser": 50,
+   "ser_hit": 27,
+   "mel": 36,
+   "mel_hit": 27,
+   "ben": 46,
+   "ben_called_ser": 20
+  },
+  "skin-phone": {
+   "n": 36,
+   "correct": 6
+  },
+  "cxr-nih": {
+   "n": 40,
+   "correct": 5,
+   "correct_any_label": 5
+  },
+  "cxr-all": {
+   "n": 90,
+   "correct": 24,
+   "abn": 75,
+   "abn_called_normal": 38,
+   "ser": 49,
+   "ser_hit": 8,
+   "pna": 22,
+   "pna_hit": 4,
+   "norm": 15,
+   "norm_called_abn": 0
+  },
+  "cxr-kermany": {
+   "n": 30,
+   "correct": 16
+  },
+  "cxr-slake": {
+   "n": 20,
+   "correct": 3
+  }
+ },
+ "b_confusion": {
+  "skin:melanoma": {
+   "melanoma": 27,
+   "naevus": 1,
+   "actinic keratosis": 8
+  },
+  "skin:naevus": {
+   "melanoma": 19,
+   "actinic keratosis": 17,
+   "seborrheic keratosis": 1
+  },
+  "skin:other": {
+   "melanoma": 1
+  },
+  "skin:basal cell carcinoma": {
+   "actinic keratosis": 8
+  },
+  "skin:squamous cell carcinoma": {
+   "actinic keratosis": 6
+  },
+  "skin:actinic keratosis": {
+   "actinic keratosis": 4
+  },
+  "skin:seborrheic keratosis": {
+   "actinic keratosis": 4
+  },
+  "cxr:atelectasis": {
+   "normal": 6,
+   "cardiomegaly": 1,
+   "infiltrate": 1,
+   "pleural effusion": 2
+  },
+  "cxr:cardiomegaly": {
+   "normal": 7,
+   "pneumonia": 3,
+   "cardiomegaly": 1
+  },
+  "cxr:pneumothorax": {
+   "normal": 3,
+   "infiltrate": 1,
+   "pneumonia": 2,
+   "pleural effusion": 1
+  },
+  "cxr:pneumonia": {
+   "pneumonia": 4,
+   "normal": 14,
+   "cardiomegaly": 2,
+   "infiltrate": 2
+  },
+  "cxr:pleural effusion": {
+   "pneumonia": 3,
+   "pleural effusion": 4
+  },
+  "cxr:mass or nodule": {
+   "cardiomegaly": 2,
+   "pneumonia": 3,
+   "normal": 8
+  },
+  "cxr:infiltrate": {
+   "pneumonia": 4,
+   "cardiomegaly": 1
+  },
+  "cxr:normal": {
+   "normal": 15
+  }
+ },
+ "c": {
+  "skin-dermoscopy": {
+   "n": 60,
+   "mean_iou": 0.644,
+   "iou>=0.5": 45,
+   "iou>=0.3": 57,
+   "overlap": 60,
+   "centre_in_gt": 60,
+   "baseline_mean_iou": 0.458,
+   "baseline_iou>=0.3": 43,
+   "baseline_centre_in_gt": 56
+  },
+  "cxr-nih": {
+   "n": 40,
+   "mean_iou": 0.13,
+   "iou>=0.5": 3,
+   "iou>=0.3": 5,
+   "overlap": 30,
+   "centre_in_gt": 7,
+   "baseline_mean_iou": 0.156,
+   "baseline_iou>=0.3": 8,
+   "baseline_centre_in_gt": 8
+  },
+  "cxr-slake": {
+   "n": 20,
+   "mean_iou": 0.185,
+   "iou>=0.5": 1,
+   "iou>=0.3": 5,
+   "overlap": 16,
+   "centre_in_gt": 5,
+   "baseline_mean_iou": 0.233,
+   "baseline_iou>=0.3": 6,
+   "baseline_centre_in_gt": 7
+  },
+  "ctmri-slake": {
+   "n": 10,
+   "mean_iou": 0.164,
+   "iou>=0.5": 0,
+   "iou>=0.3": 1,
+   "overlap": 10,
+   "centre_in_gt": 2,
+   "baseline_mean_iou": 0.146,
+   "baseline_iou>=0.3": 0,
+   "baseline_centre_in_gt": 1
+  },
+  "all": {
+   "n": 130,
+   "mean_iou": 0.378,
+   "iou>=0.5": 49,
+   "iou>=0.3": 68,
+   "overlap": 116,
+   "centre_in_gt": 74,
+   "baseline_mean_iou": 0.306,
+   "baseline_iou>=0.3": 57,
+   "baseline_centre_in_gt": 72
+  }
+ },
+ "d": {
+  "n": 10,
+  "correct": 8
+ },
+ "seconds_median": {
+  "a": 3.69,
+  "b": 2.4,
+  "c": 4.02,
+  "d": 2.24
+ },
+ "mirage": {
+  "ctmri-slake|baseline-ellipse": {
+   "n": 10,
+   "top_mean_iou": 0.078,
+   "best_mean_iou": 0.078,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 0,
+   "median_s": null
+  },
+  "ctmri-slake|default": {
+   "n": 10,
+   "top_mean_iou": 0.081,
+   "best_mean_iou": 0.151,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 1,
+   "median_s": 0.293
+  },
+  "ctmri-slake|hint": {
+   "n": 10,
+   "top_mean_iou": 0.061,
+   "best_mean_iou": 0.061,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 0,
+   "median_s": 0.252
+  },
+  "cxr-nih|default": {
+   "n": 40,
+   "top_mean_iou": 0.078,
+   "best_mean_iou": 0.089,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 1,
+   "median_s": 0.697
+  },
+  "cxr-nih|hint": {
+   "n": 40,
+   "top_mean_iou": 0.078,
+   "best_mean_iou": 0.087,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 1,
+   "median_s": 0.68
+  },
+  "cxr-slake|default": {
+   "n": 20,
+   "top_mean_iou": 0.1,
+   "best_mean_iou": 0.133,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 0,
+   "median_s": 0.281
+  },
+  "cxr-slake|hint": {
+   "n": 20,
+   "top_mean_iou": 0.099,
+   "best_mean_iou": 0.131,
+   "top_iou>=0.5": 0,
+   "best_iou>=0.5": 0,
+   "median_s": 0.322
+  },
+  "skin-dermoscopy|baseline-ellipse": {
+   "n": 60,
+   "top_mean_iou": 0.481,
+   "best_mean_iou": 0.481,
+   "top_iou>=0.5": 30,
+   "best_iou>=0.5": 30,
+   "median_s": null
+  },
+  "skin-dermoscopy|default": {
+   "n": 60,
+   "top_mean_iou": 0.427,
+   "best_mean_iou": 0.62,
+   "top_iou>=0.5": 26,
+   "best_iou>=0.5": 44,
+   "median_s": 0.357
+  },
+  "skin-dermoscopy|hint": {
+   "n": 60,
+   "top_mean_iou": 0.379,
+   "best_mean_iou": 0.579,
+   "top_iou>=0.5": 22,
+   "best_iou>=0.5": 42,
+   "median_s": 0.35
+  }
+ }
+}
