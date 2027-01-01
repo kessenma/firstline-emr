@@ -555,7 +555,13 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
   test("two incoming patients merged into the same existing one: the second fails with a reason", async () => {
     const before = await snapshot();
     const [gul] = await db
-      .select({ id: schema.patients.id, items: schema.patients.pmhx })
+      .select({
+        id: schema.patients.id,
+        items: schema.patients.pmhx,
+        // The seed gives this patient an age, so the date of birth moves with the year. It is
+        // read here the way the import's own check reads it (facts.ts), not written as a year.
+        born: sql<string>`to_char(date_trunc('day', (${schema.patients.dob} AT TIME ZONE 'UTC') + interval '12 hours'), 'YYYY-MM-DD')`,
+      })
       .from(schema.patients)
       .where(
         and(
@@ -567,7 +573,7 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
       resourceType: "Patient",
       id,
       name: [{ use: "official", family: "Rahimi", given: ["Gul"] }],
-      birthDate: "1999-05-14",
+      birthDate: gul.born,
     });
     const bundle = {
       resourceType: "Bundle",
