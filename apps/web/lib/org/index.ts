@@ -76,11 +76,12 @@ export async function getPublicOrgProfile(viewer?: SetupScope | null): Promise<P
     ...specialtyFields,
     missionWord: await missionWordFor(profile.work.missionWord, viewer),
     ...clearance,
-    ...demoField,
     // Present only when PATIENT_DRAFT_LANGUAGES switches a draft patient language on.
     ...patientDraftProfileField(),
     // Present only when UI_LANGUAGES offers staff a language besides English.
     ...uiLanguagesProfileField(),
+    // On a demo, `demo` stays just before the shape number and the version (dataShape.db.test).
+    ...demoField,
     dataShape: serverDataShape(),
     version: serverVersion(),
   };
