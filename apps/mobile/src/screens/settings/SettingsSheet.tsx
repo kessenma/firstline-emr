@@ -555,10 +555,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               onInfoPress={() =>
                 Alert.alert(
                   'Staff Calls',
-                  'Live calls from colleagues ring your device even during quiet hours — ' +
-                    'the caller has to confirm the interruption first.\n\n' +
-                    'Turning this off is the only way to be unreachable by call. Colleagues ' +
-                    'will see "not reachable" rather than a ring that never lands.',
+                  'Live calls from colleagues ring your device even during quiet hours — the caller has to confirm the interruption first.\n\nTurning this off is the only way to be unreachable by call. Colleagues will see "not reachable" rather than a ring that never lands.',
                 )
               }
               rightElement={
@@ -576,9 +573,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               onInfoPress={() =>
                 Alert.alert(
                   'Quiet Hours',
-                  'When enabled, push notifications are paused during the set hours. ' +
-                    'Notifications will still appear in-app — only push delivery is paused.\n\n' +
-                    'Live calls from staff are the exception: they still ring.',
+                  'When enabled, push notifications are paused during the set hours. Notifications will still appear in-app — only push delivery is paused.\n\nLive calls from staff are the exception: they still ring.',
                 )
               }
               rightElement={
@@ -711,16 +706,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               onInfoPress={() =>
                 Alert.alert(
                   'Patient Data Sync',
-                  'Controls downloading of all patient data for offline access:\n\n' +
-                    '\u2022 Patient records & demographics\n' +
-                    '\u2022 Clinical notes & visit history\n' +
-                    '\u2022 Internal team messages\n' +
-                    '\u2022 Telegram patient messages\n' +
-                    '\u2022 Prescriptions & medication orders\n' +
-                    '\u2022 Patient photos & media\n' +
-                    '\u2022 Notifications\n\n' +
-                    'When enabled, all data syncs only over WiFi to save cellular data. ' +
-                    'You can still read and write offline \u2014 changes sync when WiFi is available.',
+                  'Controls downloading of all patient data for offline access:\n\n\u2022 Patient records & demographics\n\u2022 Clinical notes & visit history\n\u2022 Internal team messages\n\u2022 Telegram patient messages\n\u2022 Prescriptions & medication orders\n\u2022 Patient photos & media\n\u2022 Notifications\n\nWhen enabled, all data syncs only over WiFi to save cellular data. You can still read and write offline \u2014 changes sync when WiFi is available.',
                 )
               }
               rightElement={

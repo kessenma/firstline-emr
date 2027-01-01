@@ -51,6 +51,7 @@ import {
   dashboardActionRules,
   PRIORITY_NEEDS_STATUS_MESSAGE,
 } from '../utils/patientStatusRules';
+import { t } from '@firstline/shared/i18n';
 
 // Statuses come from the organization's status set (hooks/useStatusSet.ts, org-modules D5, D6);
 // the rules are utils/patientStatusRules.ts. Priorities match the web's values.
@@ -272,7 +273,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
     if (unavailable.length > 0) {
       Alert.alert(
         'No Clinicians Available',
-        `There are currently no clinicians with the "${unavailable[0]}" specialty. Do you want to proceed anyway? The triage team will be notified.`,
+        t('There are currently no clinicians with the "{specialty}" specialty. Do you want to proceed anyway? The triage team will be notified.', { specialty: unavailable[0] }),
         [
           { text: 'Cancel', style: 'cancel' },
           {

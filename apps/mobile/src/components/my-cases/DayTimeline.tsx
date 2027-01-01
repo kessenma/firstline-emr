@@ -12,6 +12,7 @@ import { clockToMinutes, hourColumnWidth, roomSlots, showTime, type TimePrefs } 
 import { caseStack, type FacePerson, type ImageOf } from '../../utils/myCases/faces';
 import type { CaseItem } from '../../utils/myCases/list';
 import { FaceRow, FaceStack } from './Faces';
+import { t as tr } from '@firstline/shared/i18n';
 
 const lh = (n: number) => Math.round(n * 1.25);
 const PX_PER_MIN = 1.1;
@@ -59,7 +60,7 @@ export const DayTimeline: React.FC<{
               <Text style={[styles.room, { color: colors.text }]} numberOfLines={1}>
                 {r.room ?? 'No room yet'}
               </Text>
-              <FaceRow people={r.team} max={3} size={20} label={r.team.length ? `${r.room ?? 'No room'} team: ${r.team.map((t) => t.name).join(', ')}` : ''} />
+              <FaceRow people={r.team} max={3} size={20} label={r.team.length ? tr('{room} team: {names}', { room: r.room ?? tr('No room'), names: r.team.map((p) => p.name).join(', ') }) : ''} />
             </View>
           ))}
         </View>
@@ -96,11 +97,15 @@ export const DayTimeline: React.FC<{
                         lit && styles.lit,
                       ]}
                       accessibilityRole={onPressCase ? 'button' : undefined}
-                      accessibilityLabel={`${i.initials}, ${i.operation || 'operation not named'}, about ${t.text}, ${s.minutes} minutes${s.guessed ? ' (guessed)' : ''}`}
+                      accessibilityLabel={
+              s.guessed
+                ? tr('{initials}, {operation}, about {time}, {minutes} minutes (guessed)', { initials: i.initials, operation: i.operation || tr('operation not named'), time: t.text, minutes: s.minutes })
+                : tr('{initials}, {operation}, about {time}, {minutes} minutes', { initials: i.initials, operation: i.operation || tr('operation not named'), time: t.text, minutes: s.minutes })
+            }
                       testID={`timeline-${i.id}`}
                     >
                       <Text style={[styles.blockTime, { color: colors.textSecondary }]} numberOfLines={1}>
-                        {`about ${t.text}${t.dayShift ? ` ${t.dayShift}` : ''}${s.guessed ? ' ?' : ''}`}
+                        {tr('about {time}{shift}{guess}', { time: t.text, shift: t.dayShift ? ` ${t.dayShift}` : '', guess: s.guessed ? ' ?' : '' })}
                       </Text>
                       <Text style={[styles.blockTitle, { color: colors.text }]} numberOfLines={h > 60 ? 2 : 1}>{`${i.initials} · ${i.operation || '—'}`}</Text>
                       {h > 70 ? <FaceStack slots={caseStack(i, imageOf)} size={18} /> : null}

@@ -2,6 +2,7 @@
 // allergy line and marker. Allergies are never cut off; a missing marker must mean "no
 // allergies recorded as present", never "couldn't read".
 import { NO_KNOWN_ALLERGIES, type ListItemRow } from '@firstline/shared/clinical';
+import { FSI, LRI, PDI, setActiveI18n, setLanguage, stripIsolates } from '@firstline/shared/i18n';
 import { allergyLine, allergyMarker, ageSexFacts, chartAllergies } from '../chartHeaderFacts';
 
 const TODAY = new Date(2026, 11, 27);
@@ -103,5 +104,42 @@ describe('chartAllergies', () => {
     expect(allergyLine(chartAllergies([], true, null))).toBeNull();
     expect(allergyMarker(chartAllergies([], true, null))).toBeNull();
     expect(chartAllergies([allergy('Latex')], true, null).kind).toBe('allergies');
+  });
+});
+
+// Stand-in catalog: the words of this file in Arabic.
+const AR = {
+  '{age} y': '{age} سنة',
+  Male: 'ذكر',
+  'M\u241fsex, short': 'ذ',
+  'Allergies: {list}': 'الحساسية: {list}',
+};
+const RLM = '\u200F';
+
+describe('the header line on an Arabic screen', () => {
+  afterEach(() => {
+    setActiveI18n(null);
+  });
+
+  it('each part is its own run, the line starts right to left, the words are Arabic', () => {
+    setLanguage('ar', AR);
+    const facts = ageSexFacts(new Date(1992, 0, 10), 'Male', TODAY)!;
+    expect(facts.long.startsWith(RLM)).toBe(true);
+    expect(stripIsolates(facts.long.slice(1))).toBe('34 سنة · ذكر');
+    // "34 سنة" and "ذكر" are separate runs, so the separator stays between them.
+    expect(facts.long.slice(1).split(' · ').every((p) => p.startsWith(FSI) && p.endsWith(PDI))).toBe(true);
+    expect(stripIsolates(facts.short.slice(1))).toBe('34 سنة · ذ');
+  });
+
+  it('a sex written another way stays as written, held left to right', () => {
+    setLanguage('ar', AR);
+    const facts = ageSexFacts(null, 'Nonbinary', TODAY)!;
+    expect(facts.long).toBe(`${RLM}${LRI}Nonbinary${PDI}`);
+  });
+
+  it('the allergy line in Arabic keeps the typed names as one run', () => {
+    setLanguage('ar', AR);
+    const a = chartAllergies([allergy('Penicillin'), allergy('Latex')], false, null);
+    expect(allergyLine(a)).toBe(`الحساسية: ${LRI}Penicillin, Latex${PDI}`);
   });
 });

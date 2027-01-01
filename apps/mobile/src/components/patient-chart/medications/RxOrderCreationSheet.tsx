@@ -107,7 +107,7 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
                     onPress={() => vm.removePrescription(index)}
                     hitSlop={{ top: 13, bottom: 13, left: 13, right: 13 }}
                     accessibilityRole="button"
-                    accessibilityLabel={`Remove item ${index + 1}`}
+                    accessibilityLabel={t('Remove item {number}', { number: index + 1 })}
                   >
                     <Trash2 size={18} color={colors.error} />
                   </TouchableOpacity>

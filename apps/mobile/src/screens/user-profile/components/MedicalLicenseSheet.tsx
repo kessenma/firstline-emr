@@ -4,7 +4,7 @@
 // licences come from the phone's one licence reader (useProfileMedicalLicense).
 
 import React, { useEffect, useState } from 'react';
-import { clinicalDateOr } from '@firstline/shared/i18n';
+import { clinicalDateOr, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -141,7 +141,7 @@ export const MedicalLicenseSheet: React.FC<MedicalLicenseSheetProps> = ({
                     </Text>
                     {license.uploadedAt ? (
                       <Text style={[styles.licenseDate, { color: colors.textSecondary }]}>
-                        {`Uploaded ${formatDate(license.uploadedAt)}`}
+                        {t('Uploaded {date}', { date: formatDate(license.uploadedAt) })}
                       </Text>
                     ) : null}
                   </View>

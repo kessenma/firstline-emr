@@ -20,6 +20,7 @@ import { switchToServer } from '../services/ServerSwitchService';
 import { hostLabel, isSameServer } from '../utils/serverAddress';
 import { powersyncAddressProblem } from '../utils/encryptedTransport';
 import { fontForWeight } from '../theme/typography';
+import { t } from '@firstline/shared/i18n';
 
 interface ServerSwitcherProps {
   /** Called after a server change triggers sign-out (to dismiss the sheet). */
@@ -60,7 +61,7 @@ export const ServerSwitcher: React.FC<ServerSwitcherProps> = ({ onClose }) => {
     if (isSameServer(result.baseUrl, active.urls.BASE_URL)) {
       reset();
       if (powersyncUrl.trim() === savedOverride.trim()) {
-        Alert.alert('No change', `The app already uses ${hostLabel(result.baseUrl)}.`);
+        Alert.alert('No change', t('The app already uses {host}.', { host: hostLabel(result.baseUrl) }));
         return;
       }
       chooseServer(result.baseUrl, {

@@ -21,6 +21,7 @@ import { CallTranscription } from '../../../../native/NativeCallTranscription';
 import { useTranscriptionJobs } from '../../../../contexts/TranscriptionJobsContext';
 import { uploadCallAudio } from './uploadCallAudio';
 import type { TranscriptionJob } from './useCallTranscriptionJobs';
+import { t } from '@firstline/shared/i18n';
 
 export type CallRecordingState =
   | 'idle'
@@ -63,8 +64,7 @@ function askProceedWithUnsupportedLanguage(
   return new Promise(resolve => {
     Alert.alert(
       'Transcription not available',
-      `The speech engine on this device cannot transcribe ${languageName}. ` +
-        'Transcribing anyway will produce unreliable results that may look correct but are not.',
+      t('The speech engine on this device cannot transcribe {language}. Transcribing anyway will produce unreliable results that may look correct but are not.', { language: languageName }),
       [
         {
           text: 'Skip transcription',

@@ -29,6 +29,7 @@ import {
 import { errorForLog } from '../../../utils/logSafe';
 import { fontForWeight } from '../../../theme/typography';
 import { useChartScrollHandlers } from '../chart-header/chartScroll';
+import { t } from '@firstline/shared/i18n';
 
 // Localized patient-facing instructions (same as web linkCodeMessages.ts)
 const patientInstructions: Record<Languages, (code: string, botUsername: string) => string> = {
@@ -281,7 +282,7 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
             >
               <Globe size={16} color={colors.textSecondary} />
               <Text style={[styles.languageSelectorText, { color: colors.text }]}>
-                Patient instructions: {nativeLabels[selectedLanguage]}
+                {t('Patient instructions: {language}', { language: nativeLabels[selectedLanguage] })}
               </Text>
               <ChevronDown size={16} color={colors.textSecondary} />
             </TouchableOpacity>
@@ -316,7 +317,7 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
           <View style={[styles.instructionBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.instructionHeader}>
               <Text style={[styles.instructionTitle, { color: colors.text }]}>
-                Patient Instructions ({nativeLabels[selectedLanguage]})
+                {t('Patient Instructions ({language})', { language: nativeLabels[selectedLanguage] })}
               </Text>
               <TouchableOpacity onPress={copyInstructions}>
                 <Copy size={14} color={colors.textSecondary} />

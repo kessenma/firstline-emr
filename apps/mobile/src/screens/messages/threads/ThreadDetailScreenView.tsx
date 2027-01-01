@@ -648,7 +648,7 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
               <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.background }]} edges={['top']}>
                 <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
                   <Text style={[styles.modalTitle, { color: colors.text }]}>
-                    Participants ({threadInfo?.participants?.length || 0})
+                    {t('Participants ({count})', { count: threadInfo?.participants?.length || 0 })}
                   </Text>
                   <TouchableOpacity onPress={() => setParticipantsModalVisible(false)}>
                     <X size={24} color={colors.textSecondary} />
