@@ -207,3 +207,43 @@
 [69] https://docs.hetzner.com/cloud/volumes/overview — Hetzner Docs: Volumes overview
     > "They can have a storage capacity of 10 GB to 10 TB and you can select the desired size in 1 GB increments."
     > "every block of data is stored on three different physical servers"
+[70] https://github.com/kessenma/rag-mobile/commits/main — kessenma/rag-mobile commit history
+    > "c0bfbdb 2025-09-22 get off expo, add in re animated, try to setup babylon"
+    > "787bdb8 2025-11-06 fix the llm loading error via loading the ios 18.6 emulator instead of 17.3"
+    > "01ec956 2025-11-28 got safe tensor formats to work"
+    > "get executorch chatting working, getting ET RAG working, got ET document embedding working"
+    > "3243806 2026-03-04 add in model + ai provider logos + lots of UX updates"
+[71] https://github.com/cactus-compute/cactus — Cactus README (main)
+    > "The earlier general inference SDK is now"
+    > "including the prebuilt runtime binaries"
+    > "The current adapter supports Nemotron-H CQ checkpoints."
+[72] https://github.com/cactus-compute/cactus-react-native — cactus-react-native repository (GitHub API)
+    > "archived: True pushed_at: 2026-04-19T03:05:37Z"
+[73] https://github.com/cactus-compute/jacobi — Jacobi README (formerly the Cactus engine)
+    > "This repository has transitioned from the Cactus inference engine to full machine learning training in Rust"
+[74] https://huggingface.co/Cactus-Compute/gemma-4-E4B-it — Cactus-Compute gemma-4-E4B-it
+    > "gemma-4-e4b-it-int4-apple.zip weights/gemma-4-e4b-it-int4.zip lastModified 2026-04-18"
+[75] https://github.com/pytorch/executorch/blob/main/examples/models/gemma4/README.md — ExecuTorch: Gemma 4 on ExecuTorch
+    > "Variants: E2B (2B params) and E4B (4B params)."
+    > "| `gemma4.pte` | 6.1 GB | 4-bit, audio-only | Default — fastest |"
+    > "Default context length: 1024 tokens"
+[76] https://github.com/pytorch/executorch/blob/main/examples/models/gemma4/export_gemma4.py — ExecuTorch export_gemma4.py
+    > "config=config, checkpoint_path=checkpoint_path, dtype=torch.float32"
+[77] https://huggingface.co/software-mansion/gemma-4-E2B-it-text-ExecuTorch — software-mansion gemma-4-E2B-it-text-ExecuTorch
+    > "These files are published for the **ExecuTorch v1.4.1** runtime. ExecuTorch"
+    > "gives no forward compatibility guarantee, so an older runtime may fail to load"
+[78] https://github.com/software-mansion/react-native-executorch/blob/main/docs/docs/04-benchmarks/measured.json — React Native ExecuTorch measured benchmarks
+    > ""model": "gemma4-e2-b", "backend": "mlx", "precision": "int4", "device": "iphone17", "medianMs": 1834.95, "meanMs": 1851.91, "tokensPerSecond": 34.9, "ttftMs": 111, "peakMb": 534"
+    > ""model": "gemma4-e2-b", "backend": "xnnpack", "precision": "8da4w", "device": "iphone17", "medianMs": 6377.98, "meanMs": 6280.15, "tokensPerSecond": 10, "ttftMs": 256, "peakMb": 1934"
+[79] https://github.com/software-mansion/react-native-executorch/blob/main/docs/docs/02-extensions/natural-language/02-llm-chat-and-generation.md — React Native ExecuTorch: LLM chat and generation
+    > "to restrict which tokens the model can generate. To generate JSON with the structure your app expects, use"
+[80] https://github.com/software-mansion-labs/executorch-export-recipes/blob/main/exporter_models/gemma4/NOTES.md — executorch-export-recipes gemma4 notes
+    > "Without it E2B (~5B params) materializes in fp32"
+    > "the PyPI wheel produces an MLX payload the"
+    > "This model has **no Core ML export and is not expected to get one.**"
+[81] https://github.com/software-mansion/react-native-executorch — React Native ExecuTorch README
+    > "React Native 0.83+"
+[82] https://github.com/pytorch/executorch/blob/main/backends/mlx/examples/llm/README.md — ExecuTorch MLX delegate LLM example
+    > "Gemma 4 support is currently validated for the text-only path using"
+[83] https://github.com/cactus-compute/jacobi/blob/v2.2.2/bindings/swift/README.md — Cactus engine v2.2.2 Swift bindings
+    > "C module map import of `cactus_engine.h`. Works on iOS and macOS."

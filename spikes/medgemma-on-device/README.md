@@ -194,6 +194,20 @@ python3 spikes/medgemma-on-device/engines.py --cases all --run "label=results/ml
 Neither MLX file passes the look-first bar (no miss, false alarms ≤ 10 %). Both miss i3. Load
 1.5–3 s from the external drive.
 
+## Round 5: Cactus and ExecuTorch (not measured)
+
+`mlx_to_hf.py` rebuilds the Hugging Face layout of MedGemma 2 E4B from the public MLX bf16 copy
+(`nativ-community/medgemma-2-E4B-it-bf16`; Google's own repository is gated). It renames keys and
+permutes two audio convs back, in 27 s. The result loads into transformers'
+`Gemma4ForConditionalGeneration` with all keys (only the tied `lm_head` is absent) and no shape
+mismatch. `cactus convert <that dir> --bits 4 --skip-model-load` (cactus-engine 2.2.2) was stopped
+after three minutes: free memory fell from 55 % to 31 %, swap grew to 17.4 GB, and `/` was down to
+14 GB free. Both recovered once it stopped. No ExecuTorch export was tried: the Gemma 4 exporter
+loads the decoder in fp32 (about 32 GB for E4B). Files:
+`/Volumes/Extra/ws-models/medgemma-2-e4b-bf16-nativ` (15 GB), the rebuilt copy and the partial
+Cactus bundle in `/Volumes/Extra/scratch-mg-ondevice/` (deleted after), and rag-mobile cloned
+read-only to `/Volumes/Extra/scratch-mg-ondevice/rag-mobile`.
+
 ## Clean-up
 
 The spike build (`com.fajremr.mgspike`) was uninstalled and its files folder (model, jobs, results)
