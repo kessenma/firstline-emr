@@ -1,3 +1,4 @@
+- 2027-01-01: People pick the languages they speak from a list (German and Dari added), with a level each; the staff directory shows them. (28802a26)
 - 2026-12-21: People can withdraw a waiting profile change request and read the history of their profile. (18d9b429)
 - 2026-12-20: Clinicians and triage staff ask an admin to change their account type or specialties; admins approve the request. (80a63a74)
 - 2026-12-15: People can change their password while signed in, on the web and the phone. (1f264049)
