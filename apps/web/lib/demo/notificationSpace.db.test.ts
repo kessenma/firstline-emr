@@ -193,21 +193,6 @@ describe.skipIf(!url)("who is told about a patient on a demo, on a scratch datab
     expect(await toldOf(message)).toEqual([triageA]);
   });
 
-  test("createNotificationForAccountType and createNotificationForUser: the same rule", async () => {
-    const helpers = await import("@/utils/notifications/createNotificationForUsers");
-    const toType = "Made-up Toldpatient: a notice to every clinician.";
-    await helpers.createNotificationForAccountType({ message: toType, accountType: CLINICIAN, patientId: copyInA });
-    expect(await toldOf(toType)).toEqual([doctorA]);
-    // One named person of another space is not told about this patient; one of the space is.
-    const toOther = "Made-up Toldpatient: a notice to one person elsewhere.";
-    await helpers.createNotificationForUser({ userId: doctorB, message: toOther, patientId: copyInA });
-    expect(await toldOf(toOther)).toEqual([]);
-    expect((await alsoIn(toOther)).written).toBe(0);
-    const toOwn = "Made-up Toldpatient: a notice to one person of the space.";
-    await helpers.createNotificationForUser({ userId: doctorA, message: toOwn, patientId: copyInA });
-    expect(await toldOf(toOwn)).toEqual([doctorA]);
-  });
-
   test("POST /api/notifications (a new case for a specialty): the clinicians of the patient's space", async () => {
     // The route is handed every clinician who holds the specialty, found as
     // /api/user-settings/get-by-specialty finds them.

@@ -1,8 +1,8 @@
 // apps/web/lib/storage/fileCrypto.cross.test.ts
 //
-// The web app and the notifications server write the same stored-file format: a file
+// The web app and the telegram-bots container write the same stored-file format: a file
 // sealed by each side opens on the other, whole and as ranges. Runs the Go side through
-// apps/notifications-server/cmd/flecross, so it needs Go; without it the test says so
+// apps/telegram-bots/cmd/flecross, so it needs Go; without it the test says so
 // and skips. Keys and contents are made when the test runs.
 
 import { describe, expect, test } from "bun:test";
@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { CHUNK_BYTES, openBuffer, sealBuffer, wrappingKeyId } from "./fileCrypto";
 import { keyFromSetting } from "./storageKey";
 
-const GO_DIR = join(import.meta.dir, "..", "..", "..", "notifications-server");
+const GO_DIR = join(import.meta.dir, "..", "..", "..", "telegram-bots");
 const hasGo = spawnSync("go", ["version"], { encoding: "utf8" }).status === 0;
 if (!hasGo) console.warn("[fileCrypto.cross] Go is not installed here: the Node and Go cross test is skipped");
 

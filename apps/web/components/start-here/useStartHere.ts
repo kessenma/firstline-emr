@@ -11,9 +11,9 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
-import { useOrg } from "@/components/org/OrgProvider";
+import { ANESTHESIA_RECORD_MODULE, useModule } from "@/components/modules/useModule";
 import { useDemo } from "@/components/demo/useDemo";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 import { offeredKinds } from "@/components/demo/demoEntry";
 import { needsPatients, shownStartHere, type ShownStartHere, type StartHerePatient, type StartHereViewer } from "./startHere";
 
@@ -22,8 +22,9 @@ const LIST_LIMIT = 200;
 
 export function useStartHere(wanted: boolean): ShownStartHere | null {
   const { data: session } = useSession();
-  const org = useOrg();
   const demo = useDemo();
+  const anesthesiaOn = useModule(ANESTHESIA_RECORD_MODULE);
+  const statusSet = usePatientStatusSet();
   const [patients, setPatients] = useState<StartHerePatient[] | null>(null);
 
   const user = session?.user;
@@ -38,7 +39,8 @@ export function useStartHere(wanted: boolean): ShownStartHere | null {
     : null;
   const server = {
     demoRoles: demo ? offeredKinds(demo.entry).map((kind) => kind.role as string) : null,
-    anesthesiaOn: (org.betaFeatures ?? []).includes(ANESTHESIA_RECORD_FEATURE),
+    anesthesiaOn,
+    statusSet,
     demoGuides: demo?.entry?.guides ?? null,
   };
   const read = wanted && needsPatients(viewer, server);

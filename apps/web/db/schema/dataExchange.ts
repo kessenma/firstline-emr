@@ -308,7 +308,7 @@ export const fhirAutoSend = pgTable("fhir_auto_send", {
   // A tick holds the row until this time (one tick at a time).
   leaseUntil: timestamp("lease_until", { withTimezone: true }),
   lastTickAt: timestamp("last_tick_at", { withTimezone: true }),
-  // The notifications server's last tick (an admin page's ticks don't move it).
+  // The telegram-bots container's last tick (an admin page's ticks don't move it).
   tickerSeenAt: timestamp("ticker_seen_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
@@ -539,7 +539,7 @@ export const cliKeys = pgTable(
     index("cli_keys_user_idx").on(t.userId),
     uniqueIndex("cli_keys_pair_handle_unique").on(t.pairHandle),
     index("cli_keys_expires_idx").on(t.expiresAt),
-    check("cli_keys_scopes_known", sql`${t.scopes} <@ ARRAY['export', 'import', 'openemr', 'api-clients']::text[]`),
+    check("cli_keys_scopes_known", sql`${t.scopes} <@ ARRAY['export', 'import', 'openemr', 'api-clients', 'notices:send']::text[]`),
     check("cli_keys_expiry_notice_stage", sql`${t.expiryNoticeStage} BETWEEN 0 AND 4`),
   ],
 );

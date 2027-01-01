@@ -1,6 +1,6 @@
 // apps/web/app/api/powersync/account-switches/route.ts
 import { NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
 import { users } from "@/db/schema/users";
@@ -26,15 +26,8 @@ export async function GET(request: Request) {
     // Check authentication
     // The account is re-read on every call (lib/dal.ts): a denied or demoted
     // account's cookie gets nothing.
-    const session = await verifySessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    // Only admins can view account switch logs
-    if (!session.isAdmin) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Parse query params
     const { searchParams } = new URL(request.url);

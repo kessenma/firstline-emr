@@ -43,11 +43,18 @@ then join the patient's care team, which also adds you to their Telegram convers
 />
 
 ## What you see first
+<Tags of="offline triage" />
 
 **Home** shows your account type and specialties, with **Quick Actions** to the **Patient
 Dashboard**, **My cases**, messages, notifications and settings (also in the bottom menu). You can
 make My cases the page the app opens on (Profile → Settings → **Start screen**). The dashboard lists
 every patient, including other specialties and untriaged patients, with names as initials.
+
+If your organization has switched **Surgery and theatre** off (see [Modules](/admin/modules/)),
+Home and the menus have no **My cases** or **Theatre list**, Settings has no **Start screen**, and
+no case notices are sent. Patients there follow the telehealth statuses (New, In care, Follow-up,
+Closed), and when you join a care team you choose **Lead clinician** or **Consulting**
+([Roles](/leadership/roles/)).
 
 <Shot id="doctor-01-dashboard" where="web" alt="The patient dashboard for a clinician, with the care team toggle, filters, a Join Team button and the Clinician column"
   marks={[
@@ -62,6 +69,7 @@ every patient, including other specialties and untriaged patients, with names as
 </Shot>
 
 ## Find your patients
+<Tags of="offline triage" />
 
 - **Notifications.** "New case requires attention for your specialty", only for patients in the
   countries listed in your profile.
@@ -70,6 +78,7 @@ every patient, including other specialties and untriaged patients, with names as
 - **My urgent cases**: a saved view of your Urgent cases.
 
 ## Open a chart
+<Tags of="partly chart" />
 
 Click the **Patient ID**. Charts in your specialty, or where you're on the care team, open straight
 away. For anyone else, **Join this patient's care team** opens first: pick a role and select **Join &
@@ -79,6 +88,9 @@ To read a chart without joining, use **Look at this chart for 24 hours** in the 
 a reason and select **Start 24-hour look**. Your reason and every time you open the chart are
 recorded, and admins review them.
 
+In the iPhone app, charts already on the phone open offline; any other chart needs a connection
+to reach the phone.
+
 <Shot id="doctor-02-join-dialog" where="web" alt="The Join this patient's care team dialog with the three clinician roles">
   Signed in as omar@demo.firstline.local. Open Hassan Jaber's chart (Spine, Pre-Op / Cleared, outside
   Omar's specialties). Capture the dialog with Surgeon (Lead), Assistant and Consulting and the Join &
@@ -86,6 +98,7 @@ recorded, and admins review them.
 </Shot>
 
 ## Join a care team
+<Tags of="syncs-later triage" />
 
 | Role | What it means |
 | --- | --- |
@@ -114,11 +127,21 @@ Any role adds you to the patient's Telegram conversation, so you can
 After surgery, set the status on the dashboard to **Post-Op / In-Patient**, then **Post-Op /
 Discharged** when they go home (they move to the **Discharged** view).
 
+In a telehealth organization the statuses are **New**, **In care**, **Follow-up** and
+**Closed** instead (see [Getting started: triage](/clinicians/triage/#in-a-telehealth-organization)):
+there is no surgery step, **Closed** moves the patient to the **Discharged** view, and you can't
+set a patient back to **New**.
+
 ## Your cases
+<Tags of="partly cases" />
 
 **My cases** (bottom menu) lists the operations you're on, today first, with the room, order and
 who else is on each. How you get onto a case depends on the mission's style: put yourself on, ask
 the planner, or wait for the published list. See [My cases and the Theatre list](/clinicians/my-cases/).
+Only while **Surgery and theatre** is on; otherwise an old link to My cases opens a short page
+saying it is switched off.
+
+In the iPhone app, My cases opens offline; putting yourself on a case needs a connection.
 
 <Shot id="doctor-04-my-cases" where="web" alt="My cases with today's cases for a clinician and the My cases button in the bottom menu">
   Local demo seeded with --my-cases, signed in as james@demo.firstline.local. Open My cases from
@@ -127,12 +150,14 @@ the planner, or wait for the published list. See [My cases and the Theatre list]
 </Shot>
 
 ## Two leads (care-team conflicts)
+<Tags of="syncs-later triage" />
 
 If two clinicians both end up as **Surgeon (Lead)** (for example, both joined offline on the iPhone),
 both get a **Care Team Conflict** notification to sort it out, and an admin picks the lead. See
 [Clinical operations](/admin/clinical/).
 
 ## Notifications
+<Tags of="online notifications" />
 
 The bell in the bottom menu shows your unread count; the iPhone app also sends push notifications.
 **Your Notifications** has **All**, **Unread** and **Read** tabs and **Mark all read**. Clinicians get

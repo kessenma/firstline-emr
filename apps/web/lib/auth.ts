@@ -575,17 +575,19 @@ export function withDemoProvider(options: NextAuthOptions): NextAuthOptions {
           adminRights: { label: "Admin rights", type: "text" },
           specialty: { label: "Specialty", type: "text" },
           resume: { label: "Resume", type: "text" },
+          setup: { label: "Surgical missions or telehealth", type: "text" },
         },
         async authorize(credentials, req): Promise<SessionUser | null> {
           // Imported here so the demo code (and its seed data) is loaded only
           // when someone actually enters a demo.
           const { authorizeDemoVisitor } = await import("@/lib/demo/session");
-          // Only these four fields are passed on, whatever else the form carried.
+          // Only these five fields are passed on, whatever else the form carried.
           const wanted = {
             role: credentials?.role,
             adminRights: credentials?.adminRights,
             specialty: credentials?.specialty,
             resume: credentials?.resume,
+            setup: credentials?.setup,
           };
           const user = await authorizeDemoVisitor(wanted, {
             get: (name) => {

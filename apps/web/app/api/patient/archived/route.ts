@@ -1,15 +1,13 @@
 // app/api/patient/archived/route.ts
 //
-// Discharged patients for the dashboard's archive view: the shared list fields
+// Discharged and closed patients for the dashboard's archive view (lib/patient/archive.ts): the shared list fields
 // only (lib/patient/listFields.ts), like every patient list.
 
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
-import { patients } from "@/db/schema";
-import { eq } from "drizzle-orm";
-import { PatientStatusList } from "@/data/patientStatus.enum";
+import { archivedPatient } from "@/lib/patient/archive";
 import { patientListResponse } from "@/lib/patient/listPage";
 
 export async function GET(request: NextRequest) {
@@ -21,7 +19,7 @@ export async function GET(request: NextRequest) {
     return await patientListResponse(
       request.url,
       session,
-      eq(patients.status, PatientStatusList.POST_OP_DISCHARGED),
+      archivedPatient(),
     );
   } catch (error: any) {
     console.error("[Error] Failed to fetch archived patients:", error.message);

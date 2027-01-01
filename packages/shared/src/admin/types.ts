@@ -231,18 +231,35 @@ export interface MissionMember {
   doctorSpecialty?: string[] | null;
 }
 
+/** One row of GET /api/admin/GET/mission-requests, key for key. */
 export interface MissionRequestRow {
   id: string;
   userId: string;
-  userName: string;
-  userEmail: string;
-  userAccountType: string;
   missionId: string;
-  missionName: string;
-  missionCountry: string;
   status: string;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
   reviewNotes: string | null;
   createdAt: string;
+  userFirstName: string | null;
+  userLastName: string | null;
+  userEmail: string;
+  userAccountType: string | null;
+  missionName: string;
+  missionCountry: string | null;
+}
+
+/**
+ * One row of GET /api/admin/GET/existing-admins, key for key. `id` is the admins row
+ * (what admin-mgmt-remove takes), `userId` the account; `adminStartDate` is ISO text.
+ */
+export interface ExistingAdminRow {
+  id: string;
+  userId: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string;
+  adminStartDate: string | null;
 }
 
 // ── Statistics ──
@@ -274,6 +291,22 @@ export interface StatisticsData {
   specialtyBreakdown: SpecialtyBreakdownItem[];
   activityMetrics: ActivityMetrics;
   lastUpdated: string | Date;
+}
+
+// ── Sign-in move (auth migration) ──
+
+/**
+ * GET /api/admin/GET/auth-migration/status: what a server move kept for sign-in. Counts and
+ * whether each key is set; never key material.
+ */
+export interface AuthMigrationStatus {
+  passkeyCount: number;
+  totpCount: number;
+  masterkeySet: boolean;
+  totpKeySet: boolean;
+  webauthnRpId: string;
+  zitadelDomain: string;
+  zitadelReachable: boolean;
 }
 
 // ── User Feedback ──
@@ -566,6 +599,26 @@ export const FULL_MIGRATION_TABLES = [
 
 export type ClinicalBackupTable = typeof CLINICAL_BACKUP_TABLES[number];
 export type FullMigrationTable = typeof FULL_MIGRATION_TABLES[number];
+
+/**
+ * Backup tables no phone holds: a server backup has them, a phone backup leaves them out. The
+ * phone's Backups screen shows them as kept on the server. The sync rules send them to no
+ * phone (apps/web/lib/backup/phoneBackupSync.test.ts holds the two lists equal).
+ */
+export const KEPT_ON_SERVER_TABLES = [
+  // Phones would hold only the last 30 days, which the sync rules can't express.
+  'notifications',
+  'notification_recipients',
+  // The phone reads the organization's profile through the API.
+  'organization_profile',
+] as const satisfies readonly FullMigrationTable[];
+
+export type KeptOnServerTable = typeof KEPT_ON_SERVER_TABLES[number];
+
+/** True for a backup table that only a server backup holds. */
+export function isKeptOnServer(tableName: string): boolean {
+  return (KEPT_ON_SERVER_TABLES as readonly string[]).includes(tableName);
+}
 
 // ── Pagination ──
 

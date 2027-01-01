@@ -109,23 +109,6 @@ export function usePowerSyncViewModel() {
   }, [checkHealth]);
 
   /**
-   * Format uptime in human-readable format
-   * @param seconds - Uptime in seconds
-   * @returns Formatted string (e.g., "2d 5h 30m")
-   */
-  const formatUptime = (seconds: number): string => {
-    const days = Math.floor(seconds / 86400);
-    const hours = Math.floor((seconds % 86400) / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = Math.floor(seconds % 60);
-
-    if (days > 0) return `${days}d ${hours}h ${minutes}m`;
-    if (hours > 0) return `${hours}h ${minutes}m`;
-    if (minutes > 0) return `${minutes}m ${secs}s`;
-    return `${secs}s`;
-  };
-
-  /**
    * Get Tailwind CSS color classes for status text
    * @param status - Status string (healthy, loading, error, etc.)
    * @returns Tailwind CSS color classes
@@ -174,7 +157,6 @@ export function usePowerSyncViewModel() {
     serviceUrl,
     checkHealth,
     toggleAutoRefresh,
-    formatUptime,
     getStatusColor,
     getStatusBadgeColor,
   };

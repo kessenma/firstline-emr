@@ -8,7 +8,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { storageService } from "@/lib/storage";
 import { getBrowsePrefix } from "@/lib/storage/storage-index";
 import { thumbKeyFor } from "@/lib/storage/thumbnails";
@@ -17,13 +17,8 @@ const SIGNED_URL_TTL_SECONDS = 3600;
 
 export async function GET(request: Request) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { searchParams } = new URL(request.url);
     const key = searchParams.get("key");

@@ -1,7 +1,7 @@
 // apps/web/lib/server-config/storageKeyCheck.ts
 // Server Setup's view of the storage key (lib/storage/storageKey.ts): its fingerprint
 // only, never the key or a hint of it, the previous key's during a rotation, and whether
-// the notifications server holds the same one. Pure, so it is tested without a database
+// the telegram-bots container holds the same one. Pure, so it is tested without a database
 // (storageKeyCheck.test.ts).
 import {
   previousStorageKeyState,
@@ -18,7 +18,7 @@ export interface NotificationsHealth {
 }
 
 /**
- * What is wrong with the notifications server's storage key, or null when nothing is
+ * What is wrong with the telegram-bots container's storage key, or null when nothing is
  * (or it is a build from before stored files were encrypted, which says nothing).
  */
 export function notificationsKeyNote(

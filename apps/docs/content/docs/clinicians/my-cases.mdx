@@ -1,6 +1,8 @@
 ---
 title: My cases and the Theatre list
 description: See the operations you're on and a mission's Theatre list, get onto a case, and answer a call when a case is missing a person.
+modules:
+  - surgery
 keyFiles:
   - apps/web/components/my-cases/MyCasesView.tsx
   - apps/web/components/my-cases/TheatreListView.tsx
@@ -29,6 +31,7 @@ menu under your picture, and each page links to the other. Planners: see
 [Building the list](/clinicians/building-the-list/).
 
 ## My cases
+<Tags of="partly cases" />
 
 <Shot id="mycases-01-my-cases" where="web" alt="My cases for a surgeon: Today with and a face, Month, Week and Day, and today's case with its place in the day, the patient's initials and record number, the operation, an about time, the faces of the people on it and a status"
   marks={[
@@ -47,6 +50,8 @@ menu under your picture, and each page links to the other. Planners: see
 - The **…** menu opens the case on the Theatre list or the chart, and offers **Confirm**,
   **Start the case** and **Take me off** when they apply.
 
+On the phone the list opens without a connection; **Confirm** and **Start the case** need one.
+
 **Start the case** turns the plan into the record: the people on it become the case's staff, and
 the patient moves to **Peri-Op / In Surgery**. Choosing **Peri-Op / In Surgery** in a patient's
 status menu starts today's case, or makes one and starts it.
@@ -55,6 +60,7 @@ The **(i)** button on both pages explains the four steps every case goes through
 **Publish**, **Confirm** (the surgeon has seen the patient), **Start**.
 
 ## A running case's line (beta)
+<Tags of="partly anesthesia cases" />
 
 <BetaNote />
 
@@ -86,13 +92,23 @@ mission views show it under the case, and the Day view lists it under the title.
 
 On the phone the line is in the case's card on both lists, above the card's buttons. See
 [My cases on the phone](/clinicians/mobile-app/#my-cases-on-the-phone) for what it needs there.
+It shows without a connection when the patient's chart is on your phone; for other cases it
+needs one.
+
+<Shot id="mycases-10-facts-line-phone" where="ios-sim" alt="The Theatre list on the iPhone with one running case: at the foot of its card, a grey line with how long ago the case started, who is charting, the number of missing lines, and the last round with its time and how long ago it was taken">
+  iOS app in the simulator, local stack with the My cases demo seed and the anesthesia record on,
+  signed in as james@demo.firstline.local. Start his case of today from My cases, chart one round
+  on it, then open the Theatre list. The readings are made up.
+</Shot>
 
 ## Faces
+<Tags of="offline cases" />
 
 Staff show as their picture, or initials without one: surgeon, anesthesia, then assistant, with a
 dashed circle for an empty place. Point at the faces for the names. Patients get no picture here.
 
 ## Month, Week and Day
+<Tags of="offline cases" />
 
 Both pages have **Month · Week · Day**, **Today**, and a mission button (**Whole mission** on the
 Theatre list) for all of the mission's dates. On My cases they show only your own cases.
@@ -124,6 +140,7 @@ The **12 h / 24 h** switch and the time zone menu above the Day view ask after a
 here for now** or **Save as my default** ([Settings](#settings)).
 
 ## Who sees and changes a mission's list
+<Tags of="offline cases" />
 
 A mission's list is open to its members, its planners and anesthesia lead, and admins; others
 don't see it. What each may do follows the mission's case style (below). Someone on a case can
@@ -131,6 +148,7 @@ always start it and take themselves off it, and answering a [call](#calling-for-
 a member. Admins add members in [Missions](/admin/missions/#members).
 
 ## How you get onto a case
+<Tags of="online cases" />
 
 An admin picks one of three styles for each mission (see [Missions](/admin/missions/#cases)):
 
@@ -143,13 +161,16 @@ An admin picks one of three styles for each mission (see [Missions](/admin/missi
 Being on a case adds you to the patient's care team, and the chart reaches your phone.
 
 ## Calling for someone
+<Tags of="partly cases notifications" />
 
 When a case is missing a surgeon, an assistant or anesthesia, **Ask who can take this** (in its
 **…** menu) tells the clinicians who could fill the place. Answer **I can take it**: under Pick your
 own that puts you on; otherwise the planner decides. On the phone this works offline too: the
 answer goes out once you're back online, and you're told if someone else took the place first.
+**Ask who can take this** needs a connection.
 
 ## Asked for, no case yet (beta) [#asked-for]
+<Tags of="web-only anesthesia cases" />
 
 While the anesthesia record is switched on, the Theatre list's gaps card also lists the open
 [requests for anesthesia](/clinicians/anesthesia/asking-for-anesthesia/): patients someone
@@ -160,6 +181,7 @@ asked anesthesia for who have no case for it yet.
 - Whoever may take a request sees **I'll take it**.
 
 ## Printing and the mission chat
+<Tags of="online cases messaging" />
 
 **Print** gives the day's list for the wall, with initials and record numbers only. Planners and
 admins can **Send to mission chat**, or tick it when publishing.
@@ -170,6 +192,7 @@ admins can **Send to mission chat**, or tick it when publishing.
 </Shot>
 
 ## Settings
+<Tags of="online cases account notifications" />
 
 In **Profile → Settings**:
 

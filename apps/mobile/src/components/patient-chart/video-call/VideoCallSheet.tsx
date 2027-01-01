@@ -22,6 +22,7 @@ import { CallStage } from './components/CallStage';
 import { CallControls } from './components/CallControls';
 import { CallPillThumb } from './components/CallPillThumb';
 import { spacing } from '../../../utils/theme';
+import { useCallScreenOpen } from '../../../hooks/useCallScreenOpen';
 
 export const VideoCallSheet: React.FC = () => {
   const session = useVideoCallSession();
@@ -42,6 +43,8 @@ export const VideoCallSheet: React.FC = () => {
     connectionState === 'connecting' ||
     connectionState === 'connected' ||
     connectionState === 'reconnecting';
+  // A tapped notification waits while the call is on (utils/notifications/callScreen.ts).
+  useCallScreenOpen(visible);
 
   // Identity of the call currently being shown, NOT whether one exists.
   const callId = session.activeCall?.sessionId ?? null;

@@ -12,7 +12,7 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import {
   PAGE_SIZE_MAX,
   chartAccessCsv,
@@ -29,9 +29,8 @@ import { chartAccessLog } from "@/db/schema";
 import { demoVisitorRowFilter } from "@/lib/demo/visitorTargets";
 
 export async function GET(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!session.isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
 
   try {
     await purgeExpiredChartAccessSoon();

@@ -1,0 +1,551 @@
+/* styles/globals.css: research.firstline.care */
+@import 'tailwindcss';
+
+/* Dark mode follows the `.dark` class on <html> (set before first paint in app/layout.tsx). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+}
+
+/* Palette (teal, blue, …) generated from @firstline/shared/theme, the same file as apps/site */
+@import './generated-palette.css';
+
+/* --font-sans (Inter), --font-mono (Geist Mono), generated */
+@import './fonts.generated.css';
+
+/* :root / .dark colour variables, generated from @firstline/shared/theme (the site's values).
+   Run: pnpm --filter @firstline/shared generate:css */
+@import './theme.generated.css';
+
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  a {
+    transition: color 150ms ease;
+  }
+
+  ::selection {
+    background: var(--color-teal-200);
+    color: var(--color-teal-950);
+  }
+}
+
+/* ---- Article body (MDX). Plain elements, styled here so content files stay plain Markdown. ---- */
+@layer components {
+  .article {
+    font-size: 1.0625rem;
+    line-height: 1.7;
+  }
+
+  .article > * + * {
+    margin-top: 1.1em;
+  }
+
+  .article h2 {
+    margin-top: 2.4em;
+    font-size: 1.5rem;
+    line-height: 1.25;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    scroll-margin-top: 1.5rem;
+  }
+
+  .article h3 {
+    margin-top: 1.9em;
+    font-size: 1.15rem;
+    line-height: 1.35;
+    font-weight: 600;
+    scroll-margin-top: 1.5rem;
+  }
+
+  .article h2 + *,
+  .article h3 + * {
+    margin-top: 0.6em;
+  }
+
+  .article a {
+    color: var(--color-teal-700);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .article a:hover {
+    color: var(--color-teal-900);
+  }
+
+  .dark .article a {
+    color: var(--color-teal-300);
+  }
+
+  .dark .article a:hover {
+    color: var(--color-teal-200);
+  }
+
+  .article strong {
+    font-weight: 620;
+  }
+
+  .article ul,
+  .article ol {
+    padding-left: 1.3em;
+  }
+
+  .article ul {
+    list-style: disc;
+  }
+
+  .article ol {
+    list-style: decimal;
+  }
+
+  .article li + li {
+    margin-top: 0.4em;
+  }
+
+  .article li::marker {
+    color: hsl(var(--muted-foreground));
+  }
+
+  .article blockquote {
+    border-left: 3px solid var(--color-teal-500);
+    padding-left: 1em;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .article code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: hsl(var(--muted));
+    border-radius: 4px;
+    padding: 0.1em 0.35em;
+  }
+
+  .article hr {
+    border: 0;
+    border-top: 1px solid hsl(var(--border));
+    margin: 2.5em 0;
+  }
+
+  .article .figure {
+    margin-block: 2rem;
+  }
+
+  .article .figure figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* Tables scroll sideways on a phone instead of squeezing the numbers. */
+  .article .table-wrap {
+    overflow-x: auto;
+    margin-left: -1rem;
+    margin-right: -1rem;
+    padding: 0 1rem;
+  }
+
+  .article table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .article th,
+  .article td {
+    text-align: left;
+    padding: 0.55em 0.75em;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  .article th:first-child,
+  .article td:first-child {
+    padding-left: 0;
+  }
+
+  .article th {
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .article td:not(:first-child) {
+    white-space: nowrap;
+  }
+
+  /* Phones: let the model names wrap so the row labels keep room to read. */
+  @media (max-width: 640px) {
+    .article table {
+      font-size: 0.85rem;
+    }
+
+    .article th,
+    .article td {
+      padding: 0.5em 0.5em;
+    }
+
+    .article th {
+      white-space: normal;
+    }
+
+    .article td:first-child {
+      min-width: 9.5rem;
+    }
+  }
+
+  .article .table-caption {
+    margin-top: 0.5em;
+    font-size: 0.85rem;
+    color: hsl(var(--muted-foreground));
+  }
+}
+
+/* ---- Article title block over the flickering Arabic words (components/ArticleHeader.tsx,
+   HeroWords.tsx). The band bleeds to the page padding; a scrim keeps the title readable and
+   the field fades out downwards. ---- */
+@layer components {
+  .article-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-inline: -1rem;
+    padding: 1.75rem 1rem 1.5rem;
+    border-radius: 0.75rem;
+  }
+
+  @media (min-width: 640px) {
+    .article-hero {
+      margin-inline: -1.5rem;
+      padding: 2.25rem 1.5rem 1.75rem;
+    }
+  }
+
+  .article-hero .hero-words,
+  .article-hero-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .article-hero .hero-words {
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 600ms ease;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 55%, rgba(0, 0, 0, 0.3) 85%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 55%, rgba(0, 0, 0, 0.3) 85%, transparent 100%);
+  }
+
+  .article-hero .hero-words[data-ready] {
+    opacity: 0.85;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .article-hero .hero-words {
+      transition: none;
+    }
+  }
+
+  /* Over the field: the page colour, nearly solid behind the title and thinning towards the
+     edges, then a vignette that dissolves the field's rectangle into the page. */
+  .article-hero-scrim {
+    background:
+      radial-gradient(130% 120% at 50% 50%,
+        hsl(var(--background) / 0) 55%,
+        hsl(var(--background) / 0.85) 85%,
+        hsl(var(--background)) 100%),
+      radial-gradient(110% 120% at 30% 50%,
+        hsl(var(--background) / 0.88) 0%,
+        hsl(var(--background) / 0.7) 45%,
+        hsl(var(--background) / 0.25) 80%,
+        hsl(var(--background) / 0) 100%);
+  }
+}
+
+/* ---- Article figures (components/ArticleFigures.tsx). Clay renders with transparent
+   backgrounds sit on a rounded plate a step off the page colour, so they read on the white page
+   and the dark one. ---- */
+:root {
+  --plate: #e4eae9;
+}
+
+.dark {
+  --plate: #141b1b;
+}
+
+@layer components {
+  .article .fig {
+    margin-block: 2rem;
+  }
+
+  .article .fig-stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.875rem;
+    background: var(--plate);
+  }
+
+  .article .fig-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .article .fig figcaption {
+    margin-top: 0.6rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* Image, paragraph, image: one row wider than the text column, stacked on a narrow screen. */
+  .article .sandwich {
+    display: grid;
+    gap: 1.25rem;
+    margin-block: 2rem;
+  }
+
+  .article .sandwich .fig {
+    margin: 0;
+  }
+
+  .article .sandwich-text > p {
+    margin: 0;
+  }
+
+  .article .sandwich-text > p + p {
+    margin-top: 1em;
+  }
+
+  @media (min-width: 900px) {
+    .article .sandwich {
+      width: min(1120px, calc(100vw - 48px));
+      margin-left: calc(50% - min(560px, 50vw - 24px));
+      grid-template-columns: 1fr minmax(0, 0.85fr) 1fr;
+      gap: 2rem;
+      align-items: start; /* the two images line up even when their captions differ */
+    }
+
+    .article .sandwich-text {
+      align-self: center;
+    }
+  }
+
+  /* Small figures float beside their paragraph; on a phone they sit above it. */
+  .article .fig-float {
+    width: min(100%, 340px);
+    margin: 1.75rem auto;
+  }
+
+  @media (min-width: 640px) {
+    .article .fig-float {
+      float: right;
+      width: 240px;
+      margin: 0.35rem 0 1rem 1.75rem;
+    }
+
+    .article h2 {
+      clear: both;
+    }
+  }
+
+  .article .fig-glass-teal,
+  .article .fig-glass-coral {
+    filter: drop-shadow(0 10px 8px rgb(0 0 0 / 0.18));
+  }
+
+  /* Animation parts, hidden in the final still (see "Figure motion" below). */
+  .article .fig-cover {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: var(--plate);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .article [data-motion='routing'] .fig-layer {
+    opacity: 0;
+  }
+
+  .article .fig-glow {
+    position: absolute;
+    width: 22%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(77 180 173 / 0.55), rgb(77 180 173 / 0) 70%);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* ---- Figure motion. components/FigureMotion.tsx sets data-anim="wait" on a figure below the
+   fold (its starting pose), then "play" when it scrolls into view. Each plays once. Without
+   that attribute (reduced motion, no JavaScript, or already on screen) the final still shows.
+   ---- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Intake: the three stages appear left to right. */
+  .article [data-anim='wait'] .fig-cover {
+    opacity: 1;
+  }
+
+  .article [data-anim='play'] .fig-cover {
+    opacity: 1;
+    animation: fig-fade-out 0.7s ease-out forwards;
+    animation-delay: calc(0.2s + var(--i) * 0.75s);
+  }
+
+  /* Routing: the left tray flickers, the middle one lights and stays, the right flickers. */
+  .article [data-anim='wait'][data-motion='routing'] .fig-layer {
+    opacity: 1;
+  }
+
+  .article [data-anim='play'][data-motion='routing'] .fig-layer {
+    opacity: 1;
+    animation: fig-fade-out 0.6s ease-in-out 1.1s forwards;
+  }
+
+  .article [data-anim='play'] .fig-glow {
+    animation: fig-flash 0.8s ease-in-out forwards;
+    animation-delay: calc(0.3s + var(--i) * 1.6s);
+  }
+
+  /* Look first: the flagged card rises off the stack and tips once. */
+  .article [data-motion='look-first'] .fig-layer {
+    transform-origin: var(--ox) var(--oy);
+  }
+
+  .article [data-anim='wait'][data-motion='look-first'] .fig-layer {
+    transform: translateY(7%);
+  }
+
+  .article [data-anim='play'][data-motion='look-first'] .fig-layer {
+    animation: fig-rise 1.3s cubic-bezier(0.3, 0.7, 0.3, 1) 0.2s both;
+  }
+
+  /* Unsure: the question mark bobs twice. */
+  .article [data-anim='play'][data-motion='unsure'] .fig-layer {
+    animation: fig-bob 0.9s ease-in-out 0.3s 2;
+  }
+
+  /* Two models: each glass glides down the list, pausing on rows, and settles. */
+  .article [data-anim='wait'] .fig-glass-teal {
+    transform: translateY(calc(-1 * var(--pitch)));
+  }
+
+  .article [data-anim='wait'] .fig-glass-coral {
+    transform: translateY(calc(-3 * var(--pitch)));
+  }
+
+  .article [data-anim='play'] .fig-glass-teal {
+    animation: fig-glide-teal 2.2s ease-in-out 0.2s both;
+  }
+
+  .article [data-anim='play'] .fig-glass-coral {
+    animation: fig-glide-coral 3.4s ease-in-out 0.6s both;
+  }
+
+  @keyframes fig-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fig-flash {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    45% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes fig-rise {
+    0% {
+      transform: translateY(7%);
+    }
+    55% {
+      transform: translateY(-1.5%);
+    }
+    70% {
+      transform: translateY(0) rotate(-3deg);
+    }
+    85% {
+      transform: rotate(1.5deg);
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes fig-bob {
+    0%,
+    100% {
+      transform: none;
+    }
+    50% {
+      transform: translateY(-4%);
+    }
+  }
+
+  @keyframes fig-glide-teal {
+    0%,
+    35% {
+      transform: translateY(calc(-1 * var(--pitch)));
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes fig-glide-coral {
+    0%,
+    14% {
+      transform: translateY(calc(-3 * var(--pitch)));
+    }
+    32%,
+    44% {
+      transform: translateY(calc(-2 * var(--pitch)));
+    }
+    62%,
+    74% {
+      transform: translateY(calc(-1 * var(--pitch)));
+    }
+    100% {
+      transform: none;
+    }
+  }
+}

@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation";
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { updatePatient } from "@/lib/api";
 import { isClinician, isTriage as isTriageAccount } from "@firstline/shared/user";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 
 export function PatientTable({
   rows,
@@ -56,6 +57,8 @@ export function PatientTable({
 
   const { setToast } = useToast();
   const isMobile = useIsMobile();
+  // The organization's status set (org-modules D5): status pickers and the triage gate read it.
+  const statusSet = usePatientStatusSet();
   const router = useRouter();
 
   // Chat modal state
@@ -100,6 +103,7 @@ export function PatientTable({
     isAllExpanded,
     setToast,
     refreshData,
+    statusSet,
   });
 
   // Track active patient drawer state
@@ -152,10 +156,7 @@ export function PatientTable({
                   handlePriorityChange(patientId, newPriority ?? null)
                 }
                 onSpecialtyChange={(patientId, specialty) =>
-                  handleSpecialtyChangeWithNotification(
-                    patientId,
-                    specialty as DoctorSpecialtyList,
-                  )
+                  handleSpecialtyChangeWithNotification(patientId, specialty)
                 }
                 onOpenPatient={(patient: PatientWithMessages) => {
                   // Goes through the same gate as the desktop row click —

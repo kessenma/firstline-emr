@@ -1,15 +1,32 @@
 export const dynamic = "force-dynamic";
 
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { missions } from "@/db/schema/missions";
 import { users } from "@/db/schema/users";
 import { eq, sql } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { memberOfMissionSql } from "@/lib/missions/membership";
 import { notificationService } from "@/lib/NotificationService";
 import type { MissionHospital } from "@/db/schema/missions";
 import { enumValueProblem } from "@/lib/enumField";
+import { dateFieldProblem, idFieldProblem, isValidUuid, readDateField } from "@/lib/validation";
+
+/** The calendar day (UTC) of a stored or sent date, or null for none. */
+function dayOf(value: Date | null | undefined): string | null {
+  return value ? value.toISOString().slice(0, 10) : null;
+}
+
+/** What to tell members about one date field, or null when its day did not change. */
+function dateChange(label: string, old: Date | null, sent: Date | null | undefined): string | null {
+  if (sent === undefined) return null;
+  const before = dayOf(old);
+  const after = dayOf(sent);
+  if (before === after) return null;
+  if (!after) return `removed ${label}`;
+  return `updated ${label}`;
+}
 
 function computeChangeSummary(
   oldMission: typeof missions.$inferSelect,
@@ -32,12 +49,12 @@ function computeChangeSummary(
   if (updates.status !== undefined && updates.status !== oldMission.status) {
     changes.push(`changed status to ${updates.status}`);
   }
-  if (updates.startDate !== undefined) {
-    changes.push("updated start date");
-  }
-  if (updates.endDate !== undefined) {
-    changes.push("updated end date");
-  }
+  // The phone's edit form sends both dates on every save: name a date only when its day
+  // really changed (or it was set or cleared).
+  const startChange = dateChange("start date", oldMission.startDate, updates.startDate);
+  if (startChange) changes.push(startChange);
+  const endChange = dateChange("end date", oldMission.endDate, updates.endDate);
+  if (endChange) changes.push(endChange);
 
   // Compare hospitals
   if (updates.hospitals !== undefined) {
@@ -90,13 +107,8 @@ function computeChangeSummary(
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { missionId, name, country, city, hospitals, defaultIntakeHospital, description, status, startDate, endDate, urls } =
       await request.json();
@@ -107,6 +119,20 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+    // The id goes into a uuid column, the dates into timestamp columns: text that is neither
+    // is a 400 that names the field, not a database error and a 500.
+    if (typeof missionId !== "string" || !isValidUuid(missionId)) {
+      return NextResponse.json({ message: idFieldProblem("missionId"), field: "missionId" }, { status: 400 });
+    }
+    const start = readDateField(startDate);
+    const end = readDateField(endDate);
+    for (const [field, value] of [["startDate", start], ["endDate", end]] as const) {
+      if (value === "invalid") {
+        return NextResponse.json({ message: dateFieldProblem(field), field }, { status: 400 });
+      }
+    }
+    const sentStart = startDate === undefined || start === "invalid" ? undefined : start;
+    const sentEnd = endDate === undefined || end === "invalid" ? undefined : end;
 
     // status goes into an enum column: a value outside the database's list is a 400 that names
     // the field (lib/enumField.ts), not a 500.
@@ -136,8 +162,8 @@ export async function POST(request: NextRequest) {
       ...(defaultIntakeHospital !== undefined && { defaultIntakeHospital: defaultIntakeHospital || null }),
       ...(description !== undefined && { description: description || null }),
       ...(status !== undefined && { status }),
-      ...(startDate !== undefined && { startDate: startDate ? new Date(startDate) : null }),
-      ...(endDate !== undefined && { endDate: endDate ? new Date(endDate) : null }),
+      ...(sentStart !== undefined && { startDate: sentStart }),
+      ...(sentEnd !== undefined && { endDate: sentEnd }),
       ...(urls !== undefined && { urls }),
       updatedAt: new Date(),
     };
@@ -157,7 +183,7 @@ export async function POST(request: NextRequest) {
 
     // Compute change summary and send notifications
     const changes = computeChangeSummary(oldMission, {
-      name, country, city, hospitals, description, status, startDate, endDate, urls,
+      name, country, city, hospitals, description, status, startDate: sentStart, endDate: sentEnd, urls,
     });
 
     if (changes.length > 0) {
@@ -182,9 +208,12 @@ export async function POST(request: NextRequest) {
             message: notificationMessage,
             recipientIds: memberIds,
             title: `${missionDisplayName} Updated`,
-            sourceId: session.userId,
-            redirectTo: `/missions/${missionId}`,
-            pushData: { type: "mission_updated", missionId },
+            // The mission is the source: the phone finds it by sourceId (the link is
+            // Profile, where missions are listed). The admin is named as the sender.
+            sourceId: missionId,
+            senderId: session.userId,
+            redirectTo: noticeLink("mission.updated"),
+            pushData: { type: noticePushType("mission.updated"), missionId },
           });
 
           console.log(`Sent mission update notifications to ${memberIds.length} members`);

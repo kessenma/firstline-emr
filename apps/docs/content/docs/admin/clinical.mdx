@@ -1,6 +1,6 @@
 ---
 title: Clinical operations
-description: Medication orders, care-team conflicts, and the message the Telegram bot sends new patients.
+description: Medication orders, care-team conflicts, the chart access record, and the message the Telegram bot sends new patients.
 keyFiles:
   - apps/web/components/adminDashboard/sections/med-orders/MedOrderViewModel.ts
   - apps/web/components/adminDashboard/sections/care-team-conflicts/CareTeamConflictsViewModel.ts
@@ -26,11 +26,22 @@ code:
   - apps/mobile/src/viewModels/admin/useMedOrdersViewModel.ts
   - apps/mobile/src/viewModels/admin/usePatientIntakeViewModel.ts
   - apps/mobile/src/hooks/useCareTeamConflicts.ts
-  - apps/notifications-server/handlers.go
+  - apps/mobile/src/components/admin/sections/careTeamConflicts/
+  - apps/mobile/src/viewModels/admin/useCareTeamConflictsViewModel.ts
+  - apps/mobile/src/components/patient-chart/ChartConflictResolve.tsx
+  - apps/web/components/adminDashboard/sections/chart-access/
+  - apps/web/app/api/admin/GET/chart-access/route.ts
+  - apps/web/app/api/admin/GET/chart-looks/route.ts
+  - apps/web/app/api/admin/POST/end-chart-look/route.ts
+  - apps/web/app/api/admin/POST/chart-access-retention/route.ts
+  - apps/mobile/src/components/admin/sections/chartAccessRecord/
+  - apps/mobile/src/viewModels/admin/useChartAccessRecordViewModel.ts
+  - apps/mobile/src/utils/admin/chartAccess.ts
+  - apps/telegram-bots/handlers.go
 ---
 
-Three sections touch patient care directly: **Medical Orders** and **Care Team Conflicts** (under
-Clinical Operations) and **Telegram Bot Settings** (under Patient Intake).
+Four sections touch patient care directly: **Medical Orders**, **Care Team Conflicts** and **Chart
+Access Record** (under Clinical Operations) and **Telegram Bot Settings** (under Patient Intake).
 
 ## Medical Orders
 
@@ -54,6 +65,14 @@ Every medication order clinicians have placed, across all patients, for pharmacy
   procurement list.
 - The table and the file hold patient names and phone numbers. Store and share the file like any
   other patient record.
+- On the iPhone app: **Admin** tab → **Medical Orders** lists the same orders as cards, with search.
+  **Export CSV** and **PDF** open the share sheet. When the organization blocks screenshots, the
+  PDF shows patients as initials.
+
+<Shot id="clinops-04-phone-medical-orders" where="ios-sim" alt="Medical Orders in the iPhone app: the search box, the Export CSV and PDF buttons, and orders as cards">
+  iOS app in the simulator, local demo, signed in as amira@demo.firstline.local. Admin tab →
+  Medical Orders. Blur patient names, phone numbers and prescriber names.
+</Shot>
 
 Who should use it: whoever orders and hands out medicines for the mission.
 
@@ -74,6 +93,9 @@ both clinicians.
   planned for the same patient on one day show as a warning on the list instead.
 - Everyone involved gets a "Care Team Conflict Resolved" notification naming the lead.
 - Who resolved it, and when, is recorded.
+- On the iPhone app: **Admin** tab → **Care Team Conflicts** lists the same conflicts as cards, with the
+  same **Resolve** steps. Admins also find **Resolve** on the conflict banner of the patient's
+  chart. The list shows without a connection; resolving needs one.
 
 <Shot id="clinops-02-care-team-conflict" where="web" alt="The Resolve Care Team Conflict dialog with two clinicians to choose from">
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Care Team Conflicts, click
@@ -83,6 +105,27 @@ both clinicians.
 
 Who should use it: the mission's medical lead. Choosing a lead is a clinical decision, so talk to
 both clinicians first.
+
+## Chart Access Record
+
+Who opened or changed which patient's chart, when, and from the web or a phone; every export; and
+every 24-hour look at a chart outside the person's care team, with the reason they gave. What goes
+into the record: [Audit and logging](/developers/audit-and-logging/).
+
+- **24-hour looks running now** lists each look with the person, the patient, their reason and the
+  time left. **End early** ends one now, with an optional reason. From then on that person can't
+  open the chart unless they join the care team or start a new look. The end and your reason go
+  into the record.
+- **The record** filters by person, patient name, dates and what happened. Click a person or a
+  patient in a row to show only theirs. **Export CSV** downloads the filtered record.
+- **Keep the record for** sets how long entries are kept (1 to 10 years, 6 by default). Older
+  entries are removed for good once a day, and right after you choose a shorter period.
+- On the iPhone app: **Admin** tab → **Chart Access Record** has the same parts, as cards. Dates use
+  the phone's date picker, **Load more** shows the next entries, and **Export CSV** opens the
+  share sheet. A shorter period asks first. It reads the server, so it needs a connection.
+- The record and the file name patients. Store and share the file like any other patient record.
+
+Who should use it: the admin who reviews access to patient records.
 
 ## Telegram Bot Settings
 
@@ -110,12 +153,15 @@ What to know:
 - One message goes to every new patient. With **Use Default intake message**, the text saved is the
   built-in message in the language you picked; the bot doesn't switch language per patient. To reach
   patients in several languages, write them all into one message.
-- The **Confirmation Message** is saved with the settings but isn't sent today. After a patient
-  submits the form, the bot sends a built-in thank-you message in the language the patient chose.
+- **Send Custom Confirmation Message** sends your own message after a patient submits the form.
+  Ticking it unticks **Use Default intake message**, so both messages are your own. Without it, the
+  bot sends a built-in thank-you with your organization's name, in the language the patient chose.
 - **Previous Patient Intake Settings** shows the saved message, who saved it and when. Each save
   replaces the last one.
-- The bot itself (its name, picture and access token) is set up by IT: see [Service: Telegram bot
-  and push](/services/telegram-bot/).
+- On the iPhone app: **Admin** tab → **Telegram Bot Settings** has the same choices as switches, a
+  **Telegram preview** and **Previous settings**.
+- The bot itself (its name, picture and access token) is set up by IT: see [Service: Telegram
+  bots](/services/telegram-bot/).
 
 Who should use it: the mission coordinator, who knows what patients should be told first (for
 example the mission name and what happens next).

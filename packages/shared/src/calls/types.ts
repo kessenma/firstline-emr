@@ -145,9 +145,8 @@ export function parseCallSummary(text: string): CallSummaryPayload | null {
 }
 
 /**
- * Payload carried by a VoIP push. Every value is a string: Gorush types
- * PushNotification.Data as map[string]string in Go and rejects anything else
- * with a 400 that the web client swallows.
+ * Payload carried by a VoIP push. Every value is a string: the push gateway's call
+ * data is a map of strings (docs/features/push-gateway/contract.md).
  */
 export interface VoipCallPushPayload {
   event: 'invite' | 'cancel';

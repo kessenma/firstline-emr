@@ -2,11 +2,11 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import crypto from "crypto";
 import { db } from "@/db";
 import { backups } from "@/db/schema";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { encryptBackup } from "@/lib/backup/encryptionService";
 import {
@@ -28,13 +28,8 @@ export async function POST(request: Request) {
   const demoBlock = await demoBlockForUpload(request);
   if (demoBlock) return demoBlock;
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // One request holds the whole file in memory: cap it. The admin dashboard
     // sends larger backups in parts (upload-parts).

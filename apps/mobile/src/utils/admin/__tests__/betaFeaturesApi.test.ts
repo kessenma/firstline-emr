@@ -1,5 +1,7 @@
 // The admin calls behind the phone's Beta features section (utils/admin/betaFeaturesApi.ts).
 import {
+  betaFeaturesIntro,
+  demoSwitchLine,
   lastChangeLine,
   limitChoiceInput,
   loadBetaFeatures,
@@ -65,5 +67,20 @@ describe('the admin calls behind Beta features', () => {
     expect(lastChangeLine({ ...feature, enabled: false, changedByName: null })).toMatch(/^Switched off on 3 Mar 2026, /);
     expect(lastChangeLine({ enabled: false, changedAt: null, changedByName: null })).toBe('Never switched on.');
     expect(lastChangeLine({ enabled: false, changedAt: 'not a date', changedByName: null })).toBe('Never switched on.');
+  });
+
+  test('on a demo the line under a feature says why its switch is locked, in the web’s words', () => {
+    // The anesthesia record is the one feature a demo has on for every visitor.
+    expect(demoSwitchLine({ key: 'anesthesia_record', enabled: true })).toBe('Always on in the demo.');
+    // Off on a demo (it should not happen), or a feature the demo does not switch on: the plain note.
+    expect(demoSwitchLine({ key: 'anesthesia_record', enabled: false })).toBe('Not available in the demo');
+    expect(demoSwitchLine({ key: 'something_else', enabled: true })).toBe('Not available in the demo');
+  });
+
+  test('on a demo the lines above the list leave out the sentences about switching', () => {
+    expect(betaFeaturesIntro(true)).toBe('Built, and still being tried.');
+    expect(betaFeaturesIntro(false)).toBe(
+      'Built, and still being tried. Each one is off until an admin switches it on, for the whole organization. Switching one off hides it; nothing recorded is removed.',
+    );
   });
 });

@@ -17,10 +17,10 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { userProfileLogs, users } from "@/db/schema";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { endStaffSessionsOf, type StaffSessionKind } from "@/lib/sessions";
 import { errorSummary } from "@/lib/errorSummary";
 
@@ -41,13 +41,8 @@ const LOG_FIELD: Record<StaffSessionKind, string> = {
 };
 
 export async function POST(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session) {
-    return NextResponse.json({ message: "Sign in first" }, { status: 401 });
-  }
-  if (!session.isAdmin) {
-    return NextResponse.json({ message: "Unauthorized access" }, { status: 403 });
-  }
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
 
   let userId: unknown;
   let kind: unknown;

@@ -11,6 +11,8 @@
 //               takes over its template's places in it
 //   links       the template's notifications (those about a patient point at the patient's copy);
 //               made again after every reset, which wipes them with the shared data
+//   samples     one notice of each kind the copy's role gets, pointing at its own records
+//               (./sampleNotices.ts); given with the links, and again when the role changes
 //   cleanup     the reset keeps the accounts and spaces of visitors who used the demo in the last
 //               24 hours and deletes every other copy (lib/demo/reset.ts); the nightly call runs it
 //
@@ -18,7 +20,7 @@
 
 import { and, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import type { DemoRole } from "@firstline/shared/demo";
+import type { DemoRole, DemoSetup } from "@firstline/shared/demo";
 import { db } from "@/db/connection";
 import {
   admins,
@@ -30,7 +32,7 @@ import {
   userSettings,
   users,
 } from "@/db/schema";
-import { DEMO_ADMIN_KEY, DEMO_DOCTOR_KEY, DEMO_DOMAIN, seedId, type SeedTx } from "./seed";
+import { DEMO_ADMIN_KEY, DEMO_ANESTHESIA_KEY, DEMO_DOCTOR_KEY, DEMO_DOMAIN, seedId, type SeedTx } from "./seed";
 import type { LastCopyFacts } from "./visitorCheck";
 import {
   adoptAccountInSpace,
@@ -49,6 +51,7 @@ import {
 } from "./visitorRules";
 import { type StoredAccountType } from "@firstline/shared/user";
 import { assignPersonSpecialties, type SpecialtyWriter } from "@/lib/specialties/assign";
+import { DEMO_SAMPLE_SOURCE, giveSampleNotices } from "./sampleNotices";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 
 /** Serialises the making of copies, so the limits hold when many visitors enter at once. */
@@ -69,6 +72,9 @@ const ROLE_TEMPLATE: Partial<Record<DemoRole, string>> = {
   // The entry's "Triage" kind copies the same triage account as `admin`; whether the copy has
   // admin rights is the visitor's choice (./session).
   triage: DEMO_ADMIN_KEY,
+  // The entry's anesthesia clinician: a clinician who holds Anesthesia and leads the Amman
+  // mission's anesthesia (./seed). The kind takes no specialty: the copy keeps the template's.
+  anesthesia: DEMO_ANESTHESIA_KEY,
 };
 
 /** The e-mail of the seeded account a role's copies are made from. */
@@ -175,6 +181,8 @@ export interface CopyChoice {
   adminRights: boolean;
   accountType: StoredAccountType | null;
   specialty: string | null;
+  /** "Surgical missions or telehealth?", when the entry asked it: a telehealth answer offers Medicine names. */
+  setup?: DemoSetup;
 }
 
 /**
@@ -210,8 +218,11 @@ async function giveCopyOneSpecialty(
   userId: string,
   specialty: string,
   now: Date,
+  setup?: DemoSetup,
 ): Promise<void> {
-  const given = await assignPersonSpecialties(handle, userId, [specialty], now);
+  // The fields in use for the entry's answer: a telehealth clinician holds a Medicine name
+  // (./info.ts, forSetup), which the server's own fields need not have in use.
+  const given = await assignPersonSpecialties(handle, userId, [specialty], now, setup ? { setup } : {});
   if (!given.ok) throw new Error(`The demo entry offers a specialty this server does not take: ${given.message}`);
 }
 
@@ -222,7 +233,12 @@ async function giveCopyOneSpecialty(
 export async function applyChoiceToCopy(userId: string, choice: CopyChoice, now: Date): Promise<void> {
   await db.transaction(async (tx) => {
     const [copy] = await tx
-      .select({ accountType: users.accountType, doctorSpecialty: personSpecialtyNames(), adminId: admins.id })
+      .select({
+        accountType: users.accountType,
+        doctorSpecialty: personSpecialtyNames(),
+        adminId: admins.id,
+        space: users.demoSpace,
+      })
       .from(users)
       .leftJoin(admins, eq(admins.userId, users.id))
       .where(and(eq(users.id, userId), isNotNull(users.demoVisitorId)))
@@ -234,7 +250,7 @@ export async function applyChoiceToCopy(userId: string, choice: CopyChoice, now:
     }
     const held = copy.doctorSpecialty ?? [];
     if (choice.specialty && !(held.length === 1 && held[0] === choice.specialty)) {
-      await giveCopyOneSpecialty(tx, userId, choice.specialty, now);
+      await giveCopyOneSpecialty(tx, userId, choice.specialty, now, choice.setup);
     }
     if (Object.keys(changes).length > 0) {
       await tx
@@ -244,6 +260,10 @@ export async function applyChoiceToCopy(userId: string, choice: CopyChoice, now:
     }
     if (!!copy.adminId !== choice.adminRights) {
       await setCopyAdminRights(tx, userId, choice.adminRights, now);
+    }
+    // Another role gets other kinds of notice: its samples follow.
+    if (changes.accountType || !!copy.adminId !== choice.adminRights) {
+      await giveSampleNotices(tx, userId, copy.space, now);
     }
   });
 }
@@ -347,7 +367,7 @@ export async function makeVisitorCopy(args: {
       lastLogin: now,
       updatedAt: now,
     });
-    if (choice?.specialty) await giveCopyOneSpecialty(tx, userId, choice.specialty, now);
+    if (choice?.specialty) await giveCopyOneSpecialty(tx, userId, choice.specialty, now, choice.setup);
 
     const [settings] = await tx
       .select()
@@ -407,67 +427,80 @@ async function spaceOfVisitorKey(tx: Tx, keyHash: string): Promise<string | null
  * apart, or a row written by hand). It was never this visitor's to read, and the row it would
  * point at does not exist. What decides is whether the patient is there, not how the
  * notification came to be: an entry never fails over a notification.
+ *
+ * Then each copy gets its own sample notices (./sampleNotices.ts). The template's own samples,
+ * should it hold any, are never copied: they fit the template's role, not the copy's.
  */
 export async function linkVisitorCopies(
   tx: Tx,
   pairs: ReadonlyArray<{ userId: string; templateId: string; space: string | null }>,
 ): Promise<void> {
-  for (const { userId, templateId, space } of pairs) {
-    const links = await tx
-      .select()
-      .from(userNotifications)
-      .where(eq(userNotifications.userId, templateId));
-    if (links.length === 0) continue;
-    const ids = [...new Set(links.map((l) => l.notificationId))];
-    const originals = await tx.select().from(notifications).where(inArray(notifications.id, ids));
-    // The patient each one is about, as this copy sees them: the patient's copy in its space,
-    // or for a copy without a space the patient itself, among those without one.
-    const patientHere = (patientId: string) => (space ? demoCopyId(space, patientId) : patientId);
-    const wanted = [...new Set(originals.flatMap((n) => (n.patientId ? [patientHere(n.patientId)] : [])))];
-    const held = new Set(
-      wanted.length === 0
-        ? []
-        : (
-            await tx
-              .select({ id: patients.id })
-              .from(patients)
-              .where(and(inArray(patients.id, wanted), space ? eq(patients.demoSpace, space) : isNull(patients.demoSpace)))
-          ).map((p) => p.id),
-    );
-    const target = new Map<string, string>();
-    for (const n of originals) {
-      if (n.patientId && !held.has(patientHere(n.patientId))) continue;
-      if (!space || !n.patientId) {
-        target.set(n.id, n.id);
-        continue;
-      }
-      const copyId = demoCopyId(space, n.id);
-      const patientCopy = demoCopyId(space, n.patientId);
-      await tx
-        .insert(notifications)
-        .values({
-          ...n,
-          id: copyId,
-          patientId: patientCopy,
-          redirectTo: n.redirectTo ? n.redirectTo.split(n.patientId).join(patientCopy) : n.redirectTo,
-        })
-        .onConflictDoNothing();
-      target.set(n.id, copyId);
-    }
-    const mine = links.filter((l) => target.has(l.notificationId));
-    if (mine.length === 0) continue;
-    await tx.insert(userNotifications).values(
-      mine.map((n) => ({
-        userId,
-        notificationId: target.get(n.notificationId) ?? n.notificationId,
-        read: n.read,
-        readAt: n.readAt,
-        dismissed: n.dismissed,
-        dismissedAt: n.dismissedAt,
-        createdAt: n.createdAt,
-      })),
-    );
+  for (const pair of pairs) {
+    await linkTemplateNotifications(tx, pair);
+    await giveSampleNotices(tx, pair.userId, pair.space);
   }
+}
+
+async function linkTemplateNotifications(
+  tx: Tx,
+  { userId, templateId, space }: { userId: string; templateId: string; space: string | null },
+): Promise<void> {
+  const links = await tx
+    .select()
+    .from(userNotifications)
+    .where(eq(userNotifications.userId, templateId));
+  if (links.length === 0) return;
+  const ids = [...new Set(links.map((l) => l.notificationId))];
+  const originals = (await tx.select().from(notifications).where(inArray(notifications.id, ids))).filter(
+    (n) => n.sourceId !== DEMO_SAMPLE_SOURCE,
+  );
+  // The patient each one is about, as this copy sees them: the patient's copy in its space,
+  // or for a copy without a space the patient itself, among those without one.
+  const patientHere = (patientId: string) => (space ? demoCopyId(space, patientId) : patientId);
+  const wanted = [...new Set(originals.flatMap((n) => (n.patientId ? [patientHere(n.patientId)] : [])))];
+  const held = new Set(
+    wanted.length === 0
+      ? []
+      : (
+          await tx
+            .select({ id: patients.id })
+            .from(patients)
+            .where(and(inArray(patients.id, wanted), space ? eq(patients.demoSpace, space) : isNull(patients.demoSpace)))
+        ).map((p) => p.id),
+  );
+  const target = new Map<string, string>();
+  for (const n of originals) {
+    if (n.patientId && !held.has(patientHere(n.patientId))) continue;
+    if (!space || !n.patientId) {
+      target.set(n.id, n.id);
+      continue;
+    }
+    const copyId = demoCopyId(space, n.id);
+    const patientCopy = demoCopyId(space, n.patientId);
+    await tx
+      .insert(notifications)
+      .values({
+        ...n,
+        id: copyId,
+        patientId: patientCopy,
+        redirectTo: n.redirectTo ? n.redirectTo.split(n.patientId).join(patientCopy) : n.redirectTo,
+      })
+      .onConflictDoNothing();
+    target.set(n.id, copyId);
+  }
+  const mine = links.filter((l) => target.has(l.notificationId));
+  if (mine.length === 0) return;
+  await tx.insert(userNotifications).values(
+    mine.map((n) => ({
+      userId,
+      notificationId: target.get(n.notificationId) ?? n.notificationId,
+      read: n.read,
+      readAt: n.readAt,
+      dismissed: n.dismissed,
+      dismissedAt: n.dismissedAt,
+      createdAt: n.createdAt,
+    })),
+  );
 }
 
 /** SQL for "copies still in use at `now`": not left, used within the last day. */
@@ -481,10 +514,14 @@ function liveVisitorIds(now: Date): SQL {
  */
 export function visitorAwareDeletes(now: Date): Record<string, SQL> {
   const live = liveVisitorIds(now);
-  const liveUsers = sql`select id from users where demo_visitor_id in (${live})`;
+  // The spaces of copies still in use, and the accounts kept: those copies, and the other
+  // accounts of their spaces (a telehealth visitor's clinicians, lib/demo/telehealthClinicians.ts).
+  const liveSpaces = sql`select demo_space from users where demo_visitor_id in (${live}) and demo_space is not null`;
+  const liveUsers = sql`select id from users
+    where demo_visitor_id in (${live}) or (demo_visitor_id is null and demo_space in (${liveSpaces}))`;
   return {
     demo_visitors: sql`delete from demo_visitors where id not in (${live})`,
-    users: sql`delete from users where demo_visitor_id is null or demo_visitor_id not in (${live})`,
+    users: sql`delete from users where id not in (${liveUsers})`,
     admins: sql`delete from admins where user_id not in (${liveUsers})`,
     user_settings: sql`delete from user_settings where user_id not in (${liveUsers})`,
     // Derived from the rows above by triggers (db/migrations/chart_sync_scope.sql): a kept copy
@@ -493,6 +530,9 @@ export function visitorAwareDeletes(now: Date): Record<string, SQL> {
     patient_access: sql`delete from patient_access where user_id not in (${liveUsers})`,
     // A visitor still using their own account stays signed in through the reset.
     staff_sessions: sql`delete from staff_sessions where user_id not in (${liveUsers})`,
+    // A kept space keeps its patients, so it keeps the record of which pool cases it drew
+    // ("Add demo patients", lib/demo/addPatients.ts): no repeats across a nightly reset.
+    demo_pool_draws: sql`delete from demo_pool_draws where space not in (${liveSpaces})`,
   };
 }
 

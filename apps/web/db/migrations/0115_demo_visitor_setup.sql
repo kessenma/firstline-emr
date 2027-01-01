@@ -1,0 +1,1 @@
+ALTER TABLE "demo_visitors" ADD COLUMN "setup" varchar(16);

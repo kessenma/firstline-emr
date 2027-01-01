@@ -33,12 +33,17 @@ import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
 import { useToast } from '@/components/hooks/useToast';
 import { isClinician } from "@firstline/shared/user";
+import { licensesFromAnswer, type LicenseView } from '@/lib/admin/medicalLicenseAnswer';
+import { emptyAccountTabText } from '@/lib/admin/accountTabs';
+import { AccountTabs } from '../../shared/AccountTabs';
 
 
 export default function ExistingDoctorsTriageEvacView() {
     const {
-        existingUsers,
-        searchedUsers,
+        shownUsers,
+        accountTab,
+        setAccountTab,
+        tabCounts,
         loadingExistingUsers,
         handleMoveToDenied,
         handleEndSessions,
@@ -82,7 +87,7 @@ export default function ExistingDoctorsTriageEvacView() {
 
     const handleAssignMission = async () => {
         if (!missionTargetUser || !selectedMissionForAssign) return;
-        const userId = missionTargetUser._id?.toString() || (missionTargetUser as any).id?.toString();
+        const userId = missionTargetUser.id;
         if (!userId) return;
 
         try {
@@ -109,13 +114,13 @@ export default function ExistingDoctorsTriageEvacView() {
     // Medical License Modal state
     const [selectedUserForLicense, setSelectedUserForLicense] = useState<User | null>(null);
     const [isMedicalLicenseModalOpen, setIsMedicalLicenseModalOpen] = useState(false);
-    const [medicalLicenses, setMedicalLicenses] = useState<any[]>([]);
+    const [medicalLicenses, setMedicalLicenses] = useState<LicenseView[]>([]);
     const [isLoadingLicense, setIsLoadingLicense] = useState(false);
     const [licenseError, setLicenseError] = useState<string | null>(null);
 
-    // Medical License handling functions
+    // Medical License handling functions. Rows carry `id` (GET existing-users).
     const handleViewMedicalLicense = async (user: User) => {
-        if (!user._id) return;
+        if (!user.id) return;
 
         setSelectedUserForLicense(user);
         setIsLoadingLicense(true);
@@ -123,7 +128,7 @@ export default function ExistingDoctorsTriageEvacView() {
         setIsMedicalLicenseModalOpen(true);
 
         try {
-            const response = await fetch(`/api/admin/get-medical-license?userId=${user._id}`, {
+            const response = await fetch(`/api/admin/get-medical-license?userId=${encodeURIComponent(user.id)}`, {
                 headers: {
                     'Content-Type': 'application/json',
                 },
@@ -133,32 +138,7 @@ export default function ExistingDoctorsTriageEvacView() {
                 throw new Error(`Failed to fetch medical license: ${response.status}`);
             }
 
-            const data = await response.json();
-            
-            // Transform the response to match our MedicalLicense interface
-            const licenses: any[] = [];
-            
-            if (data.medicalLicenseUrl) {
-                licenses.push({
-                    specialty: 'General',
-                    signedUrl: data.medicalLicenseUrl,
-                    uploadedAt: data.uploadedAt ? new Date(data.uploadedAt) : undefined,
-                    mimeType: data.mimeType,
-                });
-            }
-
-            if (data.medicalLicenses && Array.isArray(data.medicalLicenses)) {
-                data.medicalLicenses.forEach((license: any) => {
-                    licenses.push({
-                        specialty: license.specialty || 'General',
-                        signedUrl: license.signedUrl,
-                        uploadedAt: license.uploadedAt ? new Date(license.uploadedAt) : undefined,
-                        mimeType: license.mimeType,
-                    });
-                });
-            }
-
-            setMedicalLicenses(licenses);
+            setMedicalLicenses(licensesFromAnswer(await response.json()));
         } catch (error) {
             console.error('Error fetching medical license:', error);
             setLicenseError(error instanceof Error ? error.message : 'Failed to load medical license');
@@ -271,7 +251,7 @@ export default function ExistingDoctorsTriageEvacView() {
             key: 'doctorSpecialty',
             header: 'Clinician Specialty',
             hidden: !isDoctorSpecialtyVisible,
-            render: (value: string | undefined) => value || 'N/A'
+            render: (value: string[] | null | undefined) => (Array.isArray(value) && value.length > 0 ? value.join(', ') : 'N/A')
         },
         {
             key: 'countries',
@@ -351,14 +331,26 @@ export default function ExistingDoctorsTriageEvacView() {
                 </div>
             )}
 
+            {/* All / Clinicians / Triage, with counts (as the phone) */}
+            {!isLogsExpanded && (
+                <div className="mb-4">
+                    <AccountTabs
+                        value={accountTab}
+                        onChange={setAccountTab}
+                        counts={loadingExistingUsers ? undefined : tabCounts}
+                        label="Show existing users"
+                    />
+                </div>
+            )}
+
             {/* Only show table when logs are not expanded */}
             {!isLogsExpanded && (
                 <div className="overflow-x-auto w-full">
                     {loadingExistingUsers ? (
                         <div className="py-4 text-center bg-card text-foreground">Loading users...</div>
-                    ) : existingUsers.length > 0 ? (
+                    ) : shownUsers.length > 0 ? (
                         <Table
-                            data={searchTerm ? searchedUsers : existingUsers}
+                            data={shownUsers}
                             columns={columns}
                             backgroundColor="background"
                             textColor="foreground"
@@ -371,7 +363,10 @@ export default function ExistingDoctorsTriageEvacView() {
                         />
                     ) : (
                         <div className="py-4 text-center bg-card text-foreground">
-                            No existing users found.
+                            {emptyAccountTabText(
+                                accountTab,
+                                searchTerm ? 'No existing users match this search.' : 'No existing users found.',
+                            )}
                         </div>
                     )}
                 </div>
@@ -398,11 +393,11 @@ export default function ExistingDoctorsTriageEvacView() {
                         <UserProfileProvider>
                             <UserProfileView
                                 isAdmin={true}
-                                userId={editingUser._id?.toString() || (editingUser as any).id?.toString() || ''}
-                                key={editingUser._id?.toString() || (editingUser as any).id?.toString() || 'editing-user'}
+                                userId={editingUser.id || ''}
+                                key={editingUser.id || 'editing-user'}
                             />
-                        <UserProfileLogViewer userId={editingUser._id?.toString() || (editingUser as any).id?.toString() || ''} className="mt-8"/>
-                        <UserCallHistory userId={editingUser._id?.toString() || (editingUser as any).id?.toString() || ''} className="mt-4"/>
+                        <UserProfileLogViewer userId={editingUser.id || ''} className="mt-8"/>
+                        <UserCallHistory userId={editingUser.id || ''} className="mt-4"/>
                         </UserProfileProvider>
                     </DialogContent>
                 </Dialog>
@@ -464,7 +459,7 @@ export default function ExistingDoctorsTriageEvacView() {
                 onAction={() => {
                     const target = denyUser;
                     setDenyUser(null);
-                    handleMoveToDenied(target?._id?.toString() || (target as any)?.id?.toString() || '');
+                    handleMoveToDenied(target?.id || '');
                 }}
             />
             {/* End sessions: phones, browsers or both */}
@@ -489,7 +484,7 @@ export default function ExistingDoctorsTriageEvacView() {
                                 onClick={() => {
                                     const target = endSessionsUser;
                                     setEndSessionsUser(null);
-                                    const id = target?._id?.toString() || (target as any)?.id?.toString() || '';
+                                    const id = target?.id || '';
                                     handleEndSessions(id, kind);
                                 }}
                             >

@@ -279,11 +279,9 @@ uv run uvicorn app:app --host 0.0.0.0 --port 9000 --reload
 ### Testing
 
 ```bash
-# Install dev dependencies
-uv sync --all-extras
-
-# Run tests (if available)
-uv run pytest
+# tests/ uses the standard library's unittest and needs no model download: any
+# Python 3.13 with fastapi and httpx installed runs it.
+python -m unittest discover -s tests
 ```
 
 ## Migration from docker-compose.services.yml

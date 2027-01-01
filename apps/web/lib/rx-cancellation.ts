@@ -7,6 +7,7 @@
 // team" drifts — and the failure mode of that drift is a patient who was never
 // told their script is dead, or a care team who never found out.
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { rxOrders, type Patient, type RxOrder } from "@/db/schema";
@@ -211,7 +212,7 @@ async function tellCareTeam({
       recipientIds,
       patientId: patient.id,
       sourceId: rxOrder.id,
-      redirectTo: `/patient/${patient.id}?section=medications`,
+      redirectTo: noticeLink("patient.prescription_cancelled", { patientId: patient.id }),
     });
   } catch (error) {
     // The cancellation itself succeeded; failing the request now would tell the

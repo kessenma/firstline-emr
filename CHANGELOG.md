@@ -59,6 +59,7 @@ How to add a line:
 
 ### Fixed
 
+- [admins] [phone] On the demo, Beta Features shows the anesthesia record as on and locked, instead of "Not available in the demo".
 - [staff] [phone] The Round button on the anesthesia watcher's screen shows its whole label.
 - [staff] [phone] An open anesthesia case keeps its tabs in reach at the largest text sizes.
 - [staff] [phone] An anesthesia case whose staffing was not chosen yet says so.

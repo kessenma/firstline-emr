@@ -1,0 +1,1 @@
+ALTER TABLE "medgemma_settings" ADD COLUMN "look_first_on" boolean DEFAULT true NOT NULL;

@@ -54,12 +54,12 @@ export default function ChangeAccountTypeView({
   }, [onClose, isDialog]);
 
   const handleTypeChange = async (newType: AccountType) => {
-    if (!session?.user?._id || newType === accountType) return;
+    if (!session?.user?.id || newType === accountType) return;
 
     const oldType = accountType;
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/user/${session.user._id}`, {
+      const response = await fetch(`/api/user/${session.user.id}`, {
         method: "PATCH",
         body: JSON.stringify({ accountType: newType }),
         headers: { "Content-Type": "application/json" },

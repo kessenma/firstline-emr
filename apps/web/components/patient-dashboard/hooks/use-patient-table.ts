@@ -9,6 +9,7 @@ import { useMyChartLooks } from "@/components/patient-chart/care-team/useMyChart
 import type { PatientWithMessages } from "../viewModel/types";
 import type { Patient } from "@/db/schema/patients";
 import { isClinician } from "@firstline/shared/user";
+import { refreshLookFirst } from "@/components/medgemma/useLookFirst";
 
 /** Patient whose chart the current user must join a care team to open. */
 export interface BlockedChartAccess {
@@ -143,6 +144,8 @@ export function usePatientTable(
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["patients", "active"] }),
         queryClient.invalidateQueries({ queryKey: ["patients", "archived"] }),
+        // A priority is triage: MedGemma's look-first mark clears now.
+        refreshLookFirst(queryClient),
       ]);
     } catch (error) {
       console.error("❌ Error updating priority:", error);
@@ -168,6 +171,8 @@ export function usePatientTable(
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["patients", "active"] }),
       queryClient.invalidateQueries({ queryKey: ["patients", "archived"] }),
+      // After a save from a cell (the desktop Specialty cell among them): the look-first mark too.
+      refreshLookFirst(queryClient),
     ]);
   };
 

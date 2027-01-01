@@ -32,6 +32,7 @@ import {
   type RoomTeamRole,
 } from '@firstline/shared/my-cases';
 import type { PatientStackParamList } from '../../navigation/PatientStackNavigator';
+import { useBackToNotifications, type BackNavigation } from '../../hooks/useBackToNotifications';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTabBarVisibility } from '../../contexts/TabBarVisibilityContext';
@@ -115,6 +116,13 @@ export default function TheatreListScreen() {
   const colors = useThemeColors();
   const navigation = useNavigation<StackNavigationProp<PatientStackParamList>>();
   const route = useRoute<RouteProp<PatientStackParamList, 'TheatreList'>>();
+  // Opened by a notice (a planner's case-list push): Back returns to Notifications (D7).
+  const fromNotification = !!route.params?.fromNotification;
+  const backToNotifications = useBackToNotifications(
+    navigation as unknown as BackNavigation,
+    fromNotification,
+    'PatientDashboard',
+  );
   const { user } = useAuth();
   const userId = user?.id ? String(user.id) : '';
   const myName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Planner';
@@ -604,7 +612,11 @@ export default function TheatreListScreen() {
       <ScreenHeader
         title="Theatre list"
         subtitle={`${mission?.name ?? (missionId ? 'Mission' : 'Organization')} · ${dayLabel(day)}`}
-        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('MyCases'))}
+        onBack={
+          fromNotification
+            ? backToNotifications
+            : () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('MyCases'))
+        }
         right={<InfoButton label={STEPS_INFO_TITLE} onPress={() => setInfo(true)} testID="theatre-info" />}
       />
       {/* "handled": the panels (Modal) are React children of this list, so with the default a tap

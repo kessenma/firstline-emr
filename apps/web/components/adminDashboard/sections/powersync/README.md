@@ -9,7 +9,6 @@ This admin dashboard section provides monitoring and status tracking capabilitie
 
 ### 📊 Overview Tab
 - **Service Status**: Real-time health status (healthy/starting/error)
-- **Uptime Monitor**: Time since last activity
 - **Service Started**: Whether the service has fully started
 - **Response Time**: Health check response time in milliseconds
 

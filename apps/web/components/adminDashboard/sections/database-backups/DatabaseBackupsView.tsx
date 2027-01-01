@@ -1120,12 +1120,23 @@ export default function DatabaseBackupsView({
                       <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                           <Lock className="h-5 w-5 text-primary" />
-                          Encrypt & Download
+                          {backup.encrypted ? "Download" : "Encrypt & Download"}
                         </DialogTitle>
                         <DialogDescription>
-                          Enter a passphrase to encrypt this backup before
-                          downloading. You&apos;ll need this passphrase to
-                          restore it.
+                          {backup.encrypted ? (
+                            <>
+                              This backup is already encrypted. Enter the
+                              passphrase it was made with; the file downloads
+                              as stored, and restoring it asks for that
+                              passphrase.
+                            </>
+                          ) : (
+                            <>
+                              Enter a passphrase to encrypt this backup before
+                              downloading. You&apos;ll need this passphrase to
+                              restore it.
+                            </>
+                          )}
                         </DialogDescription>
                       </DialogHeader>
                       <input

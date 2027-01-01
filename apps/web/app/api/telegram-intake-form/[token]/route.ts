@@ -1,10 +1,11 @@
 // Docs: https://docs.firstline.care/patients/for-patients/
 // apps/web/app/api/telegram-intake-form/[token]/route.ts
 
+import { noticeLink } from "@firstline/shared/notifications";
 import { type NextRequest, NextResponse } from "next/server";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { patients, patientListItems } from "@/db/schema";
+import { patients, patientIntakes, patientListItems } from "@/db/schema";
 import { isValidUuid } from "@/lib/validation";
 import { intakeFormAlreadySent, intakeFormPatientView } from "@/lib/intakeFormView";
 import { validateIntakeToken, getPatientById } from "@/lib/telegram-db-helpers";
@@ -359,14 +360,20 @@ export async function POST(
       const { sendPatientRegistrationMessage } = await import(
         "@/utils/telegram/signupConfirmation"
       );
-      const { getRegistrationMessage } = await import(
+      const { registrationConfirmationText } = await import(
         "@/utils/telegram/postRegistrationConfirmation"
       );
 
       // Get the language from the updated patient data
       const patientLanguage = updatedPatient.language || formData.preferredLanguage || "english";
       const { getOrgDisplayName } = await import("@/lib/org/profile");
-      const thankYouMessage = getRegistrationMessage(patientLanguage, await getOrgDisplayName());
+      // The admin's own confirmation (Patient intake, custom) when there is one.
+      const [savedIntake] = await db
+        .select({ mode: patientIntakes.mode, confirmationMessage: patientIntakes.confirmationMessage })
+        .from(patientIntakes)
+        .orderBy(desc(patientIntakes.createdAt))
+        .limit(1);
+      const thankYouMessage = registrationConfirmationText(savedIntake, patientLanguage, await getOrgDisplayName());
 
       await sendPatientRegistrationMessage(telegramChatId, thankYouMessage);
       console.log(
@@ -397,7 +404,7 @@ export async function POST(
           patientId,
           patientName,
           eventType: "registration",
-          redirectTo: `/patient/${patientId}`,
+          redirectTo: noticeLink("patient.intake_form", { patientId }),
         });
 
       console.log(

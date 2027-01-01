@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     const verificationCode = randomHexCode(3);
     const tokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours from now
 
-    // Update user with new tokens, expiry
+    // Store the new link and code first: the email carries them, so they must work once it lands.
     await db
       .update(users)
       .set({
@@ -75,34 +75,55 @@ export async function POST(request: NextRequest) {
         verificationCode,
         verificationCodeExpiry: tokenExpiry,
         tokenSessionExpiry: null, // Reset session expiry
-        emailSentDate: new Date(),
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId));
 
-    // Track follow-up email in separate table
+    // Send email with verification code
+    try {
+      await sendNewUserEmail({
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        confirmationToken,
+        accountType: user.accountType,
+        verificationCode: verificationCode, // Use the newly generated code
+        adminSender: {
+          firstName: adminUser.firstName,
+          lastName: adminUser.lastName,
+          email: adminUser.email,
+        },
+      });
+    } catch (sendError) {
+      // Nothing went out: put the earlier link and code back, so the email the person already
+      // has keeps working, and count no follow-up.
+      await db
+        .update(users)
+        .set({
+          confirmationToken: user.confirmationToken,
+          confirmationTokenExpiry: user.confirmationTokenExpiry,
+          verificationCode: user.verificationCode,
+          verificationCodeExpiry: user.verificationCodeExpiry,
+          tokenSessionExpiry: user.tokenSessionExpiry,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, userId));
+      throw sendError;
+    }
+
+    // Only a sent email counts: "Email sent" moves and the follow-up is recorded.
+    const sentAt = new Date();
+    await db
+      .update(users)
+      .set({ emailSentDate: sentAt, updatedAt: sentAt })
+      .where(eq(users.id, userId));
     await db.insert(userFollowUpEmails).values({
       userId: user.id,
       sentByAdminId: adminUser.id,
       sentByAdminEmail: adminUser.email,
       sentByAdminName: `${adminUser.firstName} ${adminUser.lastName}`,
-      sentAt: new Date(),
+      sentAt,
       emailType: "follow-up",
-    });
-
-    // Send email with verification code
-    await sendNewUserEmail({
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      confirmationToken,
-      accountType: user.accountType,
-      verificationCode: verificationCode, // Use the newly generated code
-      adminSender: {
-        firstName: adminUser.firstName,
-        lastName: adminUser.lastName,
-        email: adminUser.email,
-      },
     });
 
     return NextResponse.json({

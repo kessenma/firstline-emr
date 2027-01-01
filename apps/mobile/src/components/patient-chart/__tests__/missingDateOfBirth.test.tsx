@@ -73,6 +73,8 @@ jest.mock('../visits', () => ({
 }));
 jest.mock('../anesthesia/EmergencyManualEntry', () => ({ EmergencyManualEntry: () => null }));
 jest.mock('../cases/PatientCasesBlock', () => ({ PatientCasesBlock: () => null }));
+// The modules seam (hooks/useModule) reads the organization profile: none here, the defaults.
+jest.mock('../../../hooks/useOrgProfile', () => ({ useOrgProfile: () => ({ profile: null }) }));
 jest.mock('../../units/MeasureEntryField', () => ({ MeasureEntryField: () => null }));
 jest.mock('../../units/MeasureValue', () => ({ MeasureValue: () => null }));
 jest.mock('../../form/SelectField', () => ({ SingleSelectField: () => null }));

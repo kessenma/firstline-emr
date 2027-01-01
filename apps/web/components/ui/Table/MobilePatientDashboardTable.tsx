@@ -1,6 +1,7 @@
 // @ts-nocheck
 "use client";
 import { motion } from "framer-motion";
+import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
@@ -23,6 +24,7 @@ import { RoleIcon } from "@/components/ui/RoleIcon";
 import { dobToAge, formatLocation } from "@/utils/patientUtils";
 import type { PatientWithMessages } from "@/components/patient-dashboard/types/patient-table-types";
 import { CLINICIAN } from "@firstline/shared/user";
+import { LookFirstMark } from "@/components/medgemma/LookFirstMark";
 
 interface MobilePatientDashboardTableProps {
   data: PatientWithMessages[];
@@ -39,6 +41,8 @@ export function MobilePatientDashboardTable({
   className,
   activePatientDrawer,
 }: MobilePatientDashboardTableProps) {
+  // A patient with no stored status reads as the start of the organization's set (org-modules D5).
+  const statusSet = usePatientStatusSet();
   const [navigatingPatientId, setNavigatingPatientId] = useState<string | null>(
     null,
   );
@@ -225,7 +229,7 @@ export function MobilePatientDashboardTable({
         const language = patient.language || "";
         const chiefComplaint = patient.chiefComplaint || "";
         const patientId = patient.id?.toString() || "";
-        const status = patient.status || "Pre-Op / Not Cleared";
+        const status = patient.status || statusSet[0];
         const priority = patient.priority || "Not Selected";
         const specialty =
           patient.specialties && patient.specialties.length > 0
@@ -302,6 +306,7 @@ export function MobilePatientDashboardTable({
                       <h3 className="text-base sm:text-lg font-semibold text-foreground break-words">
                         Patient {lastName}
                       </h3>
+                      <LookFirstMark patientId={patient.id} className="mt-0.5" />
                       <p className="text-xs sm:text-sm text-muted-foreground truncate">
                         {age && `${age} years old`}{" "}
                         {location && `• ${location}`}

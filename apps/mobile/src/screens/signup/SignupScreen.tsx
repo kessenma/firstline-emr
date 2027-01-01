@@ -32,6 +32,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { usePasskey } from '../../hooks/usePasskey';
 import { useOptionalToast } from '../../hooks/useToast';
 import { OrgLogo } from '../../components/org/OrgLogo';
+import { signInGround as ground } from '../../theme/signInGround';
 import { FormLayout } from '../../components/form/FormLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStaffDocuments } from '../../hooks/useStaffDocuments';
@@ -304,7 +305,8 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
                   <Text style={styles.backToLoginText}>Sign In</Text>
                 </TouchableOpacity>
                 <View style={styles.logoRow}>
-                  <OrgLogo style={styles.logoImage} />
+                  {/* The ground is dark in both appearances: the Firstline mark is drawn light (not by the phone's scheme). */}
+                  <OrgLogo style={styles.logoImage} color={ground.text} />
                 </View>
                 <View style={{ width: 70 }} />
               </View>

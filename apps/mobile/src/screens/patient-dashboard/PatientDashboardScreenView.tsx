@@ -30,6 +30,8 @@ import {
 } from '../../utils/theme';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { DemoHeaderMark } from '../../components/demo/DemoHeaderMark';
+import { AddDemoPatients, useAddDemoPatients } from '../../components/demo/AddDemoPatients';
+import { demoPatientsPlace } from '../../utils/demoPatientsPlace';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
 import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../utils/textScale';
@@ -46,6 +48,11 @@ import { useChartAccess } from '../../hooks/useChartAccess';
 import { RequestChartAccessSheet } from '../../components/patient-chart/RequestChartAccessSheet';
 import { DashboardHelpSheet } from './DashboardHelpSheet';
 import { CLEARED_STATUS, ClearingPlanSheet, canClear, type ClearingTarget } from '../../components/my-cases/ClearingPlanSheet';
+import { SURGERY_MODULE, useModule } from '../../hooks/useModule';
+import { useStatusSet } from '../../hooks/useStatusSet';
+import { useMissionPhrases } from '../../hooks/useMissionPhrases';
+import { useMedGemmaRefresh } from '../../hooks/useLookFirst';
+import { dashboardActiveCount } from '../../utils/patientStatusRules';
 import { initialsOf } from '@firstline/shared/my-cases';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { typeStyles, tabularNums } from '../../theme/typography';
@@ -78,6 +85,7 @@ export const PatientDashboardScreenView: React.FC = () => {
   const {
     patients,
     filteredPatients,
+    lookFirstIds,
     isLoading,
     error,
     filters,
@@ -90,23 +98,46 @@ export const PatientDashboardScreenView: React.FC = () => {
     refreshPatients,
     updatePatientStatus,
     updatePatientHospital,
-    updatePatientPriority,
+    updatePatientPriority: savePriority,
     updatePatientNotes,
-    updatePatientSpecialties,
+    updatePatientSpecialties: saveSpecialties,
     takeCaseOffline,
   } = viewModel;
+
+  // After a triage save MedGemma's answers are read again (the look-first mark goes once a
+  // patient has a priority or a specialty; a suggestion once it has a specialty).
+  const refreshMedGemma = useMedGemmaRefresh();
+  const updatePatientPriority = async (patientId: string, priority: string) => {
+    await savePriority(patientId, priority);
+    refreshMedGemma();
+  };
+  const updatePatientSpecialties = async (patientId: string, specialties: string[]) => {
+    await saveSpecialties(patientId, specialties);
+    refreshMedGemma();
+  };
+  const onDemoPatientsAdded = () => {
+    void refreshPatients();
+    refreshMedGemma();
+  };
+  // Held here, not in the strip: the strip moves into the card list once patients arrive.
+  const demoPatients = useAddDemoPatients({ onAdded: onDemoPatientsAdded });
 
   // Only triage, coordinators and admins get the specialty picker; for
   // everyone else no handler is passed and the button stays hidden.
   const canChangeSpecialty = canChangePatientSpecialties(user);
 
   // My cases Q41: a triage account marking a patient Pre-Op / Cleared is asked for the planned
-  // operation and minutes (both optional), as on the web dashboard.
+  // operation and minutes (both optional), as on the web dashboard. The sheet is the surgery
+  // module's (org-modules seam).
+  const surgeryOn = useModule(SURGERY_MODULE);
+  const statusSet = useStatusSet();
+  // The empty state names missions in the organisation's word (Program for a telehealth visitor).
+  const missionWords = useMissionPhrases();
   const [clearing, setClearing] = useState<ClearingTarget | null>(null);
   const changeStatus = async (patientId: string, status: string) => {
     const before = patients.find((p) => String(p.id) === String(patientId));
     await updatePatientStatus(patientId, status);
-    if (status === CLEARED_STATUS && before?.status !== CLEARED_STATUS && canClear(user?.accountType)) {
+    if (surgeryOn && status === CLEARED_STATUS && before?.status !== CLEARED_STATUS && canClear(user?.accountType)) {
       setClearing({ patientId: String(patientId), label: initialsOf(before?.firstName ?? '', before?.lastName ?? '') });
     }
   };
@@ -169,6 +200,10 @@ export const PatientDashboardScreenView: React.FC = () => {
     updateFilters({ search: text });
   };
 
+  // No patients at all: the empty state replaces the list (and with it the list's header).
+  const showsEmptyState = !error && !isLoading && patients.length === 0;
+  const stripPlace = demoPatientsPlace({ isTablet, showsEmptyState });
+
   // The header stays above the list, so its text is capped (Q69): at the largest sizes on an
   // iPhone SE it used to fill the screen and break "Dashboard" mid-word. The list keeps the
   // full system size.
@@ -176,8 +211,10 @@ export const PatientDashboardScreenView: React.FC = () => {
   const titleWidth = windowWidth - 2 * spacing.base - HEADER_BUTTONS_WIDTH;
   const statLabelWidth =
     (windowWidth - 2 * spacing.base - 2 * spacing.md) / 3 - 2 * spacing.md;
+  // The middle count follows the status set: in surgery (surgical), in care (telehealth).
+  const activeCount = dashboardActiveCount(statusSet);
   const statLabelScale = wordFitFontScale(
-    'In Surgery Patients Urgent',
+    `${activeCount.label} Patients Urgent`,
     typography.fontSize.sm,
     statLabelWidth,
     CHROME_MAX_FONT_SCALE,
@@ -281,7 +318,7 @@ export const PatientDashboardScreenView: React.FC = () => {
               <Text style={[styles.statNumber, { color: colors.text }]} maxFontSizeMultiplier={STAT_NUMBER_MAX_FONT_SCALE}>
                 {
                   filteredPatients.filter(
-                    p => p.status === 'Peri-Op / In Surgery',
+                    p => p.status === activeCount.status,
                   ).length
                 }
               </Text>
@@ -289,7 +326,7 @@ export const PatientDashboardScreenView: React.FC = () => {
                 style={[styles.statLabel, { color: colors.textSecondary }]}
                 maxFontSizeMultiplier={statLabelScale}
               >
-                In Surgery
+                {activeCount.label}
               </Text>
             </View>
             <View style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -334,6 +371,11 @@ export const PatientDashboardScreenView: React.FC = () => {
           </View>
         </View>
 
+        {/* Demo visitors only: 5 made-up patients from the pool, then MedGemma (DP1-DP5). On the
+            phone it scrolls with the cards (the list's header), so it never takes the list's room;
+            with no patients yet it stays above the empty state (utils/demoPatientsPlace.ts). */}
+        {stripPlace === 'aboveContent' ? <AddDemoPatients control={demoPatients} /> : null}
+
         {/* Sync Banner */}
         {(isSyncing || isConnecting) && (
           <View style={[styles.syncBanner, { backgroundColor: colors.secondary, borderBottomColor: colors.border }]}>
@@ -367,7 +409,7 @@ export const PatientDashboardScreenView: React.FC = () => {
               </View>
             </TouchableOpacity>
           </View>
-        ) : !isLoading && patients.length === 0 ? (
+        ) : showsEmptyState ? (
           // Truly no patients synced — guide toward mission enrollment.
           // Filtered-to-zero keeps the tables' own "check your filters" empty states.
           <View style={styles.emptyMissionContainer}>
@@ -378,8 +420,7 @@ export const PatientDashboardScreenView: React.FC = () => {
               No patients in your dashboard
             </Text>
             <Text style={[styles.emptyMissionText, { color: colors.textSecondary }]}>
-              Join a mission with active patients, or confirm with your admin
-              that your mission has active patients in it.
+              {missionWords.emptyDashboardBody}
             </Text>
             <TouchableOpacity
               style={[styles.emptyMissionButton, { backgroundColor: colors.primary }]}
@@ -387,7 +428,7 @@ export const PatientDashboardScreenView: React.FC = () => {
             >
               <Globe size={16} color={colors.primaryForeground} />
               <Text style={[styles.emptyMissionButtonText, { color: colors.primaryForeground }]}>
-                View Missions in Profile
+                {missionWords.emptyDashboardButtonPhone}
               </Text>
             </TouchableOpacity>
           </View>
@@ -405,6 +446,12 @@ export const PatientDashboardScreenView: React.FC = () => {
             activePatientId={activePatientId}
             isLoading={isLoading}
             bottomInset={bottomInset}
+            lookFirstIds={lookFirstIds}
+            listHeader={
+              stripPlace === 'listHeader' ? (
+                <AddDemoPatients control={demoPatients} style={styles.stripInList} />
+              ) : undefined
+            }
             renderActions={patient => (
               <PatientMobileActions
                 patient={patient}
@@ -480,7 +527,7 @@ export const PatientDashboardScreenView: React.FC = () => {
           conflictCount={conflictCount}
         />
 
-        <ClearingPlanSheet target={clearing} onClose={() => setClearing(null)} />
+        {surgeryOn ? <ClearingPlanSheet target={clearing} onClose={() => setClearing(null)} /> : null}
 
         <DashboardHelpSheet
           visible={helpSheetVisible}
@@ -518,6 +565,12 @@ export const PatientDashboardScreenView: React.FC = () => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+  },
+  // The list's own padding is around it already.
+  stripInList: {
+    marginHorizontal: 0,
+    marginTop: 0,
+    marginBottom: spacing.md,
   },
   container: {
     flex: 1,

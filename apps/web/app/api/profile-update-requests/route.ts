@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     const checked = kind
       ? { ok: true as const, value: kind.requestValue }
       : fieldName === "doctorSpecialty"
-        ? await checkPersonSpecialties(db, session.userId, requestedValue)
+        ? await checkPersonSpecialties(db, session.userId, requestedValue, { ownSetup: true })
         : checkStoredValue(fieldName, requestedValue);
     if (!checked.ok) {
       return NextResponse.json({ error: checked.message }, { status: 400 });

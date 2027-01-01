@@ -222,7 +222,7 @@ export function autoSendState(
   return "on";
 }
 
-/** The notifications server hasn't ticked for a while: an open admin page ticks instead (AD3). */
+/** The telegram-bots container hasn't ticked for a while: an open admin page ticks instead (AD3). */
 export function isTickerSilent(tickerSeenAt: Date | null, now: Date): boolean {
   return !tickerSeenAt || now.getTime() - tickerSeenAt.getTime() > TICKER_SILENT_MS;
 }

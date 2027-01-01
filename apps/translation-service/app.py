@@ -136,12 +136,31 @@ class CacheStatsResponse(BaseModel):
     hit_rate: float
 
 
+class HealthConfig(BaseModel):
+    port: int
+    cache_max_size: int
+    cache_eviction_time_seconds: int
+
+
+class ModelDownloadProgress(BaseModel):
+    status: str  # pending, downloading, completed, error
+    # int | float keeps a whole number whole (0 stays 0, not 0.0) for the web card's text.
+    progress_percent: int | float
+    downloaded_mb: int | float
+    total_mb: int | float
+    error: Optional[str] = None
+
+
 class HealthResponse(BaseModel):
     status: str
     models_loaded: dict
     uptime_seconds: float
     cache_size: int
     timestamp: str
+    # The web dashboard's Configuration and model download cards read these two; FastAPI
+    # drops any key the model does not name (tests/test_health.py).
+    config: HealthConfig
+    download_progress: dict[str, ModelDownloadProgress]
 
 
 # Global model loading status

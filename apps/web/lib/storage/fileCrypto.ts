@@ -1,8 +1,8 @@
 // apps/web/lib/storage/fileCrypto.ts
 //
 // The format every stored file is written in (docs/features/stored-data-encryption/plan.md,
-// D1, D2 and "File format"). The notifications server writes and reads the same format
-// (apps/notifications-server/filecrypto); fileCrypto.cross.test.ts checks that each side
+// D1, D2 and "File format"). The telegram-bots container writes and reads the same format
+// (apps/telegram-bots/filecrypto); fileCrypto.cross.test.ts checks that each side
 // opens what the other wrote.
 //
 //   header (80 bytes)

@@ -1,10 +1,10 @@
 // apps/web/app/api/admin/push-devices/[id]/test/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { pushDevices } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { notificationsServerHeaders } from "@/lib/notificationsServer";
+import { sendTestAlert } from "@/lib/push/gateway";
 import { isDemo } from "@/lib/demo/config";
 import { demoBlockedBody } from "@firstline/shared/demo";
 
@@ -14,10 +14,8 @@ export async function POST(
 ) {
   try {
     // Verify admin session
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // This route calls the push server itself, so it carries its own guard:
     // a demo server sends no push (docs/features/demo-mode-plan.md, D5).
@@ -53,54 +51,19 @@ export async function POST(
       );
     }
 
-    // Get notifications server URL from environment
-    const notificationsServerUrl =
-      process.env.NOTIFICATIONS_SERVER_URL ||
-      process.env.NEXT_PUBLIC_NOTIFICATIONS_SERVER_URL ||
-      "http://notifications-server:8080";
-
-    // Prepare the test notification
-    const notification = {
-      user_id: device.userId,
-      title: "Test Notification",
-      message: `This is a test notification sent from the admin dashboard at ${new Date().toLocaleString()}`,
-      data: {
-        type: "test",
-        device_id: device.id,
-        timestamp: new Date().toISOString(),
-      },
-    };
-
-    console.log(
-      `📤 Sending test notification to device ${device.id} (${device.platform}, ${device.environment})`,
-    );
-    console.log(`   User: ${device.userId}`);
-    console.log(`   Notifications server: ${notificationsServerUrl}`);
-
-    // Send notification to notifications server
-    const response = await fetch(`${notificationsServerUrl}/api/push/send`, {
-      method: "POST",
-      headers: notificationsServerHeaders(),
-      body: JSON.stringify(notification),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text().catch(() => "Unknown error");
-      console.error(
-        `❌ Notifications server error (${response.status}):`,
-        errorText,
-      );
+    const sent = await sendTestAlert(device);
+    if (!sent.ok) {
       return NextResponse.json(
         {
           error: "Failed to send notification",
-          details: errorText,
-          status: response.status,
+          details: sent.details,
+          status: sent.status,
         },
         { status: 500 },
       );
     }
 
-    const result = await response.json();
+    const result = sent.result;
     console.log("✅ Test notification sent successfully:", result);
 
     return NextResponse.json({

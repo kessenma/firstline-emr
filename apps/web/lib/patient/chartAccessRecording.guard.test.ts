@@ -70,6 +70,10 @@ const NOT_RECORDING: { file: string; why: string }[] = [
     why: "tells the command-line tool whether a test account it made could open a patient; opens no chart",
   },
   {
+    file: "app/api/medgemma/triage-specialty/route.ts",
+    why: "GET gives the Specialty cell MedGemma's line for the rows of a dashboard page, only for charts the reader may open: names from the organization's list and a reason of 12 words, no chart opened. POST (Suggest now) reads the chart and records it (denyUnlessChartAccess)",
+  },
+  {
     file: "lib/anesthesia/requests.ts",
     why: "says whether a line of the requests queue may offer the way to a chart its reader can already open; opens no chart and sends nothing of one (its own check of a request's reader is mayOpen, which records)",
   },

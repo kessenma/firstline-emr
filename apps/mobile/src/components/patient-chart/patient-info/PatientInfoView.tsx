@@ -46,6 +46,7 @@ import { useUnitSystem } from '../../../hooks/useUnitSystem';
 import { MeasureEntryField } from '../../units/MeasureEntryField';
 import { MeasureValue } from '../../units/MeasureValue';
 import { EmergencyManualEntry } from '../anesthesia/EmergencyManualEntry';
+import { ANESTHESIA_RECORD_MODULE, SURGERY_MODULE, useModule } from '../../../hooks/useModule';
 import {
   TYPED_ENTRY_UNITS,
   typedMeasureEntry,
@@ -69,6 +70,10 @@ interface PatientInfoViewProps {
 
 export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLists = true }) => {
   const colors = useThemeColors();
+  // The chart's entries of the two modules (org-modules seam): the Cases block is surgery's,
+  // the Emergency Manual row the anesthesia record's.
+  const surgeryOn = useModule(SURGERY_MODULE);
+  const anesthesiaOn = useModule(ANESTHESIA_RECORD_MODULE);
   const chartScroll = useChartScrollHandlers();
   // Section headings wrap between words, never mid-word (Q69): the text size stops where the
   // longest word still fits the line. The header row wraps, so Edit moves below the heading
@@ -298,7 +303,9 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
       {/* Stanford's Emergency Manual (plan D19): one row at the top of what scrolls here, so it
           leaves the screen with the page (Kyle, board Q42). It draws nothing unless the
           organization has the anesthesia record switched on, and it charts nothing. */}
-      <EmergencyManualEntry style={styles.emergencyManual} testID="patient-info-emergency-manual" />
+      {anesthesiaOn ? (
+        <EmergencyManualEntry style={styles.emergencyManual} testID="patient-info-emergency-manual" />
+      ) : null}
 
       {/* Header with edit toggle */}
       <View style={styles.sectionHeader}>
@@ -493,7 +500,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
 
       {showClinicalLists && <ClinicalListsView />}
       {showClinicalLists && <VisitsView />}
-      {showClinicalLists && patientInfo?.id ? (
+      {showClinicalLists && surgeryOn && patientInfo?.id ? (
         <PatientCasesBlock patientId={String(patientInfo.id)} missionId={patientInfo.missionId || null} />
       ) : null}
 

@@ -16,6 +16,9 @@ A change people notice (staff, admins or IT) gets one line under `## [Unreleased
 
 - [staff] [phone, web] Notes keep your draft when the app closes.
 
+One line per feature, not per change: a follow-up or fix to something still under `[Unreleased]`
+edits that line instead of adding one.
+
 Who: `staff`, `admins` or `it`. Where: `web`, `phone`, `server`. Upgrade notes have no tags. Never
 type a version or a date: the release step stamps them. Write it plainly and briefly; a security
 fix gets a plain line at most. Refactors, tests and docs-only changes get no line. Check with
@@ -24,6 +27,9 @@ fix gets a plain line at most. Refactors, tests and docs-only changes get no lin
 phones read follow "add, move, then remove"
 ([developers/database-and-migrations](https://docs.firstline.care/developers/database-and-migrations/)).
 ```
+
+The "one line per feature" paragraph comes from Die Kartei's rule; Kyle said yes to it (Q8 of
+[whats-new-in-the-apps.md](whats-new-in-the-apps.md), 29 Dec 2026).
 
 ## Why here and not in `AGENTS.md`
 

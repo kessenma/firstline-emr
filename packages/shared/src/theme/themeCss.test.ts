@@ -21,6 +21,9 @@ describe('generated theme CSS', () => {
     expect(Object.keys(files).sort()).toEqual([
       'apps/docs/app/fonts.generated.css',
       'apps/docs/app/theme.generated.css',
+      'apps/research/styles/fonts.generated.css',
+      'apps/research/styles/generated-palette.css',
+      'apps/research/styles/theme.generated.css',
       'apps/site/styles/fonts.generated.css',
       'apps/site/styles/generated-palette.css',
       'apps/site/styles/theme.generated.css',
@@ -127,6 +130,13 @@ describe('apps read the generated files instead of copies', () => {
 
   test('site globals.css imports the generated palette and theme, and declares no theme colours', () => {
     const css = read('apps/site/styles/globals.css');
+    expect(css).toContain("@import './generated-palette.css';");
+    expect(css).toContain("@import './theme.generated.css';");
+    expect(ownThemeVars(css)).toEqual([]);
+  });
+
+  test('research globals.css imports the generated palette and theme, and declares no theme colours', () => {
+    const css = read('apps/research/styles/globals.css');
     expect(css).toContain("@import './generated-palette.css';");
     expect(css).toContain("@import './theme.generated.css';");
     expect(ownThemeVars(css)).toEqual([]);

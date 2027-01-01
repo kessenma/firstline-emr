@@ -6,9 +6,9 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { sql } from "drizzle-orm";
 import { db } from "@/db/connection";
-import { verifySessionFromRequest } from "@/lib/dal";
 import {
   getWebauthnRpId,
   getZitadelExternalDomain,
@@ -16,13 +16,8 @@ import {
 
 export async function GET(request: Request) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const countRows = await db.execute<{ passkeys: number; totp: number }>(
       sql`SELECT

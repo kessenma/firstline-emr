@@ -5,8 +5,21 @@ import { useState, useCallback, useEffect } from 'react';
 import { TokenStorage } from '../../services/TokenStorage';
 import { getBaseUrl } from '../../config';
 import { NO_CONNECTION_MESSAGE, readFailure } from '../../utils/apiFailure';
-import { isClinician, isTriage, type StoredAccountType } from '@firstline/shared/user';
+import {
+  MAX_DOCTOR_SPECIALTIES,
+  isClinician,
+  isTriage,
+  type StoredAccountType,
+} from '@firstline/shared/user';
+import { CountriesList, LanguagesList } from '@firstline/shared/constants';
 import { errorForLog } from '../../utils/logSafe';
+
+// What the form offers, from the same lists the web admin's form and the phone's sign-up use.
+// Specialty names come from the organization's profile in the view (hooks/useSpecialtyChoices,
+// org-modules D7); the route checks each against the server's catalogue
+// (lib/specialties/assign.ts) and takes at most MAX_DOCTOR_SPECIALTIES.
+export const LANGUAGE_OPTIONS: readonly string[] = LanguagesList;
+export const COUNTRY_OPTIONS: readonly string[] = CountriesList;
 
 export type AccountType = StoredAccountType;
 export type Gender = 'Male' | 'Female';
@@ -27,6 +40,13 @@ interface UseUserCreationViewModelReturn {
   // Form data
   formData: FormData;
   updateField: <K extends keyof FormData>(field: K, value: FormData[K]) => void;
+
+  // Choices
+  languageOptions: readonly string[];
+  countryOptions: readonly string[];
+  /** Adds or removes a specialty; a third one is not added. */
+  toggleSpecialty: (name: string) => void;
+  canAddSpecialty: boolean;
   
   // Validation
   isEmailValid: boolean;
@@ -96,6 +116,20 @@ export function useUserCreationViewModel(): UseUserCreationViewModelReturn {
     setError(null);
   }, []);
 
+  const toggleSpecialty = useCallback((name: string) => {
+    setFormData(prev => {
+      const current = prev.doctorSpecialty;
+      if (current.includes(name)) {
+        return { ...prev, doctorSpecialty: current.filter(s => s !== name) };
+      }
+      if (current.length >= MAX_DOCTOR_SPECIALTIES) return prev;
+      return { ...prev, doctorSpecialty: [...current, name] };
+    });
+    setError(null);
+  }, []);
+
+  const canAddSpecialty = formData.doctorSpecialty.length < MAX_DOCTOR_SPECIALTIES;
+
   // Validate email
   const validateEmail = useCallback(async (email: string) => {
     if (!email || !email.includes('@')) {
@@ -158,14 +192,17 @@ export function useUserCreationViewModel(): UseUserCreationViewModelReturn {
   const isAccountSpecificComplete = useCallback(() => {
     if (!formData.accountType) return false;
 
-    // Doctor requires specialty
+    // The route's rules: a Clinician needs one or two specialties, a Triage account needs a
+    // language. Countries are optional for both.
     if (isClinician(formData.accountType)) {
-      return formData.doctorSpecialty.length > 0;
+      return (
+        formData.doctorSpecialty.length > 0 &&
+        formData.doctorSpecialty.length <= MAX_DOCTOR_SPECIALTIES
+      );
     }
 
-    // Triage requires countries
     if (isTriage(formData.accountType)) {
-      return formData.countries.length > 0;
+      return formData.languages.length > 0;
     }
 
     return true;
@@ -285,6 +322,10 @@ export function useUserCreationViewModel(): UseUserCreationViewModelReturn {
   return {
     formData,
     updateField,
+    languageOptions: LANGUAGE_OPTIONS,
+    countryOptions: COUNTRY_OPTIONS,
+    toggleSpecialty,
+    canAddSpecialty,
     isEmailValid,
     emailExists,
     isValidatingEmail,

@@ -40,7 +40,8 @@ export default function AppTooOldScreen({ onChangeServer }: AppTooOldScreenProps
       <AnimatedGradientBackground />
       <ScrollView style={styles.overlay} contentContainerStyle={styles.content}>
         <View style={styles.logo}>
-          <OrgLogo style={styles.logoImage} />
+          {/* The ground is dark in both appearances: the Firstline mark is drawn light (not by the phone's scheme). */}
+          <OrgLogo style={styles.logoImage} color={ground.text} />
         </View>
         {/* One element for a screen reader: the whole sentence, as the server words it. */}
         <View accessible accessibilityRole="alert" accessibilityLabel={APP_TOO_OLD_SENTENCE}>

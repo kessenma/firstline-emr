@@ -87,7 +87,7 @@ reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not bu
 | Run Firstline all year as an ongoing program, such as a telehealth service, as well as in missions | Planned |
 | Enter your time off and sick days in your settings, so planners see on the calendar who is away and suggestions leave them out | Planned |
 | See statistics per mission down to each case (planned against actual minutes, for example), and a team summary everyone on the mission can see | Planned |
-| Get suggestions from an optional [MedGemma](/admin/medgemma/) model on a computer your organization owns: a specialty at triage, an operation from a diagnosis, a plan explained | Planned |
+| Get suggestions from an optional [MedGemma](/admin/medgemma/) model on a computer your organization owns: an operation from a diagnosis, a plan explained (the specialty at triage is built) | Planned |
 
 ## Mobile and offline
 
@@ -100,13 +100,16 @@ reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not bu
 | Install the app on Android phones from Google Play (today it builds from the code but isn't published). Release-build fixes are on the [`openemr-android-build`](https://github.com/kessenma/firstline-emr/tree/openemr-android-build) branch ([commits](https://github.com/kessenma/firstline-emr/compare/main...openemr-android-build)) | Being explored |
 | Keep working in the web app when the connection drops | Being explored |
 | Reply to patients from the iPhone app's Messages tab (today you reply from the patient's chart) | Being explored |
+| Open everything a notice points at in the iPhone app. A few notices still open a page on the web, such as a mission's anesthesia settings for a lead who isn't an admin | Planned |
 
 ## Notifications
 
 | What it will let you do | Status |
 | --- | --- |
-| Get iPhone push notifications and call rings on your own server through Firstline's push gateway, with no Apple key on your server. Built on the [`feat/push-gateway`](https://github.com/kessenma/firstline-emr/tree/feat/push-gateway) branch ([pull request 90](https://github.com/kessenma/firstline-emr/pull/90)); it goes live once the app is on the App Store. The Telegram bots move to their own optional container in the same change | Being built |
+| Get iPhone push notifications and call rings on your own server through Firstline's [push gateway](/services/push-gateway/), with no Apple key on your server. The gateway is live at `push.firstline.care` (30 Dec 2026) and the app is in TestFlight; real pushes are being tested before production turns them on. The Telegram bots moved to their own optional container in the same change | Being tested |
 | Send push notifications that carry only an ID: the phone fetches the text from your server, so neither the gateway nor Apple sees it. This comes after the push gateway | Planned |
+| Tap a notification on the iPhone app and land on what it is about (a chart, My cases, a chat, an admin section or a short sheet). Built on `main`; lock-screen taps reach phones with the next app release | Being built |
+| Test every kind of notice on a test server with one command, [`firstline notices send`](/command-line/notices/) | Done |
 | Push notifications on Android | Being explored |
 
 ## Security and accounts
@@ -131,6 +134,7 @@ reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not bu
 | Schedule backups and keep a copy in a second place off the server | Being explored |
 | See one history of admin actions, including who added or removed an admin and who changed settings (approvals and patient deletions are already recorded) | Being explored |
 | Filter statistics by mission and date | Being explored |
+| Hand a short guide from Firstline to an AI agent, which then does the Coolify steps for you (turning on offline sync, for example) through the Coolify CLI. A first try worked on the [`agent-setup-spike`](https://github.com/kessenma/firstline-emr/tree/agent-setup-spike) branch. Parked until the Coolify CLI can show an app's domains, which an agent needs to change them safely: we sent fixes ([#127](https://github.com/coollabsio/coolify-cli/pull/127), [#128](https://github.com/coollabsio/coolify-cli/pull/128)) and are waiting to hear back | Being explored |
 
 Until then: 8 GB of RAM is the tested minimum for all features, and more is needed as usage grows.
 

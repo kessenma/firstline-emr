@@ -7,10 +7,17 @@
 // Hermes note: RN's URL polyfill lacks hostname/searchParams, so URLs are handled
 // with regexes.
 
-import { isPhoneCodeList, type PublicOrgProfile } from '@firstline/shared/org';
+import {
+  isMissionWordKey,
+  isPhoneCodeList,
+  type ProfileSpecialty,
+  type ProfileSpecialtyField,
+  type PublicOrgProfile,
+} from '@firstline/shared/org';
 import {
   DEMO_NOTICE,
   isDemoProfile,
+  isDemoSetup,
   type DemoEntryInfo,
   type DemoEntryKind,
   type DemoInfo,
@@ -84,6 +91,17 @@ export const ORG_PROFILE_FETCH_HEADERS: Readonly<Record<string, string>> = {
   'Cache-Control': 'no-cache',
   Pragma: 'no-cache',
 };
+
+/**
+ * The headers of the profile request. On a demo server, a signed-in visitor's own session goes
+ * with it (Bearer): the server then sends that visitor's profile, narrowed by their answer to
+ * "Surgical missions or telehealth?" (`modules`, `specialtyFields`) and saying the answer
+ * (`demo.setup`, org-modules D14). Every other server gets the request as before, without a
+ * token: its answer is the same for everyone.
+ */
+export function orgProfileFetchHeaders(onDemo: boolean, token: string | null | undefined): Record<string, string> {
+  return onDemo && token ? { ...ORG_PROFILE_FETCH_HEADERS, Authorization: `Bearer ${token}` } : { ...ORG_PROFILE_FETCH_HEADERS };
+}
 
 /**
  * The profile with its list of beta features replaced by what the server has just answered to
@@ -172,6 +190,18 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
     ...(Array.isArray(o.betaFeatures)
       ? { betaFeatures: o.betaFeatures.filter((k): k is string => typeof k === 'string') }
       : {}),
+    // The modules that are on (org-modules plan, D2), read only through hooks/useModule.ts.
+    // Absent on a server from before that work, which reads as the defaults (surgery on).
+    ...(Array.isArray(o.modules)
+      ? { modules: o.modules.filter((k): k is string => typeof k === 'string') }
+      : {}),
+    // The specialty fields in use and their names (org-modules plan, D7): what every specialty
+    // picker offers, offline too (hooks/useSpecialtyChoices.ts). Absent on a server from before
+    // that work, which reads as the eight orthopedic names.
+    ...(parseSpecialtyFields(o.specialtyFields) ?? {}),
+    // The organisation's word for "mission" (programs D2; Program for a telehealth demo
+    // visitor), read through hooks/useMissionPhrases.ts. Absent or unknown reads as Mission.
+    ...(isMissionWordKey(o.missionWord) ? { missionWord: o.missionWord } : {}),
     // The server's data shape number (utils/dataShape.ts). Absent on a server from before the
     // number, which reads as 1; anything that is not a whole number of 1 or more is left out.
     ...(typeof o.dataShape === 'number' && Number.isSafeInteger(o.dataShape) && o.dataShape >= 1
@@ -180,7 +210,43 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
   };
 }
 
+/**
+ * The profile's `specialtyFields`, rebuilt field by field (`ProfileSpecialtyField` in
+ * @firstline/shared/org). Undefined when the server sent none or not a list: the pickers then
+ * offer the eight orthopedic names. A field without a key or name, and a specialty without a
+ * name, are left out; an empty list stays empty (nothing in use).
+ */
+export function parseSpecialtyFields(v: unknown): { specialtyFields: ProfileSpecialtyField[] } | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const fields: ProfileSpecialtyField[] = [];
+  for (const raw of v) {
+    if (!raw || typeof raw !== 'object') continue;
+    const f = raw as Record<string, unknown>;
+    if (typeof f.key !== 'string' || typeof f.name !== 'string' || !f.key || !f.name) continue;
+    const specialties: ProfileSpecialty[] = [];
+    for (const rs of Array.isArray(f.specialties) ? f.specialties : []) {
+      if (!rs || typeof rs !== 'object') continue;
+      const s = rs as Record<string, unknown>;
+      if (typeof s.name !== 'string' || s.name.trim() === '') continue;
+      specialties.push({
+        id: typeof s.id === 'string' ? s.id : '',
+        key: typeof s.key === 'string' ? s.key : '',
+        name: s.name,
+        onPatients: s.onPatients !== false,
+      });
+    }
+    fields.push({ key: f.key, name: f.name, beta: f.beta === true, specialties });
+  }
+  return { specialtyFields: fields };
+}
+
 const DEMO_ROLES: readonly DemoRole[] = ['admin', 'doctor', 'triage'];
+
+/** A patient or mission id as the server writes one (a uuid). */
+const PATIENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isPatientId = (v: unknown): v is string => typeof v === 'string' && PATIENT_ID.test(v);
+const MAX_LEFT_OUT_PATIENTS = 5000;
+const MAX_LEFT_OUT_MISSIONS = 100;
 
 /**
  * The `demo` block of a profile (docs/features/demo-mode-contract.md, section 1). Undefined
@@ -193,11 +259,27 @@ export function parseDemoInfo(v: unknown): DemoInfo | undefined {
   const roles = o.roles;
   if (!Array.isArray(roles)) return undefined;
   const entry = parseDemoEntry(o.entry);
+  const setups = Array.isArray(o.setups) ? o.setups.filter(isDemoSetup) : [];
   return {
     roles: DEMO_ROLES.filter((role) => roles.includes(role)),
     notice: str(o.notice)?.trim() || DEMO_NOTICE,
     // The choices the entry asks about; older servers don't send them and get the two buttons.
     ...(entry ? { entry } : {}),
+    // "Surgical missions or telehealth?" (org-modules D14): the answers the entry may send, and
+    // (only in the profile a visitor's own session reads) their answer, null while not asked.
+    // A missing `setup` key means "not a visitor's session": the banner then shows no switch.
+    ...(setups.length > 0 ? { setups } : {}),
+    ...('setup' in o ? { setup: isDemoSetup(o.setup) ? o.setup : null } : {}),
+    // The seed copies a telehealth visitor's lists leave out (@firstline/shared/demo,
+    // setupPatients.ts); only in that visitor's own profile. Ids only, at most a few thousand.
+    ...(Array.isArray(o.leftOutPatients)
+      ? { leftOutPatients: o.leftOutPatients.filter(isPatientId).slice(0, MAX_LEFT_OUT_PATIENTS) }
+      : {}),
+    // The seeded (surgical) missions the same visitor's lists leave out (@firstline/shared/demo,
+    // setupMissions.ts); only in that visitor's own profile. Ids only.
+    ...(Array.isArray(o.leftOutMissions)
+      ? { leftOutMissions: o.leftOutMissions.filter(isPatientId).slice(0, MAX_LEFT_OUT_MISSIONS) }
+      : {}),
   };
 }
 
@@ -236,12 +318,14 @@ export function parseDemoEntry(v: unknown): DemoEntryInfo | undefined {
           new Set(kind.specialties.map(shortText).filter((name): name is string => !!name)),
         ).slice(0, MAX_KIND_SPECIALTIES)
       : [];
+    const forSetup = parseKindForSetup(kind.forSetup);
     kinds.push({
       role,
       label,
       ...(field ? { field } : {}),
       ...(names.length > 0 ? { specialties: names } : {}),
       ...(kind.beta === true ? { beta: true } : {}),
+      ...(forSetup ? { forSetup } : {}),
     });
   }
   if (kinds.length === 0) return undefined;
@@ -254,6 +338,32 @@ export function parseDemoEntry(v: unknown): DemoEntryInfo | undefined {
     }
   }
   return { kinds, guides };
+}
+
+/** The names of one list of specialties a server sends: short texts, each once, at most a few dozen. */
+function entryNames(v: unknown): string[] {
+  return Array.isArray(v)
+    ? Array.from(new Set(v.map(shortText).filter((name): name is string => !!name))).slice(0, MAX_KIND_SPECIALTIES)
+    : [];
+}
+
+/**
+ * A kind's `forSetup` (what it offers instead for an answer to "Surgical missions or
+ * telehealth?": a telehealth clinician's Medicine names). Kept per known answer with a field or
+ * names; undefined when nothing usable is there.
+ */
+function parseKindForSetup(v: unknown): DemoEntryKind['forSetup'] | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const out: NonNullable<DemoEntryKind['forSetup']> = {};
+  for (const [setup, raw] of Object.entries(v as Record<string, unknown>)) {
+    if (!isDemoSetup(setup) || !raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    const o = raw as Record<string, unknown>;
+    const field = shortText(o.field);
+    const names = entryNames(o.specialties);
+    if (!field && names.length === 0) continue;
+    out[setup] = { ...(field ? { field } : {}), ...(names.length > 0 ? { specialties: names } : {}) };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /**

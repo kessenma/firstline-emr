@@ -23,6 +23,7 @@ import {
 import { draftDataOf } from '../utils/myCases/rows';
 import { storageUtils } from '../utils/storage';
 import { orgProfileStore } from './OrgProfileService';
+import { SURGERY_MODULE, moduleOnNow } from '../hooks/useModule';
 import { errorForLog } from '../utils/logSafe';
 
 const ASKED_KEY = 'myCases.notificationAsked';
@@ -108,6 +109,8 @@ class DraftReminderService {
   private async wentToBackground(): Promise<void> {
     const edited = this.session.edited;
     if (!edited) return;
+    // The reminder is the surgery module's (org-modules seam, D12): none while it is off.
+    if (!moduleOnNow(SURGERY_MODULE)) return;
     const decision = onBackground(this.session, {
       now: Date.now(),
       unpublishedChanges: await unpublishedChanges(edited),

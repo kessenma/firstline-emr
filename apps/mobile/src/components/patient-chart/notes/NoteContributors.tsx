@@ -8,6 +8,8 @@ import { usePowerSyncQuery } from '../../../hooks/powersync';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { TABLES } from '../../../db/powerSyncSchema';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { careTeamRoleBadge } from '@firstline/shared/care-team';
+import { useModules } from '../../../hooks/useModule';
 import { typeStyles } from '../../../theme/typography';
 
 interface Contributor {
@@ -24,6 +26,8 @@ interface NoteContributorsProps {
 
 export const NoteContributors: React.FC<NoteContributorsProps> = React.memo(({ noteId }) => {
   const colors = useThemeColors();
+  // The lead's stored role reads "lead clinician" with surgery off (org-modules D8).
+  const modules = useModules();
 
   const query = usePowerSyncQuery<any>(
     `SELECT editor_id, editor_name, editor_account_type, editor_care_team_role, COUNT(*) as edit_count
@@ -62,7 +66,7 @@ export const NoteContributors: React.FC<NoteContributorsProps> = React.memo(({ n
               {c.editorName}
               {(c.editorAccountType || c.editorCareTeamRole) && (
                 <Text style={[styles.role, { color: colors.textSecondary }]}>
-                  {' '}({[accountTypeWord(c.editorAccountType), c.editorCareTeamRole].filter(Boolean).join(' / ')})
+                  {' '}({[accountTypeWord(c.editorAccountType), c.editorCareTeamRole ? careTeamRoleBadge(c.editorCareTeamRole, modules) : null].filter(Boolean).join(' / ')})
                 </Text>
               )}
             </Text>

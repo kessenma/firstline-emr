@@ -458,7 +458,9 @@ const OLD_FIXED: Array<{
   {
     file: 'viewModels/admin/useNewSignupsViewModel.ts',
     what: "the admin's new sign-ups",
-    was: 'SELECT * FROM users WHERE (authorized IS NULL OR authorized = 0) ORDER BY created_at DESC LIMIT ?',
+    // Accounts still waiting only (admin API fixes P4): denied accounts (authorized = 0) left
+    // New Signups on purpose, so the text it held is not compared any more.
+    was: 'SELECT * FROM users WHERE authorized IS NULL ORDER BY created_at DESC LIMIT ?',
     params: [[50], [2]],
   },
   {
@@ -636,7 +638,8 @@ describe('queries whose text is fixed: the same SQL, the same rows', () => {
       expect.arrayContaining([json([FOOT, HAND]), '[]', null, '', 'Spine', json([QUOTE, BACKSLASH, ACCENT])]),
     );
     expect(run(OLD_FIXED[0].was, [50]).map((r) => r.id)).toEqual(['u12', 'u09']);
-    expect(ids(run(OLD_FIXED[1].was, [50]))).toEqual(['u07', 'u08', 'u09', 'u12']);
+    // New sign-ups: only u08 is still waiting; u07, u09 and u12 have authorized = 0.
+    expect(ids(run(OLD_FIXED[1].was, [50]))).toEqual(['u08']);
     // Statistics leave out NULL, the empty text and the empty list, and keep a bare name.
     expect(specialtiesOf(run(OLD_FIXED[3].was), 'doctor_specialty')).toEqual([
       json([FOOT]),

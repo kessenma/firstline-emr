@@ -570,7 +570,8 @@ export default function LoginScreen({
         >
           <View style={styles.header}>
             <View style={styles.logoContainer}>
-              <OrgLogo style={styles.logoImage} />
+              {/* The ground is dark in both appearances: the Firstline mark is drawn light (not by the phone's scheme). */}
+              <OrgLogo style={styles.logoImage} color={ground.text} />
             </View>
             <Text style={styles.title} numberOfLines={2} adjustsFontSizeToFit>
               {org.displayName}

@@ -11,7 +11,7 @@
 // Not an extension of userProfileLogs: that table is a field-level diff and
 // cannot represent a call. Read from `calls` instead.
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { readCallLog } from "@/lib/admin/callLog";
 
 export const dynamic = "force-dynamic";
@@ -19,13 +19,8 @@ export const dynamic = "force-dynamic";
 const MAX_LIMIT = 200;
 
 export async function GET(req: NextRequest) {
-  const session = await verifySessionFromRequest(req);
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (!session.isAdmin) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const session = await requireAdmin(req);
+  if (session instanceof NextResponse) return session;
 
   const { searchParams } = new URL(req.url);
 

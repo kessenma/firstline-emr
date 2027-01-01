@@ -5,9 +5,11 @@
 
 import { db } from "@/db";
 import { patients, users } from "@/db/schema";
-import { and, eq, ne, type SQL } from "drizzle-orm";
+import { and, eq, type SQL } from "drizzle-orm";
+import { archivedPatient, notArchivedPatient } from "@/lib/patient/archive";
 import { verifySession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { setupPatientFilter } from "@/lib/demo/setupPatients";
 import { getBatchUnreadCounts } from "@/lib/telegram-db-helpers";
 import { patientListSelectWithCoordinator } from "@/lib/patient/listFields";
 import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
@@ -71,8 +73,9 @@ async function fetchListWithMessages(where: SQL, label: string): Promise<ServerP
       .select({ ...patientListSelectWithCoordinator, chatId: patients.telegramChatId })
       .from(patients)
       .leftJoin(users, eq(patients.coordinatorId, users.id))
-      // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
-      .where(and(where, demoSpaceFilter(patients.demoSpace, session)));
+      // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts), without the surgical
+      // seed copies for a telehealth visitor (lib/demo/setupPatients.ts).
+      .where(and(where, demoSpaceFilter(patients.demoSpace, session), await setupPatientFilter(session)));
 
     const chatIds = rows.map((r) => r.chatId).filter((id): id is string => !!id);
     const unread = chatIds.length > 0 ? await getBatchUnreadCounts(chatIds) : {};
@@ -97,14 +100,14 @@ async function fetchListWithMessages(where: SQL, label: string): Promise<ServerP
   }
 }
 
-/** Active (not discharged) patients with unread message counts. */
+/** Active (not discharged or closed) patients with unread message counts. */
 export function fetchActivePatientsWithMessages(): Promise<ServerPatient[]> {
-  return fetchListWithMessages(ne(patients.status, "Post-Op / Discharged"), "active");
+  return fetchListWithMessages(notArchivedPatient(), "active");
 }
 
-/** Discharged patients with unread message counts. */
+/** Discharged and closed patients with unread message counts. */
 export function fetchArchivedPatientsWithMessages(): Promise<ServerPatient[]> {
-  return fetchListWithMessages(eq(patients.status, "Post-Op / Discharged"), "archived");
+  return fetchListWithMessages(archivedPatient(), "archived");
 }
 
 /** Both lists, fetched in parallel. */

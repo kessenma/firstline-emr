@@ -4,7 +4,7 @@ description: How Firstline today compares with the MedFlow version described in 
 code:
   - apps/web/
   - apps/mobile/
-  - apps/notifications-server/
+  - apps/telegram-bots/
   - apps/livekit-server/
   - apps/translation-service/
   - apps/powersync-server/
@@ -36,7 +36,7 @@ same, what changed, what is new and what is gone.
 | Name | MedFlow | Firstline EMR. The App Store listing is still "Fajr Mission EMR" | Changed |
 | Focus | Care in conflict zones, for refugees and on medical missions | Orthopedic surgical missions. Other specialties are on the [Roadmap](/about/roadmap/) | Changed |
 | Specialties | Doctor specialties, not listed | Eight orthopedic subspecialties: <RepoValues path="packages/shared/src/constants/doctor-specialties.ts" name="DoctorSpecialtyList" inline /> | Changed |
-| Patient statuses | Not started, triaged, in-progress, completed, archived | <RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_STATUS_VALUES" inline /> | Changed |
+| Patient statuses | Not started, triaged, in-progress, completed, archived | <RepoValues path="packages/shared/src/patient/enums.ts" name="SURGICAL_STATUSES" inline /> | Changed |
 | Priorities | Routine, moderate, urgent, emergency | The same four, plus "Not Selected" | Same |
 | User types | Admin, Triage coordinator, Doctor | Clinician (the report's Doctor) and Triage accounts. Admin is an extra right given to either | Changed |
 | First admin | The first person to log in becomes the "root admin" | The first account to sign up is approved and made an admin. There's no separate root role | Changed |
@@ -107,7 +107,7 @@ See [How it works](/about/how-it-works/) for the sync design.
 | --- | --- | --- | --- |
 | Database | MongoDB, one per instance | PostgreSQL 17 with Drizzle ORM (<Source path="apps/web/db/schema/" />) | Changed |
 | Live updates | A socket.io Node.js app | PostgreSQL LISTEN/NOTIFY with server-sent events on the web; PowerSync on the iPhone. socket.io is gone | Changed |
-| Telegram bot | Built on the Telegram Bot API, paired with a socket.io Node.js app | Go notifications server: Telegram bot and Apple push (<Source path="apps/notifications-server/" />) | Changed |
+| Telegram bot | Built on the Telegram Bot API, paired with a socket.io Node.js app | Go `telegram-bots` container for the patient and staff bots. iPhone push goes through Firstline's push gateway (<Source path="apps/push-gateway/" />) | Changed |
 | Media storage | A central DigitalOcean bucket per client | Self-hosted RustFS on your server, or any S3-compatible service. Files are still private and opened with links that expire | Changed |
 | Video | LiveKit's hosted free tier | Self-hosted LiveKit (<Source path="apps/livekit-server/" />) | Changed |
 | Sign-in | NextAuth and JWTs | Still NextAuth on the web. The iPhone app uses its own tokens from the same API. Passkeys and two-factor codes are available. Optional Zitadel single sign-on covers only the admin consoles | Changed |

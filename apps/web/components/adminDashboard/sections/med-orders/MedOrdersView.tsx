@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, ChevronDown, ChevronRight, Download } from "lucide-react";
 import { useMedOrdersViewModel } from "./MedOrderViewModel";
 import type { MedOrder, Medication } from "@/db/schema/medOrders";
+import { medOrdersCsv } from "./medOrdersCsv";
 
 export default function MedOrdersView() {
   const { medOrders, loadingMedOrders, hasMoreMedOrders, nextMedOrders } =
@@ -138,7 +139,7 @@ export default function MedOrdersView() {
           <div className="space-y-1">
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-name-${index}`} className="text-sm">
-                {med.diagnosis}
+                {med.medication}
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}
@@ -161,7 +162,7 @@ export default function MedOrdersView() {
           <div className="space-y-1">
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-dosage-${index}`} className="text-sm">
-                {med.diagnosis}
+                {med.dosage}
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}
@@ -184,7 +185,7 @@ export default function MedOrdersView() {
           <div className="space-y-1">
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-frequency-${index}`} className="text-sm">
-                {med.diagnosis}
+                {med.frequency}
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}
@@ -207,7 +208,7 @@ export default function MedOrdersView() {
           <div className="space-y-1">
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-quantity-${index}`} className="text-sm">
-                {med.diagnosis}
+                {med.quantity}
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}
@@ -250,38 +251,8 @@ export default function MedOrdersView() {
   }
 
   const exportToCSV = () => {
-    // Include all columns except those with custom render functions
-    const exportableColumns = columns.filter(
-      (column) => !column.render && !column.hidden,
-    );
-    const headers = exportableColumns.map((column) => column.header);
-
-    const csvContent = [
-      headers.join(","),
-      ...medOrders.map((order) =>
-        exportableColumns
-          .map((column) => {
-            const key = column.key as keyof MedOrder;
-            const value = order[key];
-            if (Array.isArray(value)) {
-              // For array values, join them with commas
-              return value.join(", ");
-            }
-            if (key === "orderDate") {
-              // Format date
-              return new Date(value as Date).toLocaleString("en-US", {
-                hour: "2-digit",
-                minute: "2-digit",
-                month: "2-digit",
-                day: "2-digit",
-                year: "2-digit",
-              });
-            }
-            return value?.toString() || "";
-          })
-          .join(","),
-      ),
-    ].join("\n");
+    // Every order field, the order date and every medication field (medOrdersCsv.ts).
+    const csvContent = medOrdersCsv(medOrders as unknown as MedOrder[]);
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");

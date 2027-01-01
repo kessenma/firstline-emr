@@ -42,6 +42,7 @@ const USERS_WRITERS: Record<string, { does: "writes" | "reads"; from: string }> 
   "app/api/admin/profile-update-requests/[requestId]/route.ts": { does: "writes", from: "the approved request, after checkGatedValue" },
   "lib/demo/visitors.ts": { does: "writes", from: "DEMO_KINDS and the seeded account it copies" },
   "lib/demo/seed.ts": { does: "writes", from: "the seed's own list, written with the constants" },
+  "lib/demo/telehealthClinicians.ts": { does: "writes", from: "the constant CLINICIAN: a telehealth demo visitor's made-up clinicians" },
   "lib/testAccounts/create.ts": { does: "writes", from: "the constants, picked by the set's kind after planFromRequest checked it" },
   "app/api/admin-signup/send-follow-up/route.ts": { does: "reads", from: "writes the confirmation token" },
   "app/api/auth/webauthn/authenticate/verify/route.ts": { does: "reads", from: "writes the last sign-in" },
@@ -107,9 +108,10 @@ describe("what is stored for an account's type until the cutover", () => {
   });
 
   test("the demo's entry gives a visitor one of the stored words", () => {
-    expect(DEMO_KINDS.map((k) => `${k.role} ${k.accountType}`)).toEqual(["triage Triage", "doctor Doctor"]);
+    expect(DEMO_KINDS.map((k) => `${k.role} ${k.accountType}`)).toEqual(["triage Triage", "doctor Doctor", "anesthesia Doctor"]);
     const clinician = readDemoChoice({ role: "doctor", adminRights: false, specialty: "Spine" });
     expect(clinician).toMatchObject({ ok: true, choice: { accountType: "Doctor" } });
+    expect(readDemoChoice({ role: "anesthesia", adminRights: false })).toMatchObject({ ok: true, choice: { accountType: "Doctor" } });
     const triage = readDemoChoice({ role: "triage", adminRights: true });
     expect(triage).toMatchObject({ ok: true, choice: { accountType: "Triage" } });
     // A request cannot name an account type of its own.

@@ -56,7 +56,7 @@ const realWork: AutoSendWork = {
   pause: (actor) => pauseAutoSend(actor),
   resume: (actor) => resumeAutoSend(actor),
   retry: (actor, body) => retryAutoSend(actor, body),
-  // The admin page standing in for a silent notifications server (AD3); loaded on first use.
+  // The admin page standing in for a silent telegram-bots container (AD3); loaded on first use.
   tick: async () => {
     const [{ runTick }, { getServerBaseUrl }] = await Promise.all([
       import("@/lib/fhir/autosend/tick"),
