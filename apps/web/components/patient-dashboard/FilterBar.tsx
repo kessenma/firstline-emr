@@ -1,3 +1,4 @@
+import { LIST_CONTEXT, shown } from "@/lib/i18n/labels";
 import { Pencil, CircleMinus, Trash2, MapPin, Users, Stethoscope, Hospital, MessageCircle } from "lucide-react";
 import useFilterStore from "@/stores/useDashboardStore";
 
@@ -41,7 +42,7 @@ export const FilterBar = () => {
   if (filters.careTeamScope !== "all") {
     activeChips.push({
       key: "careTeamScope",
-      label: filters.careTeamScope === "my-cases" ? "My Cases" : "I'm Lead",
+      label: shown(filters.careTeamScope === "my-cases" ? "My Cases" : "I'm Lead", LIST_CONTEXT),
       icon: <Users className="h-3 w-3" />,
       onClear: () => updateFilters({ careTeamScope: "all" }),
     });

@@ -348,9 +348,11 @@ describe('the local anesthetic limit check and drips', () => {
   });
 
   test('the shared limits file is the one this phase started from', () => {
-    // The first 16 hex digits of its SHA-256 and its length in bytes, as on main when the branch was cut.
+    // The first 16 hex digits of its SHA-256 and its length in bytes, as on main when the branch was cut,
+    // then as the languages work left it (its sentences marked for translation; no number changed,
+    // limits.test.ts pins each number).
     const bytes = readFileSync(join(__dirname, '..', '..', '..', '..', '..', 'packages', 'shared', 'src', 'anesthesia', 'localAnestheticLimits.ts'));
-    expect(bytes.length).toBe(25374);
-    expect(createHash('sha256').update(bytes).digest('hex').slice(0, 16)).toBe('5e251320f67b9669');
+    expect(bytes.length).toBe(26812);
+    expect(createHash('sha256').update(bytes).digest('hex').slice(0, 16)).toBe('b78ff20c153d13af');
   });
 });

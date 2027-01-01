@@ -2,6 +2,9 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { Card, CardContent } from "../../ui/card";
 import ReadOnlyField from '../../form/ReadOnlyField';
+import { Clinical } from "@firstline/shared/i18n/react";
+import { currentI18n } from "@firstline/shared/i18n";
+import { shown } from "@/lib/i18n/labels";
 import { usePatientDashboard } from '@/components/patient-chart/PatientViewModelContext';
 import { Button } from '@/components/ui/button';
 import { TextFormField } from '@/components/form/TextFormField';
@@ -14,7 +17,7 @@ import { PhoneFormField } from '@/components/form/PhoneFormField';
 import { CountriesList } from '@/data/countries.enum';
 import { LanguagesList } from '@/data/languages.enum';
 import { dobToLocalDate } from '@firstline/shared/patient-utils';
-import { dobDisplay, dobForApi } from '@/lib/patients/dobDisplay';
+import { dobShown, dobForApi } from '@/lib/patients/dobDisplay';
 import { chartSaveBody } from '@/lib/patients/patientGender';
 import { PatientInfo } from '../PatientViewModelContext';
 import { useMissions } from '@/hooks/useMissions';
@@ -145,8 +148,8 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
             setMeasureError(null);
         }
         if (isEditing) {
-            const height = readMeasureEntry(heightEntry, 'Height');
-            const weight = readMeasureEntry(weightEntry, 'Weight');
+            const height = readMeasureEntry(heightEntry, shown('Height'), currentI18n());
+            const weight = readMeasureEntry(weightEntry, shown('Weight'), currentI18n());
             if (!height.ok || !weight.ok) {
                 setMeasureError(!height.ok ? height.error : !weight.ok ? weight.error : null);
                 return;
@@ -234,7 +237,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                                 :<ReadOnlyField
                                     fieldName="dob"
                                     fieldLabel="Date of Birth"
-                                    value={dobDisplay(expandedDetails?.dob)}
+                                    value={dobShown(expandedDetails?.dob)}
                                 />
                             }
                         </div>
@@ -264,7 +267,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                             }
                             {isEditing
                                 ? <PhoneFormField form={form} fieldName="phone" fieldLabel="Phone" defaultValue={expandedDetails?.phone || {countryCode: '', phoneNumber: ''}} classNames='p-2'/>
-                                : <ReadOnlyField fieldName="phone" fieldLabel="Phone" value={`${expandedDetails?.phone?.countryCode ?? ''} ${expandedDetails?.phone?.phoneNumber ?? ''}` || 'N/A'}/>
+                                : <ReadOnlyField fieldName="phone" fieldLabel="Phone" value={<Clinical>{`${expandedDetails?.phone?.countryCode ?? ''} ${expandedDetails?.phone?.phoneNumber ?? ''}` || 'N/A'}</Clinical>}/>
                             }
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

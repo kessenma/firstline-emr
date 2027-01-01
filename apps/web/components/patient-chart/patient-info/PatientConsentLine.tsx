@@ -3,6 +3,7 @@
 
 // "Agreed to the patient agreement v3 (Arabic) on 12 Dec 2026" in the chart.
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { useEffect, useState } from "react"
 import { format } from "date-fns"
 import { FileCheck2 } from "lucide-react"
@@ -34,7 +35,7 @@ export function PatientConsentLine({ patientId }: { patientId?: string | null })
       <FileCheck2 className="h-4 w-4" />
       Agreed to the patient agreement
       {latest.version ? ` v${latest.version}` : " (built-in text)"} in {latest.language} on{" "}
-      {format(new Date(latest.acceptedAt), "PPP")}
+      {clinicalDateOr(format(new Date(latest.acceptedAt), "PPP"), new Date(latest.acceptedAt))}
       {consents.length > 1 ? ` (${consents.length} agreements)` : ""}
     </p>
   )
