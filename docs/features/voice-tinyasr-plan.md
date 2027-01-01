@@ -262,14 +262,17 @@ Note model to replace Llama (extraction and proofreading on the transcript):
 
 ## Open questions
 
-On the board `voice-tinyasr` (round 4).
+None open. Round 4 answers (board `voice-tinyasr`, 2027-01-01):
 
-| # | Question | Default |
+| # | Question | Kyle's answer |
 |---|---|---|
-| Q13 | Bring note extraction back with Gemma 4 E2B? | Yes, extraction only, as an optional 2.5 GB download; proofreading stays off |
-| Q14 | Pashto voice notes with Meta Omnilingual (44 % WER)? | Not yet: keep "no voice button for Pashto" (Q2) until a Pashto speaker has tried it |
-| Q15 | Mixed-language dictation? | Later: one language per dictation now; switching at pauses in Phase 2b |
-| Q16 | Dari test clips? | Kyle finds a Dari speaker to record the test sheet; until then Dari uses the Farsi pack |
+| Q13 | Bring note extraction back with Gemma 4 E2B? | Yes, extraction only, optional download; proofreading stays off. Also: look at Die Kartei's models (Gemma E2B, IBM's small Granite models) and its logic that reads a phone's abilities and suggests the right model; fine-tuning is OK later, no data yet |
+| Q14 | Pashto voice notes with Meta Omnilingual (44 % WER)? | Not yet: no voice button for Pashto (Q2) until a Pashto speaker has tried it |
+| Q15 | Mixed-language dictation? | Later: one language per dictation; switching at pauses after the language switch ships |
+| Q16 | Dari test clips? | No Dari speaker available. Dari uses the Farsi pack, labelled as not tested with Dari speakers |
+
+Next: a read-only study of Die Kartei's model picking and device checks (and Granite on the
+same test set), then the extraction build on top of it.
 
 ## Rules for agents working on this
 
