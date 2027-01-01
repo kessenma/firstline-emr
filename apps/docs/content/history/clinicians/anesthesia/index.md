@@ -1,3 +1,4 @@
+- 2027-01-01: Start here on the phone gains a sixth step, where the requests for anesthesia are.
 - 2026-12-21: The Stanford Emergency Manual ships with the app and opens offline from the record. (0dc1c6d7)
 - 2026-12-20: The phone's record syncs to the server, behind the beta feature switch. (90284972)
 - 2026-12-20: The web chart shows the record, a printable page and the anesthesia assessment. (4befd221)

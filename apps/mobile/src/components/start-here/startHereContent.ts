@@ -87,6 +87,14 @@ const CONTENT: Record<StartHereKind, StartHereContent> = {
         text: 'Start a case.',
         where: 'Start a case is on the Anesthesia record bar. Cases, beside it, lists the cases of that patient.',
       },
+      // The web's step, word for word (apps/web/components/start-here/startHere.ts, the record's
+      // second round): the queue of requests is on the Theatre list on the phone too.
+      {
+        key: 'asked-for-anesthesia',
+        text: 'Open the Theatre list and find "Asked for, no case yet".',
+        where:
+          'From Home: My cases, then Theatre list. The list shows it while a request is open. To ask for a patient, use Ask for anesthesia on the Anesthesia record bar of the chart. Asking and taking need a connection.',
+      },
       {
         key: 'limit-table',
         text: 'The local anesthetic check is off until an admin picks a limit table.',
