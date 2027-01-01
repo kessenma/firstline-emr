@@ -141,13 +141,18 @@ the runtime:
 
 The server download (`GET /api/medgemma/model`, D0 and OD13), job claiming (D2), offline
 suggestions (D3), background runs (D4), other job types (D5), phone-to-phone sharing and
-phones-only organisations (D6).
+phones-only organisations (D6). **Images** (suggested marks or names on photos in the chart): on
+hold until a model passes MGT-IMG1, the image gate Kyle accepted (OD32, OD33). MedGemma 2 E4B fails
+it on chest X-rays and phone skin photos, and there is no fine-tune or spend until a client needs it
+(OD34, OD35). See
+[Rounds 6 and 7](research/on-device-e4b.md#rounds-6-and-7-images-mirage-and-medgemma-in-cactus-format-od28od36).
 
 ## Open
 
 | # | Question | Default |
 | --- | --- | --- |
-| OD21 | LiteRT-LM on both phones, llama.rn as the iPhone fallback | Yes (the table above) |
-| OD22 | The phone file on a public Hugging Face repository under a Firstline organisation | Yes, with the terms' files |
+| OD21 | LiteRT-LM on both phones, llama.rn as the iPhone fallback | Answered: yes (the table above) |
+| OD22 | The phone file on a public Hugging Face repository | Answered: yes; published as `remoteHaus/medgemma-2-e4b-it-litertlm` |
+| OD32–OD35 | Image suggestions | Answered: on hold behind MGT-IMG1; no fine-tune, no spend |
 | OD15 | The iPhone 15 Pro on the build Mac | Kyle plugs it in, unlocks it, trusts the Mac, turns on Developer Mode |
 | OD14, OD19 | HAI-DEF terms in the policies; admins reminded | Built (staff templates); the reminder is step 5 above |

@@ -13,7 +13,10 @@ MLX), where Firstline can host the file, and the D1 work order
 Hugging Face, hosting there, one engine per platform with MLX measured on the Mac, and fine-tuning
 ([Round 4](#round-4-hugging-face-two-engines-fine-tuning-od16od18)). Round 5 (1 Jan 2027, OD21–OD24):
 Cactus and ExecuTorch for the iPhone, and what Kyle's rag-mobile already learned
-([Round 5](#round-5-cactus-and-executorch-for-the-iphone-od21)). Nothing shipped. Builds on
+([Round 5](#round-5-cactus-and-executorch-for-the-iphone-od21)). Rounds 6 and 7 (1 Jan 2027,
+OD28–OD36): Mirage, MedGemma's own vision, an open-image evaluation and the gate for image
+suggestions, which are on hold
+([Rounds 6 and 7](#rounds-6-and-7-images-mirage-and-medgemma-in-cactus-format-od28od36)). Nothing shipped. Builds on
 [on-device-jobs.md](../on-device-jobs.md) (how phones help the server, J1–J12) and the visit-notes
 spike (branch `visit-notes-spike`, `docs/features/medgemma/visit-notes.md`, V1–V10). Spike code and
 every number: [`spikes/medgemma-on-device/`](../../../../spikes/medgemma-on-device/README.md).
@@ -60,7 +63,9 @@ this somewhere; it's nice to limit my server load though."*
    (`/result`), and the server stores it in `medgemma_suggestions` like its own.
 6. Offline, and later phones-only organisations: a phone suggests for patients it holds and posts
    the answer when it syncs. **A fine-tune: later**, after a prompt fix for the two weak spots and
-   once a doctor has checked labels.
+   once a doctor has checked labels. **Images (rounds 6–7): on hold** behind the MGT-IMG1 gate, which
+   MedGemma fails on chest X-rays and phone skin photos; no fine-tune and no spend until a client
+   needs it (OD32–OD35).
 
 ## Decisions (round 2)
 
@@ -90,7 +95,7 @@ OD1–OD7 are on the board; this round builds on their defaults.
 | OD10 | Yes, turn both capabilities on and reissue the profile | D1, **after** the runtime choice (not done this round) |
 | OD11 | An iPhone 15 Pro (8 GB, broken screen), to be plugged into the build Mac | D1 step 1. On 31 Dec `xcrun devicectl list devices` showed no iPhone (OD15) |
 
-## Decisions (rounds 4 and 5, Kyle's answers to OD12–OD24)
+## Decisions (rounds 4 and 5, Kyle's answers to OD12–OD24; OD28–OD36 are in [Rounds 6 and 7](#kyles-decisions-od28od36))
 
 | # | Kyle's answer | Where it lands |
 | --- | --- | --- |
@@ -795,6 +800,122 @@ memory, and it would produce a fourth file format, in an engine its maker no lon
 files that exist today. Cactus and ExecuTorch each need a new file nobody has published, converted
 on a bigger machine, then its own 124-case gate. Cactus also has no future as a general engine.
 
+## Rounds 6 and 7: images, Mirage and MedGemma in Cactus format (OD28–OD36)
+
+Kyle wanted three things here: MedGemma 2 in Cactus format, a test of Cactus's Mirage vision model,
+and *"the ability to add annotations to images uploaded by doctors on device"*. Full notes, scripts
+and results are in [spikes/medgemma-on-device/images/](../../../../spikes/medgemma-on-device/images/)
+and [cactus-e4b/](../../../../spikes/medgemma-on-device/cactus-e4b/).
+
+**MedGemma 2 E4B in Cactus format doesn't work.**
+- The conversion ran on a rented RunPod CPU machine (128 GB RAM, about 19 minutes, about $0.29).
+  The bf16 source was the public MLX copy rebuilt with `mlx_to_hf.py`.
+- cactus-engine 2.2.2 supports Gemma 4 **E2B only**. It took seven patches for E4B (layer pattern,
+  sizes, shared KV layers, missing buffers, RoPE) to get a bundle that loads.
+- The bundle loads on the Mac, but it writes nonsense ("As in the end in in in …" for "What is the
+  capital of France?"). I stopped after 3 of the 20 Arabic cases.
+- The private test repository `remoteHaus/medgemma-2-e4b-it-cactus-test` holds the output. The
+  patches are in `cactus-e4b/`. Cactus stays out (round 5).
+
+**Mirage** is Cactus's own vision model.
+- "Mirage has 51.3 million parameters and fits in about 22 MB".[84] Apache-2.0.[85]
+- One pass gives a scene description, objects with boxes, segmentation masks, text and pick-a-label
+  answers, "taking 74 ms end to end on a Samsung Galaxy S26 NPU or 107 ms on its CPU".[84]
+- A fine-tune can rename what it finds but can't move its outlines: "Boxes, scores, masks, points
+  and the strings read from text boxes come from the frozen heads and reader".[89]
+- There is no React Native package. On open medical images it names everything as everyday objects
+  ("powder pile", "tank top"), but its outlines can trace a skin lesion.
+
+**MedGemma 2 E4B can see.**
+- The phone file already carries "vision and audio encoders".[52] Google gives the vision encoder
+  0.49 s on an iPhone 17 Pro GPU.[3]
+- For llama.cpp / llama.rn, vision needs ggml-org's separate 560 MB projector,
+  `mmproj-medgemma-2-E4B-it-Q8_0.gguf`.
+
+### The image evaluation (round 7)
+
+**The set:** 206 open images, permissive licences only, no data-use agreements. Every image has its
+source and licence in
+[images/set/manifest.json](../../../../spikes/medgemma-on-device/images/set/manifest.json).
+
+| Group | Images | Ground truth | Licence |
+| --- | --- | --- | --- |
+| ISIC 2016 Challenge test, dermoscopy | 60 (28 melanoma, 31 naevus, 1 lentigo) | lesion masks | CC-0[86] |
+| PAD-UFES-20 phone photos (ISIC collection 406) | 36 (BCC, SCC, melanoma, naevus, keratoses) | diagnosis | CC-BY, every one of the 2,298 in the ISIC Archive |
+| NIH ChestX-ray14 | 40 (5 per finding, 10 mass or nodule) | radiologist boxes | "There are no restrictions on the use of the NIH chest x-ray images", with attribution[87] |
+| Kermany paediatric chest X-rays | 30 (15 normal, 15 pneumonia) | label | CC BY 4.0 |
+| SLAKE | 20 chest X-rays, 10 CT/MRI | boxes / lesion masks | CC BY 4.0[88] |
+| VQA-RAD | 10 | a yes/no question | CC0 |
+
+**How it ran:**
+- The server's GGUF plus the projector, on llama-server on the Mac. Temperature 0, JSON answer
+  format.
+- Each image got: (a) a short description and "needs a closer look", yes or no; (b) a name from a
+  fixed list; (c) one box for the main finding.
+- llama.cpp gives each image 280 tokens by default. I reran the chest X-rays at 1,120.
+
+**Results.** A "miss" is "no closer look" on an image with a finding.
+
+| | Dermoscopy | Phone skin photos | Chest X-rays | CT/MRI |
+| --- | --- | --- | --- | --- |
+| Serious findings missed | 0/28 | 0/22 | **19/49 (39%)**; 12/49 at 1,120 tokens | 2/10 |
+| Abnormal called "normal" | – | – | **38/75 (51%)**; 29/75 at 1,120 | – |
+| Normal images flagged | – | – | 0/15 | – |
+| Names | melanoma 25/28, but 20/32 benign lesions called melanoma | melanoma 2/8; BCC and SCC 0/14 (all "actinic keratosis") | pneumonia 4/22 | – |
+| Box: centre on the finding / mean IoU | 60/60 / 0.64 (a centre box alone: 56/60 / 0.46) | no boxes in the set | 12/60 / 0.15 (no better than a centre box) | 2/10 / 0.16 |
+
+- Mirage on the same images: its best of up to 8 outlines on dermoscopy has mean mask IoU 0.62, with
+  44/60 at 0.5 or more. That means a doctor tapping the right outline. Its top-scored outline gets
+  0.43, worse than an ellipse drawn in the middle (0.48). It does nothing useful on X-rays or CT/MRI.
+- Speed on the Mac: 3.7 s a description, 2.4 s a name, 4.0 s a box.
+
+### MGT-IMG1, the accepted gate for image suggestions (OD33)
+
+Each model file and each image type (dermoscopy, phone skin photo, chest X-ray) must pass on its own.
+The 206 images stay held out for this gate.
+
+| # | Rule |
+| --- | --- |
+| G1 | "Needs a closer look" on ≥ 95% of serious findings and ≥ 90% of all findings |
+| G2 | "Normal" on ≤ 5% of abnormal chest X-rays |
+| G3 | ≥ 80% found for melanoma, BCC/SCC (as "a skin cancer"), pneumonia and pneumothorax |
+| G4 | The box centre on the finding ≥ 80%, and IoU ≥ 0.3 at least 10 points above a centre box |
+| G5 | ≥ 99% readable answers |
+| G6 (soft) | Benign called a cancer ≤ 30% |
+| Later | The same run on the phone with its own file, under 10 s an image |
+
+**Today: no pass.**
+- Chest X-rays fail G1–G4, even at 1,120 tokens.
+- Phone skin photos fail G3.
+- Dermoscopy passes only "box the lesion". Its names over-call melanoma (G6), and two runaway
+  answers fail G5.
+
+The 30 worst failures are in
+[worst-failures.json](../../../../spikes/medgemma-on-device/images/results/worst-failures.json); the
+contact sheet can be rebuilt with `contact_sheet.py`.
+
+### Kyle's decisions (OD28–OD36)
+
+| # | Decision |
+| --- | --- |
+| OD28 | Convert on RunPod: done, and the result is unusable (above) |
+| OD29 | Evaluate on open images, skin and chest X-rays first: done |
+| OD30 | MedGemma now, Mirage after the evaluation. Mirage stays parked |
+| OD31 | Permissive data for training; non-commercial sets only for internal evaluation where allowed (none were needed) |
+| OD32 | **Hold: no image suggestions until a model passes MGT-IMG1** |
+| OD33 | MGT-IMG1 accepted as proposed |
+| OD34, OD35 | **No fine-tune and no more spend.** *"This is building too far past what clients need. If I get a client more interested in custom training we can work towards that. In the meantime I don't need to force features just because they're cool... I'd rather focus more on the telehealth aspect of my code base now."* |
+| OD36 | No doctor review of the failures for now; only if we fine-tune |
+
+**What this says about small models on phones for organisations with few resources:**
+- Text triage on the phone works. The phone agrees with the server on the first specialty 105 of
+  124 times and on the flag 118 of 124, at about 10 s a suggestion with LiteRT-LM (19 s with
+  llama.rn). It needs phones with 8 GB or more.
+- Images don't work yet. The same 4-billion-parameter model describes medical images sensibly, but
+  it reassures on too many abnormal chest X-rays and can't tell skin cancers apart on phone photos.
+- The fix would be training on doctor-checked data. That costs more than a small organisation's
+  needs justify today, so images wait for a better model or a client who needs them.
+
 ## Memory: which phones
 
 **Pixel 9a (8 GB RAM).**[21] Inside the app the model held **4.2–4.4 GB** (PSS), 3.5 GB of it
@@ -989,14 +1110,14 @@ waiting count, phone-to-phone sharing, published gate results per file.
 
 ## Open questions
 
-Board **org-modules**, section "On-device MedGemma". OD1–OD24 are answered (decisions above). New in
-round 5, written to the lead's file (`on-device-q7.json`), not pushed from this run:
+Board **org-modules**, section "On-device MedGemma". OD1–OD24 and OD28–OD36 are answered (decisions
+above). Still open from round 5 (`on-device-q7.json`):
 
 | # | Question | Recommended default |
 | --- | --- | --- |
-| OD25 | ExecuTorch for MedGemma on the iPhone: pay for a one-off export on a rented large-memory machine, or wait? | Wait: only if both LiteRT-LM Swift and llama.rn fail the iPhone test |
+| OD25 | ExecuTorch for MedGemma on the iPhone: pay for a one-off export on a rented large-memory machine, or wait? | Wait (and OD34/OD35 now say no spend) |
 | OD26 | What happened when you loaded MedGemma in Google's app (AI Edge Gallery?) | – (Kyle's answer) |
-| OD27 | Drop Cactus from the candidates? | Yes: the React Native package is archived and the general engine has ended |
+| OD27 | Drop Cactus from the candidates? | Yes; round 7's E4B conversion also came out unusable |
 
 ## Not verified
 
@@ -1019,6 +1140,11 @@ round 5, written to the lead's file (`on-device-q7.json`), not pushed from this 
   minutes for memory; no MedGemma `.pte` exists. The ExecuTorch iPhone numbers are Software
   Mansion's, for Gemma 4 E2B. The 32 GB export figure is worked out from the export code
   (full-precision load), not measured.
+- Rounds 6 and 7: the image numbers are from the server's GGUF on the Mac, not the phone's
+  `.litertlm`, with 280 image tokens (chest X-rays also at 1,120). The labels are the datasets' own;
+  no doctor checked them or the failures (OD36). SLAKE's chest X-rays probably come from
+  ChestX-ray14, so a few may repeat NIH images. The Cactus output was judged on 3 cases and smoke
+  prompts, then stopped.
 
 ## Sources
 
@@ -1187,3 +1313,15 @@ round 5, written to the lead's file (`on-device-q7.json`), not pushed from this 
 [82] https://github.com/pytorch/executorch/blob/main/backends/mlx/examples/llm/README.md — ExecuTorch MLX delegate LLM example
 
 [83] https://github.com/cactus-compute/jacobi/blob/v2.2.2/bindings/swift/README.md — Cactus engine v2.2.2 Swift bindings
+
+[84] https://cactuscompute.com/blog/mirage — Cactus: Mirage, a small vision model
+
+[85] https://huggingface.co/Cactus-Compute/mirage — Cactus-Compute/mirage model card
+
+[86] https://challenge.isic-archive.com/data — ISIC Challenge datasets
+
+[87] https://huggingface.co/datasets/alkzar90/NIH-Chest-X-ray-dataset — NIH ChestX-ray14 (Hugging Face copy, dataset card)
+
+[88] https://huggingface.co/datasets/BoKelvin/SLAKE — SLAKE dataset card
+
+[89] https://github.com/cactus-compute/cactus/blob/main/llms.txt — Cactus llms.txt (Mirage fine-tuning)
