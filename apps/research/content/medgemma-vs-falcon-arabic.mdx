@@ -143,6 +143,10 @@ The medicine list won't use a model. The plan is a table of local brand names an
 
 Every number on this page comes from made-up cases or public questions, and I'll say so wherever I show them. The next real check needs a clinician. If an organisation wants to test it after seeing the demo, one of its volunteer doctors would label 50 invented cases without seeing the models' answers. I'd also like to put Falcon-H1-Arabic through the same tests the day TII publishes it.
 
+## Data and files
+
+I've put the made-up cases, every model's answers and the scoring scripts on Hugging Face as a dataset, [remoteHaus/firstline-medgemma-arabic-intake](https://huggingface.co/datasets/remoteHaus/firstline-medgemma-arabic-intake), so anyone can check these numbers or reuse the cases. The tests ran [ggml-org's MedGemma 2 E4B GGUF](https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF) on llama.cpp, and for phones I re-host Google's unchanged LiteRT-LM file at [remoteHaus/medgemma-2-e4b-it-litertlm](https://huggingface.co/remoteHaus/medgemma-2-e4b-it-litertlm).
+
 ## Sources
 
 - The full write-up, with every table: [medgemma-vs-falcon-arabic.md](https://github.com/kessenma/firstline-emr/blob/main/docs/features/medgemma/research/medgemma-vs-falcon-arabic.md)
