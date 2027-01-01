@@ -58,7 +58,8 @@ describe.skipIf(!url)("display formats in user_settings (database)", () => {
     dal.handOver();
   });
 
-  test("the columns exist with their defaults: decimal point, month by name, 24-hour", async () => {
+  // time_format is main's column (My cases round 2): 'auto', which the formats read as 24-hour.
+  test("the columns exist with their defaults: decimal point, month by name, auto (24-hour)", async () => {
     const cols = (
       await pool.query(
         `select column_name, column_default, is_nullable from information_schema.columns
@@ -69,7 +70,7 @@ describe.skipIf(!url)("display formats in user_settings (database)", () => {
     expect(cols).toEqual([
       { column_name: "date_format", column_default: "'month'::character varying", is_nullable: "NO" },
       { column_name: "number_format", column_default: "'point'::character varying", is_nullable: "NO" },
-      { column_name: "time_format", column_default: "'24h'::character varying", is_nullable: "NO" },
+      { column_name: "time_format", column_default: "'auto'::character varying", is_nullable: "NO" },
     ]);
   });
 
