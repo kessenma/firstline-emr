@@ -15,5 +15,8 @@ export {
   LanguagesListSpanish,
   LanguagesFrench,
   LanguagesListFrench,
+  LanguagesGerman,
+  LanguagesListGerman,
+  offeredLanguagesList,
 } from '@firstline/shared/constants';
 export type { SupportedLanguage } from '@firstline/shared/constants';

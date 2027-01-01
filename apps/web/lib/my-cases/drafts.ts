@@ -91,7 +91,7 @@ async function leadProblems(handle: DbOrTx, data: DraftData, userId: string): Pr
   const out: string[] = [];
   for (const [id, c] of Object.entries(data.cases)) {
     const mine = Object.values(c.stamps).some((s) => s?.by === userId) || c.new?.stamp.by === userId || c.cancel?.stamp.by === userId;
-    if (mine) out.push(`case ${id}: the anesthesia lead plans anesthesia only`);
+    if (mine) out.push(`case ${id}: the head of anesthesia plans anesthesia only`);
   }
   const mineA = Object.entries(data.assignments).filter(([, a]) => a.stamp.by === userId);
   const needRole = mineA.filter(([, a]) => !a.role).map(([id]) => id);
@@ -100,12 +100,12 @@ async function leadProblems(handle: DbOrTx, data: DraftData, userId: string): Pr
     : [];
   for (const [id, a] of mineA) {
     const role = (a.role ?? known.find((k) => k.id === id)?.role) as AssignmentRole | undefined;
-    if (!role || !ANESTHESIA_ROLES.includes(role)) out.push(`assignment ${id}: the anesthesia lead plans anesthesia only`);
+    if (!role || !ANESTHESIA_ROLES.includes(role)) out.push(`assignment ${id}: the head of anesthesia plans anesthesia only`);
   }
   // Round 2: room team roles other than anesthesia.
   for (const [room, t] of Object.entries(data.roomTeams ?? {})) {
     for (const [role, s] of Object.entries(t.stamps)) {
-      if (s?.by === userId && role !== "anesthesia") out.push(`room ${room}: the anesthesia lead plans anesthesia only`);
+      if (s?.by === userId && role !== "anesthesia") out.push(`room ${room}: the head of anesthesia plans anesthesia only`);
     }
   }
   return out;

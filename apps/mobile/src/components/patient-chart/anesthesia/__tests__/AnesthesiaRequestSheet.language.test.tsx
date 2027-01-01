@@ -149,7 +149,7 @@ describe('the bar and the empty sheet in another language', () => {
     expect(bare(view)).toEqual(['Cases (1)', 'Start a case']);
   });
 
-  it('nobody asked yet: the title, the Beta sentence, the button and the sentence are the reader’s', async () => {
+  it('nobody asked yet: the title, the record’s sentence, the button and the sentence are the reader’s', async () => {
     const view = render(sheet());
     await settled();
     expect(texts(view)).toEqual(expect.arrayContaining([read(REQUEST_CARD_TITLE), read(BETA_LINE), read(ASK_BUTTON), read(NO_REQUEST_YET)]));

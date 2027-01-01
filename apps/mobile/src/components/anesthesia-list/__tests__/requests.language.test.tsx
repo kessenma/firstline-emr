@@ -157,7 +157,7 @@ describe('the queue in another language', () => {
     const view = render(<RequestsQueue missionId={MISSION} onOpenChart={jest.fn()} />);
     await settled();
     const texts = drawnTexts(view.toJSON() as never);
-    // The title with its count, the Beta sentence, the hint: all the reader's.
+    // The title with its count, the record's sentence, the hint: all the reader's.
     expect(texts).toContain(read(`${read(REQUESTS_QUEUE_TITLE)} (2)`));
     expect(texts).toContain(read(BETA_LINE));
     expect(texts).toContain(`${read(TAKING_OPENS_THE_CHART)} ${read(WHO_CAN_TAKE)}`);

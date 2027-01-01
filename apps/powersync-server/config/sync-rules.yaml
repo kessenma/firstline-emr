@@ -80,7 +80,7 @@ bucket_definitions:
       - SELECT id, user_id,
           media_cache_enabled, media_cache_wifi_only, data_sync_wifi_only, translation_model_wifi_only,
           voice_sensitivity, call_transcription_mode,
-          patient_chart_view, unit_system,
+          patient_chart_view, unit_system, number_format, date_format,
           push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
           notify_calls, notify_case_list, start_screen, time_format, time_zone_mode, home_time_zone,
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
@@ -169,7 +169,7 @@ bucket_definitions:
       - SELECT id, user_id,
           media_cache_enabled, media_cache_wifi_only, data_sync_wifi_only, translation_model_wifi_only,
           voice_sensitivity, call_transcription_mode,
-          patient_chart_view, unit_system,
+          patient_chart_view, unit_system, number_format, date_format,
           push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
           notify_calls, notify_case_list, start_screen, time_format, time_zone_mode, home_time_zone,
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
@@ -351,7 +351,7 @@ bucket_definitions:
 
       # Patient consents: every patient's, as admins hold every chart. Not intake_token_id (the
       # intake link's token row, which no backup carries either).
-      - SELECT id, patient_id, version_id, template_id, language, checked, accepted_at
+      - SELECT id, patient_id, version_id, template_id, language, checked, accepted_at, draft_text
         FROM patient_consents
         WHERE bucket.global_id = 'global'
 
@@ -1299,7 +1299,7 @@ bucket_definitions:
       - SELECT id, user_id,
           media_cache_enabled, media_cache_wifi_only, data_sync_wifi_only, translation_model_wifi_only,
           voice_sensitivity, call_transcription_mode,
-          patient_chart_view, unit_system,
+          patient_chart_view, unit_system, number_format, date_format,
           push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
           notify_calls, notify_case_list, start_screen, time_format, time_zone_mode, home_time_zone,
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
@@ -1360,7 +1360,7 @@ bucket_definitions:
       - SELECT id, user_id,
           media_cache_enabled, media_cache_wifi_only, data_sync_wifi_only, translation_model_wifi_only,
           voice_sensitivity, call_transcription_mode,
-          patient_chart_view, unit_system,
+          patient_chart_view, unit_system, number_format, date_format,
           push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
           notify_calls, notify_case_list, start_screen, time_format, time_zone_mode, home_time_zone,
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,

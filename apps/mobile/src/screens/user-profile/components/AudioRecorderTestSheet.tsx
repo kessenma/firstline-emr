@@ -26,6 +26,7 @@ import {
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius } from '../../../utils/theme';
 import { typeStyles } from '../../../theme/typography';
+import { t } from '@firstline/shared/i18n';
 
 const WAVEFORM_BAR_WIDTH = 3;
 const WAVEFORM_BAR_GAP = 2;
@@ -273,10 +274,10 @@ export const AudioRecorderTestSheet: React.FC<AudioRecorderTestSheetProps> = ({
                 Format: WAV 16kHz mono 16-bit
               </Text>
               <Text style={[styles.metaText, { color: colors.textSecondary }]}>
-                Size: {recording.sizeKB.toFixed(1)} KB
+                {t('Size: {size} KB', { size: recording.sizeKB.toFixed(1) })}
               </Text>
               <Text style={[styles.metaText, { color: colors.textSecondary }]}>
-                Duration: {formatAudioTime(recording.durationSeconds)}
+                {t('Duration: {time}', { time: formatAudioTime(recording.durationSeconds) })}
               </Text>
             </View>
           </View>

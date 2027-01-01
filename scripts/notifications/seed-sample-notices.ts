@@ -72,7 +72,7 @@ async function main() {
     { tag: "N10", type: "system_notification", link: noticeLink("admin.two_factor_reset_request", { email: emails[emails.length - 1] })!, message: "An admin asks to reset two-factor sign-in for a colleague" },
     { tag: "N11", type: "system_notification", link: noticeLink("anesthesia.list_changed")!, message: "The anesthesia drug list was changed" },
     { tag: "N12", type: "system_notification", link: noticeLinks.admin(), message: "The command-line key expires in 3 days" },
-    { tag: "N13", type: "patient_update", link: noticeLink("anesthesia.lead_marked", { missionId: M })!, category: "case_list", message: `You were marked anesthesia lead for ${missionName}` },
+    { tag: "N13", type: "patient_update", link: noticeLink("anesthesia.lead_marked", { missionId: M })!, category: "case_list", message: `You were marked head of anesthesia for ${missionName}` },
     { tag: "N14", type: "alert", link: LEGACY_NOTICE_LINKS[3].form.replace("<missionId>", M), message: `Mission "${missionName}" updated: dates (old link)` },
     { tag: "N15", type: "alert", link: noticeLink("mission.updated")!, source: "mission", message: `Mission "${missionName}" updated: hospitals (new link)` },
     { tag: "N16", type: "alert", link: LEGACY_NOTICE_LINKS[3].form.replace("<missionId>", missingMission), message: 'Mission "Closed mission" updated: dates (not on this phone)' },

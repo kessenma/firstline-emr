@@ -26,6 +26,7 @@ import { DeviceRegistration } from '../../components/DeviceRegistration';
 import { StaffBotCard } from '../../components/StaffBotCard';
 import { ServerSwitcher } from '../../components/ServerSwitcher';
 import { START_HERE_LABEL, StartHereView, useStartHere } from '../../components/start-here';
+import { betaBadgeLabelBeside } from '@firstline/shared/beta-features';
 import { BetaBadge } from '../../components/patient-chart/anesthesia/parts';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -47,6 +48,8 @@ import {
 import { useAppVersion } from '../../hooks/useAppVersion';
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
 import { useServerInfo } from '../../hooks/useServerInfo';
+import { LanguagePicker } from '../../i18n/LanguagePicker';
+import { FormatsFields } from './FormatsFields';
 import { TimeDisplaySetting } from '../../components/my-cases/TimeDisplaySetting';
 import { SURGERY_MODULE, useModule } from '../../hooks/useModule';
 import { spacing, borderRadius, typography } from '../../utils/theme';
@@ -320,7 +323,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 label={START_HERE_LABEL}
                 description={startHere.content.rowDescription}
                 onPress={() => setShowStartHere(true)}
-                rightElement={startHere.content.beta ? <BetaBadge testID="settings-start-here-beta" /> : undefined}
+                rightElement={startHere.content.beta ? <BetaBadge label={betaBadgeLabelBeside(startHere.content.beta)} testID="settings-start-here-beta" /> : undefined}
               />
             </View>
           </View>
@@ -396,6 +399,10 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 },
               ]}
             />
+            {/* Numbers, dates and clock: each person's own (docs/features/languages README D21). */}
+            <FormatsFields />
+            {/* Draws nothing unless more than one language is offered (docs/features/languages). */}
+            <LanguagePicker />
             {surgeryOn ? (
               <>
                 <RadioCardField
@@ -549,10 +556,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               onInfoPress={() =>
                 Alert.alert(
                   'Staff Calls',
-                  'Live calls from colleagues ring your device even during quiet hours — ' +
-                    'the caller has to confirm the interruption first.\n\n' +
-                    'Turning this off is the only way to be unreachable by call. Colleagues ' +
-                    'will see "not reachable" rather than a ring that never lands.',
+                  'Live calls from colleagues ring your device even during quiet hours — the caller has to confirm the interruption first.\n\nTurning this off is the only way to be unreachable by call. Colleagues will see "not reachable" rather than a ring that never lands.',
                 )
               }
               rightElement={
@@ -570,9 +574,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               onInfoPress={() =>
                 Alert.alert(
                   'Quiet Hours',
-                  'When enabled, push notifications are paused during the set hours. ' +
-                    'Notifications will still appear in-app — only push delivery is paused.\n\n' +
-                    'Live calls from staff are the exception: they still ring.',
+                  'When enabled, push notifications are paused during the set hours. Notifications will still appear in-app — only push delivery is paused.\n\nLive calls from staff are the exception: they still ring.',
                 )
               }
               rightElement={
@@ -705,16 +707,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               onInfoPress={() =>
                 Alert.alert(
                   'Patient Data Sync',
-                  'Controls downloading of all patient data for offline access:\n\n' +
-                    '\u2022 Patient records & demographics\n' +
-                    '\u2022 Clinical notes & visit history\n' +
-                    '\u2022 Internal team messages\n' +
-                    '\u2022 Telegram patient messages\n' +
-                    '\u2022 Prescriptions & medication orders\n' +
-                    '\u2022 Patient photos & media\n' +
-                    '\u2022 Notifications\n\n' +
-                    'When enabled, all data syncs only over WiFi to save cellular data. ' +
-                    'You can still read and write offline \u2014 changes sync when WiFi is available.',
+                  'Controls downloading of all patient data for offline access:\n\n\u2022 Patient records & demographics\n\u2022 Clinical notes & visit history\n\u2022 Internal team messages\n\u2022 Telegram patient messages\n\u2022 Prescriptions & medication orders\n\u2022 Patient photos & media\n\u2022 Notifications\n\nWhen enabled, all data syncs only over WiFi to save cellular data. You can still read and write offline \u2014 changes sync when WiFi is available.',
                 )
               }
               rightElement={

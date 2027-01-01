@@ -37,6 +37,10 @@ export type MedGemmaSettings = Pick<
   | "lastPostponedAt"
   | "lastPostponedDetail"
   | "waitedNoticeOn"
+  | "holdUntil"
+  | "holdReason"
+  | "holdCommit"
+  | "pausedReason"
   | "updatedAt"
 >;
 
@@ -59,6 +63,10 @@ export const MEDGEMMA_DEFAULTS: MedGemmaSettings = {
   lastPostponedAt: null,
   lastPostponedDetail: null,
   waitedNoticeOn: null,
+  holdUntil: null,
+  holdReason: null,
+  holdCommit: null,
+  pausedReason: null,
   updatedAt: new Date(0),
 };
 

@@ -48,9 +48,13 @@ How to add a line:
 - [staff] [phone] The Theatre list shows anesthesia facts on running cases (beta).
 - [staff] [phone] Drips: start, change the rate, stop, and type the total (beta).
 - [staff] [phone] After a case: where the patient went and who took over (beta).
+- [staff] [phone] A photo of a paper anesthesia record can be attached to a case (in review).
+- [staff] [phone] The anesthesia page view shows drips (in review).
 
 ### Changed
 
+- [staff] [web, phone] The anesthesia record is marked "In review" in place of "Beta".
+- [staff] [web, phone] A mission's "Anesthesia lead" and "Surgical lead" are now "Head of anesthesia" and "Head of surgery".
 - [staff] [web, phone] Signing out ends your session on the server.
 - [staff] [phone] A clinician's phone holds only the charts that clinician may open.
 - [staff] [web, phone] Wrong passwords and codes count toward one limit per account, with waits that grow.

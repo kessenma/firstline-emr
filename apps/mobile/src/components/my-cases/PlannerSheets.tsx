@@ -29,6 +29,8 @@ import { LEAD_NAME_ROW, LeadLabel } from '../ui/LeadLabel';
 import { Face } from './Faces';
 import { MedGemmaButton } from './MedGemmaButton';
 import { BodyText, Chips, PanelModal, SectionTitle, SmallButton } from './parts';
+import { t, plural } from '@firstline/shared/i18n';
+import { shown, shownInSentence } from '../../i18n/words';
 
 const lh = (n: number) => Math.round(n * 1.25);
 
@@ -54,7 +56,7 @@ export const PeopleSheet: React.FC<{
           onPress={() => onPick(p)}
           style={[styles.personRow, { borderColor: colors.border }]}
           accessibilityRole="button"
-          accessibilityLabel={`${p.name}, ${lead(p) ? `${lead(p)}, ` : ''}${ROLE_WORDS[p.role]}, ${p.count === 1 ? '1 case' : `${p.count} cases`}`}
+          accessibilityLabel={plural(p.count, { one: '{name}, {lead}{role}, # case', other: '{name}, {lead}{role}, # cases' }, { name: p.name, lead: lead(p) ? `${lead(p)}, ` : '', role: shown(ROLE_WORDS[p.role]) })}
           testID={`people-sheet-${p.key}`}
         >
           <Face person={p} size={40} dim={p.count === 0} />
@@ -63,7 +65,7 @@ export const PeopleSheet: React.FC<{
               <Text style={[styles.name, styles.nameInRow, { color: p.count === 0 ? colors.textSecondary : colors.text }]}>{p.name}</Text>
               <LeadLabel label={lead(p)} testID={`people-sheet-lead-${p.key}`} />
             </View>
-            <Text style={[styles.small, { color: colors.textSecondary }]}>{`${ROLE_WORDS[p.role]} · ${p.count === 1 ? '1 case' : `${p.count} cases`}`}</Text>
+            <Text style={[styles.small, { color: colors.textSecondary }]}>{plural(p.count, { one: '{role} · # case', other: '{role} · # cases' }, { role: shown(ROLE_WORDS[p.role]) })}</Text>
           </View>
         </TouchableOpacity>
       ))}
@@ -115,7 +117,7 @@ export const RoomTeamSheet: React.FC<{
                   style={[styles.pick, { borderColor: cur?.userId === p.id ? colors.text : colors.borderStrong, backgroundColor: colors.surface }, cur?.userId === p.id && styles.picked]}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: cur?.userId === p.id }}
-                  accessibilityLabel={`${p.name} as ${TEAM_ROLE_WORDS[role].toLowerCase()}`}
+                  accessibilityLabel={t('{name} as {role}', { name: p.name, role: shownInSentence(TEAM_ROLE_WORDS[role]) })}
                   testID={`room-team-${role}-${p.id}`}
                 >
                   <Face person={{ name: p.name, image: faceSrc(p.image) }} size={22} />
@@ -135,7 +137,7 @@ export const RoomTeamSheet: React.FC<{
                         accessibilityLabel={`${x.name}, local staff`}
                       >
                         <Face person={{ name: x.name, image: null }} size={22} />
-                        <Text style={[styles.pickText, { color: colors.text }]}>{`${cur?.localStaffId === x.id ? '✓ ' : ''}${x.name} (local)`}</Text>
+                        <Text style={[styles.pickText, { color: colors.text }]}>{t('{mark}{name} (local)', { mark: cur?.localStaffId === x.id ? '✓ ' : '', name: x.name })}</Text>
                       </TouchableOpacity>
                     ))
                 : null}
@@ -234,7 +236,7 @@ export const AssistantSheet: React.FC<{
                 <Text style={[styles.small, { color: colors.text }]}>How much it counts</Text>
                 {canEdit ? (
                   <Chips
-                    label={`${RULE_WORDS[id].label}: how much it counts`}
+                    label={t('{rule}: how much it counts', { rule: RULE_WORDS[id].label })}
                     options={WEIGHTS.map((w) => ({ value: w, label: w }))}
                     value={String(r.weight)}
                     onChange={(w) => setForm({ ...form, assistantRules: { ...form.assistantRules, [id]: { ...r, weight: Number(w) } } })}

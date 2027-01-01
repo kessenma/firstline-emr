@@ -9,6 +9,7 @@ import QRCode from "qrcode"
 import { Smartphone } from "lucide-react"
 import { appInviteLink } from "@firstline/shared/org"
 import { useOrg } from "@/components/org/OrgProvider"
+import { T } from "@firstline/shared/i18n/react"
 
 export function UseTheAppCard() {
   const org = useOrg()
@@ -40,8 +41,8 @@ export function UseTheAppCard() {
           Scan the code with your phone&apos;s camera. It opens the app connected to {org.displayName}.
         </p>
         <p className="text-sm text-muted-foreground">
-          Or type <span className="font-mono font-medium text-foreground" dir="ltr">{host}</span> in the app.{" "}
-          <a href="/app" className="text-primary hover:underline">Open the setup page</a>
+          <T>Or type <span className="font-mono font-medium text-foreground" dir="ltr">{host}</span> in the app.{" "}
+          <a href="/app" className="text-primary hover:underline">Open the setup page</a></T>
         </p>
       </div>
     </div>

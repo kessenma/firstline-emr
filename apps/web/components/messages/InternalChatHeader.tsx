@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/popover";
 import { UserSearchInput } from "./staff/UserSearchInput";
 import { ParticipantMarquee } from "./ParticipantMarquee";
+import { T } from "@firstline/shared/i18n/react";
 
 interface Participant {
   _id?: string;
@@ -216,7 +217,7 @@ export function InternalChatHeader({
                       <div className="flex items-center space-x-2">
                         <RadioGroupItem value="days" id="history-days" />
                         <Label htmlFor="history-days" className="text-xs font-normal cursor-pointer flex items-center gap-1">
-                          Include past
+                          <T>Include past
                           <Input
                             type="number"
                             min={1}
@@ -227,7 +228,7 @@ export function InternalChatHeader({
                             disabled={isAddingParticipants}
                             className="w-12 h-6 text-center text-xs"
                           />
-                          days
+                          days</T>
                         </Label>
                       </div>
 

@@ -126,7 +126,7 @@ export function ClearanceMarksView({
       </div>
       {rule !== "triage" && (
         <p className="text-sm text-muted-foreground" data-clearance-rule>
-          {`${t("This organization asks for: {rule}.", { rule: translated ? word(ruleLabel) : ruleLabel.toLowerCase() })} `}
+          {t("This organization asks for: {rule}.", { rule: translated ? word(ruleLabel) : ruleLabel.toLowerCase() })}{" "}
           {cleared
             ? t("The patient is past this step.")
             : missing.length > 0

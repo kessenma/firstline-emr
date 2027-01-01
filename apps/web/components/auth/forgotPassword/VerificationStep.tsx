@@ -9,6 +9,7 @@ import { useForgotPasswordContext } from "./ForgotPasswordContext"
 import { TextFormField } from "@/components/ui/TextFormField"
 import { Button } from "@/components/ui/button"
 import { Loader2 } from "lucide-react"
+import { T } from "@firstline/shared/i18n/react"
 
 interface VerificationStepProps {
   onNext: () => void
@@ -115,7 +116,7 @@ export function VerificationStep({ onNext }: VerificationStepProps) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 flex flex-col items-center text-center">
         <div className="flex flex-col items-center space-y-4">
           <p className="text-sm text-muted-foreground">
-            You can enter your code now, but please <span className="font-semibold text-foreground">do not close this page</span> until 10 minutes have passed.
+            <T>You can enter your code now, but please <span className="font-semibold text-foreground">do not close this page</span> until 10 minutes have passed.</T>
           </p>
           <CircularTimer percentage={percentage} timeLeft={timeLeft} />
         </div>

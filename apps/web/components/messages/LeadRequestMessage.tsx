@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Crown, Check, X, ExternalLink, Loader2 } from "lucide-react";
 import { getAnonymizedName } from "@firstline/shared/patient-utils";
+import { T } from "@firstline/shared/i18n/react";
 
 interface LeadRequestData {
   patientId: string;
@@ -129,7 +130,7 @@ export const LeadRequestMessage: React.FC<LeadRequestMessageProps> = ({
 
       {/* Patient */}
       <div className="text-xs text-muted-foreground mb-1">
-        Patient: <strong>{data.patientName}</strong>
+        <T>Patient: <strong>{data.patientName}</strong></T>
       </div>
 
       {/* Requesting Doctor */}

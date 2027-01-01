@@ -221,7 +221,7 @@ export const LimitsView: React.FC<{
                   style={input}
                   value={row.name}
                   onChangeText={(t) => setRow(index, { name: t })}
-                  accessibilityLabel={`Row ${index + 1}: drug`}
+                  accessibilityLabel={t('Row {row}: drug', { row: index + 1 })}
                   autoCorrect={false}
                 />
                 {OWN_NUMBER_FIELDS.map((f) => (
@@ -232,7 +232,7 @@ export const LimitsView: React.FC<{
                       value={row[f.key]}
                       onChangeText={(typed) => setRow(index, { [f.key]: keepTyping(typed) })}
                       keyboardType="decimal-pad"
-                      accessibilityLabel={`Row ${index + 1}: ${t(f.label)}`}
+                      accessibilityLabel={t('Row {row}: {field}', { row: index + 1, field: t(f.label) })}
                     />
                   </View>
                 ))}
@@ -257,7 +257,7 @@ export const LimitsView: React.FC<{
               </Text>
             ) : (
               <Text style={[styles.body, { color: colors.text }]}>
-                {`In use: ${own.rows.flatMap(rowText).join('; ')}.`}
+                {t('In use: {rows}.', { rows: own.rows.flatMap(rowText).join('; ') })}
               </Text>
             )}
           </View>

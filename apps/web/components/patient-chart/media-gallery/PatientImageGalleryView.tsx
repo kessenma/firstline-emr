@@ -15,6 +15,7 @@ import { MediaGrid } from "@/components/ui/MediaGrid";
 import type { MediaItem } from "@firstline/shared/media";
 import { DEMO_MEDIA_LABEL } from "@/lib/demo/tryMedia";
 import { DemoSampleRow } from "@/components/demo/DemoSampleRow";
+import { T } from "@firstline/shared/i18n/react";
 
 interface PatientImageGalleryViewProps {
     patientId: string;
@@ -371,7 +372,7 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
                                             Drag & drop files here
                                         </p>
                                         <p className="text-xs text-muted-foreground">
-                                            or <span className="text-primary">browse files</span>
+                                            <T>or <span className="text-primary">browse files</span></T>
                                         </p>
                                     </>
                                 )}

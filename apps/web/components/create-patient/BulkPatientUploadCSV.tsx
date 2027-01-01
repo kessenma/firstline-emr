@@ -23,6 +23,7 @@ import { csvRowListItems } from "./listItemPayload";
 import { csvGender, CSV_GENDERS, readCsvRecords, TEMPLATE_DATA } from "./csvTemplate";
 import { findCaseInsensitiveMatch, findClosestMatch, validateDOB, type ValidationIssue } from "./csvMatch";
 import { EditableDateCell, EditableSelectCell, EditableTextCell, RowIssuesPanel } from "./csvRowFix";
+import { t, plural } from "@firstline/shared/i18n";
 
 
 // Valid enum values for validation (cast to string[] for includes() checks)
@@ -518,7 +519,7 @@ export function BulkPatientUploadCSV() {
       const mName = missions.find(m => m.id === globalMissionId)?.name || "";
       setToast({
         title: "Applied to all",
-        description: `${mName}${globalHospital ? ` / ${globalHospital}` : ""} applied to ${patients.length} patients`,
+        description: t("{place} applied to {count} patients", { place: globalHospital ? `${mName} / ${globalHospital}` : mName, count: patients.length }),
         variant: "success",
       });
     }
@@ -748,7 +749,7 @@ export function BulkPatientUploadCSV() {
     if (errorsWithSuggestions.length > 0) {
       setToast({
         title: "All fixes applied",
-        description: `${errorsWithSuggestions.length} validation error${errorsWithSuggestions.length !== 1 ? "s" : ""} fixed`,
+        description: plural(errorsWithSuggestions.length, { one: "# validation error fixed", other: "# validation errors fixed" }),
         variant: "success",
       });
     }
@@ -1107,7 +1108,7 @@ export function BulkPatientUploadCSV() {
             intent="ghost"
             onClick={() => setShowAllowedValues(!showAllowedValues)}
           >
-            {showAllowedValues ? "Hide" : "Show"} Allowed Values
+            {showAllowedValues ? t("Hide Allowed Values") : t("Show Allowed Values")}
           </Button>
         </div>
       </div>
@@ -1191,9 +1192,9 @@ export function BulkPatientUploadCSV() {
         <div className={`p-4 border border-border rounded-lg bg-muted/20 space-y-3 ${uploading ? "pointer-events-none opacity-60" : ""}`}>
           <div className="flex items-center gap-2 text-sm font-medium">
             <Hospital className="w-4 h-4" />
-            Assign Mission & Hospital
+            {t("Assign Mission & Hospital")}
             <span className="text-muted-foreground font-normal ml-auto text-xs">
-              {patients.filter(p => p.missionId).length} of {patients.length} assigned
+              {t("{assigned} of {total} assigned", { assigned: patients.filter(p => p.missionId).length, total: patients.length })}
             </span>
           </div>
 
@@ -1254,7 +1255,7 @@ export function BulkPatientUploadCSV() {
 
           {globalMissionId && (
             <p className="text-xs text-muted-foreground">
-              You can override per-patient in the {viewMode === "cards" ? "cards" : "table"} below.
+              {viewMode === "cards" ? t("You can override per-patient in the cards below.") : t("You can override per-patient in the table below.")}
             </p>
           )}
         </div>
@@ -1265,7 +1266,7 @@ export function BulkPatientUploadCSV() {
         <div className={`space-y-3 ${uploading ? "pointer-events-none opacity-60" : ""}`}>
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-sm font-medium">
-              Preview ({patients.length} patient{patients.length !== 1 ? "s" : ""})
+              {plural(patients.length, { one: "Preview (# patient)", other: "Preview (# patients)" })}
               <span className="text-muted-foreground font-normal ml-2">
                 {viewMode === "cards" ? "- tap pencil to edit" : "- click cells to edit"}
               </span>
@@ -1345,7 +1346,7 @@ export function BulkPatientUploadCSV() {
                     <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
                   )}
                   <span className="text-sm">
-                    Row {result.row}: {result.name}
+                    {t("Row {row}: {name}", { row: result.row, name: result.name })}
                     {result.error && (
                       <span className="text-red-600 ml-2">- {result.error}</span>
                     )}
@@ -1384,7 +1385,7 @@ export function BulkPatientUploadCSV() {
             className="disabled:cursor-not-allowed"
           >
             <Upload className="w-4 h-4" />
-            {uploading ? "Uploading..." : `Upload ${patients.length} Patient${patients.length !== 1 ? "s" : ""}`}
+            {uploading ? "Uploading..." : plural(patients.length, { one: "Upload # Patient", other: "Upload # Patients" })}
           </Button>
         </div>
       )}

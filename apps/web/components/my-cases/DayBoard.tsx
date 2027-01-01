@@ -41,6 +41,7 @@ import {
   type TimePrefs,
 } from "./dayTimes";
 import { useTimePrefs } from "./useTimePrefs";
+import { t as tr } from "@firstline/shared/i18n";
 
 /** Pixels per minute down the hour scale (an hour is 120 px). */
 const PPM = 2;
@@ -143,7 +144,9 @@ export function DayBoard({
         </div>
       </div>
       <p className="text-caption text-muted-foreground">
-        {`Times are about: the day starts ${show(startMin).text}${zoneNote ? ` ${zoneNote}` : ""} and each case follows the one before it by its planned minutes.`}
+        {zoneNote
+          ? tr("Times are about: the day starts {time} {zone} and each case follows the one before it by its planned minutes.", { time: show(startMin).text, zone: zoneNote })
+          : tr("Times are about: the day starts {time} and each case follows the one before it by its planned minutes.", { time: show(startMin).text })}
       </p>
       {cases.length === 0 && columns.length === 0 && <p className="text-sm text-muted-foreground">No cases on this day.</p>}
       {columns.length > 0 && (
@@ -286,7 +289,7 @@ function TimeCard({
           {...person}
           data-case-id={c.id}
           data-block="tiny"
-          title={`#${place} about ${shown.text}${shown.dayShift ? ` (${shown.dayShift})` : ""} · ${minutesText} · ${c.patient.initials} · ${c.operation}`}
+          title={tr("#{place} about {time}{shift} · {minutes} · {initials} · {operation}", { place, time: shown.text, shift: shown.dayShift ? ` (${shown.dayShift})` : "", minutes: minutesText, initials: c.patient.initials, operation: c.operation })}
           className={cn(
             "flex h-full items-center gap-1.5 overflow-hidden rounded-md border border-border bg-card px-1.5 text-card-foreground shadow-xs transition-shadow",
             drafted && "border-dashed border-foreground/50",
@@ -427,7 +430,7 @@ function CaseTimeDialog({
             </div>
           </div>
           {c && index >= 0 && (
-            <p className="text-sm text-muted-foreground">{index === roomCases.findIndex((x) => x.id === c.id) ? "It keeps its place." : `It becomes #${index + 1} in ${c.room ?? "its room"}.`}</p>
+            <p className="text-sm text-muted-foreground">{index === roomCases.findIndex((x) => x.id === c.id) ? "It keeps its place." : c.room ? tr("It becomes #{place} in {room}.", { place: index + 1, room: c.room }) : tr("It becomes #{place} in its room.", { place: index + 1 })}</p>
           )}
           {!minsOk && <p className="text-sm text-red-700 dark:text-red-400">Minutes are a whole number from 5 to 1440.</p>}
           <DialogFooter>

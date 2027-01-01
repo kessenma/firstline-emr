@@ -29,6 +29,7 @@ import {
 import { errorForLog } from '../../../utils/logSafe';
 import { fontForWeight } from '../../../theme/typography';
 import { useChartScrollHandlers } from '../chart-header/chartScroll';
+import { t } from '@firstline/shared/i18n';
 
 // Localized patient-facing instructions (same as web linkCodeMessages.ts)
 const patientInstructions: Record<Languages, (code: string, botUsername: string) => string> = {
@@ -48,6 +49,8 @@ const patientInstructions: Record<Languages, (code: string, botUsername: string)
     `Para conectar tu Telegram a tu registro médico:\n1. Abre Telegram\n2. Busca @${bot}\n3. Envía este código: ${code}`,
   [Languages.FRENCH]: (code, bot) =>
     `Pour connecter votre Telegram à votre dossier médical :\n1. Ouvrez Telegram\n2. Recherchez @${bot}\n3. Envoyez ce code : ${code}`,
+  [Languages.GERMAN]: (code, bot) =>
+    `So verbinden Sie Ihr Telegram mit Ihrer Patientenakte:\n1. Öffnen Sie Telegram\n2. Suchen Sie nach @${bot}\n3. Senden Sie diesen Code: ${code}`,
 };
 
 // Native language labels for the selector
@@ -60,6 +63,7 @@ const nativeLabels: Record<Languages, string> = {
   [Languages.URDU]: 'اردو',
   [Languages.SPANISH]: 'Español',
   [Languages.FRENCH]: 'Français',
+  [Languages.GERMAN]: 'Deutsch',
 };
 
 
@@ -278,7 +282,7 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
             >
               <Globe size={16} color={colors.textSecondary} />
               <Text style={[styles.languageSelectorText, { color: colors.text }]}>
-                Patient instructions: {nativeLabels[selectedLanguage]}
+                {t('Patient instructions: {language}', { language: nativeLabels[selectedLanguage] })}
               </Text>
               <ChevronDown size={16} color={colors.textSecondary} />
             </TouchableOpacity>
@@ -313,7 +317,7 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
           <View style={[styles.instructionBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.instructionHeader}>
               <Text style={[styles.instructionTitle, { color: colors.text }]}>
-                Patient Instructions ({nativeLabels[selectedLanguage]})
+                {t('Patient Instructions ({language})', { language: nativeLabels[selectedLanguage] })}
               </Text>
               <TouchableOpacity onPress={copyInstructions}>
                 <Copy size={14} color={colors.textSecondary} />

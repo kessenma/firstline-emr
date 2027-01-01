@@ -6,7 +6,7 @@
 //   - With no reader named, each line is the English it was before the argument existed. The
 //     old ways of building the lines are written out here to compare against.
 //   - With a reader, the sentence is theirs; dates, counts and typed reasons are values.
-//   - A patient's reason code reads, for an Arabic reader, as the sentence the
+//   - A patient's reason code reads, for an Arabic or German reader, as the sentence the
 //     patient was offered in that language.
 import { describe, expect, test } from 'bun:test';
 import { createI18n, messageKey, pluralMessage, stripIsolates } from '../i18n';
@@ -183,10 +183,10 @@ describe('a reader', () => {
       expect(describePatientReasonCode(code, arabic)).toBe(label);
       expect(/[\u0600-\u06ff]/.test(label)).toBe(true);
     }
-    // German patient sentences come with the German patient side (plan PR 9): English till then.
     for (const code of PATIENT_CANCELLATION_REASONS) {
-      expect(describePatientReasonCode(code, german)).toBe(describePatientReasonCode(code));
+      expect(describePatientReasonCode(code, german)).not.toBe(describePatientReasonCode(code));
     }
+    expect(describePatientReasonCode('other', german)).toBe('Ein anderer Grund');
   });
 
   test('Arabic: the date keeps its own order inside the sentence', () => {

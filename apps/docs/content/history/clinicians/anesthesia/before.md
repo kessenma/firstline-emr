@@ -1,3 +1,4 @@
+- 2027-01-01: The anesthesia record is marked "In review" in place of "Beta", with the sentence "Built from research. Not yet reviewed by an anesthesiologist."
 - 2026-12-28: The assessment form asks "Airway expected to be difficult", yes or no. (f000b595)
 - 2026-12-20: Doctors write the anesthesia assessment on the web chart and mark the patient Ready. (4befd221)
 - 2026-12-20: A chart shows "Triage: cleared" and "Anesthesia: ready" apart, and the organization chooses which of them a patient needs before Pre-Op / Cleared. (ee1820fc)

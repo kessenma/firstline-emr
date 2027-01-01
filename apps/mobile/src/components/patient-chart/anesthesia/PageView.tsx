@@ -10,15 +10,21 @@
 // The grid is a page, so its text keeps to the grid: cell text grows only a little with the
 // phone's text size, or rows and columns would stop lining up. The event list under the grid
 // is ordinary text and grows freely.
+//
+// A drip (round 2) is a row of its own, as on the web's page: a line from its start to its
+// stop, or to now while it runs, with the rate written as typed where it was set and the total
+// a person entered at the right. The line is the same whatever the rate: nothing is worked out
+// from it, and no colour follows it. A record without a drip draws what it drew before.
 import React, { useMemo, useRef, useState } from 'react';
 import { keepsLtr, scrollsUpright } from '../../../i18n/neverMirrors';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
-import { COLUMN_MIN, GRAPH_LINES, buildPage, type PageRow } from '@firstline/shared/anesthesia';
-import type { CaseRecord } from '@firstline/shared/anesthesia';
+import { COLUMN_MIN, GRAPH_LINES, MINUTE_MS, buildPage, type PageDripRow, type PageRow } from '@firstline/shared/anesthesia';
+import type { CaseInfusionStep, CaseRecord } from '@firstline/shared/anesthesia';
 import { t } from '@firstline/shared/i18n';
+import { RATE_GAP, dripBar } from '../../../utils/anesthesia/pageDrips';
 import { screenReader } from '../../../utils/anesthesia/reader';
 import { VitalsMarks, yFor } from './VitalsMarks';
 
@@ -33,7 +39,46 @@ const EVENT_ROW_HEIGHT = 58;
 /** Grid text may grow this much with the phone's text size and no more. */
 const GRID_FONT_SCALE = 1.25;
 
-type RowKind = { kind: 'header' } | { kind: 'section'; title: string } | { kind: 'row'; row: PageRow } | { kind: 'graph' } | { kind: 'events' };
+/**
+ * A row's name in the left column. A name that ends in its unit, "Ketamine (mg)", is drawn in
+ * two parts: the name may be cut short, the unit never is, so a long drug name cannot hide
+ * what its numbers are counted in.
+ */
+const RowLabel: React.FC<{ label: string; color: string }> = ({ label, color }) => {
+  const at = label.endsWith(')') ? label.lastIndexOf(' (') : -1;
+  if (at <= 0) {
+    return (
+      <Text style={[styles.sideText, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2}>
+        {label}
+      </Text>
+    );
+  }
+  return (
+    <View style={styles.labelParts} accessible accessibilityLabel={label}>
+      <Text style={[styles.sideText, styles.labelName, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2}>
+        {label.slice(0, at)}
+      </Text>
+      <Text style={[styles.sideText, styles.labelUnit, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={1} testID="anesthesia-page-row-unit">
+        {label.slice(at + 1)}
+      </Text>
+    </View>
+  );
+};
+
+/** A drip's line: its weight, how far above the row's lower edge it sits, and the height of an upright at an end. */
+const DRIP_LINE = 2;
+const DRIP_LINE_BOTTOM = 5;
+const DRIP_CAP = 8;
+
+type RowKind =
+  | { kind: 'header' }
+  | { kind: 'section'; title: string }
+  | { kind: 'row'; row: PageRow }
+  | { kind: 'drip'; row: PageDripRow }
+  | { kind: 'graph' }
+  | { kind: 'events' };
+
+const NO_STEPS: readonly CaseInfusionStep[] = [];
 
 /** Text rows grow with the (capped) text size so two lines of a label still fit; the graph doesn't. */
 const rowHeight = (r: RowKind, scale: number) => {
@@ -42,7 +87,12 @@ const rowHeight = (r: RowKind, scale: number) => {
   return Math.round(base * scale);
 };
 
-export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ record, nowMs }) => {
+export const PageView: React.FC<{
+  record: CaseRecord;
+  nowMs: number;
+  /** Round 2: the case's drip entries, struck ones included. None: no drip row is drawn. */
+  infusionSteps?: readonly CaseInfusionStep[];
+}> = ({ record, nowMs, infusionSteps = NO_STEPS }) => {
   const colors = useThemeColors();
   const [width, setWidth] = useState(0);
   const textScale = Math.min(Math.max(useWindowDimensions().fontScale, 1), GRID_FONT_SCALE);
@@ -51,7 +101,8 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
   // Rebuilt when an entry is added or a new 5-minute column starts, not every second.
   const columnTick = Math.floor(nowMs / (COLUMN_MIN * 60_000));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const page = useMemo(() => buildPage(record, nowMs, [], screenReader()), [record, columnTick]);
+  const page = useMemo(() => buildPage(record, nowMs, infusionSteps, screenReader()), [record, infusionSteps, columnTick]);
+  const dripRows = page.dripRows ?? [];
 
   const count = page.columns.length;
   const room = Math.max(0, width - LABEL_WIDTH - TOTAL_WIDTH);
@@ -63,6 +114,10 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
   const rows: RowKind[] = [{ kind: 'header' }];
   rows.push({ kind: 'section', title: t('Drugs') });
   page.drugRows.forEach((row) => rows.push({ kind: 'row', row }));
+  if (dripRows.length > 0) {
+    rows.push({ kind: 'section', title: t('Drips') });
+    dripRows.forEach((row) => rows.push({ kind: 'drip', row }));
+  }
   if (page.fluidRows.length > 0) {
     rows.push({ kind: 'section', title: t('Fluids and losses') });
     page.fluidRows.forEach((row) => rows.push({ kind: 'row', row }));
@@ -97,10 +152,8 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
                 <Text style={[styles.sectionText, { color: colors.textSecondary }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={1}>
                   {r.title}
                 </Text>
-              ) : r.kind === 'row' ? (
-                <Text style={[styles.sideText, { color: colors.text }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2}>
-                  {r.row.label}
-                </Text>
+              ) : r.kind === 'row' || r.kind === 'drip' ? (
+                <RowLabel label={r.row.label} color={colors.text} />
               ) : r.kind === 'graph' ? (
                 <View style={styles.axis}>
                   {GRAPH_LINES.filter((v) => v % 40 === 0).map((v) => (
@@ -133,6 +186,33 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
             {rows.map((r, i) => {
               const h = heightOf(r);
               if (r.kind === 'section') return <View key={i} style={{ height: h }} />;
+              if (r.kind === 'drip') {
+                // A line from the start to the stop, or to now while the drip runs. Its place,
+                // weight and colour are the same whatever the rate.
+                const bar = dripBar(r.row, { columnWidth, columns: count, nowMinute: (nowMs - page.columns[0].startMs) / MINUTE_MS });
+                const ink = { backgroundColor: colors.text };
+                return (
+                  <View key={i} style={[styles.rowLine, line, { height: h, width: gridWidth }]} testID={`anesthesia-page-drip-${r.row.id}`}>
+                    {bar.width > 0 ? (
+                      <View style={[styles.dripLine, ink, { left: bar.left, width: bar.width }]} testID={`anesthesia-page-drip-line-${r.row.id}`} />
+                    ) : null}
+                    {bar.startCap ? <View style={[styles.dripCap, ink, { left: bar.left }]} /> : null}
+                    {bar.stopCap ? (
+                      <View style={[styles.dripCap, ink, { left: Math.max(0, bar.left + bar.width - DRIP_LINE) }]} testID={`anesthesia-page-drip-stop-${r.row.id}`} />
+                    ) : null}
+                    {bar.marks.map((m, n) => (
+                      <Text
+                        key={n}
+                        style={[styles.dripRate, { color: colors.text }, m.endsAtEdge ? styles.dripRateAtEdge : { left: m.left + RATE_GAP }]}
+                        maxFontSizeMultiplier={GRID_FONT_SCALE}
+                        numberOfLines={1}
+                      >
+                        {m.text}
+                      </Text>
+                    ))}
+                  </View>
+                );
+              }
               if (r.kind === 'graph') {
                 return (
                   <View key={i} style={[styles.rowLine, line, { height: h }]}>
@@ -196,7 +276,7 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
             <View key={i} style={[styles.sideCell, { height: heightOf(r) }, r.kind !== 'section' && styles.rowLine, line]}>
               {r.kind === 'header' ? (
                 <Text style={[styles.sideText, { color: colors.textSecondary }]} maxFontSizeMultiplier={GRID_FONT_SCALE}>Totals</Text>
-              ) : r.kind === 'row' ? (
+              ) : r.kind === 'row' || r.kind === 'drip' ? (
                 <Text style={[styles.totalText, { color: colors.text }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2} adjustsFontSizeToFit>
                   {r.row.total}
                 </Text>
@@ -266,6 +346,17 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.bold,
     textTransform: 'uppercase',
   },
+  labelParts: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  labelName: {
+    flexShrink: 1,
+  },
+  labelUnit: {
+    flexShrink: 0,
+    marginLeft: 3,
+  },
   totalText: {
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.bold,
@@ -305,6 +396,27 @@ const styles = StyleSheet.create({
   markText: {
     fontSize: typography.fontSize.xs,
     fontWeight: typography.fontWeight.bold,
+  },
+  dripLine: {
+    position: 'absolute',
+    bottom: DRIP_LINE_BOTTOM,
+    height: DRIP_LINE,
+  },
+  dripCap: {
+    position: 'absolute',
+    bottom: DRIP_LINE_BOTTOM,
+    width: DRIP_LINE,
+    height: DRIP_CAP,
+  },
+  dripRate: {
+    position: 'absolute',
+    top: 3,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.medium,
+    fontVariant: ['tabular-nums'],
+  },
+  dripRateAtEdge: {
+    right: RATE_GAP,
   },
   legend: {
     fontSize: typography.fontSize.sm,

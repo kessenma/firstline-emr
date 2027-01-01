@@ -18,6 +18,7 @@ import { storageUtils } from '../utils/storage';
 import { hostLabel, isGoLink, isSameServer, parseGoLink, type GoLink } from '../utils/staffBotLinks';
 import { staffBotApi, StaffBotApiError } from './StaffBotService';
 import { pushNotificationService } from './PushNotificationService';
+import { t } from '@firstline/shared/i18n';
 
 const PENDING_TTL_MS = 15 * 60 * 1000;
 const TITLE = "Can't open this notice";
@@ -38,8 +39,7 @@ function receive(url: string | null | undefined) {
   if (!isSameServer(link.server, getBaseUrl())) {
     Alert.alert(
       'Different server',
-      `This notice is from a different server (${hostLabel(link.server ?? '')}). ` +
-        'Switch servers in the app to open it.',
+      t('This notice is from a different server ({host}). Switch servers in the app to open it.', { host: hostLabel(link.server ?? '') }),
     );
     return;
   }

@@ -1,0 +1,1 @@
+- 2027-01-01: A drip shows as a row on the phone's Page tab: a line from its start to its stop, the same whatever the rate.

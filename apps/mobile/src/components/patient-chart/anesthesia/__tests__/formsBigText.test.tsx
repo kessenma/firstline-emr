@@ -166,8 +166,8 @@ describe('the Beta line', () => {
     for (const scale of [1, LARGEST]) {
       mockFontScale = scale;
       const view = render(<BetaLine />);
-      const line = view.getByText('Beta. Not yet reviewed by an anesthesiologist.');
-      expect(BETA_LINE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
+      const line = view.getByText('Built from research. Not yet reviewed by an anesthesiologist.');
+      expect(BETA_LINE).toBe('Built from research. Not yet reviewed by an anesthesiologist.');
       expect(capOf(line)).toBe(CHROME_MAX_FONT_SCALE);
       expect(CHROME_MAX_FONT_SCALE).toBe(LARGEST_STANDARD);
       // Shown whole: no line limit, no fixed height, nothing clipped.

@@ -13,6 +13,7 @@
 import { and, eq } from "drizzle-orm";
 import {
   HANDOFF_DESTINATIONS,
+  LEAD_IN_SENTENCE,
   destinationsInForce,
   mayChangeMissionAnesthesia,
   mergeMissionAnesthesiaSettings,
@@ -33,7 +34,7 @@ import type { DbOrTx, MissionScope, MyCasesTx } from "@/lib/my-cases/scope";
 import { seenMission, type Caller } from "./leadStanding";
 import { toMissionSettingsRow } from "./round2Rows";
 
-export const SETTINGS_REFUSED_MESSAGE = "Only an admin or this mission's anesthesia lead can change these settings.";
+export const SETTINGS_REFUSED_MESSAGE = `Only an admin or this mission's ${LEAD_IN_SENTENCE} can change these settings.`;
 
 /** What a server with the Beta feature off answers: the defaults, for any mission, to anyone. */
 export function settingsWhileOff(): MissionAnesthesiaSettingsResponse {

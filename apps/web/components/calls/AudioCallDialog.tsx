@@ -37,6 +37,7 @@ import {
   formatDuration,
   initialsOf,
 } from "./types";
+import { t } from "@firstline/shared/i18n";
 
 interface AudioCallDialogProps {
   call: ActiveCall;
@@ -184,8 +185,7 @@ function CallSurface({
       {!call.deliverable && !answered && toldOnTelegram && (
         <div className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs text-muted-foreground">
           <span>
-            {displayName(call.callee)} can&apos;t be rung, but was told on Telegram that you
-            called. They can call you back.
+            {t("{name} can't be rung, but was told on Telegram that you called. They can call you back.", { name: displayName(call.callee) })}
           </span>
         </div>
       )}
@@ -193,9 +193,7 @@ function CallSurface({
         <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
-            {displayName(call.callee)} won&apos;t be notified — they have call
-            notifications turned off or no registered device. They can still
-            join if they open the app.
+            {t("{name} won't be notified — they have call notifications turned off or no registered device. They can still join if they open the app.", { name: displayName(call.callee) })}
           </span>
         </div>
       )}

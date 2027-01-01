@@ -645,7 +645,7 @@ export const NOTICE_KINDS = {
   // ── Anesthesia (round 2; pushData.kind = the part after the dot) ──
   'anesthesia.request_asked': anesthesia(
     'Someone asks for anesthesia now',
-    'Anesthesia staff and leads of the mission',
+    'Anesthesia staff and heads of anesthesia of the mission',
     'Omar Khalil asked for anesthesia (Y.S.): general, now.',
   ),
   'anesthesia.request_nobody_told': anesthesia(
@@ -685,7 +685,7 @@ export const NOTICE_KINDS = {
     'Omar Khalil withdrew the request for anesthesia (Y.S.).',
   ),
   'anesthesia.lead_marked': kind({
-    about: 'An admin marks someone to lead anesthesia on a mission',
+    about: 'An admin marks someone as head of anesthesia for a mission',
     store: 'notifications',
     rowType: 'patient_update',
     pushDataType: 'case_list',
@@ -695,10 +695,10 @@ export const NOTICE_KINDS = {
     opens: 'web',
     opensForAdmins: 'screen:AdminSection',
     link: (p: { missionId: string | null }) => noticeLinks.anesthesiaSettings(p.missionId),
-    sample: { params: { missionId: SAMPLE_IDS.mission }, message: 'Amira Saleh marked you to lead anesthesia on Gaza Spring.' },
+    sample: { params: { missionId: SAMPLE_IDS.mission }, message: 'Amira Saleh marked you as head of anesthesia for Gaza Spring.' },
   }),
   'anesthesia.list_changed': kind({
-    about: 'A lead changes the drug list or a case template',
+    about: 'A head of anesthesia changes the drug list or a case template',
     store: 'notifications',
     rowType: 'system_notification',
     pushDataType: 'system_notification',

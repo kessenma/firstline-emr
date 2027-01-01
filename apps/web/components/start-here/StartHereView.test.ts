@@ -131,10 +131,10 @@ describe("the steps as they are drawn", () => {
     expect(none).not.toContain("data-start-here-waiting");
   });
 
-  test("a made-up account of the anesthesia field: the Beta word and its sentence, five steps, the plan's line about the manual", () => {
+  test("a made-up account of the anesthesia field: the In review word and its sentence, five steps, the plan's line about the manual", () => {
     const anesthesia = viewer({ specialties: ["Anesthesia"], email: "made-up@example.test" });
     const html = view(shownStartHere(anesthesia, { demoRoles: null, anesthesiaOn: true }, null));
-    expect(text(html)).toContain("Anesthesia record Beta Beta. Not yet reviewed by an anesthesiologist. Open a patient's chart and find the Anesthesia record bar.");
+    expect(text(html)).toContain("Anesthesia record In review Built from research. Not yet reviewed by an anesthesiologist. Open a patient's chart and find the Anesthesia record bar.");
     expect(html.match(/<li /g)).toHaveLength(5);
     expect(text(html)).toContain("Emergency manual. The emergency manual is in the phone app: a patient's chart, the Info tab, Emergency manual. Guide: Anesthesia record");
     // No admin rights: the Admin Dashboard is named, not linked.
@@ -263,7 +263,7 @@ describe("Start here in Profile", () => {
     const on = { ...ORG, betaFeatures: [ANESTHESIA_RECORD_FEATURE] };
     expect(section(on, account({ email: "reviewer@example.test" }), true)).toBe(section(ORG, account({ email: "reviewer@example.test" }), true));
     // A made-up account of the field gets its steps there.
-    expect(text(section(on, account({ email: "made-up@example.test", doctorSpecialty: ["Anesthesia"] }), true))).toContain("Anesthesia record Beta");
+    expect(text(section(on, account({ email: "made-up@example.test", doctorSpecialty: ["Anesthesia"] }), true))).toContain("Anesthesia record In review");
     expect(text(section(ORG, account({ email: "made-up@example.test", doctorSpecialty: ["Anesthesia"] }), true))).not.toContain("Anesthesia record");
   });
 

@@ -8,9 +8,9 @@ const require = createRequire(import.meta.url);
 
 // Languages (docs/features/languages): when UI_LANGUAGES offers a language besides English,
 // a loader marks English text for translation just before the normal compile. Unset, which
-// is the default, nothing of the feature is loaded and the build is as it was.
+// is the default, offers every language; UI_LANGUAGES=en loads nothing of the feature.
 const i18nMarker =
-  process.env.UI_LANGUAGES && require("@firstline/shared/i18n-tools/setting").markerOn(process.env.UI_LANGUAGES)
+  require("@firstline/shared/i18n-tools/setting").markerOn(process.env.UI_LANGUAGES)
     ? require.resolve("@firstline/shared/i18n-tools/automark-loader")
     : null;
 const i18nTurbopackRule = i18nMarker

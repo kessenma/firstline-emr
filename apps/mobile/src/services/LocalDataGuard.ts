@@ -44,6 +44,7 @@ import {
   unsentLabel,
   type UnsentOnPhone,
 } from '../utils/unsentOnPhone';
+import { t } from '@firstline/shared/i18n';
 
 /** What to do with the local database once the person has decided. */
 export type LocalDataOutcome = 'keep' | 'clear' | 'cancel';
@@ -333,9 +334,7 @@ export async function ensureLocalDataBelongsTo(userId: string): Promise<boolean>
       console.warn('[LocalDataGuard] Unsent changes from another account: sync not started');
       Alert.alert(
         'Unsent changes from another account',
-        `This phone has ${unsentLabel(unsent)} from another sign-in that haven't been sent. ` +
-          'Your data will sync after you sign out and sign in again, where you can choose ' +
-          'what happens to them.',
+        t("This phone has {unsent} from another sign-in that haven't been sent. Your data will sync after you sign out and sign in again, where you can choose what happens to them.", { unsent: unsentLabel(unsent) }),
       );
       return false;
     }

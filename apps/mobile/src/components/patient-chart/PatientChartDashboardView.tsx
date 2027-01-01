@@ -266,11 +266,9 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
               </Text>
               <Text style={[styles.previewText, { color: colors.textSecondary }]} numberOfLines={2}>
                 {visits.summary.latestVitalsLine
-                  ? `${visits.summary.latestVitalsLine}${
-                      visits.summary.latestVitalsAt !== visits.summary.lastVisitAt
-                        ? ` (${formatDate(visits.summary.latestVitalsAt)})`
-                        : ''
-                    }`
+                  ? visits.summary.latestVitalsAt !== visits.summary.lastVisitAt
+                    ? t('{vitals} ({date})', { vitals: visits.summary.latestVitalsLine, date: formatDate(visits.summary.latestVitalsAt) })
+                    : visits.summary.latestVitalsLine
                   : 'No vitals recorded'}
               </Text>
             </>
@@ -294,7 +292,7 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
                   })
                 : t('{published} published', { published: summaries.notes.publishedCount })}
               {summaries.notes.latestDate
-                ? ` \u00B7 ${t('Latest: {date}', { date: formatDate(summaries.notes.latestDate) })}`
+                ? ' \u00B7 ' + t('Latest: {date}', { date: formatDate(summaries.notes.latestDate) })
                 : ''}
             </Text>
           ) : (
@@ -425,7 +423,7 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
           <Text style={[styles.previewText, { color: colors.textSecondary }]}>
             {plural(summaries.meds.rxCount, { one: '# Rx order', other: '# Rx orders' })}
             {summaries.meds.medCount > 0
-              ? `, ${plural(summaries.meds.medCount, { one: '# med order', other: '# med orders' })}`
+              ? ', ' + plural(summaries.meds.medCount, { one: '# med order', other: '# med orders' })
               : ''}
           </Text>
         </SectionSummaryCard>

@@ -32,6 +32,7 @@ import {
 import { TranscriptBlock } from "../TranscriptBlock";
 import { NoteVisitTag } from "../../visits/VisitLinks";
 import { isClinician } from "@firstline/shared/user";
+import { T } from "@firstline/shared/i18n/react";
 
 /** Resolve attending physician name with fallback chain */
 function getAttendingName(note: Note): string | null {
@@ -378,7 +379,7 @@ export function PreviousNotesView({
               className="mt-2 border-border border-2 text-muted-foreground rounded-lg m-4 p-4 text-center bg-card"
             >
               <p>
-                <strong>No previous notes found</strong> for this patient.
+                <T><strong>No previous notes found</strong> for this patient.</T>
               </p>
             </motion.div>
           )
@@ -585,7 +586,7 @@ export function PreviousNotesView({
             className="mt-2 border-border border-2 text-muted-foreground rounded-lg m-4 p-4 text-center bg-card"
           >
             <p>
-              <strong>No draft notes found</strong> for this patient.
+              <T><strong>No draft notes found</strong> for this patient.</T>
             </p>
           </motion.div>
         )}

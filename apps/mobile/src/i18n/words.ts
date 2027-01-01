@@ -171,4 +171,14 @@ export const LISTED_LABELS: readonly MessageDescriptor[] = [
   msg('History, Allergies & Medicines'),
   // The button that puts the keyboard away (`HIDE_KEYBOARD_LABEL` in components/form/keyboard).
   msg('Hide keyboard'),
+  // My cases: a person's place on a case (`ROLE_WORDS` in utils/myCases/rows, `TEAM_ROLE_WORDS`
+  // in utils/myCases/plannerTools; "Nurse" is above) and the place a case still needs
+  // (`GAP_WORD` in screens/my-cases/MyCasesScreen).
+  msg('Surgeon'),
+  msg('Assistant'),
+  msg('Anesthesia'),
+  msg('Anesthesia supervisor'),
+  msg('surgeon'),
+  msg('assistant'),
+  msg('anesthesia'),
 ];

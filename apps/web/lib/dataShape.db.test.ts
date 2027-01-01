@@ -230,6 +230,8 @@ describe.skipIf(!url)("the data shape number, on a scratch database with the rea
     const { specialtyFieldsProfileField } = await import("@/lib/specialties/offered");
     const { surgeryClearanceProfileField } = await import("@/lib/org/surgeryClearance");
     const { serverVersion } = await import("@/lib/server-config/serverVersion");
+    const { patientDraftProfileField } = await import("@/lib/patientDraftLanguages");
+    const { uiLanguagesProfileField } = await import("@/lib/i18n/offered");
     const org = await getOrgProfile();
     const switches = await profileSwitches();
     // Organization modules (docs/features/org-modules) add `modules`, `specialtyFields` and
@@ -241,6 +243,10 @@ describe.skipIf(!url)("the data shape number, on a scratch database with the rea
       ...(await specialtyFieldsProfileField()),
       missionWord: org.work.missionWord,
       ...(await surgeryClearanceProfileField(switches.modules)),
+      // Languages (docs/features/languages): the draft patient languages and the languages
+      // offered to staff, when there are any.
+      ...patientDraftProfileField(),
+      ...uiLanguagesProfileField(),
     };
     const now = await profile();
     // The version number (docs/features/versions-and-whats-new/plan.md, D12) follows the shape.

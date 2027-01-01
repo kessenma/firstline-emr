@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup } from "@/components/ui/toggle-group";
 import { ZONE_WORDS, prefsWords, type TimeZoneMode } from "./dayTimes";
 import { TIME_SETTINGS_HREF, type TimePrefsState } from "./useTimePrefs";
+import { t as tr } from "@firstline/shared/i18n";
 
 export function TimeDisplayControl({ t, missionZone }: { t: TimePrefsState; missionZone: string | null | undefined }) {
   const { prefs } = t;
@@ -60,7 +61,7 @@ export function SaveTimeDefaultDialog({ t }: { t: TimePrefsState }) {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Show times this way from now on?</DialogTitle>
-          <DialogDescription>{choice ? `${prefsWords(choice)}.` : ""}</DialogDescription>
+          <DialogDescription>{choice ? tr("{choice}.", { choice: prefsWords(choice) }) : ""}</DialogDescription>
         </DialogHeader>
         <p className="text-sm text-foreground">
           {"Save it as your default and every list shows times like this. You can change it any time in "}
