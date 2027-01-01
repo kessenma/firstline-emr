@@ -217,9 +217,59 @@ review screen (existing) ─► user taps Save / Use as notes
 Patient voice messages: transcribe a patient's Telegram voice message on the clinician's phone
 in the patient's language (tinylid to detect, Pashto excluded), then the existing translation.
 
+## Model research (2027-01-01)
+
+Two measured studies, full write-ups and scripts in
+[`spikes/tinyasr-voice/research/`](../../spikes/tinyasr-voice/research/)
+([speech models](../../spikes/tinyasr-voice/research/speech-models.md),
+[note models](../../spikes/tinyasr-voice/research/note-llms.md)). Small samples (20 FLEURS clips
+per language; 6 notes × 9 languages, machine-translated), so read them as a ranking.
+
+Speech (WER % on FLEURS, lower is better):
+
+| Language | Best on-device option | WER | Next best |
+|---|---|---|---|
+| English | TinyASR `en-fa`, lang `en` | 7.1 | Apple |
+| Arabic | TinyASR `ar` | 5.8 | Whisper small 22.4 |
+| Farsi | TinyASR `en-fa`, lang `fa` | 7.3 | Omnilingual 18.2 |
+| Urdu | TinyASR `hi-mr-ur` | 15.7 | Whisper-small Urdu fine-tune 18.7 |
+| Pashto | Meta Omnilingual CTC 300M (int8 ONNX, 328 MB, Apache-2.0, sherpa-onnx), Arabic-script only | 44.4 | Whisper-small Pashto fine-tune 56.7; TinyASR 95 |
+| Dari | not measured: no open test set | | TinyASR `fa` or Omnilingual, to test on recorded clips |
+
+- Whisper isn't worth adding: far behind TinyASR in Arabic, Farsi and Urdu, and no Pashto.
+- Mixed languages, sentence by sentence: the app can switch. Split at pauses (Silero VAD), detect
+  each piece's language (tinylid), one TinyASR session per piece: 8-14 % WER per part with a
+  0.6 s pause; without a pause 10-19 % (Urdu 35 %). One session alone drops the other language.
+- Mixed inside a sentence (English terms in Farsi or Arabic speech): no on-device model handles
+  it. TinyASR writes the English words phonetically in Persian/Arabic script. A short English
+  hotword list helps the `ar` pack (English-word recall 0 → 67 %), hardly `en-fa`.
+- Our own code-switch pack: realistic as a fine-tune (TinyASR publishes training recipes and
+  float checkpoints, Apache-2.0; a few GPU-hours). The cost is data: 20-100 h of code-switched
+  transcripts; public data exists only for Egyptian Arabic-English (ArzEn).
+
+Note model to replace Llama (extraction and proofreading on the transcript):
+
+- **Gemma 4 E2B** (Apache-2.0) on LiteRT-LM, the engine the on-device MedGemma work uses: 98 % of
+  facts in the right field with the app's prompts as they are, 54/54 valid JSON, no swapped drugs
+  (Llama 3.2 1B: 77 %, 7 of 54 fell back to the raw transcript). 2.48 GB file; Google's card:
+  ~1.4 GB memory on CPU, ~0.8 GB on GPU.
+- With one added prompt sentence ("write in the same language as the transcript; copy drug names,
+  doses and numbers exactly"): 100 % of facts, every answer in the input language.
+- Proofreading stays risky in every model: Gemma 4 E2B still turned some suggestions into English
+  and changed 3 drug names and 3 numbers in 142 suggestions. If proofreading comes back, code must
+  drop any suggestion that changes language, script, a drug name or a number.
+- Weakest languages for all small models: Pashto, Urdu, Farsi.
+
 ## Open questions
 
-None open.
+On the board `voice-tinyasr` (round 4).
+
+| # | Question | Default |
+|---|---|---|
+| Q13 | Bring note extraction back with Gemma 4 E2B? | Yes, extraction only, as an optional 2.5 GB download; proofreading stays off |
+| Q14 | Pashto voice notes with Meta Omnilingual (44 % WER)? | Not yet: keep "no voice button for Pashto" (Q2) until a Pashto speaker has tried it |
+| Q15 | Mixed-language dictation? | Later: one language per dictation now; switching at pauses in Phase 2b |
+| Q16 | Dari test clips? | Kyle finds a Dari speaker to record the test sheet; until then Dari uses the Farsi pack |
 
 ## Rules for agents working on this
 
