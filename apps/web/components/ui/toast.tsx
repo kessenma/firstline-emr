@@ -4,6 +4,8 @@
 import * as React from "react";
 import { X } from "lucide-react";
 import * as ToastPrimitives from "@radix-ui/react-toast";
+import { useDirection } from "@radix-ui/react-direction";
+import { t } from "@firstline/shared/i18n";
 import { cva, type VariantProps } from "class-variance-authority";
 import { createContext, useContext, useState } from "react";
 
@@ -24,12 +26,15 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 const ToastProvider = ({ children }: any) => {
   const [toast, setToast] = useState<Toast | null>(null);
+  // The toasts sit at the end of the line, so they are swiped away towards that side.
+  const swipeDirection = useDirection() === "rtl" ? "left" : "right";
 
   return (
     <ToastContext.Provider value={{ toast, setToast }}>
-      <ToastPrimitives.Provider>
+      <ToastPrimitives.Provider swipeDirection={swipeDirection}>
         {children}
-        <ToastViewport />
+        {/* The region's name for screen readers; Radix fills in {hotkey} (F8) itself. */}
+        <ToastViewport label={t("Notifications ({hotkey})", { hotkey: "{hotkey}" })} />
         {toast && (
           <Toast variant={toast.variant}>
             <ToastTitle>{toast.title}</ToastTitle>

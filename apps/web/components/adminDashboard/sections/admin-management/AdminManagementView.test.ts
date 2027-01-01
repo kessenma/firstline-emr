@@ -4,6 +4,7 @@
 import { describe, expect, mock, test } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { clinicalDateOr, stripIsolates } from "@firstline/shared/i18n";
 
 let state: Record<string, unknown> = {};
 mock.module("./AdminManagementViewModel", () => ({
@@ -44,7 +45,9 @@ describe("Admin Management list", () => {
     const html = await render({ adminsData: [admin] });
     expect(html).toContain("Amira");
     expect(html).not.toContain("Invalid Date");
-    expect(html).toContain(new Date(admin.adminStartDate).toLocaleDateString("en-US"));
+    // Languages branch: the clinical date ("14 Mar 2026", Q12) instead of the device's form.
+    const d = new Date(admin.adminStartDate);
+    expect(stripIsolates(html)).toContain(stripIsolates(clinicalDateOr(d.toLocaleDateString("en-US"), d)));
   });
 
   test("an empty list shows the empty state and the Add Admin button, no spinner", async () => {

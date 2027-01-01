@@ -2,6 +2,7 @@
 "use client"
 
 import { accountTypeWord } from "@firstline/shared/patient";
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { useState, useMemo } from "react"
 import { useSession } from "next-auth/react"
 import { useToast } from "@/components/hooks/useToast"
@@ -84,7 +85,7 @@ export function useUserEditLogsViewModel() {
         if (value === null || value === undefined) return "None"
         if (field === "accountType" && typeof value === "string") return accountTypeWord(value)
         if (Array.isArray(value)) return value.join(", ") || "None"
-        if (typeof value === "object" && value instanceof Date) return new Date(value).toLocaleDateString()
+        if (typeof value === "object" && value instanceof Date) return clinicalDateOr(new Date(value).toLocaleDateString(), new Date(value))
         if (typeof value === "object") return JSON.stringify(value)
         return String(value)
     }
