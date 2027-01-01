@@ -7,17 +7,23 @@
 // this file draws it. Every mark has the same colour whatever its value, and a value beyond the
 // scale is pinned to the edge with its number written beside it.
 //
+// The words on it are written as calls of the reader's `t`, never as bare text: the printed
+// sheet draws this same grid and stays in the record's own English, so the caller says who
+// reads (`reader`). Bare text here would be marked by the build for the person at the screen.
 // A drip (round 2) is a row of its own: a bar from its start to its stop, with the rate written
 // as typed where it was set, and the total a person entered at the right. A bar is the same
 // whatever the rate.
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { COLUMN_MIN, type PageDripRow, type PageModel, type PageRow } from "@firstline/shared/anesthesia";
+import { currentI18n, msg, type I18n } from "@firstline/shared/i18n";
+import { COLUMN_MIN, i18nFor, type PageDripRow, type PageModel, type PageRow } from "@firstline/shared/anesthesia";
 import { printRoleStyle, printRoles, ptToPx } from "@firstline/shared/theme";
 import { columnWidthFor, graphLines, graphMarks, pressurePath } from "@/lib/anesthesia/pageLayout";
 
 export const PAGE_KEY_LINE = "∨ systolic · ∧ diastolic · ● pulse · scale 20 to 200 · one column is 5 minutes";
+/** The same line, marked: a screen draws `t(PAGE_KEY_TEXT)`, the printed sheet PAGE_KEY_LINE. */
+export const PAGE_KEY_TEXT = msg("∨ systolic · ∧ diastolic · ● pulse · scale 20 to 200 · one column is 5 minutes");
 
 type Row =
   | { kind: "header" }
@@ -39,6 +45,8 @@ export interface PageGridProps {
   scroll?: boolean;
   labelWidth?: number;
   totalWidth?: number;
+  /** Who reads the words on it. Left out: the person at the screen. The printed sheet names English. */
+  reader?: I18n;
 }
 
 /** A column that starts on a quarter hour ("09:15") gets the stronger line, as on the paper form. */
@@ -69,7 +77,9 @@ export function AnesthesiaPageGrid({
   scroll = true,
   labelWidth = compact ? 136 : 150,
   totalWidth = compact ? 74 : 96,
+  reader,
 }: PageGridProps) {
+  const { t } = i18nFor(reader ?? currentI18n());
   const count = page.columns.length;
   const scroller = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(0);
@@ -97,19 +107,19 @@ export function AnesthesiaPageGrid({
   // Printed rows hold 9.5 pt text on a 12 pt line (16 px); the events row up to three 8 pt marks.
   const heights = { header: compact ? 18 : 28, section: compact ? 14 : 22, row: compact ? 18 : 30, events: compact ? 40 : 52 };
 
-  const rows: Row[] = [{ kind: "header" }, { kind: "section", title: "Drugs" }];
+  const rows: Row[] = [{ kind: "header" }, { kind: "section", title: t("Drugs") }];
   page.drugRows.forEach((row) => rows.push({ kind: "row", row }));
   if (page.dripRows && page.dripRows.length > 0) {
     rows.push({ kind: "section", title: "Drips" });
     page.dripRows.forEach((row) => rows.push({ kind: "drip", row }));
   }
   if (page.fluidRows.length > 0) {
-    rows.push({ kind: "section", title: "Fluids and losses" });
+    rows.push({ kind: "section", title: t("Fluids and losses") });
     page.fluidRows.forEach((row) => rows.push({ kind: "row", row }));
   }
-  rows.push({ kind: "section", title: "Pressure and pulse" }, { kind: "graph" });
+  rows.push({ kind: "section", title: t("Pressure and pulse") }, { kind: "graph" });
   page.numberRows.forEach((row) => rows.push({ kind: "row", row }));
-  rows.push({ kind: "section", title: "Events" }, { kind: "events" });
+  rows.push({ kind: "section", title: t("Events") }, { kind: "events" });
 
   const heightOf = (r: Row) =>
     r.kind === "graph" ? graphHeight : r.kind === "header" ? heights.header : r.kind === "section" ? heights.section : r.kind === "events" ? heights.events : heights.row;
@@ -122,6 +132,8 @@ export function AnesthesiaPageGrid({
     <div
       className={`flex w-full overflow-hidden rounded-md border border-foreground/40 text-card-foreground ${compact ? "" : "bg-card"}`}
       data-anesthesia-page
+      // The time axis runs left to right in every language, like the paper record.
+      dir="ltr"
       style={text}
     >
       {/* Left: what each row is. */}
@@ -132,7 +144,7 @@ export function AnesthesiaPageGrid({
             className={`relative flex items-center px-1.5 ${r.kind === "section" ? "" : rowLine}`}
             style={{ height: heightOf(r) }}
           >
-            {r.kind === "header" && <span className="font-medium text-muted-foreground">Time</span>}
+            {r.kind === "header" && <span className="font-medium text-muted-foreground">{t("Time")}</span>}
             {r.kind === "section" && (
               <span className="whitespace-nowrap font-bold uppercase tracking-wide text-muted-foreground" style={small}>
                 {r.title}
@@ -152,7 +164,7 @@ export function AnesthesiaPageGrid({
                     {l.value}
                   </span>
                 ))}
-            {r.kind === "events" && <span className="font-medium text-muted-foreground">Marks</span>}
+            {r.kind === "events" && <span className="font-medium text-muted-foreground">{t("Marks")}</span>}
           </div>
         ))}
       </div>
@@ -198,7 +210,7 @@ export function AnesthesiaPageGrid({
             if (r.kind === "graph") {
               return (
                 <div key={i} className={rowLine} style={{ height: h }}>
-                  <svg width={gridWidth} height={h} role="img" aria-label="Blood pressure and pulse over time" className="block text-foreground">
+                  <svg width={gridWidth} height={h} role="img" aria-label={t("Blood pressure and pulse over time")} className="block text-foreground">
                     {page.columns.map((c) => (
                       <line
                         key={`c${c.index}`}
@@ -274,7 +286,7 @@ export function AnesthesiaPageGrid({
       <div className="shrink-0 border-l border-foreground/40" style={{ width: totalWidth }}>
         {rows.map((r, i) => (
           <div key={i} className={`flex items-center px-1.5 ${r.kind === "section" ? "" : rowLine}`} style={{ height: heightOf(r) }}>
-            {r.kind === "header" && <span className="font-medium text-muted-foreground">Totals</span>}
+            {r.kind === "header" && <span className="font-medium text-muted-foreground">{t("Totals")}</span>}
             {r.kind === "row" && <span className="font-semibold">{r.row.total}</span>}
             {r.kind === "drip" && <span className="font-semibold">{r.row.total}</span>}
           </div>
