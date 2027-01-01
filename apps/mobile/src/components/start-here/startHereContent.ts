@@ -79,7 +79,8 @@ const CONTENT: Record<StartHereKind, StartHereContent> = {
       {
         key: 'assessment',
         text: 'Write the assessment before anesthesia.',
-        where: "On the web for now: the patient's chart, Anesthesia, New assessment. This app can't write it yet.",
+        where:
+          'Assessment is on the Anesthesia record bar, beside Cases. It saves without a connection and is sent later. The web chart has the same form.',
       },
       {
         key: 'start-a-case',
