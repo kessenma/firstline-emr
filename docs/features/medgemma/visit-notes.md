@@ -1,7 +1,7 @@
 # Request: draft a note from a visit, on the phone
 
-Status: spike done, plan round 1 (30 Dec 2026, branch `visit-notes-spike` from `main` at
-2c62c0d2). Nothing built. Part of the [MedGemma folder](README.md), but it runs **on the phone**,
+Status: spike done; round 1 answered (VN1–VN6, 1 Jan 2027). Nothing built. Branch
+`visit-notes-spike`, main merged in on 1 Jan 2027. Part of the [MedGemma folder](README.md), but it runs **on the phone**,
 not on a server, so only some of the shared rules carry over ([which](#how-the-shared-rules-apply)).
 Spike code and every answer: [`spikes/visit-notes-on-phone/`](../../../spikes/visit-notes-on-phone/README.md).
 Public page: [`apps/docs/content/docs/admin/visit-notes.mdx`](../../../apps/docs/content/docs/admin/visit-notes.mdx).
@@ -17,6 +17,40 @@ Public page: [`apps/docs/content/docs/admin/visit-notes.mdx`](../../../apps/docs
 > I'm especially interested in using the med Gemma e4b model on phones honestly since my server
 > is already quite resource restrained. … The app is rather focused on providing offline care and
 > syncing later when connected to servers, which is also where the on phone models come into play.
+
+## Decisions (round 1, Kyle's answers)
+
+| # | Kyle's answer | Where it lands |
+| --- | --- | --- |
+| VN1 | 8 GB and up; other phones keep the transcript only | V8 |
+| VN2 | *"Can you look into what the other agent is going with training cactus models and looking into mlx conversions?"* | [Engines: what the other work found](#engines-what-the-other-work-found); V2 now reuses D1's engine |
+| VN3 | *"I thought I have another agent working on this. And we got them on the remotehaus huggingface"* | V9: phones download `remoteHaus/medgemma-2-e4b-it-litertlm` (public, ungated, the same sha-256 as the spike's file) |
+| VN4 | Yes, and the patient's join text adds that notes include a draft for the doctor | V11, Phase 1 |
+| VN5 | Video-call transcripts only; in-person visits later | Phases 1 and 3 as written |
+| VN6 | Yes, a record like D8: who kept, changed or deleted each draft | V10: a `medgemma_suggestions` row per draft |
+
+## Engines: what the other work found
+
+Checked 1 Jan 2027 against the on-device MedGemma research (branch `docs/medgemma-on-device`,
+`docs/features/medgemma/research/on-device-e4b.md`, rounds 4–5), its build (branch
+`feat/medgemma-on-device-d1`) and Die Kartei's training notes (`training/RUNTIME_EXPLORATION.md`).
+
+- **MLX: not now.** The on-device run measured two public 4-bit MLX conversions of MedGemma 2 E4B
+  on the Mac against the server's 124 Arabic cases. Both fail its look-first bar: one flags routine
+  refills (60 false alarms of 108), both miss one real danger sign the server and LiteRT-LM catch.
+  MLX also has no built-in JSON constraint (needs `mlx-swift-structured`, a small project), and
+  this spike showed the draft needs one. An MLX file would be a third file with its own gate.
+- **Cactus: no.** Its React Native package was archived in April 2026 and its general engine has
+  ended; there is no MedGemma file, and converting one ran out of memory on this Mac. Die Kartei
+  closed its own Cactus track in July 2026: 4-bit conversions wrecked Gemma 4's per-layer
+  embeddings. Google's own `.litertlm` keeps those at 8 bits, which is why it passes where
+  home-made 4-bit files didn't.
+- **Training: later.** Die Kartei fine-tunes its tutors (one master, converted to MLX for iOS and
+  GGUF for Android, each file scored). The on-device research puts a MedGemma fine-tune after
+  doctor-checked labels exist; Google's file stays unchanged. For visit notes a fine-tune would
+  target the omissions (F2), but there are no real notes to train on yet.
+- **So:** LiteRT-LM with Google's file on both phones, llama.rn with the server's GGUF as the
+  iPhone fallback. This is what D1 picked, and it is what this spike measured (F16).
 
 ## Goal
 
@@ -58,9 +92,9 @@ From the spike unless a path is given.
 | F6 | Pixel 9a (8 GB), llama.cpp CPU: 104 s for 1.5 minutes of talk, 166 s for 3.5 minutes, 452 s for 7.5 minutes (the long visit); 6 tokens/s writing, 4.6 once warm | spike, Results | A background job with a notification, never a wait-and-watch button (V3) |
 | F7 | Writing is most of the time; a shorter answer format halved the tokens with the same facts | spike, Finding 6 | Use it (V5) |
 | F8 | 4.1 GB held on an 8 GB phone with 3 GB free before; Google recommends 12 GB phones for its build | spike, Finding 8 | Device gate (V8); 6 GB phones are out |
-| F9 | Google's `.litertlm` is gated on Hugging Face; the open GGUF is 5.65 GB | spike, Finding 9 | The organization downloads it once and serves it to its phones (V9) |
+| F9 | Google's `.litertlm` is gated on Hugging Face; the open GGUF is 5.65 GB. Since 1 Jan 2027 a public, ungated copy of Google's file exists (`remoteHaus/medgemma-2-e4b-it-litertlm`, same sha-256) | spike, Finding 9; Hub API | Phones download the public copy (V9) |
 | F10 | iOS: a model over ~2 GB needs the extended virtual addressing entitlement; Firstline's entitlements have neither it nor the increased memory limit | `apps/mobile/ios/FajrEMR/FajrEMR.entitlements` | An app release with new entitlements (Phase 1) |
-| F11 | react-native-executorch (0.8.4 in the app) has Gemma 4 E2B from 0.9.1 but no E4B or MedGemma export | `apps/mobile/package.json`; [supported models](https://docs.swmansion.com/react-native-executorch/docs/next/fundamentals/supported-models) | A second on-device runtime (V2) |
+| F11 | react-native-executorch (0.8.4 in the app) has Gemma 4 E2B from 0.9.1 but no E4B or MedGemma export | `apps/mobile/package.json`; [supported models](https://docs.swmansion.com/react-native-executorch/docs/next/fundamentals/supported-models) | A second on-device runtime: D1's LiteRT-LM engine (V2) |
 | F12 | The post-call transcription runner already lives at app level, survives leaving the chart, resumes on launch and notifies when done | `apps/mobile/src/contexts/TranscriptionJobsContext.tsx` | The draft job is one more job type there (V3) |
 | F13 | Model downloads already report progress app-wide | `apps/mobile/src/contexts/DownloadProgressContext.tsx` | Reuse for the 4.7 GB download |
 | F14 | The Android app builds but isn't published; the Pixel numbers stand in for mid-range Android staff phones | `apps/docs/content/docs/about/roadmap.mdx` | Android is a later phase |
@@ -89,11 +123,12 @@ organization runs one.
 the phone, so no patient text leaves it. *Rejected:* server first, because Kyle's server is short
 of memory and the app is built to work offline.
 
-**V2. One model: MedGemma 2 E4B. Runtime: LiteRT-LM** (Google's own build, GPU on both platforms,
-low host memory per Google), through a React Native module (`react-native-litert-lm` or our own
-thin module over LiteRT-LM's Swift and Kotlin APIs). llama.cpp (llama.rn) stays the fallback if
-LiteRT-LM's GPU path fails on a phone class (its CPU path was 3× slower than llama.cpp, F16).
-*Rejected:* a smaller model for smaller phones (F4).
+**V2. One model, one engine layer, shared with on-device MedGemma.** MedGemma 2 E4B through D1's
+`MedGemmaOnDevice` (`feat/medgemma-on-device-d1`): LiteRT-LM with Google's `.litertlm` on both
+phones, llama.rn with the server's GGUF as the iPhone fallback. Visit notes add a prompt and an
+answer schema, not a runtime. It needs `run(system, user, schema)` with a longer answer (up to
+about 2,000 tokens) and streaming progress; D1's interface has the first. *Rejected:* a smaller
+model for smaller phones (F4); MLX and Cactus ([above](#engines-what-the-other-work-found)).
 
 **V3. A background job, like post-call transcription.** One more job type in
 `TranscriptionJobsContext`: start from the Patient Call note (**Draft SOAP note**) or offer it
@@ -124,12 +159,27 @@ the model downloaded; before loading it checks free memory (`os_proc_available_m
 Otherwise greyed with the docs link (README D4). Right after download the phone **prepares** the
 model once (the 3.7-minute first GPU load, F16), on charger, so the first draft doesn't wait for it.
 
-**V9. The organization provides the file.** An admin downloads the model once (accepting
-Google's terms) and puts it on the organization's Firstline server; phones fetch it on Wi-Fi from
-there and check a fixed checksum. Same question as the speech packs (`voice-tinyasr` board, Q7).
-Firstline doesn't host or ship the weights (README, Licence).
+**V9. The file from Hugging Face, shared with on-device MedGemma** (VN3). Phones download
+`remoteHaus/medgemma-2-e4b-it-litertlm` on Wi-Fi: Google's unchanged file, public and ungated, with
+`LICENSE`, `NOTICE`, `PROHIBITED_USE_POLICY.md` and `MODIFICATIONS.txt`. Checked 1 Jan 2027: its
+sha-256 (`559f7104…e6f4d793`, 4,692,606,976 bytes) is the file this spike measured and D1's approved
+file. One download serves specialty suggestions and visit notes. The organization's staff terms
+carry the HAI-DEF use restrictions before phones download (OD14, OD19).
 
-**V10. Beta** (README D7), and an admin switch per organization, off by default.
+**V10. A record of every draft** (VN6, like README D8). The server writes a `medgemma_suggestions`
+row when a draft note syncs up: `request = 'visit_note'`, the patient, `fingerprint` = sha-256 of
+the transcript segments, `model` and the file's sha-256, `runs_on = 'phone'`, `source = 'phone'`,
+`duration_ms`, `made_at`. `outcome` becomes `taken` (published unchanged), `changed` (published
+after edits) or `ignored` (deleted), with who and when. No transcript or note text in the row; the
+draft note is the content. `suggestions` holds the ICD-10 codes offered. When on-device jobs land,
+the same key registers as a job (on-device-jobs J10).
+
+**V11. The patient is told** (VN4). The join screen's notes text
+(`transcriptionBody` in `apps/web/components/patient-chart/videocall/video-call-patient-translations.ts`,
+eight languages) gains one sentence: the phone may also draft a note from it for the doctor to
+check. Translated with the glossary workflow and reviewed before release.
+
+**V12. Beta** (README D7), and an admin switch per organization, off by default.
 
 ## How the shared rules apply
 
@@ -138,7 +188,7 @@ Firstline doesn't host or ship the weights (README, Licence).
 | D1 optional, D4 greyed with a link, D5 suggestions only, D7 Beta | Apply as written |
 | D2 connection setting, D3 server flag, D9 batches, D10 free server memory | Don't apply (no server). The server only says whether the organization switched it on and where phones get the file |
 | D6 least data out | Met by not leaving the phone |
-| D8 record of suggestions | The draft note itself records model and origin (V4); no separate table in Phase 1 (VN6) |
+| D8 record of suggestions | A `medgemma_suggestions` row per draft, outcome from publish or delete (V10) |
 
 ## Flow
 
@@ -176,10 +226,10 @@ Video call ends ─► transcript job (exists) ─► Patient Call note
 
 ## Phases
 
-### Phase 0: shared contract, no behaviour change
+### Phase 0: shared contract, no behaviour change (safe to start now)
 
 - [ ] `packages/shared/src/medgemma/visit-notes/`: the instructions, the answer shape, the
-  checks of V6 and V7 as plain functions with tests
+  checks of V6 and V7 and the transcript fingerprint (plain-JS sha-256) as plain functions with tests
 - [ ] The made-up transcripts and expectations move from the spike into the package's tests; a
   script runs them against any llama.cpp server (Kyle's Mac) so prompt changes can be compared
 - [ ] `drafted` block on `SubjectiveNoteContent` (optional; old notes unchanged)
@@ -189,9 +239,13 @@ Video call ends ─► transcript job (exists) ─► Patient Call note
 
 ### Phase 1: iPhone, draft from a video call transcript (needs an app release)
 
-- [ ] Runtime module (V2) and the two iOS entitlements (F10); measure on an 8 GB and a 12 GB iPhone
-- [ ] Download from the organization's server with progress and checksum (V9, F13); admin upload
-  and switch
+Waits for D1 on main (`feat/medgemma-on-device-d1`: `MedGemmaOnDevice`, the LiteRT-LM engine, the
+two iOS entitlements, the Settings row and the Hugging Face download).
+
+- [ ] Visit-note prompt through `MedGemmaOnDevice` (V2); measure on an 8 GB and a 12 GB iPhone
+- [ ] Admin switch for visit notes (V12)
+- [ ] Join text sentence in eight languages (V11)
+- [ ] Server: the `medgemma_suggestions` row on sync, outcome on publish or delete (V10)
 - [ ] Device gate (V8); **Draft SOAP note** on the Patient Call note; the job in
   `TranscriptionJobsContext` (V3); notification
 - [ ] Draft view: banner, line links, "discussed, not started" list, ICD-10 suggestions (V4, V6, V7)
@@ -211,7 +265,8 @@ button with the docs link.
 
 ### Phase 4: Android
 
-With the Android release (and the speech work on `feat/tinyasr-voice`).
+With the Android release (and the speech work on `feat/tinyasr-voice`). D1's LiteRT-LM Android
+engine already carries it; this phase adds Android call transcripts.
 
 ### Phase 5: server fallback
 
@@ -221,7 +276,11 @@ transcript for the server once synced. Needs the README's Phase 0 first.
 ## Coordinating with
 
 - **MedGemma folder** ([README](README.md)): same model and terms; this request adds the phone as
-  a place to run. Its Phase 0 (connection, admin section) is not needed for Phases 0–4 here.
+  a place to run. Its record (D8, `medgemma_suggestions`) is reused (V10).
+- **On-device MedGemma** (branches `docs/medgemma-on-device`, `feat/medgemma-on-device-d1`;
+  [on-device-jobs.md](on-device-jobs.md) on main): owns the engine, the file and the Settings row.
+  Visit notes build on D1 and never add a second runtime or download. Its D5 registers drafts as
+  jobs (J10).
 - **Voice dictation with TinyASR** (`origin/feat/tinyasr-voice`, board `voice-tinyasr`): speech
   packs download to phones too; use one answer for where phones get model files (V9).
 - **Languages** (`feat/languages`): the draft is written in English for now; a clinician language
@@ -229,23 +288,16 @@ transcript for the server once synced. Needs the README's Phase 0 first.
 
 ## Open questions
 
-On the board **visit-notes** (https://questions.testing.firstline.care/b/visit-notes), each with the recommended answer first.
-
-| # | Question | Recommended default |
-| --- | --- | --- |
-| VN1 | Which phones must it run on? | 8 GB and up; others keep the transcript |
-| VN2 | Runtime | LiteRT-LM on the GPU, llama.cpp as fallback |
-| VN3 | Where phones get the 4.7 GB file | The organization's own Firstline server, on Wi-Fi |
-| VN4 | Does today's call consent cover a drafted note? | Yes, but the patient's join text adds "and a draft note for the doctor" |
-| VN5 | First slice | Video-call transcripts only; in-person later |
-| VN6 | A record of drafts beyond the note itself? | No, the note records model and origin |
+Board **visit-notes** (https://questions.testing.firstline.care/b/visit-notes): VN1–VN6 answered
+([decisions](#decisions-round-1-kyles-answers)). None open.
 
 ## Tracking
 
 | Phase | Status |
 | --- | --- |
 | Spike | Done (30 Dec 2026) |
-| 0 | Not started |
-| 1 | Not started |
+| Round 1 answers | Folded in (1 Jan 2027) |
+| 0 | Not started; safe to start now |
+| 1 | Waits for D1 on main |
 
-Next task: Kyle's answers on the board, then Phase 0.
+Next task: Phase 0.

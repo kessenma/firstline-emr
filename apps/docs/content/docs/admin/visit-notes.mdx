@@ -57,19 +57,25 @@ Google recommends 12 GB or more. On 8 GB phones it works, with little memory to 
 
 ## The model file
 
-**MedGemma 2 E4B** from Google, about 4.7 GB. An admin downloads it once, accepting Google's
-[terms of use](https://developers.google.com/health-ai-developer-foundations/terms), and puts it on
-your Firstline server; phones fetch it from there over Wi-Fi. Firstline doesn't ship or host it
+**MedGemma 2 E4B** from Google, about 4.7 GB. Phones would download Google's unchanged phone file
+over Wi-Fi from a [public copy on Hugging Face](https://huggingface.co/remoteHaus/medgemma-2-e4b-it-litertlm),
+with Google's [terms of use](https://developers.google.com/health-ai-developer-foundations/terms)
+beside it, and check it is exactly the tested file before using it. The file is never part of the
+app. Your organization's terms for staff carry Google's use restrictions
 ([more on the terms](/admin/medgemma/)).
 
 ## Beta and switches
 
 Off by default; an admin switches it on. [Beta](/admin/beta-features/) until clinicians have
-reviewed the drafts. A patient who joins without notes gets no transcript and no draft.
+reviewed the drafts. The patient's join screen would say that notes include a draft for the
+doctor; a patient who joins without notes gets no transcript and no draft.
+
+Each draft is recorded: which model and phone made it, and whether it was published unchanged,
+changed or deleted. The record holds no transcript text.
 
 ## Related
 
 - [Roadmap](/about/roadmap/)
 - [Video calls](/clinicians/video-calls/)
 - [Notes](/clinicians/notes/)
-- [MedGemma (planned)](/admin/medgemma/)
+- [MedGemma](/admin/medgemma/)

@@ -101,7 +101,9 @@ read 30 Dec 2026, gated: accept Google's terms on Hugging Face to see it).
    entitlement for any model over about 2 GB ([react-native-litert-lm](https://www.npmjs.com/package/react-native-litert-lm)).
 9. **The model file can't come from Firstline.** Google's `.litertlm` is gated on Hugging Face
    (401 without an account that accepted the terms); the `ggml-org` GGUF is open but is 5.65 GB.
-   Either way the organization downloads it and accepts Google's terms.
+   Either way the organization downloads it and accepts Google's terms. *Later (1 Jan 2027):* a
+   public, ungated copy of Google's unchanged file now exists at
+   `remoteHaus/medgemma-2-e4b-it-litertlm` (same sha-256 as the file measured here).
 
 ## LiteRT-LM on the Pixel 9a
 
