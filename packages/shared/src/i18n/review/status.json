@@ -1,12 +1,12 @@
 {
   "source": {
-    "texts": 6920,
-    "toTranslate": 6881,
+    "texts": 6921,
+    "toTranslate": 6882,
     "nothingToTranslate": 39,
     "safety": 1908,
     "audience": {
       "patient": 249,
-      "clinical": 4348,
+      "clinical": 4349,
       "admin": 1550,
       "it": 734
     }
@@ -14,17 +14,17 @@
   "languages": {
     "ar": {
       "draft": true,
-      "rows": 7291,
+      "rows": 7292,
       "unreadPatientOrSafety": 2120,
       "all": {
-        "new": 665,
-        "machine": 6626,
+        "new": 669,
+        "machine": 6623,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
-        "new": 0,
-        "machine": 2003,
+        "new": 3,
+        "machine": 2000,
         "reviewed": 0,
         "question": 0
       },
@@ -36,14 +36,14 @@
           "question": 0
         },
         "clinical": {
-          "new": 0,
-          "machine": 4738,
+          "new": 3,
+          "machine": 4736,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
-          "new": 0,
-          "machine": 1570,
+          "new": 1,
+          "machine": 1569,
           "reviewed": 0,
           "question": 0
         },
@@ -57,17 +57,17 @@
     },
     "de": {
       "draft": true,
-      "rows": 6963,
+      "rows": 6964,
       "unreadPatientOrSafety": 2044,
       "all": {
-        "new": 665,
-        "machine": 6298,
+        "new": 669,
+        "machine": 6295,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
-        "new": 0,
-        "machine": 1927,
+        "new": 3,
+        "machine": 1924,
         "reviewed": 0,
         "question": 0
       },
@@ -79,14 +79,14 @@
           "question": 0
         },
         "clinical": {
-          "new": 0,
-          "machine": 4426,
+          "new": 3,
+          "machine": 4424,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
-          "new": 0,
-          "machine": 1554,
+          "new": 1,
+          "machine": 1553,
           "reviewed": 0,
           "question": 0
         },
