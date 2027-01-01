@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/after/
 // apps/mobile/src/components/patient-chart/anesthesia/PaperPagePanel.tsx
 // The paper pages of one case, on the Summary (round 2, D12): photos of a paper anesthesia
 // record, listed with when each was added, opened in the app's full-screen viewer, and added

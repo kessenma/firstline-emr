@@ -47,6 +47,8 @@ How to add a line:
 - [staff] [phone] The Theatre list shows anesthesia facts on running cases (beta).
 - [staff] [phone] Drips: start, change the rate, stop, and type the total (beta).
 - [staff] [phone] After a case: where the patient went and who took over (beta).
+- [staff] [phone] A photo of a paper anesthesia record can be attached to a case (beta).
+- [staff] [phone] The anesthesia page view shows drips (beta).
 
 ### Changed
 
