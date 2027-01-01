@@ -4838,7 +4838,7 @@
 "The built-in list": "Die eingebaute Liste",
 "The care team has been notified.": "Das Behandlungsteam wurde benachrichtigt.",
 "The case could not be loaded.": "Der Fall konnte nicht geladen werden.",
-"The case is in the draft for {day}. Publish it from the Theatre list.": "Der Fall ist im Entwurf für {day}. Veröffentlichen Sie ihn über die OP-Liste.",
+"The case is in the draft for {day}. Publish it from the Theatre list.": "Der Fall ist im Entwurf für {day}. Veröffentlichen Sie ihn über den OP-Plan.",
 "The case list updates when the phone syncs.": "Die Fallliste wird aktualisiert, wenn das Telefon synchronisiert.",
 "The case moves to the place this time falls in its room. Times then follow the order and the planned minutes.": "Der Fall rückt an die Stelle, auf die diese Uhrzeit in seinem Saal fällt. Die Uhrzeiten folgen dann der Reihenfolge und den geplanten Minuten.",
 "The case settings are already the same.": "Die Fall-Einstellungen sind bereits gleich.",
