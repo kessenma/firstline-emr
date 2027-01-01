@@ -1,6 +1,6 @@
 // apps/mobile/src/navigation/AdminStackNavigator.tsx
 import React from 'react';
-import { turnsWithDirection } from '../i18n/neverMirrors';
+import { Turned } from '../i18n/Turned';
 import { createStackNavigator } from '@react-navigation/stack';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ArrowLeft, Shield } from 'lucide-react-native';
@@ -100,7 +100,7 @@ export function AdminStackNavigator({}: AdminStackNavigatorProps) {
               onPress={() => navigation.goBack()}
               style={styles.backButton}
             >
-              <ArrowLeft size={24} color={colors.text} style={turnsWithDirection()} />
+              <Turned><ArrowLeft size={24} color={colors.text} /></Turned>
             </TouchableOpacity>
           ),
           headerRight: () => (

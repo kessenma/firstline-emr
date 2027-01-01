@@ -2,7 +2,7 @@
 // Extended message input with image picker and audio recorder
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { turnsWithDirection } from '../../../../i18n/neverMirrors';
+import { Turned } from '../../../../i18n/Turned';
 import { t } from '@firstline/shared/i18n';
 import {
   View,
@@ -473,7 +473,7 @@ export const TelegramMessageInput: React.FC<TelegramMessageInputProps> = ({
             {sending ? (
               <ActivityIndicator size="small" color={colors.textInverse} />
             ) : (
-              <Send size={20} color={colors.textInverse} style={turnsWithDirection()} />
+              <Turned><Send size={20} color={colors.textInverse} /></Turned>
             )}
           </TouchableOpacity>
         </View>

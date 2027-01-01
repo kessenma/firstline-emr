@@ -49,7 +49,8 @@ import { Skeleton } from '../ui/Skeleton';
 import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPreference';
 // Fixed chrome above the scrolling content (header, banners, care-team strip, tab bar).
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
-import { inReadingOrder, runsRightToLeft, scrollsUpright, turnsWithDirection } from '../../i18n/neverMirrors';
+import { inReadingOrder, runsRightToLeft, scrollsUpright } from '../../i18n/neverMirrors';
+import { Turned } from '../../i18n/Turned';
 import { isTriage } from '@firstline/shared/user';
 import { Button } from '../ui/Button';
 import { useAuth } from '../../contexts/AuthContext';
@@ -306,7 +307,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
         <Button
           variant="ghost"
           size="icon"
-          icon={<ChevronLeft size={24} color={colors.text} style={turnsWithDirection()} />}
+          icon={<Turned><ChevronLeft size={24} color={colors.text} /></Turned>}
           onPress={onBack}
           accessibilityLabel={t('Back')}
         />
