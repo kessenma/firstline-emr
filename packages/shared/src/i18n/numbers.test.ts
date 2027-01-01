@@ -196,9 +196,9 @@ describe("clinicalDate", () => {
     expect(clinicalDate(d, "date", createI18n("de", {}))).toBe("4 Mar 2026");
   });
 
-  test("clinicalDateOr: other languages get the clinical form; English keeps its text until PR 8", () => {
+  test("clinicalDateOr: every language gets the clinical form, English too (Q12)", () => {
     const d = new Date(2026, 2, 4);
-    expect(clinicalDateOr("3/4/2026", d)).toBe("3/4/2026");
+    expect(clinicalDateOr("3/4/2026", d)).toBe("4 Mar 2026");
     expect(clinicalDateOr("3/4/2026", "not a date")).toBe("3/4/2026");
     expect(clinicalDateOr("3/4/2026", d, "date", createI18n("de", DE))).toBe("4 M\u00e4rz 2026");
     expect(stripIsolates(clinicalDateOr("3/4/2026", d, "date", createI18n("ar", AR)))).toBe("4 \u0645\u0627\u0631\u0633 2026");

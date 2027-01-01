@@ -6,6 +6,7 @@
 import { isPhoneCodeList, normalizeHex } from "@firstline/shared/org";
 import { isMissionFileAccess } from "@firstline/shared/media";
 import { isTwoFactorResetPolicy } from "@firstline/shared/2fa";
+import { isArabicMonthNames } from "@firstline/shared/i18n";
 import type { OrgProfilePatch } from "./profile";
 
 export interface ValidationResult {
@@ -117,6 +118,12 @@ export function validateProfileInput(body: unknown): ValidationResult {
     } else {
       errors.twoFactorResetPolicy = "Choose one of the options.";
     }
+  }
+
+  // Which Arabic month names dates show (docs/features/languages D22).
+  if ("arabicMonthNames" in input) {
+    if (isArabicMonthNames(input.arabicMonthNames)) patch.arabicMonthNames = input.arabicMonthNames;
+    else errors.arabicMonthNames = "Choose one of the options.";
   }
 
   return { patch, errors };

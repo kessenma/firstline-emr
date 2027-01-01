@@ -67,6 +67,11 @@ import { installMemoryCacheCleanup } from './src/services/memoryCacheCleanup';
 import { keepPrivateFoldersOutOfBackup } from './src/services/backupExclusion';
 import { PrivacyCover } from './src/components/PrivacyCover';
 import { lastFour } from './src/utils/logSafe';
+import { startDisplayFormats } from './src/hooks/useDisplayFormats';
+
+// The person's number, date and time formats kept on this phone (README D21), also before
+// any screen is drawn; later changes apply as they come.
+startDisplayFormats();
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {

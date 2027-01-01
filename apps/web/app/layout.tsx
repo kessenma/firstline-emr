@@ -9,6 +9,7 @@ import { missionWordFor } from "@/lib/org";
 import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/bootTheme";
 import { demoProfileField } from "@/lib/demo/info";
+import { requestI18n } from "@/lib/i18n/server";
 import { isDemo } from "@/lib/demo/config";
 import { verifySession } from "@/lib/dal";
 import { profileSwitches } from "@/lib/modules";
@@ -68,6 +69,8 @@ export default async function RootLayout({
     missionWord: await missionWordFor(orgProfile.work.missionWord, viewer),
     ...(await demoProfileField(viewer)),
   };
+  // The signed-in person's display formats (README D21): present only when not all defaults.
+  const { formats } = await requestI18n();
 
   // Only where test accounts are switched on, and only for a signed-in admin: a line that
   // says so on every page (lib/testAccounts/dashboardSection.tsx). Off, nothing is asked.
@@ -78,6 +81,7 @@ export default async function RootLayout({
       initialDataTheme={initialDataTheme}
       bootThemeMode={bootMode}
       org={org}
+      {...(formats ? { formats } : {})}
       orgThemeCss={await staffOrgThemeCss()}
       {...(notice ? { notice } : {})}
     >

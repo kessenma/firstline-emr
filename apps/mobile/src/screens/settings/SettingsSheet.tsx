@@ -47,6 +47,7 @@ import {
 import { useAppVersion } from '../../hooks/useAppVersion';
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
 import { useServerInfo } from '../../hooks/useServerInfo';
+import { FormatsFields } from './FormatsFields';
 import { TimeDisplaySetting } from '../../components/my-cases/TimeDisplaySetting';
 import { SURGERY_MODULE, useModule } from '../../hooks/useModule';
 import { spacing, borderRadius, typography } from '../../utils/theme';
@@ -396,6 +397,8 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 },
               ]}
             />
+            {/* Numbers, dates and clock: each person's own (docs/features/languages README D21). */}
+            <FormatsFields />
             {surgeryOn ? (
               <>
                 <RadioCardField

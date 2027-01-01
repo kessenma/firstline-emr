@@ -14,14 +14,15 @@ describe(`date of birth (TZ=${zone})`, () => {
     '1992-01-09T22:00:00.000Z', // written by an older phone build in Amman
     '1992-01-10T05:00:00.000Z', // written by a browser in New York
   ])('chart and staff-chat card show January 10th for %s', (stored) => {
-    expect(dobDisplay(stored)).toBe('January 10th, 1992');
+    // Q12: written with the month by name in English too (was "January 10th, 1992")
+    expect(dobDisplay(stored)).toBe('10 Jan 1992');
   });
 
   it('the chart context date is local midnight of the same day', () => {
     const d = dobToLocalDate('1992-01-10 00:00:00Z')!;
     expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours()]).toEqual([1992, 0, 10, 0]);
     // and showing it again keeps the day
-    expect(dobDisplay(d)).toBe('January 10th, 1992');
+    expect(dobDisplay(d)).toBe('10 Jan 1992');
   });
 
   it('a date picked in the create form is saved as that calendar date and reopens the same', () => {

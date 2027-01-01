@@ -711,6 +711,8 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       call_transcription_mode: "callTranscriptionMode",
       patient_chart_view: "patientChartView",
       unit_system: "unitSystem",
+      number_format: "numberFormat",
+      date_format: "dateFormat",
       push_notifications_enabled: "pushNotificationsEnabled",
       notify_internal_messages: "notifyInternalMessages",
       notify_patient_messages: "notifyPatientMessages",
@@ -798,6 +800,8 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       block_screenshots: "blockScreenshots",
       leads_delete_patients: "leadsDeletePatients",
       two_factor_reset_policy: "twoFactorResetPolicy",
+      arabic_month_names: "arabicMonthNames",
+      patient_languages_off: "patientLanguagesOff",
       work_style: "workStyle",
       mission_word: "missionWord",
       cycle_start_month: "cycleStartMonth",
@@ -859,6 +863,7 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       template_id: "templateId",
       language: "language",
       checked: "checked",
+      draft_text: "draftText",
       // intake_token_id left out: telegram_intake_tokens isn't backed up, so
       // restoring it on another server would break the foreign key.
       accepted_at: "acceptedAt",

@@ -35,6 +35,7 @@ import {
   twoFactorResetPolicyOrDefault,
   type TwoFactorResetPolicy,
 } from "@firstline/shared/2fa";
+import { isArabicMonthNames, type ArabicMonthNames } from "@firstline/shared/i18n";
 import { monthNameSettingsOr, type MonthNameSettings } from "@firstline/shared/patient-utils";
 import { isModulePresetKey, type ModulePresetKey } from "@firstline/shared/modules";
 import { db } from "@/db";
@@ -82,6 +83,8 @@ export interface OrgProfile {
   anesthesiaLeadsEditLists: boolean;
   /** Who may reset someone's two-factor sign-in (lib/twoFactorResetPolicy.ts). */
   twoFactorResetPolicy: TwoFactorResetPolicy;
+  /** Which Arabic month names dates show (docs/features/languages D22). */
+  arabicMonthNames: ArabicMonthNames;
   /** Programs groundwork (dark): how the organisation works, its word, quarters, zone. */
   work: OrgWorkSettings;
   /** Which month names each form's date field shows by default (PR-Q20), defaults filled in. */
@@ -123,6 +126,7 @@ export function profileFromRow(row: OrganizationProfileRow | null | undefined): 
     leadsDeletePatients: row?.leadsDeletePatients ?? DEFAULT_LEADS_DELETE_PATIENTS,
     anesthesiaLeadsEditLists: row?.anesthesiaLeadsEditLists ?? false,
     twoFactorResetPolicy: twoFactorResetPolicyOrDefault(row?.twoFactorResetPolicy),
+    arabicMonthNames: isArabicMonthNames(row?.arabicMonthNames) ? row!.arabicMonthNames : "gulf",
     work: {
       workStyle: workStyleOr(row?.workStyle),
       missionWord: missionWordOr(row?.missionWord),
@@ -200,6 +204,8 @@ export function toPublicProfile(
     services: publicServiceUrls(),
     phoneCodeList: profile.phoneCodeList,
     blockScreenshots: profile.blockScreenshots,
+    // Present only when not the default, so the profile is the same bytes as before (D22).
+    ...(profile.arabicMonthNames !== "gulf" ? { arabicMonthNames: profile.arabicMonthNames } : {}),
     monthNames: profile.monthNames,
   };
 }

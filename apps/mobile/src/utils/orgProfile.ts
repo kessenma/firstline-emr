@@ -207,6 +207,10 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
     ...(typeof o.dataShape === 'number' && Number.isSafeInteger(o.dataShape) && o.dataShape >= 1
       ? { dataShape: o.dataShape }
       : {}),
+    // The organization's Arabic month names (D22). Absent: Egypt and Gulf.
+    ...(o.arabicMonthNames === 'levant' || o.arabicMonthNames === 'both'
+      ? { arabicMonthNames: o.arabicMonthNames }
+      : {}),
   };
 }
 
