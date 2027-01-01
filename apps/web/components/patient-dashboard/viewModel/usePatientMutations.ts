@@ -19,6 +19,7 @@ import { caseToStart } from "@/components/my-cases/caseListView"
 import { SURGERY_MODULE, useModule } from "@/components/modules/useModule"
 import { closedStatusFor, isClosedStatus, statusSetFor } from "@firstline/shared/patient"
 import { refreshLookFirst } from "@/components/medgemma/useLookFirst"
+import { t } from "@firstline/shared/i18n"
 
 const getPatientId = (patient: any) => {
     return patient.id?.toString() || ""
@@ -221,7 +222,7 @@ export function usePatientMutations(
 
                     setToast({
                         title: "Joined Care Team",
-                        description: `You joined as ${careTeamRoleWord(role, org)}.`,
+                        description: t("You joined as {role}.", { role: careTeamRoleWord(role, org) }),
                         variant: "success",
                     })
                 }

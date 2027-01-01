@@ -385,7 +385,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
               maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
             >
               {isAdmin ? 'Choose who keeps the lead with Resolve.' : t('An admin will resolve this conflict.')}
-              {isCurrentUserLead ? ` ${t('You can yield lead below.')}` : ''}
+              {isCurrentUserLead ? ' ' + t('You can yield lead below.') : ''}
             </Text>
           </View>
           {/* Admins settle it here as on the admin dashboard (admin parity M6a). */}

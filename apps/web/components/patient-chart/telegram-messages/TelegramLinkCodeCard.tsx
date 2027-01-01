@@ -13,6 +13,7 @@ import {
   offeredLanguagesList,
   isRtlLanguage,
 } from "@firstline/shared/constants/languages";
+import { t } from "@firstline/shared/i18n";
 
 // Native language labels for the selector
 const nativeLabels: Record<Languages, string> = {
@@ -208,7 +209,7 @@ export default function TelegramLinkCodeCard({
             >
               <Globe className="w-4 h-4 text-muted-foreground" />
               <span className="flex-1 text-left">
-                Patient instructions: {nativeLabels[selectedLanguage]}
+                {t("Patient instructions: {language}", { language: nativeLabels[selectedLanguage] })}
               </span>
               <svg
                 className={`w-4 h-4 text-muted-foreground transition-transform ${showLanguagePicker ? "rotate-180" : ""}`}
@@ -246,7 +247,7 @@ export default function TelegramLinkCodeCard({
           <div className="w-full p-4 bg-card border border-border rounded-xl">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-semibold text-foreground">
-                Patient Instructions ({nativeLabels[selectedLanguage]})
+                {t("Patient Instructions ({language})", { language: nativeLabels[selectedLanguage] })}
               </p>
               <button
                 onClick={copyInstructions}

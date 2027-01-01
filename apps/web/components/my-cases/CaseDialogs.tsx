@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { ROLE_WORDS } from "./caseListView";
 import type { NewCaseInput, PersonChoice } from "./useCaseActions";
+import { t } from "@firstline/shared/i18n";
 
 // ─── People ─────────────────────────────────────────────────────────────────────────────────
 
@@ -184,7 +185,7 @@ export function PlanCaseDialog({
           </div>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={standby} onCheckedChange={(v) => setStandby(v === true)} />
-            Standby (done if time allows, listed at the end)
+            {t("Standby (done if time allows, listed at the end)")}
           </label>
           {offerMyRole && (
             <Field label="Your role on it">
@@ -290,7 +291,7 @@ export function EditCaseDialog({
           </div>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={standby} onCheckedChange={(v) => setStandby(v === true)} />
-            Standby
+            {t("Standby")}
           </label>
         </div>
         <DialogFooter className="gap-2">
@@ -347,7 +348,7 @@ export function CancelCaseDialog({
           </Field>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={moveUp} onCheckedChange={(v) => setMoveUp(v === true)} />
-            Move the room&apos;s later cases up
+            {t("Move the room's later cases up")}
           </label>
         </div>
         <DialogFooter className="gap-2">

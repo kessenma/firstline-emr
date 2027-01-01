@@ -42,22 +42,37 @@ const escaped = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const WORDS = LEAD_ROLES.flatMap((role) => [MISSION_ROLE_LABELS[role].label, MISSION_ROLE_LABELS[role].plural]);
 const AS_WRITTEN = new RegExp(WORDS.map(escaped).join("|"));
-/** Each lead's label in any case; a plural counts once, as its label. */
-const ANY_CASE = new RegExp(LEAD_ROLES.map((role) => escaped(MISSION_ROLE_LABELS[role].label)).join("|"), "gi");
+/**
+ * Each lead's label or its plural, in any case; each mention counts once. (The plural is named
+ * too since 1 Jan 2027: "Heads of ..." does not hold its label inside it, as "... leads" did.)
+ */
+const ANY_CASE = new RegExp(WORDS.map(escaped).join("|"), "gi");
 
 /** Docs pages that carry a lead's words, and how often (any case). */
 const DOCS_PAGES: Record<string, number> = {
-  "apps/docs/content/docs/admin/anesthesia-settings.mdx": 3,
-  "apps/docs/content/docs/admin/mission-anesthesia-settings.mdx": 4,
-  "apps/docs/content/docs/admin/missions.mdx": 15,
-  "apps/docs/content/docs/clinicians/anesthesia/asking-for-anesthesia.mdx": 5,
-  "apps/docs/content/docs/clinicians/my-cases.mdx": 1,
-  "apps/docs/content/docs/developers/access-control.mdx": 8,
+  "apps/docs/content/docs/about/roadmap.mdx": 1,
+  "apps/docs/content/docs/admin/anesthesia-settings.mdx": 12,
+  "apps/docs/content/docs/admin/beta-features.mdx": 2,
+  "apps/docs/content/docs/admin/mission-anesthesia-settings.mdx": 16,
+  "apps/docs/content/docs/admin/missions.mdx": 19,
+  "apps/docs/content/docs/clinicians/anesthesia/after.mdx": 2,
+  "apps/docs/content/docs/clinicians/anesthesia/asking-for-anesthesia.mdx": 9,
+  "apps/docs/content/docs/clinicians/anesthesia/drips.mdx": 1,
+  "apps/docs/content/docs/clinicians/mobile-app/index.mdx": 2,
+  "apps/docs/content/docs/clinicians/mobile-app/notifications-calls-dictation.mdx": 1,
+  "apps/docs/content/docs/clinicians/my-cases.mdx": 2,
+  "apps/docs/content/docs/developers/access-control.mdx": 13,
+  "apps/docs/content/docs/developers/notifications.mdx": 3,
   "apps/docs/content/docs/leadership/roles.mdx": 4,
-  "apps/docs/content/history/admin/mission-anesthesia-settings.md": 1,
+  "apps/docs/content/history/admin/anesthesia-settings.md": 2,
+  "apps/docs/content/history/admin/mission-anesthesia-settings.md": 2,
   "apps/docs/content/history/admin/missions.md": 2,
-  "apps/docs/content/history/clinicians/my-cases.md": 1,
+  "apps/docs/content/history/clinicians/anesthesia/after.md": 2,
+  "apps/docs/content/history/clinicians/anesthesia/asking-for-anesthesia.md": 2,
+  "apps/docs/content/history/clinicians/mobile-app/index.md": 2,
+  "apps/docs/content/history/clinicians/my-cases.md": 2,
   "apps/docs/content/history/developers/access-control.md": 2,
+  "apps/docs/content/history/developers/notifications.md": 1,
   "apps/docs/content/history/leadership/roles.md": 2,
 };
 

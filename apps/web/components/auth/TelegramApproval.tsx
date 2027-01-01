@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Loader2, Send } from "lucide-react"
 import type { TelegramApprovalStarted, TelegramApprovalStatus } from "@firstline/shared/2fa"
 import { Button } from "@/components/ui/button"
+import { t } from "@firstline/shared/i18n"
 
 const POLL_MS = 2000
 
@@ -123,7 +124,7 @@ export function TelegramApproval({
             {phase.started.matchNumber}
           </p>
           <p className="text-xs text-muted-foreground">
-            {secondsLeft > 0 ? `Waiting… ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}` : "Checking…"}
+            {secondsLeft > 0 ? t("Waiting… {time}", { time: `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}` }) : "Checking…"}
           </p>
         </>
       )}

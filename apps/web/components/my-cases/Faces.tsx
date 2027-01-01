@@ -17,6 +17,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { LeadLabel } from "@/components/ui/lead-label";
 import { cn } from "@/lib/utils";
 import { ROLE_WORDS, isLive } from "./caseListView";
+import { t, plural } from "@firstline/shared/i18n";
 
 export interface FacePerson {
   key: string;
@@ -113,7 +114,7 @@ export function FaceStack({ c, size = "sm" }: { c: { assignments: readonly Assig
         s.people.length > 0 ? (
           s.people.slice(0, 2).map((p) => <Face key={p.id} person={{ name: p.name, image: imageOf(p) }} size={size} />)
         ) : (
-          <EmptyFace key={s.label} size={size} label={`${s.label}: ${s.needed ? "needed" : "none"}`} />
+          <EmptyFace key={s.label} size={size} label={s.needed ? t("{label}: needed", { label: s.label }) : t("{label}: none", { label: s.label })} />
         ),
       )}
     </span>
@@ -193,7 +194,7 @@ export function PeopleRail({ people, canDrag, rangeWord }: { people: readonly Ra
                 <span className="text-sm font-medium">{p.name}</span>
                 <LeadLabel label={p.lead} />
               </span>
-              <span className="text-caption text-muted-foreground">{`${p.role} · ${p.count === 1 ? "1 case" : `${p.count} cases`}`}</span>
+              <span className="text-caption text-muted-foreground">{plural(p.count, { one: "{role} · # case", other: "{role} · # cases" }, { role: p.role })}</span>
             </span>
           </li>
         ))}

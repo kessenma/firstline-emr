@@ -10,6 +10,7 @@
 
 import React from "react";
 import { DRIP_TOTAL_KEY_LINE, type InfusionLine } from "@firstline/shared/anesthesia";
+import { t } from "@firstline/shared/i18n";
 
 const label = "text-xs text-muted-foreground";
 
@@ -37,12 +38,12 @@ export function InfusionLines({ infusions }: { infusions: readonly InfusionLine[
               </thead>
               <tbody>
                 {drip.rates.map((r) => {
-                  const ranFor = r.ranFor ?? "not ended in this record";
+                  const ranFor = r.ranFor ?? t("not ended in this record");
                   return (
                     <tr key={r.id} className="border-b border-border align-top last:border-b-0" data-infusion-rate={r.id}>
                       <td className="py-1 pr-3 tabular-nums">{r.time}</td>
                       <td className="py-1 pr-3">
-                        {`${r.what === "start" ? "Started at" : "Changed to"} ${r.rate}`}
+                        {r.what === "start" ? t("Started at {rate}", { rate: r.rate }) : t("Changed to {rate}", { rate: r.rate })}
                         <span className={`block sm:hidden ${label}`} data-infusion-rate-narrow>
                           {r.ranFor ? `Ran for ${ranFor}` : ranFor}
                           {` · ${r.by}`}
@@ -61,7 +62,7 @@ export function InfusionLines({ infusions }: { infusions: readonly InfusionLine[
           </span>
           {drip.stops.map((s) => (
             <span key={s.id} className="text-sm text-foreground" data-infusion-total>
-              {`Total: ${s.total}${drip.stops.length > 1 ? ` (stop at ${s.time}, ${s.by})` : ` (${s.by})`}`}
+              {drip.stops.length >= 2 ? t("Total: {total} (stop at {time}, {by})", { total: s.total, time: s.time, by: s.by }) : t("Total: {total} ({by})", { total: s.total, by: s.by })}
             </span>
           ))}
         </div>

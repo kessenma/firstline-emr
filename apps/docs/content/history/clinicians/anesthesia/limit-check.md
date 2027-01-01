@@ -1,3 +1,4 @@
+- 2027-01-01: The anesthesia record is marked "In review" in place of "Beta", with the sentence "Built from research. Not yet reviewed by an anesthesiologist."
 - 2026-12-20: The admin's choice of limit table is saved only after a confirm that shows its source. (a605c520)
 - 2026-12-20: Admins choose the limit table under Beta features. (633af0c0)
 - 2026-12-20: A correction leaves the replaced dose out of the form's sums. (aff684c5)

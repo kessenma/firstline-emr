@@ -14,7 +14,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { ANESTHESIA_RECORD_FEATURE } from '@firstline/shared/beta-features';
+import { ANESTHESIA_RECORD_FEATURE, betaBadgeLabelFor } from '@firstline/shared/beta-features';
 import type { LimitSettings } from '@firstline/shared/anesthesia';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../../utils/theme';
@@ -76,7 +76,7 @@ export default function BetaFeaturesView({ demo = false }: Props) {
             <View style={styles.headText}>
               <View style={styles.titleRow}>
                 <Text style={[styles.title, { color: colors.text }]}>{feature.title}</Text>
-                <BetaBadge testID={`admin-beta-feature-${feature.key}-badge`} />
+                <BetaBadge label={betaBadgeLabelFor(feature.key)} testID={`admin-beta-feature-${feature.key}-badge`} />
               </View>
               <Text style={[styles.state, { color: colors.text }]}>{feature.enabled ? 'On' : 'Off'}</Text>
             </View>

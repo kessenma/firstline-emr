@@ -1085,7 +1085,7 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
         const chartBefore = await chartOf(lead, patientId);
         const taken = await move(lead, id, "take");
         expect(taken.status).toBe(403);
-        expect(taken.body).toMatchObject({ code: "not_allowed", error: "Only a clinician can take a request: anesthesia staff on this mission, the mission's anesthesia lead, or an admin." });
+        expect(taken.body).toMatchObject({ code: "not_allowed", error: "Only a clinician can take a request: anesthesia staff on this mission, the mission's head of anesthesia, or an admin." });
         const handed = await move(people.admin, id, "give_to", lead.userId);
         expect(handed.status).toBe(400);
         expect(handed.body.details).toEqual(["That person could not take this request."]);
@@ -1999,7 +1999,7 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       const told = await toldOf(people.anes2, await markerId(people.anes2));
       const address = (process.env.PUBLIC_URL || process.env.NEXTAUTH_URL || "").replace(/\/+$/, "");
       expect(told).toEqual([
-        `Made-up admin marked you as anesthesia lead of ${A.name}. Its Anesthesia settings are yours to set, on the web${
+        `Made-up admin marked you as head of anesthesia for ${A.name}. Its Anesthesia settings are yours to set, on the web${
           address ? `: ${address}/anesthesia-settings/${A.id}` : " (Theatre list, Anesthesia settings)."
         }`,
       ]);

@@ -2,7 +2,7 @@
 // Lazy-loaded edit history accordion for a single note
 
 import React, { useState, useCallback } from 'react';
-import { clinicalDateOr } from '@firstline/shared/i18n';
+import { clinicalDateOr, t } from '@firstline/shared/i18n';
 import { View, Text, StyleSheet, TouchableOpacity, LayoutAnimation } from 'react-native';
 import { History, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
@@ -48,7 +48,7 @@ export const EditHistoryAccordion: React.FC<{ noteId: string }> = React.memo(({ 
         <View style={styles.editHeaderLeft}>
           <History size={14} color={colors.textTertiary} />
           <Text style={[styles.editHeaderText, { color: colors.textSecondary }]}>
-            Edit History{edits.length > 0 ? ` (${edits.length})` : ''}
+            {edits.length > 0 ? t('Edit History ({count})', { count: edits.length }) : t('Edit History')}
           </Text>
         </View>
         {expanded ? (

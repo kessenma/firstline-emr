@@ -49,6 +49,7 @@ import { missionOfToday, useCaseList, useCaseMissions, useCaseSettings, useMyCas
 // The anesthesia record's line under a running case (its own folder; mounted through CaseRow's `facts`).
 import { CaseFactsNote, caseFactsLine } from "@/components/anesthesia-list/CaseFactsLine";
 import { useCaseFacts } from "@/components/anesthesia-list/useCaseFacts";
+import { t as tr, plural } from "@firstline/shared/i18n";
 
 const seenKey = (today: string) => `fl_my_cases_seen:${today}`;
 
@@ -221,7 +222,7 @@ export default function MyCasesView() {
           <>
             <FaceRow people={todayWith} max={6} size="md" label="Today with" />
             <span className="text-sm text-muted-foreground">
-              {`${todayWith.map((p) => p.name).join(", ")} · ${todayMine.length === 1 ? "1 case" : `${todayMine.length} cases`}`}
+              {plural(todayMine.length, { one: "{names} · # case", other: "{names} · # cases" }, { names: todayWith.map((p) => p.name).join(", ") })}
             </span>
           </>
         ) : (
@@ -234,7 +235,7 @@ export default function MyCasesView() {
       {tomorrowQ.data?.reminder === "no_list_tomorrow" && (
         <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-600/40 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-          {`Tomorrow (${dayLabel(addDays(today, 1))}) has no published list yet.`}
+          {tr("Tomorrow ({day}) has no published list yet.", { day: dayLabel(addDays(today, 1)) })}
           <Link href={`/theatre-list?mission=${m.missionId ?? "org"}&day=${addDays(today, 1)}`} className="font-medium underline">
             Open the Theatre list
           </Link>
@@ -259,7 +260,7 @@ export default function MyCasesView() {
 
       {listQ.data && !anyShown && view !== "month" && (
         <div className="rounded-lg border border-dashed border-border p-6 text-center">
-          <p className="font-medium">{view === "day" ? `No cases ${dayWord(day, today) === "Today" ? "today" : `on ${dayLabel(day)}`}.` : "No cases ahead."}</p>
+          <p className="font-medium">{view === "day" ? (dayWord(day, today) === "Today" ? tr("No cases today.") : tr("No cases on {day}.", { day: dayLabel(day) })) : "No cases ahead."}</p>
           <p className="mt-1 text-sm text-muted-foreground">{emptyMyCasesText(s?.settings.style)}</p>
         </div>
       )}

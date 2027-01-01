@@ -51,7 +51,7 @@ export const EMERGENCY_MANUAL_LICENCE_LINE = `Licence: ${EMERGENCY_MANUAL.licenc
 
 /** Whose manual this is and what it is not, said once above the pages. */
 export const EMERGENCY_MANUAL_NOT_OURS =
-  "Stanford's manual, unchanged. It is not part of Firstline's anesthesia record or of its Beta review.";
+  "Stanford's manual, unchanged. It is not part of Firstline's anesthesia record or of its review.";
 
 /** The "Credits and licence" panel inside the viewer. */
 export const EMERGENCY_MANUAL_CREDITS = {

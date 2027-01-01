@@ -32,6 +32,8 @@ import { SpecialtyCell } from "@/components/patient-dashboard/cells/SpecialtyCel
 import { canChangePatientSpecialties } from "@firstline/shared/care-team";
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { summaryOneLine } from "@/components/patient-chart/clinical-lists/clinicalListsHelpers";
+import { t } from "@firstline/shared/i18n";
+import { T } from "@firstline/shared/i18n/react";
 
 interface UnassignedSpecialtyPatientModalProps {
   isOpen: boolean;
@@ -360,6 +362,10 @@ const PatientModalContent: React.FC<{ patientId: string }> = ({
     );
   }
 
+  const namedSpecialties = patientData.specialties && patientData.specialties.length > 0 ? patientData.specialties.join(", ") : null;
+  const reassignedTo = namedSpecialties ?? t("None");
+  const assignedTo = namedSpecialties ?? t("a specialty");
+
   return (
     <>
       {/* Action buttons at the top */}
@@ -399,14 +405,11 @@ const PatientModalContent: React.FC<{ patientId: string }> = ({
                         Resolved
                       </h3>
                       <p className="text-sm text-muted-foreground">
-                        This patient&apos;s specialty has been reassigned to{" "}
+                        <T>This patient&apos;s specialty has been reassigned to{" "}
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary">
-                          {patientData.specialties &&
-                          patientData.specialties.length > 0
-                            ? patientData.specialties.join(", ")
-                            : "None"}
+                          {reassignedTo}
                         </span>
-                        . You can still change it below if needed.
+                        . You can still change it below if needed.</T>
                       </p>
                     </div>
                     <div className="pt-2">
@@ -449,15 +452,12 @@ const PatientModalContent: React.FC<{ patientId: string }> = ({
                         Assign Specialty
                       </h3>
                       <p className="text-sm text-muted-foreground">
-                        Patient assigned to{" "}
+                        <T>Patient assigned to{" "}
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-foreground text-background">
-                          {patientData.specialties &&
-                          patientData.specialties.length > 0
-                            ? patientData.specialties.join(", ")
-                            : "a specialty"}
+                          {assignedTo}
                         </span>{" "}
                         with no available clinicians. Please reassign or wait for
-                        clinician availability.
+                        clinician availability.</T>
                       </p>
                     </div>
                     <div className="pt-2">

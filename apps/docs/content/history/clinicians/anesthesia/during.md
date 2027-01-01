@@ -1,3 +1,5 @@
+- 2027-01-01: The anesthesia record is marked "In review" in place of "Beta", with the sentence "Built from research. Not yet reviewed by an anesthesiologist."
+- 2027-01-01: The phone's Page tab draws a row for each drip.
 - 2026-12-29: A running case shows a line from the record on the web's Theatre list and My cases. (f0995cf9)
 - 2026-12-22: The emergency manual button sits in the chart's info tab. (6e1d5f93)
 - 2026-12-21: The Stanford Emergency Manual opens offline from the record. (0dc1c6d7)

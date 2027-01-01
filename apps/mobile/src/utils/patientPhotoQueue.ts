@@ -28,7 +28,14 @@ export interface QueuedPhotoData {
   localUri?: string;
   /** Name sent to the server. */
   fileName: string;
+  /** The case the photo belongs to, when it names one (a photo of a paper anesthesia record). */
+  caseId?: string;
+  /** Where the photo comes from, when it says so. Sent with the case. */
+  source?: string;
 }
+
+/** The two optional fields of a queued photo, as they go to the upload. */
+export type QueuedPhotoOfCase = Pick<QueuedPhotoData, 'caseId' | 'source'>;
 
 export interface QueuedPhotoRow {
   id: string;
@@ -53,7 +60,10 @@ export function parseQueuedPhoto(data: string | null | undefined): QueuedPhotoDa
     const file = typeof parsed.file === 'string' && parsed.file ? parsed.file : undefined;
     const localUri = typeof parsed.localUri === 'string' && parsed.localUri ? parsed.localUri : undefined;
     if (!file && !localUri) return null;
-    return { file, localUri, fileName };
+    const caseId = typeof parsed.caseId === 'string' && parsed.caseId ? parsed.caseId : undefined;
+    const source = typeof parsed.source === 'string' && parsed.source ? parsed.source : undefined;
+    // An ordinary photo's row reads as it always did: the two fields exist only when stored.
+    return { file, localUri, fileName, ...(caseId ? { caseId } : {}), ...(source ? { source } : {}) };
   } catch {
     return null;
   }
@@ -98,7 +108,8 @@ export interface PhotoQueueDeps {
   db: PhotoQueueDb;
   table: string;
   documentDir: string;
-  send: (patientId: string, uri: string, fileName: string) => Promise<QueueSendResult>;
+  /** `ofCase` is handed over only for a photo that names a case or a source. */
+  send: (patientId: string, uri: string, fileName: string, ofCase?: QueuedPhotoOfCase) => Promise<QueueSendResult>;
   fileExists: (path: string) => Promise<boolean>;
   removeFile: (path: string) => Promise<void>;
   now?: () => string;
@@ -130,7 +141,14 @@ export async function drainPatientPhotoQueue(deps: PhotoQueueDeps): Promise<Queu
       if (uri.startsWith('file://') && !(await deps.fileExists(fsPath(uri)))) {
         return { ok: false, status: 410, message: 'The photo is no longer on this phone.' };
       }
-      const result = await deps.send(row.record_id, uri, data.fileName);
+      // An ordinary photo is sent with the three arguments it always had.
+      const result =
+        data.caseId || data.source
+          ? await deps.send(row.record_id, uri, data.fileName, {
+              ...(data.caseId ? { caseId: data.caseId } : {}),
+              ...(data.source ? { source: data.source } : {}),
+            })
+          : await deps.send(row.record_id, uri, data.fileName);
       // Signed out or the session expired: not a refusal of the photo, try again later.
       return !result.ok && result.status === 401 ? { ...result, status: 0 } : result;
     },

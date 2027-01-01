@@ -9,7 +9,7 @@
 "use client"
 
 import { Loader2 } from "lucide-react"
-import { BETA_BADGE_LABEL, betaNoteFor } from "@firstline/shared/beta-features"
+import { betaBadgeLabelFor, betaNoteFor } from "@firstline/shared/beta-features"
 import { betaModuleLine, moduleChangeLine, type ModuleSwitchState } from "@firstline/shared/modules"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -32,7 +32,7 @@ function BetaMark({ moduleKey }: { moduleKey: string }) {
       title={note ?? undefined}
       className="inline-flex shrink-0 items-center rounded-full border border-foreground/40 bg-muted px-2 py-0.5 text-xs font-semibold text-foreground"
     >
-      {BETA_BADGE_LABEL}
+      {betaBadgeLabelFor(moduleKey)}
     </span>
   )
 }

@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Loader2, ShieldCheck } from 'lucide-react';
+import { t } from '@firstline/shared/i18n';
 
 export type PharmacyGateError =
     | { kind: 'rejected' }
@@ -109,7 +110,7 @@ export const PharmacyIdentityGate: React.FC<PharmacyIdentityGateProps> = ({
 
                     {throttled && (
                         <p role="alert" className="text-sm text-destructive">
-                            Too many attempts. Try again in {formatCountdown(remainingMs)}.
+                            {t("Too many attempts. Try again in {time}.", { time: formatCountdown(remainingMs) })}
                         </p>
                     )}
 

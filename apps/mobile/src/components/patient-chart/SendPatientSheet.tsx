@@ -27,6 +27,7 @@ import {
 import { serverAnswerError } from '../../utils/logSafe';
 import { Button } from '../ui/Button';
 import { typeStyles } from '../../theme/typography';
+import { t } from '@firstline/shared/i18n';
 
 interface InternalThreadRow {
   id: string;
@@ -209,7 +210,7 @@ export const SendPatientSheet: React.FC<SendPatientSheetProps> = ({
 
       toast({
         title: 'Patient sent',
-        description: `Patient card was sent to ${[selectedRecipient.firstName, selectedRecipient.lastName].filter(Boolean).join(' ') || selectedRecipient.email}.`,
+        description: t('Patient card was sent to {name}.', { name: [selectedRecipient.firstName, selectedRecipient.lastName].filter(Boolean).join(' ') || selectedRecipient.email }),
         variant: 'success',
       });
       onClose();

@@ -14,6 +14,7 @@ import { BottomSheet, BottomSheetFlatList } from '../BottomSheet';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius } from '../../utils/theme';
 import { typeStyles } from '../../theme/typography';
+import { t } from '@firstline/shared/i18n';
 
 export interface MultiSelectOption {
   label: string;
@@ -174,9 +175,9 @@ export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
         {/* Selection count */}
         <View style={styles.selectionInfo}>
           <Text style={[styles.selectionCount, { color: colors.textSecondary }]}>
-            {selectedValues.length} selected
-            {maxSelections && ` (max ${maxSelections})`}
-            {minSelections > 0 && ` (min ${minSelections})`}
+            {t('{count} selected', { count: selectedValues.length })}
+            {maxSelections && ' ' + t('(max {max})', { max: maxSelections })}
+            {minSelections > 0 && ' ' + t('(min {min})', { min: minSelections })}
           </Text>
           {showAvailabilityIndicators && (
             <View style={styles.legendRow}>

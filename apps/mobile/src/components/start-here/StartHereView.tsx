@@ -22,6 +22,7 @@ import {
 } from '../../utils/anesthesia/emergencyManual';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { EmergencyManualEntry } from '../patient-chart/anesthesia/EmergencyManualEntry';
+import { betaBadgeLabelBeside } from '@firstline/shared/beta-features';
 import { BetaBadge, BigButton } from '../patient-chart/anesthesia/parts';
 import {
   START_HERE_GUIDE_NOTE,
@@ -105,7 +106,7 @@ export const StartHereView: React.FC<{
           <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
             {content.title}
           </Text>
-          {content.beta ? <BetaBadge testID="start-here-beta" /> : null}
+          {content.beta ? <BetaBadge label={betaBadgeLabelBeside(content.beta)} testID="start-here-beta" /> : null}
         </View>
         {content.beta ? (
           <Text

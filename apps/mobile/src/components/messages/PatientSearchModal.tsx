@@ -2,7 +2,7 @@
 // Patient search modal for message threads — queries local PowerSync SQLite
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { clinicalDateOr, plural } from '@firstline/shared/i18n';
+import { clinicalDateOr, plural, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -636,8 +636,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
             <View style={styles.centerContainer}>
               {error ? (
                 <Text style={[styles.emptyText, { color: '#DC2626' }]}>
-                  Search failed. Please try again.
-                  {error?.message ? ` (${error.message})` : ''}
+                  {error?.message ? t('Search failed. Please try again. ({message})', { message: error.message }) : t('Search failed. Please try again.')}
                 </Text>
               ) : (
                 <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
@@ -721,7 +720,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
             {selectedPatient ? (
               <>
                 <Text style={[styles.selectionLabel, { color: colors.textSecondary }]}>
-                  Selected: {getAnonymizedName(selectedPatient.firstName, selectedPatient.lastName)}
+                  {t('Selected: {name}', { name: getAnonymizedName(selectedPatient.firstName, selectedPatient.lastName) })}
                 </Text>
                 <View style={styles.selectionActions}>
                   <TouchableOpacity
