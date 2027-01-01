@@ -131,9 +131,10 @@ export default function NewPatientTimeline({ initialLanguage = 'english' }: NewP
                 <AnimatedLogo/>
             </div>
 
-            {/* Title */}
+            {/* Title. The wider box (negative margins) only from md up: on a phone a long
+                German word ran into the clipped margin. */}
             <motion.h1
-                className="relative z-10 pb-24 -mr-10 mb-4 -ml-10 text-2xl font-bold text-center text-primary"
+                className="relative z-10 pb-24 md:-mr-10 mb-4 md:-ml-10 text-2xl font-bold text-center text-primary"
                 initial={{opacity: 0, y: -20}}
                 animate={{opacity: 1, y: 0}}
                 transition={{duration: 0.8, ease: "easeOut"}}
