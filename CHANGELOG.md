@@ -17,6 +17,7 @@ How to add a line:
 
 ### Added
 
+- [staff] [phone] A mission's anesthesia settings can be set on the phone.
 - [staff] [phone] The assessment before anesthesia can be written on the phone, also without a connection.
 - [admins] [web] An admin can let anesthesia leads change the drug list and the case templates; every change is kept with who and when (beta).
 - [staff] [web] Ask for anesthesia from a chart, now or later; open requests show on the Theatre list (beta).

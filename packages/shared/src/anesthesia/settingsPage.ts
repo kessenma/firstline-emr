@@ -326,3 +326,67 @@ export function adminHeldLines(facts: AdminHeldFacts): AdminHeldLine[] {
 export const ADMIN_HELD_UNKNOWN = 'Could not load what the organization has set.';
 export const DRUGS_LINK_TITLE = 'Drugs on this mission';
 export const DRUGS_LINK_NOT_YET = 'The drugs sheet of a mission is not built yet. It will be reached from here.';
+
+// ── Small words both pages draw ────────────────────────────────────────────────────────────
+// The phone's page reads these. The web's page writes the same words in its own file, where
+// the build-time marker for translation reads them; a test of the phone's page holds the two
+// to the same text (apps/mobile, components/anesthesia-settings, sameWordsAsWeb.test.tsx).
+
+export const SETTINGS_FOR_MISSION = 'Settings for this mission';
+export const SETTINGS_FOR_ORGANIZATION = 'Settings for this organization';
+/** The title of the settings block: a mission's, or the organization's own (no missions). */
+export function settingsBlockTitle(missionId: string | null | undefined): string {
+  return missionId ? SETTINGS_FOR_MISSION : SETTINGS_FOR_ORGANIZATION;
+}
+
+export const DEFAULT_MARK = 'Default';
+/** The mark beside a value: "Default" when it is the built-in one, else what the built-in one is. */
+export function defaultMarkWords(isDefault: boolean, defaultWords: string): string {
+  return isDefault ? DEFAULT_MARK : `${DEFAULT_MARK}: ${defaultWords}`;
+}
+
+export const SWITCH_ON = 'On';
+export const SWITCH_OFF = 'Off';
+export function switchStateWord(on: boolean): string {
+  return on ? SWITCH_ON : SWITCH_OFF;
+}
+
+export const MINUTES_WORD = 'minutes';
+export const ADD_A_PLACE = 'Add a place';
+export const ADD_PLACE_BUTTON = 'Add';
+export const REMOVE_PLACE_BUTTON = 'Remove';
+/** What a screen reader says for a built-in place's switch. */
+export function offerPlaceLabel(place: string): string {
+  return `Offer ${place}`;
+}
+/** What a screen reader says for the button that takes an added place away. */
+export function removePlaceLabel(place: string): string {
+  return `${REMOVE_PLACE_BUTTON} ${place}`;
+}
+export const USE_LIST_AS_IT_IS = 'Use this list as it is';
+export const LIST_KEPT_AS_OWN = "Saving keeps this list as this mission's own.";
+export const SAVE_SETTINGS = 'Save settings';
+export const SAVING_SETTINGS = 'Saving...';
+export const SETTINGS_SAVED = 'Saved.';
+export const TRY_AGAIN = 'Try again';
+export const NO_SPECIALTY_ON_ACCOUNT = 'No specialty on the account';
+
+// ── The phone's page ───────────────────────────────────────────────────────────────────────
+// The phone shows the settings from the rows it holds, so the page opens without a connection.
+// Changing them needs the server: it says whether this person may (the phone works that out
+// nowhere), and nothing is kept on the phone to send later.
+
+/** While the phone waits for the server to say whether this person may change the settings. */
+export const ASKING_THE_SERVER = 'Asking the server whether you can change these settings.';
+/** No connection: the settings show as the phone holds them and cannot be changed. */
+export const NEEDS_A_CONNECTION =
+  'A connection is needed to change these settings. Nothing is kept to send later. What you see is what this phone holds.';
+/** Offline the team shows without levels: a level is never guessed. */
+export const LEVELS_NEED_A_CONNECTION = "Each person's level shows when this phone has a connection.";
+
+/** Under a line of "Set for the whole organization" on the phone: where that list is changed. */
+export const HELD_CHANGED_WHERE: Partial<Record<AdminHeldLine['key'], string>> = {
+  drug_list: 'The drug list is edited on the web, where there is room for it. Its history is on the web too.',
+  templates: 'Case templates are edited on the web, where there is room for them. Their history is on the web too.',
+  limit_table: 'An admin picks the limit table in the admin dashboard, on the web or in this app.',
+};

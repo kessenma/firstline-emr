@@ -16,7 +16,7 @@ import {
 } from './catalog';
 import { LEGACY_NOTICE_LINKS, legacyNoticeRedirect, noticeLinks } from './links';
 
-const OPENS = /^(sheet:(newSignups|unassignedPatient|onboarding|announcement|feedback|mission|account)|screen:(PatientChart|MyCases|Messages|AdminSection|Profile|Call)|web|list|none)$/;
+const OPENS = /^(sheet:(newSignups|unassignedPatient|onboarding|announcement|feedback|mission|account)|screen:(PatientChart|MyCases|Messages|AdminSection|Profile|Call|AnesthesiaSettings)|web|list|none)$/;
 
 describe('notice catalog', () => {
   test('ids are <area>.<name> in lower snake case', () => {

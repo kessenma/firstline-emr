@@ -34,6 +34,8 @@ code:
   - apps/mobile/src/hooks/useAnesthesiaListFacts.ts
   - apps/mobile/src/utils/anesthesia/listFacts.ts
   - apps/mobile/src/services/anesthesiaListFacts.ts
+  - apps/mobile/src/components/anesthesia-settings/AnesthesiaSettingsRow.tsx
+  - apps/mobile/src/screens/anesthesia/MissionAnesthesiaSettingsScreen.tsx
   - apps/mobile/src/components/anesthesia-list/RequestsLink.tsx
   - apps/mobile/src/components/patient-chart/anesthesia/PaperPagePanel.tsx
   - apps/mobile/src/services/paperPages.ts
@@ -238,6 +240,11 @@ phone, so they open without signal.
   chart is on your phone the line is read from the phone and shows without signal. For any
   other case it needs a connection and shows only if you can open that record; otherwise the
   card is as it always was. The phone reads it again once a minute.
+- With the anesthesia record on <InReview />, the mission's head of anesthesia and admins have an
+  **Anesthesia settings** row near the top of the Theatre list. It opens the mission's four
+  anesthesia settings and its team. The screen opens without signal and shows the settings
+  as they are; changing one needs a connection, and nothing is kept to send later. See
+  [In the iPhone app](/admin/mission-anesthesia-settings/#in-the-iphone-app).
 - With the anesthesia record on (in review), the Theatre list has **Asked for, no case yet** above the
   cases, and the top of **My cases** has one button to it while a request is open. A chart's
   **Anesthesia record** bar has **Ask for anesthesia**. The list shows without a connection;

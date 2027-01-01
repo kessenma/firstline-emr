@@ -14,6 +14,8 @@ import {
   type NoticeOpens,
 } from '@firstline/shared/notifications';
 import { ADMIN_SECTIONS } from '@firstline/shared/admin';
+import { SETTINGS_PAGE_TITLE } from '@firstline/shared/anesthesia';
+import { modulesOn } from '@firstline/shared/modules';
 import {
   noticeInputFromData,
   targetActionText,
@@ -177,12 +179,8 @@ describe('targetFor: every kind in the notice catalog', () => {
     [
       'anesthesia.lead_marked',
       admin('betaFeatures'),
-      {
-        sheet: 'webOnly',
-        webTitle: 'Anesthesia settings',
-        webPart: 'missions-management/anesthesia-settings',
-        full: { web: noticeLink('anesthesia.lead_marked', { missionId: M })! },
-      },
+      // The mission's Anesthesia settings screen on the phone (anesthesia round 2, phase 13).
+      { screen: 'AnesthesiaSettings', params: { missionId: M } },
     ],
     ['patient.prescription_cancelled', chart('medications'), chart('medications')],
     ['patient.specialty_no_doctors', { sheet: 'unassignedPatient', patientId: P, full: chart() }, { sheet: 'unassignedPatient', patientId: P, full: chart() }],
@@ -403,10 +401,33 @@ describe('admin sections follow onPhone (D6)', () => {
     });
   });
 
-  it('the anesthesia lead notice goes to the web when Beta features leave the phone', () => {
+  it("the notice to a newly marked lead opens the mission's settings screen when the admin's section leaves the phone", () => {
     const noBeta = ADMIN_SECTIONS.map((s) => (s.id === 'beta-features' ? { ...s, onPhone: 'none' as const } : s));
     const t = targetFor(rowOf('anesthesia.lead_marked')!, { isAdmin: true, adminSectionsOnPhone: noBeta });
-    expect(t).toMatchObject({ sheet: 'webOnly', full: { web: noticeLinks.anesthesiaSettings(M) } });
+    expect(t).toEqual({ screen: 'AnesthesiaSettings', params: { missionId: M } });
+  });
+
+  it('the notice to a newly marked lead never opens the web-only sheet: from the row and from the push', () => {
+    const kind = noticeKind('anesthesia.lead_marked');
+    const fromRow = targetFor(rowOf('anesthesia.lead_marked')!, STAFF);
+    const fromPush = targetFor(noticeInputFromData(pushOf('anesthesia.lead_marked')!), STAFF);
+    for (const t of [fromRow, fromPush]) {
+      expect(isSheetTarget(t)).toBe(false);
+      expect(t).toEqual({ screen: 'AnesthesiaSettings', params: { missionId: M } });
+    }
+    expect(kind.opens).toBe('screen:AnesthesiaSettings');
+  });
+
+  it('for an organization that keeps no missions the screen opens with no mission', () => {
+    const t = targetFor({ type: 'system_notification', redirectTo: noticeLinks.anesthesiaSettings(null) }, STAFF);
+    expect(t).toEqual({ screen: 'AnesthesiaSettings', params: { missionId: null } });
+  });
+
+  it('with the surgery module off the notice opens the switched-off screen, with no Open line', () => {
+    const off = { isAdmin: false, modules: modulesOn({ modules: [] }) };
+    const t = targetFor(rowOf('anesthesia.lead_marked')!, off);
+    expect(t).toEqual({ screen: 'ModuleOff', params: { module: 'surgery' } });
+    expect(targetActionText(t)).toBeNull();
   });
 });
 
@@ -505,7 +526,7 @@ describe('targetActionText: the card says what a tap opens', () => {
     [row('mission.updated'), false, 'View mission'],
     [row('account.two_factor_again'), false, 'Set up two-factor sign-in'],
     [row('mission.member_added'), false, 'View profile'],
-    [row('anesthesia.lead_marked'), false, 'Open on the web'],
+    [row('anesthesia.lead_marked'), false, `Open ${SETTINGS_PAGE_TITLE}`],
     [row('anesthesia.lead_marked'), true, 'Open in Beta Features'],
     [row('admin.cli_key_expiry'), true, 'Open the admin dashboard'],
     [row('admin.announcement'), false, null],

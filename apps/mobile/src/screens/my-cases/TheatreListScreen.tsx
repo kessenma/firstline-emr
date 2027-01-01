@@ -84,6 +84,7 @@ import { useLeadLabels } from '../../hooks/useLeadLabels';
 import { CaseFactsNote, caseFactsLine } from '../../components/anesthesia-list/CaseFactsLine';
 import { RequestsQueue } from '../../components/anesthesia-list/RequestsQueue';
 import { useAnesthesiaListFacts } from '../../hooks/useAnesthesiaListFacts';
+import { TheatreListSettingsRow } from '../../components/anesthesia-settings/AnesthesiaSettingsRow';
 import { refusalTitle } from '../../utils/myCases/notOnMission';
 import { t, plural } from '@firstline/shared/i18n';
 import { shown, shownInSentence } from '../../i18n/words';
@@ -647,6 +648,7 @@ export default function TheatreListScreen() {
         />
 
         <CaseFactsNote facts={anesthesiaFacts} shown={anesthesiaShown} />
+        <TheatreListSettingsRow missionId={missionId} />
         {noListTomorrow ? <Banner tone="caution" testID="theatre-no-list">{t('Tomorrow ({day}) has no published list yet.', { day: dayLabel(tomorrow) })}</Banner> : null}
         {canEdit && changes > 0 ? (
           <Banner tone="caution" testID="theatre-draft-banner">

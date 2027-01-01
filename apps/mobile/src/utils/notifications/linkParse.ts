@@ -28,7 +28,7 @@ export type NoticeLink =
   | { kind: 'admin'; section?: string; email?: string; requestId?: string }
   /** `/missions/<id>` (old form; the server now writes `/my-profile` with the id in sourceId). */
   | { kind: 'mission'; missionId: string }
-  /** `/anesthesia-settings/<mission id | org>`: a page only the web has. */
+  /** `/anesthesia-settings/<mission id | org>`: a mission's Anesthesia settings (a screen on the phone). */
   | { kind: 'anesthesiaSettings'; scope: string; path: string }
   /** `/notifications`: the list itself (the push and staff bot fallback). */
   | { kind: 'notifications' }
