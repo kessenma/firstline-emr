@@ -34,6 +34,7 @@ code:
   - apps/mobile/src/hooks/useAnesthesiaListFacts.ts
   - apps/mobile/src/utils/anesthesia/listFacts.ts
   - apps/mobile/src/services/anesthesiaListFacts.ts
+  - apps/mobile/src/components/anesthesia-list/RequestsLink.tsx
   - apps/mobile/src/components/patient-chart/anesthesia/PaperPagePanel.tsx
   - apps/mobile/src/services/paperPages.ts
   - apps/mobile/src/hooks/useStatusSet.ts
@@ -106,6 +107,8 @@ After the first sync:
   [Given in theatre](/clinicians/prescriptions/#given-in-theatre) at the end of **Meds**, and
   [Fill from the case](/clinicians/notes/#fill-from-the-case) in a Procedure note. All three
   only read the record
+- with the anesthesia record on <Beta />: the open requests for anesthesia on the Theatre list
+  ([Asking for anesthesia](/clinicians/anesthesia/asking-for-anesthesia/#in-the-iphone-app))
 - with the anesthesia record on <Beta />:
   [a photo of the paper record](/clinicians/anesthesia/after/#paper-pages) added to a case from
   its **Summary**. Taken offline, it waits on the phone and uploads later with its case
@@ -121,6 +124,8 @@ Changes are kept on the phone and upload when you're back online, photos include
 - **Bulk Upload** (CSV) and Telegram link codes
 - prescriptions and medication requests
 - publishing a list, starting or confirming a case, putting yourself on one
+- asking for anesthesia, and taking, giving back, handing on, closing or withdrawing a request
+  <Beta />
 - video consults and staff calls
 - the web app
 </Tab>
@@ -228,6 +233,11 @@ phone, so they open without signal.
   chart is on your phone the line is read from the phone and shows without signal. For any
   other case it needs a connection and shows only if you can open that record; otherwise the
   card is as it always was. The phone reads it again once a minute.
+- With the anesthesia record on (beta), the Theatre list has **Asked for, no case yet** above the
+  cases, and the top of **My cases** has one button to it while a request is open. A chart's
+  **Anesthesia record** bar has **Ask for anesthesia**. The list shows without a connection;
+  asking and every button need one. See
+  [Asking for anesthesia](/clinicians/anesthesia/asking-for-anesthesia/#in-the-iphone-app).
 
 <Shots>
   <Shot id="mobile-19-month" where="ios-sim" alt="The Theatre list in Month view on the iPhone: a calendar grid with case counts and faces">
