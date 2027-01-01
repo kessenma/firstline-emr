@@ -73,11 +73,12 @@ describe('typedMeasuresPatch', () => {
     });
     expect(typedMeasuresPatch(none, { height: { unit: 'cm', value: '176' }, weight: { unit: 'kg', value: '2,500' } })).toEqual({
       ok: false,
-      error: 'Weight: 2,500 could mean 2.5 or 2500; type the number without a thousands mark.',
+      error: 'Weight: type a plain number, such as 2.5 or 2500, without thousands separators.',
     });
     expect(typedMeasuresPatch(none, { height: { unit: 'cm', value: '' }, weight: { unit: 'kg', value: '2.5.1' } })).toEqual({
       ok: false,
-      error: 'Weight: enter a number.',
+      // main's reader: 2.5.1 is an unclear number, so the help sentence
+      error: 'Weight: type a plain number, such as 2.5 or 2500, without thousands separators.',
     });
   });
 

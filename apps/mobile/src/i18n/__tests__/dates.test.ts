@@ -46,6 +46,9 @@ describe('the phone never prints a date with the device formatter alone', () => 
   const ALLOWED: Record<string, number> = {
     'components/admin/sections/powerSyncService/PowerSyncServiceView.tsx': 1,
     'components/admin/sections/translationService/TranslationServiceView.tsx': 1,
+    // A date and a time in one clinicalDateOr: the count sees the second call as not routed.
+    'components/admin/sections/dataExchange/parts.tsx': 1,
+    'utils/admin/medOrders.ts': 1,
   };
 
   function files(dir: string, out: string[] = []): string[] {

@@ -75,7 +75,7 @@ function Entry({ line }: { line: EntryLine }) {
           <span className={label}>{line.struckNote ?? "Struck through"}</span>
           {line.replacedBy ? (
             <span className="text-sm text-foreground">
-              <T>Replaced by: <RecordText>{replacedText}</RecordText> (<bdi>{line.replacedBy.by}</bdi>)</T>
+              <T>Replaced by: <RecordText>{replacedText}</RecordText> <bdi>({line.replacedBy.by})</bdi></T>
             </span>
           ) : (
             <span className="text-sm text-foreground">Not replaced.</span>
@@ -113,9 +113,9 @@ export function CaseRecordView({ view, weightLine, allergyLine, paperPages }: Ca
           <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4" data-short-case>
             <Fact title={t("Short case")} value={short.kind} />
             <Fact title={t("Date")} value={header.day} />
-            <Fact title={t("Where")} value={short.where ?? t("not recorded")} />
-            <Fact title={t("Started")} value={short.started ?? t("not charted")} />
-            <Fact title={t("Ended")} value={short.ended ?? t("not charted")} />
+            <Fact title={t("Where")} value={short.where ?? "not recorded"} />
+            <Fact title={t("Started")} value={short.started ?? "not charted"} />
+            <Fact title={t("Ended")} value={short.ended ?? "not charted"} />
             <Fact title={t("Weight (from the chart)")} value={weightLine} />
             <Fact title={t("Allergies (from the chart)")} value={allergyLine} />
             <Fact title={t("Charted by")} value={header.chartedBy} />

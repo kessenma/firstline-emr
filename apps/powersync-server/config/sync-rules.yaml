@@ -351,7 +351,7 @@ bucket_definitions:
 
       # Patient consents: every patient's, as admins hold every chart. Not intake_token_id (the
       # intake link's token row, which no backup carries either).
-      - SELECT id, patient_id, version_id, template_id, language, checked, accepted_at
+      - SELECT id, patient_id, version_id, template_id, language, checked, accepted_at, draft_text
         FROM patient_consents
         WHERE bucket.global_id = 'global'
 

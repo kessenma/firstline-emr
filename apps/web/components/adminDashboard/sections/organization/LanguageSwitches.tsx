@@ -107,6 +107,8 @@ export function ArabicMonthNamesCard() {
           ))}
         </RadioGroup>
         <Button
+          intent="primary"
+          size="md"
           type="button"
           onClick={() => save.mutate({ arabicMonthNames: value })}
           disabled={save.isPending || value === saved}
@@ -164,6 +166,8 @@ export function PatientLanguagesCard() {
           PATIENT_DRAFT_LANGUAGES when it is set.
         </p>
         <Button
+          intent="primary"
+          size="md"
           type="button"
           onClick={() => save.mutate({ patientLanguagesOff: off })}
           disabled={save.isPending || !changed}

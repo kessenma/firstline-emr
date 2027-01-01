@@ -1169,6 +1169,8 @@ const patient_consents = new Table(
     language: column.text,
     checked: column.text, // JSON array of checkbox keys, as text
     accepted_at: column.text,
+    // 1 when the consent was shown as a machine draft (languages D23), 0 otherwise.
+    draft_text: column.integer,
   },
   { indexes: { patient_id_idx: ['patient_id'] } },
 );

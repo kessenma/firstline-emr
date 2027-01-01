@@ -5,6 +5,7 @@
 import { cleanDecimalTyping } from '../../components/patient-chart/visits/visitsLogic';
 import { cleanMeasureTyping } from '../../components/units/MeasureEntryField';
 import { latinTyping } from '../typedDigits';
+import { numberTyping } from '../../utils/numberTyping';
 
 describe('latinTyping', () => {
   it.each([
@@ -21,32 +22,19 @@ describe('latinTyping', () => {
   });
 });
 
+// The vitals and measure fields type through main's numberTyping (utils/numberTyping.ts, tested
+// in utils/__tests__/typedNumbers.test.ts): Arabic and Persian digits come out as 0-9, so an
+// Arabic number pad can type into them.
 describe.each([
   ['a vitals number field', cleanDecimalTyping],
   ['a height, weight or temperature field', cleanMeasureTyping],
 ])('%s', (_name, clean) => {
-  it.each([
-    ['٣٧٫٥', '37٫5'],
-    ['۳۷٫۵', '37٫5'],
-    ['١٢٠', '120'],
-    ['37,5', '37,5'],
-    ['37.5', '37.5'],
-    ['١٫٥', '1٫5'],
-    ['1,5', '1,5'],
-  ])('typed %s shows %s (digits in Latin, the mark as typed: read strictly on save)', (typed, shown) => {
-    expect(clean(typed)).toBe(shown);
+  it.each(['٣٧٫٥', '۳۷٫۵', '١٢٠', '37,5', '37.5', '١٫٥', '1,5', '2.5.1', '١٢a'])('types %s as numberTyping does', (typed) => {
+    expect(clean(typed)).toBe(numberTyping(typed));
   });
 
-  // Until Phase 5 these fields dropped letters and a second point while typing, so `2.5.1`
-  // showed and was saved as 2.51. Now nothing is dropped; the strict reader refuses it on save.
-  it('keeps what is typed, so the reader can refuse it', () => {
-    expect(clean('١٢a')).toBe('12a');
-    expect(clean('١٫٥٫٢')).toBe('1٫5٫2');
-    expect(clean('2.5.1')).toBe('2.5.1');
-  });
-
-  it('eight characters at most', () => {
-    expect(clean('١٢٣٤٥٦٧٨٩٫١')).toBe(clean('123456789.1'));
-    expect(clean('123456789.1')).toHaveLength(8);
+  it('an Arabic number pad types Latin digits', () => {
+    expect(clean('١٢٠')).toBe('120');
+    expect(clean('۳۷')).toBe('37');
   });
 });

@@ -117,7 +117,7 @@ describe("the setting, as the web reads it", () => {
 
 describe("German entries: complete, with the placeholders of English", () => {
   test("intake form", () => {
-    expectGermanLikeEnglish(translations, 31);
+    expectGermanLikeEnglish(translations, 32);
   });
 
   test("video-call page", () => {
@@ -406,7 +406,6 @@ describe("no other way in", () => {
   // reader must answer English with the setting unset (a case in the tests above, or in
   // packages/shared/src/medications/germanPatientTexts.test.ts).
   const HOLDS_GERMAN = [
-    "apps/web/components/adminDashboard/sections/patient-intake/default-telegram-prompts.ts",
     "apps/web/components/org/legalTranslations.ts",
     "apps/web/components/org/patientFooterTranslations.ts",
     "apps/web/components/patient-chart/telegram-messages/TelegramLinkCodeCard.tsx",
@@ -422,6 +421,8 @@ describe("no other way in", () => {
     "apps/web/utils/telegram/postRegistrationConfirmation.ts",
     "apps/web/utils/telegram/registrationLinkMessage.ts",
     "apps/web/utils/telegram/sendPatientDeletionMessage.ts",
+    // the intake prompts moved here from the web app on main (default-telegram-prompts.ts)
+    "packages/shared/src/admin/intakePrompts.ts",
     "packages/shared/src/constants/languages.ts",
     "packages/shared/src/constants/patientDraftLanguages.ts",
     // the machine-translation line; off German gets none (patientMachineLanguages.test.ts)

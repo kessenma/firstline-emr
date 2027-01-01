@@ -25,7 +25,7 @@ describe('strictLimitSettings', () => {
     expect(readOwnRows(own('4.5', '2,500').ownRows).rows).toEqual([]);
     expect(strictLimitSettings(own('4.5', '2,500'))).toEqual({
       ok: false,
-      error: 'Lidocaine, Maximum, mg: 2,500 could mean 2.5 or 2500; type the number without a thousands mark.',
+      error: 'Lidocaine, Maximum, mg: type a plain number, such as 2.5 or 2500, without thousands separators.',
     });
   });
 

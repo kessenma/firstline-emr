@@ -64,15 +64,19 @@ export function doseNotCheckedLine(table: LimitTable | null, dose: Drug): string
  */
 export function dosesNotCheckedLines(table: LimitTable | null, doses: readonly (Drug & Pick<CaseDose, 'status'>)[]): string[] {
   const lines: string[] = [];
+  // One line per drug: told apart by the drug's stored name, never by the translated line.
+  const said = new Set<string>();
   for (const dose of active(doses)) {
     const unreadable = unreadableRowFor(table, dose);
     const name = unreadable ? null : localAnestheticWithoutRow(table, dose);
-    const line = unreadable
-      ? `${UNREADABLE(unreadable)} Its doses are not checked.`
-      : name
-        ? t('The limit table in use has no row for {drug}. Its doses are not checked.', { drug: name.toLowerCase() })
-        : null;
-    if (line && !lines.includes(line)) lines.push(line);
+    const key = unreadable ? `unreadable:${unreadable.toLowerCase()}` : name ? `no-row:${name.toLowerCase()}` : null;
+    if (key === null || said.has(key)) continue;
+    said.add(key);
+    lines.push(
+      unreadable
+        ? `${UNREADABLE(unreadable)} Its doses are not checked.`
+        : t('The limit table in use has no row for {drug}. Its doses are not checked.', { drug: (name as string).toLowerCase() }),
+    );
   }
   return lines;
 }

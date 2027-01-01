@@ -95,6 +95,14 @@ const MARKED: readonly MessageDescriptor[] = [
   msg("User ID"),
   msg("User Type"),
   msg("Version"),
+  // came with main 4ad3adcf (med orders CSV and table, notifications table)
+  msg("Medication"),
+  msg("Order date"),
+  msg("Patient ID"),
+  msg("Patient phone"),
+  msg("Clinician ID"),
+  msg("Clinician"),
+  msg("Recipient"),
 ];
 
 const MARKED_HEADERS: ReadonlySet<string> = new Set(MARKED.map((m) => m.message));

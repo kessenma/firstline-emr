@@ -77,9 +77,9 @@ function asDefinition(section: ServerSection): SectionDefinition {
   };
 }
 
-/** A section is found as main finds it, or by its title as the reader sees it (languages). */
-const sectionFound = (s: SectionDefinition, searchTerm: string) =>
-  sectionMatchesSearch(s, searchTerm) || (searchTerm.trim() !== "" && shown(s.title).toLowerCase().includes(searchTerm.trim().toLowerCase()));
+/** Languages: a section is also found by its title as the reader sees it. */
+const shownTitleMatches = (s: SectionDefinition, searchTerm: string) =>
+  searchTerm.trim() !== "" && shown(s.title).toLocaleLowerCase().includes(searchTerm.trim().toLocaleLowerCase());
 
 // ─── Section body ────────────────────────────────────────────────────────────
 
@@ -144,7 +144,7 @@ function SectionGrid({
     <>
       {CATEGORY_ORDER.map((category) => {
         const categorySections = sectionsByCategory.get(category) ?? [];
-        const visible = categorySections.filter((s) => sectionFound(s, searchTerm));
+        const visible = categorySections.filter((s) => sectionMatchesSearch(s, searchTerm) || shownTitleMatches(s, searchTerm));
         if (visible.length === 0) return null;
         totalVisible += visible.length;
 
@@ -259,7 +259,7 @@ function SectionAccordion({
     <>
       {CATEGORY_ORDER.map((category) => {
         const categorySections = sectionsByCategory.get(category) ?? [];
-        const visible = categorySections.filter((s) => sectionFound(s, searchTerm));
+        const visible = categorySections.filter((s) => sectionMatchesSearch(s, searchTerm) || shownTitleMatches(s, searchTerm));
         if (visible.length === 0) return null;
         totalVisible += visible.length;
 

@@ -132,6 +132,7 @@ const WORDS: readonly MessageDescriptor[] = [
   msg('Mouth opening', { context: 'anesthesia' }),
   msg('Neck movement', { context: 'anesthesia' }),
   msg('Teeth', { context: 'anesthesia' }),
+  msg('Airway expected to be difficult', { context: 'anesthesia' }),
   msg('Heart disease', { context: 'anesthesia' }),
   msg('High blood pressure', { context: 'anesthesia' }),
   msg('Asthma or lung disease', { context: 'anesthesia' }),

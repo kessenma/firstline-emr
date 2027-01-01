@@ -28,7 +28,6 @@ const MARKED: readonly MessageDescriptor[] = [
   msg("Admin"),
   msg("Nurse"),
   msg("Coordinator"),
-  msg("Evac"),
   // patient status and priority (stored values)
   msg("Pre-Op / Not Cleared"),
   msg("Pre-Op / Cleared"),
@@ -209,7 +208,6 @@ const MARKED: readonly MessageDescriptor[] = [
   msg("Analytics & Statistics"),
   msg("System Tools"),
   msg("Feedback"),
-  msg("Create New Clinician, Triage, or Evac User"),
   msg("New Signups"),
   msg("Existing Clinicians & Triage"),
   msg("Denied Clinicians & Triage"),
@@ -266,6 +264,7 @@ const MARKED: readonly MessageDescriptor[] = [
   msg("Open"),
   msg("Check"),
   msg("Set up"),
+  msg("Choose"),
   // the mark of a beta feature and the anesthesia record's sentence (shared/beta-features)
   msg("Beta"),
   msg("Beta. Not yet reviewed by an anesthesiologist."),

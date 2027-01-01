@@ -126,7 +126,6 @@ export const LISTED_LABELS: readonly MessageDescriptor[] = [
   msg('Admin'),
   msg('Nurse'),
   msg('Coordinator'),
-  msg('Evac'),
   // The chart's lists (`KIND_COPY`, `SEVERITY_LABELS` in @firstline/shared/clinical).
   msg('Problems', { context: 'chart list' }),
   msg('Problem', { context: 'chart list' }),

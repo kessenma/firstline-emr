@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { createI18n } from '../i18n';
-import { TYPED_NUMBER_HELP } from '../visits/typedNumber';
 import { readOwnRow, readOwnRows, readPositive, volumeDose } from './localAnestheticLimits';
 import { splitStrengths } from './webAdminLists';
 
@@ -8,7 +7,8 @@ import { splitStrengths } from './webAdminLists';
 // go through the strict reader (plan D8): a decimal comma and Arabic digits are read, a number
 // that could be 2.5 or 2500 is refused instead of being read as 2.5.
 
-const HELP = 'Lidocaine: type a plain number, such as 2.5 or 2500, without units or thousands separators.';
+// main's sentence (plainNumberHelp, visits/typedNumber.ts)
+const HELP = 'Lidocaine: type a plain number, such as 2.5 or 2500, without thousands separators.';
 const row = (maxMg: string, mgPerKg = '') => ({ name: 'Lidocaine', mgPerKg, maxMg, epiMgPerKg: '', epiMaxMg: '' });
 
 describe('readPositive', () => {
@@ -41,7 +41,7 @@ describe('readOwnRow', () => {
 
   test("a reader's translator gives the sentences in its language", () => {
     const de = createI18n('de', {
-      [TYPED_NUMBER_HELP.message]: '{label}: einfache Zahl wie {decimal} oder {whole}',
+      '{label}: type a plain number, such as 2.5 or 2500, without thousands separators.': '{label}: einfache Zahl wie 2.5 oder 2500',
       '{name}: use numbers above 0.': '{name}: Zahlen über 0 verwenden.',
     });
     expect(readOwnRow(row('2,500'), de)).toEqual({ ok: false, error: expect.stringContaining('einfache Zahl') });
@@ -57,10 +57,12 @@ describe('volumeDose (the phone types volume and strength)', () => {
 });
 
 describe('splitStrengths', () => {
+  // main's splitStrengths: a strength is kept as typed (main wins over the branch's rewrite
+  // of "0,5%" as "0.5%"); a comma between two digits stays inside its strength.
   test('a comma between two digits is a decimal mark, not a new strength', () => {
-    expect(splitStrengths('0,5%, 50 mg/ml')).toEqual(['0.5%', '50 mg/ml']);
-    expect(splitStrengths('0,5%,1%')).toEqual(['0.5%', '1%']);
-    expect(splitStrengths('\u0660\u066b\u0665%')).toEqual(['0.5%']);
+    expect(splitStrengths('0,5%, 50 mg/ml')).toEqual(['0,5%', '50 mg/ml']);
+    expect(splitStrengths('0,5%,1%')).toEqual(['0,5%', '1%']);
+    expect(splitStrengths('\u0660\u066b\u0665%')).toEqual(['\u0660\u066b\u0665%']);
   });
 
   test('a number that could be read two ways is kept as typed, in one piece', () => {

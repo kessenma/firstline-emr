@@ -1,6 +1,7 @@
 // apps/web/components/auth/adminDashboard/sections/MedOrdersView.tsx
 // ADMIN MED ORDERS view!!
 
+import { Clinical } from "@firstline/shared/i18n/react";
 import React, { useState } from "react";
 import { clinicalDateOr } from "@firstline/shared/i18n";
 import { Table } from "@/components/ui/Table/Table";
@@ -144,7 +145,7 @@ export default function MedOrdersView() {
           <div className="space-y-1">
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-name-${index}`} className="text-sm">
-                {med.medication}
+                <Clinical>{med.medication}</Clinical>
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}
@@ -167,7 +168,7 @@ export default function MedOrdersView() {
           <div className="space-y-1">
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-dosage-${index}`} className="text-sm">
-                {med.dosage}
+                <Clinical>{med.dosage}</Clinical>
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}
@@ -213,7 +214,7 @@ export default function MedOrdersView() {
           <div className="space-y-1">
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-quantity-${index}`} className="text-sm">
-                {med.quantity}
+                <Clinical>{med.quantity}</Clinical>
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}

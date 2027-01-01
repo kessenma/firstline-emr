@@ -95,6 +95,7 @@ describe("one source", () => {
     expect(text("lib/i18n/server.ts")).toContain('import { offeredUiLanguages } from "./offered";');
     expect(text("lib/i18n/server.ts")).toContain("export { offeredUiLanguages };");
     expect(text("lib/org/index.ts")).toContain("...uiLanguagesProfileField(),");
-    expect(text("app/api/org/profile/route.ts")).toContain("getPublicOrgProfile()");
+    // main passes a demo visitor to it (lib/demo/visitorSetup.ts); the field is added inside.
+    expect(text("app/api/org/profile/route.ts")).toContain("getPublicOrgProfile(viewer)");
   });
 });

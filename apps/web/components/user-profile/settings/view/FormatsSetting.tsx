@@ -24,6 +24,7 @@ import { Clinical } from "@firstline/shared/i18n/react";
 import { useDisplayFormats } from "@/hooks/useDisplayFormats";
 import type { PersonFormats } from "@/lib/i18n/formatsCookie";
 import { cn } from "@/utils/classNames";
+import { Button } from "@/components/ui/button";
 
 const EXAMPLE = new Date(
   FORMAT_EXAMPLE_MOMENT.year,
@@ -56,8 +57,10 @@ function Choices<K extends string>({
       {keys.map((key, i) => {
         const on = key === value;
         return (
-          <button
+          <Button
             key={key}
+            intent={on ? "primary" : "ghost"}
+            size="sm"
             type="button"
             role="radio"
             aria-checked={on}
@@ -67,14 +70,10 @@ function Choices<K extends string>({
             onClick={() => {
               if (!on) onChange(key);
             }}
-            className={cn(
-              "h-9 px-2.5 text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
-              i > 0 && "border-l border-input",
-              on ? "bg-primary text-primary-foreground" : "bg-background text-foreground hover:bg-accent/40",
-            )}
+            className={cn("rounded-none font-normal", i > 0 && "border-l border-input")}
           >
             <Clinical>{example(key)}</Clinical>
-          </button>
+          </Button>
         );
       })}
     </div>

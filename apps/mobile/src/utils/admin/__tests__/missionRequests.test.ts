@@ -133,7 +133,7 @@ describe('withPendingReviews and settledReviewIds', () => {
 
 describe('requestDay and emptyListMessage', () => {
   it('writes the day in English, or nothing', () => {
-    expect(requestDay('2026-12-10T12:00:00.000Z')).toMatch(/^Dec 1[01], 2026$/);
+    expect(requestDay('2026-12-10T12:00:00.000Z')).toMatch(/^1[01] Dec 2026$/); // the clinical date (Q12)
     expect(requestDay('')).toBe('');
     expect(requestDay('not a date')).toBe('');
   });

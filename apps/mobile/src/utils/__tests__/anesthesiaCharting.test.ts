@@ -307,9 +307,9 @@ describe('the controlled-drug log', () => {
     const base = { ...emptyControlledDraft(), drug: 'Fentanyl', unit: 'mcg' };
     expect(readControlledDraft({ ...base, drawnUp: '2,500' })).toEqual({
       ok: false,
-      errors: ['Drawn up: 2,500 could mean 2.5 or 2500; type the number without a thousands mark.'],
+      errors: ['Drawn up: type a plain number, such as 2.5 or 2500, without thousands separators.'],
     });
-    expect(readControlledDraft({ ...base, wasted: '2.5.1' })).toEqual({ ok: false, errors: ['Wasted: type a number.'] });
+    expect(readControlledDraft({ ...base, wasted: '2.5.1' })).toEqual({ ok: false, errors: ['Wasted: type a plain number, such as 2.5 or 2500, without thousands separators.'] });
     expect(readControlledDraft({ ...base, drawnUp: '٢٫٥' })).toMatchObject({ ok: true, value: { drawnUp: 2.5, wasted: null } });
     expect(readControlledDraft({ ...base, drawnUp: '2.5', wasted: '2' })).toMatchObject({ ok: true, value: { drawnUp: 2.5, wasted: 2 } });
     expect(readControlledDraft({ ...base, drawnUp: '1e3' })).toEqual({ ok: false, errors: ['Drawn up: type a number.'] });
