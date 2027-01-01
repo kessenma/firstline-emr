@@ -2,8 +2,10 @@
 
 Status: built on the branch `feat/languages`, which is the home of the whole feature. Kyle
 answered all 23 questions on 2026-12-24 (`questions.md` → Answers). Q1: the groundwork may go
-to `main`, switched off; translations and the picker stay here. Nothing has moved yet: the plan
-is `phases/groundwork-to-main.md`.
+to `main`, switched off; translations and the picker stay here. 2027-01-01: Kyle asked for
+everything to go to `main` (staff and patient German, translations, picker), on by default and
+turned off with `UI_LANGUAGES=en`. Nothing has moved yet: the plan is `phases/staff-side-to-main.md` (it
+replaces `phases/groundwork-to-main.md`).
 
 Read next: `workers.md` (how to work on it), `contract.md` (what every package agrees on),
 `phases/` (work packages), `questions.md` (open questions, each with a default), `recon.md`

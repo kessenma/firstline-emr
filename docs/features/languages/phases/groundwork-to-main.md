@@ -1,4 +1,8 @@
-# Groundwork to main: the plan (not done yet)
+# Groundwork to main: the plan (replaced)
+
+> **Replaced** on 2027-01-01 by [staff-side-to-main.md](staff-side-to-main.md): Kyle asked for
+> everything to go to `main`, on by default, with `UI_LANGUAGES=en` to turn it off.
+> This page is kept as it was for the record.
 
 Kyle's answer to Q1 (2026-12-24): the groundwork may go to `main`, switched off; the
 translations and the language picker stay on the languages branch. This page says how. No
