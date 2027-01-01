@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/anesthesia/before/
 // apps/mobile/src/components/patient-chart/anesthesia/assessment/AssessmentPage.tsx
 // "Before: assessment" on the phone, opened from the chart's anesthesia bar: the two marks
 // before surgery, the newest assessment as the web's card shows it, the earlier ones a

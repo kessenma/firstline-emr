@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/anesthesia/before/
 // apps/mobile/src/utils/anesthesia/assessment.ts
 // The assessment before anesthesia on the phone: the rows as the phone's table holds them, the
 // statements that save one, and the small helpers of the form. Pure: the statements are run by

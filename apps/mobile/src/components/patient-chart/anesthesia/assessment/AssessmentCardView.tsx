@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/anesthesia/before/
 // apps/mobile/src/components/patient-chart/anesthesia/assessment/AssessmentCardView.tsx
 // One stored assessment, read-only, as the web chart's card shows it (AssessmentCard.tsx): its
 // lines, Ready or not, who wrote it and when. One a correction replaced is drawn struck through

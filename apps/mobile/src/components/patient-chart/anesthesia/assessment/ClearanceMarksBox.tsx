@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/anesthesia/before/
 // apps/mobile/src/components/patient-chart/anesthesia/assessment/ClearanceMarksBox.tsx
 // The two marks before surgery on the phone: "Triage: cleared" and "Anesthesia: ready", as the
 // web chart shows them (ClearanceMarks.tsx), in the same words (webClearance.ts).
