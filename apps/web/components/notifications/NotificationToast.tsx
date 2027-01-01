@@ -1,6 +1,7 @@
 // apps/web/components/notifications/NotificationToast.tsx
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import axios from "axios";
@@ -147,7 +148,7 @@ export function NotificationToast() {
                 {latestNotification.message}
               </p>
               <p className="mt-1 text-xs text-muted-foreground/70">
-                {new Date(latestNotification.createdAt).toLocaleString()}
+                {clinicalDateOr(new Date(latestNotification.createdAt).toLocaleString(), new Date(latestNotification.createdAt), "dateTime")}
               </p>
             </div>
           </div>

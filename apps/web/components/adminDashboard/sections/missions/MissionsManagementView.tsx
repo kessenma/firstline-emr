@@ -1,5 +1,6 @@
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useRef, useMemo } from "react";
 import { Table } from "@/components/ui/Table/Table";
@@ -62,7 +63,8 @@ import {
 } from "./MissionsManagementViewModel";
 import type { MissionAttachment } from "@/db/schema/missionAttachments";
 import type { TableColumn } from "@/components/ui/Table/types";
-import { formatDob } from "@firstline/shared/patient-utils";
+import { dobToDateOnly, formatDob } from "@firstline/shared/patient-utils";
+import { missionStatusLabel } from "@/lib/i18n/labels";
 import { missionWord } from "@firstline/shared/org";
 import { useOrg } from "@/components/org/OrgProvider";
 
@@ -326,7 +328,7 @@ export default function MissionsManagementView() {
     };
     return (
       <span className={`px-2 py-1 rounded-full text-xs font-medium ${colors[status] || colors.planned}`}>
-        {status}
+        {missionStatusLabel(status)}
       </span>
     );
   };
@@ -359,13 +361,13 @@ export default function MissionsManagementView() {
       header: "Start Date",
       width: "w-28",
       // Calendar date (stored as UTC midnight): no time-zone shift.
-      render: (value) => formatDob(value, "en-US", MISSION_DATE) || "-",
+      render: (value) => (value ? clinicalDateOr(formatDob(value, "en-US", MISSION_DATE), dobToDateOnly(value)) : "") || "-",
     },
     {
       key: "endDate",
       header: "End Date",
       width: "w-28",
-      render: (value) => formatDob(value, "en-US", MISSION_DATE) || "-",
+      render: (value) => (value ? clinicalDateOr(formatDob(value, "en-US", MISSION_DATE), dobToDateOnly(value)) : "") || "-",
     },
     {
       key: "memberCount",

@@ -167,9 +167,11 @@ export function PhoneFormField({
                 {fieldLabel}
               </FormLabel>
             )}
-            <div className="flex">
+            {/* A country code and a phone number read left to right in every language. */}
+            <div className="flex" dir="ltr">
               {/* Country Code Dropdown with new UI */}
               <Select
+                dir="ltr"
                 value={countryCode}
                 onValueChange={handleCountryCodeChange}
                 onOpenChange={() => handleValidation()}
