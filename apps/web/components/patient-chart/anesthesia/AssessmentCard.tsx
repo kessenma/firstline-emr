@@ -5,10 +5,11 @@
 
 import React from "react";
 import {
+  ASSESSMENT_WORDS,
   READY_LABEL,
   NOT_READY_LABEL,
+  assessmentByLine,
   assessmentLines,
-  dayAndClock,
   type AnesthesiaAssessmentRow,
 } from "@firstline/shared/anesthesia";
 
@@ -21,7 +22,7 @@ export function AssessmentCard({ row, heading }: { row: AnesthesiaAssessmentRow;
       data-assessment-struck={struck ? "yes" : "no"}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-foreground">{heading ?? "Assessment"}</span>
+        <span className="text-sm font-semibold text-foreground">{heading ?? ASSESSMENT_WORDS.heading}</span>
         <span
           className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${
             row.ready && !struck
@@ -40,10 +41,7 @@ export function AssessmentCard({ row, heading }: { row: AnesthesiaAssessmentRow;
           </React.Fragment>
         ))}
       </dl>
-      <p className="text-xs text-muted-foreground">
-        {`${row.authorName || "Unknown"}, ${dayAndClock(row.happenedAt)}.`}
-        {struck ? ` Struck through${row.struckByName ? ` by ${row.struckByName}` : ""}${row.struckAt ? `, ${dayAndClock(row.struckAt)}` : ""}: a newer assessment replaced it.` : ""}
-      </p>
+      <p className="text-xs text-muted-foreground">{assessmentByLine(row)}</p>
     </div>
   );
 }

@@ -14,6 +14,7 @@
 //   GET  /api/org/profile                       carries `surgeryClearance` while the feature is on
 
 import { TRIAGE } from '../user/accountTypes';
+import { dayAndClock } from './webAssessment';
 
 export const SURGERY_CLEARANCE_RULES = ['triage', 'anesthesia', 'both'] as const;
 export type SurgeryClearanceRule = (typeof SURGERY_CLEARANCE_RULES)[number];
@@ -244,4 +245,71 @@ export function validateSetClearanceSetting(
     return { ok: false, error: `rule must be one of: ${SURGERY_CLEARANCE_RULES.join(', ')}.` };
   }
   return { ok: true, value: { rule } };
+}
+
+// --- The two marks as a screen shows them ---
+// One copy of the sentences for the web chart and the phone. Both read a PatientClearanceResponse
+// the server made; nothing here decides a mark.
+
+export const CLEARANCES_TITLE = 'Clearances before surgery';
+export const CLEARANCE_NOT_ASKED = 'Not asked for before surgery here.';
+
+/** "Status: Pre-Op / Not Cleared", or "Status: not set". */
+export const clearanceStatusLine = (status: string | null): string => `Status: ${status ?? 'not set'}`;
+
+export interface ClearanceMarkView {
+  mark: ClearanceMark;
+  yes: boolean;
+  /** "Triage: cleared", "Anesthesia: not ready", … */
+  text: string;
+  /** Where the mark comes from: the status, who gave it and when, or the newest assessment. */
+  detail: string;
+  /** False when the organization's setting does not ask for this mark before surgery. */
+  asked: boolean;
+}
+
+/** The two marks in the order every screen shows them: triage, then anesthesia. */
+export function clearanceMarkViews(clearance: PatientClearanceResponse): ClearanceMarkView[] {
+  const { triage, anesthesia, needed } = clearance;
+  const triageDetail = triage.fromStatus
+    ? 'From the status.'
+    : triage.markedAt
+      ? `${triage.cleared ? 'Given' : 'Taken back'}${triage.markedByName ? ` by ${triage.markedByName}` : ''}, ${dayAndClock(triage.markedAt)}.`
+      : 'Not given yet.';
+  const anesthesiaDetail = anesthesia.assessmentId
+    ? `Newest assessment${anesthesia.byName ? ` by ${anesthesia.byName}` : ''}, ${dayAndClock(anesthesia.at)}.`
+    : 'No assessment yet.';
+  return [
+    {
+      mark: 'triage',
+      yes: triage.cleared,
+      text: triage.cleared ? CLEARANCE_MARK_TEXT.triage.yes : CLEARANCE_MARK_TEXT.triage.no,
+      detail: triageDetail,
+      asked: needed.includes('triage'),
+    },
+    {
+      mark: 'anesthesia',
+      yes: anesthesia.ready,
+      text: anesthesia.ready ? CLEARANCE_MARK_TEXT.anesthesia.yes : CLEARANCE_MARK_TEXT.anesthesia.no,
+      detail: anesthesiaDetail,
+      asked: needed.includes('anesthesia'),
+    },
+  ];
+}
+
+/**
+ * What the organization asks for and what is still missing, as one sentence. Null with the
+ * default setting, where the status alone is the clearance and there is nothing to say.
+ */
+export function clearanceRuleLine(clearance: PatientClearanceResponse): string | null {
+  const { rule, missing, triage } = clearance;
+  if (rule === 'triage') return null;
+  const past = clearance.status !== null && triage.fromStatus;
+  const names = missing.map((m) => `"${CLEARANCE_MARK_TEXT[m].yes}"`).join(' and ');
+  const rest = past
+    ? 'The patient is past this step.'
+    : missing.length > 0
+      ? `Still missing before the status can be set to ${CLEARED_STATUS}: ${names}.`
+      : `Everything asked for is in. The status can now be set to ${CLEARED_STATUS}.`;
+  return `This organization asks for: ${surgeryClearanceLabel(rule).toLowerCase()}. ${rest}`;
 }

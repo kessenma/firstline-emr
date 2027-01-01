@@ -262,6 +262,9 @@ export interface AssessmentFormBody {
 /** The device name a web form writes on what it saves. */
 export const WEB_DEVICE_ID = 'web';
 
+export const LAST_SOLIDS_LABEL = 'Last solid food';
+export const LAST_CLEAR_FLUIDS_LABEL = 'Last clear fluid';
+
 export const ASSESSMENT_EMPTY_ERROR = 'Nothing is filled in yet.';
 export const ASSESSMENT_READY_NEEDS = 'Pick the ASA class and the plan before marking the patient Ready.';
 
@@ -289,8 +292,8 @@ export function readAssessmentDraft(
     }
     return iso;
   };
-  const lastSolidsAt = fasting(draft.lastSolidsAt, 'Last solid food');
-  const lastClearFluidsAt = fasting(draft.lastClearFluidsAt, 'Last clear fluid');
+  const lastSolidsAt = fasting(draft.lastSolidsAt, LAST_SOLIDS_LABEL);
+  const lastClearFluidsAt = fasting(draft.lastClearFluidsAt, LAST_CLEAR_FLUIDS_LABEL);
 
   if (draft.asaClass !== null && !ASA_CLASS_OPTIONS.some((o) => o.value === draft.asaClass)) {
     errors.push('The ASA class must be I to VI.');
@@ -417,8 +420,8 @@ export function assessmentLines(row: AnesthesiaAssessmentRow): AssessmentLine[] 
   if (airwayNote) airway.push(airwayNote);
   lines.push({ label: 'Airway', value: airway.length > 0 ? airway.join(' · ') : 'not recorded' });
 
-  lines.push({ label: 'Last solid food', value: fastingText(row.lastSolidsAt, row.happenedAt) });
-  lines.push({ label: 'Last clear fluid', value: fastingText(row.lastClearFluidsAt, row.happenedAt) });
+  lines.push({ label: LAST_SOLIDS_LABEL, value: fastingText(row.lastSolidsAt, row.happenedAt) });
+  lines.push({ label: LAST_CLEAR_FLUIDS_LABEL, value: fastingText(row.lastClearFluidsAt, row.happenedAt) });
 
   const yes = HISTORY_ITEMS.filter((i) => row.history?.[i.key] === 'yes').map((i) => i.label);
   const no = HISTORY_ITEMS.filter((i) => row.history?.[i.key] === 'no').map((i) => i.label);
@@ -439,4 +442,71 @@ export function assessmentLines(row: AnesthesiaAssessmentRow): AssessmentLine[] 
 export function readyLine(row: Pick<AnesthesiaAssessmentRow, 'ready' | 'authorName' | 'happenedAt'>): string {
   const who = [row.authorName?.trim(), dayAndClock(row.happenedAt)].filter(Boolean).join(', ');
   return `${row.ready ? READY_LABEL : NOT_READY_LABEL}${who ? ` · ${who}` : ''}`;
+}
+
+// --- The words of the form and of the card ---
+// One copy for every screen that draws the assessment: the web chart's form and card, and the
+// phone's. A screen adds layout, never wording.
+
+export const ASSESSMENT_WORDS = {
+  section: 'Before: assessment',
+  openNew: 'New assessment',
+  openCorrection: 'Correct the assessment',
+  /** Follows DRAFT_LABEL and a colon. */
+  draftOf: 'the wording of these lists.',
+  correctionKeeps: 'Saving makes a new assessment. The one before it stays on the record, struck through.',
+  fromChart: 'From the chart (shown here, not copied)',
+  weight: 'Weight',
+  asa: 'ASA class',
+  airway: 'Airway',
+  notRecorded: 'Not recorded',
+  airwayNote: 'Anything else about the airway',
+  fasting: 'Fasting',
+  history: 'History',
+  historyHint: '+ for yes, \u2212 for no. Leave an item alone when it was not asked.',
+  historyNote: 'Anything else in the history',
+  plan: 'Plan',
+  technique: 'Technique',
+  notDecided: 'Not decided',
+  planNote: 'More about the plan',
+  consent: 'Consent noted',
+  note: 'Note',
+  readyQuestion: 'Ready for anesthesia?',
+  readyKept: 'Your name and the time are kept with it.',
+  saveNew: 'Save the assessment',
+  saveCorrection: 'Save the correction',
+  cancel: 'Cancel',
+  saveFailed: 'The assessment could not be saved.',
+  heading: 'Assessment',
+  newest: 'The newest assessment',
+  earlier: 'An earlier assessment',
+  none: 'No assessment yet.',
+  hideEarlier: 'Hide the earlier ones',
+} as const;
+
+/** The two signs of a history item and what each is called aloud. */
+export const HISTORY_SIGNS: readonly { answer: PlusMinus; sign: string; word: string }[] = [
+  { answer: 'yes', sign: '+', word: 'yes' },
+  { answer: 'no', sign: '\u2212', word: 'no' },
+];
+
+export const showEarlierLabel = (count: number): string => `Show the earlier ones (${count})`;
+
+/** "New assessment" or "Correct the assessment": the form's title and the button that opens it. */
+export const assessmentOpenLabel = (correcting: boolean): string =>
+  correcting ? ASSESSMENT_WORDS.openCorrection : ASSESSMENT_WORDS.openNew;
+
+/** An ASA choice as the form lists it: "II: Mild illness, daily life not limited". */
+export const asaChoiceLabel = (option: { numeral: string; label: string }): string => `${option.numeral}: ${option.label}`;
+
+/**
+ * Who wrote a stored assessment and when, and for a struck one who struck it:
+ * "Dr Omar Farouk, 19 Dec 2026 14:05. Struck through by …, 19 Dec 2026 15:00: a newer assessment replaced it."
+ */
+export function assessmentByLine(
+  row: Pick<AnesthesiaAssessmentRow, 'authorName' | 'happenedAt' | 'status' | 'struckByName' | 'struckAt'>,
+): string {
+  const by = `${row.authorName || 'Unknown'}, ${dayAndClock(row.happenedAt)}.`;
+  if (row.status !== 'entered_in_error') return by;
+  return `${by} Struck through${row.struckByName ? ` by ${row.struckByName}` : ''}${row.struckAt ? `, ${dayAndClock(row.struckAt)}` : ''}: a newer assessment replaced it.`;
 }

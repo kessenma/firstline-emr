@@ -13,7 +13,9 @@ import { ChevronRight, Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { VITAL_SIGNS } from "@firstline/shared/visits";
 import {
+  ASSESSMENT_WORDS,
   READ_ONLY_MESSAGE,
+  assessmentOpenLabel,
   byHappened,
   canWriteAnesthesia,
   caseListLine,
@@ -21,6 +23,7 @@ import {
   chartWeightLine,
   chartWeightOf,
   newestAssessment,
+  showEarlierLabel,
   type AnesthesiaAssessmentRow,
   type CaseTemplateRow,
   type DrugListRow,
@@ -128,10 +131,10 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
 
       <section className={card} data-anesthesia-before>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-semibold text-foreground">Before: assessment</h3>
+          <h3 className="text-lg font-semibold text-foreground">{ASSESSMENT_WORDS.section}</h3>
           {mayWrite && loaded && !formOpen && (
             <Button type="button" size="sm" onClick={() => setFormOpen(true)} data-assessment-open>
-              {newest ? "Correct the assessment" : "New assessment"}
+              {assessmentOpenLabel(!!newest)}
             </Button>
           )}
         </div>
@@ -150,9 +153,9 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
             }}
           />
         ) : newest ? (
-          <AssessmentCard row={newest} heading="The newest assessment" />
+          <AssessmentCard row={newest} heading={ASSESSMENT_WORDS.newest} />
         ) : loaded ? (
-          <p className="text-sm text-muted-foreground">No assessment yet.</p>
+          <p className="text-sm text-muted-foreground">{ASSESSMENT_WORDS.none}</p>
         ) : (
           !error && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -167,9 +170,9 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
               className="w-fit text-sm text-primary underline-offset-4 hover:underline"
               onClick={() => setShowEarlier((v) => !v)}
             >
-              {showEarlier ? "Hide the earlier ones" : `Show the earlier ones (${earlier.length})`}
+              {showEarlier ? ASSESSMENT_WORDS.hideEarlier : showEarlierLabel(earlier.length)}
             </button>
-            {showEarlier && earlier.map((row) => <AssessmentCard key={row.id} row={row} heading="An earlier assessment" />)}
+            {showEarlier && earlier.map((row) => <AssessmentCard key={row.id} row={row} heading={ASSESSMENT_WORDS.earlier} />)}
           </div>
         )}
       </section>

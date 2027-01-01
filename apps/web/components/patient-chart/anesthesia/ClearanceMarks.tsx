@@ -11,12 +11,12 @@ import React, { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Circle, Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import {
-  CLEARANCE_MARK_TEXT,
-  CLEARED_STATUS,
+  CLEARANCES_TITLE,
+  CLEARANCE_NOT_ASKED,
   canGiveTriageMark,
-  dayAndClock,
-  surgeryClearanceLabel,
-  type ClearanceMark,
+  clearanceMarkViews,
+  clearanceRuleLine,
+  clearanceStatusLine,
   type PatientClearanceResponse,
 } from "@firstline/shared/anesthesia";
 import { Button } from "@/components/ui/button";
@@ -44,13 +44,11 @@ function Mark({ yes, text, detail, needed }: { yes: boolean; text: string; detai
       <div className="flex min-w-0 flex-col">
         <span className="text-sm font-semibold">{text}</span>
         <span className="text-xs opacity-80">{detail}</span>
-        {!needed && <span className="text-xs opacity-80">Not asked for before surgery here.</span>}
+        {!needed && <span className="text-xs opacity-80">{CLEARANCE_NOT_ASKED}</span>}
       </div>
     </div>
   );
 }
-
-const markNames = (marks: readonly ClearanceMark[]) => marks.map((m) => `"${CLEARANCE_MARK_TEXT[m].yes}"`).join(" and ");
 
 export function ClearanceMarksView({
   clearance,
@@ -63,49 +61,27 @@ export function ClearanceMarksView({
   busy: boolean;
   onTriageMark: (cleared: boolean) => void;
 }) {
-  const { triage, anesthesia, rule, needed, missing } = clearance;
-  const cleared = clearance.status !== null && triage.fromStatus;
-  const triageDetail = triage.fromStatus
-    ? "From the status."
-    : triage.markedAt
-      ? `${triage.cleared ? "Given" : "Taken back"}${triage.markedByName ? ` by ${triage.markedByName}` : ""}, ${dayAndClock(triage.markedAt)}.`
-      : "Not given yet.";
-  const anesthesiaDetail = anesthesia.assessmentId
-    ? `Newest assessment${anesthesia.byName ? ` by ${anesthesia.byName}` : ""}, ${dayAndClock(anesthesia.at)}.`
-    : "No assessment yet.";
+  const { triage } = clearance;
+  const ruleLine = clearanceRuleLine(clearance);
 
   return (
     <section
-      aria-label="Clearances before surgery"
+      aria-label={CLEARANCES_TITLE}
       className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4 text-card-foreground"
       data-clearance-marks
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-lg font-semibold">Clearances before surgery</h3>
-        <span className="text-sm text-muted-foreground">{`Status: ${clearance.status ?? "not set"}`}</span>
+        <h3 className="text-lg font-semibold">{CLEARANCES_TITLE}</h3>
+        <span className="text-sm text-muted-foreground">{clearanceStatusLine(clearance.status)}</span>
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Mark
-          yes={triage.cleared}
-          text={triage.cleared ? CLEARANCE_MARK_TEXT.triage.yes : CLEARANCE_MARK_TEXT.triage.no}
-          detail={triageDetail}
-          needed={needed.includes("triage")}
-        />
-        <Mark
-          yes={anesthesia.ready}
-          text={anesthesia.ready ? CLEARANCE_MARK_TEXT.anesthesia.yes : CLEARANCE_MARK_TEXT.anesthesia.no}
-          detail={anesthesiaDetail}
-          needed={needed.includes("anesthesia")}
-        />
+        {clearanceMarkViews(clearance).map((m) => (
+          <Mark key={m.mark} yes={m.yes} text={m.text} detail={m.detail} needed={m.asked} />
+        ))}
       </div>
-      {rule !== "triage" && (
+      {ruleLine !== null && (
         <p className="text-sm text-muted-foreground" data-clearance-rule>
-          {`This organization asks for: ${surgeryClearanceLabel(rule).toLowerCase()}. `}
-          {cleared
-            ? "The patient is past this step."
-            : missing.length > 0
-              ? `Still missing before the status can be set to ${CLEARED_STATUS}: ${markNames(missing)}.`
-              : `Everything asked for is in. The status can now be set to ${CLEARED_STATUS}.`}
+          {ruleLine}
         </p>
       )}
       {clearance.triageMarkByHand && canMark && (

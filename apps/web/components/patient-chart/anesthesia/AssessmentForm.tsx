@@ -15,12 +15,18 @@ import {
   AIRWAY_ITEMS,
   ASA_CLASS_OPTIONS,
   ASA_EMERGENCY_LABEL,
+  ASSESSMENT_WORDS,
   DRAFT_LABEL,
   HISTORY_ITEMS,
+  HISTORY_SIGNS,
+  LAST_CLEAR_FLUIDS_LABEL,
+  LAST_SOLIDS_LABEL,
   NOT_READY_LABEL,
   READY_LABEL,
   TECHNIQUES,
+  asaChoiceLabel,
   assessmentDraftFrom,
+  assessmentOpenLabel,
   emptyAssessmentDraft,
   readAssessmentDraft,
   withHistoryAnswer,
@@ -33,6 +39,7 @@ import { saveAssessment } from "./anesthesiaApi";
 import { BetaBadge } from "./BetaBadge";
 
 const field = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground";
+const W = ASSESSMENT_WORDS;
 const legend = "text-sm font-semibold text-foreground";
 const group = "flex flex-col gap-2 rounded-lg border border-border p-3";
 
@@ -99,7 +106,7 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
       const saved = await saveAssessment(read.value);
       onSaved(saved.entry);
     } catch (e) {
-      setErrors([e instanceof Error ? e.message : "The assessment could not be saved."]);
+      setErrors([e instanceof Error ? e.message : W.saveFailed]);
     } finally {
       setSaving(false);
     }
@@ -126,30 +133,30 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
     <div className="flex flex-col gap-4" data-assessment-form>
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h4 className="text-lg font-semibold text-foreground">{replaces ? "Correct the assessment" : "New assessment"}</h4>
+          <h4 className="text-lg font-semibold text-foreground">{assessmentOpenLabel(!!replaces)}</h4>
           <BetaBadge />
         </div>
         <p className="text-xs text-muted-foreground">
-          {`${DRAFT_LABEL}: the wording of these lists. `}
-          {replaces ? "Saving makes a new assessment. The one before it stays on the record, struck through." : ""}
+          {`${DRAFT_LABEL}: ${W.draftOf} `}
+          {replaces ? W.correctionKeeps : ""}
         </p>
       </div>
 
       <div className={group} data-assessment-chart-facts>
-        <span className={legend}>From the chart (shown here, not copied)</span>
-        <span className="text-sm text-foreground">{`Weight: ${weightLine}`}</span>
+        <span className={legend}>{W.fromChart}</span>
+        <span className="text-sm text-foreground">{`${W.weight}: ${weightLine}`}</span>
         <span className="text-sm text-foreground">{allergyLine}</span>
       </div>
 
       <fieldset className={group}>
-        <legend className={legend}>ASA class</legend>
+        <legend className={legend}>{W.asa}</legend>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {ASA_CLASS_OPTIONS.map((o) => (
             <Choice
               key={o.value}
               name="asa-class"
               value={String(o.value)}
-              label={`${o.numeral}: ${o.label}`}
+              label={asaChoiceLabel(o)}
               checked={draft.asaClass === o.value}
               onPick={() => set("asaClass", o.value)}
             />
@@ -162,7 +169,7 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
       </fieldset>
 
       <fieldset className={group}>
-        <legend className={legend}>Airway</legend>
+        <legend className={legend}>{W.airway}</legend>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {AIRWAY_ITEMS.map((item) => (
             <label key={item.key} className="flex flex-col gap-1 text-sm text-foreground">
@@ -177,7 +184,7 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
                   set("airway", next);
                 }}
               >
-                <option value="">Not recorded</option>
+                <option value="">{W.notRecorded}</option>
                 {item.options.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
@@ -188,16 +195,16 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
           ))}
         </div>
         <label className="flex flex-col gap-1 text-sm text-foreground">
-          <span>Anything else about the airway</span>
+          <span>{W.airwayNote}</span>
           <textarea className={field} rows={2} value={draft.airwayNote} onChange={(e) => set("airwayNote", e.target.value)} />
         </label>
       </fieldset>
 
       <fieldset className={group}>
-        <legend className={legend}>Fasting</legend>
+        <legend className={legend}>{W.fasting}</legend>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm text-foreground">
-            <span>Last solid food</span>
+            <span>{LAST_SOLIDS_LABEL}</span>
             <input
               type="datetime-local"
               className={field}
@@ -206,7 +213,7 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
             />
           </label>
           <label className="flex flex-col gap-1 text-sm text-foreground">
-            <span>Last clear fluid</span>
+            <span>{LAST_CLEAR_FLUIDS_LABEL}</span>
             <input
               type="datetime-local"
               className={field}
@@ -218,32 +225,33 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
       </fieldset>
 
       <fieldset className={group}>
-        <legend className={legend}>History</legend>
-        <p className="text-xs text-muted-foreground">+ for yes, − for no. Leave an item alone when it was not asked.</p>
+        <legend className={legend}>{W.history}</legend>
+        <p className="text-xs text-muted-foreground">{W.historyHint}</p>
         <div className="grid grid-cols-1 gap-x-6 gap-y-2 md:grid-cols-2">
           {HISTORY_ITEMS.map((item) => (
             <div key={item.key} className="flex items-center justify-between gap-3" data-history-item={item.key}>
               <span className="text-sm text-foreground">{item.label}</span>
               <span className="flex shrink-0 gap-1">
-                {plusMinus(item.key, "yes", "+", `${item.label}: yes`)}
-                {plusMinus(item.key, "no", "−", `${item.label}: no`)}
+                {HISTORY_SIGNS.map((h) => (
+                  <React.Fragment key={h.answer}>{plusMinus(item.key, h.answer, h.sign, `${item.label}: ${h.word}`)}</React.Fragment>
+                ))}
               </span>
             </div>
           ))}
         </div>
         <label className="flex flex-col gap-1 text-sm text-foreground">
-          <span>Anything else in the history</span>
+          <span>{W.historyNote}</span>
           <textarea className={field} rows={2} value={draft.historyNote} onChange={(e) => set("historyNote", e.target.value)} />
         </label>
       </fieldset>
 
       <fieldset className={group}>
-        <legend className={legend}>Plan</legend>
+        <legend className={legend}>{W.plan}</legend>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm text-foreground">
-            <span>Technique</span>
+            <span>{W.technique}</span>
             <select className={field} value={draft.technique} onChange={(e) => set("technique", e.target.value)}>
-              <option value="">Not decided</option>
+              <option value="">{W.notDecided}</option>
               {TECHNIQUES.map((t) => (
                 <option key={t} value={t}>
                   {t}
@@ -252,27 +260,27 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm text-foreground">
-            <span>More about the plan</span>
+            <span>{W.planNote}</span>
             <input type="text" className={field} value={draft.planNote} onChange={(e) => set("planNote", e.target.value)} />
           </label>
         </div>
         <label className="flex items-center gap-2 text-sm text-foreground">
           <input type="checkbox" className="h-4 w-4" checked={draft.consentNoted} onChange={(e) => set("consentNoted", e.target.checked)} />
-          <span>Consent noted</span>
+          <span>{W.consent}</span>
         </label>
         <label className="flex flex-col gap-1 text-sm text-foreground">
-          <span>Note</span>
+          <span>{W.note}</span>
           <textarea className={field} rows={2} value={draft.note} onChange={(e) => set("note", e.target.value)} />
         </label>
       </fieldset>
 
       <fieldset className={group}>
-        <legend className={legend}>Ready for anesthesia?</legend>
+        <legend className={legend}>{W.readyQuestion}</legend>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Choice name="ready" value="yes" label={READY_LABEL} checked={draft.ready} onPick={() => set("ready", true)} />
           <Choice name="ready" value="no" label={NOT_READY_LABEL} checked={!draft.ready} onPick={() => set("ready", false)} />
         </div>
-        <p className="text-xs text-muted-foreground">Your name and the time are kept with it.</p>
+        <p className="text-xs text-muted-foreground">{W.readyKept}</p>
       </fieldset>
 
       {errors.length > 0 && (
@@ -286,10 +294,10 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={submit} disabled={saving}>
           {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {replaces ? "Save the correction" : "Save the assessment"}
+          {replaces ? W.saveCorrection : W.saveNew}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
-          Cancel
+          {W.cancel}
         </Button>
       </div>
     </div>
