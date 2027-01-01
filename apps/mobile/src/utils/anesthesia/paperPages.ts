@@ -86,13 +86,16 @@ export function paperPagesCountLine(count: number): string {
 
 export const isPdfPage = (page: Pick<PaperPage, 'contentType'>): boolean => page.contentType === 'application/pdf';
 
-/** Under a page's small picture. */
-export const paperPageName = (index: number): string => t('Page {number}', { number: index + 1 });
+/**
+ * Under a page's small picture. The three texts below are the web's own marked texts, letter for
+ * letter with their placeholders (PaperPageList.tsx), so one translation serves both apps.
+ */
+export const paperPageName = (index: number): string => t('Page {page}', { page: index + 1 });
 /** What a screen reader says for a page's small picture. */
 export const openPaperPageLabel = (index: number, count: number): string =>
-  t('Open paper page {number} of {count}', { number: index + 1, count });
+  t('Open paper page {page} of {pages}', { page: index + 1, pages: count });
 /** The page's name in the full-screen viewer. */
-export const paperPageViewerName = (index: number): string => t('Paper page {number}', { number: index + 1 });
+export const paperPageViewerName = (index: number): string => t('Paper page {page}', { page: index + 1 });
 
 // ── This phone's copy of the chart's photos ──
 

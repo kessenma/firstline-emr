@@ -79,9 +79,11 @@ describe('the paper pages on the phone and on the web', () => {
     expect(panel).toContain(`\n              ${phone.ADD_PAPER_PAGE}\n`);
     expect(panel).toContain('fileName: `Paper page ${(open ?? 0) + 1}`');
     expect(phone.paperPageViewerName(0)).toBe('Paper page 1');
-    expect(list).toContain('{`Page ${index + 1}`}');
+    // The web marks these two for translation (since the languages work); the phone marks the
+    // same English with the same placeholders, so both apps share one translation.
+    expect(list).toContain('{t("Page {page}", { page: index + 1 })}');
     expect(phone.paperPageName(1)).toBe('Page 2');
-    expect(list).toContain('aria-label={`Open paper page ${index + 1} of ${pages.length}`}');
+    expect(list).toContain('aria-label={t("Open paper page {page} of {pages}", { page: index + 1, pages: pages.length })}');
     expect(phone.openPaperPageLabel(0, 2)).toBe('Open paper page 1 of 2');
   });
 });

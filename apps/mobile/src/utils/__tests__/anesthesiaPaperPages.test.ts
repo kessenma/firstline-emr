@@ -144,9 +144,9 @@ describe('the paper pages in another language', () => {
       [NO_PAPER_PAGE]: 'ZZ keine Seite',
       'Added {when}': 'ZZ dazu {when}',
       'Added {when}, after the record was signed': 'ZZ dazu {when}, nach der Unterschrift',
-      'Page {number}': 'ZZ Seite {number}',
-      'Paper page {number}': 'ZZ Papierseite {number}',
-      'Open paper page {number} of {count}': 'ZZ Seite {number} von {count} öffnen',
+      'Page {page}': 'ZZ Seite {page}',
+      'Paper page {page}': 'ZZ Papierseite {page}',
+      'Open paper page {page} of {pages}': 'ZZ Seite {page} von {pages} öffnen',
       [WAITS]: '{count, plural, one {ZZ # Foto wartet} other {ZZ # Fotos warten}}',
       [REFUSED]: '{count, plural, one {ZZ # Foto abgelehnt: {reason}} other {ZZ # Fotos abgelehnt: {reason}}}',
       // A row for the server's own sentence: it must not be used on the reason.
