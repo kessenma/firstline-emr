@@ -9,6 +9,10 @@ import {
   LISTS_SWITCH_OFF_MESSAGE,
   ONLY_ADMIN_LIST_MESSAGE,
   TAKE_REFUSED_MESSAGE,
+  GIVE_TO_REFUSED_MESSAGE,
+  WITHDRAW_REFUSED_MESSAGE,
+  CLOSE_REFUSED_MESSAGE,
+  LEAD_IN_SENTENCE,
   decideListWrite,
   decideRequestMove,
   isToldAgain,
@@ -20,6 +24,7 @@ import {
   type RequestStanding,
 } from './leadRights';
 import { LEAD_EDITABLE_LISTS } from './listChanges';
+import { MISSION_ROLE_LABELS } from '../my-cases/missionRoleLabels';
 
 const standing = (over: Partial<MissionStanding> = {}): MissionStanding => ({
   isAdmin: false,
@@ -227,5 +232,19 @@ describe('requests', () => {
     expect(isToldAgain(standing({ markers: ['planner'], isCurrentMember: false }))).toBe(false);
     expect(isToldAgain(standing({ markers: [ANESTHESIA_LEAD_MARKER], isCurrentMember: false }))).toBe(false);
     expect(isToldAgain(standing())).toBe(false);
+  });
+});
+
+describe('the words of a refusal', () => {
+  test("they name the mark by its label in lower case, read from the labels file", () => {
+    expect(LEAD_IN_SENTENCE).toBe(MISSION_ROLE_LABELS.anesthesia_lead.label.toLowerCase());
+    expect(TAKE_REFUSED_MESSAGE).toBe(`Only a clinician can take a request: anesthesia staff on this mission, the mission's ${LEAD_IN_SENTENCE}, or an admin.`);
+    expect(GIVE_TO_REFUSED_MESSAGE).toBe(`Only the mission's ${LEAD_IN_SENTENCE} or an admin can give a request to someone.`);
+    expect(WITHDRAW_REFUSED_MESSAGE).toBe(`Only the person who asked, the mission's ${LEAD_IN_SENTENCE} or an admin can withdraw a request.`);
+    expect(CLOSE_REFUSED_MESSAGE).toBe(`Only the person who holds a request, the mission's ${LEAD_IN_SENTENCE} or an admin can close it.`);
+    // The bare noun is the care team's word for one patient: no refusal here uses it.
+    for (const sentence of [TAKE_REFUSED_MESSAGE, GIVE_TO_REFUSED_MESSAGE, WITHDRAW_REFUSED_MESSAGE, CLOSE_REFUSED_MESSAGE]) {
+      expect({ sentence, noun: /\bleads?\b/i.test(sentence) }).toEqual({ sentence, noun: false });
+    }
   });
 });

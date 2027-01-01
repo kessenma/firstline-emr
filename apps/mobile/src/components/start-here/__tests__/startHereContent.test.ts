@@ -55,7 +55,7 @@ describe('the anesthesia steps', () => {
 
   it('carry the Beta sentence exactly as the record does', () => {
     expect(content.beta).toBe(ANESTHESIA_BETA_NOTE);
-    expect(content.beta).toBe('Beta. Not yet reviewed by an anesthesiologist.');
+    expect(content.beta).toBe('Built from research. Not yet reviewed by an anesthesiologist.');
     expect(content.title).toBe('Anesthesia record');
   });
 

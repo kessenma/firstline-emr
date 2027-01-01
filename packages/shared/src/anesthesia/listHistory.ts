@@ -6,7 +6,7 @@
 // Pure: no database, no React. The web's cards and a later phone screen say the same words.
 // Nothing here is a dose, a rate or a limit: a line says which field of a list row changed and
 // shows the text as it was stored.
-import { MISSION_ROLE_LABELS } from '../my-cases/missionRoleLabels';
+import { MISSION_ROLE_LABELS, missionRoleInSentence } from '../my-cases/missionRoleLabels';
 import { STEP_LABELS } from './catalog';
 import { LISTS_SWITCH_OFF_MESSAGE } from './leadRights';
 import type { AnesthesiaListChangeRow, LeadEditableList, ListChangeByAs } from './listChanges';
@@ -14,7 +14,9 @@ import { REMINDER_OPTIONS } from './webAdminLists';
 
 /** The label of a mission's anesthesia lead, from the one file that spells it. */
 const LEAD = MISSION_ROLE_LABELS.anesthesia_lead;
-const lead = LEAD.label.toLowerCase();
+/** The same inside a sentence ("a head of anesthesia"), one person and several. */
+const lead = missionRoleInSentence('anesthesia_lead');
+const leads = missionRoleInSentence('anesthesia_lead', true);
 
 // ── The route's answer ─────────────────────────────────────────────────────────────────────
 
@@ -48,11 +50,11 @@ export const LEADS_SWITCH_OFF_UNTIL = 'Off until an admin switches it on. It is 
 export const LEADS_SWITCH_LINES: readonly { key: 'who' | 'can' | 'stays' | 'kept' | 'holds'; text: string }[] = [
   {
     key: 'who',
-    text: `An ${lead} is a person an admin has marked for one mission, in that mission's Cases settings. It is a mark on a person for that mission, not a kind of account, and it says nothing about training.`,
+    text: `A ${lead} is a person an admin has marked for one mission, in that mission's Cases settings. It is a mark on a person for that mission, not a kind of account, and it says nothing about training.`,
   },
   {
     key: 'can',
-    text: `While this is on, a person who is ${lead} of a mission that is not completed, and is on that mission, can add, edit and switch off drugs on the drug list, and case templates. The two lists are shared: a change is a change for every mission.`,
+    text: `While this is on, a person who is ${lead} for a mission that is not completed, and is on that mission, can add, edit and switch off drugs on the drug list, and case templates. The two lists are shared: a change is a change for every mission.`,
   },
   {
     key: 'stays',
@@ -60,7 +62,7 @@ export const LEADS_SWITCH_LINES: readonly { key: 'who' | 'can' | 'stays' | 'kept
   },
   {
     key: 'kept',
-    text: "Every change to the two lists is kept with who made it and when, an admin's as well as a lead's: see History under each list. Admins get a notice when a lead changes a list.",
+    text: `Every change to the two lists is kept with who made it and when, an admin's as well as a ${lead}'s: see History under each list. Admins get a notice when a ${lead} changes a list.`,
   },
   {
     key: 'holds',
@@ -79,7 +81,7 @@ export const LISTS_ARE_SHARED = 'These two lists belong to the whole organizatio
 export function listsEditorsWhy(as: ListChangeByAs, organization: string): string {
   return as === 'admin'
     ? 'You can change them as an admin. Every change is kept with your name and the time.'
-    : `An admin of ${organization} has let ${LEAD.plural.toLowerCase()} change them. Every change is kept with your name and the time, and admins get a notice.`;
+    : `An admin of ${organization} has let ${leads} change them. Every change is kept with your name and the time, and admins get a notice.`;
 }
 /** Shown with the server's refusal when a right ended while an editor was open. */
 export const LISTS_LOCKED_KEPT = 'What you typed is still shown below, so you can copy it.';
@@ -145,7 +147,7 @@ export function readListSaveRefusal(status: number, body: unknown): ListSaveRefu
 export const LIST_HISTORY_TITLE = 'History';
 export const LIST_HISTORY_EMPTY = 'No change to this list has been saved yet.';
 export const LIST_HISTORY_FAILED = 'Could not load the history.';
-export const LIST_HISTORY_NOTE = "Every saved change, newest first: an admin's and a lead's alike. A line is never changed or removed.";
+export const LIST_HISTORY_NOTE = `Every saved change, newest first: an admin's and a ${lead}'s alike. A line is never changed or removed.`;
 /** Said with the History on a demo, where the seed's lines are samples and no list can be saved. */
 export const LIST_HISTORY_DEMO_NOTE =
   'On the demo these are sample lines, the same for every visitor: the two lists cannot be saved here, so the built-in ones stay in use.';

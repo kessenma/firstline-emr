@@ -92,7 +92,7 @@ export const RECORD_SENTENCES: readonly MessageDescriptor[] = [
   // The frame around Stanford's manual (emergencyManual.ts). The manual, its title and the
   // way Stanford asks to be cited are Stanford's and are never translated.
   msg('Emergency manual'),
-  msg("Stanford's manual, unchanged. It is not part of Firstline's anesthesia record or of its Beta review."),
+  msg("Stanford's manual, unchanged. It is not part of Firstline's anesthesia record or of its review."),
   msg('Credits'),
   msg('Credits and licence'),
   msg('Stanford asks that the manual is cited as:'),

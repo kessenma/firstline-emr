@@ -60,7 +60,7 @@ export const TAGS = {
   chart: { group: "type", label: "Chart", title: "The patient chart: history, allergies, medicines, visits, vitals and media" },
   notes: { group: "type", label: "Notes", title: "Clinical notes, templates and codes" },
   cases: { group: "type", label: "Cases and theatre", title: "My cases, the Theatre list and planning" },
-  anesthesia: { group: "type", label: "Anesthesia record", title: "The anesthesia record (beta)" },
+  anesthesia: { group: "type", label: "Anesthesia record", title: "The anesthesia record (in review)" },
   messaging: { group: "type", label: "Messaging", title: "Telegram chats with patients and messages between staff" },
   prescriptions: { group: "type", label: "Prescriptions", title: "Prescriptions and medicine requests" },
   calls: { group: "type", label: "Calls", title: "Video consults and staff calls" },

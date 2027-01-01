@@ -124,7 +124,7 @@ describe('Fill from the case on the phone', () => {
     const view = render(<Form start={{ procedureName: '', notes: '' }} onChange={onChange} />);
     expect(view.getByText(FILL_BUTTON)).toBeTruthy();
     expect(FILL_BUTTON).toBe('Fill from the case');
-    expect(view.getByTestId('fill-from-case-beta').props.children).toBe('Beta');
+    expect(view.getByTestId('fill-from-case-beta').props.children).toBe('In review');
     expect(onChange).not.toHaveBeenCalled();
     expect(mockRead).not.toHaveBeenCalled();
   });
@@ -248,8 +248,9 @@ describe('Fill from the case on the phone', () => {
     expect(said.indexOf('Attending Physician')).toBeGreaterThan(-1);
     expect(said.indexOf(FILL_BUTTON)).toBeGreaterThan(said.indexOf('Attending Physician'));
     expect(said.indexOf('Procedure Name')).toBeGreaterThan(said.indexOf(FILL_BUTTON));
-    // The Beta mark stands beside this button and nowhere else on the form.
-    expect(said.filter((s) => s === 'Beta')).toHaveLength(1);
+    // The In review mark stands beside this button and nowhere else on the form.
+    expect(said.filter((s) => s === 'In review')).toHaveLength(1);
+    expect(said.filter((s) => s === 'Beta')).toHaveLength(0);
     view.unmount();
     expect(render(form(undefined)).queryByText(FILL_BUTTON)).toBeNull();
     mockBeta = [];

@@ -84,11 +84,11 @@ beforeEach(() => {
 });
 
 describe('phone admin: Beta features', () => {
-  it('shows the feature with a small Beta badge beside its name, its state and who switched it', () => {
+  it('shows the feature with its small In review badge beside its name, its state and who switched it', () => {
     mockVm = vm(true);
     const { getByText, getByTestId } = render(<BetaFeaturesView />);
     expect(getByText('Anesthesia record')).toBeTruthy();
-    expect(getByTestId(part('badge')).props.children).toBe('Beta');
+    expect(getByTestId(part('badge')).props.children).toBe('In review');
     expect(getByText('On')).toBeTruthy();
     expect(getByText(/^Switched on by Amira Haddad on 3 Mar 2026, /)).toBeTruthy();
     // On, with no table chosen: the check is off and the admin can choose one.

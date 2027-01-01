@@ -89,7 +89,7 @@ describe('the gate', () => {
     expect(getByText('Cases (2)')).toBeTruthy();
     expect(getByText('Anesthesia record')).toBeTruthy();
     // The small badge beside the name.
-    expect(getByTestId('anesthesia-chart-entry-beta').props.children).toBe('Beta');
+    expect(getByTestId('anesthesia-chart-entry-beta').props.children).toBe('In review');
     expect(mockCount).toHaveBeenCalledWith('patient-1', true);
   });
 });
@@ -97,7 +97,7 @@ describe('the gate', () => {
 describe('the Beta line and chips', () => {
   it('says what every screen of the record must say', () => {
     const { getByText } = render(<BetaLine />);
-    expect(BETA_LINE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
+    expect(BETA_LINE).toBe('Built from research. Not yet reviewed by an anesthesiologist.');
     expect(getByText(BETA_LINE)).toBeTruthy();
   });
 

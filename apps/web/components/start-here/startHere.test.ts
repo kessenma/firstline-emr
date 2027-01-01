@@ -175,7 +175,7 @@ describe("the steps are the plan's words", () => {
   test("the Beta sentences are the ones the app already says, unchanged", () => {
     expect(startHereContent("anesthesia").beta).toBe(ANESTHESIA_BETA_NOTE);
     expect(startHereContent("anesthesia_demo").beta).toBe(ANESTHESIA_BETA_NOTE);
-    expect(ANESTHESIA_BETA_NOTE).toBe("Beta. Not yet reviewed by an anesthesiologist.");
+    expect(ANESTHESIA_BETA_NOTE).toBe("Built from research. Not yet reviewed by an anesthesiologist.");
     expect(startHereContent("mental").beta).toBe(WIZARD_TEXT.betaNote);
     expect(startHereContent("triage").beta).toBeNull();
     expect(startHereContent("clinician").beta).toBeNull();

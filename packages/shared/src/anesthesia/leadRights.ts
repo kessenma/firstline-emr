@@ -13,6 +13,7 @@
 //      left on someone who has gone gives nothing.
 //   3. The marker counts only while the mission is not completed.
 // An organization that keeps no missions has one list of its own: no membership, never completed.
+import { missionRoleInSentence } from '../my-cases/missionRoleLabels';
 
 /** The one marker this file gives rights to. */
 export const ANESTHESIA_LEAD_MARKER = 'anesthesia_lead';
@@ -93,15 +94,18 @@ export interface RequestStanding extends MissionStanding {
   holdsAnesthesia: boolean;
 }
 
-export const TAKE_REFUSED_MESSAGE =
-  "Only a clinician can take a request: anesthesia staff on this mission, the mission's anesthesia lead, or an admin.";
+/**
+ * The marker's word inside a sentence ("the mission's head of anesthesia"), from the one file
+ * that spells it. Sentences written elsewhere (the notices, the settings page) read it here.
+ */
+export const LEAD_IN_SENTENCE = missionRoleInSentence(ANESTHESIA_LEAD_MARKER);
+
+export const TAKE_REFUSED_MESSAGE = `Only a clinician can take a request: anesthesia staff on this mission, the mission's ${LEAD_IN_SENTENCE}, or an admin.`;
 export const GIVE_BACK_REFUSED_MESSAGE = 'Only the person who holds a request can give it back.';
-export const GIVE_TO_REFUSED_MESSAGE = "Only the mission's anesthesia lead or an admin can give a request to someone.";
+export const GIVE_TO_REFUSED_MESSAGE = `Only the mission's ${LEAD_IN_SENTENCE} or an admin can give a request to someone.`;
 export const GIVE_TO_TARGET_MESSAGE = 'That person could not take this request.';
-export const WITHDRAW_REFUSED_MESSAGE =
-  "Only the person who asked, the mission's anesthesia lead or an admin can withdraw a request.";
-export const CLOSE_REFUSED_MESSAGE =
-  "Only the person who holds a request, the mission's anesthesia lead or an admin can close it.";
+export const WITHDRAW_REFUSED_MESSAGE = `Only the person who asked, the mission's ${LEAD_IN_SENTENCE} or an admin can withdraw a request.`;
+export const CLOSE_REFUSED_MESSAGE = `Only the person who holds a request, the mission's ${LEAD_IN_SENTENCE} or an admin can close it.`;
 
 /**
  * Who may take a request. Always a clinician, since taking puts the person on the patient's
