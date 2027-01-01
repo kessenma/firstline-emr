@@ -13,6 +13,7 @@ import {
   type MeasureKind,
 } from "@firstline/shared/visits";
 import { Input } from "@/components/ui/input";
+import { ClinicalRow } from "@/components/i18n/ClinicalRow";
 import { UnitToggle } from "./UnitToggle";
 
 export function MeasureEntryField({
@@ -39,7 +40,7 @@ export function MeasureEntryField({
   const base = units ?? ENTRY_UNITS[kind];
   const choices = entry.unit && !base.includes(entry.unit) ? [...base, entry.unit] : base;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <ClinicalRow className="flex flex-wrap items-center gap-2">
       {entry.unit === FEET_INCHES ? (
         <>
           <div className="flex items-center gap-1">
@@ -90,7 +91,7 @@ export function MeasureEntryField({
         disabled={disabled}
         onChange={(unit) => onChange(switchEntryUnit(entry, unit))}
       />
-    </div>
+    </ClinicalRow>
   );
 }
 

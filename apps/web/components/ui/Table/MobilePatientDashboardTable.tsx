@@ -1,5 +1,6 @@
 // @ts-nocheck
 "use client";
+import { patientStatusLabel, priorityLabel } from "@/lib/i18n/labels";
 import { motion } from "framer-motion";
 import { usePatientStatusSet } from "@/hooks/usePatientStatusSet";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -322,7 +323,7 @@ export function MobilePatientDashboardTable({
                         getStatusColor(status),
                       )}
                     >
-                      {status}
+                      {patientStatusLabel(status)}
                     </span>
                     {priority !== "Not Selected" && (
                       <span
@@ -331,7 +332,7 @@ export function MobilePatientDashboardTable({
                           getPriorityColor(priority),
                         )}
                       >
-                        {priority}
+                        {priorityLabel(priority)}
                       </span>
                     )}
                     {patient.hospital && (

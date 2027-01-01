@@ -21,7 +21,7 @@ import { getAnonymizedName } from "@firstline/shared/patient-utils";
 import ReadOnlyField from "@/components/form/ReadOnlyField";
 import type { Patient } from "@/db/schema/patients";
 import { dobToLocalDate } from "@firstline/shared/patient-utils";
-import { dobDisplay } from "@/lib/patients/dobDisplay";
+import { dobShown } from "@/lib/patients/dobDisplay";
 import { cn } from "@/lib/utils";
 import { PatientViewModelContext } from "@/components/patient-chart/PatientViewModelContext";
 import type { PatientInfo } from "@/components/patient-chart/PatientViewModelContext";
@@ -236,7 +236,7 @@ const PatientModalContent: React.FC<{ patientId: string }> = ({
   }, [patientData?.phone]);
 
   const formatDate = useMemo(
-    () => dobDisplay(patientData?.dob, "N/A", "MMM dd, yyyy"),
+    () => dobShown(patientData?.dob, "N/A", "MMM dd, yyyy"),
     [patientData?.dob],
   );
 

@@ -1,6 +1,7 @@
 // components/user-profile/PendingChangeIndicator.tsx
 'use client';
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -39,7 +40,7 @@ export function PendingChangeIndicator({
   showBadge = true,
 }: PendingChangeIndicatorProps) {
   const formattedDate = requestedAt
-    ? new Date(requestedAt).toLocaleString()
+    ? clinicalDateOr(new Date(requestedAt).toLocaleString(), new Date(requestedAt), "dateTime")
     : 'recently';
 
   return (
