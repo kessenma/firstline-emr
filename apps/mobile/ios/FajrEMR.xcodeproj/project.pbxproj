@@ -35,6 +35,7 @@
 		CC8FC49F6C8C05F33B81FC62 /* GeistMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B48DC3538D7C7E5D9233F886 /* GeistMono-Regular.ttf */; };
 		CE34B84A90542CD4785E8FD7 /* SecureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 179C87541769055F28452571 /* SecureScreen.swift */; };
 		FF57C1E3CFF186E4024F8970 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
+		TASR00020000000000000001 /* NativeTinyAsr.mm in Sources */ = {isa = PBXBuildFile; fileRef = TASR00010000000000000001 /* NativeTinyAsr.mm */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -73,6 +74,7 @@
 		CCF98A2A0B19B2A08C4B6651 /* libPods-FajrEMR.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-FajrEMR.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		CEA29851AF5C36EECD22A194 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Medium.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		TASR00010000000000000001 /* NativeTinyAsr.mm */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.objcpp; name = NativeTinyAsr.mm; path = FajrEMR/NativeTinyAsr.mm; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -106,6 +108,7 @@
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
 				4CCEA61F83C9A33EC8099425 /* CTranslate2Bridge.mm */,
+				TASR00010000000000000001 /* NativeTinyAsr.mm */,
 				04CF3F58569883A097D9FC4C /* StaffCallKit.swift */,
 				20DA40BE777FB0CF82C7587C /* StaffCallKit.m */,
 				8BAB06FBCB709857F65D57A9 /* Fonts */,
@@ -350,6 +353,7 @@
 				CAP000210000000000000001 /* CallAudioCapture.swift in Sources */,
 				CAP000260000000000000001 /* CallLiveTranscription.swift in Sources */,
 				AAE815D45F28266FF87DDDD0 /* CTranslate2Bridge.mm in Sources */,
+				TASR00020000000000000001 /* NativeTinyAsr.mm in Sources */,
 				B4FF8558E633A302CFC22588 /* StaffCallKit.swift in Sources */,
 				4AF774FE9C2D7D75CF56E52C /* StaffCallKit.m in Sources */,
 			);

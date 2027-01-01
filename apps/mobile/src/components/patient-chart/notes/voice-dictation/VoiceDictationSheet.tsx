@@ -1,6 +1,6 @@
 // Docs: https://docs.firstline.care/clinicians/mobile-app/notifications-calls-dictation/
-// Voice Dictation bottom sheet — tab container with 3 modes.
-// Guided | Hands-Free | Smart
+// Voice Dictation bottom sheet — tab container with 2 modes.
+// Guided | Hands-Free. Both give the transcript only: nothing rewrites or splits it afterwards.
 
 import React, { useState } from 'react';
 import {
@@ -11,21 +11,31 @@ import {
 } from 'react-native';
 import { CircleHelp } from 'lucide-react-native';
 import { BottomSheet } from '../../../BottomSheet';
+import { Button } from '../../../ui/Button';
 import { AccordionItem } from '../../../ui/Accordion';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import {
-  isVoiceLLMModelDownloaded,
-} from '../../../../hooks/useVoiceDictationModels';
-import { FeatureFlags } from '../../../../config/featureFlags';
 import { spacing, borderRadius } from '../../../../utils/theme';
 import { GuidedDictationView } from './GuidedDictationView';
 import { HandsFreeDictationView } from './HandsFreeDictationView';
-import { SmartDictationView } from './SmartDictationView';
 import type { DictationResult } from './useVoiceDictation';
-import { DICTATION_PRIVACY_TIP } from './dictationPrivacy';
+import { dictationPrivacyTip } from './dictationPrivacy';
+import { useDictationEngineId } from './useSpeechToTextEngine';
+import { useSpeechPack } from '../../../../hooks/useSpeechPack';
+import { TinyAsrCreditLine } from '../../../speech/TinyAsrCreditLine';
+import { missingPackNote } from '../../../../utils/speech/speechPackFiles';
+import { SPEECH_SECTION } from '../../../../utils/speech/speechSectionText';
 import { typeStyles, fontForWeight } from '../../../../theme/typography';
 
-type TabKey = 'guided' | 'handsfree' | 'smart';
+/**
+ * Model downloads, opened from the missing-pack note. Required lazily: that sheet renders the
+ * Voice Dictation section, which renders this sheet.
+ */
+const ModelDownloadsSheetLazy: React.FC<{ visible: boolean; onClose: () => void }> = (props) => {
+  const { ModelDownloadsSheet } = require('../../../../screens/user-profile/components/ModelDownloadsSheet');
+  return <ModelDownloadsSheet {...props} />;
+};
+
+type TabKey = 'guided' | 'handsfree';
 
 interface Tab {
   key: TabKey;
@@ -42,6 +52,11 @@ interface VoiceDictationSheetProps {
   onPublish?: (fields: DictationResult) => void;
   /** Pre-fill fields with existing content (e.g. from a draft note) */
   initialContent?: DictationResult;
+  /**
+   * What the missing-pack note's button does. Default: close this sheet and open Model
+   * downloads. Inside Model downloads itself (the Try It Out test) it only closes this sheet.
+   */
+  onOpenModelDownloads?: () => void;
 }
 
 export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
@@ -51,20 +66,22 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
   onSaveDraft,
   onPublish,
   initialContent,
+  onOpenModelDownloads,
 }) => {
   const colors = useThemeColors();
   const [showInfo, setShowInfo] = useState(false);
-
-  // Native STT is always available (no model download needed)
-  const llmReady =
-    FeatureFlags.VOICE_DICTATION_LLM && isVoiceLLMModelDownloaded();
+  const [downloadsOpen, setDownloadsOpen] = useState(false);
+  const engine = useDictationEngineId();
+  const speech = useSpeechPack();
+  const needsPack =
+    engine === 'tinyasr' &&
+    !!speech.pack &&
+    speech.state.status !== 'ready' &&
+    speech.state.status !== 'unknown';
 
   const tabs: Tab[] = [
     { key: 'guided', label: 'Guided', available: true },
     { key: 'handsfree', label: 'Hands-Free', available: true },
-    ...(llmReady
-      ? [{ key: 'smart' as TabKey, label: 'Smart', available: true }]
-      : []),
   ];
 
   const [activeTab, setActiveTab] = useState<TabKey>('guided');
@@ -81,7 +98,14 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
     handleClose();
   };
 
+  const openDownloads = () => {
+    handleClose();
+    if (onOpenModelDownloads) onOpenModelDownloads();
+    else setDownloadsOpen(true);
+  };
+
   return (
+    <>
     <BottomSheet
       visible={visible}
       onClose={handleClose}
@@ -138,6 +162,10 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
           </TouchableOpacity>
         </View>
 
+        <Text style={[styles.englishOnly, { color: colors.textSecondary }]}>
+          {SPEECH_SECTION.englishOnly}
+        </Text>
+
         {/* Info accordion */}
         {showInfo && (
           <View
@@ -165,23 +193,9 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
               <Text style={[styles.infoText, { color: colors.textSecondary }]}>
                 Fully voice-guided flow. Tap Start once and the app walks you
                 through each field with voice prompts. Best during surgery with
-                gloves on. Uses your device's built-in speech recognition.
+                gloves on. Uses the phone's speech recognition.
               </Text>
             </AccordionItem>
-            {llmReady && (
-              <AccordionItem
-                title="Smart"
-                headerStyle={styles.infoHeader}
-                contentStyle={styles.infoContent}
-              >
-                <Text
-                  style={[styles.infoText, { color: colors.textSecondary }]}
-                >
-                  Record everything in one go, then AI extracts and fills fields
-                  automatically. Requires the Smart Extraction model.
-                </Text>
-              </AccordionItem>
-            )}
             <AccordionItem
               title="Voice Commands"
               headerStyle={styles.infoHeader}
@@ -205,7 +219,7 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
               contentStyle={styles.infoContent}
             >
               <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-                {'\u2022'} {DICTATION_PRIVACY_TIP}{'\n'}
+                {'\u2022'} {dictationPrivacyTip(engine)}{'\n'}
                 {'\u2022'} Medical terms (ORIF, arthroplasty, etc.) are recognized automatically{'\n'}
                 {'\u2022'} Tap any field card to switch to it while recording{'\n'}
                 {'\u2022'} Use the Back/Next buttons to navigate between fields{'\n'}
@@ -217,7 +231,19 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
 
         {/* Tab content */}
         <View style={styles.tabContent}>
-          {activeTab === 'guided' && (
+          {needsPack && speech.pack ? (
+            <View style={styles.packNote}>
+              <Text style={[styles.packNoteText, { color: colors.text }]}>
+                {speech.isBusy
+                  ? `${SPEECH_SECTION.packName(speech.pack.label)}: ${SPEECH_SECTION.downloading} ${Math.round(speech.state.progress * 100)}%`
+                  : missingPackNote(speech.pack, speech.state.vadReady)}
+              </Text>
+              <Button variant="primary" onPress={openDownloads}>
+                {SPEECH_SECTION.openDownloads}
+              </Button>
+            </View>
+          ) : null}
+          {!needsPack && activeTab === 'guided' && (
             <GuidedDictationView
               onFieldsReady={handleFieldsReady}
               onSaveDraft={(fields) => {
@@ -231,15 +257,17 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
               initialContent={initialContent}
             />
           )}
-          {activeTab === 'handsfree' && (
+          {!needsPack && activeTab === 'handsfree' && (
             <HandsFreeDictationView onFieldsReady={handleFieldsReady} />
           )}
-          {activeTab === 'smart' && (
-            <SmartDictationView onFieldsReady={handleFieldsReady} />
-          )}
         </View>
+        {engine === 'tinyasr' && <TinyAsrCreditLine centered />}
       </View>
     </BottomSheet>
+    {!onOpenModelDownloads && (
+      <ModelDownloadsSheetLazy visible={downloadsOpen} onClose={() => setDownloadsOpen(false)} />
+    )}
+    </>
   );
 };
 
@@ -271,6 +299,10 @@ const styles = StyleSheet.create({
   infoButton: {
     padding: 4,
   },
+  englishOnly: {
+    ...typeStyles.caption,
+    marginBottom: spacing.sm,
+  },
   infoContainer: {
     borderRadius: borderRadius.lg,
     borderWidth: 1,
@@ -293,5 +325,14 @@ const styles = StyleSheet.create({
   },
   tabContent: {
     flex: 1,
+  },
+  packNote: {
+    paddingVertical: spacing.lg,
+    gap: spacing.md,
+    alignItems: 'center',
+  },
+  packNoteText: {
+    ...typeStyles.body,
+    textAlign: 'center',
   },
 });

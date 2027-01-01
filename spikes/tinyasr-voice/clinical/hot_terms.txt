@@ -1,0 +1,20 @@
+propofol
+fentanyl
+rocuronium
+sevoflurane
+ondansetron
+cholecystectomy
+endotracheal
+extubated
+ASA
+amoxicillin
+cefazolin
+intramedullary
+weight bearing
+suture
+comminuted
+Kirschner
+fluoroscopy
+cough
+crackles
+room air

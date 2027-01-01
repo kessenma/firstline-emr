@@ -30,3 +30,14 @@ The Stanford Emergency Manual in apps/mobile/src/assets/stanford-emergency-manua
 (SEM_interactive.pdf, Stanford Anesthesia Cognitive Aid Program) is not covered
 by the Apache License: it is included unchanged under CC BY-NC-ND 4.0,
 non-commercial use only. See the README.md in that folder.
+
+TinyASR (speech recognition for voice dictation): the static libraries in
+apps/mobile/ios/TinyAsr/ and apps/mobile/android/app/src/main/cpp/tinyasr/ are
+built by apps/mobile/scripts/build-tinyasr.sh from tinyasr by Dmytro Karaush
+(github.com/dkaraush/tinyasr, published by Telegram as TelegramMessenger/TinyASR),
+Apache License 2.0; its licence text is next to each copy (LICENSE-tinyasr) and
+shown in the app. The speech models are not in this repository: phones download
+them from huggingface.co/TelegramMessenger/TinyASR at a pinned revision
+(packages/shared/src/media/speechModels.ts). They are Apache 2.0, trained mostly
+on YODAS v3 (ESPnet, CC BY 3.0), and come with Silero VAD (Silero Team, MIT).
+None of these authors endorse Firstline.

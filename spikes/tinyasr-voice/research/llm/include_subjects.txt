@@ -1,0 +1,83 @@
+===== Arabic 552
+   Arts & Humanities | History | Academic | 30
+   Arts & Humanities | Language | Academic | 40
+   Arts & Humanities | Law | Academic | 6
+   Arts & Humanities | Religious studies | Academic | 29
+   Business & Commerce | Accounting | Academic | 57
+   Business & Commerce | Management | Academic | 25
+** Driving License | Driving License | Academic | 105
+** General knowledge | Multiple exams | Academic | 105
+** STEM | Biology | Academic | 21
+   STEM | CS | Academic | 8
+   STEM | Engineering | Academic | 6
+   STEM | Physics | Academic | 15
+   Social Science | Economics | Academic | 20
+   Social Science | Geography | Academic | 49
+   Social Science | Political sciences | Academic | 3
+   Social Science | Sociology | Academic | 33
+===== French 419
+   Arts & Humanities | Culturology | Academic | 77
+   Arts & Humanities | History | Academic | 52
+   Arts & Humanities | Language | Academic | 124
+   Arts & Humanities | Literature | Academic | 13
+** Driving License | Driving License | Professional | 47
+** Health oriented education | Medicine | Academic | 16
+   STEM | Math | Academic | 16
+   Social Science | Economics | Academic | 27
+   Social Science | Geography | Academic | 47
+===== German 139
+** Driving License | Driving License | License | 23
+   STEM | Chemistry | Academic | 9
+   STEM | Physics | Academic | 16
+   Social Science | Economics | Academic | 37
+   Social Science | Geography | Academic | 54
+===== Persian 548
+   Arts & Humanities | History | Academic | 14
+   Arts & Humanities | Language | Academic | 29
+   Arts & Humanities | Law | Academic | 3
+   Arts & Humanities | Literature | Academic | 56
+   Arts & Humanities | Logic | Academic | 16
+   Arts & Humanities | Performing arts | Academic | 1
+   Arts & Humanities | Philosophy | Academic | 7
+   Arts & Humanities | Religious studies | Academic | 15
+** Driving License | Driving License | Academic | 125
+** Professional certification | Professional certification | License | 14
+   Professional certification | Professional certification | Professional | 111
+** STEM | Biology | Academic | 3
+   STEM | Chemistry | Academic | 2
+   STEM | Math | Academic | 8
+   STEM | Physics | Academic | 3
+   Social Science | Economics | Academic | 22
+   Social Science | Geography | Academic | 47
+** Social Science | Psychology | Academic | 9
+   Social Science | Sociology | Academic | 63
+===== Spanish 550
+   Arts & Humanities | Language | Academic | 46
+   Arts & Humanities | Law | Professional | 109
+   Arts & Humanities | Literature | Academic | 64
+   Arts & Humanities | Philosophy | Academic | 31
+** Health oriented education | Medicine | Academic | 25
+** STEM | Biology | Academic | 17
+   STEM | Chemistry | Academic | 7
+   STEM | Physics | Academic | 1
+   Social Science | Economics | Academic | 91
+   Social Science | Geography | Academic | 159
+===== Turkish 548
+   Arts & Humanities | History | Academic | 73
+   Arts & Humanities | Literature | Academic | 9
+   Arts & Humanities | Philosophy | Academic | 63
+   Arts & Humanities | Religious studies | Academic | 21
+   Business & Commerce | Business | Academic | 166
+** STEM | Biology | Academic | 19
+   STEM | Chemistry | Academic | 15
+   STEM | Math | Academic | 3
+   STEM | Physics | Academic | 13
+   Social Science | Geography | Academic | 130
+   Social Science | Sociology | Academic | 36
+===== Urdu 352
+   Arts & Humanities | Culturology | Academic | 300
+** Health oriented education | Medicine | Academic | 3
+** STEM | Biology | Academic | 3
+   STEM | Chemistry | Academic | 8
+   STEM | Math | Academic | 25
+   STEM | Physics | Academic | 13

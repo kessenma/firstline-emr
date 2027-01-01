@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Switch,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import {
   Database,
@@ -32,9 +33,11 @@ import {
   type QueuedVoiceModel,
   setPendingVoiceModelDownloads,
 } from '../utils/dataOnboarding';
-import { isVoiceLLMModelDownloaded, isVoiceTTSModelDownloaded } from '../hooks/useVoiceDictationModels';
+import { isVoiceTTSModelDownloaded } from '../hooks/useVoiceDictationModels';
 import { FeatureFlags } from '../config/featureFlags';
 import { spacing, borderRadius, typography } from '../utils/theme';
+import { SpeechModelService } from '../services/SpeechModelService';
+import { dictationPack, formatMegabytes, packDownloadBytes } from '../utils/speech/speechPackFiles';
 
 interface DataSettingsOnboardingSheetProps {
   visible: boolean;
@@ -73,7 +76,13 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
   const [queueTTSDownload, setQueueTTSDownload] = useState(
     FeatureFlags.VOICE_DICTATION && !isVoiceTTSModelDownloaded(),
   );
-  const [queueLLMDownload, setQueueLLMDownload] = useState(false); // LLM is large (~900MB), opt-in
+  // The dictation speech pack (board Q9: offered here). On Android TinyASR is the engine, so it
+  // starts ticked; on iPhone it only serves the beta switch.
+  const speechPack = dictationPack();
+  const speechPackReady = !!speechPack && SpeechModelService.getState(speechPack.id).status === 'ready';
+  const [queueSpeechPack, setQueueSpeechPack] = useState(
+    FeatureFlags.VOICE_DICTATION && Platform.OS === 'android' && !speechPackReady,
+  );
   const [isSaving, setIsSaving] = useState(false);
 
   const handleContinue = async () => {
@@ -83,8 +92,8 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
     if (queueEnArDownload && enArModel.status !== 'ready') queuedModelDownloads.push('en-ar');
 
     const queuedVoiceModelDownloads: QueuedVoiceModel[] = [];
+    if (queueSpeechPack && !speechPackReady) queuedVoiceModelDownloads.push('stt');
     if (queueTTSDownload && !isVoiceTTSModelDownloaded()) queuedVoiceModelDownloads.push('tts');
-    if (queueLLMDownload && !isVoiceLLMModelDownloaded()) queuedVoiceModelDownloads.push('llm');
     if (queuedVoiceModelDownloads.length > 0) {
       setPendingVoiceModelDownloads(queuedVoiceModelDownloads);
     }
@@ -346,25 +355,26 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
               </Text>
             </View>
             <Text style={[styles.translationDesc, { color: colors.textSecondary }]}>
-              Speech recognition uses your device's built-in engine. Download
-              optional models for voice prompts and smart extraction.
+              {Platform.OS === 'ios'
+                ? "Speech recognition uses your device's built-in engine. The speech pack is for the offline TinyASR engine (beta). Download the optional model for voice prompts."
+                : 'Speech recognition runs offline with the speech pack. Download the optional model for voice prompts.'}
             </Text>
             <Text style={[styles.translationWarning, { color: colors.textSecondary }]}>
               Selected models download automatically after initial data sync finishes.
             </Text>
+            {speechPack && renderVoiceModelAction(
+              `Speech pack (${speechPack.label})`,
+              `~${formatMegabytes(packDownloadBytes(speechPack, false))}`,
+              speechPackReady,
+              queueSpeechPack,
+              setQueueSpeechPack,
+            )}
             {renderVoiceModelAction(
               'Voice Prompts',
               '~50 MB',
               isVoiceTTSModelDownloaded(),
               queueTTSDownload,
               setQueueTTSDownload,
-            )}
-            {FeatureFlags.VOICE_DICTATION_LLM && renderVoiceModelAction(
-              'Smart Note Extraction',
-              '~900 MB',
-              isVoiceLLMModelDownloaded(),
-              queueLLMDownload,
-              setQueueLLMDownload,
             )}
           </View>
         )}

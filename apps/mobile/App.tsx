@@ -23,6 +23,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import DeviceInfo from 'react-native-device-info';
 import { initExecutorch } from 'react-native-executorch';
 import { BareResourceFetcher } from 'react-native-executorch-bare-resource-fetcher';
+import { removeLlamaLeftoversOnce } from './src/services/llamaCleanup';
 
 import { DatabaseProvider } from './src/contexts/DatabaseContext';
 import { ThemeProvider } from './src/contexts/ThemeContext';
@@ -176,6 +177,11 @@ export default function App() {
     } catch (err) {
       console.warn('⚠️ [App] ExecuTorch init failed (non-fatal):', err);
     }
+  }, []);
+
+  // Once per install: delete the removed on-phone Llama model's files (services/llamaCleanup).
+  useEffect(() => {
+    void removeLlamaLeftoversOnce();
   }, []);
 
   // Telegram notice links (firstline://go/<id>). Listening starts before sign-in

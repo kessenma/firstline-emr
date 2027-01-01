@@ -92,6 +92,14 @@ android {
         versionCode 1
         versionName "1.0"
     }
+    // The app's own native code: the TinyASR dictation JNI layer (src/main/cpp/CMakeLists.txt),
+    // built for every ABI in reactNativeArchitectures.
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version "3.22.1"
+        }
+    }
     signingConfigs {
         debug {
             storeFile file('debug.keystore')

@@ -66,6 +66,9 @@ yarn-error.log
 # CTranslate2 build artifacts
 .ct2-build/
 
+# tinyasr build checkout (scripts/build-tinyasr.sh); its outputs are committed
+.tinyasr-build/
+
 # Temporary files created by Metro to check the health of the file watcher
 .metro-health-check*
 

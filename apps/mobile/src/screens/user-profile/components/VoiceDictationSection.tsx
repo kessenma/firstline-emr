@@ -1,5 +1,6 @@
-// Section for managing voice dictation model downloads (LLM + TTS).
-// STT uses native platform speech recognition — no download needed.
+// Section for managing voice dictation model downloads (speech pack, TTS voice prompts).
+// Speech: Apple's built-in engine on iPhone (no download), or TinyASR with a downloaded pack
+// (Android; iPhone with the beta switch) in SpeechEngineSection.
 // Rendered inside ModelDownloadsSheet — no longer a standalone BottomSheet.
 
 import React, { useState, useCallback } from 'react';
@@ -20,7 +21,6 @@ import {
   HardDrive,
   Wifi,
   X,
-  Brain,
   Volume2,
   FlaskConical,
 } from 'lucide-react-native';
@@ -39,6 +39,9 @@ import {
 } from '../../../components/patient-chart/notes/voice-dictation/constants';
 import { VoiceDictationSheet } from '../../../components/patient-chart/notes/voice-dictation/VoiceDictationSheet';
 import type { DictationResult } from '../../../components/patient-chart/notes/voice-dictation/useVoiceDictation';
+import { useDictationEngineId } from '../../../components/patient-chart/notes/voice-dictation/useSpeechToTextEngine';
+import { SpeechEngineSection } from './SpeechEngineSection';
+import { SPEECH_SECTION } from '../../../utils/speech/speechSectionText';
 import { typeStyles } from '../../../theme/typography';
 
 function formatBytes(bytes: number): string {
@@ -54,19 +57,17 @@ function formatProgress(progress: number): string {
 export const VoiceDictationSection: React.FC = () => {
   const colors = useThemeColors();
   const {
-    llmModel,
     ttsModel,
     wifiOnly,
     setWifiOnly,
     canDownloadOnCurrentNetwork,
-    downloadLLM,
     downloadTTS,
-    deleteLLM,
     deleteTTS,
     totalStorageUsed,
   } = useVoiceDictationModels();
 
   const { sensitivity, setSensitivity } = useVoiceSensitivity();
+  const engineId = useDictationEngineId();
   const [isTestOpen, setIsTestOpen] = useState(false);
 
   const handleTestResult = useCallback((fields: DictationResult) => {
@@ -84,9 +85,7 @@ export const VoiceDictationSection: React.FC = () => {
     );
   }, []);
 
-  const isAnyDownloading = llmModel.isDownloading || ttsModel.isDownloading;
-  const allDownloaded = ttsModel.isReady && llmModel.isReady;
-  const canDownloadAll = !isAnyDownloading && !allDownloaded && canDownloadOnCurrentNetwork;
+  const isAnyDownloading = ttsModel.isDownloading;
 
   const renderModelCard = (
     model: VoiceDictationModelStatus,
@@ -232,11 +231,15 @@ export const VoiceDictationSection: React.FC = () => {
         >
           <Mic size={20} color={colors.primary} />
           <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-            Speech recognition uses your device's built-in engine (no download
-            needed). Voice Prompts enables hands-free guided mode. Smart
-            Extraction auto-fills note fields from your narration.
+            {engineId === 'tinyasr'
+              ? 'Speech recognition runs offline on this phone with a downloaded speech pack (below).'
+              : "Speech recognition uses your device's built-in engine (no download needed)."}{' '}
+            Voice Prompts reads each field's prompt aloud in Hands-Free mode.{' '}
+            {SPEECH_SECTION.englishOnly}
           </Text>
         </View>
+
+        <SpeechEngineSection />
 
         {/* WiFi toggle — shared with translation models */}
         <View
@@ -282,32 +285,6 @@ export const VoiceDictationSection: React.FC = () => {
           <Volume2 size={18} color={colors.primary} />,
           downloadTTS,
           deleteTTS,
-        )}
-
-        {renderModelCard(
-          llmModel,
-          'Smart Note Extraction',
-          '900 MB',
-          <Brain size={18} color={colors.primary} />,
-          downloadLLM,
-          deleteLLM,
-        )}
-
-        {/* Download All button */}
-        {canDownloadAll && (
-          <TouchableOpacity
-            style={[
-              styles.downloadAllButton,
-              { backgroundColor: colors.primary },
-            ]}
-            onPress={() => {
-              if (!ttsModel.isReady && !ttsModel.isDownloading) downloadTTS();
-              if (!llmModel.isReady && !llmModel.isDownloading) downloadLLM();
-            }}
-          >
-            <Download size={18} color={colors.textInverse} />
-            <Text style={[styles.downloadAllText, { color: colors.textInverse }]}>Download All</Text>
-          </TouchableOpacity>
         )}
 
         {/* Mic Sensitivity */}
@@ -411,6 +388,7 @@ export const VoiceDictationSection: React.FC = () => {
       visible={isTestOpen}
       onClose={() => setIsTestOpen(false)}
       onFieldsReady={handleTestResult}
+      onOpenModelDownloads={() => setIsTestOpen(false)}
     />
     </>
   );
@@ -541,18 +519,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   deleteButtonText: {
-    ...typeStyles.label,
-  },
-  downloadAllButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.md,
-    borderRadius: borderRadius.md,
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
-  },
-  downloadAllText: {
     ...typeStyles.label,
   },
   sensitivityCard: {

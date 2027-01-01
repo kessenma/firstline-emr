@@ -1,4 +1,5 @@
 - 2026-12-31: The built-in Medicine and mental health specialty names are credited to the UK's list of recognised specialties (SI 2010/473). (9437807d)
+- 2026-12-29: The phone app credits TinyASR and Silero VAD, with their licence texts and the pinned speech model files. (7e8d7868)
 - 2026-12-21: The iPhone app ships the Stanford Emergency Manual's PDF, unchanged. (410c7ddb)
 - 2026-12-13: The server bundles a LOINC subset and the RxNorm prescribable list. (b8b9531c)
 - 2026-12-13: The server bundles the FY2027 ICD-10-CM code titles. (17e3a2fe)

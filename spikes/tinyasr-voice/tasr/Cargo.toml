@@ -1,0 +1,13 @@
+[package]
+name = "tasr"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# the clone of github.com/dkaraush/tinyasr next to this folder (see ../README.md)
+tinyasr = { path = "../tinyasr" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

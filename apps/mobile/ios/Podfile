@@ -25,6 +25,9 @@ target 'FajrEMR' do
   # On-device translation engine (CTranslate2 + SentencePiece static libs)
   pod 'CTranslate2', :path => './CTranslate2'
 
+  # Offline dictation engine (tinyasr static lib; scripts/build-tinyasr.sh)
+  pod 'TinyAsr', :path => './TinyAsr'
+
   use_react_native!(
     :path => config[:reactNativePath],
     # An absolute path to your application root.
