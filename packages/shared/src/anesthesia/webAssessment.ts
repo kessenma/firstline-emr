@@ -11,7 +11,7 @@
 // time is shown as a time and a length, never as "long enough".
 import { RECORD_ENGLISH, i18nFor } from './reader';
 import { clinicalDate, type I18n } from '../i18n';
-import { TECHNIQUES } from './catalog';
+import { DRAFT_LABEL, TECHNIQUES } from './catalog';
 import { formatClock, formatDay, formatMinutes, toMs } from './clock';
 import { active, byHappened } from './entries';
 import type { AnesthesiaAssessmentRow } from './api';
@@ -264,6 +264,9 @@ export interface AssessmentFormBody {
 /** The device name a web form writes on what it saves. */
 export const WEB_DEVICE_ID = 'web';
 
+export const LAST_SOLIDS_LABEL = 'Last solid food';
+export const LAST_CLEAR_FLUIDS_LABEL = 'Last clear fluid';
+
 export const ASSESSMENT_EMPTY_ERROR = 'Nothing is filled in yet.';
 export const ASSESSMENT_READY_NEEDS = 'Pick the ASA class and the plan before marking the patient Ready.';
 
@@ -291,8 +294,8 @@ export function readAssessmentDraft(
     }
     return iso;
   };
-  const lastSolidsAt = fasting(draft.lastSolidsAt, 'Last solid food');
-  const lastClearFluidsAt = fasting(draft.lastClearFluidsAt, 'Last clear fluid');
+  const lastSolidsAt = fasting(draft.lastSolidsAt, LAST_SOLIDS_LABEL);
+  const lastClearFluidsAt = fasting(draft.lastClearFluidsAt, LAST_CLEAR_FLUIDS_LABEL);
 
   if (draft.asaClass !== null && !ASA_CLASS_OPTIONS.some((o) => o.value === draft.asaClass)) {
     errors.push('The ASA class must be I to VI.');
@@ -466,4 +469,114 @@ export function assessmentLines(row: AnesthesiaAssessmentRow, i18n: I18n = RECOR
 export function readyLine(row: Pick<AnesthesiaAssessmentRow, 'ready' | 'authorName' | 'happenedAt'>, i18n: I18n = RECORD_ENGLISH): string {
   const who = [row.authorName?.trim(), dayAndClock(row.happenedAt, i18n)].filter(Boolean).join(', ');
   return `${i18nFor(i18n).word(row.ready ? READY_LABEL : NOT_READY_LABEL)}${who ? ` · ${who}` : ''}`;
+}
+
+// --- The words of the form and of the card ---
+// The words the phone's form and card are drawn with, each the same text the web chart shows
+// (a test reads the web's files and holds them together). A screen adds layout, never wording.
+// Told the reader, a builder answers in that reader's language; left out, the record's English.
+
+export function assessmentWords(i18n: I18n = RECORD_ENGLISH) {
+  const { t } = i18nFor(i18n);
+  return {
+    section: t('Before: assessment'),
+    openNew: t('New assessment'),
+    openCorrection: t('Correct the assessment'),
+    correctionKeeps: t('Saving makes a new assessment. The one before it stays on the record, struck through.'),
+    fromChart: t('From the chart (shown here, not copied)'),
+    asa: t('ASA class'),
+    airway: t('Airway'),
+    notRecorded: t('Not recorded'),
+    airwayNote: t('Anything else about the airway'),
+    fasting: t('Fasting'),
+    lastSolids: t('Last solid food'),
+    lastClearFluids: t('Last clear fluid'),
+    history: t('History'),
+    historyHint: t('+ for yes, − for no. Leave an item alone when it was not asked.'),
+    historyNote: t('Anything else in the history'),
+    plan: t('Plan'),
+    technique: t('Technique'),
+    notDecided: t('Not decided'),
+    planNote: t('More about the plan'),
+    consent: t('Consent noted'),
+    note: t('Note'),
+    readyQuestion: t('Ready for anesthesia?'),
+    readyKept: t('Your name and the time are kept with it.'),
+    saveNew: t('Save the assessment'),
+    saveCorrection: t('Save the correction'),
+    cancel: t('Cancel'),
+    saveFailed: t('The assessment could not be saved.'),
+    heading: t('Assessment'),
+    newest: t('The newest assessment'),
+    earlier: t('An earlier assessment'),
+    none: t('No assessment yet.'),
+    hideEarlier: t('Hide the earlier ones'),
+  };
+}
+
+export type AssessmentWords = ReturnType<typeof assessmentWords>;
+
+/** The record's own English: what tests compare. */
+export const ASSESSMENT_WORDS: AssessmentWords = assessmentWords();
+
+/** The two signs of a history item, in the order the form draws them. */
+export const HISTORY_SIGNS: readonly { answer: PlusMinus; sign: string }[] = [
+  { answer: 'yes', sign: '+' },
+  { answer: 'no', sign: '\u2212' },
+];
+
+/** What a sign of a history item is called aloud: "Heart disease: yes". */
+export function historyAnswerLabel(itemLabel: string, answer: PlusMinus, i18n: I18n = RECORD_ENGLISH): string {
+  const { t, word } = i18nFor(i18n);
+  return answer === 'yes' ? t('{item}: yes', { item: word(itemLabel) }) : t('{item}: no', { item: word(itemLabel) });
+}
+
+/** "Draft, not yet checked by a clinician: the wording of these lists." */
+export function assessmentDraftLine(i18n: I18n = RECORD_ENGLISH): string {
+  const { t, word } = i18nFor(i18n);
+  return t('{draft}: the wording of these lists.', { draft: word(DRAFT_LABEL) });
+}
+
+/** The chart's weight as the form shows it: "Weight: 62 kg (measured 3 days ago)". */
+export function assessmentWeightLine(weightLine: string, i18n: I18n = RECORD_ENGLISH): string {
+  return i18nFor(i18n).t('Weight: {weight}', { weight: weightLine });
+}
+
+export function showEarlierLabel(count: number, i18n: I18n = RECORD_ENGLISH): string {
+  return i18nFor(i18n).t('Show the earlier ones ({length})', { length: count });
+}
+
+/** "New assessment" or "Correct the assessment": the form's title and the button that opens it. */
+export function assessmentOpenLabel(correcting: boolean, i18n: I18n = RECORD_ENGLISH): string {
+  const { t } = i18nFor(i18n);
+  return correcting ? t('Correct the assessment') : t('New assessment');
+}
+
+/** An ASA choice as the form lists it: "II: Mild illness, daily life not limited". */
+export function asaChoiceLabel(option: { numeral: string; label: string }, i18n: I18n = RECORD_ENGLISH): string {
+  const { word, value } = i18nFor(i18n);
+  return `${value(option.numeral)}: ${word(option.label)}`;
+}
+
+/**
+ * Who wrote a stored assessment and when, and for a struck one who struck it:
+ * "Dr Omar Farouk, 19 Dec 2026 14:05. Struck through by …, 19 Dec 2026 15:00: a newer assessment replaced it."
+ */
+export function assessmentByLine(
+  row: Pick<AnesthesiaAssessmentRow, 'authorName' | 'happenedAt' | 'status' | 'struckByName' | 'struckAt'>,
+  i18n: I18n = RECORD_ENGLISH,
+): string {
+  const { t, value } = i18nFor(i18n);
+  const by = `${row.authorName ? value(row.authorName) : t('Unknown')}, ${dayAndClock(row.happenedAt, i18n)}.`;
+  if (row.status !== 'entered_in_error') return by;
+  // One sentence for each shape of "struck through by whom, when", so a translator can order it.
+  const struck = { name: row.struckByName ?? '', when: row.struckAt ? dayAndClock(row.struckAt, i18n) : '' };
+  const line = row.struckByName
+    ? row.struckAt
+      ? t('Struck through by {name}, {when}: a newer assessment replaced it.', struck)
+      : t('Struck through by {name}: a newer assessment replaced it.', struck)
+    : row.struckAt
+      ? t('Struck through, {when}: a newer assessment replaced it.', struck)
+      : t('Struck through: a newer assessment replaced it.');
+  return `${by} ${line}`;
 }

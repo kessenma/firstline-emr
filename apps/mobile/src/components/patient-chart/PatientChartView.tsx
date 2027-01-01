@@ -149,6 +149,7 @@ interface PatientChartViewProps {
    */
   onStartAnesthesiaCase?: () => void;
   onOpenAnesthesiaCases?: () => void;
+  onOpenAnesthesiaAssessment?: () => void;
 }
 
 export const PatientChartView: React.FC<PatientChartViewProps> = ({
@@ -157,6 +158,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
   showHeaderActions = true,
   onStartAnesthesiaCase,
   onOpenAnesthesiaCases,
+  onOpenAnesthesiaAssessment,
 }) => {
   const colors = useThemeColors();
   const anesthesiaOn = useModule(ANESTHESIA_RECORD_MODULE);
@@ -354,6 +356,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
           patientId={patientInfo.id}
           onStartCase={onStartAnesthesiaCase}
           onOpenCases={onOpenAnesthesiaCases}
+          onOpenAssessment={onOpenAnesthesiaAssessment}
         />
       ) : null}
 
