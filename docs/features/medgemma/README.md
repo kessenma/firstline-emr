@@ -60,6 +60,8 @@ request.
 | MG11 | Which server for the Phase 2 check? | His own: "Can't we use one of the hetzner servers I already have? ... I know I have an 8gb one used already". All his Hetzner servers are ARM (Ampere Altra); the 8 GB one is a CAX21 that already runs other apps | Measured there, beside the apps, without stopping anything ([Measured on an 8 GB ARM server](#measured-on-an-8-gb-arm-server-cax21)). x86 measured later on rented CPU pods (MG13) |
 | MG12 | How long may a triage suggestion be? | Up to three specialties, a reason for the first only. Kyle: "start with 3 and see how that goes, I'm ok with tinkering" | [triage-specialty.md](triage-specialty.md), What it gives back, as written; the answer length measured on ARM and x86 |
 | MG13 | Still check x86 before the docs promise 8 GB? | Yes, on RunPod instead of renting a Hetzner x86 server: "Is it possible to use runpod for this? I have some money there." | Measured on two rented x86 CPU pods (4 vCPU, 8 GB), with a memory balloon standing in for a Firstline install, for under $1 ([Measured on an x86 CPU pod](#measured-on-an-x86-cpu-pod-4-vcpu-8-gb)) |
+| MG14 | Tell the admins when an update pauses suggestions? | **No**, only for low memory (as built) | [Builds and the model](#builds-and-the-model-mg10): an update's hold shows in the admin line only; low memory keeps the once-a-day notice |
+| MG15 | When a batch waits for memory, when does it try again? | **Every minute**, as built (the 4 GB check before a batch too) | A batch paused by a build resumes a minute after the memory is back, not at the next slot |
 
 ## Requests
 

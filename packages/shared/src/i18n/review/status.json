@@ -17,39 +17,39 @@
       "rows": 7291,
       "unreadPatientOrSafety": 2120,
       "all": {
-        "new": 1891,
-        "machine": 5400,
+        "new": 665,
+        "machine": 6626,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
-        "new": 231,
-        "machine": 1772,
+        "new": 0,
+        "machine": 2003,
         "reviewed": 0,
         "question": 0
       },
       "audience": {
         "patient": {
-          "new": 3,
-          "machine": 246,
+          "new": 0,
+          "machine": 249,
           "reviewed": 0,
           "question": 0
         },
         "clinical": {
-          "new": 587,
-          "machine": 4151,
+          "new": 0,
+          "machine": 4738,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
-          "new": 628,
-          "machine": 942,
+          "new": 0,
+          "machine": 1570,
           "reviewed": 0,
           "question": 0
         },
         "it": {
-          "new": 673,
-          "machine": 61,
+          "new": 665,
+          "machine": 69,
           "reviewed": 0,
           "question": 0
         }
@@ -60,39 +60,39 @@
       "rows": 6963,
       "unreadPatientOrSafety": 2044,
       "all": {
-        "new": 1891,
-        "machine": 5072,
+        "new": 665,
+        "machine": 6298,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
-        "new": 231,
-        "machine": 1696,
+        "new": 0,
+        "machine": 1927,
         "reviewed": 0,
         "question": 0
       },
       "audience": {
         "patient": {
-          "new": 3,
-          "machine": 246,
+          "new": 0,
+          "machine": 249,
           "reviewed": 0,
           "question": 0
         },
         "clinical": {
-          "new": 587,
-          "machine": 3839,
+          "new": 0,
+          "machine": 4426,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
-          "new": 628,
-          "machine": 926,
+          "new": 0,
+          "machine": 1554,
           "reviewed": 0,
           "question": 0
         },
         "it": {
-          "new": 673,
-          "machine": 61,
+          "new": 665,
+          "machine": 69,
           "reviewed": 0,
           "question": 0
         }
