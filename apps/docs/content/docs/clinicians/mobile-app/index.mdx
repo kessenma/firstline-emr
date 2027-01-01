@@ -35,6 +35,8 @@ code:
   - apps/mobile/src/utils/anesthesia/listFacts.ts
   - apps/mobile/src/services/anesthesiaListFacts.ts
   - apps/mobile/src/components/anesthesia-list/RequestsLink.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/PaperPagePanel.tsx
+  - apps/mobile/src/services/paperPages.ts
   - apps/mobile/src/hooks/useStatusSet.ts
   - apps/mobile/src/hooks/useSpecialtyChoices.ts
   - apps/mobile/src/utils/patientStatusRules.ts
@@ -107,6 +109,9 @@ After the first sync:
   only read the record
 - with the anesthesia record on <InReview />: the open requests for anesthesia on the Theatre list
   ([Asking for anesthesia](/clinicians/anesthesia/asking-for-anesthesia/#in-the-iphone-app))
+- with the anesthesia record on <InReview />:
+  [a photo of the paper record](/clinicians/anesthesia/after/#paper-pages) added to a case from
+  its **Summary**. Taken offline, it waits on the phone and uploads later with its case
 - translation, once its model is downloaded, and dictation on iPhones that recognise speech on
   the phone
 

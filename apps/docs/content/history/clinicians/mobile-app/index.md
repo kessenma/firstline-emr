@@ -1,3 +1,4 @@
+- 2027-01-01: A photo of a paper anesthesia record can be added to a case on the phone; taken offline, it uploads later with its case.
 - 2027-01-01: With the anesthesia record on, the phone asks for anesthesia from a chart and lists the open requests on the Theatre list; My cases has one button to them.
 - 2027-01-01: A mission's marks are now called Head of anesthesia and Head of surgery, and the anesthesia record is marked "In review" in place of "Beta".
 - 2026-12-31: In an organization without surgery the phone uses the telehealth statuses, the priority-first gate and the organization's specialties, offline too. (b8b37336)

@@ -33,6 +33,7 @@ import { HandoffPanel } from '../../components/patient-chart/anesthesia/HandoffP
 import { InfusionPanel, type DripPanelMode } from '../../components/patient-chart/anesthesia/InfusionPanel';
 import { NowView } from '../../components/patient-chart/anesthesia/NowView';
 import { PageView } from '../../components/patient-chart/anesthesia/PageView';
+import { PaperPagePanel } from '../../components/patient-chart/anesthesia/PaperPagePanel';
 import { useUnsavedBack } from '../../components/patient-chart/anesthesia/parts';
 import { RoundPanel } from '../../components/patient-chart/anesthesia/RoundPanel';
 import { SummaryView } from '../../components/patient-chart/anesthesia/SummaryView';
@@ -545,7 +546,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             onDripStop={onDripStop}
           />
         ) : current === 'page' ? (
-          <PageView record={record} nowMs={nowMs} />
+          <PageView record={record} nowMs={nowMs} infusionSteps={infusionSteps} />
         ) : current === 'after' ? (
           <AfterView
             anesCase={anesCase}
@@ -605,6 +606,9 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             infusionSteps={infusionSteps}
             handoffs={handoffs}
             leads={leads}
+            // The button is for an account that may write to the record, charting here or not,
+            // signed or not; the server checks again and its refusal is shown as it says it.
+            paperPages={<PaperPagePanel patientId={anesCase.patientId} caseId={anesCase.id} signedAt={anesCase.signedAt} mayAdd={canWrite} />}
           />
         )}
       </View>

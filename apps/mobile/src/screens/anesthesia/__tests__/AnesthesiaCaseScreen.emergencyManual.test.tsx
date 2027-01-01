@@ -14,6 +14,9 @@ const mockQuery = jest.fn((sql: string) => ({
 }));
 jest.mock('../../../hooks/powersync', () => ({
   usePowerSyncQuery: (sql: string) => mockQuery(sql),
+  // The Summary's paper pages (PaperPagePanel) also ask for the database and the connection.
+  usePowerSync: () => ({ service: { query: async () => [], execute: async () => undefined }, isInitialized: true }),
+  useSyncConnection: () => ({ isConnected: true }),
 }));
 jest.mock('../../../hooks/usePatientListItems', () => ({ usePatientListItems: () => ({ items: [] }) }));
 let mockBetaFeatures: string[];
