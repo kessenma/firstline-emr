@@ -267,3 +267,23 @@ Watch out:  Machine drafts, no native reader. `{drug}: {total} in all` has no Ar
             the tool reads `in` after a value as a unit. Five shared anesthesia builders
             took a translator argument (English without it). `Tabs` now scrolls a strip that
             is wider than the screen to the chosen tab, left to right only.
+
+## 2027-01-01 · hand marks for main's newer screens (`lang/marks-web`, `lang/marks-phone`) · worker M
+
+Did:        Marked by hand about 300 of the 788 places the marker left (web my cases, chart,
+            calls, profile, sign-in; phone chart header, my cases, theatre list, chart,
+            anesthesia infusion and limits, calls, forms, settings, profile). Pieces joined
+            into a sentence became one message with placeholders or a plural row. The
+            phone's chart header line marks "y", the sex letters and "Allergies"; in Arabic
+            each part of the age/sex line is its own run after a right-to-left mark, so
+            "34 y" and the sex keep their order. Drafted the rows this added: German 364,
+            Arabic 488, all `machine`.
+State:      both branches pushed, not merged. English screens equal to main (browser text of
+            the fixed walk, served pages, phone jest rendered text).
+Next:       the admin areas (web `adminDashboard/sections` about 190 places, phone
+            `components/admin` about 90) and the places listed as left on purpose (texts the
+            code compares, templates with no words, words around a link).
+Watch out:  `leadWord()` in shared care-team returns English; the phone now picks one of two
+            whole sentences, the web's `CareTeamModal` still puts it in a sentence. Role words
+            inside a sentence go through `shownInSentence` (German keeps its capitals).
+
