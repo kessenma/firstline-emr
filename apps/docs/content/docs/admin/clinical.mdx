@@ -52,7 +52,7 @@ Every medication order clinicians have placed, across all patients, for pharmacy
 <Shot id="clinops-01-medical-orders" where="web" alt="The Medical Orders table with patient, prescriber and medication columns"
   marks={[
     { title: 'Column groups', text: 'Patient Info, Doctor Info and Medications show or hide groups of columns.' },
-    { title: 'Export CSV', text: 'Downloads the patient and prescriber columns shown.' },
+    { title: 'Export CSV', text: 'Downloads the orders listed, one line per medicine.' },
   ]}>
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Medical Orders, all three
   column groups on. Mahmoud Qasem's order should be in the table. Blur patient phone numbers and
@@ -62,9 +62,8 @@ Every medication order clinicians have placed, across all patients, for pharmacy
 - Columns: date and time, patient ID, name, city, country and phone; the prescriber's ID, name and specialty;
   diagnosis, medicine name, dosage, frequency and quantity.
 - **Patient Info**, **Doctor Info** and **Medications** show or hide each group of columns.
-- **Export CSV** downloads `med_orders.csv` with the patient and prescriber columns currently shown. The
-  date and medication columns aren't in the file yet, so copy those from the table for a
-  procurement list.
+- **Export CSV** downloads `med_orders.csv`: one line per medicine, with the order's date, the
+  patient and prescriber columns and every medication column, whichever column groups are shown.
 - The table and the file hold patient names and phone numbers. Store and share the file like any
   other patient record.
 - On the iPhone app: **Admin** tab → **Medical Orders** lists the same orders as cards, with search.
