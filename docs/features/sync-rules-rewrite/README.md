@@ -5,6 +5,12 @@ starts now. Written on `anesthesia-gaps-plan` with `main` at bd01a0b2 merged in.
 the repository root. The vendor's pages were read on 28 Dec 2026; text in quotation marks with a
 number after it is theirs, word for word, and the numbers point at [Sources](#sources).
 
+**Update, 2 Jan 2027:** the plan is in [plan.md](plan.md). A spike ran the vendor's tool and the
+pinned service on the file: [`spikes/sync-streams-migration/`](../../../spikes/sync-streams-migration/README.md). The service is now
+1.32.4 and the phone's SDK 2.4.4; on `main` the file has 1,478 lines, 25 definitions, 26
+parameter queries, 158 data queries and 61 tables. The "Not stated" rows and the "Could not find"
+table below now link the answers.
+
 ## Goal
 
 Kyle, 28 Dec 2026:
@@ -112,16 +118,16 @@ read, and the answer comes from trying the tool on our file.
 | Bucket names | 23 (25) | Gone from the file. A stream makes its buckets itself: "A stream creates **one bucket for each unique value of its filter**."[8] | Stated |
 | `request.user_id()` | 24 (26) | Becomes `auth.user_id()`[2] | Stated |
 | A parameter query over a table (shapes 1 and 3) | 24 (26) | "Parameter queries that read from a table become CTEs in a `with:` block, named `<bucket_definition>_param`, and the data queries join them under the alias `bucket`."[2] | Stated |
-| The constant parameter (shape 2) | 13 (14) | No example with a constant. It is a parameter query that reads a table, so the line above should cover it | Not stated |
-| Two parameter queries for one definition (shape 4) | 1 (1) | No example | Not stated |
+| The constant parameter (shape 2) | 13 (14) | No example with a constant. It is a parameter query that reads a table, so the line above should cover it | Not stated. Tried: becomes a CTE, same rows ([spike 5a](../../../spikes/sync-streams-migration/README.md#results)) |
+| Two parameter queries for one definition (shape 4) | 1 (1) | No example | Not stated. Tried: **converted wrongly**, visitors' rows reach other accounts; one query per parameter query fixes it ([spike 3, 5b](../../../spikes/sync-streams-migration/README.md#results)) |
 | The OR in brackets (shape 5) | 0 (2) | In streams OR is "Supported, including `OR` nested inside `AND`. PowerSync rewrites combinations like `A AND (B OR C)` into separate branches before evaluating."[6] What the tool does with ours is not shown | Stated in general, ours not shown |
-| Fifteen definitions with different filters in one stream | 15 (17) at no priority | The tool merges them. Another page says: "For multiple queries in one stream to be valid, they must use compatible parameter inputs."[14] We did not find how the two fit together | Not stated |
+| Fifteen definitions with different filters in one stream | 15 (17) at no priority | The tool merges them. Another page says: "For multiple queries in one stream to be valid, they must use compatible parameter inputs."[14] We did not find how the two fit together | Not stated. Tried: accepted, 17 bucket shapes in one stream ([spike 5d](../../../spikes/sync-streams-migration/README.md#results)) |
 | A table under another name (shape 8) | 6 | Kept: "The alias maps the table to the new client-side name."[9] | Stated |
 | `iif`, `IS NULL`, a comparison with a constant (shapes 6 and 9) | most data queries | Listed as supported: `iif` "Returns y if x is true, otherwise returns z."[6]; "Compare a row column to a static value, a parameter, or another column"[6] | Stated |
 | **How a time looks on the phone** | every time column sent (not counted) | The new edition changes it unless switched off: "If your Sync Rules had no `edition` set, `edition: 3` also turns on the edition 2 fixes, such as ISO 8601 timestamp formatting and custom Postgres type handling. These change how some values look in the client database."[2] "For Postgres: `2025-09-22 14:29:30` without the fix, `2025-09-22T14:29:30.000000` with the fix applied."[7] Our file sets no edition | Stated |
-| Database enum columns | 57 enum types in 23 schema files; how many are in synced columns was not counted | The same fix names domain types ("`DOMAIN TYPE`s are synced as their inner type."[7]), arrays, composite types and ranges. Enums are not named | Not stated |
-| The same row from several queries, with equal column lists | all 51 tables | Nothing found for streams. Our rule comes from the current style | Not stated |
-| Buckets per phone | one per chart a clinician may open; our start script raises the limit to 5000 | Buckets are counted per filter value, as above, and "PowerSync does not share buckets between streams."[8] The limits remain: "There are **two** limits. Both default to 1,000."[8] Also new: "A single stream can define at most 100 buckets. A single filter can expand to at most 100 `OR` terms."[8] Whether a phone's count changes after the tool's merge is not said | Not stated |
+| Database enum columns | 57 enum types in 23 schema files; how many are in synced columns was not counted | The same fix names domain types ("`DOMAIN TYPE`s are synced as their inner type."[7]), arrays, composite types and ranges. Enums are not named | Not stated. Tried: enums unchanged with the fixes on or off; only times change ([spike 4](../../../spikes/sync-streams-migration/README.md#results)) |
+| The same row from several queries, with equal column lists | all 51 tables | Nothing found for streams. Our rule comes from the current style | Not stated. Tried: unchanged, the last copy replaces the whole row ([spike 5e](../../../spikes/sync-streams-migration/README.md#results)) |
+| Buckets per phone | one per chart a clinician may open; our start script raises the limit to 5000 | Buckets are counted per filter value, as above, and "PowerSync does not share buckets between streams."[8] The limits remain: "There are **two** limits. Both default to 1,000."[8] Also new: "A single stream can define at most 100 buckets. A single filter can expand to at most 100 `OR` terms."[8] Whether a phone's count changes after the tool's merge is not said | Not stated. Tried: the 100 counts bucket shapes in the file, not a phone's buckets; the merged draft drops 1 or 2 buckets per account, named streams keep the counts ([spike 3, 5f, 5g](../../../spikes/sync-streams-migration/README.md#results)) |
 | A change to the file makes every phone download again | today, always | Stays so for us. "With Sync Rules, every deployment still reprocesses all data, and clients download all their data again."[10] The newer way is for streams ("Incremental reprocessing requires Sync Streams."[10]) and needs a storage format our setup cannot use: "Postgres bucket storage is not supported with version 4, so instances with Postgres bucket storage stay on version 2."[10] Our service keeps its working data in PostgreSQL | Stated, on two pages |
 | The service's own settings key | `sync_rules:` in 3 files | "The top-level `sync_rules` key and the `POWERSYNC_SYNC_RULES_B64` environment variable are deprecated aliases for `sync_config` and `POWERSYNC_SYNC_CONFIG_B64`."[11] Still read today: "sync_rules is deprecated but still supported."[3] | Stated |
 
@@ -216,17 +222,19 @@ Not on a board. Each has the answer we would pick.
 
 ## Could not find
 
-| What | Where we looked |
-| --- | --- |
-| The number of the major version that removes the style | The vendor's plan gives a date, 15 September 2027, and says "a new major version"[1]. No number |
-| Whether the tool's command runs without a linked service | Its reference shows flags for an input and an output file[13]. The CLI page's list of commands for self-hosted services ("Only these commands apply to self-hosted instances:"[12]) does not name it. Not tried |
-| What the tool makes of our constant parameters, our two-query definitions and our bracketed OR | No example on the pages read. Not tried: nothing was run for this write-up |
-| Whether fifteen differently filtered definitions are valid as one stream | Two of the vendor's pages, as quoted above |
-| Whether a phone's bucket count changes after the merge | The bucket count page explains the counting, not the tool's output |
-| Whether enum columns arrive differently under the new edition | The compatibility page |
-| How a row sent by several queries with different column lists behaves under streams | Not found |
-| Which SDK version each phone build in use carries | The lockfile says 2.1.0 today. Older builds were not looked up. The admin's Phone Builds section names the builds, not the SDK inside each |
-| How long phones wait during the switch on our setup | To be measured |
+Answered by the spike on 2 Jan 2027 ([results](../../../spikes/sync-streams-migration/README.md#results)) unless said.
+
+| What | Where we looked | Found by trying |
+| --- | --- | --- |
+| The number of the major version that removes the style | The vendor's plan gives a date, 15 September 2027, and says "a new major version"[1]. No number | Not looked for again |
+| Whether the tool's command runs without a linked service | Its reference shows flags for an input and an output file[13]. The CLI page's list of commands for self-hosted services ("Only these commands apply to self-hosted instances:"[12]) does not name it. Not tried | Yes: npm `powersync` 0.10.7, empty HOME, no login. It refuses 6 queries until `key` and `plan` are quoted |
+| What the tool makes of our constant parameters, our two-query definitions and our bracketed OR | No example on the pages read. Not tried: nothing was run for this write-up | Constants and the bracketed OR: right. Two-query definition: wrong (rows to the wrong accounts) |
+| Whether fifteen differently filtered definitions are valid as one stream | Two of the vendor's pages, as quoted above | Valid (17 in one stream; up to 100 bucket shapes per stream) |
+| Whether a phone's bucket count changes after the merge | The bucket count page explains the counting, not the tool's output | Merged: 1 or 2 fewer per account. Named streams: equal |
+| Whether enum columns arrive differently under the new edition | The compatibility page | No. Times do, unless the fixes are off |
+| How a row sent by several queries with different column lists behaves under streams | Not found | As today: the last copy replaces the whole row |
+| Which SDK version each phone build in use carries | The lockfile says 2.1.0 today. Older builds were not looked up. The admin's Phone Builds section names the builds, not the SDK inside each | `apps/mobile/package.json` has said `^2.1.0` since it was added (21 Sep 2026) and `^2.4.4` since 28 Dec 2026: every build is past the minimum. Not tried on a device |
+| How long phones wait during the switch on our setup | To be measured | About 1.6 s with no service, then the old config keeps serving while the new one is prepared (17 s for 153,000 rows on a laptop), then one full download. Going back: the same |
 
 ## Tracking
 
@@ -234,7 +242,7 @@ Not on a board. Each has the answer we would pick.
 | --- | --- |
 | Write-up | Written 28 Dec 2026 |
 | Roadmap entry | Added with this write-up, under "Self-hosting and operations" |
-| The rewrite | Not started. Waits for S1 to S3 |
+| The rewrite | Not started. Spike done 2 Jan 2027; phases and questions (S1 to S3 are now Q1 to Q3) in [plan.md](plan.md) |
 
 Next task: none until Kyle answers S1. The first step then is the tool's draft on a copy of the
 file, on a branch, with nothing deployed.
