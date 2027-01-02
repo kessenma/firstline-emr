@@ -12,12 +12,18 @@
 import {
   ANESTHESIA_TABLES,
   CASE_STAFF_ROLES,
+  HANDOFFS_TABLE,
+  INFUSION_STEPS_TABLE,
+  INFUSION_STEP_KINDS,
+  INFUSION_TOTAL_SOURCES,
   CHARTING_EVENT_KINDS,
   SURGICAL_CASE_STATUSES,
   byHappened,
   caseShape,
+  isShortCase,
   monitorsOrNone,
   MONITORS,
+  shortCaseKindOf,
 } from '@firstline/shared/anesthesia';
 import type {
   AnesCase,
@@ -26,6 +32,8 @@ import type {
   CaseDose,
   CaseEvent,
   CaseFluid,
+  CaseHandoff,
+  CaseInfusionStep,
   CaseReading,
   CaseStaffRole,
   DoseValue,
@@ -33,9 +41,11 @@ import type {
   EntryStatus,
   EventKind,
   FluidKind,
+  InfusionTotalSource,
   Monitors,
   PauseKey,
   RoundValues,
+  ShortCaseKind,
   StaffingMode,
   StartCaseValue,
   StepKind,
@@ -49,7 +59,16 @@ export const ANES_TABLES = ANESTHESIA_TABLES;
 export const UNSENT_TABLE = 'anesthesia_unsent';
 
 /** The entry tables a screen can chart into or strike from. */
-export type PhoneEntryTable = 'events' | 'doses' | 'fluids' | 'readings' | 'checklists' | 'controlledDrugs';
+export type PhoneEntryTable =
+  | 'events'
+  | 'doses'
+  | 'fluids'
+  | 'readings'
+  | 'checklists'
+  | 'controlledDrugs'
+  // Round 2: the steps of a drip, and where the patient went after the case.
+  | 'infusionSteps'
+  | 'handoffs';
 
 export const ENTRY_TABLE_NAMES: Record<PhoneEntryTable, string> = {
   events: ANES_TABLES.EVENTS,
@@ -58,6 +77,8 @@ export const ENTRY_TABLE_NAMES: Record<PhoneEntryTable, string> = {
   readings: ANES_TABLES.READINGS,
   checklists: ANES_TABLES.CHECKLIST,
   controlledDrugs: ANES_TABLES.CONTROLLED_DRUGS,
+  infusionSteps: INFUSION_STEPS_TABLE,
+  handoffs: HANDOFFS_TABLE,
 };
 
 /** The screen's name for a synced entry table, or null for any other table. */
@@ -152,6 +173,13 @@ export interface PhoneCase extends Omit<AnesCase, 'status'> {
   staffingChosen?: boolean;
   /** False while the monitors question is not stored: `monitors` then has none in use. */
   monitorsAnswered?: boolean;
+  /**
+   * Round 2: set on a short case only (anesthesia work outside an operation), with what it was
+   * for. Left out on an operation, so a row from before round 2 reads exactly as it did. The
+   * kind is set when the case is made and never changes.
+   */
+  kind?: 'short';
+  shortKind?: ShortCaseKind | null;
   encounterId: string | null;
   missionId: string | null;
   hospital: string | null;
@@ -200,6 +228,8 @@ export function caseFromRow(row: Row | null | undefined): PhoneCase | null {
     chartingSince: text(row.charting_since),
     createdById: text(row.created_by_id),
     receivedAt: text(row.received_at),
+    // A value this build does not know reads as an operation (caseKindOf).
+    ...(isShortCase(row) ? { kind: 'short' as const, shortKind: shortCaseKindOf({ kind: row.kind, shortKind: row.short_kind }) } : {}),
   };
 }
 
@@ -419,6 +449,56 @@ export function controlledDrugsFromRows(rows: readonly Row[] | undefined): Phone
   });
 }
 
+export type PhoneInfusionStep = CaseInfusionStep & EntryExtras;
+export type PhoneHandoff = CaseHandoff & EntryExtras;
+
+/**
+ * The steps of a case's drips, as stored: the rate, the total and their units exactly as
+ * they were typed. A row whose step is not one this build knows, or that names no drip or
+ * no drug, is left out rather than guessed at.
+ */
+export function infusionStepsFromRows(rows: readonly Row[] | undefined): PhoneInfusionStep[] {
+  return mapRows(rows, (row, base) => {
+    const step = INFUSION_STEP_KINDS.find((k) => k === row.step);
+    const infusionId = text(row.infusion_id);
+    const drug = text(row.drug);
+    if (!step || !infusionId || !drug) return null;
+    const source = INFUSION_TOTAL_SOURCES.find((s) => s === row.total_source) ?? null;
+    return {
+      ...base,
+      infusionId,
+      step,
+      drug,
+      drugKey: text(row.drug_key),
+      strength: text(row.strength),
+      route: text(row.route),
+      rate: num(row.rate),
+      rateUnit: text(row.rate_unit),
+      total: num(row.total),
+      totalUnit: text(row.total_unit),
+      totalSource: source,
+    };
+  });
+}
+
+/** Where the patient went and who took over, as stored. A row without a place is left out. */
+export function handoffsFromRows(rows: readonly Row[] | undefined): PhoneHandoff[] {
+  return mapRows(rows, (row, base) => {
+    const wentTo = text(row.went_to);
+    const wentToLabel = text(row.went_to_label);
+    if (!wentTo || !wentToLabel) return null;
+    return {
+      ...base,
+      wentTo,
+      wentToLabel,
+      wentToNote: text(row.went_to_note),
+      receiverUserId: text(row.receiver_user_id),
+      receiverName: text(row.receiver_name),
+      receiverRole: text(row.receiver_role),
+    };
+  });
+}
+
 // --- Writes ---
 
 export function insert(table: string, id: string, columns: Record<string, unknown>): Statement {
@@ -496,11 +576,18 @@ export function startCaseStatements(input: {
   author: Author;
   nowIso: string;
   newId: () => string;
+  /**
+   * The mission the case goes on (@firstline/shared/anesthesia caseMission.ts): the one the
+   * patient is planned on, or the one the person picked. Null or left out: no mission, and the
+   * row is written as it was before a case could take one.
+   */
+  missionId?: string | null;
 }): Statement[] {
   const { caseId, patientId, value, author, nowIso, newId } = input;
   const out: Statement[] = [
     insert(ANES_TABLES.CASES, caseId, {
       patient_id: patientId,
+      ...(input.missionId ? { mission_id: input.missionId } : {}),
       operation: value.operation,
       staffing_mode: value.staffingMode,
       technique: value.technique,
@@ -609,6 +696,68 @@ export function controlledDrugStatement(stamp: EntryStamp, v: ControlledDrugValu
     unit: v.unit,
     witness_user_id: v.witnessUserId,
     witness_name: v.witnessName?.trim() || null,
+  });
+}
+
+/**
+ * One step of a drip: its start (the entry's own id is the drip's id), a change of rate, or
+ * its stop. The rate, the total and their units are stored as they were typed: nothing is
+ * converted or rounded here. A stop's total is optional; with one it says whether the person
+ * typed it or took the figure the form showed.
+ */
+export type InfusionStepValue =
+  | { step: 'start'; drug: string; drugKey: string | null; strength: string | null; route: string | null; rate: number; rateUnit: string }
+  | { step: 'rate'; infusionId: string; drug: string; drugKey: string | null; strength: string | null; route: string | null; rate: number; rateUnit: string }
+  | {
+      step: 'stop';
+      infusionId: string;
+      drug: string;
+      drugKey: string | null;
+      strength: string | null;
+      route: string | null;
+      total: { amount: number; unit: string; source: InfusionTotalSource } | null;
+    };
+
+export function infusionStepStatement(stamp: EntryStamp, v: InfusionStepValue): Statement {
+  return insert(INFUSION_STEPS_TABLE, stamp.id, {
+    ...entryColumns(stamp),
+    infusion_id: v.step === 'start' ? stamp.id : v.infusionId,
+    step: v.step,
+    drug: v.drug,
+    drug_key: v.drugKey,
+    strength: v.strength,
+    route: v.route,
+    rate: v.step === 'stop' ? null : v.rate,
+    rate_unit: v.step === 'stop' ? null : v.rateUnit,
+    total: v.step === 'stop' && v.total ? v.total.amount : null,
+    total_unit: v.step === 'stop' && v.total ? v.total.unit : null,
+    total_source: v.step === 'stop' && v.total ? v.total.source : null,
+  });
+}
+
+export interface HandoffValue {
+  /** The destination's key, and its label as the form showed it. */
+  wentTo: string;
+  wentToLabel: string;
+  wentToNote: string | null;
+  /** The account that took over, or null for a typed name or nobody. */
+  receiverUserId: string | null;
+  receiverName: string | null;
+  /** As typed. A label, never a right. */
+  receiverRole: string | null;
+}
+
+export function handoffStatement(stamp: EntryStamp, v: HandoffValue): Statement {
+  const name = v.receiverName?.trim() || null;
+  return insert(HANDOFFS_TABLE, stamp.id, {
+    ...entryColumns(stamp),
+    went_to: v.wentTo,
+    went_to_label: v.wentToLabel,
+    went_to_note: v.wentToNote?.trim() || null,
+    // An account and a role are kept only beside a name (the server's rule too).
+    receiver_user_id: name ? v.receiverUserId : null,
+    receiver_name: name,
+    receiver_role: name ? v.receiverRole?.trim() || null : null,
   });
 }
 

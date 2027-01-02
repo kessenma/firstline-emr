@@ -1,7 +1,7 @@
 // apps/mobile/src/components/admin/sections/newSignups/NewSignupsView.tsx
 // Main view component for New Signups section - uses shared UserCard and theme
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -9,10 +9,15 @@ import {
   StyleSheet,
   RefreshControl,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
+import { Check, ChevronDown, FileText, MapPin } from 'lucide-react-native';
+import { isClinician } from '@firstline/shared/user';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, typography, borderRadius } from '../../../../utils/theme';
 import { useNewSignupsViewModel } from '../../../../viewModels/admin/useNewSignupsViewModel';
+import { useAdminMedicalLicence } from '../../../../viewModels/admin/useAdminMedicalLicence';
+import { useMissions } from '../../../../hooks/useMissions';
 import {
   EmptyState,
   ErrorState,
@@ -24,6 +29,16 @@ import {
 import type { NewSignupUser } from '../../../../viewModels/admin/useNewSignupsViewModel';
 import { FlashList } from '@shopify/flash-list';
 import { denyConfirmMessage } from '../../../../utils/admin/denyConfirm';
+import {
+  NO_MISSION_LABEL,
+  approveConfirmText,
+  missionChoiceLabel,
+  telegramStatusLine,
+} from '../../../../utils/admin/userSections';
+import { BottomSheet } from '../../../BottomSheet';
+import { FullScreenMediaViewer } from '../../../ui/FullScreenMediaViewer';
+import { thrownText } from '../../../../utils/apiFailure';
+import { Button } from '../../../ui/Button';
 
 export default function NewSignupsView() {
   const colors = useThemeColors();
@@ -43,7 +58,38 @@ export default function NewSignupsView() {
     clearSelection,
     approveUsers,
     denyUsers,
+    telegramById,
   } = useNewSignupsViewModel();
+
+  // Mission the approved people also join (web: the select beside "Approve Selected").
+  const { missions } = useMissions();
+  const [missionId, setMissionId] = useState<string | null>(null);
+  const [missionPickerOpen, setMissionPickerOpen] = useState(false);
+  const chosenMission = useMemo(
+    () => missions.find(m => m.id === missionId) ?? null,
+    [missions, missionId],
+  );
+  const missionLabel = chosenMission ? missionChoiceLabel(chosenMission) : null;
+
+  // Medical licences of a clinician who signed up (web: "View License").
+  const {
+    openFor: licenceFor,
+    items: licenceItems,
+    loading: licenceLoading,
+    error: licenceError,
+    open: openLicenceFor,
+    close: closeLicence,
+    refresh: refreshLicence,
+  } = useAdminMedicalLicence();
+  const openLicence = (user: NewSignupUser) => {
+    void openLicenceFor(user.id, `${user.firstName} ${user.lastName}`);
+  };
+  React.useEffect(() => {
+    if (licenceFor && !licenceLoading && licenceError) {
+      Alert.alert(licenceFor.name, licenceError);
+      closeLicence();
+    }
+  }, [licenceFor, licenceLoading, licenceError, closeLicence]);
 
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -72,13 +118,15 @@ export default function NewSignupsView() {
     setConfirmDialog({
       visible: true,
       title: 'Confirm Approval',
-      message: `Approve ${user.firstName} ${user.lastName}?`,
+      message: approveConfirmText(1, `${user.firstName} ${user.lastName}`, missionLabel),
       variant: 'success',
       confirmLabel: 'Approve',
       onConfirm: async () => {
         setIsProcessing(true);
         try {
-          await approveUsers([user.id]);
+          await approveUsers([user.id], missionId);
+        } catch (err) {
+          Alert.alert("Couldn't approve", thrownText(err, 'Failed to approve users'));
         } finally {
           setIsProcessing(false);
           closeDialog();
@@ -113,13 +161,15 @@ export default function NewSignupsView() {
     setConfirmDialog({
       visible: true,
       title: 'Confirm Approval',
-      message: `Are you sure you want to approve ${selectedUserIds.length} user${selectedUserIds.length > 1 ? 's' : ''}?`,
+      message: approveConfirmText(selectedUserIds.length, null, missionLabel),
       variant: 'success',
       confirmLabel: `Approve (${selectedUserIds.length})`,
       onConfirm: async () => {
         setIsProcessing(true);
         try {
-          await approveUsers(selectedUserIds);
+          await approveUsers(selectedUserIds, missionId);
+        } catch (err) {
+          Alert.alert("Couldn't approve", thrownText(err, 'Failed to approve users'));
         } finally {
           setIsProcessing(false);
           closeDialog();
@@ -157,65 +207,126 @@ export default function NewSignupsView() {
   };
 
   // Render item using shared UserCard
-  const renderItem = ({ item }: { item: NewSignupUser }) => (
-    <UserCard
-      user={item}
-      showCheckbox
-      selected={selectedUserIds.includes(item.id)}
-      onSelect={() => toggleUserSelection(item.id)}
-      actions={[
-        <TouchableOpacity
-          key="approve"
-          onPress={() => handleApproveSingle(item)}
-          disabled={isProcessing}
-          style={[
-            styles.actionButton,
-            { backgroundColor: colors.success + '15' },
-          ]}
-        >
-          <Text style={[styles.actionButtonText, { color: colors.success }]}>
-            Approve
-          </Text>
-        </TouchableOpacity>,
-        <TouchableOpacity
-          key="deny"
-          onPress={() => handleDenySingle(item)}
-          disabled={isProcessing}
-          style={[
-            styles.actionButton,
-            { backgroundColor: colors.error + '15' },
-          ]}
-        >
-          <Text style={[styles.actionButtonText, { color: colors.error }]}>
-            Deny
-          </Text>
-        </TouchableOpacity>,
-      ]}
-    />
-  );
+  const renderItem = ({ item }: { item: NewSignupUser }) => {
+    const telegram = telegramStatusLine(telegramById[item.id]);
+    const opening = licenceLoading && licenceFor?.userId === item.id;
+    return (
+      <UserCard
+        user={item}
+        showCheckbox
+        selected={selectedUserIds.includes(item.id)}
+        onSelect={() => toggleUserSelection(item.id)}
+        details={telegram ? [telegram] : undefined}
+        actions={[
+          ...(isClinician(item.accountType)
+            ? [
+                <Button
+                  key="licence"
+                  variant="outline"
+                  size="sm"
+                  leftIcon={FileText}
+                  loading={opening}
+                  onPress={() => openLicence(item)}
+                  accessibilityLabel={`View medical licence of ${item.firstName} ${item.lastName}`}
+                >
+                  Licence
+                </Button>,
+              ]
+            : []),
+          <TouchableOpacity
+            key="approve"
+            onPress={() => handleApproveSingle(item)}
+            disabled={isProcessing}
+            style={[
+              styles.actionButton,
+              { backgroundColor: colors.success + '15' },
+            ]}
+          >
+            <Text style={[styles.actionButtonText, { color: colors.success }]}>
+              Approve
+            </Text>
+          </TouchableOpacity>,
+          <TouchableOpacity
+            key="deny"
+            onPress={() => handleDenySingle(item)}
+            disabled={isProcessing}
+            style={[
+              styles.actionButton,
+              { backgroundColor: colors.error + '15' },
+            ]}
+          >
+            <Text style={[styles.actionButtonText, { color: colors.error }]}>
+              Deny
+            </Text>
+          </TouchableOpacity>,
+        ]}
+      />
+    );
+  };
 
-  // Select all header
+  // Select all header, and the mission approved people also join
   const renderHeader = () => {
     if (users.length === 0) return null;
 
     return (
+      <View>
+        <TouchableOpacity
+          style={[styles.missionRow, { borderColor: colors.border, backgroundColor: colors.surface }]}
+          onPress={() => setMissionPickerOpen(true)}
+          disabled={isProcessing}
+          accessibilityRole="button"
+          accessibilityLabel={`Mission on approve: ${missionLabel ?? NO_MISSION_LABEL}`}
+          accessibilityHint="Choose a mission the approved people also join"
+        >
+          <MapPin size={16} color={colors.textSecondary} />
+          <View style={styles.missionText}>
+            <Text style={[styles.missionCaption, { color: colors.textSecondary }]}>
+              Mission on approve
+            </Text>
+            <Text style={[styles.missionValue, { color: colors.text }]} numberOfLines={1}>
+              {missionLabel ?? NO_MISSION_LABEL}
+            </Text>
+          </View>
+          <ChevronDown size={18} color={colors.textSecondary} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.selectAllRow}
+          onPress={toggleSelectAll}
+          disabled={isProcessing}
+        >
+          <View
+            style={[
+              styles.selectAllCheckbox,
+              {
+                backgroundColor: isAllSelected ? colors.primary : 'transparent',
+                borderColor: isAllSelected ? colors.primary : colors.border,
+              },
+            ]}
+          />
+          <Text style={[styles.selectAllText, { color: colors.text }]}>
+            {isAllSelected ? 'Deselect All' : 'Select All'} ({users.length})
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  const renderMissionChoice = (id: string | null, label: string) => {
+    const chosen = missionId === id;
+    return (
       <TouchableOpacity
-        style={styles.selectAllRow}
-        onPress={toggleSelectAll}
-        disabled={isProcessing}
+        key={id ?? 'none'}
+        style={[styles.choiceRow, { borderBottomColor: colors.border }]}
+        onPress={() => {
+          setMissionId(id);
+          setMissionPickerOpen(false);
+        }}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: chosen }}
       >
-        <View
-          style={[
-            styles.selectAllCheckbox,
-            {
-              backgroundColor: isAllSelected ? colors.primary : 'transparent',
-              borderColor: isAllSelected ? colors.primary : colors.border,
-            },
-          ]}
-        />
-        <Text style={[styles.selectAllText, { color: colors.text }]}>
-          {isAllSelected ? 'Deselect All' : 'Select All'} ({users.length})
-        </Text>
+        <Text style={[styles.choiceText, { color: colors.text }]}>{label}</Text>
+        {chosen ? <Check size={18} color={colors.primary} /> : null}
       </TouchableOpacity>
     );
   };
@@ -314,6 +425,30 @@ export default function NewSignupsView() {
         onConfirm={confirmDialog.onConfirm}
         onCancel={closeDialog}
       />
+
+      {/* Mission the approved people also join */}
+      <BottomSheet
+        visible={missionPickerOpen}
+        onClose={() => setMissionPickerOpen(false)}
+        title="Mission on approve"
+        snapPoint={60}
+        showHandle
+        showCloseButton
+      >
+        <Text style={[styles.pickerNote, { color: colors.textSecondary }]}>
+          People you approve are also added to this mission.
+        </Text>
+        {renderMissionChoice(null, NO_MISSION_LABEL)}
+        {missions.map(m => renderMissionChoice(m.id, missionChoiceLabel(m)))}
+      </BottomSheet>
+
+      {/* Medical licences */}
+      <FullScreenMediaViewer
+        visible={!!licenceFor && licenceItems.length > 0}
+        items={licenceItems}
+        onClose={closeLicence}
+        onRequestRefresh={(_item, index) => refreshLicence(index)}
+      />
     </View>
   );
 }
@@ -353,6 +488,48 @@ const styles = StyleSheet.create({
   actionButtonText: {
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.semibold,
+  },
+  missionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: spacing.base,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+  },
+  missionText: {
+    flex: 1,
+  },
+  missionCaption: {
+    fontSize: typography.fontSize.xs,
+    lineHeight: Math.round(typography.fontSize.xs * 1.25),
+  },
+  missionValue: {
+    fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
+    fontWeight: typography.fontWeight.semibold,
+  },
+  pickerNote: {
+    fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
+    marginBottom: spacing.sm,
+  },
+  choiceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 48,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  choiceText: {
+    flex: 1,
+    fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
   },
   footerLoader: {
     flexDirection: 'row',

@@ -19,6 +19,7 @@ import { rebuildSpecialtyHoldings } from "@/lib/specialties/copy";
 import type { ConflictStrategy, RestoreTableResult } from "@firstline/shared/admin";
 import {
   checkBackupFile,
+  MissingBackupTablesError,
   readTableRecords,
   type BackupSource,
   type CheckedBackup,
@@ -524,6 +525,8 @@ const ANESTHESIA_LINKS: Record<string, Array<[field: string, table: string]>> = 
   drug_list: [["updatedById", "users"]],
   la_limit_tables: [["pickedById", "users"]],
   patient_clearances: [["markedById", "users"]],
+  // Organization modules: who switched a module (the name stays beside it).
+  org_modules: [["changedById", "users"]],
   // My cases: names sit beside the account links; a mission not on this server leaves the row
   // under its scope key. mission_roles.user_id is the row itself and is never dropped.
   case_assignments: [
@@ -1052,6 +1055,15 @@ export async function restoreTables(
   options: Omit<RestoreOptions, "backupData">,
 ): Promise<RestoreTableResult[]> {
   const { conflictStrategy, destructive } = options;
+
+  // A destructive restore empties every selected table before reading the file's rows: a table
+  // the file has no data for would be emptied and nothing put back. Refuse before anything is
+  // touched. (Without emptying, such a table is only reported as "not found" below.)
+  if (destructive) {
+    const missing = options.selectedTables.filter((t) => tables(t) === null);
+    if (missing.length > 0) throw new MissingBackupTablesError(missing);
+  }
+
   const selectedTables = withCompanionTables(options.selectedTables, tables);
 
   // Q117: automatic sending to OpenEMR pauses before anything is written, until an admin resumes

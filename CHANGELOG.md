@@ -17,8 +17,20 @@ How to add a line:
 
 ### Added
 
+- [staff] [phone] Start here names the short case, drips, paper pages and a mission's anesthesia settings.
+- [staff] [phone] A short anesthesia record for work outside an operation.
+- [admins] [web] A mission's Drugs page shows what the anesthesia records say was used and what was asked for.
+- [staff] [web] Drugs on this mission: a sheet the mission's anesthesia team keeps (on site, needed, notes), with a history under each row.
+- [staff] [web] Drugs on this mission: a number or a note for what is on site and what is needed, and which rows are short.
+- [staff] [web] Drugs on this mission: pick needed drugs from lists, and print the list.
+- [staff] [web] Ask the clinic: a link for local staff to report which drugs are on site.
+- [admins] [web] Medical Orders can be narrowed to one mission, and say what that mission's drugs sheet holds for a medicine of the same name.
+- [staff] [phone] A mission's anesthesia settings can be set on the phone.
+- [staff] [phone] Drugs on this mission on the phone, offline too.
+- [staff] [phone] The assessment before anesthesia can be written on the phone, also without a connection.
 - [admins] [web] An admin can let anesthesia leads change the drug list and the case templates; every change is kept with who and when (beta).
 - [staff] [web] Ask for anesthesia from a chart, now or later; open requests show on the Theatre list (beta).
+- [staff] [phone] Ask for anesthesia from a chart; take a request from the Theatre list (beta).
 - [admins] [web] A mission's anesthesia lead can open and change that mission's Anesthesia settings (beta).
 - [staff] [web, phone] Backup codes for two-step sign-in, for when your phone is lost.
 - [staff] [phone] Signing out asks whether to keep or remove this phone's patient data.
@@ -45,9 +57,19 @@ How to add a line:
 - [staff] [phone] A procedure note can be filled from the case.
 - [staff] [web] The anesthesia record on the chart and its printed page show drips, where the patient went, and paper pages (beta).
 - [staff] [phone] The Theatre list shows anesthesia facts on running cases (beta).
+- [staff] [phone] Drips: start, change the rate, stop, and type the total (beta).
+- [staff] [phone] After a case: where the patient went and who took over (beta).
+- [staff] [phone] A photo of a paper anesthesia record can be attached to a case (in review).
+- [staff] [phone] The anesthesia page view shows drips (in review).
+- [staff] [phone] Triage can give "Triage: cleared", or take it back, on the phone; it needs a connection (in review).
 
 ### Changed
 
+- [staff] [phone] The anesthesia assessment's fasting times are picked on the phone's date and time wheels in place of typed fields.
+- [staff] [web, phone] The anesthesia record is marked "In review" in place of "Beta".
+- [staff] [phone] An anesthesia case started from a chart takes the mission the patient is planned on; with none or several, the form asks which.
+- [it] [server] A new anesthesia case keeps the mission it names only when the patient has a case on that mission or the person who starts it is on it.
+- [staff] [web, phone] A mission's "Anesthesia lead" and "Surgical lead" are now "Head of anesthesia" and "Head of surgery".
 - [staff] [web, phone] Signing out ends your session on the server.
 - [staff] [phone] A clinician's phone holds only the charts that clinician may open.
 - [staff] [web, phone] Wrong passwords and codes count toward one limit per account, with waits that grow.
@@ -57,6 +79,15 @@ How to add a line:
 
 ### Fixed
 
+- [staff] [phone, web] A drip that was never stopped no longer reads as running on a finished or signed anesthesia record; the Missing list names it.
+- [staff] [phone] Starting a short case, the Where field stays above the keyboard while you type.
+- [staff] [phone] Leaving a mission's Anesthesia settings with a change that is not saved asks first.
+- [staff] [phone] On the anesthesia Page tab, a drug name is no longer broken inside the word at the largest text.
+- [staff] [phone, web] The notice to a newly marked head of anesthesia no longer says that the settings are on the web only.
+- [admins] [phone] In Edit Mission, the Anesthesia settings row no longer stands under the label "On the web admin".
+- [staff] [phone, web] On the anesthesia page, two rates of one drip set close together are no longer printed over each other.
+- [staff] [phone] The anesthesia page says "No dose charted yet." under Drugs only.
+- [staff] [phone, web] The help of "Minutes between rounds in recovery" says the phone's After tab counts with it.
 - [admins] [phone] On the demo, Beta Features shows the anesthesia record as on and locked, instead of "Not available in the demo".
 - [staff] [phone] The Round button on the anesthesia watcher's screen shows its whole label.
 - [staff] [phone] An open anesthesia case keeps its tabs in reach at the largest text sizes.

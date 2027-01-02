@@ -13,6 +13,7 @@ import { verifySession } from "@/lib/dal";
 import { markNotificationAsRead } from "@/lib/notification-helpers";
 import { publicBaseUrl } from "@/lib/delivery/staffBot";
 import { appLink, isPhone } from "@/lib/staff-bot/openInApp";
+import { requestI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,7 @@ export default async function GoPage(props: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ web?: string }>;
 }) {
+  await requestI18n(); // the page's text waits for the request's language
   const { id } = await props.params;
   if (!UUID.test(id)) return <Message text="This link isn't valid." />;
 

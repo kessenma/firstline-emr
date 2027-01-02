@@ -14,9 +14,11 @@ import { useRecordChartOpen } from '../hooks/useChartOpenRecord';
 import { useChartOnPhone } from '../hooks/useChartOnPhone';
 import { ChartNotOnPhoneNotice } from '../components/patient-chart/ChartNotOnPhoneNotice';
 import { CHART_GONE_NOTICE_MS } from '../utils/chartOnPhone';
+import { useBackToNotifications, type BackNavigation } from '../hooks/useBackToNotifications';
+import { ANESTHESIA_RECORD_MODULE, useModule } from '../hooks/useModule';
 
 type RootStackParamList = {
-  PatientChart: { patientId: string; initialTab?: string; returnTo?: string };
+  PatientChart: { patientId: string; initialTab?: string; returnTo?: string; fromNotification?: boolean };
 };
 
 type PatientChartScreenRouteProp = RouteProp<
@@ -30,7 +32,8 @@ export default function PatientChartScreen() {
   const navigation = useNavigation();
   const navigationAny = navigation as any;
   const route = useRoute<PatientChartScreenRouteProp>();
-  const { patientId, initialTab, returnTo } = route.params;
+  const { patientId, initialTab, returnTo, fromNotification } = route.params;
+  const anesthesiaOn = useModule(ANESTHESIA_RECORD_MODULE);
   // The record of chart access: this phone opened this chart (sent, or queued offline).
   useRecordChartOpen(patientId);
   const { hideTabBar, showTabBar } = useTabBarVisibility();
@@ -52,14 +55,23 @@ export default function PatientChartScreen() {
     }, [hideTabBar, showTabBar, tabBarKey])
   );
 
+  // Opened by a notice: Back pops the chart and returns to Notifications (D7).
+  const backToNotifications = useBackToNotifications(
+    navigation as unknown as BackNavigation,
+    fromNotification,
+    'PatientDashboard',
+  );
+
   const handleBack = useCallback(() => {
-    if (returnTo) {
+    if (fromNotification) {
+      backToNotifications();
+    } else if (returnTo) {
       // Navigate back to the originating tab (e.g. Notifications)
       (navigation as any).navigate(returnTo);
     } else if (navigation.canGoBack()) {
       navigation.goBack();
     }
-  }, [navigation, returnTo]);
+  }, [navigation, returnTo, fromNotification, backToNotifications]);
 
   // The phone holds only the charts this person may open. One that leaves while open (a look
   // ended, removed from the care team) says so and goes back; one that was just granted shows
@@ -89,9 +101,11 @@ export default function PatientChartScreen() {
             navigationAny.navigate('Messages', { openThreadId: threadId })
           }
           // Anesthesia record (Beta): the chart shows its bar only while the organization has
-          // the feature on, and only here, where these screens can be reached.
-          onStartAnesthesiaCase={() => navigationAny.navigate('AnesthesiaStart', { patientId })}
-          onOpenAnesthesiaCases={() => navigationAny.navigate('AnesthesiaCases', { patientId })}
+          // the module on (org-modules seam), and only here, where these screens can be reached.
+          onStartAnesthesiaCase={anesthesiaOn ? () => navigationAny.navigate('AnesthesiaStart', { patientId }) : undefined}
+          onStartAnesthesiaShortCase={anesthesiaOn ? () => navigationAny.navigate('AnesthesiaShortCase', { patientId }) : undefined}
+          onOpenAnesthesiaCases={anesthesiaOn ? () => navigationAny.navigate('AnesthesiaCases', { patientId }) : undefined}
+          onOpenAnesthesiaAssessment={anesthesiaOn ? () => navigationAny.navigate('AnesthesiaAssessment', { patientId }) : undefined}
         />
       </PatientChartProvider>
     </View>

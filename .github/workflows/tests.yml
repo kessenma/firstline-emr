@@ -8,7 +8,8 @@ name: Tests
 #   packages/shared           bun test
 #   apps/cli                  bun test src
 #   apps/mobile               jest
-#   apps/notifications-server go test ./...
+#   apps/telegram-bots        go test ./...
+#   apps/push-gateway         go vet ./... and go test -race ./...
 #
 # apps/web's `test` script calls ~/.bun/bin/bun, which a runner doesn't have, so the
 # jobs call bun directly. Files that already failed on main when this workflow was
@@ -158,7 +159,9 @@ jobs:
             n=$((n+1))
             psql "$PG/postgres" -qc "CREATE DATABASE t_$n TEMPLATE fl_template"
             echo "::group::$f ($var)"
-            env "$var=$PG/t_$n" bun test "$f"
+            # Each file builds and tears down databases, and the runner is several times slower
+            # than a laptop: bun's 5 s default cut tests and setup hooks short (29-30 Dec).
+            env "$var=$PG/t_$n" bun test --timeout 60000 "$f"
             rc=$?
             echo "::endgroup::"
             if [ "$rc" = 0 ]; then echo "✔ $f"; else echo "✖ $f"; failed+=("$f"); fi
@@ -203,8 +206,8 @@ jobs:
           '<rootDir>/__tests__/App.test.tsx'
           '<rootDir>/src/components/admin/shared/__tests__/SharedComponents.test.tsx'
 
-  go:
-    name: notifications-server (go)
+  telegram-bots:
+    name: telegram-bots (go)
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -215,9 +218,30 @@ jobs:
       - name: 🐹 Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: apps/notifications-server/go.mod
-          cache-dependency-path: apps/notifications-server/go.sum
+          go-version-file: apps/telegram-bots/go.mod
+          cache-dependency-path: apps/telegram-bots/go.sum
 
-      - name: 🧪 apps/notifications-server
-        working-directory: apps/notifications-server
+      - name: 🧪 apps/telegram-bots
+        working-directory: apps/telegram-bots
         run: go test ./...
+
+  push-gateway:
+    name: push-gateway (go)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: 🐹 Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: apps/push-gateway/go.mod
+          cache-dependency-path: apps/push-gateway/go.sum
+
+      - name: 🧪 apps/push-gateway
+        working-directory: apps/push-gateway
+        run: |
+          go vet ./...
+          go test -race ./...

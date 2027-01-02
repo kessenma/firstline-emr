@@ -31,6 +31,7 @@ import {
 import type { ListHistoryState } from "@/components/adminDashboard/sections/beta-features/anesthesia/listsEditor";
 import { Alert, AlertDescription } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/button";
+import { t } from "@firstline/shared/i18n";
 
 /** How many lines show before "Show all". */
 export const LIST_HISTORY_FIRST = 10;
@@ -99,7 +100,7 @@ export function ListHistory({ list, state, demo = false, defaultOpen = false, fo
                   <li key={change.id} className="flex flex-col gap-1 py-2" data-list-change={change.change} data-list-change-as={change.byAs}>
                     <span className="text-sm font-medium text-foreground">{words.what}</span>
                     <span className="text-xs text-muted-foreground">
-                      {`${change.byName?.trim() || "Name not kept"}, ${byAsWords(change.byAs)} · ${formatWhen(change.at)}`}
+                      {t("{name}, {as} · {when}", { name: change.byName?.trim() || t("Name not kept"), as: byAsWords(change.byAs), when: formatWhen(change.at) })}
                     </span>
                     {words.details.length > 0 && (
                       <ul className="flex flex-col gap-0.5 text-sm text-foreground">

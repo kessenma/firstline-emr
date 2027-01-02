@@ -2,6 +2,7 @@
 'use client';
 
 import { accountTypeWord } from "@firstline/shared/patient";
+import { accountTypeLabel, shown } from "@/lib/i18n/labels";
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioCard } from '@/components/ui/radio-card';
-import { DoctorSpecialties } from '@/data/doctorSpecialty.enum';
+import { useOfferedSpecialtyNames } from '@/hooks/useOfferedSpecialties';
 import { LanguagesList } from '@/data/languages.enum';
 import { AlertCircle, CheckCircle, Mail, User, Calendar, Languages, Eye, EyeOff, UserCog, UserPlus } from 'lucide-react';
 import { getRoleTheme } from '@firstline/shared/theme';
@@ -65,6 +66,8 @@ function AdminUserCreationViewContent() {
     } = useAdminUserCreationViewModel();
 
     const { setToast } = useToast();
+    // The organization's specialties (org-modules D7).
+    const offeredSpecialties = useOfferedSpecialtyNames('people');
     const [showPassword, setShowPassword] = useState(false);
     const [showEmailConfirmation, setShowEmailConfirmation] = useState(false);
     const [isEmailSent, setIsEmailSent] = useState(false);
@@ -217,8 +220,8 @@ function AdminUserCreationViewContent() {
                                             <div className="flex items-center space-x-3">
                                                 <RoleIcon accountType={type} className="w-5 h-5" />
                                                 <div>
-                                                    <div className="font-medium">{role.label}</div>
-                                                    <div className="text-sm text-muted-foreground">{role.description}</div>
+                                                    <div className="font-medium">{shown(role.label)}</div>
+                                                    <div className="text-sm text-muted-foreground">{shown(role.description)}</div>
                                                 </div>
                                             </div>
                                         </RadioCard.Item>
@@ -321,7 +324,7 @@ function AdminUserCreationViewContent() {
                                 <div>
                                     <Label>Medical Specialties (Maximum 2)</Label>
                                     <div className="grid overflow-y-auto grid-cols-1 gap-2 mt-2 max-h-60">
-                                        {DoctorSpecialties.map((specialty) => {
+                                        {offeredSpecialties.map((specialty) => {
                                             const current = formData.doctorSpecialty || [];
                                             const isChecked = current.includes(specialty);
                                             const isDisabled = !isChecked && current.length >= 2;
@@ -459,7 +462,7 @@ function AdminUserCreationViewContent() {
                         <div className="p-4 space-y-2 bg-card rounded-lg">
                             <div><strong>Name:</strong> {formData.firstName} {formData.lastName}</div>
                             <div><strong>Email:</strong> {formData.email}</div>
-                            <div><strong>Account Type:</strong> {accountTypeWord(formData.accountType)}</div>
+                            <div><strong>Account Type:</strong> {accountTypeLabel(accountTypeWord(formData.accountType))}</div>
 
                         </div>
 

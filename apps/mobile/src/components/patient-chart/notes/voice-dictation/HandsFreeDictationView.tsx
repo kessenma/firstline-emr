@@ -12,7 +12,7 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
-import { Mic, Check, X, Volume2, AudioLines } from 'lucide-react-native';
+import { Mic, Check, X, Volume2, AudioLines, Save, PencilLine } from 'lucide-react-native';
 import { useLLM } from 'react-native-executorch';
 import { Button } from '../../../ui/Button';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
@@ -22,26 +22,57 @@ import {
   useHandsFreeDictation,
   FIELD_ORDER,
   FIELD_LABELS,
-  TRIGGER_WORDS,
 } from './useHandsFreeDictation';
+import { useVoiceCommandWords } from '../../../../hooks/useVoiceCommandWords';
 import { LLM_MODEL } from './constants';
 import { useProofreadingSuggestions } from './useProofreadingSuggestions';
 import { ProofreadingSuggestionCard } from './ProofreadingSuggestionCard';
 import { TriggerWordIndicator } from './TriggerWordIndicator';
 import type { DictationResult } from './useVoiceDictation';
+import { useDictationReport, type DictationChangeHandler } from './useDictationReport';
+import { hasDictatedText } from './dictationDraft';
 import { typeStyles, fontForWeight } from '../../../../theme/typography';
 
 const NUM_LEVEL_BARS = 5;
 
 interface HandsFreeDictationViewProps {
+  /** Open the typed note form with the dictated text. */
   onFieldsReady: (fields: DictationResult) => void;
+  /** Save the dictated note as a draft straight from the review. */
+  onSaveDraft?: (fields: DictationResult) => void;
+  /** Publish straight from the review (every field filled). */
+  onPublish?: (fields: DictationResult) => void;
+  /** Each change of the text (live sentence included), for the crash-safe draft. */
+  onDictationChange?: DictationChangeHandler;
+  /** Cancel was tapped mid-dictation; gets the text so far (before it is cleared). */
+  onCancel?: (fields: DictationResult) => void;
+  /** A draft's text: Hands-Free starts at its first empty field and appends. */
+  initialContent?: DictationResult;
 }
 
 export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
   onFieldsReady,
+  onSaveDraft,
+  onPublish,
+  onDictationChange,
+  onCancel,
+  initialContent,
 }) => {
   const colors = useThemeColors();
-  const hf = useHandsFreeDictation();
+  const hf = useHandsFreeDictation({
+    keptAsDraft: !!onDictationChange,
+    initialValues: initialContent,
+  });
+  const continuingDraft = hasDictatedText(initialContent);
+  const currentText = useDictationReport({
+    values: hf.fieldValues,
+    currentField: hf.currentField,
+    live: hf.liveTranscript,
+    listening: hf.state === 'listening',
+    onChange: onDictationChange,
+  });
+  // The person's command words, for the hint while listening.
+  const { words: commandWords } = useVoiceCommandWords();
   const pulseAnim = React.useRef(new Animated.Value(1)).current;
 
   // LLM proofreading — only active in review state
@@ -102,6 +133,21 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
     hf.reset();
   };
 
+  const handleSaveDraft = () => {
+    if (!onSaveDraft) return;
+    onSaveDraft(hf.getResult());
+    hf.reset();
+  };
+
+  const handlePublish = () => {
+    if (!onPublish) return;
+    onPublish(hf.getResult());
+    hf.reset();
+  };
+
+  const allFieldsFilled = FIELD_ORDER.every(f => hf.fieldValues[f].trim().length > 0);
+  const anyField = FIELD_ORDER.some(f => hf.fieldValues[f].trim().length > 0);
+
   if (!hf.isSTTReady) {
     return (
       <View style={styles.loadingContainer}>
@@ -136,9 +182,9 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
             Hands-Free Dictation
           </Text>
           <Text style={[styles.idleDesc, { color: colors.textSecondary }]}>
-            Tap Start and the app will guide you through each field with voice
-            prompts. Speak naturally — recording stops automatically after a
-            pause.
+            {continuingDraft
+              ? 'Tap Start to add to this draft. The app starts at the first empty field and adds what you say to the text already there.'
+              : 'Tap Start and the app will guide you through each field with voice prompts. Speak naturally — recording stops automatically after a pause.'}
           </Text>
 
           <TouchableOpacity
@@ -295,12 +341,19 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
           <View style={[styles.triggerHint, { backgroundColor: colors.surfaceSecondary }]}>
             <Text style={[styles.triggerHintText, { color: colors.textSecondary }]}>
               Say{' '}
-              {TRIGGER_WORDS.slice(0, 3).map((w, i) => (
+              {commandWords.next.slice(0, 3).map((w, i) => (
                 <Text key={w} style={[styles.command, { color: colors.text }]}>
                   {i > 0 ? ', ' : ''}"{w}"
                 </Text>
               ))}
               {' '}to advance  —  or pause to auto-advance
+              {commandWords.back.length > 0 && (
+                <Text>
+                  {'  ·  '}
+                  <Text style={[styles.command, { color: colors.text }]}>"{commandWords.back[0]}"</Text>
+                  {' '}goes back
+                </Text>
+              )}
             </Text>
           </View>
         )}
@@ -309,7 +362,10 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
         <View style={styles.cancelContainer}>
           <TouchableOpacity
             style={[styles.cancelButton, { borderColor: colors.border }]}
-            onPress={hf.cancel}
+            onPress={() => {
+              onCancel?.(currentText);
+              hf.cancel();
+            }}
           >
             <X size={16} color={colors.textSecondary} />
             <Text style={[styles.cancelText, { color: colors.textSecondary }]}>
@@ -328,7 +384,11 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
         Review & Edit
       </Text>
       <Text style={[styles.reviewDesc, { color: colors.textSecondary }]}>
-        Edit any fields below, then tap Fill Note to finish.
+        {onDictationChange
+          ? 'Your note is kept as a draft while you dictate. Edit any field, then save or publish it.'
+          : onSaveDraft
+            ? 'Edit any field below, then save the note. Nothing is kept until you save.'
+            : 'Edit any fields below, then tap Fill Note to finish.'}
       </Text>
 
       <ScrollView
@@ -398,12 +458,50 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button variant="default" onPress={handleFillNote} style={styles.fillButton}>
-          <View style={styles.buttonInner}>
-            <Check size={18} color={colors.textInverse} />
-            <Text style={[styles.buttonText, { color: colors.textInverse }]}>Fill Note</Text>
-          </View>
-        </Button>
+        {onSaveDraft ? (
+          <>
+            <View style={styles.footerRow}>
+              <Button
+                variant="outline"
+                onPress={handleSaveDraft}
+                disabled={!anyField}
+                leftIcon={Save}
+                style={styles.footerButton}
+                testID="handsfree-save-draft"
+              >
+                Save draft
+              </Button>
+              {onPublish && (
+                <Button
+                  variant="primary"
+                  onPress={handlePublish}
+                  disabled={!allFieldsFilled}
+                  leftIcon={Check}
+                  style={styles.footerButton}
+                  testID="handsfree-publish"
+                >
+                  Publish
+                </Button>
+              )}
+            </View>
+            <Button
+              variant="ghost"
+              onPress={handleFillNote}
+              leftIcon={PencilLine}
+              style={styles.fillButton}
+              testID="handsfree-open-form"
+            >
+              Open in the note form
+            </Button>
+          </>
+        ) : (
+          <Button variant="default" onPress={handleFillNote} style={styles.fillButton}>
+            <View style={styles.buttonInner}>
+              <Check size={18} color={colors.textInverse} />
+              <Text style={[styles.buttonText, { color: colors.textInverse }]}>Fill Note</Text>
+            </View>
+          </Button>
+        )}
       </View>
     </View>
   );
@@ -596,6 +694,14 @@ const styles = StyleSheet.create({
   },
   fillButton: {
     width: '100%',
+  },
+  footerRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  footerButton: {
+    flex: 1,
   },
   buttonInner: {
     flexDirection: 'row',

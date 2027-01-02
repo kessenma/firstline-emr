@@ -1,7 +1,7 @@
 // Docs: https://docs.firstline.care/admin/danger-zone/
 // apps/web/app/api/admin/patients/delete/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { patients, patientMedia, telegramThreads } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
@@ -14,19 +14,8 @@ export const dynamic = "force-dynamic";
 
 export async function DELETE(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    // Only admins can use this endpoint (read from the database on each call)
-    if (!session.isAdmin) {
-      return NextResponse.json(
-        { error: "Forbidden - Admin access required" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const searchParams = request.nextUrl.searchParams;
     const patientId = searchParams.get("id");

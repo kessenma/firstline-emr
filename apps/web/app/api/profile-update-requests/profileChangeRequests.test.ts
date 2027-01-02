@@ -598,8 +598,9 @@ describe("PATCH /api/admin/profile-update-requests/[requestId]", () => {
 
   test("only admins review; the action must be approve or deny", async () => {
     const id = await openRequest(NOOR, "accountType", "Triage");
-    expect((await review(id, { action: "approve" }, SAMI)).status).toBe(401);
-    expect((await review(id, { action: "approve" }, NOOR)).status).toBe(401);
+    // Signed in but not an admin: 403 (the admin rule, lib/org/http.ts).
+    expect((await review(id, { action: "approve" }, SAMI)).status).toBe(403);
+    expect((await review(id, { action: "approve" }, NOOR)).status).toBe(403);
     expect((await review(id, { action: "maybe" }, ADMIN)).status).toBe(400);
     expect(state.requests[0].status).toBe("pending");
     expect(user(NOOR).accountType).toBe(CLINICIAN);

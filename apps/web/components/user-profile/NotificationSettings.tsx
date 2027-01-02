@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { useUserSettings } from "./settings/UserSettingsViewModel";
 import { StaffBotCard } from "./StaffBotCard";
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
+import { T } from "@firstline/shared/i18n/react";
 
 interface NotificationToggleProps {
   icon: React.ReactNode;
@@ -58,6 +60,8 @@ function NotificationToggle({
 
 export function NotificationSettings() {
   const { settings, updateSettings, isLoading } = useUserSettings();
+  // Case-list notices are the surgery module's (org-modules seam).
+  const surgeryOn = useModule(SURGERY_MODULE);
 
   // Timezone change detection
   const [showTimezoneDialog, setShowTimezoneDialog] = useState(false);
@@ -157,9 +161,9 @@ export function NotificationSettings() {
             <p className="text-sm font-medium">Timezone Changed</p>
           </div>
           <p className="text-sm text-muted-foreground">
-            Your timezone changed from <strong>{s.quietHoursTimezone}</strong> to{" "}
+            <T>Your timezone changed from <strong>{s.quietHoursTimezone}</strong> to{" "}
             <strong>{detectedTimezone}</strong>. Your quiet hours are set to{" "}
-            {s.quietHoursStart}–{s.quietHoursEnd} ({s.quietHoursTimezone}).
+            {s.quietHoursStart}–{s.quietHoursEnd} ({s.quietHoursTimezone}).</T>
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" intent="outline" size="sm" onClick={handleKeepSameLocalTimes}>
@@ -218,14 +222,16 @@ export function NotificationSettings() {
           }
           disabled={!pushEnabled}
         />
-        <NotificationToggle
-          icon={<CalendarClock className="h-4 w-4" />}
-          label="Case list"
-          description="Put on, taken off or moved on a case, a published list, and calls for someone to take a case"
-          checked={s.notifyCaseList !== false}
-          onCheckedChange={(checked) => handleUpdate("notifyCaseList", checked)}
-          disabled={!pushEnabled}
-        />
+        {surgeryOn && (
+          <NotificationToggle
+            icon={<CalendarClock className="h-4 w-4" />}
+            label="Case list"
+            description="Put on, taken off or moved on a case, a published list, and calls for someone to take a case"
+            checked={s.notifyCaseList !== false}
+            onCheckedChange={(checked) => handleUpdate("notifyCaseList", checked)}
+            disabled={!pushEnabled}
+          />
+        )}
         <NotificationToggle
           icon={<Phone className="h-4 w-4" />}
           label="Staff Calls"

@@ -87,6 +87,12 @@ export const organizationProfile = pgTable(
     // Who may reset someone's two-factor sign-in (@firstline/shared/2fa resetPolicy.ts):
     // "any_admin" (default), "two_admins" or "off".
     twoFactorResetPolicy: varchar("two_factor_reset_policy", { length: 16 }).default("any_admin").notNull(),
+    // Which Arabic month names dates show (docs/features/languages README D22): "gulf" يناير
+    // (default), "levant" كانون الثاني or "both".
+    arabicMonthNames: varchar("arabic_month_names", { length: 10 }).default("gulf").notNull(),
+    // Draft (machine-written) patient languages an admin switched off (README D23), by stored
+    // name ("Farsi"). Empty: every draft language is on. Off: read as English for patients.
+    patientLanguagesOff: jsonb("patient_languages_off").$type<string[]>().default([]).notNull(),
     // Programs groundwork (docs/features/programs/README.md, Phase 0; @firstline/shared/org
     // workStyle.ts). Dark: every default is today's behaviour and nothing reads them yet.
     // How the organisation works: "missions" (default), "programs" or "both" (D5).
@@ -106,6 +112,11 @@ export const organizationProfile = pgTable(
     // anesthesia lead of a mission that is not completed may change the drug list and the case
     // templates. Never the limit table, the clearances or the Beta switch. Default off.
     anesthesiaLeadsEditLists: boolean("anesthesia_leads_edit_lists").default(false).notNull(),
+    // Organization modules (docs/features/org-modules/README.md, D18): the preset an admin last
+    // applied, "surgical", "telehealth" or "both" (@firstline/shared/modules). Null: never
+    // chosen, and the organization works as Surgical missions. The module switches themselves are
+    // in `org_modules`; this only says which preset filled them in.
+    modulePreset: varchar("module_preset", { length: 16 }),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -117,6 +128,10 @@ export const organizationProfile = pgTable(
       sql`${table.missionWord} in ('mission', 'program', 'project', 'deployment', 'service')`,
     ),
     check("organization_profile_cycle_start_month_check", sql`${table.cycleStartMonth} between 1 and 12`),
+    check(
+      "organization_profile_module_preset_check",
+      sql`${table.modulePreset} is null or ${table.modulePreset} in ('surgical', 'telehealth', 'both')`,
+    ),
   ],
 );
 
@@ -198,6 +213,12 @@ export const patientConsents = pgTable(
     language: varchar("language", { length: 20 }).notNull(),
     /** Keys of the checkboxes ticked. */
     checked: jsonb("checked").$type<string[]>().default([]).notNull(),
+    /**
+     * True when the consent was given on a machine-written text: the language is a draft
+     * patient language and the text shown was not marked checked (docs/features/languages
+     * README D7, Kyle's answer to Q17).
+     */
+    draftText: boolean("draft_text").default(false).notNull(),
     intakeTokenId: uuid("intake_token_id").references(() => telegramIntakeTokens.id, {
       onDelete: "set null",
     }),

@@ -8,6 +8,7 @@ import { useSession } from 'next-auth/react';
 import { useToast } from '@/components/hooks/useToast';
 import { existingUsersCsv, usersFromExistingUsersAnswer } from '@/lib/admin/existingUsersCsv';
 import { type StoredAccountType } from '@firstline/shared/user';
+import { countAccountTabs, rowsOnAccountTab, type AccountTab } from '@/lib/admin/accountTabs';
 
 
 /** Which of a person's sessions an admin ends: phones, browsers, or both. */
@@ -71,6 +72,15 @@ export function useExistingDoctorsAndTriageViewModel() {
 
     const existingUsers = useMemo(() => data?.users || [], [data]);
 
+    // All / Clinicians / Triage, as the phone. The counts cover the whole list (not the search),
+    // and the tab narrows whatever the table shows, search results included.
+    const [accountTab, setAccountTab] = useState<AccountTab>('all');
+    const tabCounts = useMemo(() => countAccountTabs(existingUsers), [existingUsers]);
+    const shownUsers: User[] = useMemo(
+        () => rowsOnAccountTab<User>(searchTerm ? searchedUsers : existingUsers, accountTab),
+        [searchTerm, searchedUsers, existingUsers, accountTab],
+    );
+
     // Fetch pending users (admin-created accounts not yet confirmed)
     const { data: pendingData, isLoading: loadingPendingUsers } = useQuery({
         queryKey: ['pendingUsers'],
@@ -103,6 +113,22 @@ export function useExistingDoctorsAndTriageViewModel() {
                         },
                     }
                 );
+                if (!response.ok) {
+                    // A refusal is said, not shown as "no one matched". A 401 also opens the
+                    // dashboard's session-ended dialog (AdminSessionEnded).
+                    const body = await response.json().catch(() => ({}));
+                    setSearchedUsers([]);
+                    if (response.status !== 401) {
+                        setToast({
+                            title: 'Error',
+                            description: typeof body?.message === 'string' ? body.message
+                                : typeof body?.error === 'string' ? body.error
+                                : `Search failed (${response.status})`,
+                            variant: 'destructive',
+                        });
+                    }
+                    return;
+                }
                 const data = await response.json();
                 setSearchedUsers(data.users || []);
             } catch (error) {
@@ -112,7 +138,7 @@ export function useExistingDoctorsAndTriageViewModel() {
         };
 
         fetchUsers();
-    }, [searchTerm, token]);
+    }, [searchTerm, token, setToast]);
 
     // Mutation for moving users to denied status
     const moveToDeniedMutation = useMutation({
@@ -331,6 +357,10 @@ export function useExistingDoctorsAndTriageViewModel() {
     return {
         existingUsers,
         searchedUsers,
+        shownUsers,
+        accountTab,
+        setAccountTab,
+        tabCounts,
         loadingExistingUsers,
         pendingUsers,
         loadingPendingUsers,

@@ -48,6 +48,7 @@ and a record of who created, changed and published each note.
 />
 
 ## What's in the Notes section
+<Tags of="syncs-later notes" />
 
 - **Triage Notes**: what triage wrote in **Additional Notes** on the dashboard.
 - **Latest**: the most recent published note.
@@ -57,6 +58,7 @@ and a record of who created, changed and published each note.
   visit in [Visits, Vitals & Labs](/clinicians/patient-chart/#visits-vitals-and-labs).
 
 ## Note templates
+<Tags of="syncs-later notes" />
 
 | Template | Fields |
 | --- | --- |
@@ -68,12 +70,12 @@ and a record of who created, changed and published each note.
 notes are on and the patient agrees. They carry "Machine transcript — not reviewed." See
 [Video calls](/clinicians/video-calls/).
 
-### Fill from the case <Beta /> [#fill-from-the-case]
+### Fill from the case <InReview /> [#fill-from-the-case]
 
 In a **Procedure** note, on the web and in the iPhone app, **Fill from the case** writes what
 the patient's [anesthesia record](/clinicians/anesthesia/) says about one case into the note.
 
-<Shot id="notes-06-fill-from-case" where="web" alt="A Procedure note after Fill from the case: the button with its Beta badge and the line saying what was filled, the Procedure Name, and the Notes with the day, the charted times, technique, ASA class, the people and fluid in">
+<Shot id="notes-06-fill-from-case" where="web" alt="A Procedure note after Fill from the case: the button with its In review badge and the line saying what was filled, the Procedure Name, and the Notes with the day, the charted times, technique, ASA class, the people and fluid in">
   Local demo, entered as a clinician. Mahmoud Qasem's chart, Notes, the Procedure template, Fill
   from the case tapped once: the button and its line, Procedure Name and the Notes block.
   Nothing saved.
@@ -91,9 +93,10 @@ the patient's [anesthesia record](/clinicians/anesthesia/) says about one case i
 - In the iPhone app it reads the case from the phone, so it works without a connection. A
   case that isn't on the phone fills nothing and says so.
 - The button shows only when the patient has a case that has started and the anesthesia record
-  is switched on. The note itself isn't a beta feature.
+  is switched on. The note itself isn't in review: only what it reads from the record is.
 
 ## ICD-10 and CPT codes
+<Tags of="web-only notes" />
 
 Codes are optional and web only. Select **Search ICD10 codes...** or **Search and select CPT
 codes...** and type at least two characters of a code or description.
@@ -113,6 +116,7 @@ codes...** and type at least two characters of a code or description.
 </Shot>
 
 ## Drafts and publishing
+<Tags of="syncs-later notes" />
 
 1. Select **Save Draft**.
 2. To carry on, open **All previous notes** > **Drafts**, select the note, then **Hide previous
@@ -130,6 +134,7 @@ codes...** and type at least two characters of a code or description.
 - Published notes can't be edited or deleted in the web or iPhone app. Add a new note to correct one.
 
 ## Edit history
+<Tags of="offline notes" />
 
 Expand a note in **All previous notes** to see its contributors and **Edit History**: who created,
 updated and published it, their account type and care-team role, and when.
@@ -141,11 +146,13 @@ updated and published it, their account type and care-team role, and when.
 </Shot>
 
 ## Dictation on the iPhone
+<Tags of="partly notes dictation on-device" voice="Dictation from a note: it fills in the procedure name, diagnosis, notes and plan." />
 
 **Voice Dictation** in the iPhone app turns a spoken procedure note into the procedure name,
 diagnosis, notes and plan for you to check, using the iPhone's speech recognition (**Guided**, **Hands-Free** or
 **Smart** mode). See [Dictating notes](/clinicians/mobile-app/notifications-calls-dictation/#dictating-notes)
-on the iPhone.
+on the iPhone. Speech is recognised on the iPhone when it can be; otherwise Apple's speech service
+is used, which needs a connection.
 
 <Shot id="notes-04-dictation" where="device" alt="The Voice Dictation sheet on an iPhone with the Guided, Hands-Free and Smart tabs">
   Real iPhone (speech recognition), signed in as omar@demo.firstline.local. Open Mahmoud Qasem's
@@ -154,6 +161,7 @@ on the iPhone.
 </Shot>
 
 ## Who sees notes
+<Tags of="syncs-later notes" />
 
 - **Clinicians**: published notes, drafts and the new-note form.
 - **Triage staff**: published notes and triage notes on the web, without the new-note form (the

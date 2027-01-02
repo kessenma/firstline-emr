@@ -30,6 +30,8 @@ import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../../utils/textScal
 import { getApiUrl } from '../../../config';
 import { patientInfoPatchBody, type PatientInfoForm } from '../../../utils/patientInfoPatch';
 import { dobDisplay } from '../../../utils/dobDisplay';
+import { t } from '@firstline/shared/i18n';
+import { shown } from '../../../i18n/words';
 
 // Countries and languages lists for dropdowns
 import { CountriesList } from '../../../data/countries';
@@ -46,6 +48,7 @@ import { useUnitSystem } from '../../../hooks/useUnitSystem';
 import { MeasureEntryField } from '../../units/MeasureEntryField';
 import { MeasureValue } from '../../units/MeasureValue';
 import { EmergencyManualEntry } from '../anesthesia/EmergencyManualEntry';
+import { ANESTHESIA_RECORD_MODULE, SURGERY_MODULE, useModule } from '../../../hooks/useModule';
 import {
   TYPED_ENTRY_UNITS,
   typedMeasureEntry,
@@ -69,6 +72,10 @@ interface PatientInfoViewProps {
 
 export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLists = true }) => {
   const colors = useThemeColors();
+  // The chart's entries of the two modules (org-modules seam): the Cases block is surgery's,
+  // the Emergency Manual row the anesthesia record's.
+  const surgeryOn = useModule(SURGERY_MODULE);
+  const anesthesiaOn = useModule(ANESTHESIA_RECORD_MODULE);
   const chartScroll = useChartScrollHandlers();
   // Section headings wrap between words, never mid-word (Q69): the text size stops where the
   // longest word still fits the line. The header row wraps, so Edit moves below the heading
@@ -298,7 +305,9 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
       {/* Stanford's Emergency Manual (plan D19): one row at the top of what scrolls here, so it
           leaves the screen with the page (Kyle, board Q42). It draws nothing unless the
           organization has the anesthesia record switched on, and it charts nothing. */}
-      <EmergencyManualEntry style={styles.emergencyManual} testID="patient-info-emergency-manual" />
+      {anesthesiaOn ? (
+        <EmergencyManualEntry style={styles.emergencyManual} testID="patient-info-emergency-manual" />
+      ) : null}
 
       {/* Header with edit toggle */}
       <View style={styles.sectionHeader}>
@@ -338,12 +347,12 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
         <ReadOnlyField
           fieldName="gender"
           fieldLabel="Gender"
-          value={patientInfo.gender || 'N/A'}
+          value={patientInfo.gender ? shown(patientInfo.gender) : t('N/A')}
         />
         <ReadOnlyField
           fieldName="phone"
           fieldLabel="Phone"
-          value={`${patientInfo.phone.countryCode} ${patientInfo.phone.phoneNumber}`.trim() || 'N/A'}
+          value={`${patientInfo.phone.countryCode} ${patientInfo.phone.phoneNumber}`.trim() || t('N/A')}
         />
 
         {isEditing ? (
@@ -455,37 +464,37 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
             <ReadOnlyField
               fieldName="bmi"
               fieldLabel="BMI"
-              value={expandedDetails?.bmi || 'N/A'}
+              value={expandedDetails?.bmi || t('N/A')}
             />
             <ReadOnlyField
               fieldName="email"
               fieldLabel="Email"
-              value={patientInfo.email || 'N/A'}
+              value={patientInfo.email || t('N/A')}
             />
             <ReadOnlyField
               fieldName="language"
               fieldLabel="Language"
-              value={patientInfo.language || 'N/A'}
+              value={patientInfo.language || t('N/A')}
             />
             <ReadOnlyField
               fieldName="country"
               fieldLabel="Country"
-              value={patientInfo.country || 'N/A'}
+              value={patientInfo.country || t('N/A')}
             />
             <ReadOnlyField
               fieldName="city"
               fieldLabel="City"
-              value={patientInfo.city || 'N/A'}
+              value={patientInfo.city || t('N/A')}
             />
             <ReadOnlyField
               fieldName="mission"
               fieldLabel="Mission"
-              value={patientInfo.missionName || 'N/A'}
+              value={patientInfo.missionName || t('N/A')}
             />
             <ReadOnlyField
               fieldName="hospital"
               fieldLabel="Hospital"
-              value={patientInfo.hospital || 'N/A'}
+              value={patientInfo.hospital || t('N/A')}
             />
           </>
         )}
@@ -493,7 +502,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
 
       {showClinicalLists && <ClinicalListsView />}
       {showClinicalLists && <VisitsView />}
-      {showClinicalLists && patientInfo?.id ? (
+      {showClinicalLists && surgeryOn && patientInfo?.id ? (
         <PatientCasesBlock patientId={String(patientInfo.id)} missionId={patientInfo.missionId || null} />
       ) : null}
 
@@ -545,22 +554,22 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
             <ReadOnlyField
               fieldName="occupation"
               fieldLabel="Job/Occupation"
-              value={expandedDetails?.occupation || 'N/A'}
+              value={expandedDetails?.occupation || t('N/A')}
             />
             <ReadOnlyField
               fieldName="drinkCount"
               fieldLabel="Alcohol Use"
-              value={expandedDetails?.drinkCount || 'N/A'}
+              value={expandedDetails?.drinkCount || t('N/A')}
             />
             <ReadOnlyField
               fieldName="smokeCount"
               fieldLabel="Smoking Status"
-              value={expandedDetails?.smokeCount || 'N/A'}
+              value={expandedDetails?.smokeCount || t('N/A')}
             />
             <ReadOnlyField
               fieldName="otherDrugs"
               fieldLabel="Drug Use"
-              value={expandedDetails?.otherDrugs || 'N/A'}
+              value={expandedDetails?.otherDrugs || t('N/A')}
             />
           </>
         )}

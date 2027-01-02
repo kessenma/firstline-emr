@@ -58,3 +58,32 @@ export function lastSeenLabel(iso: string, now: Date = new Date()): string {
   if (h < 48) return `${h} h ago`;
   return `${Math.floor(h / 24)} days ago`;
 }
+
+/** One person and their phones, in the order the route answers. */
+export interface PhoneBuildPerson {
+  userId: string;
+  name: string;
+  email: string | null;
+  phones: PhoneBuildRow[];
+}
+
+/**
+ * Rows grouped by person, as the web's table (sections/phone-builds/PhoneBuildsViewModel.ts):
+ * the route sorts by person, newest phone first, so a person's phones sit together.
+ */
+export function groupPhoneBuildsByPerson(rows: readonly PhoneBuildRow[]): PhoneBuildPerson[] {
+  const people: PhoneBuildPerson[] = [];
+  for (const row of rows) {
+    const last = people[people.length - 1];
+    if (last && last.userId === row.userId) last.phones.push(row);
+    else people.push({ userId: row.userId, name: row.name, email: row.email, phones: [row] });
+  }
+  return people;
+}
+
+/** A phone's standing in words, so it never rests on colour alone (the web's chips). */
+export function phoneBuildStatusText(status: PhoneBuildRow['status']): string {
+  if (status === 'below_minimum') return 'Below the minimum';
+  if (status === 'unknown') return 'Unknown build';
+  return 'Up to date';
+}

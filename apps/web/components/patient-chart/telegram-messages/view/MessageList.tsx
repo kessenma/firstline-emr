@@ -1,4 +1,5 @@
 // apps/web/components/patient-chart/telegram-messages/view/MessageList.tsx
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import type React from "react";
 import { useMemo, memo, useCallback } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -64,7 +65,7 @@ const MessageItem = memo(
             </p>
           )}
           <p className="text-xs opacity-70 mt-1 text-center text-muted-foreground">
-            {new Date(message.timestamp).toLocaleString()}
+            {clinicalDateOr(new Date(message.timestamp).toLocaleString(), new Date(message.timestamp), "dateTime")}
           </p>
         </div>
       </div>

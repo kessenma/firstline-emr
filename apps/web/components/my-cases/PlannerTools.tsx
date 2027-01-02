@@ -7,6 +7,7 @@
 // and dry run (D17, Q29), and
 // handing a person's open cases to someone else (a surgeon leaving early).
 
+import { Clinical } from "@firstline/shared/i18n/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
 import { AlertTriangle, Download, FileUp, Printer, Send, Upload } from "lucide-react";
@@ -30,6 +31,7 @@ import { IMPORT_TEMPLATE_HEADER, parseImportCsv, type ParsedImport } from "./imp
 import { autoCorrect, fixColumnsFor, rowErrors, rowsForImport, setCell, type FixRow } from "./importFix";
 import { ImportFixRows } from "./ImportFixRows";
 import type { PersonChoice } from "./useCaseActions";
+import { t, plural } from "@firstline/shared/i18n";
 
 // ─── Draft bar ──────────────────────────────────────────────────────────────────────────────
 
@@ -55,7 +57,7 @@ export function DraftBar({
       className="sticky bottom-24 z-30 mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-foreground bg-card px-4 py-3 shadow-lg"
     >
       <div className="flex min-w-0 flex-col">
-        <span className="text-sm font-semibold">{count > 0 ? `Draft · ${unpublishedLine(count)}` : "Draft · nothing to publish"}</span>
+        <span className="text-sm font-semibold">{count > 0 ? t("Draft · {changes}", { changes: unpublishedLine(count) }) : "Draft · nothing to publish"}</span>
         <span className="text-caption text-muted-foreground">
           {error
             ? error
@@ -66,7 +68,7 @@ export function DraftBar({
                 : "Changes you make here wait in the draft until you publish."}
         </span>
         {alsoEditing.length > 0 && (
-          <span className="text-caption font-medium text-amber-800 dark:text-amber-300">{`${alsoEditing.join(", ")} ${alsoEditing.length === 1 ? "is" : "are"} also editing`}</span>
+          <span className="text-caption font-medium text-amber-800 dark:text-amber-300">{plural(alsoEditing.length, { one: "{names} is also editing", other: "{names} are also editing" }, { names: alsoEditing.join(", ") })}</span>
         )}
       </div>
       <Button type="button" intent="primary" size="lg" disabled={count === 0} onClick={onPublish} leftIcon={<Send className="h-4 w-4" />}>
@@ -116,9 +118,10 @@ export function PublishDialog({
     try {
       await flush();
       const res = await api.publish({ missionId, days, sendToChat: canPostToChat && sendToChat, override });
+      const published = { changes: plural(res.changes, { one: "# change", other: "# changes" }), told: plural(res.told, { one: "# person", other: "# people" }) };
       setToast({
         title: "Published",
-        description: `${res.changes} change${res.changes === 1 ? "" : "s"}; ${res.told} ${res.told === 1 ? "person" : "people"} told.${res.chat ? " Sent to the mission chat." : ""}`,
+        description: res.chat ? t("{changes}; {told} told. Sent to the mission chat.", published) : t("{changes}; {told} told.", published),
         variant: "success",
       });
       onOpenChange(false);
@@ -138,7 +141,7 @@ export function PublishDialog({
         <DialogHeader>
           <DialogTitle>{label}?</DialogTitle>
           <DialogDescription>
-            {`${unpublishedLine(count)} for ${days.map(dayLabel).join(", ") || "no day"}. Everyone whose cases change is told once; their charts reach their phones.`}
+            {t("{changes} for {days}. Everyone whose cases change is told once; their charts reach their phones.", { changes: unpublishedLine(count), days: days.map(dayLabel).join(", ") || t("no day") })}
           </DialogDescription>
         </DialogHeader>
         {conflicts.length > 0 ? (
@@ -149,7 +152,7 @@ export function PublishDialog({
             </p>
             <ul className="flex list-disc flex-col gap-1 pl-5">
               {conflicts.map((c) => (
-                <li key={`${c.day}-${c.caseId}`}>{`${dayLabel(c.day)}: ${c.what}${c.changedByName ? ` (${c.changedByName})` : ""}${c.overridable ? "" : " — can't be published over"}`}</li>
+                <li key={`${c.day}-${c.caseId}`}>{c.overridable ? `${dayLabel(c.day)}: ${c.what}${c.changedByName ? ` (${c.changedByName})` : ""}` : t("{day}: {what}{by} — can't be published over", { day: dayLabel(c.day), what: c.what, by: c.changedByName ? ` (${c.changedByName})` : "" })}</li>
               ))}
             </ul>
             <p>Publish anyway to keep your draft&apos;s version, or close and look at the list first.</p>
@@ -158,7 +161,7 @@ export function PublishDialog({
           canPostToChat && (
             <label className="flex items-center gap-2 text-sm">
               <Checkbox checked={sendToChat} onCheckedChange={(v) => setSendToChat(v === true)} />
-              Also send the list to the mission chat
+              {t("Also send the list to the mission chat")}
             </label>
           )
         )}
@@ -246,7 +249,7 @@ export function DayListDialog({
         {list && (
           <div className="max-h-[60vh] overflow-y-auto rounded-md border border-border">
             <div ref={sheet} data-day-list-sheet className="bg-white p-4 text-black">
-              <h2 className="mb-2 text-lg font-semibold">{`${list.title}: ${dayLabel(list.day)}`}</h2>
+              <h2 className="mb-2 text-lg font-semibold">{t("{title}: {day}", { title: list.title, day: dayLabel(list.day) })}</h2>
               {list.rows.length === 0 && <p className="text-sm">No cases.</p>}
               {list.rows.length > 0 && (
                 <table className="w-full border-collapse text-sm">
@@ -282,7 +285,7 @@ export function DayListDialog({
                           <td className="py-1 pr-2 font-mono">{r.standby ? "SB" : (place += 1)}</td>
                           {withTimes && <td className="py-1 pr-2 font-mono">{r.time ?? ""}</td>}
                           <td className="py-1 pr-2">{r.initials}</td>
-                          <td className="py-1 pr-2 font-mono">{r.mrn}</td>
+                          <td className="py-1 pr-2 font-mono"><Clinical>{r.mrn}</Clinical></td>
                           <td className="py-1 pr-2">{r.operation}</td>
                           <td className="py-1 pr-2">{r.surgeons.join(", ") || "Needed"}</td>
                           <td className="py-1 pr-2">{(r.assistants ?? []).join(", ")}</td>
@@ -396,7 +399,7 @@ export function ImportDialog({
       const res = await api.importCases({ missionId, rows: rowsForImport(rows), dryRun: false });
       setToast({
         title: res.via === "draft" ? "Added to the drafts" : "Cases planned",
-        description: `${res.written} case${res.written === 1 ? "" : "s"}${res.via === "draft" ? ". Publish when the days are ready." : "."}`,
+        description: res.via === "draft" ? plural(res.written, { one: "# case. Publish when the days are ready.", other: "# cases. Publish when the days are ready." }) : plural(res.written, { one: "# case.", other: "# cases." }),
         variant: "success",
       });
       onOpenChange(false);
@@ -443,7 +446,7 @@ export function ImportDialog({
               {p}
             </p>
           ))}
-          {parsed && parsed.ignored.length > 0 && <p className="text-caption text-muted-foreground">{`Columns not read: ${parsed.ignored.join(", ")}`}</p>}
+          {parsed && parsed.ignored.length > 0 && <p className="text-caption text-muted-foreground">{t("Columns not read: {columns}", { columns: parsed.ignored.join(", ") })}</p>}
           {rows.length > 0 && (
             <ImportFixRows
               rows={rows}
@@ -467,7 +470,7 @@ export function ImportDialog({
                     .filter((m) => m.notes.length > 0)
                     .map((m) => (
                       <div key={m.index} className="flex flex-wrap gap-x-3 border-b border-border px-3 py-1.5 last:border-0">
-                        <span className="font-mono text-caption">{`Row ${lineOf(m.index)}`}</span>
+                        <span className="font-mono text-caption">{t("Row {row}", { row: lineOf(m.index) })}</span>
                         <span>{m.initials}</span>
                         <span>{dayLabel(m.plannedOn)}</span>
                         {m.notes.map((n) => (
@@ -500,7 +503,7 @@ export function ImportDialog({
             onClick={() => void write()}
             leftIcon={<Upload className="h-4 w-4" />}
           >
-            {fresh ? `Plan ${fresh.matched.length} case${fresh.matched.length === 1 ? "" : "s"}` : "Plan the cases"}
+            {fresh ? plural(fresh.matched.length, { one: "Plan # case", other: "Plan # cases" }) : "Plan the cases"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -560,7 +563,7 @@ export function HandOverDialog({
                 ))}
               </SelectContent>
             </Select>
-            {fromP && <p className="text-caption text-muted-foreground">{n === 1 ? "1 open case" : `${n} open cases`}</p>}
+            {fromP && <p className="text-caption text-muted-foreground">{plural(n, { one: "# open case", other: "# open cases" })}</p>}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label>Give them to</Label>

@@ -50,6 +50,24 @@ describe("the admin's switch", () => {
     expect(LEADS_SWITCH_OFF_UNTIL.startsWith('Off until an admin switches it on.')).toBe(true);
   });
 
+  test('the sentences name the mark by its label in lower case, with "a" before it', () => {
+    const word = LEAD.label.toLowerCase();
+    const by = Object.fromEntries(LEADS_SWITCH_LINES.map((l) => [l.key, l.text]));
+    expect(by.who.startsWith(`A ${word} is a person an admin has marked for one mission, in that mission's Cases settings.`)).toBe(true);
+    expect(by.can.startsWith(`While this is on, a person who is ${word} for a mission that is not completed, and is on that mission, can add,`)).toBe(true);
+    expect(by.kept).toBe(
+      `Every change to the two lists is kept with who made it and when, an admin's as well as a ${word}'s: see History under each list. Admins get a notice when a ${word} changes a list.`,
+    );
+    expect(LIST_HISTORY_NOTE).toBe(`Every saved change, newest first: an admin's and a ${word}'s alike. A line is never changed or removed.`);
+    expect(listsEditorsWhy('anesthesia_lead', 'Made-up org')).toBe(
+      `An admin of Made-up org has let ${LEAD.plural.toLowerCase()} change them. Every change is kept with your name and the time, and admins get a notice.`,
+    );
+    // No sentence is left with the bare noun the care team uses for one patient.
+    const all = [...LEADS_SWITCH_LINES.map((l) => l.text), LIST_HISTORY_NOTE, listsEditorsWhy('anesthesia_lead', 'Made-up org')].join(' ');
+    expect(/\bleads?\b/i.test(all)).toBe(false);
+    expect(/\ban head\b/i.test(all)).toBe(false);
+  });
+
   test('it says what a lead can change, what stays with admins, and that every change is kept', () => {
     const by = Object.fromEntries(LEADS_SWITCH_LINES.map((l) => [l.key, l.text]));
     expect(by.can).toContain('drug list');
@@ -71,8 +89,8 @@ describe("the admin's switch", () => {
   test('no sentence proposes a dose, a rate or a total', () => {
     const all = [...LEADS_SWITCH_LINES.map((l) => l.text), LISTS_ARE_SHARED, STALE_SAVE_KEPT, LISTS_LOCKED_KEPT].join(' ');
     for (const word of [/\brate\b/i, /\btotal\b/i, /mg\/kg/i, /\bmaximum\b/i]) expect(word.test(all)).toBe(false);
-    // The Beta words are the shared constant's, not retyped here.
-    expect(ANESTHESIA_BETA_NOTE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
+    // The In review words are the shared constant's, not retyped here.
+    expect(ANESTHESIA_BETA_NOTE).toBe('Built from research. Not yet reviewed by an anesthesiologist.');
   });
 });
 

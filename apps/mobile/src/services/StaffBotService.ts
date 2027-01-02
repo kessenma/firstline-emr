@@ -10,6 +10,7 @@ import type {
   StaffBotMe,
   StaffBotSettingsUpdate,
 } from '@firstline/shared/staff-bot';
+import type { MedGemmaServerInfo } from '@firstline/shared/medgemma';
 import { getApiUrl } from '../config';
 import { storageUtils } from '../utils/storage';
 import { orgProfileStore } from './OrgProfileService';
@@ -25,6 +26,12 @@ export interface ServerInfo {
     botUsername: string | null;
     mode: 'bot_only' | 'push_first' | 'both' | null;
   };
+  /**
+   * MedGemma, an optional local model (docs/features/medgemma, D3): connected or not, the
+   * admin's Hide switch, the requests on, Suggest now, the next batch. Absent on older servers,
+   * which read as nothing connected (hooks/useMedGemma.ts).
+   */
+  medgemma?: MedGemmaServerInfo;
 }
 
 /** GET /api/staff-bot/go/<deliveryId>: where a Telegram notice points. */

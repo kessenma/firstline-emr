@@ -5,6 +5,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { Clinical } from "@firstline/shared/i18n/react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Search, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -213,7 +214,9 @@ function Review({ cvm }: { cvm: ConnectionViewModel }) {
             {r.rows.map((row) => (
               <tr key={row.patientId} className="border-t border-border align-top">
                 <td className="px-3 py-2">{row.name || "Unnamed"}</td>
-                <td className="px-3 py-2 tabular-nums">{row.recordNumber ?? "—"}</td>
+                <td className="px-3 py-2 tabular-nums">
+                  {row.recordNumber != null ? <Clinical>{row.recordNumber}</Clinical> : "—"}
+                </td>
                 <td className="px-3 py-2">
                   {row.ready ? (
                     <span className="text-green-700 dark:text-green-300">

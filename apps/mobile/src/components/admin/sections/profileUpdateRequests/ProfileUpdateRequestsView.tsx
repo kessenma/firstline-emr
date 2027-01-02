@@ -2,6 +2,7 @@
 // View for managing profile update requests
 
 import React, { useState } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 // Withdrawn (by the sender) and closed (by an admin's direct change) are statuses of their own.
 // A closed request's badge says whether the direct change matched what was asked, when known.
 import {
@@ -38,6 +39,11 @@ import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import { useProfileUpdateRequestsViewModel } from '../../../../viewModels/admin/useProfileUpdateRequestsViewModel';
 import type { ProfileUpdateRequest } from '../../../../types/admin';
+import {
+  PROFILE_REQUEST_APPROVE_NOTE,
+  PROFILE_REQUEST_DENY_NOTE,
+} from '../../../../utils/admin/userSections';
+import { PersonProfileLog } from './PersonProfileLog';
 
 /** Short labels for the totals and filter chips (the list badges use the longer ones). */
 const STAT_LABELS: Record<ProfileRequestOutcome, string> = {
@@ -93,7 +99,7 @@ export default function ProfileUpdateRequestsView() {
   const onApprove = async (requestId: string) => {
     Alert.alert(
       'Approve Request',
-      'Are you sure you want to approve this profile update request?',
+      `Are you sure you want to approve this profile update request?\n\n${PROFILE_REQUEST_APPROVE_NOTE}`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -118,7 +124,7 @@ export default function ProfileUpdateRequestsView() {
   const onDeny = async (requestId: string) => {
     Alert.alert(
       'Deny Request',
-      'Are you sure you want to deny this profile update request?',
+      `Are you sure you want to deny this profile update request?\n\n${PROFILE_REQUEST_DENY_NOTE}`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -205,7 +211,7 @@ export default function ProfileUpdateRequestsView() {
 
       <View style={styles.cardFooter}>
         <Text style={[styles.dateText, { color: colors.textSecondary }]}>
-          Requested: {new Date(item.requestedAt).toLocaleDateString()}
+          Requested: {clinicalDateOr(new Date(item.requestedAt).toLocaleDateString(), new Date(item.requestedAt))}
         </Text>
         {item.status === 'pending' && (
           <View style={styles.quickActions}>
@@ -423,6 +429,12 @@ export default function ProfileUpdateRequestsView() {
                 )}
               </View>
 
+              {/* What changed on this profile before */}
+              <PersonProfileLog
+                userId={selectedRequest.userId}
+                name={selectedRequest.userName}
+              />
+
               {/* Review Notes Input (for pending requests) */}
               {selectedRequest.status === 'pending' && (
                 <View style={styles.detailSection}>
@@ -438,6 +450,21 @@ export default function ProfileUpdateRequestsView() {
                     multiline
                     numberOfLines={3}
                   />
+                </View>
+              )}
+
+              {/* What approving and denying do (the web's review dialog says the same) */}
+              {selectedRequest.status === 'pending' && (
+                <View
+                  style={[styles.detailSection, styles.outcomeBox, { borderColor: colors.border }]}
+                  testID="profile-request-outcomes"
+                >
+                  <Text style={[styles.outcomeText, { color: colors.text }]}>
+                    {PROFILE_REQUEST_APPROVE_NOTE}
+                  </Text>
+                  <Text style={[styles.outcomeText, { color: colors.text }]}>
+                    {PROFILE_REQUEST_DENY_NOTE}
+                  </Text>
                 </View>
               )}
             </ScrollView>
@@ -797,6 +824,16 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.base,
     minHeight: 80,
     textAlignVertical: 'top',
+  },
+  outcomeBox: {
+    borderWidth: 1,
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  outcomeText: {
+    fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
   },
   modalFooter: {
     flexDirection: 'row',

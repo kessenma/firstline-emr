@@ -17,6 +17,7 @@ import {
 import { Avatar } from "@/components/ui/avatar";
 import { LeadLabel } from "@/components/ui/lead-label";
 import { getSettings } from "@/components/my-cases/casesApi";
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
 import {
   MessageSquare,
   Loader2,
@@ -39,6 +40,7 @@ import {
   missionJoinRequestResult,
 } from "@firstline/shared/media";
 import type { MissionUrl, MissionHospital } from "@/db/schema/missions";
+import { t } from "@firstline/shared/i18n";
 
 interface MissionMember {
   id: string;
@@ -225,10 +227,12 @@ export function MissionInfoSheet({
 
   // The mission's markers (an admin sets them in its Cases settings): a lead carries a label
   // after the name. The same read the case lists make; without it the names show as before.
+  // Case settings are the surgery module's (org-modules seam): off, the names show plain.
+  const surgeryOn = useModule(SURGERY_MODULE);
   const markers = useQuery({
     queryKey: ["case-settings", missionId],
     queryFn: () => getSettings(missionId),
-    enabled: isOpen && !!missionId,
+    enabled: isOpen && !!missionId && surgeryOn,
     staleTime: 30_000,
   }).data?.roles;
 
@@ -323,7 +327,7 @@ export function MissionInfoSheet({
                             key={imgIdx}
                             type="button"
                             onClick={() => handleViewAttachment(img.filePath, img)}
-                            aria-label={`View ${img.fileName || "photo"}`}
+                            aria-label={img.fileName ? t("View {name}", { name: img.fileName }) : t("View photo")}
                             className="w-14 h-14 rounded border border-border overflow-hidden bg-muted hover:ring-2 hover:ring-primary transition-all relative"
                           >
                             <ImageIcon className="w-5 h-5 text-muted-foreground absolute inset-0 m-auto" />
@@ -462,7 +466,7 @@ export function MissionInfoSheet({
           {/* Team Members */}
           <section>
             <h3 className="text-sm font-semibold text-foreground mb-2">
-              Team Members
+              {t("Team Members")}
               {!isLoadingMembers && !isOutsider && (
                 <span className="text-xs font-normal text-muted-foreground ml-1">
                   ({members.length})

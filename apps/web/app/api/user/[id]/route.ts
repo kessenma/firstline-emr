@@ -2,13 +2,14 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { sessionEndReason, verifySessionFromRequest } from "@/lib/dal";
 import { missionIdsExtra } from "@/lib/missions/membership";
+import { missionIdsForSetup } from "@/lib/demo/setupMissions";
 import { isSiteAsset } from "@/lib/profile/imageUrl";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/db/connection";
 import { users, userProfileLogs, userProfileUpdateRequests, userSettings } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
-import { Languages } from "@/data/languages.enum";
+import { Languages, LanguagesList } from "@/data/languages.enum";
 import { storageService } from "@/lib/storage";
 import {
   ADMIN_APPROVAL_REQUIRED,
@@ -151,7 +152,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       safeUser[key] = (existingUser as Record<string, unknown>)[key] ?? null;
     }
     safeUser.isAdmin = !!(existingUser as { admin?: unknown }).admin;
-    safeUser.missions = (existingUser as { missions?: string[] | null }).missions ?? [];
+    // A telehealth demo visitor's lists leave the seeded surgical missions out (lib/demo/setupMissions.ts).
+    safeUser.missions = await missionIdsForSetup((existingUser as { missions?: string[] | null }).missions ?? [], session);
     // The kind of care provider and stage of training the person stated; all null: not stated.
     Object.assign(safeUser, providerKindFields(heldKindOfRow(existingUser)));
 
@@ -276,7 +278,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       // Specialties: what this person may hold (lib/specialties/assign.ts).
       const checked =
         change.field === "doctorSpecialty"
-          ? await checkPersonSpecialties(db, userId as string, change.requested)
+          ? await checkPersonSpecialties(db, userId as string, change.requested, { ownSetup: true })
           : checkStoredValue(change.field, change.requested);
       if (!checked.ok) {
         return NextResponse.json({ error: checked.message }, { status: 400 });
@@ -368,7 +370,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     }
     if (languages !== undefined) {
       const filteredLanguages = languages.filter((lang) =>
-        Object.values(Languages).includes(lang as Languages),
+        LanguagesList.includes(lang as Languages),
       );
       const oldLanguages = existingUser.languages || [];
       if (JSON.stringify(filteredLanguages) !== JSON.stringify(oldLanguages)) {
@@ -382,7 +384,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     }
     if (
       userLanguage &&
-      Object.values(Languages).includes(userLanguage as Languages)
+      LanguagesList.includes(userLanguage as Languages)
     ) {
       const existing = new Set(existingUser.languages || []);
       if (!existing.has(userLanguage)) {

@@ -1,6 +1,8 @@
 ---
 title: Building the list
 description: For a mission's planners and admins. Plan cases in a draft, publish them, and set up a mission before the team arrives or on the ground.
+modules:
+  - surgery
 code:
   - apps/web/app/theatre-list/page.tsx
   - apps/web/components/my-cases/TheatreListView.tsx
@@ -29,18 +31,21 @@ who plans in [Missions](/admin/missions/#cases). What everyone else sees is on
 </Shot>
 
 ## The draft and Publish
+<Tags of="partly cases" />
 
 On a mission with a planner, changes wait in a **draft**: drag cases to order them or move them
 between rooms and days, put people on from the staff list or the mission's local staff, mark
 standby, cancel with a reason, confirm. Nobody else sees the draft. **Publish** makes it live and
 tells each person whose cases changed, once. If you leave a draft unpublished, you get a reminder
 after five minutes. When someone else changed a case since you started, Publish lists it first.
+On the phone the draft is kept also offline; **Publish** needs a connection.
 
 In the Day view, a case's clock button takes another start time: the case moves to where that time
 falls in its room. Choosing **Peri-Op / In Surgery** for a patient with no case today makes one;
 a case planned for a later day stays where it is.
 
 ## Before the team arrives, or on the ground
+<Tags of="partly cases" />
 
 The admin chooses one of two ways for each mission:
 
@@ -52,6 +57,8 @@ The admin chooses one of two ways for each mission:
 - **On the ground** (default): build tomorrow each evening and **Publish tomorrow's list**. From the
   mission's reminder time a banner says when tomorrow has no list yet.
 
+On the phone, publishing needs a connection and **Import from a spreadsheet** is on the web only.
+
 <Shot id="mycases-03-mission-view" where="web" alt="Whole mission on a before-arrival mission: People, the Waiting pool of cleared patients on the left and a column of cases for each day">
   Local demo seeded with --my-cases, signed in as amira@demo.firstline.local. Theatre list,
   Irbid Follow-up Clinic (before the team arrives), Whole mission. The Waiting pool and the first
@@ -60,6 +67,7 @@ The admin chooses one of two ways for each mission:
 </Shot>
 
 ## Other planner steps
+<Tags of="online cases" />
 
 - **Hand over someone's cases** moves the open cases of a person who leaves early to someone else
   in one step.
@@ -78,4 +86,4 @@ The admin chooses one of two ways for each mission:
 - [My cases and the Theatre list](/clinicians/my-cases/)
 - [Planner tools](/clinicians/planner-tools/)
 - [Missions](/admin/missions/#cases)
-- [Roles](/leadership/roles/#planners-and-anesthesia-leads)
+- [Roles](/leadership/roles/#planners-and-heads-of-anesthesia)

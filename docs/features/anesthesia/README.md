@@ -518,7 +518,9 @@ modes, and after sync the web shows the same timeline.
 - [x] Missing list and Sign record; addenda after signing (phone)
 - [x] The printable page from the web export (Print on a case in the web chart; the record is
       not yet part of the patient export's printed pages)
-- [ ] Procedure note reads the case's times and technique (D14)
+- [x] Procedure note reads the case's times and technique (D14). Carried by
+      [round 2](round-2/README.md): **Fill from the case** in a Procedure note, on the web (its
+      Phase 1) and on the phone (its Phase 2)
 - [x] The controlled-drug log; an unrecorded waste joins the Missing list (D18) (phone)
 - [x] The emergency manual as an offline PDF (D19) (phone: "Emergency manual" as the first row
       of the chart's Info tab, Q42; Stanford's file unchanged, with its credit above the pages)
@@ -547,7 +549,8 @@ device's timeline, and with the surgeon's phone offline the case still completes
 
 Kyle wants all three tried (Q11). In this order, cheapest first:
 
-- [ ] Voice entry with read-back, built on the hands-free dictation
+- [ ] Voice entry with read-back, built on the hands-free dictation. Carried by round 2's
+      [Phase 12](round-2/phases/12-voice-experiment.md), an experiment; not built
 - [ ] Reading the monitor with the camera, each value confirmed by a tap
 - [ ] A Bluetooth oximeter or cuff (needs a device to test with: Q20)
 

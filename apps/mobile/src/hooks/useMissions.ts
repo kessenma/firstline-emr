@@ -3,6 +3,8 @@
 
 import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '@/db';
+import { useLeftOutMissionsKey } from './useLeftOutPatients';
+import { missionsListed } from '../utils/setupListFilter';
 
 export interface MissionUrl {
   url: string;
@@ -73,7 +75,10 @@ export function useMissions() {
     [],
   );
 
-  const missions: MissionOption[] = (query.data || []).map((row) => ({
+  // A telehealth demo visitor's lists leave the seeded surgical missions out
+  // (utils/setupListFilter.ts); '' (nothing left out) everywhere else.
+  const leftOutKey = useLeftOutMissionsKey();
+  const all: MissionOption[] = (query.data || []).map((row) => ({
     id: row.id,
     name: row.name,
     status: row.status,
@@ -89,6 +94,7 @@ export function useMissions() {
     isActiveIntake: row.is_active_intake === 1,
     defaultIntakeHospital: row.default_intake_hospital,
   }));
+  const missions = missionsListed(all, leftOutKey);
 
   return {
     missions,

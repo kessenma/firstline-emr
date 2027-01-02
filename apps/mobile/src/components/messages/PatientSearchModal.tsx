@@ -2,6 +2,7 @@
 // Patient search modal for message threads — queries local PowerSync SQLite
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { clinicalDateOr, plural, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -35,9 +36,10 @@ import {
   useMessagePatientSearch,
   MessagePatientSearchFilters,
 } from '../../hooks/useMessagePatientSearch';
-import { DoctorSpecialties } from '../../data/doctorSpecialty';
 import { CountriesList } from '../../data/countries';
-import { PATIENT_STATUS_VALUES, PATIENT_PRIORITY_VALUES } from '../../types/enums';
+import { PATIENT_PRIORITY_VALUES } from '../../types/enums';
+import { useStatusSet } from '../../hooks/useStatusSet';
+import { useSpecialtyChoices } from '../../hooks/useSpecialtyChoices';
 import type { PatientListItem as Patient } from '../../types/patient';
 import { PatientChartProvider } from '../patient-chart/PatientChartContext';
 import { PatientChartView } from '../patient-chart/PatientChartView';
@@ -64,6 +66,9 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<MessagePatientSearchFilters>({});
+  // The organization's status set and specialty names (cached profile, org-modules D5, D7).
+  const statusSet = useStatusSet();
+  const specialtyOptions = useSpecialtyChoices('patients', [filters.specialty]);
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [mode, setMode] = useState<ModalMode>('search');
   const [pageSize, setPageSize] = useState<number>(50);
@@ -269,7 +274,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
       </View>
       <Text style={[styles.dateText, { color: colors.textSecondary }]}>
         {item.createdAt
-          ? new Date(item.createdAt).toLocaleDateString()
+          ? clinicalDateOr(new Date(item.createdAt).toLocaleDateString(), new Date(item.createdAt))
           : ''}
       </Text>
     </TouchableOpacity>
@@ -533,7 +538,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
               {renderFilterPill(
                 'Status',
                 filters.status,
-                PATIENT_STATUS_VALUES,
+                statusSet,
                 (val) => setFilters((f) => ({ ...f, status: val || undefined })),
               )}
 
@@ -549,7 +554,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
               {renderFilterPill(
                 'Specialty',
                 filters.specialty,
-                DoctorSpecialties,
+                specialtyOptions,
                 (val) => setFilters((f) => ({ ...f, specialty: val || undefined })),
               )}
 
@@ -631,8 +636,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
             <View style={styles.centerContainer}>
               {error ? (
                 <Text style={[styles.emptyText, { color: '#DC2626' }]}>
-                  Search failed. Please try again.
-                  {error?.message ? ` (${error.message})` : ''}
+                  {error?.message ? t('Search failed. Please try again. ({message})', { message: error.message }) : t('Search failed. Please try again.')}
                 </Text>
               ) : (
                 <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
@@ -645,7 +649,11 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
           ) : (
             <>
               <Text style={[styles.resultsCount, { color: colors.textSecondary }]}>
-                Showing {patients.length} of {total} patient{total === 1 ? '' : 's'}
+                {plural(
+                  total,
+                  { one: 'Showing {listed} of # patient', other: 'Showing {listed} of # patients' },
+                  { listed: patients.length },
+                )}
               </Text>
               <View style={styles.pageSizeRow}>
                 <Text style={[styles.pageSizeLabel, { color: colors.textSecondary }]}>
@@ -712,7 +720,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
             {selectedPatient ? (
               <>
                 <Text style={[styles.selectionLabel, { color: colors.textSecondary }]}>
-                  Selected: {getAnonymizedName(selectedPatient.firstName, selectedPatient.lastName)}
+                  {t('Selected: {name}', { name: getAnonymizedName(selectedPatient.firstName, selectedPatient.lastName) })}
                 </Text>
                 <View style={styles.selectionActions}>
                   <TouchableOpacity

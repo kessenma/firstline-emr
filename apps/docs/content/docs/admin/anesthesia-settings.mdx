@@ -1,6 +1,8 @@
 ---
-title: Anesthesia record settings (beta)
+title: Anesthesia record settings (in review)
 description: What an admin sets for the anesthesia record, the clearances needed before surgery, the local anesthetic limit table, the drug list and the templates, and who else may change those two lists.
+modules:
+  - anesthesia_record
 keyFiles:
   - apps/web/components/adminDashboard/sections/beta-features/anesthesia/AnesthesiaSettingsViewModel.ts
   - apps/web/app/api/anesthesia/clearance-setting/route.ts
@@ -23,6 +25,7 @@ code:
   - packages/shared/src/anesthesia/localAnestheticLimits.ts
   - packages/shared/src/anesthesia/webClearance.ts
   - apps/mobile/src/components/admin/sections/betaFeatures/BetaFeaturesView.tsx
+  - apps/mobile/src/components/admin/sections/betaFeatures/AnesthesiaSettings.tsx
   - apps/mobile/src/utils/anesthesia/limitChoice.ts
   - docs/features/anesthesia/README.md
   - docs/features/anesthesia/contract.md
@@ -31,16 +34,17 @@ code:
 <BetaNote />
 
 While the anesthesia record is switched on, the web **Beta Features** section shows **Anesthesia
-record: settings**, with five cards. The iPhone app has the switch and the limit table only.
+record: settings**, with five cards. The iPhone app has the switch, the limit table, the
+clearances and the switch for heads of anesthesia; the drug list and the templates open the web admin from there.
 
 ## Clearances needed before surgery
 
 Pick which of the chart's two marks, **Triage: cleared** and **Anesthesia: ready**, a patient
 needs before the status can be set to **Pre-Op / Cleared**. It's saved as soon as you pick.
 
-<Shot id="anesset-01-clearances" where="web" alt="The Clearances needed before surgery card with its three choices: Triage only, Anesthesia only and Both">
+<Shot id="anesset-01-clearances" where="web" alt="The heading Anesthesia record: settings with its In review badge, and under it the Clearances needed before surgery card with its three choices: Triage only, Anesthesia only and Both">
   Local stack, signed in as an admin, the anesthesia record switched on. Admin Dashboard → Beta
-  Features, the heading "Anesthesia record: settings" with its Beta badge and the clearances
+  Features, the heading "Anesthesia record: settings" with its In review badge and the clearances
   card under it, Triage only picked.
 </Shot>
 
@@ -54,6 +58,7 @@ needs before the status can be set to **Pre-Op / Cleared**. It's saved as soon a
 - Phones that have not been updated keep working: a status they send as cleared stays as it was
   until the marks are in.
 - With the anesthesia record switched off, the setting is kept but not applied.
+- In the iPhone app: **Beta Features**, under the anesthesia record, the same three choices.
 
 The marks on a chart: [Before surgery](/clinicians/anesthesia/before/#the-two-marks).
 
@@ -73,38 +78,39 @@ Until a table is picked, the [limit check](/clinicians/anesthesia/limit-check/) 
   picked. The published tables with their numbers follow below and stay out of the picture.
 </Shot>
 
-## Letting anesthesia leads change the two lists
+## Letting heads of anesthesia change the two lists
 
-One switch for the whole organization: **Anesthesia leads can change the drug list and the case templates**.
+One switch for the whole organization: **Heads of anesthesia can change the drug list and the case templates**.
 It is off until an admin switches it on.
 
-<Shot id="anesset-05-leads-switch" where="web" alt="The card for letting leads change the drug list and the case templates: the switch, off, and under it what a lead can then change, what stays with admins, and that every change is kept">
-  Local demo, entered with admin rights. Admin Dashboard → Beta Features, the card above the
-  drug list. The switch is off, as it is until an admin turns it on. The demo's card ends with a
-  note that it cannot be switched there; on your own server the switch moves.
+<Shot id="anesset-05-leads-switch" where="web" alt="The card for letting heads of anesthesia change the drug list and the case templates: the switch, off, and under it what a head of anesthesia can then change, what stays with admins, and that every change is kept">
+  Local stack, signed in as an admin. Admin Dashboard → Beta Features, the card above the drug
+  list. The switch is off, as it is until an admin turns it on.
 </Shot>
 
-- A lead is a person an admin has marked for one mission, in that mission's
+- A head of anesthesia is a person an admin has marked for one mission, in that mission's
   [Cases settings](/admin/missions/#cases). It is a mark on a person for that mission, not a
   kind of account, and it says nothing about training.
-- With the switch on, a person who leads the anesthesia of a mission that is not completed, and
+- With the switch on, a person who is head of anesthesia for a mission that is not completed, and
   is on that mission, can add, edit and switch off drugs and templates. They do it on the
   mission's [Anesthesia settings page](/admin/mission-anesthesia-settings/#the-drug-list-and-the-templates),
   with the same two cards as here.
-- The two lists are shared: a lead's change is a change for every mission.
-- The limit table, the clearances and the Beta switch stay with admins, whatever the switch says.
-- Switching it off takes effect with the lead's next save. That save is refused, and what they
+- The two lists are shared: a change made by a head of anesthesia is a change for every mission.
+- The limit table, the clearances and the record's own switch stay with admins, whatever this
+  switch says.
+- In the iPhone app the same switch is in **Beta Features**, under the anesthesia record.
+- Switching it off takes effect with that person's next save. That save is refused, and what they
   typed stays on their screen so they can copy it.
-- Admins get a notice when a lead changes a list, at most one per person and list in an hour.
+- Admins get a notice when a head of anesthesia changes a list, at most one per person and list in an hour.
   The notice opens this section.
 
 ## History of the two lists
 
 Under the drug list and under the templates, **Show the history** lists every saved change,
 newest first: what changed (the field, as it was and as it is), who made it, when, and whether
-they acted as an admin or as a mission's lead.
+they acted as an admin or as a mission's head of anesthesia.
 
-- An admin's changes are kept as well as a lead's. A line is never changed or removed.
+- An admin's changes are kept as well as a head of anesthesia's. A line is never changed or removed.
 - Each list shows its newest 200 changes.
 - A save built on a row someone else changed meanwhile is refused. The card says who changed it
   and when, and keeps what you typed.
@@ -148,7 +154,9 @@ reminders apply. It holds no dose and charts nothing by itself.
 ## Related
 
 - [A mission's anesthesia settings](/admin/mission-anesthesia-settings/): what each mission's
-  anesthesia lead sets for that mission, and where a lead changes the two lists.
+  head of anesthesia sets for that mission, and where they change the two lists.
+- [Drugs on a mission](/clinicians/anesthesia/drugs-on-a-mission/): a mission's drugs sheet,
+  and what its records say was used.
 - [Beta features](/admin/beta-features/)
 - [Anesthesia record](/clinicians/anesthesia/)
 - Code: <Source path="apps/web/components/adminDashboard/sections/beta-features/anesthesia/" />,

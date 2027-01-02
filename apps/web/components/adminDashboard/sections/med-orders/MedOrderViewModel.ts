@@ -1,6 +1,6 @@
 // Docs: https://docs.firstline.care/admin/clinical/
 // apps/web/components/auth/adminDashboard/sections/MedOrderViewModel.tsx
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import type { MedOrder } from "@/db/schema/medOrders";
 
@@ -10,7 +10,8 @@ interface MedOrdersResponse {
   currentPage: number;
 }
 
-export function useMedOrdersViewModel() {
+/** `missionId`: only the orders of that mission's patients (the route's ?missionId=). Left out: every order. */
+export function useMedOrdersViewModel(missionId: string | null = null) {
   const { data: session } = useSession();
   const token = session?.user.token;
 
@@ -18,7 +19,7 @@ export function useMedOrdersViewModel() {
     pageParam = 1,
   }): Promise<MedOrdersResponse> => {
     const res = await fetch(
-      `/api/admin/GET/med-orders?page=${pageParam}&limit=20`,
+      `/api/admin/GET/med-orders?page=${pageParam}&limit=20${missionId ? `&missionId=${encodeURIComponent(missionId)}` : ""}`,
       {
         headers: {
           "Content-Type": "application/json",
@@ -40,8 +41,11 @@ export function useMedOrdersViewModel() {
     fetchNextPage,
     hasNextPage,
     refetch,
+    isPlaceholderData,
   } = useInfiniteQuery({
-    queryKey: ["medOrders"], // Correct key syntax
+    queryKey: missionId ? ["medOrders", missionId] : ["medOrders"], // Correct key syntax
+    // While another mission's orders load, the list on screen stays (and the filter with it).
+    placeholderData: keepPreviousData,
     queryFn: fetchAdminMedOrders,
     initialPageParam: 1, // ✅ Required in TanStack Query v5
     getNextPageParam: (lastPage) =>
@@ -66,5 +70,7 @@ export function useMedOrdersViewModel() {
     hasMoreMedOrders: hasNextPage,
     nextMedOrders,
     refetchMedOrders: refetch,
+    /** The orders on screen are still those of the filter picked before. */
+    ordersOfEarlierFilter: isPlaceholderData,
   };
 }

@@ -60,11 +60,17 @@ zone](/admin/danger-zone/)). Admins see the whole system, so keep their number s
 
 Care team roles:
 
-- **Surgeon (Lead)**: the lead clinician for the patient.
+- **Surgeon (Lead)**: the lead clinician for the patient. Reads **Lead clinician** in an
+  organization without surgery (below).
 - **Assistant**: assists the lead surgeon.
 - **Consulting**: gives specialist advice on the case.
 - **Triage**: added automatically when a triage staff member works on the patient.
 - **Coordinator**: a triage staff member who coordinates care logistics.
+
+In an organization with **Surgery and theatre** switched off (the **Telehealth** preset in
+[Modules](/admin/modules/)), the lead reads **Lead clinician** and **Assistant** is not offered
+when joining. Clinicians choose Lead clinician or Consulting. It is the same role underneath, so
+who may open a chart, and who is the lead, doesn't change when the module is switched.
 
 Clinicians choose Surgeon (Lead), Assistant or Consulting when they join, so the chart shows who has
 worked on the case. A clinician can ask the current lead to hand over the lead role. Two leads on one
@@ -76,15 +82,23 @@ changing or removing someone else's place, is for the patient's lead or an admin
 Being on a planned operation also puts a person on the care team: as **Surgeon (Lead)** only when
 the patient has no lead yet, otherwise as **Assistant**. Coming off the case leaves them on it.
 
-## Planners and anesthesia leads
+## Planners and heads of anesthesia
 
 On each mission an admin can mark approved accounts, clinician or triage, as **planner** or
-**anesthesia lead**. These are marks for that one mission, not account types.
+**head of anesthesia**. These are marks for that one mission, not account types.
 
 - **Planners** build the mission's list of operations in a draft and publish it
   ([Building the list](/clinicians/building-the-list/)).
-- The **anesthesia lead** does the same for anesthesia places only.
+- The **head of anesthesia** does the same for anesthesia places only.
 - Admins can always plan, without a mark.
+
+An admin can also mark a **head of surgery**. Both heads carry their label after their name, on
+the Theatre list and in the mission's team. Each is a mark an admin puts on a person for one
+mission: it is never a kind of account, and it says nothing about the person's training. The
+head of surgery's mark is a label only: it lets nobody plan, publish or open a chart. With the
+anesthesia record switched on, the head of anesthesia also sets the mission's
+[anesthesia settings](/admin/mission-anesthesia-settings/) and can hand on a
+[request for anesthesia](/clinicians/anesthesia/asking-for-anesthesia/).
 
 How much the planners decide depends on the mission's **case style**:
 
@@ -94,7 +108,7 @@ How much the planners decide depends on the mission's **case style**:
 | **Picks need the planner's OK** | Clinicians ask; a planner accepts |
 | **Planner assigns** | Planners and admins only |
 
-A mission's case list is open to its members, its planners and anesthesia lead, and admins.
+A mission's case list is open to its members, its planners and head of anesthesia, and admins.
 Admins decide who is a member ([Missions](/admin/missions/#members)); answering a call for a
 missing person on a case also makes someone a member.
 

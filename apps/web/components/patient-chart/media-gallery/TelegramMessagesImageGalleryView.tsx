@@ -9,6 +9,7 @@ import Image from "next/image";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 import { useTelegramMessagesImageGalleryViewModel, type TelegramMessagesImageGalleryViewModelProps } from "./TelegramMessagesImageGalleryViewModel";
 import { MediaViewer } from "@/components/ui/MediaViewer";
+import { t } from "@firstline/shared/i18n";
 
 const TelegramMessagesImageGalleryView: React.FC<TelegramMessagesImageGalleryViewModelProps> = ({ patientId }) => {
     const {
@@ -57,7 +58,7 @@ const TelegramMessagesImageGalleryView: React.FC<TelegramMessagesImageGalleryVie
                                                         <TransformComponent>
                                                             <Image
                                                                 src={photos[currentPhotoIndex].url || "/placeholder.svg"}
-                                                                alt={`Photo ${currentPhotoIndex + 1}`}
+                                                                alt={t("Photo {number}", { number: currentPhotoIndex + 1 })}
                                                                 className="max-w-full h-auto mx-auto cursor-pointer"
                                                                 width={400}
                                                                 height={400}
@@ -90,7 +91,7 @@ const TelegramMessagesImageGalleryView: React.FC<TelegramMessagesImageGalleryVie
                                                         >
                                                             <Image
                                                                 src={photo.url || "/placeholder.svg"}
-                                                                alt={`Thumbnail ${index + 1}`}
+                                                                alt={t("Thumbnail {number}", { number: index + 1 })}
                                                                 className={`object-cover rounded ${currentPhotoIndex === index ? 'ring-2 ring-border' : ''}`}
                                                                 width={75}
                                                                 height={75}

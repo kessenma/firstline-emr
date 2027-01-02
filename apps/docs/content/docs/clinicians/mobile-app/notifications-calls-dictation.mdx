@@ -3,83 +3,131 @@ title: Notifications, calls and dictation on the iPhone
 description: Choose which pushes the iPhone app sends you, call a colleague, and dictate notes.
 keyFiles:
   - apps/mobile/src/hooks/useNotificationPreferences.ts
+  - apps/mobile/src/utils/notifications/target.ts
   - apps/mobile/src/services/StaffCallKit.ts
   - apps/mobile/src/components/patient-chart/notes/voice-dictation/VoiceDictationSheet.tsx
 code:
   - apps/mobile/src/screens/settings/SettingsSheet.tsx
+  - apps/mobile/src/screens/NotificationsScreen.tsx
+  - apps/mobile/src/utils/notifications/
+  - apps/mobile/src/components/notification-sheets/
+  - apps/mobile/src/hooks/useBackToNotifications.ts
+  - apps/mobile/src/services/GoLinkService.ts
   - apps/mobile/src/services/PushNotificationService.ts
+  - apps/mobile/src/services/noticeTaps.ts
+  - apps/mobile/ios/FajrEMR/NotificationTaps.swift
   - apps/web/app/api/user/device-token/route.ts
-  - apps/web/lib/pushNotifications.ts
+  - apps/web/lib/push/gateway.ts
   - apps/web/lib/delivery/
   - apps/web/lib/quietHours.ts
   - apps/web/db/schema/pushDevices.ts
-  - apps/notifications-server/push.go
+  - apps/push-gateway/push.go
   - packages/shared/src/staff-bot/templates.ts
   - apps/mobile/src/components/calls/
   - apps/mobile/src/hooks/useVoipRegistration.ts
   - apps/mobile/ios/FajrEMR/StaffCallKit.swift
   - apps/web/app/api/calls/
-  - apps/web/lib/voipPush.ts
+  - apps/web/lib/push/gateway.ts
   - apps/web/lib/staff-bot/callRouting.ts
   - apps/web/db/schema/calls.ts
   - apps/web/db/migrations/0038_merged_staff_calls.sql
-  - apps/notifications-server/voip.go
+  - apps/push-gateway/apns.go
   - packages/shared/src/calls/
   - apps/mobile/src/components/patient-chart/notes/voice-dictation/
   - apps/mobile/src/hooks/useVoiceDictationModels.ts
   - apps/mobile/src/native/NativeSpeechRecognition.ts
-  - docs/notifications/NOTIFICATION_ARCHITECTURE.md
 ---
 
 Pushes, staff calls and dictation in the iPhone app. Getting the app and what works offline:
 [The iPhone app and working offline](/clinicians/mobile-app/).
 
 ## Notifications
+<Tags of="online notifications" />
 
 Choose which pushes you get, and **Quiet Hours**, in **Settings** → **NOTIFICATIONS**. When a
 patient writes in on Telegram, their care team is told once per conversation until someone opens it
 (Triage, if the patient has no care team yet).
 
-If your organization's server can't send push to the app, the app doesn't ask for notification
+If your organization hasn't turned on iPhone push, the app doesn't ask for notification
 permission. You may be able to get your notices in [Telegram](/clinicians/telegram-notices/) instead
 (**Settings** → **Telegram notices**).
 
 Pushes about a patient say only what kind of notice it is and "Open Firstline to see it." They
 name no patient and quote no message unless your admin chose **Full** detail for staff notices.
-Pushes pass through Apple's push service. To keep them off the lock screen, set the iPhone's
+Pushes pass through Firstline's push service and Apple's. To keep them off the lock screen, set the iPhone's
 **Show Previews** to **When Unlocked**.
 
 <Shot id="mobile-04-push-lock-screen" where="device" alt="A Firstline notification on the iPhone lock screen">
-  Real iPhone signed in to a demo server that can send push (local demo with Gorush and APNs
-  configured), as huda@demo.firstline.local (Triage). Trigger a New Patient Registration by
+  Real iPhone signed in to a demo server that can send push (local demo with push turned on and a
+  push gateway holding an Apple key), as huda@demo.firstline.local (Triage). Trigger a New Patient Registration by
   submitting the demo intake form. Capture the lock-screen banner with previews on, at the default Minimal detail level (no patient name).
 </Shot>
 
+## What a tap opens
+<Tags of="online notifications" />
+
+Tap a notice in **Notifications** and the app opens what it is about:
+
+- **A screen**: the patient's chart (at the right tab, for example **Meds** for a cancelled
+  prescription), **My cases**, the staff chat, or the admin section a task is in. **Back** brings you
+  to **Notifications** again.
+- **A quick sheet** over the list, with a button to the full screen: new sign-ups, a patient whose
+  specialty has no clinicians, the welcome after approval, announcements and reminders, feedback,
+  mission updates, and notices about your account (a profile change approved or declined, or "set
+  up two-factor sign-in again", which opens the authenticator setup in **Profile**).
+- **Nothing more**: a notice an admin wrote with an admin tool has all it says in the list.
+- **Open on the web**: a few pages are only on the website for now. The sheet says so and opens
+  the page in the browser.
+
+A notice meant for admins that reaches someone who isn't an admin says so instead of opening
+anything. A mission that isn't on your phone opens a sheet with the message and a button to
+your missions in **Profile**.
+
+A push opens the same thing when you tap it on the lock screen, as a banner or in Notification
+Center, also when the app was closed. If you aren't signed in yet, it opens once you are. During a
+call it waits until the call ends. The notice is marked read.
+
+<Shot id="mobile-21-notice-sheet" where="ios-sim" alt="A notice's quick sheet over the Notifications list, with its message and a button">
+  Simulator signed in to the local demo as a non-admin clinician with a "set up two-factor sign-in
+  again" notice in the list (`/my-profile?twoFactor=again`). Tap it in Notifications and capture
+  the sheet with the message and its **Set up two-factor sign-in** button.
+</Shot>
+
 ## Calling a colleague
+<Tags of="online calls voice-calls" voice="An audio call to a colleague that rings their iPhone, even when it's locked." />
 
 In **Messages**, tap the call button and pick a colleague. Staff calls ring even when the phone is
 locked or in quiet hours; turn off **Staff Calls** to be unreachable.
 
-If the app can't ring someone (common on self-hosted servers), the call screen says so. If they use
+If the app can't ring someone (for example when iPhone push is off), the call screen says so. If they use
 [Telegram notices](/clinicians/telegram-notices/) and your admin has turned calls on, it says they
 were told on Telegram instead, and they can call you back.
 
 <Shot id="mobile-05-incoming-call" where="device" alt="An incoming Firstline staff call ringing on the iPhone lock screen">
-  Real iPhone signed in to the local demo as omar@demo.firstline.local, with VoIP push configured.
+  Real iPhone signed in to the local demo as omar@demo.firstline.local, with push turned on and a
+  push gateway that can send call rings.
   Call omar from a second device or the simulator signed in as amira@demo.firstline.local. Capture
   the ringing screen.
 </Shot>
 
 ## Dictating notes
+<Tags of="partly notes dictation on-device" voice="Speak a procedure note in English and the iPhone fills in its fields; Hands-Free reads each prompt aloud." />
 
-On a draft note, tap **Dictate** and pick **Guided**, **Hands-Free** or **Smart** (fills in a
-procedure note's fields; needs the **Smart Note Extraction** model, about 900 MB). On iPhones that
-can't recognize speech on the device, iOS sends the audio to Apple. Read the text before you
-publish.
+On the Notes tab, tap the microphone, or on a draft tap **Continue**, then **Dictate**. Pick
+**Guided**, **Hands-Free** or **Smart** (fills in a procedure note's fields; needs the **Smart Note
+Extraction** model, about 900 MB). On iPhones that can't recognize speech on the device, iOS sends
+the audio to Apple, so dictating there needs a connection. Read the text before you publish.
+
+- What you dictate is kept as a draft while you speak, so a closed app or a flat battery doesn't
+  lose it. Closing dictation asks whether to keep the draft or discard it.
+- Each field of the typed note form has its own microphone, which adds to that field's text.
+- Say **next** to move on and **go back** for the field before. Change these words, and the words
+  for stop, redo and save, under **Profile**, **AI Model Downloads**, **Voice commands**.
+- The screen stays on while you dictate.
 
 <Shot id="mobile-06-dictation" where="device" alt="The Voice Dictation sheet in Guided mode, with text appearing as the clinician speaks">
   Real iPhone (needs the microphone), signed in to the local demo as omar@demo.firstline.local.
-  Mahmoud Qasem's chart, Notes, a Procedure draft, tap Dictate. Speak a short made-up procedure
+  Mahmoud Qasem's chart, Notes, a Procedure draft, tap Continue, then Dictate. Speak a short made-up procedure
   description in Guided mode and capture the sheet with the text and the mode tabs.
 </Shot>
 

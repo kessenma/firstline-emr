@@ -9,8 +9,12 @@ import type { UserSettingsType } from "./view/types";
 import UserInfoSection from "./view/UserInfoSection";
 import SettingsLoadingSkeleton from "./view/SettingsLoadingSkeleton";
 import UnitsSetting from "./view/UnitsSetting";
+import FormatsSetting from "./view/FormatsSetting";
+import LanguageSetting from "./view/LanguageSetting";
 import StartScreenSetting from "./view/StartScreenSetting";
 import TimeDisplaySetting from "./view/TimeDisplaySetting";
+import { ModuleGate } from "@/components/modules/ModuleGate";
+import { SURGERY_MODULE } from "@/components/modules/useModule";
 
 export default function UserSettingsView() {
   const { settings, isLoading } = useUserSettings();
@@ -64,9 +68,14 @@ export default function UserSettingsView() {
           <SettingsLoadingSkeleton userType={userType} />
         ) : (
           <div className="flex flex-col gap-2">
+            <LanguageSetting />
             <UnitsSetting />
-            <StartScreenSetting />
-            <TimeDisplaySetting />
+            <FormatsSetting />
+            {/* The start screen and case-list times are the surgery module's (org-modules seam). */}
+            <ModuleGate module={SURGERY_MODULE}>
+              <StartScreenSetting />
+              <TimeDisplaySetting />
+            </ModuleGate>
             <UserInfoSection
               name={localSettings.name}
               email={localSettings.email}

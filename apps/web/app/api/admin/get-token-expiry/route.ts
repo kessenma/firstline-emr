@@ -3,7 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -12,14 +12,8 @@ export async function POST(req: NextRequest) {
   try {
     // Support both web sessions and mobile JWT tokens
     // Authentication using DAL
-    const session = await verifySessionFromRequest(req);
-
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    if (!session.isAdmin) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    const session = await requireAdmin(req);
+    if (session instanceof NextResponse) return session;
 
     const { email } = await req.json();
 

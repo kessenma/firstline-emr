@@ -13,7 +13,7 @@ import { db } from "@/db/connection";
 import { users, admins, userSettings } from "@/db/schema";
 import { FeatureFlags } from "@/lib/featureFlags";
 import { eq } from "drizzle-orm";
-import { Languages } from "@/data/languages.enum";
+import { Languages, LanguagesList } from "@/data/languages.enum";
 import { Countries } from "@/data/countries.enum";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { storageService } from "@/lib/storage";
@@ -143,7 +143,7 @@ async function createSessionUser(
       Object.values(Countries).includes(c as Countries),
     ),
     languages: (user.languages || []).filter((l: string): l is Languages =>
-      Object.values(Languages).includes(l as Languages),
+      LanguagesList.includes(l as Languages),
     ),
     // Specialty lives on `users`, not `user_settings` — it's needed on every
     // session, so it can't come from the on-demand settings row (which
@@ -361,7 +361,7 @@ export const authOptions: NextAuthOptions = {
       if (trigger === "update" && session?.user?.languages) {
         extendedToken.languages = (session.user.languages as string[]).filter(
           (lang): lang is Languages =>
-            Object.values(Languages).includes(lang as Languages),
+            LanguagesList.includes(lang as Languages),
         );
       }
 
@@ -575,17 +575,19 @@ export function withDemoProvider(options: NextAuthOptions): NextAuthOptions {
           adminRights: { label: "Admin rights", type: "text" },
           specialty: { label: "Specialty", type: "text" },
           resume: { label: "Resume", type: "text" },
+          setup: { label: "Surgical missions or telehealth", type: "text" },
         },
         async authorize(credentials, req): Promise<SessionUser | null> {
           // Imported here so the demo code (and its seed data) is loaded only
           // when someone actually enters a demo.
           const { authorizeDemoVisitor } = await import("@/lib/demo/session");
-          // Only these four fields are passed on, whatever else the form carried.
+          // Only these five fields are passed on, whatever else the form carried.
           const wanted = {
             role: credentials?.role,
             adminRights: credentials?.adminRights,
             specialty: credentials?.specialty,
             resume: credentials?.resume,
+            setup: credentials?.setup,
           };
           const user = await authorizeDemoVisitor(wanted, {
             get: (name) => {

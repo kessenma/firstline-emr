@@ -95,7 +95,7 @@ describe.skipIf(!SOURCE_URL)("download an encrypted backup, then restore it", ()
     restoreReader = () => {
       service.readObjectBytes = real;
     };
-  });
+  }, 60_000);
 
   afterAll(async () => {
     restoreReader();

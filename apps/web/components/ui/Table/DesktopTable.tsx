@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef } from "react";
+import { shownHeader } from "@/lib/i18n/tableHeaders";
 import type React from "react";
 
 import { motion, AnimatePresence } from "framer-motion";
@@ -28,7 +29,7 @@ interface DesktopTableProps<T> {
 export function DesktopTable<T>({
   data,
   originalData,
-  columns,
+  columns: allColumns,
   onRowClick,
   rowClassName,
   backgroundColor = "background",
@@ -43,6 +44,8 @@ export function DesktopTable<T>({
   enableAnimations = false,
   enableDeleteAnimation = false,
 }: DesktopTableProps<T>) {
+  // A column marked `hidden` (behind a "Show ..." button) is left out, header and cells.
+  const columns = allColumns.filter((column) => !column.hidden);
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const [cellClickHandled, setCellClickHandled] = useState(false);
@@ -128,7 +131,7 @@ export function DesktopTable<T>({
                 )}
                 style={{ width: column.width }}
               >
-                {column.header}
+                {shownHeader(column.header)}
               </th>
             ))}
           </tr>

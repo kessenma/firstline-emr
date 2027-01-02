@@ -26,19 +26,26 @@
 //
 // Logs carry only the table, operation, row id, HTTP status and the server's code: never values
 // or the server's sentence.
-import { ANESTHESIA_TABLES, ENTRY_ROUTE_SEGMENTS, entrySegmentFor, type EntryTableName } from '@firstline/shared/anesthesia';
+import { ANESTHESIA_TABLES, SERVER_ENTRY_ROUTE_SEGMENTS, type ServerEntrySegment } from '@firstline/shared/anesthesia';
 import { UploadRetryError } from './uploadRoutes';
 
 /** The tables the phone writes. The organization's lists are read-only here. */
 export const ANESTHESIA_UPLOAD_TABLES = [
   ANESTHESIA_TABLES.CASES,
-  ...Object.values(ENTRY_ROUTE_SEGMENTS),
+  // Every entry table the server's routes take: round 1's eight, and round 2's drip steps
+  // and handoffs (/anesthesia/infusion-steps, /anesthesia/handoffs).
+  ...Object.values(SERVER_ENTRY_ROUTE_SEGMENTS),
 ] as const;
 
 export type AnesthesiaUploadTable = (typeof ANESTHESIA_UPLOAD_TABLES)[number];
 
 export function isAnesthesiaUploadTable(table: string): table is AnesthesiaUploadTable {
   return (ANESTHESIA_UPLOAD_TABLES as readonly string[]).includes(table);
+}
+
+/** The last part of an entry table's route: `case_infusion_steps` → `infusion-steps`. */
+function entrySegmentOf(table: AnesthesiaUploadTable): ServerEntrySegment {
+  return (Object.keys(SERVER_ENTRY_ROUTE_SEGMENTS) as ServerEntrySegment[]).find((s) => SERVER_ENTRY_ROUTE_SEGMENTS[s] === table) as ServerEntrySegment;
 }
 
 /** How many times a 404 is retried while the row's case or patient is uploading in the batch. */
@@ -90,7 +97,7 @@ export function buildAnesthesiaRequest(
 
   if (op === 'PUT') {
     if (!opData) return { kind: 'skip', reason: 'insert without data' };
-    const path = isCase ? '/anesthesia/cases' : `/anesthesia/${entrySegmentFor(table as EntryTableName)}`;
+    const path = isCase ? '/anesthesia/cases' : `/anesthesia/${entrySegmentOf(table)}`;
     return { kind: 'request', caseId, patientId, request: { method: 'POST', path, body: { ...opData, id } } };
   }
 
@@ -117,7 +124,7 @@ export function buildAnesthesiaRequest(
     return { kind: 'request', caseId, patientId, request: { method: 'PATCH', path: `/anesthesia/cases/${id}`, body } };
   }
 
-  const segment = entrySegmentFor(table as EntryTableName);
+  const segment = entrySegmentOf(table);
   const body: Json = {};
   if (opData?.status === 'entered_in_error') {
     body.status = 'entered_in_error';

@@ -129,6 +129,14 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   // backup has, as they land and once more at the end of every restore.
   "specialty_fields",
   "specialties",
+  // Organization modules (docs/features/org-modules/README.md, D2): the switches an admin set
+  // (Surgery and theatre off for a telehealth organization). Restored, unlike `org_feature_flags`
+  // above: a module switch hides or shows parts of the app the organization already chose, and
+  // a server restored without it would show surgery to a telehealth organization. A Beta switch
+  // turns on a feature still being tried, so it stays an admin's act after a restore. The preset
+  // itself is a column of `organization_profile`. Ids are worked out from the module key, so a
+  // switch lands on the same module's row on any server.
+  "org_modules",
   // The kinds of care provider (db/schema/providerKinds.ts): built-in rows, the same on every
   // server. In the backup so that a person's kind finds its row on a server whose release has
   // fewer kinds; a restore adds rows and never empties this table (restoreService.ts).
@@ -140,6 +148,10 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   // Links to accounts (`updated_by`, `actor_user_id`) are not in the column maps: a clinical
   // backup carries no accounts, and `actor_name` keeps who made a change.
   ...PATIENT_PORTAL_BACKUP_TABLES,
+  // MedGemma's record of suggestions (docs/features/medgemma, D8): patient data, so it goes with
+  // its patient. `medgemma_settings` is left out on purpose: where a model runs belongs to one
+  // server, and a restore must not point batches at another.
+  "medgemma_suggestions",
 ] as const;
 
 /**

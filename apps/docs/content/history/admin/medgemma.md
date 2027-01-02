@@ -1,0 +1,2 @@
+- 2027-01-01: Suggestions pause while the server updates or runs low on memory, checked before every patient, and the section says so; the page shows the model container's limits for this server.
+- 2026-12-31: MedGemma can be connected: three settings in the web app's environment, and System Tools → MedGemma with its status, where it runs, the schedule, the switches, a test prompt and the record of suggestions.

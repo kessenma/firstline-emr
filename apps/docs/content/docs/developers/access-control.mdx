@@ -106,8 +106,8 @@ My cases (the case list of a mission) has its own rule, `decide`
 and by the web and phone screens to show or hide buttons. It reads three things:
 
 - the account: admin, clinician or triage (the same account types as above);
-- the mission's markers: **planner** and **anesthesia lead** are marks an admin puts on an account
-  for one mission (`mission_roles`), never account types. A third mark, **surgical lead**, is a
+- the mission's markers: **planner** and **head of anesthesia** (`anesthesia_lead`) are marks an admin puts on an account
+  for one mission (`mission_roles`), never account types. A third mark, **head of surgery** (`surgical_lead`), is a
   label shown after a name: `decide` gets no flag for it and it opens nothing. Its words, like the other two's, live in
   <Source path="packages/shared/src/my-cases/missionRoleLabels.ts" />;
 - the mission's **case style**: *Pick your own*, *Picks need the planner's OK* or *Planner
@@ -117,21 +117,21 @@ and by the web and phone screens to show or hide buttons. It reads three things:
 | --- | --- |
 | Admins | Everything, on every mission, without a marker: settings, markers, local staff, planning |
 | Planners | Plan, arrange, put people on and take them off, accept asks, publish, import, call |
-| Anesthesia lead | The same, for anesthesia places only |
-| Surgical lead | Nothing from the mark: it is a label. It does not let them plan, publish or open any chart |
+| Head of anesthesia | The same, for anesthesia places only |
+| Head of surgery | Nothing from the mark: it is a label. It does not let them plan, publish or open any chart |
 | Clinicians | Plan a case or put themselves on one (an ask under *Picks need the planner's OK*; neither under *Planner assigns*), answer calls, take themselves off; under *Pick your own* without a planner, arrange the cases they are on |
 | Triage | Read the list; take themselves off |
 
 Before `decide`, every read and write of a mission's list checks who the caller is to that
 mission (`canReadMission` and `canWriteMission` in <Source path="apps/web/lib/my-cases/scope.ts" />):
 a current member (`team_members`, read through <Source path="apps/web/lib/missions/membership.ts" />),
-one of its planners or its anesthesia lead (the markers that plan, `PLANNING_MISSION_ROLES` in
+one of its planners or its head of anesthesia (the markers that plan, `PLANNING_MISSION_ROLES` in
 <Source path="packages/shared/src/my-cases/api.ts" />), or an admin. Anyone else gets 404 "Mission Not Found",
 the same answer as for a mission that doesn't exist. The organization's own list (no mission) is
 open to every approved account, and `mine=1` lists only the caller's own cases. Two exceptions:
 someone on a case may start it and take themselves off it, and someone a call reached may answer
 it, which adds them as a member. Phones get a mission's rows on the same terms (sync buckets per
-mission for members, planners and anesthesia leads).
+mission for members, planners and heads of anesthesia).
 
 When a mission has a planner, or its style is not *Pick your own*, planning goes through a draft
 per day that planners publish; a live change from a planner then answers 409 `use_draft`. Every
@@ -144,12 +144,13 @@ row, and the care team opens the chart. On the phone, a live, published place on
 brings the chart (<Source path="apps/web/db/migrations/my_cases.sql" />); an ask, a draft or
 planning a case brings none.
 
-## What an anesthesia lead may do in the anesthesia record
+## What a head of anesthesia may do in the anesthesia record
 
-The anesthesia record (a Beta feature) gives the **anesthesia lead** marker rights of its own. They
+The anesthesia record (a Beta feature) gives the **head of anesthesia** marker rights of its own. They
 are separate from the planning rights above, and the rules are in one file
-(<Source path="packages/shared/src/anesthesia/leadRights.ts" />). A lead is a mark an admin puts on
-a person for one mission. It is never a kind of account.
+(<Source path="packages/shared/src/anesthesia/leadRights.ts" />). A head of anesthesia is a mark an admin puts on
+a person for one mission. It is never a kind of account. The code still calls the marker
+`anesthesia_lead`: only the words on screen changed.
 
 Every right below asks for three things at once:
 
@@ -165,7 +166,7 @@ taking the marker away, leaving the mission or completing it ends the rights at 
 
 | The marker gives | Where |
 | --- | --- |
-| Change the Anesthesia settings of the mission they lead (five settings; none is a dose, a rate or a limit) | `PUT /api/anesthesia/mission-settings`, <Source path="apps/web/lib/anesthesia/missionSettings.ts" /> |
+| Change the Anesthesia settings of their mission (five settings; none is a dose, a rate or a limit) | `PUT /api/anesthesia/mission-settings`, <Source path="apps/web/lib/anesthesia/missionSettings.ts" /> |
 | Change the drug list and the case templates, **only while an admin has switched this on** for the organization | `POST /api/anesthesia/drug-list`, `POST /api/anesthesia/templates`, <Source path="apps/web/lib/anesthesia/listRights.ts" /> |
 | Read the history of those two lists, **only while that switch is on**. The route asks the same rule as the two saves, and tells the page what the caller may change | `GET /api/anesthesia/list-changes`, <Source path="apps/web/lib/anesthesia/listHistory.ts" /> |
 | Give a request for anesthesia to a named person who could take it, withdraw one or close one | `PATCH /api/anesthesia/requests/{id}`, <Source path="apps/web/lib/anesthesia/requests.ts" /> |
@@ -174,24 +175,43 @@ taking the marker away, leaving the mission or completing it ends the rights at 
 
 | The marker never gives | |
 | --- | --- |
-| A chart | An open request opens no chart for anyone, the lead included. Taking a request puts the taker on the patient's care team, and the care team opens the chart. Giving the request back takes that place away again, unless the person was on the care team before or has since been put on a case |
+| A chart | An open request opens no chart for anyone, the head of anesthesia included. Taking a request puts the taker on the patient's care team, and the care team opens the chart. Giving the request back takes that place away again, unless the person was on the care team before or has since been put on a case |
 | The limit table, the clearance setting, the Beta switch | These stay with admins whatever the organization's switch says |
 | The organization's switch itself | Only an admin turns it on or off, as a field of the organization's profile (`POST /api/admin/POST/org-profile`) |
 | Another mission's settings or requests | A mission the caller is not a current member of answers 404, like a mission that does not exist |
-| A dose in a template | A template is a name, a technique, steps, drug buttons and reminders. A body with any other field is refused, and so is a drug button that is not a drug of the list, for admins and leads alike |
+| A dose in a template | A template is a name, a technique, steps, drug buttons and reminders. A body with any other field is refused, and so is a drug button that is not a drug of the list, for admins and heads of anesthesia alike |
+| A mission's Drugs page | `GET /api/anesthesia/mission-drugs` answers admins only, for now. Anyone else gets 404, whatever marker they hold (<Source path="apps/web/app/api/anesthesia/mission-drugs/route.ts" />) |
+| The admin's medication orders | `GET /api/admin/GET/med-orders` answers admins only, with its mission filter and without. The column On this mission's sheet is read from the drugs sheet's own route, so it shows what that route shows the caller and nothing more (<Source path="apps/web/lib/anesthesia/ordersOfMission.ts" />) |
 | An admin page, or anything in My cases beyond the planning rights above | |
 
 A mission's settings and its queue of requests can be read by its current members and by admins.
 Anyone else gets 404. The organization's own settings (an organization that keeps no missions) can
-be read by every approved account. Every change a lead or an admin makes to the two lists is kept in
+be read by every approved account. Every change a head of anesthesia or an admin makes to the two lists is kept in
 `anesthesia_list_changes` with who made it and in which capacity, and admins get a notice when a
-lead makes one. With the Beta feature off, every route above answers 403, and reading the settings
+head of anesthesia makes one. With the Beta feature off, every route above answers 403, and reading the settings
 answers the defaults.
 
 A guard test (<Source path="apps/web/lib/anesthesia/leadRights.guard.test.ts" />) holds the table
 above for an account in each state it can be in, and lists every file that names the marker
 outside My cases' folders. The same states run against the real routes in
 <Source path="apps/web/lib/anesthesia/round2.db.test.ts" />.
+
+### The mission of a new anesthesia case
+
+Whoever may write a patient's anesthesia record may start a case (`POST /api/anesthesia/cases`),
+and the body may name a mission. That mission decides whose case list shows the case and whose
+Anesthesia settings reach it, so the server does not take any mission a body names. It stores
+the mission only when:
+
+- the patient already has a case on that mission, in any state, or
+- the caller is a current member of that mission.
+
+A mission that does not pass is left out. The case is kept, with no mission, and nothing charted
+is refused. No marker and no kind of account is asked. The rule is `missionAcceptedForNewCase`
+in <Source path="packages/shared/src/anesthesia/caseMission.ts" />, asked by
+<Source path="apps/web/lib/anesthesia/caseMission.ts" /> and run against the real route in
+<Source path="apps/web/lib/anesthesia/caseMission.db.test.ts" />. The phone's start form asks
+the narrower `missionChoiceForNewCase` of the same file, which decides no right.
 
 ## Other records
 

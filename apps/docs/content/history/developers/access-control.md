@@ -1,3 +1,6 @@
+- 2027-01-02: The admin's medication orders: who is answered is unchanged by the mission filter, and the column On this mission's sheet is read through the drugs sheet's own route.
+- 2027-01-01: A mission's Drugs page is read by admins only; no marker on a mission opens it.
+- 2027-01-01: A mission's marks are now called Head of anesthesia and Head of surgery on screen; the marker keys and the rights are unchanged.
 - 2026-12-29: The history of the drug list and the case templates has a route: admins read it, and a mission's anesthesia lead while the organization's switch is on.
 - 2026-12-28: A mission's list is read by its members and by the holders of the markers that plan it, kept in one shared list. (61acf43d)
 - 2026-12-28: A mission's markers gained a third, the surgical lead: a label after a name, with no flag in the planning rule. (54e9ec4a)

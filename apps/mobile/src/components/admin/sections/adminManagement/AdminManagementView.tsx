@@ -2,6 +2,7 @@
 // Main view component for Admin Management section
 
 import React, { useState } from 'react';
+import { plural } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -160,7 +161,7 @@ export default function AdminManagementView() {
           <Text
             style={[styles.headerSubtitle, { color: colors.textSecondary }]}
           >
-            {adminCount} {adminCount === 1 ? 'admin' : 'admins'}
+            {plural(adminCount, { one: '# admin', other: '# admins' })}
           </Text>
         </View>
       </CardContent>
@@ -175,19 +176,18 @@ export default function AdminManagementView() {
           Add New Admin
         </Text>
         <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
-          Search for users by email to grant admin access
+          Search by name or email to grant admin access
         </Text>
 
         {/* Search Input */}
         <View style={styles.searchInputContainer}>
           <View style={styles.searchInputWrapper}>
             <Input
-              placeholder="Enter user email..."
+              placeholder="Name or email..."
               value={searchQuery}
               onChangeText={setSearchQuery}
               onSubmitEditing={handleSearch}
               autoCapitalize="none"
-              keyboardType="email-address"
               autoCorrect={false}
               returnKeyType="search"
             />

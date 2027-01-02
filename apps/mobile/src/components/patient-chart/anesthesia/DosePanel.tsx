@@ -69,8 +69,17 @@ import type { DoseValue } from '../../../utils/anesthesia/rows';
 import { doseDetail, doseText } from '@firstline/shared/anesthesia';
 import { formatAmount, perKgText, totalForDrug } from '@firstline/shared/anesthesia';
 import type { CaseRecord } from '@firstline/shared/anesthesia';
+import { msg, t } from '@firstline/shared/i18n';
+import { recordValue, recordWord, said, screenReader } from '../../../utils/anesthesia/reader';
+import { keepsLtr } from '../../../i18n/neverMirrors';
+import { strictText } from '../../../i18n/typedNumbers';
 import { LimitCheckBlock, LimitInfoSheet } from './LimitCheck';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
+
+/** Names of the pad's fields in a refusal sentence (i18n/typedNumbers.ts). */
+const DOSE_FIELD = msg('Dose');
+const VOLUME_FIELD = msg('Volume');
+const STRENGTH_FIELD = msg('Strength');
 
 type VolumeField = 'volume' | 'strength';
 
@@ -94,9 +103,21 @@ export const DosePanel: React.FC<{
    * until the new dose is saved, so the form leaves it out of the total and the limit check.
    */
   replacesId?: string | null;
+  /** Opens the form that starts a drip instead (a drip is charted with its rate, not as a dose). */
+  onDrip?: () => void;
+  /**
+   * One fixed sentence under the limit check and in its question, as its English constant (a
+   * short case says that the check counts that case only). Left out: nothing is added.
+   */
+  limitNote?: string | null;
+  /**
+   * A case without a template (a short case): no template buttons and no words about one; the
+   * drug list is open from the start, so an ordinary dose is still a drug, a number and Save.
+   */
+  noTemplate?: boolean;
   onClose: () => void;
   onSave: (value: DoseValue, happenedAtMs: number) => Promise<void>;
-}> = ({ template, record, facts, nowMs, initialDrugKey, readBack = false, calledOutBy, limitTable = null, lists = BUILT_IN_LISTS, replacesId = null, onClose, onSave }) => {
+}> = ({ template, record, facts, nowMs, initialDrugKey, readBack = false, calledOutBy, limitTable = null, lists = BUILT_IN_LISTS, replacesId = null, onDrip, limitNote = null, noTemplate = false, onClose, onSave }) => {
   const colors = useThemeColors();
   const buttons = useMemo(() => templateDrugsIn(lists, template), [lists, template]);
   // What this form counts: the record's doses, less the entry being replaced.
@@ -215,7 +236,18 @@ export const DosePanel: React.FC<{
   };
 
   const submit = () => {
-    const result = readDose(draft, local);
+    // The pad's numbers read strictly first (i18n/typedNumbers.ts): `1.500` is refused as 1.5
+    // or 1500 instead of being charted as 1.5. What the pad can type reads the same otherwise.
+    const typed = local?.byVolume
+      ? [strictText(VOLUME_FIELD, volume), strictText(STRENGTH_FIELD, strength)]
+      : [strictText(DOSE_FIELD, draft.dose)];
+    for (const one of typed) {
+      if (!one.ok) {
+        setError(one.error);
+        return;
+      }
+    }
+    const result = readDose(draft, local, screenReader());
     if (!result.ok) {
       setError(result.error);
       return;
@@ -238,6 +270,7 @@ export const DosePanel: React.FC<{
         withEpinephrine: read.value.withEpinephrine === true,
       },
       weightKg,
+      screenReader(),
     );
     if (ask) {
       // Asked once. "Save anyway" saves; the dose is never refused.
@@ -248,17 +281,17 @@ export const DosePanel: React.FC<{
   };
 
   if (pending) {
-    const detail = doseDetail(pending.value);
+    const detail = doseDetail(pending.value, screenReader());
     const pendingNotChecked = doseNotCheckedLine(limitTable, pending.value);
     return (
       // Back from here only returns to the dose form, with everything typed still there.
       <Panel title="Read it back" onClose={() => setPending(null)} backOnlyStepsBack testID="anesthesia-read-back">
         <View style={[styles.readBack, { borderColor: colors.text, backgroundColor: colors.surface }]}>
           <Text style={[styles.readBackText, { color: colors.text }]} testID="anesthesia-read-back-text">
-            {doseText(pending.value)}
+            {recordValue(doseText(pending.value))}
           </Text>
           {detail ? <Text style={[styles.readBackSub, { color: colors.text }]}>{detail}</Text> : null}
-          <Text style={[styles.readBackSub, { color: colors.textSecondary }]}>{`at ${formatClock(isoAt(pending.atMs))}`}</Text>
+          <Text style={[styles.readBackSub, { color: colors.textSecondary }]}>{t('at {time}', { time: formatClock(isoAt(pending.atMs)) })}</Text>
         </View>
         {pendingNotChecked ? (
           <Text style={[styles.readBackNote, { color: colors.text, borderColor: colors.borderStrong }]} testID="anesthesia-read-back-not-checked">
@@ -307,7 +340,16 @@ export const DosePanel: React.FC<{
           />
         }
       >
-        <SectionLabel hint={lists.builtInDrugs || lists.builtInTemplates ? `From the template. ${DRAFT_LABEL}.` : 'From the template.'}>Drug</SectionLabel>
+        {onDrip && !replacesId ? (
+          <BigButton label="Drip instead…" variant="outline" compact onPress={onDrip} testID="anesthesia-dose-open-drip" />
+        ) : null}
+        {noTemplate ? (
+          // No template here, so the whole list is open. The built-in list is a draft and says so;
+          // an organization's own list carries no mark.
+          <SectionLabel hint={lists.builtInDrugs ? `${recordWord(DRAFT_LABEL)}.` : undefined}>Drug</SectionLabel>
+        ) : (
+          <>
+        <SectionLabel hint={lists.builtInDrugs || lists.builtInTemplates ? t('From the template. {DRAFT_LABEL}.', { DRAFT_LABEL: recordWord(DRAFT_LABEL) }) : t('From the template.')}>Drug</SectionLabel>
         <ChoiceChips
           labelPrefix="Drug"
           options={buttons.map((d) => ({ value: d.key, label: d.name }))}
@@ -320,7 +362,9 @@ export const DosePanel: React.FC<{
           compact
           onPress={() => setShowList(!showList)}
         />
-        {showList ? (
+          </>
+        )}
+        {showList || noTemplate ? (
           <ChoiceChips
             labelPrefix="Drug list"
             options={lists.drugs.map((d) => ({ value: d.key, label: d.name }))}
@@ -356,8 +400,8 @@ export const DosePanel: React.FC<{
             <ChoiceChips
               labelPrefix="Epinephrine"
               options={[
-                { value: 'no', label: 'Without epinephrine' },
-                { value: 'yes', label: 'With epinephrine' },
+                { value: 'no', label: t('Without epinephrine') },
+                { value: 'yes', label: t('With epinephrine') },
               ]}
               value={withEpinephrine ? 'yes' : 'no'}
               onChange={(v) => setWithEpinephrine(v === 'yes')}
@@ -367,7 +411,7 @@ export const DosePanel: React.FC<{
               labelPrefix="Enter as"
               options={[
                 { value: 'mg', label: 'mg' },
-                { value: 'volume', label: 'Volume and strength' },
+                { value: 'volume', label: t('Volume and strength') },
               ]}
               value={byVolume ? 'volume' : 'mg'}
               onChange={(v) => {
@@ -443,16 +487,16 @@ export const DosePanel: React.FC<{
               />
               {/* The pad is in the footer; here are the two fields it types into, then the result. */}
               <Text style={[styles.working, { color: colors.text }]} testID="anesthesia-dose-working">
-                {local.volume ? local.volume.working : 'Type the volume and the strength. 1% is 10 mg/mL.'}
+                {local.volume ? recordValue(local.volume.working) : t('Type the volume and the strength. 1% is 10 mg/mL.')}
               </Text>
             </>
           ) : null}
 
           <SectionLabel>Dose</SectionLabel>
-          <View style={[styles.doseBox, { borderColor: colors.text, backgroundColor: colors.surface }]}>
+          <View style={[styles.doseBox, { borderColor: colors.text, backgroundColor: colors.surface }, keepsLtr()]}>
             {/* The drug's name stays beside the number, wherever the form is scrolled to. */}
             <Text style={[styles.doseDrug, { color: colors.text }]} testID="anesthesia-dose-drug">
-              {hasDrug ? (def?.antibiotic && draft.which.trim() ? `${def.name}: ${draft.which.trim()}` : drugName) : 'No drug chosen'}
+              {hasDrug ? (def?.antibiotic && draft.which.trim() ? `${def.name}: ${draft.which.trim()}` : drugName) : t('No drug chosen')}
             </Text>
             <Text style={[styles.doseValue, { color: colors.text }]} testID="anesthesia-dose-value">
               {shownDose}
@@ -463,7 +507,7 @@ export const DosePanel: React.FC<{
             {replaced ? (
               // A correction: say which entry the sums below leave out.
               <Text style={[styles.sumLine, { color: colors.text }]} testID="anesthesia-dose-replaces">
-                {`Replaces ${doseText(replaced)}, which is left out of the sums here.`}
+                {t('Replaces {dose}, which is left out of the sums here.', { dose: doseText(replaced) })}
               </Text>
             ) : null}
             {hasDrug ? (
@@ -473,7 +517,7 @@ export const DosePanel: React.FC<{
             ) : null}
             {perKg ? (
               <Text style={[styles.sumLine, { color: colors.text }]}>
-                {`This dose: ${perKg} (chart weight ${weightKgText(weightKg ?? 0)})`}
+                {t('This dose: {perKg} (chart weight {weight})', { perKg, weight: weightKgText(weightKg ?? 0) })}
               </Text>
             ) : weightKg === null ? (
               <Text style={[styles.sumLine, { color: colors.textSecondary }]}>No weight on the chart: per kg is not shown.</Text>
@@ -495,11 +539,14 @@ export const DosePanel: React.FC<{
             <View style={styles.limit}>
               <LimitCheckBlock
                 check={checkLimits(limitTable, [], weightKg)}
-                notChecked={[notChecked]}
+                notCheckedLines={[notChecked]}
                 onInfo={() => setShowInfo(true)}
                 testID="anesthesia-dose-not-checked"
               />
             </View>
+          ) : null}
+          {limitNote && (preview || notChecked) ? (
+            <Text style={[styles.sumLine, { color: colors.textSecondary }]} testID="anesthesia-dose-limit-note">{said(limitNote)}</Text>
           ) : null}
         </View>
 
@@ -535,8 +582,11 @@ export const DosePanel: React.FC<{
             {question?.text ?? ''}
           </Text>
           <Text style={[styles.questionSmall, { color: colors.textSecondary }]}>
-            {`Table: ${limitTable?.name ?? ''}. ${CHECK_NOT_ADVICE}`}
+            {t('Table: {table}. {note}', { table: limitTable?.name ?? '', note: said(CHECK_NOT_ADVICE) })}
           </Text>
+          {limitNote ? (
+            <Text style={[styles.questionSmall, { color: colors.textSecondary }]} testID="anesthesia-over-limit-note">{said(limitNote)}</Text>
+          ) : null}
           <View style={styles.questionButtons}>
             <BigButton label="Go back" variant="outline" compact onPress={() => setQuestion(null)} style={styles.questionButton} />
             <BigButton

@@ -154,9 +154,9 @@ None open. Q5-Q7 were answered on the survey board `admin-api`.
 | P1 Data loss, wrong actions, access | on main (d425a76c, 29 Dec) |
 | P2 Web screens | on main (219e933e, 29 Dec). MedEvac filter removed: the MedEvac table was dropped in migration 0010. Announcement/Reminder filters removed: those types live in admin notices. |
 | P3 Phone admin | on main (219e933e, 29 Dec). CSV export is real; PDF removed (the app can show PDFs but not make them). |
-| P3B Missing tables synced to admins | not started |
-| P4 Session errors and edges | not started |
+| P3B Missing tables synced to admins | on main (ecf695d6, 29 Dec). Legal documents and versions, user agreements, patient consents and mission join requests reach admins' phones. Notifications and the organization profile stay on the server: PowerSync can't hold a moving 30-day window, and the organization profile is kept out of sync rules on purpose. The phone backup shows them as "Kept on the server". |
+| P4 Session errors and edges | done; 109 of 147 admin and PowerSync routes use one `requireAdmin` (the data-exchange routes keep their own 401/403 wrappers; 4 routes are open by design). Patient intake's confirmation message is now sent. A destructive restore refuses tables the file lacks. |
 
-**Next task:** P3B and P4 in parallel.
+**Next task:** TestFlight build with P3 and P3B (Q7), then the parity plan.
 
 The translation-service part of P2 goes live only when that service is redeployed in Coolify. The deploy workflow doesn't build it.

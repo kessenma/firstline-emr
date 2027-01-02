@@ -5,6 +5,7 @@
 // The web app's theme variables are "H S% L%" triplets (shadcn style, used as
 // hsl(var(--primary))), so that is what orgThemeCss() produces.
 
+import { palette } from "../theme/palette";
 import { darkTheme, lightTheme } from "../theme/semantic";
 
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -258,6 +259,26 @@ export const ORG_STATUS_COLORS: readonly OrgStatusColor[] = [
  * in org.test.ts.
  */
 export const NEAR_STATUS_DISTANCE = 10;
+
+/**
+ * Preset organization colours, for a client without a colour wheel (the phone's Appearance
+ * section, admin parity M6d; the web has the browser's colour input). Mid-dark steps of
+ * Firstline's palette that read on white and on the dark theme; the reds and greens that look
+ * like the error and success colours are left out. orgTheme() still adjusts any that needs it.
+ */
+export const ORG_COLOR_PRESETS: readonly string[] = [
+  palette.teal[600],
+  palette.teal[800],
+  palette.easternBlue[600],
+  palette.blue[600],
+  palette.cello[700],
+  palette.cello[900],
+  palette.navy[700],
+  palette.navy[900],
+  palette.yellow[700],
+  palette.yellow[900],
+  palette.grey[900],
+];
 
 export interface OrgThemeWarning {
   color: "primary" | "secondary";

@@ -10,8 +10,7 @@ import React from "react";
 import Link from "next/link";
 import { Syringe } from "lucide-react";
 import { SETTINGS_PAGE_TITLE, anesthesiaSettingsPath } from "@firstline/shared/anesthesia";
-import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
-import { useOrg } from "@/components/org/OrgProvider";
+import { ANESTHESIA_RECORD_MODULE, useModule } from "@/components/modules/useModule";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +26,7 @@ export interface AnesthesiaSettingsLinkProps {
 }
 
 export function AnesthesiaSettingsLink({ missionId, show, iconOnly = false, missionName }: AnesthesiaSettingsLinkProps) {
-  const on = (useOrg().betaFeatures ?? []).includes(ANESTHESIA_RECORD_FEATURE);
+  const on = useModule(ANESTHESIA_RECORD_MODULE);
   if (!on || !show) return null;
   const label = missionName ? `${SETTINGS_PAGE_TITLE} for ${missionName}` : SETTINGS_PAGE_TITLE;
   return (

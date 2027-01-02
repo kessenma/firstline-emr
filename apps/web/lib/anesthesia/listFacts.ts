@@ -30,12 +30,11 @@ import {
   type CaseListFacts,
   type ListFactsResponse,
 } from "@firstline/shared/anesthesia";
-import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { leadLabelOf, scopeKeyOf, type MarkerOfPerson } from "@firstline/shared/my-cases";
 import { VITAL_SIGNS } from "@firstline/shared/visits";
 import { db } from "@/db";
+import { ANESTHESIA_RECORD_MODULE, isModuleEnabled } from "@/lib/modules";
 import { missionAnesthesiaSettings, missionRoles, patients } from "@/db/schema";
-import { isBetaFeatureEnabled } from "@/lib/betaFeatures";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { listCases, type ListQuery } from "@/lib/my-cases/cases";
@@ -93,7 +92,7 @@ async function markersOf(missionIds: ReadonlyArray<string | null>, session: User
 
 export async function caseListFacts(q: ListQuery, session: UserSession, request: Request, nowMs: number = Date.now()): Promise<ListFactsResponse> {
   const readAt = new Date(nowMs).toISOString();
-  if (!(await isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE))) return { readAt, cases: [] };
+  if (!(await isModuleEnabled(ANESTHESIA_RECORD_MODULE))) return { readAt, cases: [] };
 
   // The same list, by the same rule, as GET /api/my-cases/cases: a mission the caller may not
   // read answers "Mission Not Found" here too.

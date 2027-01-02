@@ -23,6 +23,7 @@
 // `error` shows above the buttons, in sight of the button that was just tapped, instead of at the
 // top of a long form.
 import React, { useCallback, useEffect, useRef } from 'react';
+import { t } from '@firstline/shared/i18n';
 import {
   ActivityIndicator,
   Keyboard,
@@ -30,7 +31,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
   type NativeScrollEvent,
@@ -48,15 +48,16 @@ import { useInsideBottomSheet } from '../BottomSheet';
 import { Button, buttonContentColor } from '../ui/Button';
 import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { borderRadius, spacing, typography } from '../../utils/theme';
-import { revealOffset } from '../../utils/keyboard';
 import { formBottomPad } from '../../utils/formLayout';
 import {
   HIDE_KEYBOARD_LABEL,
-  SETTLE_MS,
-  measureInWindow,
   useKeyboardOverlap,
+  usePageSheetTop,
+  useRevealFocusedInput,
 } from './keyboard';
 import { SheetFollower } from './SheetFollower';
+import { scrollsUpright } from '../../i18n/neverMirrors';
+import { shown as inLanguage } from '../../i18n/words';
 
 export { HIDE_KEYBOARD_LABEL };
 
@@ -111,33 +112,27 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
   const restingInset = bottomInset ?? (inSheet ? insets.bottom : chromeInset);
 
   const frameRef = useRef<View>(null);
-  const { shown, overlap, place } = useKeyboardOverlap(frameRef);
+  // In a page sheet (a Modal with presentationStyle="pageSheet" and its own SafeAreaProvider)
+  // the form is measured from the sheet's top: add that, or Save stays under the keyboard (M7).
+  const sheetTop = usePageSheetTop();
+  const { shown, overlap, place } = useKeyboardOverlap(frameRef, { offsetY: sheetTop });
   const bodyRef = useRef<View>(null);
   const ownScrollRef = useRef<any>(null);
   const scroll = scrollRef ?? ownScrollRef;
   const offset = useRef(0);
 
-  /** Scrolls the body so the field that has the keyboard is in sight. */
-  const reveal = useCallback(() => {
-    const input = TextInput.State.currentlyFocusedInput?.();
-    if (!input) return;
-    measureInWindow(bodyRef.current, view => {
-      measureInWindow(input, field => {
-        const next = revealOffset({ view, field, offset: offset.current });
-        if (next !== null)
-          scroll.current?.scrollTo?.({ y: next, animated: true });
-      });
-    });
-  }, [scroll]);
-  useEffect(() => {
-    if (!shown) return undefined;
-    const timer = setTimeout(reveal, 50);
-    const settled = setTimeout(reveal, SETTLE_MS + 50);
-    return () => {
-      clearTimeout(timer);
-      clearTimeout(settled);
-    };
-  }, [shown, overlap, reveal]);
+  /** Scrolls the body so the field that has the keyboard is in sight (components/form/keyboard.ts). */
+  const scrollBodyTo = useCallback(
+    (y: number) => scroll.current?.scrollTo?.({ y, animated: true }),
+    [scroll],
+  );
+  const reveal = useRevealFocusedInput({
+    shown,
+    overlap,
+    viewRef: bodyRef,
+    offset,
+    scrollTo: scrollBodyTo,
+  });
 
   // The footer grows when an error joins it (a refused Save) and the body shrinks by as much:
   // with the keyboard up, the field being typed in would end up under the footer, error and
@@ -181,6 +176,8 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
     : ScrollView;
   const background =
     backgroundProp ?? (inSheet ? colors.surface : colors.background);
+  // Right to left, a sheet's scroll view went empty at full height (i18n/neverMirrors.ts).
+  const upright = inSheet ? scrollsUpright() : undefined;
 
   return (
     <View
@@ -194,8 +191,10 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
         <Body
           {...scrollProps}
           ref={scroll}
-          style={styles.body}
-          contentContainerStyle={contentContainerStyle}
+          style={upright ? [styles.body, upright.outer] : styles.body}
+          contentContainerStyle={
+            upright ? [contentContainerStyle, upright.inner] : contentContainerStyle
+          }
           keyboardShouldPersistTaps="handled"
           // A drag on the form puts the keyboard away.
           keyboardDismissMode="on-drag"
@@ -236,7 +235,7 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
                 onPress={() => Keyboard.dismiss()}
                 style={[styles.hide, { borderColor: colors.borderStrong }]}
                 accessibilityRole="button"
-                accessibilityLabel={HIDE_KEYBOARD_LABEL}
+                accessibilityLabel={inLanguage(HIDE_KEYBOARD_LABEL)}
                 testID="form-hide-keyboard"
               >
                 <KeyboardOff size={22} color={colors.text} />
@@ -274,9 +273,9 @@ export interface FormFooterProps {
 /** Cancel and Save, 48 pt tall, the same in every form. */
 export const FormFooter: React.FC<FormFooterProps> = ({
   onCancel,
-  cancelLabel = 'Cancel',
+  cancelLabel = t('Cancel'),
   onSubmit,
-  submitLabel = 'Save',
+  submitLabel = t('Save'),
   submitting = false,
   submitDisabled = false,
   submitIcon,
@@ -323,6 +322,10 @@ export const FormFooter: React.FC<FormFooterProps> = ({
               <Text
                 style={[styles.submitText, { color: labelColor }]}
                 numberOfLines={1}
+                // German and Arabic labels are longer ("Vitalzeichen speichern"): shrink
+                // to 70% before cutting the text off.
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
               >
                 {submitLabel}
               </Text>

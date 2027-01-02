@@ -1,6 +1,7 @@
 // apps/mobile/src/components/patient-chart/medications/MedOrderCreationSheet.tsx
 
 import React, { useCallback } from 'react';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -60,7 +61,10 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
             </Text>
           </View>
           <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-            Patient: {patientInfo?.patientName || 'Unknown'} | City: {vm.form.patientCity || 'N/A'}
+            {t('Patient: {name} | City: {city}', {
+              name: patientInfo?.patientName || t('Unknown'),
+              city: vm.form.patientCity || t('N/A'),
+            })}
           </Text>
         </View>
 
@@ -83,14 +87,14 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
             <View key={index} style={[styles.medicationCard, { backgroundColor: colors.surfaceSecondary }]}>
               <View style={styles.medicationHeader}>
                 <Text style={[styles.medicationTitle, { color: colors.text }]}>
-                  Medication {index + 1}
+                  {t('Medication {number}', { number: index + 1 })}
                 </Text>
                 {vm.form.medications.length > 1 && (
                   <TouchableOpacity
                     onPress={() => vm.removeMedication(index)}
                     hitSlop={{ top: 13, bottom: 13, left: 13, right: 13 }}
                     accessibilityRole="button"
-                    accessibilityLabel={`Remove item ${index + 1}`}
+                    accessibilityLabel={t('Remove item {number}', { number: index + 1 })}
                   >
                     <Trash2 size={18} color={colors.error} />
                   </TouchableOpacity>

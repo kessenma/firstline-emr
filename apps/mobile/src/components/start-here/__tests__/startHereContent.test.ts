@@ -40,12 +40,16 @@ describe('who gets a Start here', () => {
 describe('the anesthesia steps', () => {
   const content = startHereContent('anesthesia');
 
-  it('are the plan’s five steps, word for word and in order', () => {
+  it('are the plan’s six steps and the three of the record’s second round, word for word and in order', () => {
     expect(content.steps.map((step) => step.text)).toEqual([
       "Open a patient's chart and find the Anesthesia record bar.",
       'Write the assessment before anesthesia.',
       'Start a case.',
+      'Open the Theatre list and find "Asked for, no case yet".',
       'The local anesthetic check is off until an admin picks a limit table.',
+      'Chart a short case.',
+      'Chart a drip, where the patient went, and a photo of a paper record.',
+      "Find a mission's Anesthesia settings.",
       'Emergency manual.',
     ]);
     expect(content.guide.label).toBe('Guide: Anesthesia record');
@@ -54,7 +58,7 @@ describe('the anesthesia steps', () => {
 
   it('carry the Beta sentence exactly as the record does', () => {
     expect(content.beta).toBe(ANESTHESIA_BETA_NOTE);
-    expect(content.beta).toBe('Beta. Not yet reviewed by an anesthesiologist.');
+    expect(content.beta).toBe('Built from research. Not yet reviewed by an anesthesiologist.');
     expect(content.title).toBe('Anesthesia record');
   });
 

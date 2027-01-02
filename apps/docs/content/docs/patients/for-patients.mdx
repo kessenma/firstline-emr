@@ -24,8 +24,8 @@ code:
   - apps/web/utils/telegram/
   - apps/web/components/patient-chart/telegram-messages/TelegramLinkCodeCard.tsx
   - apps/web/components/adminDashboard/sections/patient-intake/default-telegram-prompts.ts
-  - apps/notifications-server/main.go
-  - apps/notifications-server/handlers.go
+  - apps/telegram-bots/main.go
+  - apps/telegram-bots/handlers.go
 ---
 
 You talk to the care team through the mission's Telegram bot. You only need Telegram.
@@ -50,7 +50,7 @@ You talk to the care team through the mission's Telegram bot. You only need Tele
 <Shot id="patient-01-bot-welcome" where="telegram" alt="The bot's welcome message and the personal link to the patient form">
   Telegram chat with the local demo's bot, from a Telegram account that has never messaged it. Tap
   Start (or send "Hello"). Show the mission's welcome message and the form link under it. Needs the
-  notifications server running against the local demo with a scratch bot token. Blur the bot's
+  telegram-bots container running against the local demo with a scratch bot token. Blur the bot's
   username if it isn't a demo bot.
 </Shot>
 

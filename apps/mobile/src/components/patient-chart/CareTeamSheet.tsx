@@ -20,14 +20,18 @@ import { useCareTeam } from '../../hooks/useCareTeamActions';
 import { useAuth } from '../../contexts/AuthContext';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import {
-  getRolesForAccountType,
-  ROLE_LABELS,
+  careTeamRoleBadge,
+  careTeamRolesOffered,
+  careTeamRoleWord,
+  leadWord,
   ROLE_BADGE_COLORS,
   isLeadRole,
 } from '@firstline/shared/care-team';
+import { useModules } from '../../hooks/useModule';
 import type { CareTeamRole } from '@firstline/shared/care-team';
 import { Button } from '../ui/Button';
 import { typeStyles, fontForWeight } from '../../theme/typography';
+import { t } from '@firstline/shared/i18n';
 
 interface CareTeamSheetProps {
   visible: boolean;
@@ -53,7 +57,10 @@ export const CareTeamSheet: React.FC<CareTeamSheetProps> = ({
   } = useCareTeam(patientId);
 
   const [actionLoading, setActionLoading] = useState(false);
-  const availableRoles = getRolesForAccountType(user?.accountType || '');
+  // Care-team words follow the modules (org-modules D8): with surgery off the lead reads
+  // "Lead clinician" and Assistant is not offered. The stored roles don't change.
+  const modules = useModules();
+  const availableRoles = careTeamRolesOffered(user?.accountType || '', modules);
 
   const handleJoinAsRole = async (role: CareTeamRole) => {
     setActionLoading(true);
@@ -69,7 +76,9 @@ export const CareTeamSheet: React.FC<CareTeamSheetProps> = ({
   const handleYieldLead = async () => {
     Alert.alert(
       'Yield Lead',
-      'Are you sure you want to yield lead surgeon role?',
+      leadWord(modules) === 'lead surgeon'
+        ? t('Are you sure you want to yield lead surgeon role?')
+        : t('Are you sure you want to yield lead clinician role?'),
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -158,7 +167,7 @@ export const CareTeamSheet: React.FC<CareTeamSheetProps> = ({
                 </View>
                 <View style={[styles.roleBadge, { backgroundColor: badgeColor.bg }]}>
                   <Text style={[styles.roleBadgeText, { color: badgeColor.text }]}>
-                    {member.role}
+                    {careTeamRoleBadge(member.role, modules)}
                   </Text>
                 </View>
               </View>
@@ -185,7 +194,7 @@ export const CareTeamSheet: React.FC<CareTeamSheetProps> = ({
                       onPress={() => handleJoinAsRole(role)}
                       loading={actionLoading}
                     >
-                      {ROLE_LABELS[role]}
+                      {careTeamRoleWord(role, modules)}
                     </Button>
                   );
                 })}

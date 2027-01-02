@@ -1,3 +1,4 @@
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useState } from "react";
 import { Table } from "@/components/ui/Table/Table";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { TableColumn } from "@/components/ui/Table/types";
+import { useConfirmAction } from "../useConfirmAction";
+import { ConfirmActionDialog } from "../ConfirmActionDialog";
+import { addAdminRequest, personName, removeAdminRequest } from "../confirmRequests";
 
 export default function AdminManagementView() {
   const {
@@ -27,6 +31,8 @@ export default function AdminManagementView() {
   } = useAdminManagementViewModel();
 
   const [isAddAdminOpen, setIsAddAdminOpen] = useState(false);
+  // Adding or removing an admin asks first (same words as the phone).
+  const confirm = useConfirmAction();
 
   const columns: TableColumn<ExistingAdminRow>[] = [
     {
@@ -54,7 +60,7 @@ export default function AdminManagementView() {
       width: "w-40",
       render: (value) => {
         const date = value ? new Date(value as string) : null;
-        return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-US") : "—";
+        return date && !Number.isNaN(date.getTime()) ? clinicalDateOr(date.toLocaleDateString("en-US"), date) : "—";
       },
     },
     {
@@ -64,7 +70,13 @@ export default function AdminManagementView() {
       render: (_value, admin) => (
         <Button
           size="sm"
-          onClick={() => handleRemoveAdmin(admin.id)}
+          onClick={() =>
+            confirm.ask(
+              removeAdminRequest(personName(admin, admin.email), () =>
+                handleRemoveAdmin(admin.id),
+              ),
+            )
+          }
           variant={"destructive"}
         >
           <UserRoundMinus className="w-5 h-5 mr-2" />
@@ -85,6 +97,7 @@ export default function AdminManagementView() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      <ConfirmActionDialog confirm={confirm} />
       <div className="mb-4 flex justify-between items-center">
         <h1 className="text-2xl font-bold text-foreground">Admin Management</h1>
         <Dialog open={isAddAdminOpen} onOpenChange={setIsAddAdminOpen}>
@@ -112,8 +125,12 @@ export default function AdminManagementView() {
                   <span>{user.email}</span>
                   <Button
                     onClick={() => {
-                      handleAddAdmin(user.id);
                       setIsAddAdminOpen(false);
+                      confirm.ask(
+                        addAdminRequest(personName(user, user.email), () =>
+                          handleAddAdmin(user.id),
+                        ),
+                      );
                     }}
                     variant={"default"}
                   >

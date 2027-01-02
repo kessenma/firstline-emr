@@ -1,9 +1,9 @@
 // app/api/admin/profile-update-requests/route.ts
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from "@/lib/org/http";
 import { db } from '@/db';
 import { userProfileUpdateRequests } from '@/db/schema';
 import { and, eq, desc } from 'drizzle-orm';
-import { verifySessionFromRequest } from '@/lib/dal';
 import { notAnotherVisitorsRow } from '@/lib/demo/visitorLists';
 import { isProfileRequestStatus } from '@firstline/shared/user';
 import { personSpecialtyNames } from "@/lib/specialties/read";
@@ -14,14 +14,8 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
   try {
     // Verify admin access using DAL (works with both cookies and Bearer tokens)
-    const session = await verifySessionFromRequest(request);
-
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status');

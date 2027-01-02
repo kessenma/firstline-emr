@@ -1,496 +1,126 @@
 // apps/mobile/src/components/admin/sections/notifications/NotificationsView.tsx
-// View component for admin notifications section
+//
+// Admin › Notifications on the phone: everything the web's section has (Kyle, Q4;
+// docs/features/admin-parity M2), one part at a time under tabs that wrap, so all six show on a
+// phone at once (D13):
+// - Send: the whole send form (description, action address, links, pictures)
+// - Sent: the notices already sent, from the phone's synced copy
+// - Central, By person: the server's notification lists, with filters and paging
+// - Push status, Devices: push monitoring and the registered phones
+// The last four read the server and say so when there is no connection (D6). On a demo the two
+// push parts show what they do instead (shared demoSections, D4), as on the web.
 
-import React, { useEffect } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  RefreshControl,
-  Alert,
-  StyleSheet,
-} from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { demoAdminPartDescription } from '@firstline/shared/admin';
+import { useIsDemo } from '../../../../hooks/useOrgProfile';
+import { useSecureScreen } from '../../../../hooks/useSecureScreen';
+import { borderRadius, spacing } from '../../../../utils/theme';
+import { typeStyles } from '../../../../theme/typography';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { useNotificationsViewModel } from '../../../../viewModels/admin/useNotificationsViewModel';
-import { EmptyState, ErrorState, LoadingState, ConfirmDialog } from '../../shared';
-import { Bell, Send, CheckCircle2, AlertCircle, Info } from 'lucide-react-native';
-import { Card, CardContent, Button } from '../../../ui';
+import { useCentralNotificationsViewModel } from '../../../../viewModels/admin/useCentralNotificationsViewModel';
+import { useAdminUserNotificationsViewModel } from '../../../../viewModels/admin/useAdminUserNotificationsViewModel';
+import { usePushMonitorViewModel } from '../../../../viewModels/admin/usePushMonitorViewModel';
+import { usePushDevicesViewModel } from '../../../../viewModels/admin/usePushDevicesViewModel';
+import { DemoSectionNote } from '../../shared';
+import { SendNoticeForm } from './SendNoticeForm';
+import { SentNoticesList } from './SentNoticesList';
+import { CentralNotificationsPanel } from './CentralNotificationsPanel';
+import { UserNotificationsPanel } from './UserNotificationsPanel';
+import { PushMonitorPanel } from './PushMonitorPanel';
+import { PushDevicesPanel } from './PushDevicesPanel';
 
-export function NotificationsView() {
+export type NotificationsPart = 'send' | 'sent' | 'central' | 'people' | 'push-status' | 'devices';
+
+export const NOTIFICATION_PARTS: { value: NotificationsPart; label: string }[] = [
+  { value: 'send', label: 'Send' },
+  { value: 'sent', label: 'Sent' },
+  { value: 'central', label: 'Central' },
+  { value: 'people', label: 'By person' },
+  { value: 'push-status', label: 'Push status' },
+  { value: 'devices', label: 'Devices' },
+];
+
+/** The parts whose lists can name patients (D11). */
+const PARTS_WITH_PATIENT_NAMES: readonly NotificationsPart[] = ['central', 'people'];
+
+export function NotificationsView({ initialPart = 'send' }: { initialPart?: NotificationsPart }) {
+  const [part, setPart] = useState<NotificationsPart>(initialPart);
+  const isDemo = useIsDemo();
+  const pushMonitoringNote = isDemo ? demoAdminPartDescription('notifications/push-monitoring') : null;
+  const pushDevicesNote = isDemo ? demoAdminPartDescription('notifications/push-devices') : null;
+
+  // Each view model lives here so a part keeps its filters and form when another tab is
+  // opened; the server parts read only while their tab shows.
+  const notices = useNotificationsViewModel();
+  const central = useCentralNotificationsViewModel(part === 'central');
+  const people = useAdminUserNotificationsViewModel(part === 'people');
+  const monitor = usePushMonitorViewModel(part === 'push-status' && !pushMonitoringNote);
+  const devices = usePushDevicesViewModel(part === 'devices' && !pushDevicesNote);
+
+  useSecureScreen(PARTS_WITH_PATIENT_NAMES.includes(part));
   const colors = useThemeColors();
-  const {
-    message,
-    setMessage,
-    type,
-    setType,
-    notifyDoctors,
-    setNotifyDoctors,
-    notifyTriage,
-    setNotifyTriage,
-    notifications,
-    isSending,
-    isLoadingHistory,
-    isRefreshing,
-    error,
-    sendNotification,
-    fetchNotificationHistory,
-    refreshHistory,
-    canSend,
-  } = useNotificationsViewModel();
-
-  const [showConfirmDialog, setShowConfirmDialog] = React.useState(false);
-
-  // Fetch notification history on mount
-  useEffect(() => {
-    fetchNotificationHistory();
-  }, []);
-
-  // Handle send notification
-  const handleSendNotification = async () => {
-    try {
-      await sendNotification();
-      Alert.alert('Success', 'Notification sent successfully!');
-    } catch {
-      Alert.alert('Error', 'Failed to send notification. Please try again.');
-    }
-  };
-
-  // Confirm send
-  const confirmSend = () => {
-    setShowConfirmDialog(true);
-  };
-
-  // Get type icon
-  const getTypeIcon = (notifType: string) => {
-    switch (notifType) {
-      case 'alert':
-        return <AlertCircle size={16} color={colors.error} />;
-      case 'reminder':
-        return <Info size={16} color={colors.info} />;
-      case 'announcement':
-      default:
-        return <Bell size={16} color={colors.primary} />;
-    }
-  };
-
-  // Get type color
-  const getTypeColor = (notifType: string) => {
-    switch (notifType) {
-      case 'alert':
-        return colors.error;
-      case 'reminder':
-        return colors.info;
-      case 'announcement':
-      default:
-        return colors.primary;
-    }
-  };
-
-  // Format date
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
-  // Get recipients text
-  const getRecipientsText = (notif: { notifyDoctors: boolean; notifyTriage: boolean }) => {
-    const recipients = [];
-    if (notif.notifyDoctors) recipients.push('Clinicians');
-    if (notif.notifyTriage) recipients.push('Triage');
-    return recipients.join(', ') || 'None';
-  };
-
-  if (isLoadingHistory) {
-    return <LoadingState message="Loading notifications..." />;
-  }
-
-  if (error && notifications.length === 0) {
-    return (
-      <ErrorState
-        message="Failed to load notifications"
-        error={error}
-        onRetry={fetchNotificationHistory}
-      />
-    );
-  }
 
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      style={[styles.container, { backgroundColor: colors.background }]}
-      refreshControl={
-        <RefreshControl
-          refreshing={isRefreshing}
-          onRefresh={refreshHistory}
-          tintColor={colors.primary}
-        />
-      }
-    >
-      {/* Send Notification Form */}
-      <Card style={styles.section}>
-        <CardContent>
-          <View style={styles.sectionHeader}>
-            <Send size={20} color={colors.primary} />
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Send Notification
-            </Text>
-          </View>
-
-          {/* Message Input */}
-          <View style={styles.formGroup}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Message *
-            </Text>
-            <TextInput
+    <View style={styles.container}>
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {NOTIFICATION_PARTS.map(p => {
+          const selected = p.value === part;
+          return (
+            <TouchableOpacity
+              key={p.value}
+              onPress={() => setPart(p.value)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
               style={[
-                styles.textarea,
+                styles.tab,
                 {
-                  backgroundColor: colors.background,
-                  color: colors.text,
-                  borderColor: colors.border,
+                  backgroundColor: selected ? colors.primary : colors.surface,
+                  borderColor: selected ? colors.primary : colors.border,
                 },
               ]}
-              value={message}
-              onChangeText={setMessage}
-              placeholder="Enter notification message..."
-              placeholderTextColor={colors.textSecondary}
-              multiline
-              numberOfLines={4}
-              textAlignVertical="top"
-            />
-          </View>
-
-          {/* Type Selector */}
-          <View style={styles.formGroup}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Notification Type
-            </Text>
-            <View style={styles.typeSelector}>
-              {(['announcement', 'alert', 'reminder'] as const).map((t) => (
-                <TouchableOpacity
-                  key={t}
-                  style={[
-                    styles.typeButton,
-                    {
-                      backgroundColor: type === t ? getTypeColor(t) : colors.background,
-                      borderColor: getTypeColor(t),
-                    },
-                  ]}
-                  onPress={() => setType(t)}
-                >
-                  {getTypeIcon(t)}
-                  <Text
-                    style={[
-                      styles.typeButtonText,
-                      {
-                        color: type === t ? colors.textInverse : colors.text,
-                      },
-                    ]}
-                  >
-                    {t.charAt(0).toUpperCase() + t.slice(1)}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-
-          {/* Recipients */}
-          <View style={styles.formGroup}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Recipients *
-            </Text>
-
-            <TouchableOpacity
-              style={styles.checkbox}
-              onPress={() => setNotifyDoctors(!notifyDoctors)}
             >
-              <View
-                style={[
-                  styles.checkboxBox,
-                  {
-                    backgroundColor: notifyDoctors ? colors.primary : 'transparent',
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                {notifyDoctors && <CheckCircle2 size={16} color={colors.textInverse} />}
-              </View>
-              <Text style={[styles.checkboxLabel, { color: colors.text }]}>
-                Notify Clinicians
-              </Text>
+              <Text style={[typeStyles.label, { color: selected ? colors.textInverse : colors.text }]}>{p.label}</Text>
             </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.checkbox}
-              onPress={() => setNotifyTriage(!notifyTriage)}
-            >
-              <View
-                style={[
-                  styles.checkboxBox,
-                  {
-                    backgroundColor: notifyTriage ? colors.primary : 'transparent',
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                {notifyTriage && <CheckCircle2 size={16} color={colors.textInverse} />}
-              </View>
-              <Text style={[styles.checkboxLabel, { color: colors.text }]}>
-                Notify Triage Specialists
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Send Button */}
-          <Button
-            onPress={confirmSend}
-            disabled={!canSend || isSending}
-            style={styles.sendButton}
-          >
-            <Send size={18} color={colors.textInverse} />
-            <Text style={[styles.sendButtonText, { color: colors.textInverse }]}>
-              {isSending ? 'Sending...' : 'Send Notification'}
-            </Text>
-          </Button>
-
-          {error && (
-            <View style={[styles.errorBanner, { backgroundColor: colors.errorLight }]}>
-              <AlertCircle size={16} color={colors.error} />
-              <Text style={[styles.errorText, { color: colors.error }]}>
-                {error.message}
-              </Text>
-            </View>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Notification History */}
-      <Card style={styles.section}>
-        <CardContent>
-          <View style={styles.sectionHeader}>
-            <Bell size={20} color={colors.primary} />
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Notification History
-            </Text>
-          </View>
-
-        {notifications.length === 0 ? (
-          <EmptyState
-            icon={Bell}
-            title="No notifications sent yet"
-          />
-        ) : (
-          <View style={styles.notificationList}>
-            {notifications.map((notif) => (
-              <View
-                key={notif.id}
-                style={[
-                  styles.notificationCard,
-                  {
-                    backgroundColor: colors.background,
-                    borderLeftColor: getTypeColor(notif.type),
-                  },
-                ]}
-              >
-                <View style={styles.notificationHeader}>
-                  <View style={styles.notificationTypeRow}>
-                    {getTypeIcon(notif.type)}
-                    <Text
-                      style={[
-                        styles.notificationType,
-                        { color: getTypeColor(notif.type) },
-                      ]}
-                    >
-                      {notif.type.charAt(0).toUpperCase() + notif.type.slice(1)}
-                    </Text>
-                  </View>
-                  <Text style={[styles.notificationDate, { color: colors.textSecondary }]}>
-                    {formatDate(notif.createdAt)}
-                  </Text>
-                </View>
-
-                <Text style={[styles.notificationMessage, { color: colors.text }]}>
-                  {notif.message}
-                </Text>
-
-                {/* Who it went to isn't on the phone (notification_recipients isn't synced). */}
-                {notif.senderName ? (
-                  <View style={styles.notificationFooter}>
-                    <Text style={[styles.notificationSender, { color: colors.textSecondary }]}>
-                      By: {notif.senderName}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            ))}
-          </View>
-        )}
-        </CardContent>
-      </Card>
-
-      {/* Confirm Dialog */}
-      <ConfirmDialog
-        visible={showConfirmDialog}
-        title="Send Notification"
-        message={`Send ${type} to ${getRecipientsText({ notifyDoctors, notifyTriage })}?`}
-        confirmLabel="Send"
-        cancelLabel="Cancel"
-        variant="info"
-        onConfirm={() => {
-          setShowConfirmDialog(false);
-          handleSendNotification();
-        }}
-        onCancel={() => setShowConfirmDialog(false)}
-        loading={isSending}
-      />
-    </ScrollView>
+          );
+        })}
+      </View>
+      <View style={styles.part}>
+        {part === 'send' ? <SendNoticeForm vm={notices} /> : null}
+        {part === 'sent' ? <SentNoticesList vm={notices} /> : null}
+        {part === 'central' ? <CentralNotificationsPanel vm={central} /> : null}
+        {part === 'people' ? <UserNotificationsPanel vm={people} /> : null}
+        {part === 'push-status' ? (
+          pushMonitoringNote ? <DemoSectionNote description={pushMonitoringNote} /> : <PushMonitorPanel vm={monitor} />
+        ) : null}
+        {part === 'devices' ? (
+          pushDevicesNote ? <DemoSectionNote description={pushDevicesNote} /> : <PushDevicesPanel vm={devices} />
+        ) : null}
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    paddingTop: spacing.sm,
   },
-  section: {
-    margin: 16,
-    padding: 16,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  sectionHeader: {
+  tabs: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-    gap: 8,
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginHorizontal: spacing.base,
   },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  formGroup: {
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '500',
-    marginBottom: 8,
-  },
-  textarea: {
+  tab: {
     borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 14,
-    minHeight: 100,
-  },
-  typeSelector: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  typeButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    gap: 6,
-  },
-  typeButtonText: {
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  checkbox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-    gap: 10,
-  },
-  checkboxBox: {
-    width: 24,
-    height: 24,
-    borderRadius: 4,
-    borderWidth: 2,
-    alignItems: 'center',
+    borderRadius: borderRadius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: 36,
     justifyContent: 'center',
   },
-  checkboxLabel: {
-    fontSize: 14,
-  },
-  sendButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 14,
-    borderRadius: 8,
-    gap: 8,
-  },
-  sendButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 8,
-    marginTop: 12,
-    gap: 8,
-  },
-  errorText: {
-    fontSize: 14,
-    flex: 1,
-  },
-  notificationList: {
-    gap: 12,
-  },
-  notificationCard: {
-    padding: 12,
-    borderRadius: 8,
-    borderLeftWidth: 4,
-  },
-  notificationHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  notificationTypeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  notificationType: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  notificationDate: {
-    fontSize: 12,
-  },
-  notificationMessage: {
-    fontSize: 14,
-    marginBottom: 8,
-    lineHeight: 20,
-  },
-  notificationFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  notificationSender: {
-    fontSize: 12,
+  part: {
+    marginTop: spacing.md,
   },
 });

@@ -1,3 +1,4 @@
+import { priorityLabel } from "@/lib/i18n/labels";
 import React from 'react';
 import { PRIORITIES } from '@/components/ui/Table/filters';
 
@@ -38,7 +39,7 @@ export function MobilePrioritySelect({
         >
             {priorityOptions.map((option) => (
             <option key={option} value={option} className="bg-background text-foreground">
-                {option}
+                {priorityLabel(option)}
             </option>
             ))}
         </select>

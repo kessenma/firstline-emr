@@ -1,0 +1,1464 @@
+{
+ "source": "https://huggingface.co/datasets/Youssefx64/Medical-Consultation-Questions-in-Arabic",
+ "csv_sha256": "558a463d96355589d2e7c62db84e51afa1f4a480dc6524d878c9d32d79541978",
+ "seed": 20261231,
+ "per_bucket": 15,
+ "n": 150,
+ "items": [
+  {
+   "id": "pub00657",
+   "row": 657,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub03617",
+   "row": 3617,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub14757",
+   "row": 14757,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub15001",
+   "row": 15001,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub15071",
+   "row": 15071,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub16870",
+   "row": 16870,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub24169",
+   "row": 24169,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub30223",
+   "row": 30223,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub34028",
+   "row": 34028,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub36706",
+   "row": 36706,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub36756",
+   "row": 36756,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub40743",
+   "row": 40743,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub43754",
+   "row": 43754,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub47529",
+   "row": 47529,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub47620",
+   "row": 47620,
+   "site_category": "أمراض نسائية",
+   "bucket": "women",
+   "accept": [
+    "Women's health"
+   ]
+  },
+  {
+   "id": "pub00151",
+   "row": 151,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub01863",
+   "row": 1863,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub01962",
+   "row": 1962,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub02134",
+   "row": 2134,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub03256",
+   "row": 3256,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub04084",
+   "row": 4084,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub04366",
+   "row": 4366,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub05533",
+   "row": 5533,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub06382",
+   "row": 6382,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub08833",
+   "row": 8833,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub09018",
+   "row": 9018,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub09123",
+   "row": 9123,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub09237",
+   "row": 9237,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub10779",
+   "row": 10779,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub36147",
+   "row": 36147,
+   "site_category": "الأمراض الجلدية",
+   "bucket": "dermatology",
+   "accept": [
+    "Dermatology"
+   ]
+  },
+  {
+   "id": "pub01447",
+   "row": 1447,
+   "site_category": "صحة الطفل",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub02096",
+   "row": 2096,
+   "site_category": "صحة الطفل",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub06345",
+   "row": 6345,
+   "site_category": "صحة الطفل",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub21380",
+   "row": 21380,
+   "site_category": "صحة الطفل",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub22520",
+   "row": 22520,
+   "site_category": "صحة الطفل",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub22970",
+   "row": 22970,
+   "site_category": "أمراض الأطفال",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub26833",
+   "row": 26833,
+   "site_category": "أمراض الأطفال",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub27713",
+   "row": 27713,
+   "site_category": "أمراض الأطفال",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub31006",
+   "row": 31006,
+   "site_category": "أمراض الأطفال",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub33525",
+   "row": 33525,
+   "site_category": "أمراض الأطفال",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub33973",
+   "row": 33973,
+   "site_category": "أمراض الأطفال",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub35635",
+   "row": 35635,
+   "site_category": "أمراض الأطفال",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub38260",
+   "row": 38260,
+   "site_category": "أمراض الأطفال",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub40423",
+   "row": 40423,
+   "site_category": "أمراض الأطفال",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub41261",
+   "row": 41261,
+   "site_category": "أمراض الأطفال",
+   "bucket": "pediatrics",
+   "accept": [
+    "Pediatrics"
+   ]
+  },
+  {
+   "id": "pub03323",
+   "row": 3323,
+   "site_category": "الصحة النفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub03527",
+   "row": 3527,
+   "site_category": "أمراض نفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub04206",
+   "row": 4206,
+   "site_category": "الصحة النفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub13297",
+   "row": 13297,
+   "site_category": "أمراض نفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub13573",
+   "row": 13573,
+   "site_category": "أمراض نفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub14339",
+   "row": 14339,
+   "site_category": "أمراض نفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub17319",
+   "row": 17319,
+   "site_category": "أمراض نفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub17531",
+   "row": 17531,
+   "site_category": "أمراض نفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub17916",
+   "row": 17916,
+   "site_category": "أمراض نفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub18832",
+   "row": 18832,
+   "site_category": "أمراض نفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub22523",
+   "row": 22523,
+   "site_category": "أمراض نفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub30242",
+   "row": 30242,
+   "site_category": "أمراض نفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub38430",
+   "row": 38430,
+   "site_category": "أمراض نفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub39014",
+   "row": 39014,
+   "site_category": "أمراض نفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub42551",
+   "row": 42551,
+   "site_category": "أمراض نفسية",
+   "bucket": "mental",
+   "accept": [
+    "Psychiatry",
+    "Psychotherapy",
+    "Mental health"
+   ]
+  },
+  {
+   "id": "pub01696",
+   "row": 1696,
+   "site_category": "أمراض الغدد الصماء",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub02684",
+   "row": 2684,
+   "site_category": "مرض السكري",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub02976",
+   "row": 2976,
+   "site_category": "مرض السكري",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub04826",
+   "row": 4826,
+   "site_category": "أمراض الغدد الصماء",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub05600",
+   "row": 5600,
+   "site_category": "مرض السكري",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub14975",
+   "row": 14975,
+   "site_category": "مرض السكري",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub20340",
+   "row": 20340,
+   "site_category": "أمراض الغدد الصماء",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub20508",
+   "row": 20508,
+   "site_category": "أمراض الغدد الصماء",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub40261",
+   "row": 40261,
+   "site_category": "أمراض الغدد الصماء",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub40280",
+   "row": 40280,
+   "site_category": "أمراض الغدد الصماء",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub41101",
+   "row": 41101,
+   "site_category": "أمراض الغدد الصماء",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub41356",
+   "row": 41356,
+   "site_category": "أمراض الغدد الصماء",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub44379",
+   "row": 44379,
+   "site_category": "أمراض الغدد الصماء",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub47297",
+   "row": 47297,
+   "site_category": "أمراض الغدد الصماء",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub47397",
+   "row": 47397,
+   "site_category": "أمراض الغدد الصماء",
+   "bucket": "endocrine",
+   "accept": [
+    "Endocrinology and diabetes"
+   ]
+  },
+  {
+   "id": "pub02552",
+   "row": 2552,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub07803",
+   "row": 7803,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub16012",
+   "row": 16012,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub20423",
+   "row": 20423,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub21061",
+   "row": 21061,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub21402",
+   "row": 21402,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub21470",
+   "row": 21470,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub26388",
+   "row": 26388,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub28462",
+   "row": 28462,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub28555",
+   "row": 28555,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub31259",
+   "row": 31259,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub38519",
+   "row": 38519,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub43398",
+   "row": 43398,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub45373",
+   "row": 45373,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub45472",
+   "row": 45472,
+   "site_category": "أمراض القلب و الشرايين",
+   "bucket": "cardiology",
+   "accept": [
+    "Cardiology"
+   ]
+  },
+  {
+   "id": "pub19372",
+   "row": 19372,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub20140",
+   "row": 20140,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub20324",
+   "row": 20324,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub20665",
+   "row": 20665,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub20767",
+   "row": 20767,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub22565",
+   "row": 22565,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub22835",
+   "row": 22835,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub23400",
+   "row": 23400,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub23574",
+   "row": 23574,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub24020",
+   "row": 24020,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub24098",
+   "row": 24098,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub24163",
+   "row": 24163,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub24376",
+   "row": 24376,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub24444",
+   "row": 24444,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub24452",
+   "row": 24452,
+   "site_category": "ارتفاع ضغط الدم",
+   "bucket": "hypertension",
+   "accept": [
+    "Cardiology",
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub00035",
+   "row": 35,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub00708",
+   "row": 708,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub02699",
+   "row": 2699,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub07323",
+   "row": 7323,
+   "site_category": "أمراض باطنية",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub07991",
+   "row": 7991,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub12235",
+   "row": 12235,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub18278",
+   "row": 18278,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub20335",
+   "row": 20335,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub20382",
+   "row": 20382,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub22339",
+   "row": 22339,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub26215",
+   "row": 26215,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub37054",
+   "row": 37054,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub39180",
+   "row": 39180,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub43152",
+   "row": 43152,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub44682",
+   "row": 44682,
+   "site_category": "أمراض الجهاز الهضمي",
+   "bucket": "internal",
+   "accept": [
+    "Internal medicine",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub01262",
+   "row": 1262,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub02224",
+   "row": 2224,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub04676",
+   "row": 4676,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub09213",
+   "row": 9213,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub10580",
+   "row": 10580,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub18131",
+   "row": 18131,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub19560",
+   "row": 19560,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub20555",
+   "row": 20555,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub29604",
+   "row": 29604,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub38688",
+   "row": 38688,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub41541",
+   "row": 41541,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub41548",
+   "row": 41548,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub41587",
+   "row": 41587,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub46067",
+   "row": 46067,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub46146",
+   "row": 46146,
+   "site_category": "الطب العام",
+   "bucket": "general",
+   "accept": [
+    "Family medicine",
+    "Internal medicine"
+   ]
+  },
+  {
+   "id": "pub03425",
+   "row": 3425,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub03913",
+   "row": 3913,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub12982",
+   "row": 12982,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub14538",
+   "row": 14538,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub27164",
+   "row": 27164,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub36445",
+   "row": 36445,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub37620",
+   "row": 37620,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub37925",
+   "row": 37925,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub39601",
+   "row": 39601,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub44232",
+   "row": 44232,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub44708",
+   "row": 44708,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub45700",
+   "row": 45700,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub45849",
+   "row": 45849,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub45974",
+   "row": 45974,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  },
+  {
+   "id": "pub46938",
+   "row": 46938,
+   "site_category": "أمراض العضلات والعظام و المفاصل",
+   "bucket": "musculoskeletal",
+   "accept": [
+    "Rheumatology",
+    "Family medicine"
+   ]
+  }
+ ]
+}

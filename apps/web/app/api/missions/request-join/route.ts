@@ -8,6 +8,7 @@ import { users } from "@/db/schema/users";
 import { eq, and, inArray, sql } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { missionIdsOf } from "@/lib/missions/membership";
+import { rowsForSetup } from "@/lib/demo/setupMissions";
 
 // GET: Fetch current user's mission requests
 export async function GET(request: NextRequest) {
@@ -31,7 +32,8 @@ export async function GET(request: NextRequest) {
       .innerJoin(missions, eq(missionRequests.missionId, missions.id))
       .where(eq(missionRequests.userId, session.userId));
 
-    return NextResponse.json({ requests }, { status: 200 });
+    // A telehealth demo visitor's lists leave the seeded surgical missions out (lib/demo/setupMissions.ts).
+    return NextResponse.json({ requests: await rowsForSetup(requests, session) }, { status: 200 });
   } catch (error) {
     console.error("Error fetching mission requests:", error);
     return NextResponse.json(

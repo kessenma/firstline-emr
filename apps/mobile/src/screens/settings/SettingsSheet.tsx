@@ -1,7 +1,9 @@
 // apps/mobile/src/components/SettingsSheet.tsx
 // Settings bottom sheet for profile screen preferences
 
+import { shown } from '../../i18n/words';
 import React, { useEffect, useRef, useState } from 'react';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -24,6 +26,7 @@ import { DeviceRegistration } from '../../components/DeviceRegistration';
 import { StaffBotCard } from '../../components/StaffBotCard';
 import { ServerSwitcher } from '../../components/ServerSwitcher';
 import { START_HERE_LABEL, StartHereView, useStartHere } from '../../components/start-here';
+import { betaBadgeLabelBeside } from '@firstline/shared/beta-features';
 import { BetaBadge } from '../../components/patient-chart/anesthesia/parts';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -45,7 +48,10 @@ import {
 import { useAppVersion } from '../../hooks/useAppVersion';
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
 import { useServerInfo } from '../../hooks/useServerInfo';
+import { LanguagePicker } from '../../i18n/LanguagePicker';
+import { FormatsFields } from './FormatsFields';
 import { TimeDisplaySetting } from '../../components/my-cases/TimeDisplaySetting';
+import { SURGERY_MODULE, useModule } from '../../hooks/useModule';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { Button } from '../../components/ui/Button';
 
@@ -164,6 +170,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   // sheet, so a step that leads into the app has one thing to close before the tab opens.
   const navigation = useNavigation();
   const startHere = useStartHere();
+  // Start screen, time display and the Case list notices are the surgery module's rows
+  // (org-modules seam, D9): hidden while the module is off.
+  const surgeryOn = useModule(SURGERY_MODULE);
   const [showStartHere, setShowStartHere] = useState(false);
   const startHereContent = showStartHere ? startHere.content : null;
   // Settings closed, or nothing to show any more (the organization's switch went off): the
@@ -293,7 +302,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
           <StartHereView
             content={startHereContent}
             isAdmin={startHere.isAdmin}
-            back={{ label: 'Settings', onPress: () => setShowStartHere(false) }}
+            back={{ label: t('Settings'), onPress: () => setShowStartHere(false) }}
             onOpenTab={(tab) => {
               // A step that leads into the app: Settings closes, then the tab opens.
               onClose();
@@ -314,7 +323,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 label={START_HERE_LABEL}
                 description={startHere.content.rowDescription}
                 onPress={() => setShowStartHere(true)}
-                rightElement={startHere.content.beta ? <BetaBadge testID="settings-start-here-beta" /> : undefined}
+                rightElement={startHere.content.beta ? <BetaBadge label={betaBadgeLabelBeside(startHere.content.beta)} testID="settings-start-here-beta" /> : undefined}
               />
             </View>
           </View>
@@ -355,15 +364,15 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               size="small"
               options={[
                 {
-                  label: 'Tabs',
+                  label: t('Tabs'),
                   value: 'tabs',
-                  description: 'Classic tab navigation',
+                  description: t('Classic tab navigation'),
                   icon: <GalleryHorizontalEnd size={20} color={colors.primary} strokeWidth={2} />,
                 },
                 {
-                  label: 'Dashboard',
+                  label: t('Dashboard'),
                   value: 'dashboard',
-                  description: 'Summary cards with sheets',
+                  description: t('Summary cards with sheets'),
                   icon: <Rows3 size={20} color={colors.primary} strokeWidth={2} />,
                 },
               ]}
@@ -377,7 +386,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               size="small"
               options={[
                 {
-                  label: 'Metric',
+                  label: t('Metric'),
                   value: 'metric',
                   description: 'kg, cm, °C',
                   icon: <Ruler size={20} color={colors.primary} strokeWidth={2} />,
@@ -390,29 +399,37 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 },
               ]}
             />
-            <RadioCardField
-              label="Start screen"
-              helperText="What the app opens on. Takes effect the next time the app starts."
-              value={startScreen}
-              onChange={(value) => void updateNotifPref('startScreen', value)}
-              direction="horizontal"
-              size="small"
-              options={[
-                {
-                  label: 'Home',
-                  value: 'dashboard',
-                  description: 'As before',
-                  icon: <Rows3 size={20} color={colors.primary} strokeWidth={2} />,
-                },
-                {
-                  label: 'My cases',
-                  value: 'my_cases',
-                  description: "Today's operations",
-                  icon: <CalendarClock size={20} color={colors.primary} strokeWidth={2} />,
-                },
-              ]}
-            />
-            <TimeDisplaySetting userId={user?.id ? String(user.id) : null} />
+            {/* Numbers, dates and clock: each person's own (docs/features/languages README D21). */}
+            <FormatsFields />
+            {/* Draws nothing unless more than one language is offered (docs/features/languages). */}
+            <LanguagePicker />
+            {surgeryOn ? (
+              <>
+                <RadioCardField
+                  label="Start screen"
+                  helperText="What the app opens on. Takes effect the next time the app starts."
+                  value={startScreen}
+                  onChange={(value) => void updateNotifPref('startScreen', value)}
+                  direction="horizontal"
+                  size="small"
+                  options={[
+                    {
+                      label: 'Home',
+                      value: 'dashboard',
+                      description: 'As before',
+                      icon: <Rows3 size={20} color={colors.primary} strokeWidth={2} />,
+                    },
+                    {
+                      label: 'My cases',
+                      value: 'my_cases',
+                      description: "Today's operations",
+                      icon: <CalendarClock size={20} color={colors.primary} strokeWidth={2} />,
+                    },
+                  ]}
+                />
+                <TimeDisplaySetting userId={user?.id ? String(user.id) : null} />
+              </>
+            ) : null}
           </View>
         </View>
 
@@ -434,19 +451,19 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 size="small"
                 options={[
                   {
-                    label: CALL_TRANSCRIPTION_MODE_LABELS.off,
+                    label: shown(CALL_TRANSCRIPTION_MODE_LABELS.off),
                     value: 'off',
-                    description: CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.off,
+                    description: shown(CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.off),
                   },
                   {
-                    label: CALL_TRANSCRIPTION_MODE_LABELS.post_call,
+                    label: shown(CALL_TRANSCRIPTION_MODE_LABELS.post_call),
                     value: 'post_call',
-                    description: CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.post_call,
+                    description: shown(CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.post_call),
                   },
                   {
-                    label: CALL_TRANSCRIPTION_MODE_LABELS.live,
+                    label: shown(CALL_TRANSCRIPTION_MODE_LABELS.live),
                     value: 'live',
-                    description: CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.live,
+                    description: shown(CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.live),
                   },
                 ]}
               />
@@ -518,18 +535,20 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 />
               }
             />
-            <SettingItem
-              icon={<CalendarClock size={20} color={notifPrefs.pushEnabled ? colors.primary : colors.textTertiary} strokeWidth={2} />}
-              label="Case list"
-              description="Put on or taken off a case, a published list, someone asking who can take a case"
-              rightElement={
-                <ToggleSwitch
-                  value={notifPrefs.pushEnabled && notifPrefs.notifyCaseList}
-                  onValueChange={(v: boolean) => { if (notifPrefs.pushEnabled) void updateNotifPref('notifyCaseList', v); }}
-                  disabled={!notifPrefs.pushEnabled}
-                />
-              }
-            />
+            {surgeryOn ? (
+              <SettingItem
+                icon={<CalendarClock size={20} color={notifPrefs.pushEnabled ? colors.primary : colors.textTertiary} strokeWidth={2} />}
+                label="Case list"
+                description="Put on or taken off a case, a published list, someone asking who can take a case"
+                rightElement={
+                  <ToggleSwitch
+                    value={notifPrefs.pushEnabled && notifPrefs.notifyCaseList}
+                    onValueChange={(v: boolean) => { if (notifPrefs.pushEnabled) void updateNotifPref('notifyCaseList', v); }}
+                    disabled={!notifPrefs.pushEnabled}
+                  />
+                }
+              />
+            ) : null}
             <SettingItem
               icon={<Phone size={20} color={notifPrefs.pushEnabled ? colors.primary : colors.textTertiary} strokeWidth={2} />}
               label="Staff Calls"
@@ -537,10 +556,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               onInfoPress={() =>
                 Alert.alert(
                   'Staff Calls',
-                  'Live calls from colleagues ring your device even during quiet hours — ' +
-                    'the caller has to confirm the interruption first.\n\n' +
-                    'Turning this off is the only way to be unreachable by call. Colleagues ' +
-                    'will see "not reachable" rather than a ring that never lands.',
+                  'Live calls from colleagues ring your device even during quiet hours — the caller has to confirm the interruption first.\n\nTurning this off is the only way to be unreachable by call. Colleagues will see "not reachable" rather than a ring that never lands.',
                 )
               }
               rightElement={
@@ -558,9 +574,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               onInfoPress={() =>
                 Alert.alert(
                   'Quiet Hours',
-                  'When enabled, push notifications are paused during the set hours. ' +
-                    'Notifications will still appear in-app — only push delivery is paused.\n\n' +
-                    'Live calls from staff are the exception: they still ring.',
+                  'When enabled, push notifications are paused during the set hours. Notifications will still appear in-app — only push delivery is paused.\n\nLive calls from staff are the exception: they still ring.',
                 )
               }
               rightElement={
@@ -693,16 +707,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               onInfoPress={() =>
                 Alert.alert(
                   'Patient Data Sync',
-                  'Controls downloading of all patient data for offline access:\n\n' +
-                    '\u2022 Patient records & demographics\n' +
-                    '\u2022 Clinical notes & visit history\n' +
-                    '\u2022 Internal team messages\n' +
-                    '\u2022 Telegram patient messages\n' +
-                    '\u2022 Prescriptions & medication orders\n' +
-                    '\u2022 Patient photos & media\n' +
-                    '\u2022 Notifications\n\n' +
-                    'When enabled, all data syncs only over WiFi to save cellular data. ' +
-                    'You can still read and write offline \u2014 changes sync when WiFi is available.',
+                  'Controls downloading of all patient data for offline access:\n\n\u2022 Patient records & demographics\n\u2022 Clinical notes & visit history\n\u2022 Internal team messages\n\u2022 Telegram patient messages\n\u2022 Prescriptions & medication orders\n\u2022 Patient photos & media\n\u2022 Notifications\n\nWhen enabled, all data syncs only over WiFi to save cellular data. You can still read and write offline \u2014 changes sync when WiFi is available.',
                 )
               }
               rightElement={

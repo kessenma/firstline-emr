@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog"
 import { LegalDocumentContent } from "@/components/legal/LegalDocumentView"
 import { isPatientRoute } from "./patientRoutes"
+import { t } from "@firstline/shared/i18n"
 
 type Pending = { kind: "staff_terms" | "staff_privacy"; versionId: string; version: number }
 
@@ -85,7 +86,7 @@ export function StaffAgreementPrompt() {
       <DialogContent size="lg" hideClose onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>
-            {pending.length === 1 ? `Updated ${LEGAL_DOCUMENT_LABELS[pending[0].kind].toLowerCase()}` : "Updated terms and privacy policy"}
+            {pending.length === 1 ? t("Updated {document}", { document: LEGAL_DOCUMENT_LABELS[pending[0].kind].toLowerCase() }) : "Updated terms and privacy policy"}
           </DialogTitle>
           <DialogDescription>Please read and agree to continue.</DialogDescription>
         </DialogHeader>
@@ -94,7 +95,7 @@ export function StaffAgreementPrompt() {
             docs[p.kind] ? (
               <div key={p.kind}>
                 <LegalDocumentContent document={docs[p.kind].content} showTitle />
-                <p className="mt-2 text-xs text-muted-foreground">Last updated {docs[p.kind].content.lastUpdated}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{t("Last updated {date}", { date: docs[p.kind].content.lastUpdated })}</p>
               </div>
             ) : null,
           )}

@@ -25,6 +25,7 @@ import { sql } from "drizzle-orm";
 import { Pool } from "pg";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 import type { DemoChoice } from "./entryChoice";
+import { DEMO_SAMPLE_SOURCE } from "./sampleNotices";
 import { seedId } from "./seed";
 
 const url = process.env.DEMO_VISITOR_NOTIFICATIONS_TEST_DATABASE_URL;
@@ -69,7 +70,10 @@ describe.skipIf(!url)("a seeded account's notification about another visitor's p
   };
   const spaceOf = async (userId: string) =>
     (await one<{ s: string | null }>("select demo_space as s from users where id = $1", [userId]))?.s ?? null;
-  /** An account's notifications: the message, and the space of the patient each is about. */
+  /**
+   * An account's notifications: the message, and the space of the patient each is about. The
+   * visitor's own sample notices (./sampleNotices.ts) are left out: `samplesOf` reads those.
+   */
   const listOf = async (userId: string) =>
     (
       await q<{ message: string; about: string | null; read: boolean }>(
@@ -77,11 +81,23 @@ describe.skipIf(!url)("a seeded account's notification about another visitor's p
            from user_notifications l
            join notifications n on n.id = l.notification_id
            left join patients p on p.id = n.patient_id
-          where l.user_id = $1
+          where l.user_id = $1 and n.source_id is distinct from $2
           order by n.message, l.read`,
-        [userId],
+        [userId, DEMO_SAMPLE_SOURCE],
       )
     ).map((row) => ({ ...row }));
+  /** An account's sample notices: the space of the patient each is about (none: 'nobody'). */
+  const samplesOf = async (userId: string) =>
+    (
+      await q<{ about: string }>(
+        `select case when n.patient_id is null then 'nobody' else coalesce(p.demo_space::text, 'seeded') end as about
+           from user_notifications l
+           join notifications n on n.id = l.notification_id
+           left join patients p on p.id = n.patient_id
+          where l.user_id = $1 and n.source_id = $2`,
+        [userId, DEMO_SAMPLE_SOURCE],
+      )
+    ).map((row) => row.about);
   /** What a new copy of a seeded account must hold: that account's seeded notifications. */
   const seededListOf = async (templateId: string, space: string) =>
     (await listOf(templateId))
@@ -134,11 +150,13 @@ describe.skipIf(!url)("a seeded account's notification about another visitor's p
     triageA = a.user.id;
     spaceA = (await spaceOf(triageA))!;
     expect(spaceA).toBeTruthy();
-    // The seeded admin's own list, before anything is added: something to copy, some of it
-    // about a patient. The seeded clinician a visitor copies has none of her own.
-    expect((await listOf(amira)).filter((row) => row.about === "seeded").length).toBeGreaterThan(0);
-    expect((await listOf(amira)).filter((row) => row.about === "nobody").length).toBeGreaterThan(0);
+    // The seeded accounts visitors copy hold no seeded notices of their own: each visitor gets
+    // one sample of every kind their role gets instead, about their own copies.
+    expect(await listOf(amira)).toEqual([]);
     expect(await listOf(sara)).toEqual([]);
+    expect(await samplesOf(amira)).toEqual([]);
+    expect((await samplesOf(triageA)).length).toBeGreaterThan(0);
+    expect((await samplesOf(triageA)).filter((about) => about !== "nobody" && about !== spaceA)).toEqual([]);
 
     // Visitor A registers a patient: it belongs to A's space.
     const created = await one<{ id: string; demo_space: string | null }>(
@@ -196,7 +214,10 @@ describe.skipIf(!url)("a seeded account's notification about another visitor's p
       // The seeded account's seeded notifications, each about the patient's copy in this
       // visitor's own space, with the read state it had.
       expect(mine).toEqual(await seededListOf(templateId, space));
-      expect(mine.length > 0).toBe(templateId === amira);
+      // Its own samples, each about a patient of its own space or about no patient.
+      const samples = await samplesOf(entry.user.id);
+      expect(samples.length).toBeGreaterThan(0);
+      expect(samples.filter((about) => about !== "nobody" && about !== space)).toEqual([]);
       // Nothing about the other visitor's patients, by name or by patient.
       expect(mine.filter((row) => STRAY.includes(row.message))).toEqual([]);
       expect(mine.filter((row) => row.about === spaceA)).toEqual([]);
@@ -231,6 +252,7 @@ describe.skipIf(!url)("a seeded account's notification about another visitor's p
     const undo = new Error("undo");
     const stranger = await enter(kind("triage", false));
     let seen: Awaited<ReturnType<typeof listOf>> = [];
+    let sampleSpaces: string[] = [];
     await pool.query("delete from user_notifications where user_id = $1", [stranger.user.id]);
     try {
       await connection.db.transaction(async (tx) => {
@@ -238,15 +260,22 @@ describe.skipIf(!url)("a seeded account's notification about another visitor's p
         const rows = await tx.execute(sql`
           select n.message, case when n.patient_id is null then 'nobody' else coalesce(p.demo_space::text, 'seeded') end as about, l.read
             from user_notifications l join notifications n on n.id = l.notification_id left join patients p on p.id = n.patient_id
-           where l.user_id = ${stranger.user.id}::uuid order by n.message, l.read`);
+           where l.user_id = ${stranger.user.id}::uuid and n.source_id is distinct from ${DEMO_SAMPLE_SOURCE}::uuid order by n.message, l.read`);
         seen = (rows as unknown as { rows: typeof seen }).rows.map((row) => ({ ...row }));
+        // Its samples are about the seeded patients themselves: a copy without a space has no copies.
+        const samples = await tx.execute(sql`
+          select coalesce(p.demo_space::text, 'seeded') as about
+            from user_notifications l join notifications n on n.id = l.notification_id join patients p on p.id = n.patient_id
+           where l.user_id = ${stranger.user.id}::uuid and n.source_id = ${DEMO_SAMPLE_SOURCE}::uuid`);
+        sampleSpaces = (samples as unknown as { rows: { about: string }[] }).rows.map((row) => row.about);
         throw undo;
       });
     } catch (error) {
       if (error !== undo) throw error;
     }
     expect(seen).toEqual((await listOf(amira)).filter((row) => !STRAY.includes(row.message)));
-    expect(seen.length).toBeGreaterThan(0);
+    expect(sampleSpaces.length).toBeGreaterThan(0);
+    expect(sampleSpaces.filter((about) => about !== "seeded")).toEqual([]);
   });
 
   test("linking again with the stray rows there, as after a reset: nothing fails, nothing of them is handed on", async () => {
@@ -264,6 +293,7 @@ describe.skipIf(!url)("a seeded account's notification about another visitor's p
     for (const copy of copies) {
       const template = copy.role === "doctor" ? sara : amira;
       expect(await listOf(copy.id)).toEqual(await seededListOf(template, copy.space));
+      expect((await samplesOf(copy.id)).length).toBeGreaterThan(0);
     }
   });
 
@@ -282,7 +312,10 @@ describe.skipIf(!url)("a seeded account's notification about another visitor's p
       const template = copy.role === "doctor" ? sara : amira;
       const mine = await listOf(copy.id);
       expect(mine).toEqual(await seededListOf(template, copy.space));
-      expect(mine.length > 0).toBe(template === amira);
+      // Its samples came back with the reset, about its own space.
+      const samples = await samplesOf(copy.id);
+      expect(samples.length).toBeGreaterThan(0);
+      expect(samples.filter((about) => about !== "nobody" && about !== copy.space)).toEqual([]);
     }
     for (const wanted of [kind("triage", false), "admin", kind("doctor", false, "Spine")] as const) {
       expect((await session.enterDemo(wanted, address(), null)).ok).toBe(true);

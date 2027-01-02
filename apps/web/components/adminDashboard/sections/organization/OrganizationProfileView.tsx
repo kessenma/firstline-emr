@@ -1,6 +1,7 @@
 // apps/web/components/adminDashboard/sections/organization/OrganizationProfileView.tsx
 "use client"
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import type { MouseEvent } from "react"
 import { Loader2 } from "lucide-react"
 import { isPhoneCodeList, PHONE_CODE_LIST_SIZES } from "@firstline/shared/org"
@@ -26,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { sections } from "../../sectionRegistry"
 import { useAdminSectionNav } from "../../context/AdminSectionNavContext"
 import { useOrganizationProfileViewModel, type DetailsForm } from "./OrganizationProfileViewModel"
+import { ArabicMonthNamesCard } from "./LanguageSwitches"
 import { MonthNamesCard } from "./MonthNamesCard"
 
 /** 5969 → "5,969". */
@@ -86,7 +88,7 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
             Leave the name empty to show “Firstline”.
             {vm.profile?.updatedAt && (
               <>
-                {" "}Last saved {new Date(vm.profile.updatedAt).toLocaleString()}
+                {" "}Last saved {clinicalDateOr(new Date(vm.profile.updatedAt).toLocaleString(), new Date(vm.profile.updatedAt), "dateTime")}
                 {vm.profile.updatedByName ? ` by ${vm.profile.updatedByName}` : ""}.
               </>
             )}
@@ -303,6 +305,9 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
       </Card>
 
       <MonthNamesCard />
+
+      {/* Shown only where staff can read Arabic screens (docs/features/languages D22). */}
+      <ArabicMonthNamesCard />
     </div>
   )
 }

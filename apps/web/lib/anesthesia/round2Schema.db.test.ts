@@ -35,10 +35,18 @@ const TABLES = [
 
 /**
  * Rows a demo server's seed writes in these tables: one handoff on the sample case, one open
- * request with its one line of history, and three sample lines of the two lists' history.
- * Nothing else.
+ * request with its one line of history, three sample lines of the two lists' history, and
+ * the six rows of Amman's drugs sheet with their fourteen lines of history (one per row added,
+ * the unit chosen on the two rows that count, four on-site values, two ticks). Nothing else.
  */
-const SEEDED: Record<string, number> = { case_handoffs: 1, anesthesia_requests: 1, anesthesia_request_events: 1, anesthesia_list_changes: 3 };
+const SEEDED: Record<string, number> = {
+  case_handoffs: 1,
+  anesthesia_requests: 1,
+  anesthesia_request_events: 1,
+  anesthesia_list_changes: 3,
+  mission_drug_sheet_rows: 6,
+  mission_drug_sheet_changes: 14,
+};
 
 describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
   let pool: Pool;
@@ -214,7 +222,9 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
     // the request on the web (Phase 9) one open request with its one line of history. No drip
     // and no settings row are seeded (lib/demo/anesthesiaSample.ts, anesthesiaRequestSample.ts).
     // With the lists' editors (Phase 6C) three sample lines of the two lists' history
-    // (anesthesiaListHistorySample.ts): one as an admin, two as the mission's lead.
+    // (anesthesiaListHistorySample.ts): one as an admin, two as the mission's lead. With the
+    // drugs sheet on the web (Drugs on a mission, DR2) six made-up rows on Amman's sheet and
+    // their history (drugSheetSample.ts).
     for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: ${SEEDED[table] ?? 0}`);
     expect(await count("surgical_cases", "kind <> 'operation' or short_kind is not null")).toBe(1);
     expect(await count("surgical_cases", "kind = 'short' and short_kind = 'line' and status = 'signed' and demo_space is null")).toBe(1);
@@ -642,7 +652,9 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
         });
         expect(first.mission_anesthesia_settings).toContain(copyOf(settings));
         expect(first.mission_drug_sheet_rows).toContain(copyOf(sheet));
-        expect(first.mission_drug_sheet_changes).toEqual([copyOf(change)]);
+        // The history of the sheet: the line written here and the seed's own lines, each copied once.
+        const seededSheetLines = (await run<{ id: string }>("select id::text as id from mission_drug_sheet_changes where demo_space is null and id <> $1::uuid", [change])).map((r) => r.id);
+        expect(first.mission_drug_sheet_changes).toEqual([change, ...seededSheetLines].map(copyOf).sort());
         // Each copy points at the space's own patient, case, request and row, and at the
         // visitor's own account; the mission is the seeded clinic's.
         const patientCopy = copyOf(c.patient_id);

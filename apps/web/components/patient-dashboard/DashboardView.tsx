@@ -28,6 +28,7 @@ import { TableSkeleton } from "../ui/Table/TableSkeleton";
 import { EmptyPatientsState } from "./EmptyPatientsState";
 import { DashboardHelpDialog } from "./DashboardHelpDialog";
 import { getActiveFilterCount } from "@firstline/shared/patient-dashboard";
+import { t, plural } from "@firstline/shared/i18n";
 import FollowUpsView from "./followUps/FollowUpsView";
 import type { PatientWithMessages } from "./viewModel/types";
 import type { ServerPatient } from "@/lib/server/patients";
@@ -40,6 +41,9 @@ import { AlertTriangle } from "lucide-react";
 import { isClinician, isKnownAccountType, isTriage } from "@firstline/shared/user";
 import { initialsOf } from "@firstline/shared/my-cases";
 import { CLEARED_STATUS, ClearingPlanDialog, canClear, type ClearingTarget } from "../my-cases/ClearingPlanDialog";
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
+import { LookFirstContext } from "@/components/medgemma/useLookFirst";
+import { AddDemoPatients } from "@/components/demo/AddDemoPatients";
 
 interface Props {
   session: Session | null;
@@ -79,18 +83,21 @@ const DashboardView: React.FC<Props> = ({
     refetch,
     loadingStates,
     setLoadingStates,
+    lookFirstIds,
   } = useDashboardViewModel(initialPatients);
-  // Q41 (My cases): marking a patient cleared asks for the planned operation and minutes.
+  // Q41 (My cases): marking a patient cleared asks for the planned operation and minutes. The
+  // dialog is the surgery module's (org-modules seam).
+  const surgeryOn = useModule(SURGERY_MODULE);
   const [clearing, setClearing] = React.useState<ClearingTarget | null>(null);
   const onStatusChange = React.useCallback(
     (newStatus: Parameters<typeof handleStatusChange>[0], patient: PatientWithMessages, index: number) => {
       void Promise.resolve(handleStatusChange(newStatus, patient, index)).then(() => {
-        if (newStatus === CLEARED_STATUS && patient.status !== CLEARED_STATUS && canClear(viewModelSession?.user?.accountType)) {
+        if (surgeryOn && newStatus === CLEARED_STATUS && patient.status !== CLEARED_STATUS && canClear(viewModelSession?.user?.accountType)) {
           setClearing({ patientId: String(patient.id), label: initialsOf(patient.firstName, patient.lastName) });
         }
       });
     },
-    [handleStatusChange, viewModelSession?.user?.accountType],
+    [handleStatusChange, viewModelSession?.user?.accountType, surgeryOn],
   );
 
   const { filters, updateFilters } = useDashboardStore();
@@ -162,13 +169,13 @@ const DashboardView: React.FC<Props> = ({
   }
 
   const getPageTitle = () => {
-    if (showFollowUps) return "Patient Follow-Ups";
-    if (showUnassignedSpecialty) return "Unassigned Specialty Patients";
+    if (showFollowUps) return t("Patient Follow-Ups");
+    if (showUnassignedSpecialty) return t("Unassigned Specialty Patients");
     // showArchived ('discharged') and showBoth ('all') are mutually exclusive
     // now that 'all' fetches from the active endpoint with scope=all.
-    if (showBoth) return "All Patients";
-    if (showArchived) return "Discharged Patients";
-    return "Patient Dashboard";
+    if (showBoth) return t("All Patients");
+    if (showArchived) return t("Discharged Patients");
+    return t("Patient Dashboard");
   };
 
   const showAlternativeView = showFollowUps;
@@ -204,7 +211,7 @@ const DashboardView: React.FC<Props> = ({
                 >
                   <Badge variant="destructive" className="text-xs px-2 py-0.5 flex items-center gap-1">
                     <AlertTriangle className="h-3 w-3" />
-                    {conflictCount} conflict{conflictCount !== 1 ? "s" : ""}
+                    {plural(conflictCount, { one: "# conflict", other: "# conflicts" })}
                   </Badge>
                 </button>
               )}
@@ -306,6 +313,8 @@ const DashboardView: React.FC<Props> = ({
         {/* Preset chips + Filter bar + Result count */}
         {!showAlternativeView && (
           <>
+            {/* Demo visitors only: 5 made-up patients from the pool, then MedGemma (DP1-DP5). */}
+            <AddDemoPatients onAdded={() => void refetch()} />
             <PresetChips />
             <FilterBar />
             <ResultCount
@@ -329,26 +338,28 @@ const DashboardView: React.FC<Props> = ({
             <EmptyPatientsState />
           ) : (
             <>
-              <PatientTable
-                rows={sortedAndFilteredRows}
-                allData={patients as PatientWithMessages[]}
-                session={viewModelSession}
-                handleStatusChange={onStatusChange}
-                handleTakeCase={handleTakeCase}
-                handleArchive={handleArchive}
-                updatePatient={updatePatient}
-                userType={
-                  isTriage(viewModelSession?.user?.accountType)
-                    ? "triage"
-                    : isClinician(viewModelSession?.user?.accountType)
-                      ? "doctor"
-                      : "triage"
-                }
-                handleSpecialtyChangeWithNotification={handleSpecialtyChange}
-                loadingStates={loadingStates}
-                setLoadingStates={setLoadingStates}
-                recentlyChangedIds={recentlyChangedIds}
-              />
+              <LookFirstContext.Provider value={lookFirstIds}>
+                <PatientTable
+                  rows={sortedAndFilteredRows}
+                  allData={patients as PatientWithMessages[]}
+                  session={viewModelSession}
+                  handleStatusChange={onStatusChange}
+                  handleTakeCase={handleTakeCase}
+                  handleArchive={handleArchive}
+                  updatePatient={updatePatient}
+                  userType={
+                    isTriage(viewModelSession?.user?.accountType)
+                      ? "triage"
+                      : isClinician(viewModelSession?.user?.accountType)
+                        ? "doctor"
+                        : "triage"
+                  }
+                  handleSpecialtyChangeWithNotification={handleSpecialtyChange}
+                  loadingStates={loadingStates}
+                  setLoadingStates={setLoadingStates}
+                  recentlyChangedIds={recentlyChangedIds}
+                />
+              </LookFirstContext.Provider>
               <div
                 ref={observerTarget}
                 className="h-10 flex items-center justify-center"
@@ -374,7 +385,7 @@ const DashboardView: React.FC<Props> = ({
         </Toast.Root>
         <Toast.Viewport className="fixed bottom-5 left-1/2 transform -translate-x-1/2" />
       </Toast.Provider>
-      <ClearingPlanDialog target={clearing} onOpenChange={(o) => !o && setClearing(null)} />
+      {surgeryOn && <ClearingPlanDialog target={clearing} onOpenChange={(o) => !o && setClearing(null)} />}
     </ToastProvider>
   );
 };

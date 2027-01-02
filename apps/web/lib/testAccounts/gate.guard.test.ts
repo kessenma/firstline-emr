@@ -58,6 +58,7 @@ const OTHER: Record<string, string> = {
   "lib/signInAnswers.ts": "Compares a password with a stand-in when there is no account, for the same work; lets no one in.",
   "app/api/demo/session/route.ts": "A demo server's own entry; test accounts are never on there (switch.ts).",
   "lib/rx-access-gate.ts": "A patient's prescription link, not an account.",
+  "lib/anesthesia/drugReportProof.ts": "A link for local staff to report a clinic's drugs, not an account.",
   "lib/server/videoCall.ts": "A single upload credential inside a call, not an account.",
   "lib/fhir/api/auth/testKeys.ts": "Keys for the FHIR API's own tests.",
 };

@@ -30,6 +30,8 @@ import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
 import { savePatientSpecialties, SPECIALTY_SAVE_FAILED_MESSAGE } from '../../utils/patientSpecialties';
 import { typeStyles, fontForWeight } from '../../theme/typography';
+import { t } from '@firstline/shared/i18n';
+import { T } from '@firstline/shared/i18n/react';
 
 interface UnassignedPatientSheetProps {
   visible: boolean;
@@ -129,6 +131,9 @@ export function UnassignedPatientSheet({
     onOpenFull();
   };
 
+  const reassignedTo = patientData?.specialties?.join(', ') || t('None');
+  const assignedTo = patientData?.specialties?.join(', ') || t('a specialty');
+
   return (
     <>
       <BottomSheet
@@ -179,11 +184,11 @@ export function UnassignedPatientSheet({
                     </Text>
                   </View>
                   <Text style={[styles.specialtyDesc, { color: colors.textSecondary }]}>
-                    This patient's specialty has been reassigned to{' '}
-                    <Text style={styles.strong}>
-                      {patientData.specialties?.join(', ') || 'None'}
-                    </Text>
-                    .{canChangeSpecialty ? ' You can still change it below if needed.' : ''}
+                    {canChangeSpecialty ? (
+                    <T>This patient's specialty has been reassigned to{' '}<Text style={styles.strong}>{reassignedTo}</Text>. You can still change it below if needed.</T>
+                    ) : (
+                    <T>This patient's specialty has been reassigned to{' '}<Text style={styles.strong}>{reassignedTo}</Text>.</T>
+                    )}
                   </Text>
                   {canChangeSpecialty && (
                     <TouchableOpacity
@@ -216,11 +221,7 @@ export function UnassignedPatientSheet({
                     </Text>
                   </View>
                   <Text style={[styles.specialtyDesc, { color: colors.textSecondary }]}>
-                    Patient assigned to{' '}
-                    <Text style={styles.strong}>
-                      {patientData.specialties?.join(', ') || 'a specialty'}
-                    </Text>{' '}
-                    with no available clinicians. Please reassign.
+                    <T>Patient assigned to{' '}<Text style={styles.strong}>{assignedTo}</Text>{' '}with no available clinicians. Please reassign.</T>
                   </Text>
                   {canChangeSpecialty && (
                     <TouchableOpacity

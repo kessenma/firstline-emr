@@ -140,8 +140,9 @@ describe("month names routes", () => {
     expect((await call("GET")).status).toBe(403);
     expect((await call("POST", { profile: { show: "numbers" } })).status).toBe(403);
     current = null;
-    expect((await call("GET")).status).toBe(403);
-    expect((await call("POST", { profile: { show: "numbers" } })).status).toBe(403);
+    // Signed out: 401 (the admin rule, lib/org/http.ts).
+    expect((await call("GET")).status).toBe(401);
+    expect((await call("POST", { profile: { show: "numbers" } })).status).toBe(401);
     expect(fake.writes).toEqual([]);
   });
 

@@ -439,6 +439,7 @@ describe("the admin's card", () => {
   test("it sits with the admin's settings, above the two lists it is about", () => {
     const html = renderToStaticMarkup(React.createElement(AnesthesiaSettingsBody, { vm: vm() }));
     expect([...html.matchAll(/data-anesthesia-setting="([a-z-]+)"/g)].map((m) => m[1])).toEqual(["clearance", "limit-table", "leads-edit-lists", "drug-list", "templates"]);
-    expect(text(html)).toContain("Beta");
+    // The heading carries the record's badge, by its own word.
+    expect(html).toMatch(/data-beta-badge[^>]*>In review</);
   });
 });

@@ -14,6 +14,7 @@ import { BottomSheet, BottomSheetFlatList } from '../BottomSheet';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius } from '../../utils/theme';
 import { typeStyles } from '../../theme/typography';
+import { t } from '@firstline/shared/i18n';
 
 export interface MultiSelectOption {
   label: string;
@@ -37,6 +38,8 @@ interface MultiSelectSheetProps {
   snapPoint?: number;
   /** Show green/red availability dots when options have the `available` field set */
   showAvailabilityIndicators?: boolean;
+  /** Drawn above the selection count (e.g. MedGemma's suggestion in the triage sheet). */
+  header?: React.ReactNode;
 }
 
 export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
@@ -51,6 +54,7 @@ export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
   maxSelections,
   snapPoint = 70,
   showAvailabilityIndicators = false,
+  header,
 }) => {
   const colors = useThemeColors();
   const [searchQuery, setSearchQuery] = useState('');
@@ -167,12 +171,13 @@ export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
       rawContent
     >
       <View style={styles.content}>
+        {header ? <View style={styles.header}>{header}</View> : null}
         {/* Selection count */}
         <View style={styles.selectionInfo}>
           <Text style={[styles.selectionCount, { color: colors.textSecondary }]}>
-            {selectedValues.length} selected
-            {maxSelections && ` (max ${maxSelections})`}
-            {minSelections > 0 && ` (min ${minSelections})`}
+            {t('{count} selected', { count: selectedValues.length })}
+            {maxSelections && ' ' + t('(max {max})', { max: maxSelections })}
+            {minSelections > 0 && ' ' + t('(min {min})', { min: minSelections })}
           </Text>
           {showAvailabilityIndicators && (
             <View style={styles.legendRow}>
@@ -249,8 +254,15 @@ export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
 };
 
 const styles = StyleSheet.create({
+  // rawContent: the sheet adds no padding, so the content keeps its own (the list reaches the
+  // edges again through its negative margin).
   content: {
     flex: 1,
+    paddingHorizontal: spacing.lg,
+  },
+  header: {
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
   },
   selectionInfo: {
     paddingBottom: spacing.sm,

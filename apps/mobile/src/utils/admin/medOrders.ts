@@ -7,11 +7,14 @@
 // comes from `patients` (reference_data). There is no status, priority or order type on an
 // order anywhere (client schema, sync rules or the server table), so none is shown.
 //
-// Also the CSV the screen exports: one line per medication, with the order's date. Pure:
-// tested in __tests__/medOrders.test.ts.
+// Also the CSV the screen exports: one line per medication, with the order's date, and the PDF
+// with the same columns (admin parity M5c; made in ./sharePdfFile.ts). Pure: tested in
+// __tests__/medOrders.test.ts and __tests__/pdfExports.test.ts.
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import type { Medication } from '@firstline/shared/medications';
 import { syncTimestamp } from '@firstline/shared/clinical';
 import { csvText } from '@firstline/shared/my-cases';
+import type { PdfReport } from './pdfReport';
 
 /** The local query: only columns the client schema has and the sync rules send an admin. */
 export const MED_ORDERS_SQL = `
@@ -102,7 +105,7 @@ export function formatOrderDate(orderDate: string | null): string {
   if (!orderDate) return 'No date';
   const d = new Date(orderDate);
   if (Number.isNaN(d.getTime())) return 'No date';
-  return `${d.toLocaleDateString()} at ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  return clinicalDateOr(`${d.toLocaleDateString()} at ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, d, 'dateTime');
 }
 
 /** `2026-12-13` from an order's date; empty when there is none. */
@@ -124,16 +127,24 @@ export const MED_ORDERS_CSV_HEADER = [
   'Order ID',
 ] as const;
 
-/** The CSV of these orders: one line per medication (an order without any gets one line). */
-export function medOrdersCsv(orders: readonly AdminMedOrder[]): string {
-  const lines: (string | null)[][] = [[...MED_ORDERS_CSV_HEADER]];
+/**
+ * The export's lines under MED_ORDERS_CSV_HEADER: one per medication (an order without any
+ * gets one line). The CSV and the PDF both use it, so they keep the same columns.
+ * `patientName` picks what the Patient column says (the PDF may shorten it to initials).
+ */
+export function medOrdersExportRows(
+  orders: readonly AdminMedOrder[],
+  patientName: (order: AdminMedOrder) => string = (o) => o.patientName,
+): string[][] {
+  const lines: string[][] = [];
   for (const o of orders) {
     const day = orderDay(o.orderDate);
+    const name = patientName(o);
     const meds = o.medications.length > 0 ? o.medications : [null];
     for (const m of meds) {
       lines.push([
         day,
-        o.patientName,
+        name,
         o.prescribingDr,
         m?.medication ?? '',
         m?.dosage ?? '',
@@ -144,7 +155,69 @@ export function medOrdersCsv(orders: readonly AdminMedOrder[]): string {
       ]);
     }
   }
-  return csvText(lines);
+  return lines;
+}
+
+/** The CSV of these orders: one line per medication (an order without any gets one line). */
+export function medOrdersCsv(orders: readonly AdminMedOrder[]): string {
+  return csvText([[...MED_ORDERS_CSV_HEADER], ...medOrdersExportRows(orders)]);
+}
+
+/** `LB` for "Layla Barakat": first letters of the first and last name. */
+export function nameInitials(fullName: string): string {
+  const words = fullName.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '';
+  const first = Array.from(words[0])[0] ?? '';
+  const last = words.length > 1 ? Array.from(words[words.length - 1])[0] ?? '' : '';
+  return `${first}${last}`.toUpperCase();
+}
+
+/** Under the Medical Orders PDF when the Patient column holds initials (D11). */
+export const PDF_INITIALS_NOTE =
+  'Patients are shown by their initials: this organisation keeps patient names out of ' +
+  'screenshots (admin Privacy Settings).';
+
+export interface MedOrdersPdfOptions {
+  madeAt: Date;
+  /** The organisation keeps patient names out of screenshots: initials instead of names. */
+  namesAsInitials: boolean;
+  /** The screen's search, when the list was filtered by it. */
+  searchQuery?: string;
+}
+
+/** The Medical Orders PDF: the listed orders with the CSV's columns, on a landscape page. */
+export function medOrdersPdfReport(orders: readonly AdminMedOrder[], options: MedOrdersPdfOptions): PdfReport {
+  const lineCount = medOrdersExportRows(orders).length;
+  const search = options.searchQuery?.trim() ?? '';
+  const notes = [
+    `${orders.length} ${orders.length === 1 ? 'order' : 'orders'}, ${lineCount} ${lineCount === 1 ? 'line' : 'lines'} (one line per medication).`,
+    // The search text may be a patient's name: left out while names are shown as initials.
+    ...(search
+      ? [
+          options.namesAsInitials
+            ? 'Only orders matching the search on the screen.'
+            : `Only orders matching the search "${search}".`,
+        ]
+      : []),
+    ...(options.namesAsInitials ? [PDF_INITIALS_NOTE] : []),
+  ];
+  return {
+    title: 'Medical Orders',
+    fileBase: 'medical-orders',
+    madeAt: options.madeAt,
+    landscape: true,
+    tables: [
+      {
+        columns: MED_ORDERS_CSV_HEADER,
+        rows: medOrdersExportRows(
+          orders,
+          options.namesAsInitials ? (o) => nameInitials(o.patientName) : undefined,
+        ),
+        emptyText: 'No orders',
+      },
+    ],
+    notes,
+  };
 }
 
 /** The file name of an export made at `now`: `medical-orders-2026-12-29.csv`. */

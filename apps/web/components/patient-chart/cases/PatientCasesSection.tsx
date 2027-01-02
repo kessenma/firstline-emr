@@ -16,6 +16,8 @@ import { PlanCaseDialog } from "@/components/my-cases/CaseDialogs";
 import { ROLE_WORDS, dayWord, myAsk, myRoles, overlayDrafts } from "@/components/my-cases/caseListView";
 import { useCaseActions } from "@/components/my-cases/useCaseActions";
 import { useCaseList, useCaseMissions, useCaseSettings, useDraftEditor, usePatientSummaries, useRefreshCases, useViewer } from "@/components/my-cases/useCaseData";
+import { t } from "@firstline/shared/i18n";
+import { shown } from "@/lib/i18n/labels";
 
 const PICK_ROLES: AssignmentRole[] = ["surgeon", "assistant", "anesthesia_provider", "nurse"];
 
@@ -64,7 +66,7 @@ export default function PatientCasesSection({ patientId, patientMissionId, patie
   });
 
   const canPlan = !!s && actions.can("plan_case", null);
-  const askWord = s?.settings.style === "picks_need_ok" ? "Ask to be on this case" : "Put me on";
+  const askWord = s?.settings.style === "picks_need_ok" ? t("Ask to be on this case") : t("Put me on");
   const outsideMission = !patientMissionId && !!m.mission;
 
   const pickButtons = (c: CaseListItem) => {
@@ -81,7 +83,7 @@ export default function PatientCasesSection({ patientId, patientMissionId, patie
       <div className="flex flex-wrap justify-end gap-1">
         {PICK_ROLES.map((r) => (
           <Button key={r} type="button" size="sm" intent="outline" onClick={() => void actions.putMeOn(c, r)}>
-            {`${askWord}: ${ROLE_WORDS[r]}`}
+            {t("{ask}: {role}", { ask: askWord, role: shown(ROLE_WORDS[r]) })}
           </Button>
         ))}
       </div>

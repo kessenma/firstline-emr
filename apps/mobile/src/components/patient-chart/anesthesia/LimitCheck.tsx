@@ -15,7 +15,9 @@ import { Info } from 'lucide-react-native';
 import { BottomSheet } from '../../BottomSheet';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
-import { dosesNotCheckedLines } from '../../../utils/anesthesia/limitGaps';
+import { dosesNotCheckedLines, dripsLeftOutLine } from '../../../utils/anesthesia/limitGaps';
+import { t } from '@firstline/shared/i18n';
+import { said, screenReader } from '../../../utils/anesthesia/reader';
 import { BulletLine } from './parts';
 import {
   ADDITIVE_BASIS,
@@ -30,7 +32,7 @@ import {
   type LimitCheck,
   type LimitTable,
 } from '@firstline/shared/anesthesia';
-import type { CaseDose } from '@firstline/shared/anesthesia';
+import type { CaseDose, CaseInfusionStep } from '@firstline/shared/anesthesia';
 
 export const OVER_LIMIT_TEXT = 'Over the limit in your table';
 
@@ -45,14 +47,14 @@ export const LimitCheckBlock: React.FC<{
    * Sentences for local anesthetics the table has no row for: "... has no row for bupivacaine.
    * ... not checked." With these the block shows even when no drug of the table is charted.
    */
-  notChecked?: readonly string[];
+  notCheckedLines?: readonly string[];
   testID?: string;
-}> = ({ check, only, wording = 'given', onInfo, notChecked = [], testID = 'anesthesia-limit-check' }) => {
+}> = ({ check, only, wording = 'given', onInfo, notCheckedLines: notChecked = [], testID = 'anesthesia-limit-check' }) => {
   const colors = useThemeColors();
   if (!check) return null;
   const drugs = only ? [only] : check.drugs;
   if (drugs.length === 0 && notChecked.length === 0) return null;
-  const together = togetherLine(check);
+  const together = togetherLine(check, screenReader());
   const over = drugs.some((d) => isOver(d.fraction)) || isOver(check.togetherFraction);
   return (
     <View
@@ -67,7 +69,7 @@ export const LimitCheckBlock: React.FC<{
       <View style={styles.head}>
         <View style={styles.headText}>
           <Text style={[styles.title, { color: colors.textSecondary }]}>Local anesthetic limit check</Text>
-          <Text style={[styles.small, { color: colors.textSecondary }]}>{`Table: ${check.table.name}`}</Text>
+          <Text style={[styles.small, { color: colors.textSecondary }]}>{t('Table: {name}', { name: check.table.name })}</Text>
         </View>
         <TouchableOpacity
           onPress={onInfo}
@@ -80,13 +82,13 @@ export const LimitCheckBlock: React.FC<{
       </View>
       {drugs.map((drug) => (
         <View key={drug.key} style={styles.drug}>
-          {drugCheckLines(check, drug, wording).map((line, i) => (
+          {drugCheckLines(check, drug, wording, screenReader()).map((line, i) => (
             <Text key={line} style={[i === 0 ? styles.lineMain : styles.line, { color: colors.text }]}>
               {line}
             </Text>
           ))}
           {isOver(drug.fraction) ? (
-            <Text style={[styles.over, { color: colors.text }]}>{OVER_LIMIT_TEXT}</Text>
+            <Text style={[styles.over, { color: colors.text }]}>{said(OVER_LIMIT_TEXT)}</Text>
           ) : null}
         </View>
       ))}
@@ -96,10 +98,10 @@ export const LimitCheckBlock: React.FC<{
         </Text>
       ) : null}
       {together && isOver(check.togetherFraction) && !drugs.some((d) => isOver(d.fraction)) ? (
-        <Text style={[styles.over, { color: colors.text }]}>{OVER_LIMIT_TEXT}</Text>
+        <Text style={[styles.over, { color: colors.text }]}>{said(OVER_LIMIT_TEXT)}</Text>
       ) : null}
       {check.weightKg === null && drugs.length > 0 ? (
-        <Text style={[styles.line, { color: colors.textSecondary }]}>{NO_WEIGHT_NOTE}</Text>
+        <Text style={[styles.line, { color: colors.textSecondary }]}>{said(NO_WEIGHT_NOTE)}</Text>
       ) : null}
       {notChecked.map((line) => (
         <Text key={line} style={[styles.lineMain, { color: colors.text }]} testID="anesthesia-limit-not-checked">
@@ -119,14 +121,19 @@ export const CaseLimitCheck: React.FC<{
   table: LimitTable | null;
   doses: readonly CaseDose[];
   weightKg: number | null;
-}> = ({ table, doses, weightKg }) => {
+  /** Round 2: the case's drip entries. They are not counted; the block says how many it left out. */
+  infusionSteps?: readonly CaseInfusionStep[];
+}> = ({ table, doses, weightKg, infusionSteps }) => {
   const [showInfo, setShowInfo] = useState(false);
   const check = useMemo(() => checkCase(table, doses, weightKg), [table, doses, weightKg]);
-  const notChecked = useMemo(() => dosesNotCheckedLines(table, doses), [table, doses]);
+  const notChecked = useMemo(() => {
+    const drips = dripsLeftOutLine(table, infusionSteps ?? []);
+    return [...dosesNotCheckedLines(table, doses), ...(drips ? [drips] : [])];
+  }, [table, doses, infusionSteps]);
   if (!check || (check.drugs.length === 0 && notChecked.length === 0)) return null;
   return (
     <>
-      <LimitCheckBlock check={check} notChecked={notChecked} onInfo={() => setShowInfo(true)} />
+      <LimitCheckBlock check={check} notCheckedLines={notChecked} onInfo={() => setShowInfo(true)} />
       <LimitInfoSheet visible={showInfo} onClose={() => setShowInfo(false)} table={table} />
     </>
   );
@@ -143,7 +150,7 @@ export const LimitInfoSheet: React.FC<{ visible: boolean; onClose: () => void; t
   return (
     <BottomSheet visible={visible} onClose={onClose} title="About the limit check" snapPoint={85} showHandle showCloseButton>
       <View style={styles.sheet} testID="anesthesia-limit-info">
-        <Text style={[styles.infoStrong, { color: colors.text }]}>{CHECK_NOT_ADVICE}</Text>
+        <Text style={[styles.infoStrong, { color: colors.text }]}>{said(CHECK_NOT_ADVICE)}</Text>
         <Text style={text}>
           It adds up the milligrams of each local anesthetic charted in this case and compares the total with the limit
           in the table your team chose: the lower of mg per kg times the weight on the chart, and the table's maximum
@@ -170,7 +177,7 @@ export const LimitInfoSheet: React.FC<{ visible: boolean; onClose: () => void; t
 
         <Text style={[styles.infoHeading, { color: colors.text }]}>What it does not do</Text>
         {CHECK_DOES_NOT.map((line) => (
-          <BulletLine key={line} style={text}>{line}</BulletLine>
+          <BulletLine key={line} style={text}>{said(line)}</BulletLine>
         ))}
 
         <Text style={[styles.infoHeading, { color: colors.text }]}>Two local anesthetics in one case</Text>

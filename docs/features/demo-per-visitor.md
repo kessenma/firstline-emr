@@ -64,6 +64,10 @@ migration 0090). The spike that preceded B and how B was built are at the end.
 - A notification about a patient goes only to accounts of that patient's space
   (`lib/demo/notificationSpace.ts`), and a copy takes from its template only those about a patient
   its own space holds: an entry never fails over a notification.
+- Sample notices (`lib/demo/sampleNotices.ts`, notification-taps plan D10): one of each kind the
+  copy's role gets, written to that copy alone, about its own patient copies, the seeded mission
+  and a staff chat of its own with the seeded Omar. Given on entry and after every reset, and again
+  when the role changes. The seeded accounts visitors copy hold no seeded notices.
 - Made inside one transaction under an advisory lock, so the limits hold when many enter at once.
 
 ### Limits and what is stored
@@ -288,6 +292,135 @@ PowerSync must be redeployed with the new file after the web deploy.
 - A local demo on that stack: two visitors (admin and doctor each) and the reviewer, over the API
   and the sync stream: each visitor saw only their own 16 copies, the reviewer only the 16
   seeded patients, nobody another visitor's account.
+
+## Surgical missions or telehealth (31 Dec 2026, telehealth demo)
+
+Decided ORG24/ORG25 (org-modules D14: the demo server stays Both; a visitor's choice narrows only
+their own screens). Kept small: the demo will be redesigned later.
+
+- **Asked**: a server that offers `demo.setups` asks "Surgical missions or telehealth?" first in
+  the entry wizard (and as one more line on the fast path); the answer goes with the demo
+  sign-in as `setup` (`lib/demo/entryChoice.ts`). Absent, the visitor keeps their earlier answer.
+- **Stored**: `demo_visitors.setup` (migration 0115), on every visitor row of the space
+  (`lib/demo/visitorSetup.ts`). Read by space, cached 5 s. Off a demo, or without a space, nothing
+  is read.
+- **Narrowed for that visitor only** (pure rules: `packages/shared/src/demo/setup.ts`, following
+  the Telehealth preset): the profile their pages and phone read (`/api/org/profile` with their
+  session, the root layout) drops surgery and what needs it from `modules`, marks medicine and
+  mental health in use and orthopedics not in `specialtyFields`, gives the preset's word for
+  "mission" as `missionWord` (Program: the admin dashboard's category, its menu and the mission
+  sections read Programs; so do the empty patient dashboard and Profile's My Programs, on the web
+  and the phone, from `missionPhrases` in `@firstline/shared/org`), and says `demo.setup`. The
+  entry wizard's Clinician line leaves out
+  the anesthesia record for a telehealth answer, and its specialty list offers the Medicine names
+  instead of the orthopedic ones (`forSetup` on the kind, `kindForSetup` in
+  `@firstline/shared/demo`). The seeded patients are a surgical mission, so
+  a telehealth visitor's patient lists (the dashboard, the list routes, patient search) leave out
+  the space's copies of them (`lib/demo/setupPatients.ts`); the copies stay, and switching back to
+  surgical shows them as they were left. Their own patients and the sample intake's stay listed;
+  a chart opened by its address still opens. Which answer does this is shared
+  (`@firstline/shared/demo`, `setupPatients.ts`). The phone's lists come from sync, which holds
+  the copies: the profile the visitor's own session reads names them in `demo.leftOutPatients`,
+  and the phone's dashboard, cards and patient search leave them out in their SQL
+  (`utils/setupListFilter.ts`); a chart opened by id still opens there too. The seed's two
+  missions are surgical too (Amman Orthopedic Mission, the Irbid follow-up clinic): the same
+  answer leaves them out of that visitor's mission lists (`lib/demo/setupMissions.ts`: GET
+  `/api/missions`, the admin's list, their own join requests and the profile's mission ids; the
+  phone's `useMissions` from `demo.leftOutMissions`). Missions have no space, so nothing is
+  copied or removed; a mission a visitor makes stays listed. The
+  server-side checks follow for their requests: `moduleOffRefusal`/`isModuleEnabled` with the
+  session, `patientStatusSet`/`statusForCreate` with the session or the patient (telehealth set:
+  a new patient gets New), the patient specialty check (Medicine names accepted), and MedGemma's
+  list and wording per patient space. The server's switches never change; a visitor without an
+  answer or with surgical missions sees today's demo.
+- **Changed later**: the banner says "Showing telehealth." with "Switch to surgical missions" (or
+  the other way round): `POST /api/demo/setup` (`lib/demo/ownSetup.ts`, policy `ownSetup`),
+  account from the session only. A switch moves the visitor's own patient copies into the chosen
+  status set (`SETUP_STATUS_MOVES`) so their list reads in it.
+- **The phone** (the telehealth demo phone branch) reads the same narrowed profile: on a demo only, its
+  profile request carries the visitor's Bearer token (`orgProfileFetchHeaders`), and the signed-in
+  frame reads it again once (`DemoFrame`). Its entry wizard asks the question first when the
+  profile has `demo.setups` (`utils/demoWizard.ts`, held equal to the web's words and choices by
+  `demoWizard.sameAsWeb.test.ts`; the phone asks two questions without it, three with it) and
+  sends `setup`. The banner's second line says what the visitor sees with the switch
+  (`services/demoSetup.ts`: the same route, then the profile again; the moved patients arrive by
+  sync).
+
+## Add demo patients (31 Dec 2026; replaced "Send sample Arabic intake")
+
+Kyle's DP1-DP5. The patient list of a visitor's own session (web and phone, surgical and
+telehealth) has **Add demo patients** with a language choice (Arabic, English, Mix) where the
+sample-intake strip was. Contract: [demo-mode-contract.md](demo-mode-contract.md), section 9.
+
+- The pool: 200 made-up cases in `apps/web/lib/demo/pool/` (100 telehealth forms of a Gaza
+  telehealth NGO's shape, 100 surgical-mission screenings), each written in Arabic and English,
+  copied into `demo_patient_pool` (migration 0116) by `lib/demo/poolTable.ts` at each reset and
+  at the first add after a file's `version` changed. The reset keeps the pool.
+- `GET`/`POST /api/demo/patients/add` (`lib/demo/addPatients.ts`, policy `addPatients`): the
+  account from the session; the reviewer and seeded staff get the demo's 403, off a demo 404.
+  5 cases at random a tap: telehealth cases for a telehealth visitor, surgical ones otherwise,
+  in the chosen language or, for Mix, the pool's languages in turn. `demo_pool_draws` keeps
+  which case each space took: no repeats until the pool is used up (409 "You have added all 100
+  demo patients"). The reset keeps the draws of spaces still in use.
+- The patients arrive as a Telegram intake brings one in (`createPatient`, the visitor's status
+  set, the form's fields, medicines, allergies and chronic diseases as list rows by the patient,
+  the active intake mission, a triage notification to the space's own accounts; chat id
+  `demo-sample-`). Telehealth patients get no gender (the intake form doesn't ask it); surgical
+  screenings get gender, diagnosis, ICD-10, planned operation, walking aid and past operations.
+  Answers the form has no column for (HbA1c, blood pressure, severity, consent) stay in the pool.
+- Then `requestRunNowFor(ids)`: MedGemma reads them at once, surgical ones too (DP4). The
+  suggestion shows when the Specialty cell opens (telehealth: after a priority; surgical: after
+  a status and a priority); the answer's line says which.
+- The test labels (expected specialty, look first, reason) stay in `demo_patient_pool.labels`:
+  no route answers them and no patient row gets them; neither table is synced or backed up.
+- The old `POST /api/demo/sample-intake` stays for phone builds released with the old strip: 5
+  Arabic patients from the pool, in the old answer shape.
+- Words and answer readers for both clients: `packages/shared/src/demo/addPatients.ts`. Web:
+  `components/demo/AddDemoPatients.tsx`; phone: `components/demo/AddDemoPatients.tsx`,
+  `services/demoPatients.ts`, `utils/demoPatientsPlace.ts` (above the empty state when the list
+  is empty, the list's header otherwise). Both read the list and MedGemma's marks again at once
+  and every 15 s for four minutes after an add.
+
+## Telehealth clinicians (31 Dec 2026, telehealth demo)
+
+The seeded clinic's doctors are all orthopedic, so a telehealth visitor's **Use** on a Medicine
+suggestion opened "No Clinicians Available" and nobody was told. Now a telehealth visitor's space
+has clinicians of its own (`lib/demo/telehealthClinicians.ts`), made-up and approved, one per
+specialty:
+
+| Name | Specialty |
+| --- | --- |
+| Rania Awad | Family medicine |
+| Khaled Mansi | Internal medicine |
+| Samir Odeh | Cardiology |
+| Dalia Shaheen | Endocrinology and diabetes |
+| Yara Abed | Pediatrics |
+| Hiba Jaber | Psychotherapy |
+| Tariq Barakat | Psychiatry |
+
+- **Made** when the visitor answers or switches to telehealth (`writeVisitorSetup`), and before
+  the sample intake if missing. Ids come from the space and the name's key (`demo_copy_id`), so
+  making them again changes nothing. Switching back to surgical leaves them: they hold no
+  orthopedic specialty, so the surgical screens never show them.
+- **Like the visitor's patients, not like the seeded staff**: they are users of the visitor's
+  space with no `demo_visitor_id`. The seed is unchanged, so the seeded clinic, the reviewer and a
+  surgical visitor see what they saw before.
+- **Who sees them**: the visitor only. Lists and lookups leave out every account of another
+  space (`otherVisitorsCopies` in `lib/demo/visitorLists.ts`, so `notAnotherVisitor` and
+  `demoAccountFilter` too); by id they answer as missing to anyone else; the shared sync buckets
+  send accounts without a space only.
+- **Told**: they serve Palestine - Gaza (the sample intake's country) and Jordan (the seeded
+  patients'), and a notification about a patient reaches accounts of its space only
+  (`lib/demo/notificationSpace.ts`), so a Cardiology pick for the chest-pain patient tells Samir
+  Odeh of that space. Which specialties have a clinician (`/api/doctors/available-specialties`)
+  and who is told (`/api/user-settings/get-by-specialty`) now count the seeded clinic and the
+  visitor's own accounts on a demo (`demoAccountFilter`), not every visitor's.
+- **The No Clinicians modal** offers only names the patient may take (the visitor's specialty
+  list), so a surgical visitor never sees a Medicine name there and a telehealth visitor never
+  an orthopedic one.
+- **Reset**: kept with the space while the visitor uses the demo (`visitorAwareDeletes` keeps
+  the other accounts of live spaces), gone with it after.
+- Phones receive them through the `demo_space` bucket like the visitor's own accounts.
 
 ## What is left
 

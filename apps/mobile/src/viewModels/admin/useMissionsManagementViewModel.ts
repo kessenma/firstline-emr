@@ -3,6 +3,7 @@
 // HYBRID APPROACH: Reads from PowerSync (offline-first), writes via API (reliable)
 
 import { useState, useCallback, useMemo } from 'react';
+import { plural } from '@firstline/shared/i18n';
 import { useMissions, type MissionOption, type MissionUrl, type MissionHospital, type MissionHospitalImage } from '../../hooks/useMissions';
 import { usePowerSyncQuery } from '../../hooks/powersync';
 import { useMissionMembers } from '../../hooks/useMissionMembers';
@@ -12,6 +13,14 @@ import { TokenStorage } from '../../services/TokenStorage';
 import { getApiUrl, getBaseUrl } from '../../config';
 import { assertUploadAllowed } from '../../services/demoUploads';
 import { serverAnswerError } from '../../utils/logSafe';
+import { readFailure } from '../../utils/apiFailure';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  dateChangeLines,
+  uploadStagedFiles,
+  type StagedFile,
+  type StagedUploadResult,
+} from '../../utils/admin/missionForm';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -100,6 +109,20 @@ export function useMissionsManagementViewModel() {
   );
   const missionExtras = missionExtraQuery.data || [];
 
+  // The chats this admin is in: Messages lists only those, so "Open Group Chat" opens the
+  // mission's chat there only when it is one of them.
+  const { user } = useAuth();
+  const myThreadsQuery = usePowerSyncQuery<{ thread_id: string }>(
+    `SELECT thread_id FROM ${TABLES.INTERNAL_MESSAGE_THREAD_PARTICIPANTS} WHERE user_id = ? AND left_at IS NULL`,
+    user?.id ? [user.id] : [],
+    { enabled: !!user?.id },
+  );
+  const myThreadsData = myThreadsQuery.data;
+  const myThreadIds = useMemo(
+    () => new Set((myThreadsData ?? []).map((r) => r.thread_id)),
+    [myThreadsData],
+  );
+
   // Compute missions with member counts (offline)
   const missionsData: MissionWithCount[] = missions.map((m) => {
     const memberCount = counts.get(m.id) ?? 0;
@@ -179,8 +202,8 @@ export function useMissionsManagementViewModel() {
         body: body ? JSON.stringify(body) : undefined,
       });
       if (!res.ok) {
-        const text = await res.text();
-        throw serverAnswerError(text || `Request failed: ${res.status}`, res.status);
+        // The route's own sentence ("Name and country are required"), never the raw body.
+        throw serverAnswerError(await readFailure(res, 'Request failed'), res.status);
       }
       return res.json();
     },
@@ -227,13 +250,52 @@ export function useMissionsManagementViewModel() {
 
   // ─── API Mutations ────────────────────────────────────────────────────────
 
+  // One attachment upload; throws the route's sentence when it refuses.
+  const postAttachment = useCallback(
+    async (missionId: string, fileUri: string, fileName: string, fileType: string, displayName: string) => {
+      const token = TokenStorage.getAuthToken();
+      if (!token) throw new Error('No authentication token');
+      assertUploadAllowed();
+
+      const formData = new FormData();
+      formData.append('file', {
+        uri: fileUri,
+        name: fileName,
+        type: fileType,
+      } as unknown as Blob);
+      formData.append('displayName', displayName);
+
+      const url = `${getBaseUrl()}/api/missions/${missionId}/upload-attachment`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+
+      if (!res.ok) {
+        throw serverAnswerError(await readFailure(res, 'Upload failed'), res.status);
+      }
+    },
+    [],
+  );
+
   const handleCreateMission = useCallback(
-    async (data: MissionFormData) => {
+    async (
+      data: MissionFormData,
+      files: readonly StagedFile[] = [],
+    ): Promise<{ missionId: string | null; uploads: StagedUploadResult | null }> => {
       setIsMutating(true);
       setError(null);
       try {
-        await apiRequest('/admin/POST/create-mission', data);
+        const created = await apiRequest<{ mission?: { id?: string } }>('/admin/POST/create-mission', data);
         // PowerSync will auto-sync the new mission
+        const missionId = created?.mission?.id ?? null;
+        // Files picked in the form go up once the mission exists (as the web does).
+        const uploads =
+          missionId && files.length > 0
+            ? await uploadStagedFiles(files, (f) => postAttachment(missionId, f.uri, f.name, f.type, f.name))
+            : null;
+        return { missionId, uploads };
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to create mission';
         setError(msg);
@@ -242,7 +304,7 @@ export function useMissionsManagementViewModel() {
         setIsMutating(false);
       }
     },
-    [apiRequest],
+    [apiRequest, postAttachment],
   );
 
   const handleUpdateMission = useCallback(
@@ -346,30 +408,7 @@ export function useMissionsManagementViewModel() {
       setIsMutating(true);
       setError(null);
       try {
-        const token = TokenStorage.getAuthToken();
-        if (!token) throw new Error('No authentication token');
-        assertUploadAllowed();
-
-        const formData = new FormData();
-        formData.append('file', {
-          uri: fileUri,
-          name: fileName,
-          type: fileType,
-        } as unknown as Blob);
-        formData.append('displayName', displayName);
-
-        const url = `${getBaseUrl()}/api/missions/${missionId}/upload-attachment`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData,
-        });
-
-        if (!res.ok) {
-          const text = await res.text();
-          throw serverAnswerError(text || 'Upload failed', res.status);
-        }
-
+        await postAttachment(missionId, fileUri, fileName, fileType, displayName);
         // Reactive attachments query picks up the new row when it syncs
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to upload attachment';
@@ -379,7 +418,7 @@ export function useMissionsManagementViewModel() {
         setIsMutating(false);
       }
     },
-    [],
+    [postAttachment],
   );
 
   const handleDeleteAttachment = useCallback(
@@ -401,8 +440,7 @@ export function useMissionsManagementViewModel() {
         });
 
         if (!res.ok) {
-          const text = await res.text();
-          throw serverAnswerError(text || 'Delete failed', res.status);
+          throw serverAnswerError(await readFailure(res, 'Delete failed'), res.status);
         }
 
         // Optimistic update — hide until PowerSync syncs the delete
@@ -441,8 +479,7 @@ export function useMissionsManagementViewModel() {
         });
 
         if (!res.ok) {
-          const text = await res.text();
-          throw serverAnswerError(text || 'Upload failed', res.status);
+          throw serverAnswerError(await readFailure(res, 'Upload failed'), res.status);
         }
 
         const data = await res.json();
@@ -473,8 +510,7 @@ export function useMissionsManagementViewModel() {
         });
 
         if (!res.ok) {
-          const text = await res.text();
-          throw serverAnswerError(text || 'Delete failed', res.status);
+          throw serverAnswerError(await readFailure(res, 'Delete failed'), res.status);
         }
 
         return true;
@@ -495,14 +531,16 @@ export function useMissionsManagementViewModel() {
       if (updatedData.country && updatedData.country !== original.country) changes.push(`Change country to ${updatedData.country}`);
       if (updatedData.city !== undefined && (updatedData.city || '') !== (original.city || '')) changes.push(updatedData.city ? `Change city to ${updatedData.city}` : 'Remove city');
       if (updatedData.status && updatedData.status !== original.status) changes.push(`Change status to ${updatedData.status}`);
+      // Dates too: without them, a change of dates alone saved nothing.
+      changes.push(...dateChangeLines(original, updatedData));
 
       if (updatedData.hospitals) {
         const oldNames = new Set(original.hospitals.map((h) => h.name));
         const newNames = new Set(updatedData.hospitals.map((h) => h.name));
         const added = updatedData.hospitals.filter((h) => !oldNames.has(h.name));
         const removed = original.hospitals.filter((h) => !newNames.has(h.name));
-        if (added.length > 0) changes.push(`Add hospital${added.length > 1 ? 's' : ''}: ${added.map((h) => h.name).join(', ')}`);
-        if (removed.length > 0) changes.push(`Remove hospital${removed.length > 1 ? 's' : ''}: ${removed.map((h) => h.name).join(', ')}`);
+        if (added.length > 0) changes.push(plural(added.length, { one: 'Add hospital: {names}', other: 'Add hospitals: {names}' }, { names: added.map((h) => h.name).join(', ') }));
+        if (removed.length > 0) changes.push(plural(removed.length, { one: 'Remove hospital: {names}', other: 'Remove hospitals: {names}' }, { names: removed.map((h) => h.name).join(', ') }));
       }
 
       return changes;
@@ -524,6 +562,9 @@ export function useMissionsManagementViewModel() {
 
     // Full roster for add-members list (filtered client-side in the view)
     allUsersDirectory,
+
+    // The chats this admin is in (for the mission's group chat)
+    myThreadIds,
 
     // Attachments
     selectedAttachments,

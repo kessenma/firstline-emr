@@ -1,12 +1,15 @@
 {
-  "title": "Anesthesia record (beta)",
+  "title": "Anesthesia record (in review)",
   "pages": [
     "index",
     "asking-for-anesthesia",
     "before",
     "during",
+    "drips",
+    "short-cases",
     "surgeon-led",
     "after",
-    "limit-check"
+    "limit-check",
+    "drugs-on-a-mission"
   ]
 }

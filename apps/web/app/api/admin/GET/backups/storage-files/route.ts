@@ -6,19 +6,14 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { storageService } from "@/lib/storage";
 import { BACKUP_FILE_EXTENSION } from "@firstline/shared/backup";
 
 export async function GET(request: Request) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const env = storageService.getEnvironmentPrefix();
 

@@ -9,21 +9,40 @@ import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
-import { DRAFT_LABEL, formatClock, lastReadingLine, type CaseRecord } from '@firstline/shared/anesthesia';
+import {
+  DRAFT_LABEL,
+  afterLines,
+  caseIsOver,
+  formatClock,
+  lastReadingLine,
+  type CaseHandoff,
+  type CaseInfusionStep,
+  type CaseRecord,
+} from '@firstline/shared/anesthesia';
+import type { MarkerOfPerson } from '@firstline/shared/my-cases';
 import {
   RECOVERY_ROUND_INTERVAL_MIN,
   afterView,
   emptyRecoveryNote,
   handoverSummary,
   readRecoveryNote,
+  recoveryDetailShown,
   recoveryRoundLine,
   type RecoveryNoteDraft,
 } from '../../../utils/anesthesia/after';
 import type { PhoneCase, PhoneEvent } from '../../../utils/anesthesia/rows';
 import { active } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
+import { recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, ChoiceChips, Notes, SectionLabel, useUnsavedBack } from './parts';
 import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { KeyboardForm } from './KeyboardForm';
+import { RunningDrips } from './RunningDrips';
+
+const NO_STEPS: readonly CaseInfusionStep[] = [];
+const NO_HANDOFFS: readonly CaseHandoff[] = [];
+
+export const HANDOFF_NOT_CHARTED = 'Not charted yet.';
 
 export const AfterView: React.FC<{
   anesCase: PhoneCase;
@@ -44,7 +63,41 @@ export const AfterView: React.FC<{
    */
   noteDraft?: RecoveryNoteDraft;
   onNoteDraft?: (next: RecoveryNoteDraft) => void;
-}> = ({ anesCase, record, afterNotes, nowMs, canChart, onRound, onSaveNote, onOpenSummary, onLeave, noteDraft, onNoteDraft }) => {
+  /** Round 2: the case's drip entries. A drip with no stop is said here and can be stopped. */
+  infusionSteps?: readonly CaseInfusionStep[];
+  onDripRate?: (infusionId: string) => void;
+  onDripStop?: (infusionId: string) => void;
+  /** Round 2: where the patient went and who took over, struck ones included. */
+  handoffs?: readonly CaseHandoff[];
+  /** The markers of the case's mission, for a lead's label after the receiver's name. A label only. */
+  leads?: readonly MarkerOfPerson[] | null;
+  /** Opens the form. With an id: that entry is struck and replaced. */
+  onHandoff?: (replacesId: string | null) => void;
+  /** Minutes between rounds in recovery: the mission's setting. Left out: the default. */
+  recoveryRoundMinutes?: number;
+  /** True when that number is the mission's own row, not the built-in default. */
+  recoveryRoundIsMissions?: boolean;
+}> = ({
+  anesCase,
+  record,
+  afterNotes,
+  nowMs,
+  canChart,
+  onRound,
+  onSaveNote,
+  onOpenSummary,
+  onLeave,
+  noteDraft,
+  onNoteDraft,
+  infusionSteps = NO_STEPS,
+  onDripRate,
+  onDripStop,
+  handoffs = NO_HANDOFFS,
+  leads = null,
+  onHandoff,
+  recoveryRoundMinutes = RECOVERY_ROUND_INTERVAL_MIN,
+  recoveryRoundIsMissions = false,
+}) => {
   const colors = useThemeColors();
   const [ownDraft, setOwnDraft] = useState<RecoveryNoteDraft>(emptyRecoveryNote);
   const draft = noteDraft ?? ownDraft;
@@ -55,8 +108,9 @@ export const AfterView: React.FC<{
   const noteBox = useRef<View>(null);
   useUnsavedBack(draft.text.trim() !== '' || draft.complication !== null, onLeave);
 
-  const view = afterView(record, nowMs);
-  const summary = handoverSummary({ operation: anesCase.operation, technique: anesCase.technique, record });
+  const view = afterView(record, nowMs, recoveryRoundMinutes);
+  const summary = handoverSummary({ operation: anesCase.operation, technique: anesCase.technique, record, infusionSteps, handoffs, leads, nowMs });
+  const went = afterLines(handoffs, leads);
   const notes = active(afterNotes);
   const signed = anesCase.status === 'signed';
   const box = [styles.box, { backgroundColor: colors.surface, borderColor: colors.border }];
@@ -94,7 +148,53 @@ export const AfterView: React.FC<{
         ))}
       </View>
 
-      <SectionLabel hint={`A round every ${RECOVERY_ROUND_INTERVAL_MIN} minutes. ${DRAFT_LABEL}.`}>Rounds in recovery</SectionLabel>
+      {/* A drip with no stop: said here after Anesthesia end ("no stop charted"), with the way to chart the stop. */}
+      <RunningDrips
+        steps={infusionSteps}
+        nowMs={nowMs}
+        canChart={canChart && !!onDripRate && !!onDripStop}
+        caseOver={caseIsOver({ record, signed })}
+        onNewRate={(id) => onDripRate?.(id)}
+        onStop={(id) => onDripStop?.(id)}
+        countLine
+        testID="anesthesia-after-drips"
+      />
+
+      <SectionLabel hint="Where the patient went and who took over. One entry of the record.">After the case</SectionLabel>
+      <View style={box} testID="anesthesia-after-handoff">
+        {went.all.length === 0 ? (
+          <Text style={muted}>{HANDOFF_NOT_CHARTED}</Text>
+        ) : (
+          went.all.map((h) => (
+            <Text key={h.id} style={text}>{`${h.time}  ${h.text} (${h.by})`}</Text>
+          ))
+        )}
+        {canChart && onHandoff ? (
+          went.current === null ? (
+            <BigButton label="Where did the patient go?" onPress={() => onHandoff(null)} testID="anesthesia-after-open-handoff" />
+          ) : signed ? (
+            // A signed record: nothing is struck. A new entry is a late entry and is the one in force.
+            <BigButton label="Add a late entry" variant="outline" onPress={() => onHandoff(null)} testID="anesthesia-after-open-handoff" />
+          ) : (
+            <BigButton
+              label="Strike and chart the right one"
+              variant="outline"
+              onPress={() => onHandoff(went.current?.id ?? null)}
+              testID="anesthesia-after-fix-handoff"
+            />
+          )
+        ) : null}
+      </View>
+
+      <SectionLabel
+        hint={
+          recoveryRoundIsMissions
+            ? t("A round every {RECOVERY_ROUND_INTERVAL_MIN} minutes. Your mission's setting.", { RECOVERY_ROUND_INTERVAL_MIN: recoveryRoundMinutes })
+            : t('A round every {RECOVERY_ROUND_INTERVAL_MIN} minutes. {DRAFT_LABEL}.', { RECOVERY_ROUND_INTERVAL_MIN: recoveryRoundMinutes, DRAFT_LABEL: recordWord(DRAFT_LABEL) })
+        }
+      >
+        Rounds in recovery
+      </SectionLabel>
       <View style={box} testID="anesthesia-after-rounds">
         {!signed && recoveryRoundLine(view) ? (
           <Text style={[styles.timer, { color: colors.text }]} testID="anesthesia-after-next-round">{recoveryRoundLine(view)}</Text>
@@ -103,7 +203,7 @@ export const AfterView: React.FC<{
           <Text style={muted}>No round since anesthesia end.</Text>
         ) : (
           view.rounds.map((r) => (
-            <Text key={r.id} style={text}>{`${formatClock(r.happenedAt)}  ${lastReadingLine(r)}`}</Text>
+            <Text key={r.id} style={text}>{`${formatClock(r.happenedAt)}  ${lastReadingLine(r, screenReader())}`}</Text>
           ))
         )}
         {canChart && !signed ? <BigButton label="Round" onPress={onRound} testID="anesthesia-after-round" /> : null}
@@ -113,7 +213,7 @@ export const AfterView: React.FC<{
       {notes.length > 0 ? (
         <View style={box} testID="anesthesia-after-notes">
           {notes.map((n) => (
-            <Text key={n.id} style={text}>{`${formatClock(n.happenedAt)}  ${n.detail ?? ''} (${n.authorName})`}</Text>
+            <Text key={n.id} style={text}>{`${formatClock(n.happenedAt)}  ${recoveryDetailShown(n.detail)} (${n.authorName})`}</Text>
           ))}
         </View>
       ) : null}
@@ -123,8 +223,8 @@ export const AfterView: React.FC<{
           <ChoiceChips
             labelPrefix="Any complication"
             options={[
-              { value: 'no', label: 'No' },
-              { value: 'yes', label: 'Yes' },
+              { value: 'no', label: recordWord('No') },
+              { value: 'yes', label: recordWord('Yes') },
             ]}
             value={draft.complication ?? ''}
             onChange={(v) => {
@@ -135,9 +235,9 @@ export const AfterView: React.FC<{
           <TextInput
             style={[styles.input, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
             value={draft.text}
-            onChangeText={(t) => {
+            onChangeText={(typed) => {
               setError(null);
-              setDraft({ ...draft, text: t });
+              setDraft({ ...draft, text: typed });
             }}
             placeholder={draft.complication === 'yes' ? 'What was it?' : 'Anything to add (optional)'}
             placeholderTextColor={colors.textSecondary}

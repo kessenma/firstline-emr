@@ -43,19 +43,19 @@ cleanup() {
 trap cleanup EXIT
 
 container() { remote "docker ps -q --filter label=coolify.projectName=firstline-test-$NAME --filter label=com.docker.compose.service=$1 | head -1"; }
-# The notifications server's /health: overall status and the automatic-sending component only.
+# The telegram-bots container's /health: overall status and the automatic-sending component only.
 notif_health() {
   remote "docker exec $1 wget -qO- http://localhost:8080/health" |
     python3 -c 'import json,sys; h=json.load(sys.stdin); print(h.get("status"), (h.get("components") or {}).get("openemr_auto_send", "missing"))'
 }
 
-nc="$(container notifications-server)"
-[ -n "$nc" ] || { echo "no notifications-server container for $NAME" >&2; exit 1; }
+nc="$(container telegram-bots)"
+[ -n "$nc" ] || { echo "no telegram-bots container for $NAME" >&2; exit 1; }
 web="$(container web)"
 [ -n "$web" ] || { echo "no web container for $NAME" >&2; exit 1; }
 read -r st comp < <(notif_health "$nc")
-echo "notifications server: running; /health $st, openemr_auto_send $comp"
-[ "$comp" != "missing" ] || { echo "the install's notifications server has no openemr_auto_send component (older image?)" >&2; exit 1; }
+echo "telegram-bots: running; /health $st, openemr_auto_send $comp"
+[ "$comp" != "missing" ] || { echo "the install's telegram-bots container has no openemr_auto_send component (older image?)" >&2; exit 1; }
 START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 if [ "${REMOTE_UP:-}" = "1" ]; then

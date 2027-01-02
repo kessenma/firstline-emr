@@ -4,6 +4,7 @@
 // API for activity metrics, full API fallback when PowerSync is unavailable
 
 import { useState, useCallback, useEffect, useMemo } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import { Alert, Share } from 'react-native';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import { adminApi } from '../../utils/admin/adminApi';
@@ -22,6 +23,7 @@ import {
 } from '../../db/specialtySql';
 import { accountIsClinicianSql, accountIsTriageSql } from '../../db/accountTypeSql';
 import { errorForLog } from '../../utils/logSafe';
+import { statisticsPdfReport } from '../../utils/admin/statisticsPdf';
 
 interface UseStatisticsViewModelResult {
   // Data
@@ -38,7 +40,10 @@ interface UseStatisticsViewModelResult {
   // Loading states
   isLoading: boolean;
   isRefreshing: boolean;
+  /** The text export (Export) is being made. */
   isExporting: boolean;
+  /** The PDF is being made: its own flag, so the spinner shows on PDF, not on Export (M7). */
+  isExportingPdf: boolean;
 
   // Error state
   error: string | null;
@@ -51,6 +56,8 @@ interface UseStatisticsViewModelResult {
   fetchStatistics: () => Promise<void>;
   refreshStatistics: () => Promise<void>;
   exportData: () => Promise<void>;
+  /** The numbers of each card and chart as a PDF (share sheet / Downloads). */
+  exportPdf: () => Promise<void>;
   clearError: () => void;
 
   // Computed values
@@ -103,6 +110,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
   const [isFetching, setIsFetching] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Date range state (default to last 30 days)
@@ -298,14 +306,11 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
         return;
       }
 
-      // Try to get activity metrics from API (non-blocking)
+      // Local rows give the user counts and specialties; ask the server only for the two
+      // counts it alone has (two calls instead of seven).
       try {
-        console.log('[Statistics] Fetching activity metrics from API...');
-        const apiData = await adminApi.getStatistics();
-        if (apiData?.activityMetrics) {
-          setApiActivityMetrics(apiData.activityMetrics);
-          console.log('[Statistics] Activity metrics received from the API');
-        }
+        const counts = await adminApi.getActivityCounts();
+        setApiActivityMetrics(prev => ({ ...prev, ...counts }));
       } catch (apiError) {
         console.warn('[Statistics] Could not fetch activity metrics from API:', errorForLog(apiError));
         // Continue with default/zero values
@@ -350,6 +355,26 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
       Alert.alert('Export Failed', 'Failed to export statistics data.');
     } finally {
       setIsExporting(false);
+    }
+  }, [statistics, patientSpecialties]);
+
+  // The same numbers as a PDF file (admin parity M5c)
+  const exportPdf = useCallback(async () => {
+    if (!statistics) {
+      Alert.alert('No Data', 'No statistics data available to export.');
+      return;
+    }
+    try {
+      setIsExportingPdf(true);
+      // Loaded on use: it brings the PDF maker and file-system modules (utils/admin/sharePdfFile.ts).
+      const { sharePdfReport } =
+        require('../../utils/admin/sharePdfFile') as typeof import('../../utils/admin/sharePdfFile');
+      await sharePdfReport(statisticsPdfReport({ statistics, patientSpecialties, madeAt: new Date() }));
+    } catch (err) {
+      console.error('Error making the statistics PDF:', errorForLog(err));
+      Alert.alert('Export Failed', 'The PDF file could not be made.');
+    } finally {
+      setIsExportingPdf(false);
     }
   }, [statistics, patientSpecialties]);
 
@@ -414,6 +439,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
     isLoading,
     isRefreshing,
     isExporting,
+    isExportingPdf,
 
     // Error state
     error,
@@ -426,6 +452,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
     fetchStatistics,
     refreshStatistics,
     exportData,
+    exportPdf,
     clearError,
 
     // Computed values
@@ -444,7 +471,7 @@ function formatStatisticsForExport(
     statistics;
 
   let text = '=== Firstline STATISTICS ===\n\n';
-  text += `Generated: ${new Date(lastUpdated).toLocaleString()}\n\n`;
+  text += `Generated: ${clinicalDateOr(new Date(lastUpdated).toLocaleString(), new Date(lastUpdated), 'dateTime')}\n\n`;
 
   // User Counts Section
   text += '--- USER COUNTS ---\n';

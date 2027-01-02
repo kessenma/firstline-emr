@@ -4,6 +4,7 @@
 import { useCallback, useState, useMemo } from "react";
 import { useSession } from "next-auth/react";
 import { useToast } from "@/components/hooks/useToast";
+import { t } from "@firstline/shared/i18n";
 import type { MedOrder } from "@/db/schema/medOrders";
 
 import { usePatientDashboard } from "@/components/patient-chart/PatientViewModelContext";
@@ -170,7 +171,10 @@ export function useMedOrderViewModel(
 
       setToast({
         title: "Success",
-        description: `${medOrder.medications.map((m) => m.medication).join(", ")} submitted for ${patientName}`,
+        description: t("{medications} submitted for {patientName}", {
+          medications: medOrder.medications.map((m) => m.medication).join(", "),
+          patientName,
+        }),
         variant: "success",
       });
     } catch (error) {

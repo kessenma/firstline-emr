@@ -1,6 +1,7 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/utils/classNames";
+import { t } from "@firstline/shared/i18n";
 
 interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
   value?: number;
@@ -31,7 +32,7 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
         aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={value}
-        aria-label={`${Math.round(percentage)}% complete`}
+        aria-label={t("{percent}% complete", { percent: Math.round(percentage) })}
         className={cn(
           "relative w-full overflow-hidden rounded-full bg-secondary h-2.5",
           className,

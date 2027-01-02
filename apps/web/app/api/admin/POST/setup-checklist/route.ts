@@ -6,6 +6,7 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/org/http";
+import { checklistReader } from "@/lib/admin/setupChecklistReader";
 import {
   applyChecklistAction,
   getSetupChecklist,
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
   if (!action) return NextResponse.json({ message: "Unknown checklist action." }, { status: 400 });
   try {
     await applyChecklistAction(action, session.userId);
-    return NextResponse.json(await getSetupChecklist(session.userId));
+    return NextResponse.json(await getSetupChecklist(session.userId, await checklistReader()));
   } catch (error) {
     console.error("[admin][setup-checklist][POST]", error);
     return NextResponse.json({ message: "Could not save the checklist." }, { status: 500 });

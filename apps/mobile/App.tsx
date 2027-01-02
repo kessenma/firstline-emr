@@ -53,6 +53,7 @@ import SignupScreen from './src/screens/signup/SignupScreen';
 import WaitingRoomScreen from './src/screens/WaitingRoomScreen';
 import { ToastProvider } from './src/hooks/useToast';
 import { initGoLinks } from './src/services/GoLinkService';
+import { installNoticeTaps } from './src/services/noticeTaps';
 import { useIsDarkMode } from './src/contexts/ThemeContext';
 import { useOrgProfileSync } from './src/hooks/useOrgProfile';
 import { useOrgTheme } from './src/hooks/useOrgTheme';
@@ -66,6 +67,18 @@ import { installMemoryCacheCleanup } from './src/services/memoryCacheCleanup';
 import { keepPrivateFoldersOutOfBackup } from './src/services/backupExclusion';
 import { PrivacyCover } from './src/components/PrivacyCover';
 import { lastFour } from './src/utils/logSafe';
+import { settleDirectionAtStart, startLanguage } from './src/i18n';
+import { startDisplayFormats } from './src/hooks/useDisplayFormats';
+import { alignTextToStart } from './src/i18n/startAligned';
+
+// The language of this phone, decided while this file loads: before any screen is drawn,
+// from storage alone (docs/features/languages). In an English-only build it does nothing.
+startLanguage();
+// The person's number, date and time formats kept on this phone (README D21), also before
+// any screen is drawn; later changes apply as they come.
+startDisplayFormats();
+// Arabic: text with no alignment of its own starts at the right edge (i18n/startAligned.tsx).
+alignTextToStart();
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {
@@ -167,6 +180,12 @@ export default function App() {
   // The organisation's "block screenshots" setting, for chart, message and media screens.
   useScreenshotBlockingSetting();
 
+  // Right to left or left to right follows the language; React Native applies it at the
+  // next start, so this may show the "close and reopen" notice.
+  useEffect(() => {
+    settleDirectionAtStart();
+  }, []);
+
   // Initialize ExecuTorch after the component mounts (bridge is ready)
   useEffect(() => {
     try {
@@ -181,6 +200,12 @@ export default function App() {
   // so a link that opened the app is kept and handled once signed in.
   useEffect(() => {
     initGoLinks();
+  }, []);
+
+  // Taps on notifications (pushes and the app's own alerts): heard once, from start, so a
+  // tap that launched the app is kept and opened once signed in (services/noticeTaps.ts).
+  useEffect(() => {
+    installNoticeTaps();
   }, []);
 
   // The local database was cleared for another organization or person: drop cached

@@ -13,6 +13,7 @@
 
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
+import { betaBadgeLabelBeside } from "@firstline/shared/beta-features";
 import { BetaBadge } from "@/components/patient-chart/anesthesia/BetaBadge";
 import { START_HERE_INTRO, START_HERE_TEXT as T, type ShownGuide, type ShownStartHere, type ShownStep } from "./startHere";
 
@@ -72,7 +73,7 @@ export function StartHereView({
       <p className="text-muted-foreground">{START_HERE_INTRO}</p>
       <Heading className="mt-4 flex items-center gap-2 text-base font-semibold text-foreground">
         {shown.title}
-        {shown.beta && <BetaBadge note={null} />}
+        {shown.beta && <BetaBadge note={null} label={betaBadgeLabelBeside(shown.beta)} />}
       </Heading>
       {shown.beta && (
         <p className="mt-1 text-muted-foreground" data-start-here-beta>

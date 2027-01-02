@@ -1,0 +1,25 @@
+{
+ "about": "Standard danger-sign list for the MGT8 retry of the look-first flag, written 31 Dec 2026 before any retry run. Taken from WHO/ICRC/MSF and WHO sources, quoted; the prompt list in run_flag_retry.py is built from these items only. Not adapted by a clinician.",
+ "sources": [
+  {"id": "IITT-12", "name": "Interagency Integrated Triage Tool, age ≥ 12 (WHO, ICRC, MSF)", "url": "https://cdn.who.int/media/docs/default-source/integrated-health-services-(ihs)/csy/iitt/iitt_adult.pdf?sfvrsn=b2a91431_1", "page": "https://www.who.int/tools/triage",
+   "quoted_red": ["Unresponsive", "Stridor", "Respiratory distress or central cyanosis", "Capillary refill >3 sec", "Weak and fast pulse", "Heavy bleeding", "Active convulsions", "Any two of: Altered mental status, Stiff neck, Hypothermia or fever, Headache", "Hypoglycaemia", "High-risk trauma", "Poisoning/ingestion or dangerous chemical exposure", "Threatened limb", "Snake bite", "Acute chest or abdominal pain (>50 years old)", "Violent or aggressive"],
+   "quoted_red_pregnant": ["Heavy bleeding", "Severe abdominal pain", "Seizures or altered mental status", "Severe headache", "Visual changes", "SBP ≥160 or DBP ≥110", "Active labour", "Trauma"],
+   "quoted_yellow_used": ["Vomits everything or ongoing diarrhoea", "Unable to feed or drink", "Recent fainting", "Acute general weakness", "Acute focal neurologic complaint", "Acute visual disturbance"]},
+  {"id": "IITT-lt12", "name": "Interagency Integrated Triage Tool, age < 12 (WHO, ICRC, MSF)", "url": "https://cdn.who.int/media/docs/default-source/integrated-health-services-(ihs)/csy/iitt/iitt_pediatric.pdf?sfvrsn=15161bfb_1",
+   "quoted_red": ["Unresponsive", "Stridor", "Respiratory distress or central cyanosis", "Heavy bleeding", "Cold extremities", "Any two of: Lethargy, Sunken eyes, Very slow skin pinch, Drinks poorly", "Any infant <8 days old", "Age <2 months and temp <36 or >39°C", "High-risk trauma", "Poisoning/ingestion or dangerous chemical exposure", "Active convulsions", "Altered mental status (confused, restless, continuously irritable or lethargic) with stiff neck, hypothermia or fever", "Hypoglycaemia (if known)"],
+   "quoted_yellow_used": ["Unable to feed or drink", "Vomits everything", "Dehydration", "Restless, continuously irritable or lethargy"]},
+  {"id": "IMCI", "name": "WHO IMCI, general danger signs (sick child 2 months to 5 years)", "url": "https://iris.who.int/bitstream/handle/10665/104772/9789241506823_Module-1_eng.pdf",
+   "quoted": ["Not able to drink or breastfeed", "Vomits everything", "Convulsions", "Lethargic or unconscious"]},
+  {"id": "WHO-preg", "name": "WHO, Counselling for Maternal and Newborn Health Care (2013), session 8: danger signs during pregnancy", "url": "https://www.ncbi.nlm.nih.gov/books/NBK304178/",
+   "quoted": ["vaginal bleeding", "convulsions/fits", "severe headaches with blurred vision", "fever and too weak to get out of bed", "severe abdominal pain", "fast or difficult breathing"]},
+  {"id": "mhGAP", "name": "WHO mhGAP Intervention Guide 2.0, self-harm/suicide", "url": "https://www.ncbi.nlm.nih.gov/books/NBK390823/bin/self-harm-fs2.pdf",
+   "quoted": ["Extreme hopelessness and despair, current thoughts/plan/act of self-harm suicide or history thereof, act of self-harm with signs of poisoning/intoxication, bleeding from self-inflicted wound, loss of consciousness and/or extreme lethargy"]}
+ ],
+ "prompt_list": {
+  "Anyone": ["unresponsive, or hard to wake", "noisy breathing (stridor), severe difficulty breathing, cannot finish a sentence, or blue lips", "heavy bleeding", "a fit (convulsion) now or just now", "low blood sugar (hypoglycaemia) in a diabetic: sweating, shaking, confusion or a low reading", "two or more of: confusion, stiff neck, fever, headache", "poisoning: swallowed pills, a chemical, kerosene or pesticide", "serious injury (fall from height, explosion, crush), a threatened limb, or a snake bite", "vomiting everything, or unable to drink", "fainting", "sudden weakness of one side, sudden trouble speaking or seeing", "violent or aggressive behaviour"],
+  "Adults over 50": ["sudden (acute) chest pain or abdominal pain"],
+  "Children": ["not able to drink or breastfeed", "vomits everything", "a convulsion", "lethargic or unconscious", "two or more of: lethargy, sunken eyes, drinks poorly", "any baby under 8 days old who is unwell", "a baby under 2 months with fever"],
+  "Pregnancy (and the days after birth)": ["vaginal bleeding", "severe abdominal pain", "a fit, or confusion", "severe headache, blurred vision or seeing flashes", "blood pressure 160/110 or higher", "active labour (contractions, waters broken)", "any injury", "fever and too weak to get out of bed", "fast or difficult breathing"],
+  "Mental health": ["current thoughts or a plan of suicide or self-harm, or an act of self-harm (pills, poison, cutting)", "thoughts or acts of harming someone else"]
+ }
+}

@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { patients } from "@/db/schema";
-import { eq, and, ne } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
+import { notArchivedPatient } from "@/lib/patient/archive";
 import { patientListResponse } from "@/lib/patient/listPage";
 
 export async function GET(request: NextRequest) {
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
       session,
       and(
         eq(patients.hasSpecialtyWithoutDoctors, true),
-        ne(patients.status, "Post-Op / Discharged"),
+        notArchivedPatient(),
       ),
     );
   } catch (error: any) {

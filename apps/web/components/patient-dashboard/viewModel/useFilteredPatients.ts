@@ -1,6 +1,7 @@
 // apps/web/components/patient-dashboard/viewModel/useFilteredPatients.ts
 import { useMemo } from "react";
 import { applyDashboardFilters } from "@firstline/shared/patient-dashboard";
+import { lookFirstOrder } from "@firstline/shared/medgemma";
 import type { PatientWithMessages } from "./types";
 import useDashboardStore from "@/stores/useDashboardStore";
 
@@ -20,6 +21,8 @@ export function useFilteredPatients(
   allPatients: PatientWithMessages[],
   session: { user?: { id?: string; email?: string } } | null,
   conflictPatientIds?: string[],
+  /** Patients MedGemma flagged "look first" (Beta): moved to the top, nothing else changes. */
+  lookFirstIds?: ReadonlySet<string>,
 ) {
   const { filters } = useDashboardStore();
 
@@ -38,12 +41,15 @@ export function useFilteredPatients(
 
     // Newest first, matching the API's own `ORDER BY created_at DESC`. This
     // previously sorted by UUID string, which is effectively random order.
-    return [...filtered].sort((a, b) => {
+    const newestFirst = [...filtered].sort((a, b) => {
       const at = new Date((a as any).createdAt ?? 0).getTime();
       const bt = new Date((b as any).createdAt ?? 0).getTime();
       return bt - at;
     });
-  }, [allPatients, filters, session, conflictPatientIds]);
+    // Flagged patients first (docs/features/medgemma/telehealth.md, (d)). Done here, not in the
+    // table, so the row index the mutations use stays the index of this list.
+    return lookFirstIds && lookFirstIds.size > 0 ? lookFirstOrder(newestFirst, lookFirstIds) : newestFirst;
+  }, [allPatients, filters, session, conflictPatientIds, lookFirstIds]);
 
   return { sortedAndFilteredRows };
 }

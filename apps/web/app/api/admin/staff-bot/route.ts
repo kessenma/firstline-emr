@@ -3,7 +3,7 @@
 // Admin: the staff bot's status, settings and coverage; change settings.
 // The bot token is never readable or settable here (env only).
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import {
   getStaffBotAdminOverview,
   updateStaffBotSettings,
@@ -13,14 +13,14 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session?.isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
   return NextResponse.json(await getStaffBotAdminOverview());
 }
 
 export async function PATCH(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session?.isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body !== "object") {

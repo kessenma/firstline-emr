@@ -1,5 +1,8 @@
 // apps/mobile/src/components/admin/sections/translationService/TranslationServiceView.tsx
-// View for translation service health monitoring
+// Admin › Translation Service on the phone, with the web's three parts under tabs
+// (admin-parity M5a): Overview (status, models, configuration, model downloads, cache),
+// Testing (a test translation with the web's sample phrases) and Details. When the service
+// doesn't answer, the screen says so and the other parts still open.
 
 import React, { useState } from 'react';
 import {
@@ -27,8 +30,18 @@ import {
 } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { PartTabs, type PartTab } from '../../shared/PartTabs';
+import { ConfigCard, DetailsPart, DownloadCard, SamplePhrases } from './TranslationParts';
 import { useTranslationServiceViewModel } from '../../../../viewModels/admin/useTranslationServiceViewModel';
 import { Card, CardContent, CardHeader } from '../../../ui';
+
+export type TranslationPart = 'overview' | 'testing' | 'details';
+
+export const TRANSLATION_PARTS: PartTab<TranslationPart>[] = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'testing', label: 'Testing' },
+  { value: 'details', label: 'Details' },
+];
 
 export default function TranslationServiceView() {
   const colors = useThemeColors();
@@ -54,6 +67,7 @@ export default function TranslationServiceView() {
 
   const [testText, setTestText] = useState('');
   const [testDirection, setTestDirection] = useState<'ar-en' | 'en-ar'>('ar-en');
+  const [part, setPart] = useState<TranslationPart>('overview');
 
   // Handle test translation
   const handleTestTranslation = async () => {
@@ -109,7 +123,7 @@ export default function TranslationServiceView() {
   };
 
   // Render loading state
-  if (isLoading && !healthData) {
+  if (isLoading && !healthData && !error) {
     return (
       <View style={[styles.container, styles.loadingContainer, { backgroundColor: colors.background }]}>
         <Loader2 size={48} color={colors.primary} />
@@ -120,28 +134,27 @@ export default function TranslationServiceView() {
     );
   }
 
-  // Render error state
-  if (error && !healthData) {
-    return (
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={styles.errorState}>
-          <AlertCircle size={64} color={colors.error} />
-          <Text style={[styles.errorTitle, { color: colors.text }]}>
-            Service Unavailable
-          </Text>
-          <Text style={[styles.errorText, { color: colors.textSecondary }]}>
-            {error}
-          </Text>
-          <TouchableOpacity
-            style={[styles.retryButton, { backgroundColor: colors.primary }]}
-            onPress={refreshHealth}
-          >
-            <Text style={[styles.retryButtonText, { color: colors.primaryForeground }]}>Retry</Text>
-          </TouchableOpacity>
-        </View>
+  // When the service doesn't answer, Overview says so in place; Testing and Details still open.
+  const unavailable = error && !healthData ? (
+    <View style={[styles.unavailable, { backgroundColor: colors.error + '15' }]} accessibilityRole="alert">
+      <View style={styles.unavailableRow}>
+        <AlertCircle size={20} color={colors.error} />
+        <Text style={[styles.unavailableTitle, { color: colors.error }]}>Service Unavailable</Text>
       </View>
-    );
-  }
+      <Text style={[styles.unavailableError, { color: colors.text }]}>{error}</Text>
+      <Text style={[styles.unavailableNote, { color: colors.textSecondary }]}>
+        The translation service is not answering this server. Configuration, downloads and models
+        show here once it does.
+      </Text>
+      <TouchableOpacity
+        style={[styles.retryButton, styles.unavailableRetry, { backgroundColor: colors.primary }]}
+        onPress={refreshHealth}
+        accessibilityRole="button"
+      >
+        <Text style={[styles.retryButtonText, { color: colors.primaryForeground }]}>Retry</Text>
+      </TouchableOpacity>
+    </View>
+  ) : null;
 
   return (
     <ScrollView
@@ -158,6 +171,19 @@ export default function TranslationServiceView() {
         />
       }
     >
+      <View style={styles.tabsRow}>
+        <PartTabs parts={TRANSLATION_PARTS} value={part} onChange={setPart} />
+      </View>
+
+      {part === 'details' ? (
+        <View style={styles.partCards}>
+          <DetailsPart timestamp={healthData?.timestamp ?? null} health={healthData} />
+        </View>
+      ) : null}
+
+      {part === 'overview' ? (
+      <>
+      {unavailable}
       {/* Service Status Card */}
       <Card style={[styles.card, { backgroundColor: colors.surface }]}>
         <CardHeader>
@@ -267,6 +293,14 @@ export default function TranslationServiceView() {
         </Card>
       )}
 
+      {/* Configuration and model downloads, as the service sends them (admin-api-fixes P2) */}
+      {healthData?.config || healthData?.download_progress ? (
+        <View style={styles.partCards}>
+          {healthData?.config ? <ConfigCard config={healthData.config} /> : null}
+          {healthData?.download_progress ? <DownloadCard progress={healthData.download_progress} /> : null}
+        </View>
+      ) : null}
+
       {/* Cache Stats Card */}
       {cacheStats && (
         <Card style={[styles.card, { backgroundColor: colors.surface }]}>
@@ -331,7 +365,11 @@ export default function TranslationServiceView() {
           </CardContent>
         </Card>
       )}
+      </>
+      ) : null}
 
+      {part === 'testing' ? (
+      <>
       {/* Test Translation Card */}
       <Card style={[styles.card, { backgroundColor: colors.surface }]}>
         <CardHeader>
@@ -377,6 +415,7 @@ export default function TranslationServiceView() {
           </View>
 
           {/* Input */}
+          <SamplePhrases direction={testDirection} onPick={setTestText} />
           <TextInput
             style={[styles.testInput, { backgroundColor: colors.background, color: colors.text, borderColor: colors.border }]}
             placeholder={testDirection === 'ar-en' ? 'Enter Arabic text (default: مرحبا)' : 'Enter English text (default: Hello)'}
@@ -442,6 +481,8 @@ export default function TranslationServiceView() {
           )}
         </CardContent>
       </Card>
+      </>
+      ) : null}
     </ScrollView>
   );
 }
@@ -461,6 +502,39 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: spacing.base,
     paddingBottom: spacing.xxxl,
+  },
+  // The tab row and the PartCards carry their own side margins.
+  tabsRow: {
+    marginHorizontal: -spacing.base,
+  },
+  partCards: {
+    marginHorizontal: -spacing.base,
+  },
+  unavailable: {
+    borderRadius: borderRadius.lg,
+    padding: spacing.base,
+    gap: spacing.sm,
+    marginBottom: spacing.base,
+  },
+  unavailableRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  unavailableTitle: {
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+  },
+  unavailableNote: {
+    fontSize: typography.fontSize.sm,
+  },
+  unavailableError: {
+    fontSize: typography.fontSize.base,
+  },
+  unavailableRetry: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   card: {
     marginBottom: spacing.base,
@@ -651,23 +725,6 @@ const styles = StyleSheet.create({
   },
   testHistoryDuration: {
     fontSize: typography.fontSize.xs,
-  },
-  errorState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xxxl,
-  },
-  errorTitle: {
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
-    marginTop: spacing.base,
-    marginBottom: spacing.sm,
-  },
-  errorText: {
-    fontSize: typography.fontSize.base,
-    textAlign: 'center',
-    marginBottom: spacing.lg,
   },
   retryButton: {
     paddingVertical: spacing.md,

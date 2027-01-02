@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -15,10 +16,13 @@ import { useNoteFormViewModel } from './useNoteFormViewModel';
 import { ProcedureNoteForm } from './forms/ProcedureNoteForm';
 import { SubjectiveNoteForm } from './forms/SubjectiveNoteForm';
 import { BlankNoteForm } from './forms/BlankNoteForm';
+import { FieldMicProvider } from './voice-dictation/FieldMicButton';
 import type { Note } from '../../../types/notes';
 import type { DictationResult } from './voice-dictation/useVoiceDictation';
 import { usePatientEncounters } from '../../../hooks/usePatientEncounters';
 import { VisitPickerField } from '../visits/VisitPickerField';
+
+const DICTATED_FIELDS = ['procedureName', 'diagnosis', 'notes', 'plan'] as const;
 
 interface NoteCreationSheetProps {
   visible: boolean;
@@ -126,20 +130,6 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
     return () => clearTimeout(t);
   }, [visible, focusField]);
 
-  // Pre-fill from voice dictation result
-  const appliedDictationRef = useRef(false);
-  useEffect(() => {
-    if (visible && initialDictationResult && !appliedDictationRef.current) {
-      appliedDictationRef.current = true;
-      vm.setTemplateType('procedure');
-      if (initialDictationResult.procedureName) vm.setNoteField('procedure', 'procedureName', initialDictationResult.procedureName);
-      if (initialDictationResult.diagnosis) vm.setNoteField('procedure', 'diagnosis', initialDictationResult.diagnosis);
-      if (initialDictationResult.notes) vm.setNoteField('procedure', 'notes', initialDictationResult.notes);
-      if (initialDictationResult.plan) vm.setNoteField('procedure', 'plan', initialDictationResult.plan);
-    }
-    if (!visible) appliedDictationRef.current = false;
-  }, [visible, initialDictationResult]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // Validate: ALL sections must be filled before publishing
   const isFormValid = useMemo(() => {
     switch (vm.templateType) {
@@ -194,16 +184,33 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
     [vm.procedureNote, vm.subjectiveNote, vm.blankNote, vm.templateType],
   );
 
-  // Populate form when editing an existing note
+  // Fill the form when the sheet opens: the note being edited (or an empty form), then the
+  // dictated text on top. One effect, in this order: as two effects the empty-form reset ran
+  // after the dictation and wiped it, so a dictated note opened blank and was never saved.
   useEffect(() => {
-    if (visible && editNote) {
+    if (!visible) return;
+    if (editNote) {
       vm.populateNote(editNote);
-    } else if (visible && !editNote) {
+    } else {
       vm.resetNoteFields();
     }
-  }, [visible, editNote]);
+    const dictated = initialDictationResult;
+    if (dictated && (!editNote || editNote.noteType === 'procedure')) {
+      vm.setTemplateType('procedure');
+      for (const key of DICTATED_FIELDS) {
+        const value = dictated[key];
+        if (value) vm.setNoteField('procedure', key, value);
+      }
+    }
+  }, [visible, editNote]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The sheet stays mounted, and BottomSheet reports a close more than once (the X, then the
+  // finished dismiss, then a safety timer): save and report only the first.
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
   const handleCloseWithSave = useCallback(async () => {
+    if (!visibleRef.current) return;
+    visibleRef.current = false;
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     // skipEditRecord=false → creates ONE edit record for this editing session
     if (hasContent) await vm.saveDraft(false);
@@ -238,7 +245,7 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
     if (isFormValidRef.current) handlePublish();
   }, [handlePublish]);
 
-  const title = vm.editingNoteId ? 'Edit Note' : 'New Note';
+  const title = vm.editingNoteId ? t('Edit Note') : t('New Note');
 
   const autoSaveAccessory = useMemo(() => (
     <AutoSaveIndicator
@@ -283,64 +290,66 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
           <View style={styles.attendingRow}>
             <UserCheck size={14} color={colors.textTertiary} />
             <Text style={[styles.attendingText, { color: colors.textSecondary }]}>
-              Attending: {vm.attendingPhysicianName || 'Unknown'}
+              {t('Attending: {name}', { name: vm.attendingPhysicianName || t('Unknown') })}
             </Text>
           </View>
         </View>
 
         {/* Form content in the shared form layout: Publish stays in the footer above the
-            keyboard instead of after the last field (UI-10). */}
-        <FormLayout
-          scrollRef={scrollViewRef}
-          contentContainerStyle={styles.scrollContent}
-          scrollProps={{ showsVerticalScrollIndicator: false }}
-          testID="note-form"
-          footer={
-            <FormFooter
-              onSubmit={handlePublish}
-              submitLabel="Publish"
-              submitting={vm.publishing}
-              submitDisabled={!isFormValid}
-              submitIcon={(color) => <ClipboardPlus size={16} color={color} />}
-              submitTestID="note-publish"
+            keyboard instead of after the last field (UI-10). Each text field has a mic. */}
+        <FieldMicProvider>
+          <FormLayout
+            scrollRef={scrollViewRef}
+            contentContainerStyle={styles.scrollContent}
+            scrollProps={{ showsVerticalScrollIndicator: false }}
+            testID="note-form"
+            footer={
+              <FormFooter
+                onSubmit={handlePublish}
+                submitLabel="Publish"
+                submitting={vm.publishing}
+                submitDisabled={!isFormValid}
+                submitIcon={(color) => <ClipboardPlus size={16} color={color} />}
+                submitTestID="note-publish"
+              />
+            }
+          >
+            <VisitPickerField
+              encounters={encounters}
+              value={vm.noteVisitId}
+              onChange={vm.setNoteVisit}
             />
-          }
-        >
-          <VisitPickerField
-            encounters={encounters}
-            value={vm.noteVisitId}
-            onChange={vm.setNoteVisit}
-          />
-          {vm.templateType === 'procedure' && (
-            <ProcedureNoteForm
-              note={vm.procedureNote}
-              onChange={handleProcedureChange}
-              patientId={patientId}
-              focusField={focusField}
-              onFieldLayout={handleFieldLayout}
-              onPublish={handleFormPublish}
-            />
-          )}
-          {vm.templateType === 'subjective' && (
-            <SubjectiveNoteForm
-              note={vm.subjectiveNote}
-              onChange={handleSubjectiveChange}
-              focusField={focusField}
-              onFieldLayout={handleFieldLayout}
-              onPublish={handleFormPublish}
-            />
-          )}
-          {vm.templateType === 'blank' && (
-            <BlankNoteForm
-              note={vm.blankNote}
-              onChange={handleBlankChange}
-              focusField={focusField}
-              onFieldLayout={handleFieldLayout}
-              onPublish={handleFormPublish}
-            />
-          )}
+            {vm.templateType === 'procedure' && (
+              <ProcedureNoteForm
+                note={vm.procedureNote}
+                onChange={handleProcedureChange}
+                patientId={patientId}
+                focusField={focusField}
+                onFieldLayout={handleFieldLayout}
+                onPublish={handleFormPublish}
+              />
+            )}
+            {vm.templateType === 'subjective' && (
+              <SubjectiveNoteForm
+                note={vm.subjectiveNote}
+                onChange={handleSubjectiveChange}
+                focusField={focusField}
+                onFieldLayout={handleFieldLayout}
+                onPublish={handleFormPublish}
+              />
+            )}
+            {vm.templateType === 'blank' && (
+              <BlankNoteForm
+                note={vm.blankNote}
+                onChange={handleBlankChange}
+                focusField={focusField}
+                onFieldLayout={handleFieldLayout}
+                onPublish={handleFormPublish}
+              />
+            )}
 
-        </FormLayout>
+          </FormLayout>
+        </FieldMicProvider>
 
       </View>
     </BottomSheet>

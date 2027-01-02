@@ -20,6 +20,7 @@ import type { TwoFactorMethod } from "@firstline/shared/2fa";
 import { looksLikeRecoveryCode } from "@firstline/shared/2fa";
 import { profilePathAfterRecovery } from "@/components/user-profile/twoFactorNotice";
 import { TelegramApproval } from "./TelegramApproval";
+import { postLoginPath as postLoginPathFor } from "@/lib/signInReturn";
 
 const loginSchema = z.object({
   email: z
@@ -40,15 +41,13 @@ interface LoginFormProps {
 
 
 /**
- * Where to go after signing in. Normally /home; a Telegram notice's /go/<id>
- * link sends people here with ?next=/go/<id> so they land where they meant to,
- * and the Verify-Auth tool with ?next=/verify-auth. Only those exact shapes are
- * accepted, so this can't become an open redirect.
+ * Where to go after signing in: ?next= when it is one of the few shapes
+ * lib/signInReturn.ts accepts (a /go/<id> notice link, /verify-auth, an admin
+ * section), else /home. It can't send anyone to another site.
  */
 function postLoginPath(): string {
   if (typeof window === "undefined") return "/home";
-  const next = new URLSearchParams(window.location.search).get("next");
-  return next && (/^\/go\/[0-9a-f-]{36}$/.test(next) || next === "/verify-auth") ? next : "/home";
+  return postLoginPathFor(new URLSearchParams(window.location.search).get("next"));
 }
 
 export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {

@@ -1,6 +1,5 @@
-// The service status routes (push server, push gateway, push statistics, translation
-// service) forward to the organization's own services and answer with their state, so they
-// answer admins only, like the other server administration routes. No database: "@/lib/dal"
+// The service status routes (the telegram-bots container, the translation service) forward
+// to the organization's own services and answer with their state, so they answer admins only, like the other server administration routes. No database: "@/lib/dal"
 // is a stand-in with a session set per test (handed back to the real module once this file
 // is done), and the services are a fake fetch.
 
@@ -45,8 +44,6 @@ const admin = { ...staff, isAdmin: true };
 
 const routes = [
   { path: "/api/notifications/health", load: () => import("@/app/api/notifications/health/route") },
-  { path: "/api/notifications/gorush-health", load: () => import("@/app/api/notifications/gorush-health/route") },
-  { path: "/api/notifications/stats", load: () => import("@/app/api/notifications/stats/route") },
   { path: "/api/translation/health", load: () => import("@/app/api/translation/health/route") },
 ];
 

@@ -39,6 +39,7 @@ import { useToast } from '../../../hooks/useToast';
 import { useRxOrderSend } from './useRxOrderSend';
 import { useRxOrderCancel } from './useRxOrderCancel';
 import { CancelPrescriptionModal } from './CancelPrescriptionModal';
+import { t } from '@firstline/shared/i18n';
 
 interface RxOrderDetailSheetProps {
   visible: boolean;
@@ -217,7 +218,7 @@ export const RxOrderDetailSheet: React.FC<RxOrderDetailSheetProps> = ({
 
         {/* Prescriptions */}
         <Text style={[styles.listTitle, { color: colors.text }]}>
-          Prescriptions ({rxOrder.prescriptions?.length || 0})
+          {t('Prescriptions ({count})', { count: rxOrder.prescriptions?.length || 0 })}
         </Text>
         {(rxOrder.prescriptions || []).map((med: any, idx: number) => (
           <View key={idx} style={[styles.medCard, { backgroundColor: colors.surfaceSecondary }]}>

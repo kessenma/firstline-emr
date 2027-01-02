@@ -61,3 +61,46 @@ describe('savePatientSpecialties', () => {
     ).rejects.toThrow(SPECIALTY_SAVE_FAILED_MESSAGE);
   });
 });
+
+describe('savePatientSpecialties without a connection (org-modules Phase 5)', () => {
+  const offline = (async () => {
+    throw new TypeError('Network request failed');
+  }) as unknown as typeof fetch;
+
+  it('writes the pick on the phone when the server gives no answer', async () => {
+    const saveHere = jest.fn(async () => {});
+    await expect(
+      savePatientSpecialties({ accountType: 'Triage' }, 'p-1', ['Psychiatry'], { apiUrl, token: 't', fetchFn: offline, saveHere }),
+    ).resolves.toBe('phone');
+    expect(saveHere).toHaveBeenCalledWith(['Psychiatry']);
+  });
+
+  it('says the server stored it when it answered yes', async () => {
+    const saveHere = jest.fn(async () => {});
+    const { fn } = fakeFetch(200, { ok: true });
+    await expect(
+      savePatientSpecialties({ accountType: 'Triage' }, 'p-1', ['Psychiatry'], { apiUrl, token: 't', fetchFn: fn, saveHere }),
+    ).resolves.toBe('server');
+    expect(saveHere).not.toHaveBeenCalled();
+  });
+
+  it("never writes on the phone what the server refused", async () => {
+    const saveHere = jest.fn(async () => {});
+    const { fn } = fakeFetch(400, { error: 'Unknown specialty' });
+    await expect(
+      savePatientSpecialties({ accountType: 'Triage' }, 'p-1', ['Spine'], { apiUrl, token: 't', fetchFn: fn, saveHere }),
+    ).rejects.toThrow('Unknown specialty');
+    expect(saveHere).not.toHaveBeenCalled();
+  });
+
+  it('keeps the old behaviour without saveHere, and still refuses other users first', async () => {
+    await expect(
+      savePatientSpecialties({ accountType: 'Triage' }, 'p-1', ['Spine'], { apiUrl, token: 't', fetchFn: offline }),
+    ).rejects.toThrow('Network request failed');
+    const saveHere = jest.fn(async () => {});
+    await expect(
+      savePatientSpecialties({ accountType: CLINICIAN }, 'p-1', ['Spine'], { apiUrl, token: 't', fetchFn: offline, saveHere }),
+    ).rejects.toThrow(SPECIALTY_CHANGE_DENIED_MESSAGE);
+    expect(saveHere).not.toHaveBeenCalled();
+  });
+});

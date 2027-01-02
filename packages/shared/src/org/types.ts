@@ -6,9 +6,20 @@
 
 import type { LegalDocument } from "../legal-content/types";
 import type { DemoInfo } from "../demo/types";
+import type { UiLanguage } from "../i18n/core";
+import {
+  DRAFT_PATIENT_LANGUAGE_NAMES,
+  isPatientLanguageSwitchedOn,
+} from "../constants/patientDraftLanguages";
 import type { MonthNameSettings } from "../patient-utils/monthNames";
+import type { ProfileSpecialtyField } from "./specialtyFields";
+import type { MissionWordKey } from "./workStyle";
 
-/** The 8 languages the patient intake form offers. English is the base. */
+/**
+ * The 8 languages the patient intake form always offers. English is the base.
+ * Draft languages are not in this list: see `ALL_PATIENT_LANGUAGES` and
+ * `offeredPatientLanguages()` below.
+ */
 export const PATIENT_LANGUAGES = [
   "English",
   "Arabic",
@@ -20,7 +31,25 @@ export const PATIENT_LANGUAGES = [
   "French",
 ] as const;
 
-export type PatientLanguage = (typeof PATIENT_LANGUAGES)[number];
+/**
+ * Patient languages that are machine drafts (docs/features/languages, plan D7). Each has an
+ * entry in every patient text table, and is offered and served only while the server setting
+ * PATIENT_DRAFT_LANGUAGES lists it (`../constants/patientDraftLanguages`).
+ */
+export const DRAFT_PATIENT_LANGUAGES = DRAFT_PATIENT_LANGUAGE_NAMES;
+
+/** Every language a patient text table holds: the eight, then the drafts. */
+export const ALL_PATIENT_LANGUAGES = [...PATIENT_LANGUAGES, ...DRAFT_PATIENT_LANGUAGES] as const;
+
+export type PatientLanguage = (typeof ALL_PATIENT_LANGUAGES)[number];
+
+/**
+ * The languages offered right now: the eight, then each draft language that is switched on.
+ * With PATIENT_DRAFT_LANGUAGES unset this equals `PATIENT_LANGUAGES`.
+ */
+export function offeredPatientLanguages(): PatientLanguage[] {
+  return ALL_PATIENT_LANGUAGES.filter((l) => isPatientLanguageSwitchedOn(l));
+}
 
 /** Legal documents are written in English first; other languages are translations of it. */
 export const BASE_LANGUAGE: PatientLanguage = "English";
@@ -37,17 +66,27 @@ export const LANGUAGE_TAGS: Record<PatientLanguage, string> = {
   Urdu: "ur",
   Spanish: "es",
   French: "fr",
+  German: "de",
 };
 
+/** One of the offered languages, exactly spelled. A draft language that is off is not one. */
 export function isPatientLanguage(value: unknown): value is PatientLanguage {
-  return typeof value === "string" && (PATIENT_LANGUAGES as readonly string[]).includes(value);
+  return (
+    typeof value === "string" &&
+    (ALL_PATIENT_LANGUAGES as readonly string[]).includes(value) &&
+    isPatientLanguageSwitchedOn(value)
+  );
 }
 
-/** Accepts "arabic", "Arabic", "ARABIC"; anything else is English. */
+/**
+ * Accepts "arabic", "Arabic", "ARABIC"; anything else is English. So is a draft language
+ * the server has not switched on: the stored value stays, it is only read as English.
+ */
 export function toPatientLanguage(value: unknown): PatientLanguage {
   if (typeof value !== "string") return BASE_LANGUAGE;
-  const match = PATIENT_LANGUAGES.find((l) => l.toLowerCase() === value.trim().toLowerCase());
-  return match ?? BASE_LANGUAGE;
+  const wanted = value.trim().toLowerCase();
+  const match = ALL_PATIENT_LANGUAGES.find((l) => l.toLowerCase() === wanted);
+  return match && isPatientLanguageSwitchedOn(match) ? match : BASE_LANGUAGE;
 }
 
 /** Sizes the server makes from an uploaded logo (square PNGs). */
@@ -153,6 +192,46 @@ export interface PublicOrgProfile {
    */
   betaFeatures?: string[];
   /**
+   * Draft patient languages the server has switched on (PATIENT_DRAFT_LANGUAGES), by stored
+   * name: ["German"]. Absent when none is on, and on older servers: then no draft is offered.
+   */
+  patientDraftLanguages?: string[];
+  /**
+   * Languages the server offers to staff (UI_LANGUAGES), as codes with English first:
+   * ["en", "ar", "de"]. Absent when English is the only one, and on older servers: a phone
+   * then offers English only, whatever its build carries.
+   */
+  uiLanguages?: UiLanguage[];
+  /**
+   * Machine-written patient languages an admin switched off (docs/features/languages D23), by
+   * stored name: ["Farsi"]. Absent when all are on, and on older servers: then all are on.
+   */
+  patientLanguagesOff?: string[];
+  /**
+   * Which Arabic month names dates show (D22): "levant" or "both". Absent for the default
+   * Egypt and Gulf names, and on older servers.
+   */
+  arabicMonthNames?: "levant" | "both";
+  /**
+   * Keys of the modules that are on (`@firstline/shared/modules`), worked out on the server: the
+   * anesthesia record only when surgery and its Beta switch are both on. Read it with
+   * `modulesOn` / `isModuleOn`. Absent on older servers: the defaults (surgery on), today's app.
+   */
+  modules?: string[];
+  /**
+   * The specialty fields in use, each with the specialties it offers (not retired), in the
+   * catalogue's order (`ProfileSpecialtyField` in ./specialtyFields). Pickers read it with
+   * `offeredSpecialtyNames`. Absent on older servers (and when the catalogue could not be read):
+   * the eight orthopedic names, as before.
+   */
+  specialtyFields?: ProfileSpecialtyField[];
+  /**
+   * The organisation's word for "mission" (programs D2), a key of `MISSION_WORD_KEYS`; show it with
+   * `missionWord(key, { plural })`. On a demo, a visitor who answered "Telehealth" gets the
+   * Telehealth preset's word (org-modules D14). Absent on older servers: Mission.
+   */
+  missionWord?: MissionWordKey;
+  /**
    * Present when this server is a public demo with made-up data. Absent or
    * null everywhere else, and on older servers: treat missing as "not a demo".
    */
@@ -210,4 +289,10 @@ export interface PublishedLegalDocument {
   /** Patient agreement only. */
   checkboxes: ConsentCheckbox[];
   effectiveAt: string | null;
+  /**
+   * True when the text shown is in a machine-written patient language and no person marked it
+   * checked (docs/features/languages D7, Q17): the page shows the machine-translation line
+   * next to it, and a consent given on it is stored with `draft_text`. Absent: false.
+   */
+  draftText?: boolean;
 }

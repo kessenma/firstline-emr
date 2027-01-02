@@ -7,8 +7,8 @@
 // 2. Otherwise it is kept until the main navigator is ready, i.e. the user is
 //    signed in and approved. A link tapped while signed out is handled right
 //    after sign-in, if that happens within PENDING_TTL_MS.
-// 3. GET /api/staff-bot/go/<id> says where it points; routing then reuses the
-//    push tap logic (openNotificationTarget).
+// 3. GET /api/staff-bot/go/<id> says where it points (kind, path, patientId); routing then
+//    goes through the notice router like a push tap (openNotificationTarget -> targetFor).
 //
 // React Navigation's own linking ignores these URLs (see the `filter` in
 // MainNavigator), so they're only handled here.
@@ -18,6 +18,7 @@ import { storageUtils } from '../utils/storage';
 import { hostLabel, isGoLink, isSameServer, parseGoLink, type GoLink } from '../utils/staffBotLinks';
 import { staffBotApi, StaffBotApiError } from './StaffBotService';
 import { pushNotificationService } from './PushNotificationService';
+import { t } from '@firstline/shared/i18n';
 
 const PENDING_TTL_MS = 15 * 60 * 1000;
 const TITLE = "Can't open this notice";
@@ -38,8 +39,7 @@ function receive(url: string | null | undefined) {
   if (!isSameServer(link.server, getBaseUrl())) {
     Alert.alert(
       'Different server',
-      `This notice is from a different server (${hostLabel(link.server ?? '')}). ` +
-        'Switch servers in the app to open it.',
+      t('This notice is from a different server ({host}). Switch servers in the app to open it.', { host: hostLabel(link.server ?? '') }),
     );
     return;
   }
@@ -61,7 +61,9 @@ async function flush() {
     const target = await staffBotApi.resolveGo(link.deliveryId);
     pushNotificationService.openNotificationTarget({
       type: target.kind,
+      redirectTo: target.path,
       patientId: target.patientId,
+      notificationId: target.notificationId,
     });
   } catch (error) {
     const status = error instanceof StaffBotApiError ? error.status : 0;

@@ -2,6 +2,7 @@
 // Individual message bubble component with avatar and alignment
 
 import React, { memo } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import { View, Text, StyleSheet } from 'react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
@@ -36,7 +37,7 @@ const MessageBubbleComponent: React.FC<MessageBubbleProps> = ({
 
   // Format timestamp
   const formatTime = (date: Date): string => {
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return clinicalDateOr(date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), date, 'time');
   };
 
   return (

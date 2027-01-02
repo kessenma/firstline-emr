@@ -4,6 +4,7 @@
 // organization's name (lib/org); keep it standing alone in every language.
 
 import { withOrg } from "@firstline/shared/org";
+import { isDraftPatientLanguageOff } from "@firstline/shared/constants/patientDraftLanguages";
 
 const registrationMessages = {
     english: `
@@ -30,10 +31,35 @@ Ha enviado correctamente su registro de paciente a {org}. Un miembro de nuestro 
     french: `
 Vous avez soumis avec succès votre inscription en tant que patient à {org}. Un membre de notre équipe médicale vous contactera dans les plus brefs délais.
 `,
+    german: `
+Ihre Anmeldung bei {org} ist eingegangen. Ein Mitglied unseres medizinischen Teams meldet sich so bald wie möglich bei Ihnen.
+`,
 };
 
 /** The registration confirmation in the patient's language, with the organization's name. */
 export function getRegistrationMessage(language: string, orgName: string): string {
-    const key = language.toLowerCase() as keyof typeof registrationMessages;
+    // A draft language that is not switched on is written in English.
+    const name = isDraftPatientLanguageOff(language) ? "english" : language.toLowerCase();
+    const key = name as keyof typeof registrationMessages;
     return withOrg(registrationMessages[key] ?? registrationMessages.english, orgName);
+}
+
+/** What an admin saved in Patient intake (the newest patient_intakes row), if anything. */
+export interface SavedIntakeWords {
+    mode: string | null;
+    confirmationMessage: string | null;
+}
+
+/**
+ * The message sent after a patient submits the intake form: the admin's own confirmation
+ * when Patient intake is on "custom" and it has words (the editor's rule,
+ * intakeEditorState.ts), otherwise the built-in one in the patient's language.
+ */
+export function registrationConfirmationText(
+    saved: SavedIntakeWords | null | undefined,
+    language: string,
+    orgName: string,
+): string {
+    const own = saved?.mode === "custom" ? saved.confirmationMessage?.trim() : "";
+    return own ? withOrg(own, orgName) : getRegistrationMessage(language, orgName);
 }

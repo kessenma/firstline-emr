@@ -10,6 +10,7 @@ import type {
   StaffBotMode,
   StaffBotQuietHoursBehavior,
 } from '@firstline/shared/staff-bot';
+import { clinicalDateOr, plural } from '@firstline/shared/i18n';
 
 export const MODE_TEXT: Record<StaffBotMode, { label: string; help: string }> = {
   bot_only: {
@@ -61,7 +62,7 @@ export const LOG_FILTERS: Array<{ value: string; label: string }> = [
   { value: 'dropped', label: 'Not sent' },
 ];
 
-const plural = (n: number) => (n === 1 ? 'person' : 'people');
+
 
 /** "Of 7 approved staff: 0 by Apple push only, …" */
 export function coverageSentence(c: StaffBotAdminOverview['coverage']): string {
@@ -98,11 +99,14 @@ export function deliveryKindLabel(kind: string): string {
 export function actionDoneText(action: StaffBotAdminAction, count: number): string {
   switch (action) {
     case 'test':
-      return `Test sent to ${count} connected ${plural(count)}.`;
+      return plural(count, { one: 'Test sent to # connected person.', other: 'Test sent to # connected people.' });
     case 'disconnect':
-      return `Disconnected ${count} ${plural(count)}.`;
+      return plural(count, { one: 'Disconnected # person.', other: 'Disconnected # people.' });
     case 'remind':
-      return `Reminder sent to ${count} ${plural(count)} who haven't connected.`;
+      return plural(count, {
+        one: "Reminder sent to # person who haven't connected.",
+        other: "Reminder sent to # people who haven't connected.",
+      });
   }
 }
 
@@ -115,5 +119,24 @@ export function statsSentence(s: StaffBotAdminOverview['stats']): string {
 }
 
 export function formatWhen(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleString() : '—';
+  return iso ? clinicalDateOr(new Date(iso).toLocaleString(), new Date(iso), 'dateTime') : '—';
+}
+
+/** The web's "Let staff approve sign-ins in Telegram" switch, word for word. */
+export const SIGN_IN_APPROVAL_TEXT = {
+  label: 'Let staff approve sign-ins in Telegram',
+  help:
+    'Staff who connected Telegram can approve a sign-in there instead of typing an ' +
+    'authenticator code. They tap the number shown on the sign-in screen.',
+};
+
+/**
+ * The name the bot uses in its messages: the organization's name from Organization Profile,
+ * else the bot's own stored name, as the web section shows it (`org.name ?? orgDisplayName`).
+ */
+export function staffBotOrgName(
+  profileName: string | null | undefined,
+  storedName: string | null | undefined,
+): string {
+  return profileName?.trim() || storedName?.trim() || 'no name';
 }

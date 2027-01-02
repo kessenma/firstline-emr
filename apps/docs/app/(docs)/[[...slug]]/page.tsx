@@ -1,5 +1,7 @@
 import { getCodeMap, getHistory, source } from '@/lib/source';
 import { CodeMap } from '@/components/code-map';
+import { ModuleTags } from '@/components/module-tag';
+import { getModules } from '@/lib/modules';
 import Link from 'next/link';
 import {
   DocsBody,
@@ -31,6 +33,7 @@ export default async function Page(props: PageProps<'/[[...slug]]'>) {
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>
       <DocsTitle>{page.data.title}</DocsTitle>
+      <ModuleTags modules={getModules(page.data)} />
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
       <div className="flex flex-row gap-2 items-center border-b pb-6">
         <MarkdownCopyButton markdownUrl={markdownUrl} />

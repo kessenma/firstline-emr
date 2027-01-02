@@ -57,12 +57,17 @@ function setup(over: Partial<AnesthesiaUploadDeps> = {}) {
 }
 
 describe('which tables the phone uploads', () => {
-  test('the case and the eight entry tables; never the organization’s lists', () => {
+  test('the case, the eight entry tables and round 2’s two; never the organization’s lists or a mission’s settings', () => {
     expect([...ANESTHESIA_UPLOAD_TABLES].sort()).toEqual([
       'anesthesia_assessments', 'case_checklist', 'case_controlled_drugs', 'case_doses', 'case_events',
-      'case_fluids', 'case_readings', 'case_staff', 'surgical_cases',
+      'case_fluids', 'case_handoffs', 'case_infusion_steps', 'case_readings', 'case_staff', 'surgical_cases',
     ]);
-    for (const table of ['case_templates', 'drug_list', 'la_limit_tables', 'patients']) {
+    // The case comes first: its entries are sent after it.
+    expect(ANESTHESIA_UPLOAD_TABLES[0]).toBe('surgical_cases');
+    for (const table of [
+      'case_templates', 'drug_list', 'la_limit_tables', 'patients',
+      'anesthesia_requests', 'mission_anesthesia_settings', 'mission_drug_sheet_rows',
+    ]) {
       expect(isAnesthesiaUploadTable(table)).toBe(false);
     }
   });
@@ -168,6 +173,85 @@ describe('the request for a local write', () => {
     for (const table of ANESTHESIA_UPLOAD_TABLES) {
       expect(buildAnesthesiaRequest(table, 'DELETE', 'x', null, null, DEVICE).kind).toBe('skip');
     }
+  });
+});
+
+describe('a drip and a handoff upload like a dose', () => {
+  // A test value, not a regimen.
+  const stepRow = {
+    case_id: CASE,
+    patient_id: PATIENT,
+    happened_at: '2026-03-03T14:05:00.000Z',
+    entered_at: '2026-03-03T14:05:10.000Z',
+    author_id: 'user-1',
+    author_name: 'Dr Test',
+    device_id: DEVICE,
+    infusion_id: 'drip-1',
+    step: 'start',
+    drug: 'Test drug',
+    rate: 0.0125,
+    rate_unit: 'mcg/kg/min',
+    status: 'final',
+  };
+
+  test('each goes to its own route, as it is, with its id: the rate and its unit are not touched', () => {
+    expect(buildAnesthesiaRequest('case_infusion_steps', 'PUT', 'drip-1', stepRow, null, DEVICE)).toEqual({
+      kind: 'request',
+      request: { method: 'POST', path: '/anesthesia/infusion-steps', body: { ...stepRow, id: 'drip-1' } },
+      caseId: CASE,
+      patientId: PATIENT,
+    });
+    const handoff = buildAnesthesiaRequest('case_handoffs', 'PUT', 'ho-1', { case_id: CASE, patient_id: PATIENT, went_to: 'ward', went_to_label: 'Ward' }, null, DEVICE);
+    expect(handoff).toMatchObject({ kind: 'request', request: { method: 'POST', path: '/anesthesia/handoffs' } });
+  });
+
+  test('a strike sends only the strike; a delete is never sent', () => {
+    const strike = buildAnesthesiaRequest(
+      'case_infusion_steps', 'PATCH', 'drip-1',
+      { status: 'entered_in_error', struck_at: '2026-03-03T14:40:00.000Z', struck_by_name: 'Dr Test' },
+      { case_id: CASE, patient_id: PATIENT }, DEVICE,
+    );
+    expect(strike).toMatchObject({
+      kind: 'request',
+      request: { method: 'PATCH', path: '/anesthesia/infusion-steps/drip-1', body: { status: 'entered_in_error' } },
+    });
+    // An edit of a rate is not a thing the record has: only a new entry changes a rate.
+    expect(buildAnesthesiaRequest('case_infusion_steps', 'PATCH', 'drip-1', { rate: 9 }, { case_id: CASE }, DEVICE).kind).toBe('skip');
+    expect(buildAnesthesiaRequest('case_infusion_steps', 'DELETE', 'drip-1', undefined, null, DEVICE).kind).toBe('skip');
+    expect(buildAnesthesiaRequest('case_handoffs', 'DELETE', 'ho-1', undefined, null, DEVICE).kind).toBe('skip');
+  });
+
+  test('a refused step is kept on the phone as a dose is: once, with the server’s code, nothing retried', async () => {
+    const { deps, fetch, held } = setup({
+      fetch: jest.fn(async () => answer(403, { error: 'The anesthesia record is switched off.', code: 'feature_off' })),
+    });
+    await expect(uploadAnesthesiaChange('case_infusion_steps', { op: 'PUT', id: 'drip-1', opData: stepRow }, deps)).resolves.toBe('held');
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(held).toEqual([
+      {
+        table: 'case_infusion_steps',
+        rowId: 'drip-1',
+        caseId: CASE,
+        patientId: PATIENT,
+        op: 'PUT',
+        data: { ...stepRow, id: 'drip-1' },
+        code: 'feature_off',
+        message: 'The anesthesia record is switched off.',
+        status: 403,
+      },
+    ]);
+  });
+
+  test('started offline with its case: a step the server has no case for yet is tried again, not dropped', async () => {
+    const { deps, held } = setup({ fetch: jest.fn(async () => answer(404, { error: 'No such case.', code: 'not_found' })), isParentPending: () => true });
+    await expect(uploadAnesthesiaChange('case_infusion_steps', { op: 'PUT', id: 'drip-1', opData: stepRow, clientId: 4 }, deps)).rejects.toBeInstanceOf(UploadRetryError);
+    expect(held).toEqual([]);
+  });
+
+  test('server trouble: thrown as a retry, nothing held', async () => {
+    const { deps, held } = setup({ fetch: jest.fn(async () => answer(503, {})) });
+    await expect(uploadAnesthesiaChange('case_handoffs', { op: 'PUT', id: 'ho-1', opData: { case_id: CASE, patient_id: PATIENT, went_to: 'ward' } }, deps)).rejects.toBeInstanceOf(UploadRetryError);
+    expect(held).toEqual([]);
   });
 });
 

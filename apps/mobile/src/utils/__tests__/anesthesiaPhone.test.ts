@@ -77,8 +77,8 @@ describe('the one gate: the organization’s beta feature', () => {
   });
 
   test('the words on screen', () => {
-    expect(BETA_LINE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
-    expect(BETA_BADGE).toBe('Beta');
+    expect(BETA_LINE).toBe('Built from research. Not yet reviewed by an anesthesiologist.');
+    expect(BETA_BADGE).toBe('In review');
     expect(FEATURE_TITLE).toBe('Anesthesia record');
     expect(FEATURE_OFF_SCREEN).toContain('Nothing recorded is removed.');
   });

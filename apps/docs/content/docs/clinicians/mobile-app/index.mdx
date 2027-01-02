@@ -34,6 +34,15 @@ code:
   - apps/mobile/src/hooks/useAnesthesiaListFacts.ts
   - apps/mobile/src/utils/anesthesia/listFacts.ts
   - apps/mobile/src/services/anesthesiaListFacts.ts
+  - apps/mobile/src/components/anesthesia-settings/AnesthesiaSettingsRow.tsx
+  - apps/mobile/src/screens/anesthesia/MissionAnesthesiaSettingsScreen.tsx
+  - apps/mobile/src/components/anesthesia-list/RequestsLink.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/PaperPagePanel.tsx
+  - apps/mobile/src/screens/anesthesia/ShortCaseScreen.tsx
+  - apps/mobile/src/services/paperPages.ts
+  - apps/mobile/src/hooks/useStatusSet.ts
+  - apps/mobile/src/hooks/useSpecialtyChoices.ts
+  - apps/mobile/src/utils/patientStatusRules.ts
 ---
 
 The iPhone app (it also runs on iPad) keeps a copy of the patient records on your phone, so you can
@@ -46,6 +55,7 @@ keep working without signal. Offline work is still in progress; the limits are b
 />
 
 ## Get the app
+<Tags of="online account" />
 
 - The app isn't in the App Store yet. Testers install it through TestFlight. It needs iOS 16 or
   later. There's no Android app yet.
@@ -54,6 +64,7 @@ keep working without signal. Offline work is still in progress; the limits are b
   get it. After installing, tap the link again.
 
 ## Sign in
+<Tags of="online account" />
 
 Sign in with your email and password or a passkey; new staff tap **Sign Up** (see
 [Create your account](/clinicians/getting-started/)). Signing in needs a connection; after that,
@@ -70,6 +81,7 @@ patient. Change this later in **Settings**.
 </Shot>
 
 ## What's on your phone
+<Tags of="partly chart account" />
 
 Your phone keeps, in an encrypted database, the patient list (every patient: name, status,
 priority, specialties) and the charts you may open: patients on your care team, in your
@@ -89,15 +101,38 @@ After the first sync:
 - the dashboard, and the charts on your phone (above)
 - history, allergies and medicines: add, edit, stop and remove
 - vitals: add, edit and remove (lab results are read-only on the phone)
-- status, priority, specialty and care teams
-- adding patients (with drafts), notes and Telegram link codes
+- status, priority, specialty and care teams (a specialty picked offline waits on the phone and
+  goes out when you're back online)
+- adding patients (with drafts) and notes
 - My cases, the Theatre list, and a planner's draft of the day
-- with the anesthesia record on <Beta />, on a chart your phone holds: the assessment's key
+- with the anesthesia record on <InReview />: starting a [case](/clinicians/anesthesia/during/)
+  from a chart's **Anesthesia record** bar and charting it, with its
+  [drips](/clinicians/anesthesia/drips/) and
+  [where the patient went](/clinicians/anesthesia/after/#the-after-tab). Entries say **Waiting
+  to sync** until the phone has sent them
+- with the anesthesia record on <InReview />, on a chart your phone holds: the assessment's key
   facts on an open case (in the box at the top of **Now** and **Watcher**),
   [Given in theatre](/clinicians/prescriptions/#given-in-theatre) at the end of **Meds**, and
   [Fill from the case](/clinicians/notes/#fill-from-the-case) in a Procedure note. All three
   only read the record
-- translation and dictation, once their models are downloaded
+- with the anesthesia record on <InReview />: writing and correcting the
+  [assessment before surgery](/clinicians/anesthesia/before/), from **Assessment** on the
+  chart's **Anesthesia record** bar. It says **Waiting to sync** until the phone has sent it
+- with the anesthesia record on <InReview />: the open requests for anesthesia on the Theatre list
+  ([Asking for anesthesia](/clinicians/anesthesia/asking-for-anesthesia/#in-the-iphone-app))
+- with the anesthesia record on <InReview />:
+  [a photo of the paper record](/clinicians/anesthesia/after/#paper-pages) added to a case from
+  its **Summary**. Taken offline, it waits on the phone and uploads later with its case
+- with the anesthesia record on <InReview />: a
+  [short case](/clinicians/anesthesia/short-cases/) for anesthesia work outside an operation,
+  started from **Short case** on the chart's **Anesthesia record** bar and charted on one
+  screen. It says **Waiting to sync** until the phone has sent it
+- with the anesthesia record on <InReview />: a mission's
+  [drugs sheet](/clinicians/anesthesia/drugs-on-a-mission/#the-sheet-on-the-phone), from **Drugs
+  on this mission** on the Theatre list. Everyone on the mission reads it; the people who keep it
+  change a row, and the row says **Waiting to sync** until the phone has sent it
+- translation, once its model is downloaded, and dictation on iPhones that recognise speech on
+  the phone
 
 Changes are kept on the phone and upload when you're back online, photos included (the chart's
 **Media** tab says how many wait). Chat messages sent offline show **Saved locally**.
@@ -105,9 +140,15 @@ Changes are kept on the phone and upload when you're back online, photos include
 <Tab value="Needs a connection">
 - signing in and admin actions
 - editing a patient's details and social history on the **Info** tab
-- **Bulk Upload** (CSV)
+- **Bulk Upload** (CSV) and Telegram link codes
 - prescriptions and medication requests
 - publishing a list, starting or confirming a case, putting yourself on one
+- the two marks before surgery, **Triage: cleared** and **Anesthesia: ready**: the phone reads
+  them from the server and shows none without a connection
+- asking for anesthesia, and taking, giving back, handing on, closing or withdrawing a request
+  <InReview />
+- changing [a mission's Anesthesia settings](/admin/mission-anesthesia-settings/#in-the-iphone-app)
+  <InReview />: the screen opens without a connection and shows them as they are
 - video consults and staff calls
 - the web app
 </Tab>
@@ -123,6 +164,7 @@ Changes are kept on the phone and upload when you're back online, photos include
 </Callout>
 
 ## Is it synced?
+<Tags of="offline account" />
 
 Banners show **You are offline**, **Back online** and **Saved locally**. For details, tap the sync
 icon in **Profile**: **Data Sync** shows pending changes, and **Reconnect** while you're disconnected.
@@ -139,7 +181,39 @@ icon in **Profile**: **Data Sync** shows pending changes, and **Reconnect** whil
   </Shot>
 </Shots>
 
+## In a telehealth organization
+<Tags of="partly triage" />
+
+When an admin switches **Surgery and theatre** off (the **Telehealth** preset in
+[Modules](/admin/modules/)), the phone follows it, also offline:
+
+- **Home** has no **My cases**, **Settings** has no **Start screen**, **Time display** or case
+  list notices, and the chart has no **Cases** block or anesthesia record. A link or a notice
+  that opens one of those screens says it is switched off.
+- Patients use the telehealth statuses (**New**, **In care**, **Follow-up**, **Closed**) on the
+  dashboard, in its filters and in the message search. A patient added on the phone, offline
+  too, or from a CSV file starts as **New**. The dashboard counts patients **In care** instead
+  of **In Surgery**.
+- **Priority first**: the specialty button opens once the patient has a priority. Picking the
+  specialty moves a **New** patient to **In care**; offline, the phone shows it at once and the
+  server takes it when the phone syncs. See [Triage](/clinicians/triage/#in-a-telehealth-organization).
+- Specialty lists (triage, filters, adding patients, sign-up, your profile, admin) show your
+  organization's specialties, for example Medicine and mental health, and no orthopedic ones.
+  Names a patient or person already has stay in their list.
+- On the care team, the lead reads **Lead clinician**, and **Assistant** isn't offered.
+- With [MedGemma](/admin/medgemma/) connected, triage and admins see its specialty suggestion on
+  a patient's card once they can pick (**Use** picks it, and the patient moves to **In care**),
+  and at the top of the **Specialty** sheet. See
+  [Triage](/clinicians/triage/#medgemmas-specialty-suggestion). Patients MedGemma flagged
+  **Look first** (Beta) come first in the list with that mark until someone sets a priority or a
+  specialty ([Look first](/clinicians/triage/#look-first-beta)). Both need a connection: offline
+  the phone shows the last answer it had.
+
+The phone reads these settings from your organization's profile when it opens and when it comes
+back to the front. Offline, it keeps the last settings it saw until it can ask again.
+
 ## My cases on the phone
+<Tags of="partly cases" />
 
 **My cases** and the **Theatre list** work on the phone as on the web (see
 [My cases and the Theatre list](/clinicians/my-cases/)). Open them from **Home** → **My cases**, or
@@ -174,14 +248,24 @@ phone, so they open without signal.
 - The rest is on the phone too: faces, **Month · Week · Day** with "about" times, the
   **(i)** steps, **Time display** in **Settings**, and for planners Suggest a plan, room teams and
   the scheduling assistant ([Planner tools](/clinicians/planner-tools/)).
-- A mission's leads carry their label after the name, as on the web: in a planner's
+- A mission's head of anesthesia and head of surgery carry their label after the name, as on the web: in a planner's
   **People** list on the Theatre list (offline too) and in the mission's **Team Members**.
 - While a case is **Running** or in **Recovery**, its card carries the anesthesia record's line
-  (beta), in the web's words: see
-  [A running case's line](/clinicians/my-cases/#a-running-cases-line-beta). When the patient's
+  <InReview />, in the web's words: see
+  [A running case's line](/clinicians/my-cases/#a-running-cases-line-in-review). When the patient's
   chart is on your phone the line is read from the phone and shows without signal. For any
   other case it needs a connection and shows only if you can open that record; otherwise the
   card is as it always was. The phone reads it again once a minute.
+- With the anesthesia record on <InReview />, the mission's head of anesthesia and admins have an
+  **Anesthesia settings** row near the top of the Theatre list. It opens the mission's four
+  anesthesia settings and its team. The screen opens without signal and shows the settings
+  as they are; changing one needs a connection, and nothing is kept to send later. See
+  [In the iPhone app](/admin/mission-anesthesia-settings/#in-the-iphone-app).
+- With the anesthesia record on <InReview />, the Theatre list has **Asked for, no case yet** above the
+  cases, and the top of **My cases** has one button to it while a request is open. A chart's
+  **Anesthesia record** bar has **Ask for anesthesia**. The list shows without a connection;
+  asking and every button need one. See
+  [Asking for anesthesia](/clinicians/anesthesia/asking-for-anesthesia/#in-the-iphone-app).
 
 <Shots>
   <Shot id="mobile-19-month" where="ios-sim" alt="The Theatre list in Month view on the iPhone: a calendar grid with case counts and faces">
@@ -200,12 +284,14 @@ phone, so they open without signal.
 </Shot>
 
 ## Your profile
+<Tags of="online account" />
 
 Edit your details in **Profile**. Account type and specialties show **Request a change**: an admin
 approves or declines it (admins change them directly). On every edit form, **Save** and **Cancel**
 stay above the tab bar and the keyboard.
 
 ## Signing out
+<Tags of="offline account" />
 
 **Profile** → **Logout** asks how:
 
@@ -233,7 +319,7 @@ exists on this server.
   lab results, and adding vitals offline.
 - <span id="notifications" /><span id="calling-a-colleague" /><span id="dictating-notes" />[Notifications, calls and dictation](/clinicians/mobile-app/notifications-calls-dictation/):
   which pushes you get, calling a colleague, and dictating notes.
-- [Start here](/clinicians/anesthesia/#start-here) <Beta />: while your organization has the
+- [Start here](/clinicians/anesthesia/#start-here) <InReview />: while your organization has the
   anesthesia record on, Clinician accounts get **Start here** at the top of **Settings**. It says
   where the record's parts are and opens the Emergency manual.
 

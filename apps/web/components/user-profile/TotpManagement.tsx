@@ -8,6 +8,7 @@ import { CopyButton } from "@/components/ui/CopyButton"
 import Image from "next/image"
 import { AUTHENTICATOR_APPS, HIPAA_2FA_NOTICE, TOTP_ISSUER, TOTP_MANUAL_SETUP_STEPS } from "@firstline/shared/2fa"
 import { TWO_FACTOR_CHANGED_EVENT } from "./twoFactorNotice"
+import { t } from "@firstline/shared/i18n"
 
 interface TotpManagementProps {
     userEmail: string
@@ -297,11 +298,9 @@ export function TotpManagement({ userEmail }: TotpManagementProps) {
                         <div>
                             <p className="font-medium text-sm text-foreground">Remove Authenticator?</p>
                             <p className="text-xs text-muted-foreground mt-1">
-                                You&apos;ll need to set it up again to use codes for sign-in. Make sure you have
-                                another 2FA method (like a passkey) first.{" "}
                                 {removeWith === "code"
-                                    ? "Enter a code from your authenticator app to confirm."
-                                    : "Enter your password to confirm."}
+                                    ? t("You'll need to set it up again to use codes for sign-in. Make sure you have another 2FA method (like a passkey) first. Enter a code from your authenticator app to confirm.")
+                                    : t("You'll need to set it up again to use codes for sign-in. Make sure you have another 2FA method (like a passkey) first. Enter your password to confirm.")}
                             </p>
                         </div>
                         {removeWith === "code" ? (

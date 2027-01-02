@@ -29,7 +29,9 @@ export const KEEP_TABLES = [
   // wiping it would only make the next restart sign with a different key.
   "oidc_signing_keys",
   // The specialty catalogue: fields and the specialties under them, the same built-in rows
-  // on every server (db/migrations/specialties.sql). No route writes them. The database adds
+  // on every server (db/migrations/specialties.sql). Only an admin applying a module preset
+  // writes them (`in_use` of the fields, lib/moduleSwitches.ts), and the demo blocks that route,
+  // so a visitor can't change them. The database adds
   // an `unsorted` specialty for a name on a person or patient that matches nothing; the reset
   // forgets those nobody holds (reset.ts).
   "specialty_fields",
@@ -37,6 +39,10 @@ export const KEEP_TABLES = [
   // The kinds of care provider: built-in rows too (db/migrations/provider_kinds.sql), written
   // by no route. Seeded staff point at them.
   "provider_kinds",
+  // The pool "Add demo patients" draws from (db/schema/demoPatientPool.ts): copied from the
+  // files in lib/demo/pool by lib/demo/poolTable.ts, the same 200 cases whatever visitors do.
+  // A visitor only reads it (by draws); the copy is written again when a file's version changes.
+  "demo_patient_pool",
 ] as const;
 
 /**
@@ -53,6 +59,9 @@ export const WIPE_TABLES = [
   // visitors' own accounts still in use, and demo_visitors those visitors
   // (visitorAwareDeletes in lib/demo/visitors.ts); everything else in them goes.
   "demo_visitors",
+  // Which pool cases each visitor's space has drawn: the draws of spaces still in use stay with
+  // their patients (visitorAwareDeletes in lib/demo/visitors.ts), the rest go.
+  "demo_pool_draws",
   // Temporary test accounts' rows (lib/testAccounts). Never written on a demo server, which
   // refuses test accounts; listed so a reset would empty it all the same.
   "test_accounts",
@@ -113,6 +122,9 @@ export const WIPE_TABLES = [
   "patient_observations",
   "rx_order_access",
   "rx_order_access_attempts",
+  // MedGemma's record of suggestions (patient data) and its settings: a demo connects no model.
+  "medgemma_suggestions",
+  "medgemma_settings",
   // Who opened which chart (and 24-hour looks): visitors' opens go with the reset.
   "chart_access_log",
   "chart_access_grants",
@@ -124,6 +136,9 @@ export const WIPE_TABLES = [
   // one sample case again after every reset; what visitors charted or picked goes, so a pretend
   // case leaves nothing for the next visitor.
   "org_feature_flags",
+  // Organization modules (docs/features/org-modules/README.md): the seed writes the demo's
+  // switches again (everything on); visitors can't switch them (the policy blocks the route).
+  "org_modules",
   "surgical_cases",
   "case_staff",
   "case_events",
@@ -151,6 +166,10 @@ export const WIPE_TABLES = [
   "anesthesia_list_changes",
   "mission_drug_sheet_rows",
   "mission_drug_sheet_changes",
+  // The page for local staff (drugs on a mission, phase DR5): the links visitors made and the
+  // reports sent through them, with their record of use. The seed writes none; all of them go.
+  "mission_drug_reports",
+  "mission_drug_report_attempts",
   // My cases (docs/features/my-cases/contract.md): the seed writes its two sample missions'
   // settings, markers, cases, assignments and draft again; what visitors planned goes. Rows of
   // visitors' spaces still in use are set aside and put back (lib/demo/spaces.ts).
@@ -185,6 +204,8 @@ export const WIPE_TABLES = [
   "notification_deliveries",
   "admin_notifications",
   "staff_bot_settings",
+  // iPhone push through the gateway (lib/push/settings.ts): a demo sends no push.
+  "push_gateway_settings",
   "staff_bot_links",
   "staff_bot_link_tokens",
   // Missions

@@ -81,7 +81,7 @@ const RIGHTS: Array<{ what: string; path: string; atLeast: number }> = [
   { what: "what a phone is sent", path: "apps/powersync-server", atLeast: 1 },
   { what: "the phone app (it shows nothing of the marker before its own phase)", path: "apps/mobile/src", atLeast: 500 },
   { what: "the command line", path: "apps/cli/src", atLeast: 10 },
-  { what: "the notifications server", path: "apps/notifications-server", atLeast: 5 },
+  { what: "the telegram-bots container", path: "apps/telegram-bots", atLeast: 5 },
 ];
 
 describe("the surgical lead marker gives no right in the web app or on its server", () => {
@@ -96,7 +96,7 @@ describe("the surgical lead marker gives no right in the web app or on its serve
   });
 
   test("every other source file that names it is listed, with what it does with it", () => {
-    const roots = ["apps/web", "apps/mobile/src", "apps/cli/src", "apps/powersync-server", "apps/notifications-server", "packages/shared/src"];
+    const roots = ["apps/web", "apps/mobile/src", "apps/cli/src", "apps/powersync-server", "apps/telegram-bots", "packages/shared/src"];
     const naming = roots
       .flatMap((root) => filesUnder(join(REPO, root)))
       .filter((file) => !isTest(file) && mentions(file) > 0)

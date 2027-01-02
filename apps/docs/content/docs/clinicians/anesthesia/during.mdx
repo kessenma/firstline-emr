@@ -1,6 +1,8 @@
 ---
-title: During surgery, on the phone (beta)
+title: During surgery, on the phone (in review)
 description: Start a case in the iPhone app and chart rounds, doses, fluids and steps, correct an entry, hand over charting, open the emergency manual, and keep charting without a connection.
+modules:
+  - anesthesia_record
 keyFiles:
   - apps/mobile/src/screens/anesthesia/AnesthesiaCaseScreen.tsx
   - apps/mobile/src/services/anesthesiaCases.ts
@@ -27,6 +29,8 @@ code:
   - packages/shared/src/anesthesia/checklist.ts
   - packages/shared/src/anesthesia/entries.ts
   - packages/shared/src/anesthesia/setup.ts
+  - packages/shared/src/anesthesia/caseMission.ts
+  - apps/web/lib/anesthesia/caseMission.ts
   - packages/shared/src/anesthesia/catalog.ts
   - docs/features/anesthesia/contract.md
   - docs/features/anesthesia/prototype.md
@@ -37,20 +41,25 @@ code:
 A case is charted in the iPhone app, one tap at a time, with or without a connection.
 
 ## Start a case
+<Tags of="syncs-later anesthesia" />
 
-On a patient's chart, the **Anesthesia record** bar has **Start a case** and **Cases**. The bar
-stays in place under the patient's name. **Emergency manual** is the first row of the chart's
-**Info** tab, under the tabs, and scrolls away with the page.
+On a patient's chart, the **Anesthesia record** bar has **Start a case**, **Short case**,
+**Cases**, **Assessment** and **Ask for anesthesia**. The bar stays in place under the patient's
+name. **Emergency manual** is the first row of the chart's **Info** tab, under the tabs, and
+scrolls away with the page. This page is about **Start a case**; the others are on
+[Short cases](/clinicians/anesthesia/short-cases/),
+[Before surgery](/clinicians/anesthesia/before/) and
+[Asking for anesthesia](/clinicians/anesthesia/asking-for-anesthesia/).
 
 <Shots>
-  <Shot id="anesduring-01-chart-bar" where="ios-sim" alt="A patient chart in the iPhone app: the Anesthesia record bar with its Beta badge and the buttons Start a case and Cases, the chart's tabs, and the Emergency manual button as the first row of the Info tab">
-    iOS app in the simulator, local demo, entered as a clinician. A made-up patient's chart, top of
-    the Info tab, not scrolled: the Anesthesia record bar, the tabs, and the Emergency manual
-    button above Demographics.
+  <Shot id="anesduring-01-chart-bar" where="ios-sim" alt="A patient chart in the iPhone app: the Anesthesia record bar with its In review badge and the buttons Ask for anesthesia, Start a case, Short case, Cases and Assessment, the chart's tabs, and the Emergency manual button as the first row of the Info tab">
+    iOS app in the simulator, local stack with made-up patients, signed in as a clinician. A
+    chart, top of the Info tab, not scrolled: the Anesthesia record bar, the tabs, and the
+    Emergency manual button above Demographics.
   </Shot>
-  <Shot id="anesduring-02-start-form" where="ios-sim" alt="The Start a case form: the operation, the three ways a case is staffed, the people, technique, template and monitors">
-    Same app. Start a case on a made-up patient, nothing chosen yet, scrolled so Operation, How is
-    the case staffed? and the first people field show. The Beta line must be at the top.
+  <Shot id="anesduring-02-start-form" where="ios-sim" alt="The Start a case form with the In review line at the top: the patient from the chart, the line saying which mission the case goes on, the operation, the three ways a case is staffed, the surgeon and the technique">
+    Same app. Start a case on a made-up patient who is planned on one mission, nothing chosen
+    yet: the line naming the mission, Operation, How is the case staffed?, Surgeon and Technique.
   </Shot>
 </Shots>
 
@@ -61,11 +70,27 @@ stays in place under the patient's name. **Emergency manual** is the first row o
   drug buttons, and charts nothing.
 - Mark each monitor **In use** or **Not in use**, with a short reason.
 
-## The Now tab
+**Which mission the case is on.** A case takes the mission the patient is planned on. The form
+reads it from what the phone already holds, so it is the same without a connection.
 
-<Shot id="anesduring-03-now" where="ios-sim" alt="The Now tab of a running case: the Beta line, the patient header, the trend strip, the last readings, a reminder chip and the buttons Round, Dose, Fluid / loss and Note">
-  Same app, a running case after one round and one dose: header, trend strip, last readings, the
-  chip Antibiotic not charted yet, the four buttons and Totals.
+- **Planned on one mission:** one line under the patient names it, and the case goes on it.
+  Planned means a case for this patient on My cases or the Theatre list that is not started and
+  not cancelled, on a mission that is not completed.
+- **Planned on more than one:** the form asks **Which mission is this case on?** and you pick
+  one of them.
+- **Planned on none:** you pick one of the missions you are on, or **No mission**. If you are
+  on no mission that is still open, nothing is asked and the case has no mission.
+- Nothing is picked for you, and the case does not start until the question is answered.
+- The case follows [its mission's anesthesia settings](/admin/mission-anesthesia-settings/#which-cases-the-settings-reach).
+  A case with no mission follows the organization's own. The mission is set when the case
+  starts and is not changed afterwards.
+
+## The Now tab
+<Tags of="syncs-later anesthesia" />
+
+<Shot id="anesduring-03-now" where="ios-sim" alt="The Now tab of a running case: the In review line, the Emergency manual row, the patient header with the key facts from the assessment, the trend strip, the last readings and the buttons Round, Dose, Fluid / loss and Note">
+  Same app, a running surgeon-led case after eight rounds and no dose: the tabs with Watcher,
+  the header, the trend strip, the last readings, the four buttons and Next step.
 </Shot>
 
 - **NEXT** charts the template's next step. **Earlier…** back-times it; **Skip** and **Other
@@ -75,20 +100,27 @@ stays in place under the patient's name. **Emergency manual** is the first row o
   show in grey beside each field, never inside it.
 - **Dose**: a drug from the template's buttons, the drug list or typed, then dose, unit and
   route. Units are never converted.
+- **Drip instead…**, at the top of the dose form, starts a drip. Running drips are listed above
+  the buttons with **New rate** and **Stop**. See [Drips](/clinicians/anesthesia/drips/).
 - **Fluid / loss** and **Note**.
 - Timers (since the start, next round, since the spinal, tourniquet up) and quiet reminders
   for things not charted yet.
 - Three **checklist pauses**, each with its items as ticks. **About the checklist** carries the
   WHO credit line.
 
-The **Page** tab shows the record in the paper form's layout, as a view only.
+The **Page** tab shows the record in the paper form's layout, as a view only. A drip is a row
+of its own there: see [where a drip shows](/clinicians/anesthesia/drips/#where-a-drip-shows).
+A row's name is never cut. At a large text size a name that does not fit beside its unit gets
+the unit under it and a taller row, so it is not broken inside a word.
 
 ## Emergency manual
+<Tags of="offline anesthesia" />
 
 **Emergency manual** opens the Stanford Emergency Manual in the app, without a connection. On
 an open case the button is the first row of the **Now**, **Watcher**, **After** and **Summary**
 tabs, under the tab names. It scrolls away with the page: scroll the tab back to its top to find
-it. The **Page** tab has none. On a patient chart it is the first row of the **Info** tab, above
+it. The **Page** tab has none. On a [short case](/clinicians/anesthesia/short-cases/) it is the
+first row of the one screen. On a patient chart it is the first row of the **Info** tab, above
 **Demographics**. In the chart's **Dashboard** layout, open **Patient Info**: it is the first
 row there. It is not on the **Anesthesia record** bar. Clinician accounts also have it without a
 chart, under **Settings** → [**Start here**](/clinicians/anesthesia/#start-here).
@@ -110,6 +142,7 @@ chart, under **Settings** → [**Start here**](/clinicians/anesthesia/#start-her
   licence: [Sources and credits](/about/sources-and-credits/#stanford-emergency-manual).
 
 ## Correct an entry
+<Tags of="syncs-later anesthesia" />
 
 On **Summary**, **Strike** an entry: it stays on the record, struck through with your name and
 the time, and stops counting in totals. **Strike and chart the right one** opens its
@@ -118,10 +151,11 @@ Nothing is deleted.
 
 <Shot id="anesduring-04-summary-strike" where="ios-sim" alt="The Summary tab listing the record's entries oldest first, each with a Strike button, and one entry marked Not on the server">
   Same app, Summary of a running case, scrolled to the entries: rounds and notes with Strike
-  beside them, and the Sign record button.
+  beside them, the last one sent while the feature was switched off on the server. No dose.
 </Shot>
 
 ## Who is charting
+<Tags of="syncs-later anesthesia" />
 
 One person charts a case, on one phone, at a time.
 
@@ -132,24 +166,27 @@ One person charts a case, on one phone, at a time.
   for as long as that person charts.
 
 <Shots>
-  <Shot id="anesduring-05-someone-else" where="ios-sim" alt="A case opened on a second phone: a bar saying who is charting on another device, with Take over charting">
-    Same app, a case that another clinician's phone is charting: the bar under the tabs with Take
-    over charting.
+  <Shot id="anesduring-05-someone-else" where="ios-sim" alt="A case opened on a second phone: a box saying who is charting on another device and since when, with Take over charting">
+    Same app, a case that another clinician's phone is charting: the box under the tabs with Take
+    over charting, above the Emergency manual row.
   </Shot>
-  <Shot id="anesduring-06-hand-over" where="ios-sim" alt="Hand over charting: what is running, open reminders, totals so far, and who takes over">
-    Same app, Hand over on a running case: What is running, Open reminders, Totals so far and
-    the Who takes over? field with staff directory names.
+  <Shot id="anesduring-06-hand-over" where="ios-sim" alt="Hand over charting: what is running, open reminders, and who takes over">
+    Same app, Hand over on a running case with no dose charted: What is running, Open reminders
+    and the Who takes over? field with staff directory names.
   </Shot>
 </Shots>
 
 ## On the Theatre list
+<Tags of="partly anesthesia cases" />
 
 On the web, a running case's row on My cases and the Theatre list carries one line read from this
 record: time since anesthesia start, who is charting, how many lines are missing, and the last
 round with its age. Only people who can open the record see it. See
-[A running case's line](/clinicians/my-cases/#a-running-cases-line-beta).
+[A running case's line](/clinicians/my-cases/#a-running-cases-line-in-review). On the phone the line
+shows without a connection when the patient's chart is on your phone; for other cases it needs one.
 
 ## Offline and "Not on the server"
+<Tags of="syncs-later anesthesia" />
 
 - Offline, entries are saved on the phone, show **Waiting to sync** and go up by themselves.
 - If the server refuses an entry (the feature was switched off, or the record was signed on
@@ -163,5 +200,8 @@ round with its age. Only people who can open the record see it. See
 
 ## Related
 
+- [Drips, on the phone](/clinicians/anesthesia/drips/)
+- [Short cases, on the phone](/clinicians/anesthesia/short-cases/)
+- [When the surgeon leads](/clinicians/anesthesia/surgeon-led/)
 - [After surgery](/clinicians/anesthesia/after/)
 - [The iPhone app and working offline](/clinicians/mobile-app/)

@@ -560,6 +560,42 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
   },
 
+  // ── Test notices (notification-taps plan, D9): the same switch as test accounts, to test
+  //    accounts only, with a scope of its own. ──
+  {
+    path: ["notices", "send"],
+    summary: "Send test notices to a test account or a set of them, through the real send path (test servers only)",
+    args: [],
+    options: [
+      {
+        name: "kind",
+        value: "id|all",
+        description: "A kind of notice (firstline notices kinds lists them), or all: one of each kind the account's role gets",
+      },
+      { name: "to", value: "e-mail or label", description: "A test account's e-mail address, or the label of a set of test accounts" },
+    ],
+    oneOf: [["kind"], ["to"]],
+    scope: "notices:send",
+    notes: [
+      "Works only where test accounts are switched on (ALLOW_TEST_ACCOUNTS_ON), and only to test accounts.",
+      "Each notice goes the way a real one does: a row in the app, the unread count, iPhone push and the",
+      "staff bot, as each account's settings say. Every message starts with \"Test: \".",
+      "Never sent: a call's ring and its stop (they need a live call), the device test push, announcements.",
+      "Kinds about a patient or a mission use the set's own made-up ones (--with-patients, --mission-shape);",
+      "without them those kinds are skipped, with the reason. A staff message needs a chat the account is in.",
+      "--kind all goes to an account once a minute; single kinds 20 times a minute.",
+      "The notices go when the set is removed (firstline test-accounts remove).",
+    ],
+  },
+  {
+    path: ["notices", "kinds"],
+    summary: "List the kinds of notice, what a tap opens, and whether notices send sends each",
+    args: [],
+    options: [],
+    scope: null,
+    notes: ["Read from this CLI's copy of the notice catalog; no server is asked."],
+  },
+
   // ── My cases (package C) ──
   {
     path: ["cases", "list"],

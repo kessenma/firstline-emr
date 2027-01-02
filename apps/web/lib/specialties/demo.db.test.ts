@@ -14,7 +14,7 @@ import { KEEP_TABLES, WIPE_TABLES } from "@/lib/demo/resetPlan";
 import { seedId } from "@/lib/demo/seed";
 import { SPACE_TABLES } from "@/lib/demo/spaces";
 import { hashVisitorKey } from "@/lib/demo/visitorRules";
-import { builtinFieldId, unsortedSpecialtyId } from "./builtin";
+import { BUILTIN_SPECIALTY_FIELDS, builtinFieldId, unsortedSpecialtyId } from "./builtin";
 
 const url = process.env.SPECIALTIES_DEMO_TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
@@ -293,7 +293,8 @@ describe.skipIf(!url)("the specialty tables on a demo, on a scratch database", (
     expect(await count("user_specialties where demo_space is not null")).toBe(0);
     expect(await count("patient_specialties where demo_space is not null")).toBe(0);
     expect(await count("specialties where field_id = $1", [builtinFieldId("unsorted")])).toBe(0);
-    expect(await count("specialties")).toBe(10);
+    // The built-in specialties only (20 since migration 0112 added Medicine and two names).
+    expect(await count("specialties")).toBe(BUILTIN_SPECIALTY_FIELDS.flatMap((f) => f.specialties).length);
     expect(await unsound()).toEqual(SOUND);
     // And the next write is followed.
     const sara = seedId("users", "sara");

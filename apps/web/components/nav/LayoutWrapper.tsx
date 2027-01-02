@@ -43,6 +43,10 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
     pathname.startsWith("/admin-signup/") &&
     pathname !== "/admin-signup/verify";
 
+  // The page for local staff (a link from a mission's drugs sheet): the page and nothing around
+  // it, in the document's own scroll.
+  if (pathname.startsWith("/mission-drugs/")) return <>{children}</>;
+
   if (isAdminSignupToken || isTelegramPatient) {
     return (
       <div className="fixed inset-0 w-full h-full overflow-auto">

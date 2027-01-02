@@ -1,5 +1,5 @@
 // The Verify-Auth tool's routes (authenticator code, passkey, Zitadel probe):
-// - each answers 403 to a visitor without a session and to staff who are not
+// - each answers 401 to a visitor without a session and 403 to staff who are not
 //   administrators, before it reads anything;
 // - the code check counts wrong codes on the account's one limit on tries
 //   (lib/signInLimits.ts): an account that waits at sign-in waits here, and
@@ -150,9 +150,9 @@ describe("Verify-Auth routes need an administrator", () => {
   ];
 
   for (const [name, call] of calls) {
-    test(`${name}: 403 without a session, before reading anything`, async () => {
+    test(`${name}: 401 without a session, before reading anything`, async () => {
       const res = await call();
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(401);
       expect(reads).toEqual([]);
       expect(fetched).toEqual([]);
     });

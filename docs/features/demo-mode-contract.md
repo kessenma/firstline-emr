@@ -21,7 +21,7 @@ export interface DemoInfo {
   notice: string;
   /** The choices the entry may offer (since 22 Dec 2026). Optional. */
   entry?: {
-    kinds: Array<{ role: DemoRole; label: string; field?: string; specialties?: string[]; beta?: boolean }>;
+    kinds: Array<{ role: DemoRole; label: string; field?: string; specialties?: string[]; beta?: boolean; forSetup?: …; notFor?: DemoSetup[] }>;
     guides: Partial<Record<DemoRole, string>>;
   };
 }
@@ -44,10 +44,26 @@ demo?: DemoInfo | null;
 - `entry` ([specialties and demo entry](./specialties-and-demo-entry/README.md), D14): the kinds
   of account a visitor may ask for. `label` is the account type as people read it ("Triage",
   "Clinician"), `field` a clinician's field, and `specialties` the names one of which must be
-  sent with that kind; a kind without the list takes no specialty. Today: `triage`, and `doctor`
-  with the field "Orthopedics" and its eight specialties. `guides` holds a docs address per kind
+  sent with that kind; a kind without the list takes no specialty. Today: `triage`, `doctor`
+  with the field "Orthopedics" and its eight specialties, and (since 31 Dec 2026) `anesthesia`
+  with the field "Anesthesia", `beta: true` and no list: its copy holds Anesthesia because the
+  seeded anesthesia clinician it is made from does. A kind may carry `notFor`: the answers to
+  "Surgical missions or telehealth?" after which it is not offered (`anesthesia`: `telehealth`,
+  the anesthesia record needs surgery); clients leave it out after that answer
+  (`kindOfferedAfter`, `entrySetup.ts`) and the server refuses it with that `setup` (400). A kind may carry `forSetup`: its field
+  and names for an answer to "Surgical missions or telehealth?" (`doctor` after `telehealth`:
+  "Medicine" and the built-in Medicine names). A request with that `setup` must send one of
+  those names instead (`kindForSetup`, `entrySetup.ts`); older clients never send them. `guides` holds a docs address per kind
   and one under `admin` for what admin rights add. A client draws its questions from `entry`
   and nothing else; an older server sends none, and the client offers `roles` as before.
+- `setup` / `setups` / `leftOutPatients` / `leftOutMissions` (org-modules D14, 31 Dec 2026): in the profile a
+  visitor's own session reads, `setup` is their answer to "Surgical missions or telehealth?"
+  (`types.ts` has the details). While it is `telehealth`, `leftOutPatients` lists the ids of the
+  space's copies of the seeded (surgical) patients: the phone's synced lists leave them out
+  (`patientIdsLeftOut`, `setupPatients.ts`), as the web's lists do on the server. Charts opened
+  by id are not affected. Absent for everyone else. In the same profile `leftOutMissions` lists
+  the seeded (surgical) missions, which the phone's mission lists leave out (`missionIdsLeftOut`,
+  `setupMissions.ts`) as the web's mission routes do.
 
 ## 2. Entering
 
@@ -261,3 +277,29 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
 | `DEMO_REVIEWER_PASSWORD` | Optional, demo only. When set, every reset also creates the admin account `reviewer@demo.firstline.local` with this password (plan Q5). Clients need to know nothing about it: it signs in through the ordinary password form. |
 
 `isDemo()` in `apps/web/lib/demo/config.ts` is the only place that reads them.
+
+## 9. Add demo patients
+
+A demo visitor's own account (the session's; `demo.setup` is in the profile for them alone) can
+add made-up patients to its own space from the demo's pool (Kyle's DP1-DP5). Types, words and
+answer readers: `@firstline/shared/demo` (`addPatients.ts`); server: `lib/demo/addPatients.ts`.
+
+| Request | Answer |
+| --- | --- |
+| `GET /api/demo/patients/add` | 200 `{ kind, language, remaining, total }`: `kind` is `telehealth` for a telehealth visitor, `surgical` otherwise; `language` the visitor's last choice (default `ar` for telehealth, `en` for surgical) |
+| `POST /api/demo/patients/add` `{ language?, count? }` | 200 `{ ok: true, patientIds, medgemmaAsked, message, kind, language, remaining, total }` |
+| | 400 `{ error }`: `language` not a pool language (`ar`, `en`) or `mix`; `count` not 1-5 |
+| | 401 nobody signed in; 403 the demo's refusal body for anyone who is not a visitor's own account; 404 off a demo |
+| | 409 `{ error, kind, remaining: 0, total }`: every case of the pool was drawn by this visitor |
+| `POST /api/demo/sample-intake` (old builds) | 200 `{ ok, patientIds, medgemmaAsked, message }`: the same with Arabic and 5 |
+
+- 5 cases a tap (`ADD_DEMO_PATIENTS_COUNT`), at random, never one this visitor's space already
+  drew; with fewer left, what is left. Mix gives the pool's languages in turn (3 and 2).
+- The patients reach the phone by sync like any other in the space. Clients refresh the list and
+  MedGemma's marks at once and every 15 s for four minutes after an add.
+- Nothing in an answer names a case's test labels (expected specialty, look first, reason): they
+  stay in the server's `demo_patient_pool` table, which is not synced or backed up.
+- Clients show one line under the button (`demoPatientsLine`): what the button does and how many
+  are left, "Adding 5 patients…", the server's `message` plus what is left, or "You have added
+  all 100 demo patients. Leave the demo to start again." with the button off.
+

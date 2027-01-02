@@ -73,6 +73,8 @@ jest.mock('../visits', () => ({
 }));
 jest.mock('../anesthesia/EmergencyManualEntry', () => ({ EmergencyManualEntry: () => null }));
 jest.mock('../cases/PatientCasesBlock', () => ({ PatientCasesBlock: () => null }));
+// The modules seam (hooks/useModule) reads the organization profile: none here, the defaults.
+jest.mock('../../../hooks/useOrgProfile', () => ({ useOrgProfile: () => ({ profile: null }) }));
 jest.mock('../../units/MeasureEntryField', () => ({ MeasureEntryField: () => null }));
 jest.mock('../../units/MeasureValue', () => ({ MeasureValue: () => null }));
 jest.mock('../../form/SelectField', () => ({ SingleSelectField: () => null }));
@@ -169,7 +171,8 @@ describe('a patient with no date of birth, in the phone chart', () => {
     expect([dob.getFullYear(), dob.getMonth(), dob.getDate(), dob.getHours()]).toEqual([1992, 0, 10, 0]);
 
     const view = render(<PatientInfoView />, { wrapper });
-    expect(shownFor(view, 'Date of Birth')).toBe('January 10th, 1992');
+    // Q12: the month by name in English too (was "January 10th, 1992")
+    expect(shownFor(view, 'Date of Birth')).toBe('10 Jan 1992');
   });
 
   it('saving another field of such a patient sends that field only: no date of birth', async () => {

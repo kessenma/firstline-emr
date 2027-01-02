@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Pool } from "pg";
 import { SERVER_ONLY_BACKUP_TABLES, backupTablesFor } from "@/lib/backup/tables";
 import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "@/lib/backup/columnMaps";
-import { builtinFieldId, unsortedSpecialtyId } from "./builtin";
+import { BUILTIN_SPECIALTY_FIELDS, builtinFieldId, unsortedSpecialtyId } from "./builtin";
 
 const url = process.env.SPECIALTIES_RESTORE_TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
@@ -133,8 +133,9 @@ describe.skipIf(!url)("restoring, on a scratch database", () => {
     holdingsAtStart = await holdings();
     catalogueAtStart = await catalogue();
     expect(holdingsAtStart.length).toBeGreaterThan(20);
-    expect(backup.specialties.records.length).toBe(11);
-    expect(backup.specialty_fields.records.length).toBe(4);
+    // The built-in rows (builtin.ts) and the one `unsorted` name made above.
+    expect(backup.specialties.records.length).toBe(BUILTIN_SPECIALTY_FIELDS.flatMap((f) => f.specialties).length + 1);
+    expect(backup.specialty_fields.records.length).toBe(BUILTIN_SPECIALTY_FIELDS.length);
     expect(catalogueAtStart).toContainEqual({
       id: unsortedSpecialtyId(MADE_UP),
       field_id: builtinFieldId("unsorted"),

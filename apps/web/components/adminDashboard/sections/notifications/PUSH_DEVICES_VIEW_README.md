@@ -316,7 +316,7 @@ Potential improvements:
 
 ## Related Documentation
 
-- **Push Devices Implementation**: See `PUSH_DEVICES_IMPLEMENTATION_SUMMARY.md`
+- **How notifications work**: see the developer page `apps/docs/content/docs/developers/notifications.mdx`
 - **Migration Guide**: See `apps/web/db/migrations/PUSH_DEVICES_MIGRATION_GUIDE.md`
 - **API Documentation**: See `apps/web/app/api/user/device-token/route.ts`
 - **Database Schema**: See `apps/web/db/schema/pushDevices.ts`

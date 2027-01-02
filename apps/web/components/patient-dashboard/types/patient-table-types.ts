@@ -18,7 +18,7 @@ export interface PatientTableProps {
     handleArchive: (index: number) => void
     updatePatient: (id: string, data: Partial<Patient>) => Promise<Patient>
     userType: "triage" | "doctor"
-    handleSpecialtyChangeWithNotification: (patientId: string, specialty: DoctorSpecialtyList) => Promise<void>
+    handleSpecialtyChangeWithNotification: (patientId: string, specialty: DoctorSpecialtyList | DoctorSpecialtyList[]) => Promise<void>
     loadingStates: Record<string, string | boolean>
     setLoadingStates: Dispatch<SetStateAction<Record<string, string | boolean>>>
     recentlyChangedIds?: Set<string>

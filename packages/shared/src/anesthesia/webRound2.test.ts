@@ -361,7 +361,11 @@ describe('the short case', () => {
     { name: 'a block with no dose', kind: 'nerve_block', over: { events: [start, end, note] as never }, missing: ['No dose charted'] },
     { name: 'a block with a dose', kind: 'nerve_block', over: { events: [start, end, note] as never, doses: [aDose] as never }, missing: [] },
     { name: 'a sedation with no dose', kind: 'sedation_elsewhere', over: { events: [start, note] as never }, missing: ['No end time', 'No dose charted'] },
-    { name: 'a sedation given as a drip', kind: 'sedation_elsewhere', over: { events: [start, end, note] as never, infusionSteps: steps() }, missing: [] },
+    // A drip counts as the dose. (The fixture's second drip has no stop: it is the next line's.)
+    { name: 'a sedation given as a drip', kind: 'sedation_elsewhere', over: { events: [start, end, note] as never, infusionSteps: steps().slice(0, 4) }, missing: [] },
+    { name: 'a drip with no stop on a finished short case', kind: 'sedation_elsewhere', over: { events: [start, end, note] as never, infusionSteps: steps() }, missing: ['Samplamine drip: no stop charted, started 14:20'] },
+    // The fixture's case is signed: it is over even with no end charted. (A running case lists no drip: dripNoStop.test.ts.)
+    { name: 'a drip with no stop on a signed short case with no end', kind: 'sedation_elsewhere', over: { events: [start, note] as never, infusionSteps: steps() }, missing: ['No end time', 'Samplamine drip: no stop charted, started 14:20'] },
     { name: 'a struck dose does not count', kind: 'nerve_block', over: { events: [start, end, note] as never, doses: [{ ...aDose, status: 'entered_in_error' }] as never }, missing: ['No dose charted'] },
     { name: 'an empty note is no note', kind: 'airway_help', over: { events: [start, end, { ...note, detail: '  ' }] as never }, missing: ['No note'] },
     { name: 'airway help with no dose', kind: 'airway_help', over: { events: [start, end, note] as never }, missing: [] },

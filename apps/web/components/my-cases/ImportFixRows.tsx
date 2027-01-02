@@ -11,6 +11,7 @@ import { IconButton } from "@/components/ui/button";
 import type { ValidationIssue } from "../create-patient/csvMatch";
 import { EditableDateCell, EditableSelectCell, EditableTextCell, RowIssuesPanel } from "../create-patient/csvRowFix";
 import { STANDBY_CHOICES, type FIX_COLUMNS, type FixRow } from "./importFix";
+import { t } from "@firstline/shared/i18n";
 
 export function ImportFixRows({
   rows,
@@ -42,8 +43,8 @@ export function ImportFixRows({
         onApply={onApply}
         onApplyAll={onApplyAll}
         blockedWord="fix them to plan these rows"
-        errorHint="Edit the cell in the table, take a fix, or leave the row out."
-        correctedHint="Fixed on reading:"
+        errorHint={t("Edit the cell in the table, take a fix, or leave the row out.")}
+        correctedHint={t("Fixed on reading:")}
       />
       <div className="max-h-72 overflow-auto rounded-md border border-border">
         <table className="w-max min-w-full border-collapse text-sm">

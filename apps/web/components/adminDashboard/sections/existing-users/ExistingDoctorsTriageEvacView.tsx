@@ -1,7 +1,10 @@
 // apps/web/components/auth/adminDashboard/sections/ExistingDoctorsTriageEvacView.tsx
 'use client';
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { accountTypeWord } from "@firstline/shared/patient";
+import { accountTypeLabel } from "@/lib/i18n/labels";
+import { t } from "@firstline/shared/i18n";
 import React, { useState, useMemo, useEffect } from 'react';
 import { Minus, Edit, Search, X, Download, Mail, FileText, Globe, LogOut } from 'lucide-react';
 import { AlertDialog } from "@/components/ui/alert-dialog";
@@ -34,12 +37,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useToast } from '@/components/hooks/useToast';
 import { isClinician } from "@firstline/shared/user";
 import { licensesFromAnswer, type LicenseView } from '@/lib/admin/medicalLicenseAnswer';
+import { emptyAccountTabText } from '@/lib/admin/accountTabs';
+import { AccountTabs } from '../../shared/AccountTabs';
 
 
 export default function ExistingDoctorsTriageEvacView() {
     const {
-        existingUsers,
-        searchedUsers,
+        shownUsers,
+        accountTab,
+        setAccountTab,
+        tabCounts,
         loadingExistingUsers,
         handleMoveToDenied,
         handleEndSessions,
@@ -179,7 +186,7 @@ export default function ExistingDoctorsTriageEvacView() {
             render: (_: any, user: User) => (
                 <div className="flex items-center gap-1.5">
                     <RoleIcon accountType={user.accountType} className="w-4 h-4 shrink-0" />
-                    <span>{accountTypeWord(user.accountType)}</span>
+                    <span>{accountTypeLabel(accountTypeWord(user.accountType))}</span>
                 </div>
             )
         },
@@ -192,7 +199,7 @@ export default function ExistingDoctorsTriageEvacView() {
                         onClick={() => setDenyUser(user)}
                         variant="outline"
                         size="sm"
-                        aria-label={`Deny ${user.firstName ?? ''} ${user.lastName ?? ''}`.trim()}
+                        aria-label={t("Deny {name}", { name: `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() }).trim()}
                     >
                         <Minus className="w-4 h-4" />
                     </Button>
@@ -241,7 +248,7 @@ export default function ExistingDoctorsTriageEvacView() {
         {
             key: 'approvalDate',
             header: 'Approval Date',
-            render: (value: string | undefined) => value ? new Date(value).toLocaleDateString() : 'N/A'
+            render: (value: string | undefined) => value ? clinicalDateOr(new Date(value).toLocaleDateString(), new Date(value)) : 'N/A'
         },
         {
             key: 'doctorSpecialty',
@@ -327,14 +334,26 @@ export default function ExistingDoctorsTriageEvacView() {
                 </div>
             )}
 
+            {/* All / Clinicians / Triage, with counts (as the phone) */}
+            {!isLogsExpanded && (
+                <div className="mb-4">
+                    <AccountTabs
+                        value={accountTab}
+                        onChange={setAccountTab}
+                        counts={loadingExistingUsers ? undefined : tabCounts}
+                        label="Show existing users"
+                    />
+                </div>
+            )}
+
             {/* Only show table when logs are not expanded */}
             {!isLogsExpanded && (
                 <div className="overflow-x-auto w-full">
                     {loadingExistingUsers ? (
                         <div className="py-4 text-center bg-card text-foreground">Loading users...</div>
-                    ) : existingUsers.length > 0 ? (
+                    ) : shownUsers.length > 0 ? (
                         <Table
-                            data={searchTerm ? searchedUsers : existingUsers}
+                            data={shownUsers}
                             columns={columns}
                             backgroundColor="background"
                             textColor="foreground"
@@ -347,7 +366,10 @@ export default function ExistingDoctorsTriageEvacView() {
                         />
                     ) : (
                         <div className="py-4 text-center bg-card text-foreground">
-                            No existing users found.
+                            {emptyAccountTabText(
+                                accountTab,
+                                searchTerm ? 'No existing users match this search.' : 'No existing users found.',
+                            )}
                         </div>
                     )}
                 </div>
