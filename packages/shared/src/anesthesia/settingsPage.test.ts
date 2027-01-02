@@ -33,11 +33,16 @@ describe('the words of the page', () => {
     expect(page.SETTING_WORDS.dripFigure.defaultWords).toBe('off');
   });
 
-  test('the minutes between rounds: kept for a screen that does not use them yet, and never an alarm', () => {
+  test("the minutes between rounds: the phone's After tab counts with them, and never an alarm", () => {
     const help = page.SETTING_WORDS.recoveryRoundMinutes.help;
-    // Nothing reads the stored minutes yet (the phone's recovery screen counts its own built-in
-    // interval), so the sentence promises no reminder. Change both when a screen reads them.
-    expect(help).toContain("It is kept for the record's recovery screen, which does not use it yet.");
+    // The phone's After tab reads the stored minutes: its case screen hands the mission's figure
+    // (useCaseMissionSettings) to the tab, which counts when the next round is due with it
+    // (apps/mobile, utils/__tests__/anesthesiaSettingsWords.test.ts holds that). The web's record
+    // does not read them, so the sentence names the phone app only. Still no reminder is promised.
+    expect(help).toBe(
+      'How often rounds are charted in recovery on this mission. The After tab in the phone app counts with it. It is not an alarm: nothing sounds and nothing is coloured.',
+    );
+    expect(help).not.toMatch(/does not use it yet|kept for/);
     expect(help).not.toMatch(/shows when|reminder/i);
     expect(help).toContain('It is not an alarm: nothing sounds and nothing is coloured.');
     expect(page.SETTING_WORDS.recoveryRoundMinutes.defaultWords).toBe('15 minutes');

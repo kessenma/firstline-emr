@@ -36,7 +36,7 @@ import { canSendAgain, unsentWhy, type UnsentChange } from '../../../../utils/an
 import { BigButton } from '../parts';
 import { AssessmentCardView } from './AssessmentCardView';
 import { AssessmentFormView, type AssessmentSaveResult } from './AssessmentFormView';
-import { ClearanceMarksBox } from './ClearanceMarksBox';
+import { ClearanceMarksBox, type TriageMarkDoor } from './ClearanceMarksBox';
 
 export interface AssessmentPageProps {
   /** True until the phone's table has been read once. */
@@ -46,6 +46,8 @@ export interface AssessmentPageProps {
   /** Assessment id → the refusal the phone keeps for it. */
   held: ReadonlyMap<string, UnsentChange>;
   marks: MarksToShow;
+  /** The triage mark's button. Left out: the box only shows the marks. */
+  triage?: TriageMarkDoor;
   mayWrite: boolean;
   weightLine: string;
   allergyLine: string;
@@ -61,6 +63,7 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({
   rows,
   held,
   marks,
+  triage,
   mayWrite,
   weightLine,
   allergyLine,
@@ -120,7 +123,7 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({
         </Text>
       </View>
 
-      <ClearanceMarksBox marks={marks} />
+      <ClearanceMarksBox marks={marks} triage={triage} />
 
       {mayWrite ? null : (
         <Text style={[styles.text, { color: colors.text }]} testID="assessment-read-only">

@@ -50,6 +50,9 @@ import {
   USE_LIST_AS_IT_IS,
 } from '@firstline/shared/anesthesia';
 import { createI18n, setActiveI18n, setLanguage } from '@firstline/shared/i18n';
+import { event, reading, record, at } from '@firstline/shared/anesthesia/testing';
+import { MINUTE_MS } from '@firstline/shared/anesthesia';
+import { afterView } from '../anesthesia/after';
 import { said } from '../anesthesia/reader';
 import { formatWhen } from '../anesthesia/settingsPage';
 import { SETTINGS_SENTENCES } from '../anesthesia/settingsWords';
@@ -175,5 +178,28 @@ describe('the time of the last change', () => {
     const shown = formatWhen(new Date(2027, 0, 1, 3, 40).toISOString());
     expect(shown).toContain('2027-01-01');
     expect(shown).toContain('03:40');
+  });
+});
+
+// The help of "Minutes between rounds in recovery" says: "The After tab in the phone app counts
+// with it." Held here against the code, so the sentence cannot go stale unseen again.
+describe("what the settings page says of the minutes between rounds is true of this app", () => {
+  it('says so in the shared words', () => {
+    expect(SETTING_WORDS.recoveryRoundMinutes.help).toContain('The After tab in the phone app counts with it.');
+  });
+
+  it("the After tab counts when the next round is due with the mission's minutes", () => {
+    // Anesthesia ended 14:50, the last round was charted 15:00, and it is 15:05 (test times).
+    const ended = record({ events: [event('anesthesia_start', '14:00'), event('anesthesia_end', '14:50')], readings: [reading('15:00')] });
+    expect(afterView(ended, at('15:05'), 20).nextRoundInMs).toBe(15 * MINUTE_MS);
+    expect(afterView(ended, at('15:05'), 45).nextRoundInMs).toBe(40 * MINUTE_MS);
+  });
+
+  it("the case screen hands the After tab the mission's own figure, and the tab counts with it", () => {
+    const screen = readFileSync(join(SRC, 'screens', 'anesthesia', 'AnesthesiaCaseScreen.tsx'), 'utf8');
+    expect(screen).toMatch(/const settings = useCaseMissionSettings\(/);
+    expect(screen).toContain('recoveryRoundMinutes={settings.recoveryRoundMinutes}');
+    const tab = readFileSync(join(SRC, 'components', 'patient-chart', 'anesthesia', 'AfterView.tsx'), 'utf8');
+    expect(tab).toContain('afterView(record, nowMs, recoveryRoundMinutes)');
   });
 });

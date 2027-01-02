@@ -1,1 +1,2 @@
+- 2027-01-01: On the Page tab, on the web's page and on the printed sheet, each rate of a drip has a line of its own, so two rates set a minute apart are no longer printed over each other.
 - 2027-01-01: A drip shows as a row on the phone's Page tab: a line from its start to its stop, the same whatever the rate.
