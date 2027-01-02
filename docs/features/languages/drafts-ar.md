@@ -622,3 +622,66 @@ was found; the same reader wrote and re-read the texts.
 - Not marked yet, so still English on the page: "Level: …", the built-in minutes' draft note,
   "Last changed by …" and the member's read-only sentence (see the comment in settingsWords.ts).
   When they are marked, they should reuse the words above.
+
+## Anesthesia rows, second build (2027-01)
+
+Written by the drafting worker on 2027-01-02, branch `lang/drafts-anes-tonight`: the rows tonight's
+anesthesia work left `new` outside audience `it`. **Machine drafts, status `machine`; no native
+speaker has read them.**
+
+- 56 rows, all audience clinical, 54 of them safety rows, in one batch through the tool's
+  import, then one second-look batch of 4 rows. Files:
+  `apps/mobile/src/components/patient-chart/anesthesia/SummaryView.tsx` 4,
+  `apps/mobile/src/components/start-here/startHereContent.ts` 6,
+  `apps/mobile/src/utils/anesthesia/assessment.ts` 3,
+  `apps/mobile/src/utils/anesthesia/settingsWords.ts` 1,
+  `apps/mobile/src/utils/anesthesia/shortCase.ts` 18,
+  `apps/web/components/anesthesia-drugs/MissionDrugsButton.tsx` 2,
+  `apps/web/components/anesthesia-drugs/MissionDrugsView.tsx` 17,
+  `packages/shared/src/anesthesia/caseMission.ts` 5.
+- The tool refused no row; `check` passed after each import. No row drafted before this round
+  changed (a script compares every row with main a0752c3e5).
+- Worded as the drafted anesthesia rows are:
+  Theatre list قائمة العمليات, drip تسريب, drip totals إجماليات التسريب, recovery الإفاقة, round
+  جولة, mission البعثة, record السجل, chart (verb) تدوين, limit check فحص الحد الأقصى, struck
+  مشطوب, Short case حالة قصيرة, the After tab تبويب «بعد», Done «تم» (as the drafted rows say).
+  New this round: date and time wheels العجلات, store room المخزن, spelling التهجئة.
+- The four short case kinds that already had a draft elsewhere (Airway help, Line placement,
+  Epidural or pain procedure, Sedation outside the operating room) and Other reuse that draft
+  letter for letter.
+
+### The second look
+
+I read the Arabic of all 56 rows alone, wrote down what each says in English, and compared by
+script. **4 rows changed.** No lost negation, no swapped before/after, no changed limit was
+found; the same reader wrote and re-read the texts.
+
+| Id | Before | After | Why |
+|---|---|---|---|
+| `rb559c8437c` | كما يُقال عادةً: … | بكلماتك المعتادة: الجناح، قسم الطوارئ. يمكن تركه فارغًا. | read as "as it is commonly said"; the English means in your own words |
+| `r694f696379` | المطلوب | ما طُلب | also reads "what is required"; the page says on purpose that no line says what is needed |
+| `r016332ead8` | …، مجموعة حسب الدواء والوحدة… | الجرعات في سجلات التخدير لهذه البعثة، تُجمع لكل دواء ووحدة ك… | مجموعة also reads "grouped"; the doses are added up |
+| `r4b1a8f3e82` | المستخدَم | ما استُخدم | without its vowel mark it reads "the user" |
+
+### Rows I am least sure of
+
+| Id | English | Draft | Why |
+|---|---|---|---|
+| `r694f696379` | Asked for | ما طُلب | Title of the medicine requests part: ما طُلب (what was asked for), not the مطلوب of "Asked for, no case yet", to keep "what is needed" out |
+| `rfab37aa6de` | # requests | # طلب | Plural of requests (six forms, like "# case"): # طلب, طلب واحد, طلبان, # طلبات, # طلبًا, # طلب |
+| `r8d5fd0797f` | Nothing is kept until you turn the wheels and tap Done. | لا يُحفظ شيء حتى تُدار العجلات ويُضغط على «تم». | The phone's date and time wheels: العجلات; a reader may prefer عجلات الاختيار |
+| `rc2d1714a21` | In an open case: Drip instead is at the top of the dose form. After th… | داخل حالة مفتوحة: يوجد «تسريب بدلًا من ذلك…» في أعلى نموذج الجرعة. وما… | "In an open case" as حالة مفتوحة (a case opened on screen), not the glossary's جارية (status: visit) |
+| `rb559c8437c` | As you would say it: the ward, the emergency room. It can be left empt… | بكلماتك المعتادة: الجناح، قسم الطوارئ. يمكن تركه فارغًا. | The ward as الجناح; القسم or العنبر are the other choices |
+| `r9061a04a31` | This case goes on {mission}, the mission this patient is planned on. | تتبع هذه الحالة البعثة {mission}، وهي البعثة التي خُطِّط لهذا المريض ف… | "This case goes on {mission}": تتبع هذه الحالة البعثة {mission} |
+
+### Glossary, code, older drafts
+
+- Glossary words met in another meaning, kept out on purpose: Open (status: visit) in "an open
+  case"; Emergency (priority) in "the emergency room"; Chart (noun) in "Chart a short case"
+  (the verb); Signed (status) in "until it is signed" (the verb).
+- Needs a code change: none found. May not fit: none (the buttons are two or three words).
+- The English note of "Drugs for {name}" gives a person's name as the example; the code passes
+  the mission's name.
+- An older draft I would change:
+  `Started` (short case, shortCase.ts) is drafted تاريخ البدء (start date); the field holds a date and a
+  time. This round's `Started: {time}` says وقت البدء. Not changed (an older draft).
