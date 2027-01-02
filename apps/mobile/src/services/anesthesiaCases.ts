@@ -99,6 +99,12 @@ export async function currentAuthor(): Promise<Author> {
   return { id: user?.id ?? null, name, deviceId: await getDeviceId() };
 }
 
+/** The account signed in on this phone, or null. Read at once, for a hook that cannot wait. */
+export function currentUserId(): string | null {
+  const user = TokenStorage.getUser() as { id?: string } | null;
+  return typeof user?.id === 'string' && user.id ? user.id : null;
+}
+
 const nowIso = () => new Date().toISOString();
 
 /** What an entry needs to know about its case. */
@@ -168,8 +174,12 @@ export async function saveAssessment(
   return { ok: true, id: read.value.id };
 }
 
-/** Starts a case on a patient. Returns the new case's id. This phone charts it from now on. */
-export async function startCase(patientId: string, value: StartCaseValue): Promise<string> {
+/**
+ * Starts a case on a patient. Returns the new case's id. This phone charts it from now on.
+ * `missionId`: the mission the start form settled on (the one the patient is planned on, or the
+ * person's pick); null or left out, the case has no mission. It is set here once and never changed.
+ */
+export async function startCase(patientId: string, value: StartCaseValue, missionId?: string | null): Promise<string> {
   const caseId = newRecordId();
   await run(
     startCaseStatements({
@@ -179,6 +189,7 @@ export async function startCase(patientId: string, value: StartCaseValue): Promi
       author: await currentAuthor(),
       nowIso: nowIso(),
       newId: newRecordId,
+      missionId,
     }),
   );
   return caseId;

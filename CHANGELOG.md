@@ -18,6 +18,7 @@ How to add a line:
 ### Added
 
 - [staff] [phone] A short anesthesia record for work outside an operation.
+- [admins] [web] A mission's Drugs page shows what the anesthesia records say was used and what was asked for.
 - [staff] [phone] A mission's anesthesia settings can be set on the phone.
 - [staff] [phone] The assessment before anesthesia can be written on the phone, also without a connection.
 - [admins] [web] An admin can let anesthesia leads change the drug list and the case templates; every change is kept with who and when (beta).
@@ -57,6 +58,8 @@ How to add a line:
 ### Changed
 
 - [staff] [web, phone] The anesthesia record is marked "In review" in place of "Beta".
+- [staff] [phone] An anesthesia case started from a chart takes the mission the patient is planned on; with none or several, the form asks which.
+- [it] [server] A new anesthesia case keeps the mission it names only when the patient has a case on that mission or the person who starts it is on it.
 - [staff] [web, phone] A mission's "Anesthesia lead" and "Surgical lead" are now "Head of anesthesia" and "Head of surgery".
 - [staff] [web, phone] Signing out ends your session on the server.
 - [staff] [phone] A clinician's phone holds only the charts that clinician may open.

@@ -180,6 +180,7 @@ taking the marker away, leaving the mission or completing it ends the rights at 
 | The organization's switch itself | Only an admin turns it on or off, as a field of the organization's profile (`POST /api/admin/POST/org-profile`) |
 | Another mission's settings or requests | A mission the caller is not a current member of answers 404, like a mission that does not exist |
 | A dose in a template | A template is a name, a technique, steps, drug buttons and reminders. A body with any other field is refused, and so is a drug button that is not a drug of the list, for admins and heads of anesthesia alike |
+| A mission's Drugs page | `GET /api/anesthesia/mission-drugs` answers admins only, for now. Anyone else gets 404, whatever marker they hold (<Source path="apps/web/app/api/anesthesia/mission-drugs/route.ts" />) |
 | An admin page, or anything in My cases beyond the planning rights above | |
 
 A mission's settings and its queue of requests can be read by its current members and by admins.
@@ -193,6 +194,23 @@ A guard test (<Source path="apps/web/lib/anesthesia/leadRights.guard.test.ts" />
 above for an account in each state it can be in, and lists every file that names the marker
 outside My cases' folders. The same states run against the real routes in
 <Source path="apps/web/lib/anesthesia/round2.db.test.ts" />.
+
+### The mission of a new anesthesia case
+
+Whoever may write a patient's anesthesia record may start a case (`POST /api/anesthesia/cases`),
+and the body may name a mission. That mission decides whose case list shows the case and whose
+Anesthesia settings reach it, so the server does not take any mission a body names. It stores
+the mission only when:
+
+- the patient already has a case on that mission, in any state, or
+- the caller is a current member of that mission.
+
+A mission that does not pass is left out. The case is kept, with no mission, and nothing charted
+is refused. No marker and no kind of account is asked. The rule is `missionAcceptedForNewCase`
+in <Source path="packages/shared/src/anesthesia/caseMission.ts" />, asked by
+<Source path="apps/web/lib/anesthesia/caseMission.ts" /> and run against the real route in
+<Source path="apps/web/lib/anesthesia/caseMission.db.test.ts" />. The phone's start form asks
+the narrower `missionChoiceForNewCase` of the same file, which decides no right.
 
 ## Other records
 

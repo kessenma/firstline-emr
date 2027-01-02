@@ -353,7 +353,7 @@ None. Q72 is answered (see [Decisions from Kyle](#decisions-from-kyle)).
 | Phase | Status |
 | --- | --- |
 | Plan | Written 28 Dec 2026; second pass the same day for Q72 (numbers and notes) |
-| DR1 Used and asked for | Not started. Can start now |
+| DR1 Used and asked for | Built on `feat/drugs-used`, 1 Jan 2027: the route, the page in a dialog from the mission's row, admins only. Drip totals are listed apart (D3). The lead reads the route before `main` |
 | DR2 The sheet on the web | Not started. After the work order's Phases 5 and 5B |
 | DR2A Numbers on the sheet | Not started. After DR2 |
 | DR3 The sheet on the phone | Not started. After DR2B |

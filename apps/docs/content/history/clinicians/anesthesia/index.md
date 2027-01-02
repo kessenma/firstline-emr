@@ -1,4 +1,5 @@
 - 2027-01-01: The pages gain Short cases, on the phone.
+- 2027-01-01: The list of pages names Drugs on a mission.
 - 2027-01-01: Start here on the phone gains a sixth step, where the requests for anesthesia are.
 - 2027-01-01: The anesthesia record is marked "In review" in place of "Beta", with the sentence "Built from research. Not yet reviewed by an anesthesiologist."
 - 2026-12-21: The Stanford Emergency Manual ships with the app and opens offline from the record. (0dc1c6d7)

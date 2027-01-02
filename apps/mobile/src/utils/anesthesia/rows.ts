@@ -576,11 +576,18 @@ export function startCaseStatements(input: {
   author: Author;
   nowIso: string;
   newId: () => string;
+  /**
+   * The mission the case goes on (@firstline/shared/anesthesia caseMission.ts): the one the
+   * patient is planned on, or the one the person picked. Null or left out: no mission, and the
+   * row is written as it was before a case could take one.
+   */
+  missionId?: string | null;
 }): Statement[] {
   const { caseId, patientId, value, author, nowIso, newId } = input;
   const out: Statement[] = [
     insert(ANES_TABLES.CASES, caseId, {
       patient_id: patientId,
+      ...(input.missionId ? { mission_id: input.missionId } : {}),
       operation: value.operation,
       staffing_mode: value.staffingMode,
       technique: value.technique,
