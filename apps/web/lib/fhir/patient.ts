@@ -14,7 +14,7 @@ import type {
   Patient,
   Timestamp,
 } from "./types";
-import { IDENTIFIER_TYPE_MR, BCP47, mrnSystem, normalizeServerUrl } from "./systems";
+import { IDENTIFIER_TYPE, IDENTIFIER_TYPE_MR, BCP47, mrnSystem, normalizeServerUrl } from "./systems";
 import { dobToFhirDate, fhirDateToStoredDob, fromFhirDateTime, toFhirInstant } from "./dates";
 import { clean, cleanOrNull } from "./text";
 import { formatMrn } from "@firstline/shared/clinical";
@@ -247,6 +247,15 @@ export interface PatientFromFhirContext {
   serverUrl?: string;
 }
 
+/**
+ * An identifier's type code: its HL7 v2-0203 coding (MR, PT, PI, …) when it has one, else the
+ * first coding's code. Oracle Health lists its own code set first and the v2-0203 code second.
+ */
+export function identifierTypeCode(codings: ReadonlyArray<{ system?: string; code?: string }> | undefined): string | null {
+  const standard = codings?.find((c) => clean(c.system) === IDENTIFIER_TYPE && clean(c.code));
+  return cleanOrNull((standard ?? codings?.[0])?.code);
+}
+
 export function patientFromFhir(
   resource: Patient,
   ctx: PatientFromFhirContext = {},
@@ -300,7 +309,7 @@ export function patientFromFhir(
     identifiers.push({
       system: cleanOrNull(id.system),
       value,
-      typeCode: cleanOrNull(id.type?.coding?.[0]?.code),
+      typeCode: identifierTypeCode(id.type?.coding),
     });
   }
 
