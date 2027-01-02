@@ -1,44 +1,40 @@
--- Specialties as tables, copied one way from the two array columns
--- (db/schema/specialties.ts; plan: docs/features/specialties-and-demo-entry, D24 and D32).
+-- Specialties as tables (db/schema/specialties.ts; plan:
+-- docs/features/specialties-and-demo-entry, D1, D21 and D32).
 --
--- users.doctor_specialty and patients.specialties stay what everything reads and writes until
--- the cutover. This file keeps user_specialties and patient_specialties equal to them, and
--- writes the built-in fields and specialties. It is the same SQL as the end of the migration
--- that created the tables; a fresh install applies this file right after the baseline
--- (POST_BASELINE_FILES in scripts/check-migrations.ts). Idempotent.
+-- The four tables are the only place specialties live since the cutover: the two list columns
+-- (one on users, one on patients) are gone, and with them the copy that kept the rows equal to
+-- them. This file holds the functions code writes the rows with, the triggers on the four
+-- tables, and the built-in fields and specialties. A fresh install applies it right after the
+-- baseline (POST_BASELINE_FILES in scripts/check-migrations.ts); the cutover's migration ends
+-- with the same SQL. Idempotent.
 --
 -- To change it later: change this file AND put the changed statements in a new migration (an
 -- applied migration is never edited), then point the "word for word" test in
 -- lib/specialties/migration.test.ts at that migration.
 --
 -- Rules:
---   1. An array is written: that person's or patient's rows become the specialties its
---      elements name (outer white space and case ignored, as the chart rule compares names).
---      A blank element gets no row; a name given twice gets one. Only rows that differ are
---      written, so a write that leaves the same names writes nothing.
+--   1. A list of names is given to a person or a patient (specialties_set_user_rows,
+--      specialties_set_patient_rows; the server's one writer is lib/specialties/assign.ts):
+--      their rows become the specialties the names name (outer white space and case ignored,
+--      as the chart rule compares names). A blank gets no row; a name given twice gets one.
+--      Only rows that differ are written, so the same names again write nothing.
 --   2. A name that matches no specialty becomes a specialty of the field `unsorted`, retired
 --      from its first day: kept by its holders, offered to nobody. Its key and id are worked
---      out from the name, so every server gives the same name the same id.
+--      out from the name, so every server gives the same name the same id. (The server's
+--      writer refuses a new name that is not offered; this rule is for a restore, which puts
+--      back what a backup held.)
 --   3. A specialty that is not `unsorted` arrives under a name an `unsorted` one has (the
 --      catalogue restored after the people, a later built-in row): the `unsorted` one makes
 --      way and its holders hold the arriving one.
 --   4. A holdings row gets its id from its pair and its demo space from its person or patient.
 --
--- One way only. No statement in this file writes users or patients, and no trigger on the four
--- tables does: the triggers on users and patients write the four tables, the triggers on the
--- four tables write the four tables or nothing. So the copy cannot answer itself, and nothing
--- here can change an array.
+-- No statement in this file writes users or patients, and no trigger on the four tables does.
 --
 -- The chart rule reads the two holdings tables and has its own triggers on them
 -- (chart_sync_scope.sql): it runs when a row is added or removed, inside the statement that
--- wrote the names. On users and patients the copy's triggers are named to sort before the
--- chart rule's (chart_access_users, chart_access_patients; triggers of one kind fire by name),
--- so a new account's or patient's rows are there when those run.
---
--- `select * from specialties_in_step()` returns the people and patients whose rows disagree
--- with their array. It must return nothing.
+-- wrote it.
 
--- The distinct names of an array that are not blank, in the array's order (first mention
+-- The distinct names of a list that are not blank, in the list's order (first mention
 -- counts): `norm` stands for the name as names are compared (its md5, so that a name of any
 -- length can be compared and kept unique), `name` is the name as it was first written.
 CREATE OR REPLACE FUNCTION "specialty_names"(names text[])
@@ -65,7 +61,7 @@ LANGUAGE sql IMMUTABLE AS $$
 $$;
 --> statement-breakpoint
 
--- The specialties an array of names holds, in the array's order: the specialty of that name,
+-- The specialties a list of names holds, in the list's order: the specialty of that name,
 -- or the `unsorted` one the name gets.
 CREATE OR REPLACE FUNCTION "specialty_ids"(names text[])
 RETURNS TABLE (specialty_id uuid, pos integer)
@@ -76,7 +72,7 @@ LANGUAGE sql STABLE AS $$
 $$;
 --> statement-breakpoint
 
--- Rule 2: make the `unsorted` specialties the names of an array need and do not have yet.
+-- Rule 2: make the `unsorted` specialties the names of a list need and do not have yet.
 -- Answers how many it made.
 CREATE OR REPLACE FUNCTION "specialties_keep_unmatched"(names text[])
 RETURNS integer
@@ -162,26 +158,6 @@ END;
 $$;
 --> statement-breakpoint
 
--- Trigger on users: the array was written (rule 1).
-CREATE OR REPLACE FUNCTION "specialties_copy_user"() RETURNS trigger
-LANGUAGE plpgsql AS $$
-BEGIN
-  PERFORM specialties_set_user_rows(NEW.id, NEW.doctor_specialty);
-  RETURN NULL;
-END;
-$$;
---> statement-breakpoint
-
--- Trigger on patients: the array was written (rule 1).
-CREATE OR REPLACE FUNCTION "specialties_copy_patient"() RETURNS trigger
-LANGUAGE plpgsql AS $$
-BEGIN
-  PERFORM specialties_set_patient_rows(NEW.id, NEW.specialties);
-  RETURN NULL;
-END;
-$$;
---> statement-breakpoint
-
 -- Trigger on users: the person's demo space was set (a visitor's account): its rows follow.
 CREATE OR REPLACE FUNCTION "specialties_space_of_user"() RETURNS trigger
 LANGUAGE plpgsql AS $$
@@ -215,107 +191,52 @@ END;
 $$;
 --> statement-breakpoint
 
--- Rule 3, before the row lands: an `unsorted` specialty of the same name makes way.
+-- Rule 3, before the row lands: an `unsorted` specialty of the same name steps aside. It takes
+-- its own key as its name for a moment, so the arriving row can have the name (names are
+-- unique); its holders are moved, and it is removed, once the arriving row is there.
 CREATE OR REPLACE FUNCTION "specialties_name_arrives"() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
   unsorted_field CONSTANT uuid := md5('firstline:specialty_field:unsorted')::uuid;
-  gone uuid;
 BEGIN
   IF NEW.field_id = unsorted_field THEN RETURN NEW; END IF;
-  FOR gone IN
-    SELECT s.id FROM specialties s
-     WHERE s.field_id = unsorted_field
-       AND s.id <> NEW.id
-       AND md5(lower(btrim(s.name, E' \t\r\n'))) = md5(lower(btrim(NEW.name, E' \t\r\n')))
-  LOOP
-    DELETE FROM user_specialties us WHERE us.specialty_id = gone;
-    DELETE FROM patient_specialties ps WHERE ps.specialty_id = gone;
-    DELETE FROM specialties s WHERE s.id = gone;
-  END LOOP;
+  UPDATE specialties s SET "name" = s.key
+   WHERE s.field_id = unsorted_field
+     AND s.id <> NEW.id
+     AND s.id = specialty_unsorted_id(md5(lower(btrim(NEW.name, E' \t\r\n'))))
+     AND md5(lower(btrim(s.name, E' \t\r\n'))) = md5(lower(btrim(NEW.name, E' \t\r\n')));
   RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
 
--- Rule 3, after the row landed: everyone whose array names it (or named it under the name it
--- had) gets their rows again. An `unsorted` row made by the copy itself ends here at once.
+-- Rule 3, after the row landed: whoever held the `unsorted` specialty of this name holds the
+-- arriving one, at the place in their order the other had; then the `unsorted` one goes. New
+-- rows first, then the old ones: the chart rule looks after each statement and never sees a
+-- holder without the specialty. An `unsorted` row ends here at once.
 CREATE OR REPLACE FUNCTION "specialties_name_arrived"() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
   unsorted_field CONSTANT uuid := md5('firstline:specialty_field:unsorted')::uuid;
-  wanted text[];
+  gone uuid;
 BEGIN
   IF NEW.field_id = unsorted_field THEN RETURN NULL; END IF;
-  wanted := ARRAY[md5(lower(btrim(NEW.name, E' \t\r\n')))];
-  IF TG_OP = 'UPDATE' THEN
-    wanted := wanted || md5(lower(btrim(OLD.name, E' \t\r\n')));
+  gone := specialty_unsorted_id(md5(lower(btrim(NEW.name, E' \t\r\n'))));
+  IF gone = NEW.id OR NOT EXISTS (
+    SELECT 1 FROM specialties s WHERE s.id = gone AND s.field_id = unsorted_field
+  ) THEN
+    RETURN NULL;
   END IF;
-  PERFORM specialties_set_user_rows(u.id, u.doctor_specialty)
-     FROM users u
-    WHERE EXISTS (SELECT 1 FROM specialty_names(u.doctor_specialty) n WHERE n.norm = ANY (wanted));
-  PERFORM specialties_set_patient_rows(p.id, p.specialties)
-     FROM patients p
-    WHERE EXISTS (SELECT 1 FROM specialty_names(p.specialties) n WHERE n.norm = ANY (wanted));
+  INSERT INTO user_specialties ("user_id", "specialty_id", "position")
+  SELECT us.user_id, NEW.id, us."position" FROM user_specialties us WHERE us.specialty_id = gone
+  ON CONFLICT ("user_id", "specialty_id") DO NOTHING;
+  DELETE FROM user_specialties us WHERE us.specialty_id = gone;
+  INSERT INTO patient_specialties ("patient_id", "specialty_id", "position")
+  SELECT ps.patient_id, NEW.id, ps."position" FROM patient_specialties ps WHERE ps.specialty_id = gone
+  ON CONFLICT ("patient_id", "specialty_id") DO NOTHING;
+  DELETE FROM patient_specialties ps WHERE ps.specialty_id = gone;
+  DELETE FROM specialties s WHERE s.id = gone;
   RETURN NULL;
-END;
-$$;
---> statement-breakpoint
-
--- The people and patients whose rows disagree with their array: which specialties, their
--- order, or the demo space on a row.
-CREATE OR REPLACE FUNCTION "specialties_in_step"()
-RETURNS TABLE (kind text, id uuid)
-LANGUAGE sql STABLE AS $$
-  SELECT 'user'::text, u.id
-    FROM users u
-   WHERE ARRAY(SELECT m.specialty_id FROM specialty_ids(u.doctor_specialty) m ORDER BY m.pos)
-         IS DISTINCT FROM
-         ARRAY(SELECT us.specialty_id FROM user_specialties us
-                WHERE us.user_id = u.id ORDER BY us."position", us.specialty_id)
-      OR EXISTS (SELECT 1 FROM user_specialties us
-                  WHERE us.user_id = u.id AND us.demo_space IS DISTINCT FROM u.demo_space)
-  UNION ALL
-  SELECT 'patient'::text, p.id
-    FROM patients p
-   WHERE ARRAY(SELECT m.specialty_id FROM specialty_ids(p.specialties) m ORDER BY m.pos)
-         IS DISTINCT FROM
-         ARRAY(SELECT ps.specialty_id FROM patient_specialties ps
-                WHERE ps.patient_id = p.id ORDER BY ps."position", ps.specialty_id)
-      OR EXISTS (SELECT 1 FROM patient_specialties ps
-                  WHERE ps.patient_id = p.id AND ps.demo_space IS DISTINCT FROM p.demo_space)
-$$;
---> statement-breakpoint
-
--- Make every person's and patient's rows equal to their array again. Only the people and
--- patients that specialties_in_step() names are looked at, and only rows that differ are
--- written. Answers how many rows of the two holdings tables it wrote. The backfill of the
--- migration, and the last step of a restore and of a demo reset.
-CREATE OR REPLACE FUNCTION "specialties_rebuild_holdings"() RETURNS integer
-LANGUAGE plpgsql AS $$
-DECLARE
-  off record;
-  written integer := 0;
-  n integer;
-BEGIN
-  FOR off IN SELECT o.kind, o.id FROM specialties_in_step() o ORDER BY o.kind, o.id LOOP
-    IF off.kind = 'user' THEN
-      SELECT specialties_set_user_rows(u.id, u.doctor_specialty) INTO n FROM users u WHERE u.id = off.id;
-      written := written + coalesce(n, 0);
-      UPDATE user_specialties us SET "demo_space" = u.demo_space
-        FROM users u
-       WHERE u.id = off.id AND us.user_id = u.id AND us.demo_space IS DISTINCT FROM u.demo_space;
-    ELSE
-      SELECT specialties_set_patient_rows(p.id, p.specialties) INTO n FROM patients p WHERE p.id = off.id;
-      written := written + coalesce(n, 0);
-      UPDATE patient_specialties ps SET "demo_space" = p.demo_space
-        FROM patients p
-       WHERE p.id = off.id AND ps.patient_id = p.id AND ps.demo_space IS DISTINCT FROM p.demo_space;
-    END IF;
-    GET DIAGNOSTICS n = ROW_COUNT;
-    written := written + n;
-  END LOOP;
-  RETURN written;
 END;
 $$;
 --> statement-breakpoint
@@ -323,7 +244,8 @@ $$;
 -- Built-in fields and specialties: the same keys and ids on every server (an id is worked out
 -- from its key). Orthopedics holds the eight names in use today, unchanged. Anesthesia and
 -- Mental health arrive not in use and Beta; Anesthesia has one specialty of its own name.
--- Medicine (no Beta mark) and the two more Mental health names came with migration 0112
+-- Medicine (no Beta mark) and the two more Mental health names came with the
+-- organization-modules work
 -- (docs/features/org-modules/README.md, D7): each name is from the UK's list of recognised
 -- medical specialties (SI 2010/473; "Built-in names and their source" in that plan), and their
 -- keys carry the field (`pediatrics` is Pediatric Orthopedics). They arrive not in use; the
@@ -365,30 +287,10 @@ SELECT md5('firstline:specialty:' || v.key)::uuid, f.id, v.key, v.name, true, v.
 ON CONFLICT DO NOTHING;
 --> statement-breakpoint
 
-CREATE OR REPLACE TRIGGER "a_specialties_copy_user_insert"
-  AFTER INSERT ON "users"
-  FOR EACH ROW WHEN (cardinality(NEW."doctor_specialty") > 0)
-  EXECUTE FUNCTION "specialties_copy_user"();
---> statement-breakpoint
-CREATE OR REPLACE TRIGGER "a_specialties_copy_user_update"
-  AFTER UPDATE ON "users"
-  FOR EACH ROW WHEN (OLD."doctor_specialty" IS DISTINCT FROM NEW."doctor_specialty")
-  EXECUTE FUNCTION "specialties_copy_user"();
---> statement-breakpoint
 CREATE OR REPLACE TRIGGER "a_specialties_space_of_user"
   AFTER UPDATE ON "users"
   FOR EACH ROW WHEN (OLD."demo_space" IS DISTINCT FROM NEW."demo_space")
   EXECUTE FUNCTION "specialties_space_of_user"();
---> statement-breakpoint
-CREATE OR REPLACE TRIGGER "a_specialties_copy_patient_insert"
-  AFTER INSERT ON "patients"
-  FOR EACH ROW WHEN (cardinality(NEW."specialties") > 0)
-  EXECUTE FUNCTION "specialties_copy_patient"();
---> statement-breakpoint
-CREATE OR REPLACE TRIGGER "a_specialties_copy_patient_update"
-  AFTER UPDATE ON "patients"
-  FOR EACH ROW WHEN (OLD."specialties" IS DISTINCT FROM NEW."specialties")
-  EXECUTE FUNCTION "specialties_copy_patient"();
 --> statement-breakpoint
 CREATE OR REPLACE TRIGGER "specialties_fill_row"
   BEFORE INSERT OR UPDATE ON "user_specialties"
@@ -410,9 +312,3 @@ CREATE OR REPLACE TRIGGER "specialties_name_arrived_update"
   AFTER UPDATE ON "specialties"
   FOR EACH ROW WHEN (OLD."name" IS DISTINCT FROM NEW."name")
   EXECUTE FUNCTION "specialties_name_arrived"();
---> statement-breakpoint
-
--- The backfill: rows for every person and patient, from their arrays. It writes only the four
--- new tables; no row of users or patients is touched. On a new server there is nobody yet and
--- it writes nothing.
-SELECT "specialties_rebuild_holdings"();

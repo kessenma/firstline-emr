@@ -29,7 +29,7 @@ export interface Notification {
     | "patient_update"
     | "system_notification"
     | "new_user_signup"
-    | "specialty_no_doctors"
+    | "specialty_no_clinicians"
     | "announcement"
     | "reminder";
   methods: string[];

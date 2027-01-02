@@ -50,14 +50,16 @@ jest.mock('../../../../ui', () => {
 
 import { ThemeProvider } from '../../../../../contexts/ThemeContext';
 import DeniedUsersView from '../DeniedUsersView';
+import { SPECIALTY_TABLES_SQL } from '../../../../../testing/specialtyTables';
 import { accountTabCounts, accountTabLabel, emptyAccountTabText } from '../../../../../utils/admin/accountTabs';
 
 function seed(): Db {
   const db = new DatabaseSync(':memory:');
+  db.exec(SPECIALTY_TABLES_SQL);
   db.exec(`CREATE TABLE users (id TEXT PRIMARY KEY, first_name TEXT, last_name TEXT, email TEXT,
-    account_type TEXT, countries TEXT, doctor_specialty TEXT, created_at TEXT, authorized INTEGER,
+    account_type TEXT, countries TEXT, created_at TEXT, authorized INTEGER,
     approval_date TEXT, denial_date TEXT)`);
-  const add = db.prepare('INSERT INTO users VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, ?, NULL, ?)');
+  const add = db.prepare('INSERT INTO users VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, NULL, ?)');
   // Denied: two clinicians (today's word and the word after the rename) and one triage.
   add.run('d1', 'Dana', 'Old', 'd1@example.test', CLINICIAN_WORDS[0], 0, '2026-12-01');
   add.run('d2', 'Dima', 'New', 'd2@example.test', CLINICIAN_WORDS[1], 0, '2026-12-02');

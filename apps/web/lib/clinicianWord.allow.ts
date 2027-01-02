@@ -70,13 +70,8 @@ export const ALLOWED_DOCTOR_TEXTS: readonly AllowedDoctorText[] = [
   { file: "apps/web/components/adminDashboard/sections/data-exchange/PeoplePanel.tsx", text: "Doctors and nurses named in imported files.", kind: "physician", why: "Practitioners named in files from another system, by their profession there." },
 
   // ── Stored, sent, exported or kept as a record ───────────────────────────────────────
-  { file: "packages/shared/src/user/accountTypes.ts", text: "Doctor", kind: "stored", why: "The stored account word, in the one file that spells it (accountWords.guard.test.ts holds every other file to it)." },
-  { file: GROUP_HELPERS, text: "All Doctors", kind: "stored", why: GROUP_TITLE },
-  { file: GROUP_HELPERS, text: "All Triage and Doctors", kind: "stored", why: GROUP_TITLE },
-  { file: "apps/web/components/messages/InternalMessagesView.tsx", text: "All Doctors", kind: "stored", why: "Compared with the stored title to tell a system group; never shown." },
-  { file: "apps/web/components/messages/InternalMessagesView.tsx", text: "All Triage and Doctors", kind: "stored", why: "Compared with the stored title to tell a system group; never shown." },
-  { file: "packages/shared/src/messaging/groupChatTitles.ts", text: "All Doctors", kind: "stored", why: "The stored title, as the key of the display map." },
-  { file: "packages/shared/src/messaging/groupChatTitles.ts", text: "All Triage and Doctors", kind: "stored", why: "The stored title, as the key of the display map." },
+  { file: "packages/shared/src/messaging/groupChatTitles.ts", text: "All Doctors", kind: "stored", why: "The title stored before the cutover, as the key of the map to today's: a row written before it is still known and read." },
+  { file: "packages/shared/src/messaging/groupChatTitles.ts", text: "All Triage and Doctors", kind: "stored", why: "The title stored before the cutover, as the key of the map to today's: a row written before it is still known and read." },
   { file: "apps/web/lib/admin/existingUsersCsv.ts", text: "Doctor Specialty", kind: "stored", why: "A column heading of the exported staff list (CSV); export values do not change." },
   { file: "apps/web/components/patient-chart/export/ExportPatientChartView.tsx", text: "Doctor", kind: "stored", why: "A row label of the exported chart, which may leave the organization; export values do not change." },
 

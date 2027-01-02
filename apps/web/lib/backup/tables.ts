@@ -125,7 +125,7 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   ...ANESTHESIA_ROUND2_BACKUP_TABLES,
   // The specialty catalogue (fields and the specialties under them, with the `unsorted` ones
   // made for names that match nothing). What each person and patient holds is NOT here: the
-  // database makes those rows from users.doctor_specialty and patients.specialties, which the
+  // restore gives those rows from the names on the people's and patients' records, which the
   // backup has, as they land and once more at the end of every restore.
   "specialty_fields",
   "specialties",

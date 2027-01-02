@@ -63,27 +63,27 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-describe("what is stored for an account's type until the cutover", () => {
+describe("what is stored for an account's type since the cutover", () => {
   test("the database knows two words, and they are the two the code writes", () => {
-    expect([...accountTypeEnum.enumValues]).toEqual(["Doctor", "Triage"]);
+    expect([...accountTypeEnum.enumValues]).toEqual(["Clinician", "Triage"]);
     expect(read("db/baseline/schema.sql")).toContain(
-      `CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');`,
+      `CREATE TYPE "public"."account_type" AS ENUM('Clinician', 'Triage');`,
     );
-    expect(CLINICIAN).toBe("Doctor");
+    expect(CLINICIAN).toBe("Clinician");
     expect(TRIAGE).toBe("Triage");
     expect([...STORED_ACCOUNT_TYPES]).toEqual([...accountTypeEnum.enumValues]);
   });
 
-  test("the word after the rename is read as a clinician and cannot be written", () => {
-    expect(isClinician("Clinician")).toBe(true);
-    expect(isStoredAccountType("Clinician")).toBe(false);
-    expect((accountTypeEnum.enumValues as readonly string[]).includes("Clinician")).toBe(false);
+  test("the word from before the rename is read as a clinician and cannot be written", () => {
+    expect(isClinician("Doctor")).toBe(true);
+    expect(isStoredAccountType("Doctor")).toBe(false);
+    expect((accountTypeEnum.enumValues as readonly string[]).includes("Doctor")).toBe(false);
   });
 
   test("admin edits, profile requests and their approval accept the stored words only", () => {
-    expect(checkGatedValue("accountType", "Doctor")).toEqual({ ok: true, value: "Doctor" });
+    expect(checkGatedValue("accountType", "Clinician")).toEqual({ ok: true, value: "Clinician" });
     expect(checkGatedValue("accountType", "Triage")).toEqual({ ok: true, value: "Triage" });
-    for (const word of ["Clinician", "doctor", "Evac", "Nurse", "Unknown", "", null]) {
+    for (const word of ["Doctor", "doctor", "clinician", "Evac", "Nurse", "Unknown", "", null]) {
       expect(checkGatedValue("accountType", word).ok).toBe(false);
     }
     // That the routes run a value through this check before storing it is held by their own
@@ -95,6 +95,7 @@ describe("what is stored for an account's type until the cutover", () => {
     const route = read("app/api/auth/signup/route.ts");
     expect(route).toContain("if (!isStoredAccountType(accountType))");
     expect(route).not.toContain("Clinician");
+    expect(route).not.toContain("Doctor\"");
   });
 
   test("the forms that offer an account type offer the constants", () => {
@@ -108,10 +109,10 @@ describe("what is stored for an account's type until the cutover", () => {
   });
 
   test("the demo's entry gives a visitor one of the stored words", () => {
-    expect(DEMO_KINDS.map((k) => `${k.role} ${k.accountType}`)).toEqual(["triage Triage", "doctor Doctor", "anesthesia Doctor"]);
+    expect(DEMO_KINDS.map((k) => `${k.role} ${k.accountType}`)).toEqual(["triage Triage", "doctor Clinician", "anesthesia Clinician"]);
     const clinician = readDemoChoice({ role: "doctor", adminRights: false, specialty: "Spine" });
-    expect(clinician).toMatchObject({ ok: true, choice: { accountType: "Doctor" } });
-    expect(readDemoChoice({ role: "anesthesia", adminRights: false })).toMatchObject({ ok: true, choice: { accountType: "Doctor" } });
+    expect(clinician).toMatchObject({ ok: true, choice: { accountType: "Clinician" } });
+    expect(readDemoChoice({ role: "anesthesia", adminRights: false })).toMatchObject({ ok: true, choice: { accountType: "Clinician" } });
     const triage = readDemoChoice({ role: "triage", adminRights: true });
     expect(triage).toMatchObject({ ok: true, choice: { accountType: "Triage" } });
     // A request cannot name an account type of its own.

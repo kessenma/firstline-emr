@@ -1,5 +1,5 @@
 // apps/mobile/src/components/notification-sheets/UnassignedPatientSheet.tsx
-// Bottom sheet for specialty_no_doctors notifications — patient detail + specialty reassignment
+// Bottom sheet for specialty_no_clinicians notifications — patient detail + specialty reassignment
 
 import React, { useState, useEffect, useCallback } from 'react';
 import {

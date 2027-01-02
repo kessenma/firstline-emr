@@ -43,7 +43,7 @@ export function useNotificationModals() {
         return () => setIsSignupsModalOpen(true);
       }
 
-      if (notification.type === "specialty_no_doctors" && notification.patientId) {
+      if (notification.type === "specialty_no_clinicians" && notification.patientId) {
         return () => {
           setSelectedPatientId(notification.patientId!);
           setIsUnassignedPatientModalOpen(true);

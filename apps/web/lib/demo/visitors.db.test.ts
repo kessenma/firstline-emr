@@ -318,7 +318,7 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
       (
         await q<{ id: string }>(
           `insert into user_profile_update_requests (user_id, field_name, requested_value, user_email, user_name)
-           values ($1, 'accountType', '"Doctor"', 'x@demo.firstline.local', 'X') returning id`,
+           values ($1, 'accountType', '"Clinician"', 'x@demo.firstline.local', 'X') returning id`,
           [userId],
         )
       )[0].id;
@@ -420,7 +420,7 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
       [stranger.id],
     );
     await pool.query(
-      "update users set account_type = 'Doctor', authorized = true, doctor_specialty = $2 where id = $1",
+      "update users set account_type = 'Clinician', authorized = true, doctor_specialty = $2 where id = $1",
       [stranger.id, [specialty]],
     );
 
@@ -430,7 +430,7 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
     const expected = async (viewer: string) => {
       const rows = await q<{ doctor_specialty: string[] | null }>(
         `select u.doctor_specialty from users u
-          where u.account_type = 'Doctor' and u.authorized = true
+          where u.account_type = 'Clinician' and u.authorized = true
             and (u.demo_visitor_id is null or exists (
                   select 1 from demo_visitors v
                    where v.id = u.demo_visitor_id
@@ -522,7 +522,7 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
     try {
       const all = await q<{ s: string; n: number }>(
         `select s, count(*)::int as n from users, unnest(doctor_specialty) s
-          where account_type = 'Doctor' and authorized = true group by s`,
+          where account_type = 'Clinician' and authorized = true group by s`,
       );
       const plain = await readDoctorSpecialtyCounts(adminCopy);
       expect(asMap(plain)).toEqual(

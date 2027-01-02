@@ -1,6 +1,7 @@
-// "Clinician" is a word people read; `Doctor` is what is stored (plan
-// docs/features/specialties-and-demo-entry, D9). These tests hold both: the words the one map
-// gives, and the stored values, which this change must leave exactly as they were.
+// "Clinician" is the word people read and, since the cutover, the word that is stored; `Doctor`
+// was stored before it and is still in history (plan docs/features/specialties-and-demo-entry,
+// D9, D22). These tests hold both: the words the one map gives, under either stored word, and
+// the stored values as the cutover left them.
 import { describe, expect, test } from 'bun:test';
 import {
   ACCOUNT_TYPE_LABELS,
@@ -20,27 +21,28 @@ import { getRecipientTabs } from '../patient-share/recipients';
 import { ADMIN_SECTIONS } from '../admin/constants';
 import { DEMO_TEMPLATE_EMAILS, demoVisitorRole } from '../demo/types';
 
-describe('what is stored does not change', () => {
-  test('the account types are the values they were', () => {
-    expect([...ACCOUNT_TYPE_VALUES]).toEqual(['Doctor', 'Triage', 'Admin', 'Nurse', 'Coordinator']);
-    expect([...STORED_ACCOUNT_TYPES]).toEqual(['Doctor', 'Triage']);
-    expect(isValidAccountType('Doctor')).toBe(true);
-    expect(isValidAccountType('Clinician')).toBe(false);
+describe('what is stored since the cutover', () => {
+  test('the account types are the values the cutover left', () => {
+    expect([...ACCOUNT_TYPE_VALUES]).toEqual(['Clinician', 'Triage', 'Admin', 'Nurse', 'Coordinator']);
+    expect([...STORED_ACCOUNT_TYPES]).toEqual(['Clinician', 'Triage']);
+    expect(isValidAccountType('Clinician')).toBe(true);
+    expect(isValidAccountType('Doctor')).toBe(false);
   });
 
-  test('a request may ask for `Doctor`, never for the word', () => {
-    expect(checkGatedValue('accountType', 'Doctor')).toEqual({ ok: true, value: 'Doctor' });
-    expect(checkGatedValue('accountType', 'Clinician').ok).toBe(false);
+  test('a request may ask for `Clinician`, never for the word from before', () => {
+    expect(checkGatedValue('accountType', 'Clinician')).toEqual({ ok: true, value: 'Clinician' });
+    expect(checkGatedValue('accountType', 'Doctor').ok).toBe(false);
   });
 
-  test('the rules still read the stored value', () => {
-    expect([...PRESCRIBER_ACCOUNT_TYPES]).toEqual(['Doctor']);
-    expect(canWriteAnesthesia('Doctor')).toBe(true);
-    // Readers also know the word the cutover will store (user/accountTypes.ts); nothing writes
-    // it yet: the gated value above is still refused.
+  test('the rules read the stored value, and the one from before', () => {
+    expect([...PRESCRIBER_ACCOUNT_TYPES]).toEqual(['Clinician']);
     expect(canWriteAnesthesia('Clinician')).toBe(true);
-    expect(Object.keys(roleThemes)).toContain('Doctor');
-    expect(roleThemes.Doctor.colorKey).toBe('doctor');
+    // Readers still know the word stored before the cutover (user/accountTypes.ts); nothing
+    // writes it any more: the gated value above is refused.
+    expect(canWriteAnesthesia('Doctor')).toBe(true);
+    expect(Object.keys(roleThemes)).toContain('Clinician');
+    expect(Object.keys(roleThemes)).not.toContain('Doctor');
+    expect(roleThemes.Clinician.colorKey).toBe('doctor');
   });
 
   test('the demo still knows the role word `doctor`', () => {
@@ -63,14 +65,17 @@ describe('what is stored does not change', () => {
 });
 
 describe('the word people read', () => {
-  test('one map: Doctor reads Clinician, the others read as stored', () => {
+  test('one map: a clinician reads Clinician under either stored word, the others read as stored', () => {
     expect(ACCOUNT_TYPE_WORDS).toEqual({
-      Doctor: 'Clinician',
+      Clinician: 'Clinician',
       Triage: 'Triage',
       Admin: 'Admin',
       Nurse: 'Nurse',
       Coordinator: 'Coordinator',
     });
+    expect(accountTypeWord('Clinician')).toBe('Clinician');
+    expect(accountTypeWord('clinician')).toBe('Clinician');
+    // The word stored before the cutover: history keeps it, and it reads the same.
     expect(accountTypeWord('Doctor')).toBe('Clinician');
     expect(accountTypeWord('doctor')).toBe('Clinician');
     expect(accountTypeWord('Triage')).toBe('Triage');
@@ -85,9 +90,11 @@ describe('the word people read', () => {
   });
 
   test('the formal names and the role cards take the word from the map', () => {
-    expect(ACCOUNT_TYPE_LABELS.Doctor).toBe('Clinician');
+    expect(ACCOUNT_TYPE_LABELS.Clinician).toBe('Clinician');
     expect(ACCOUNT_TYPE_LABELS.Triage).toBe('Triage Nurse');
-    expect(getRoleTheme('Doctor').label).toBe('Clinician');
+    expect(getRoleTheme('Clinician').label).toBe('Clinician');
+    // An old note's editor, stored under the word from before: the same theme.
+    expect(getRoleTheme('Doctor')).toBe(getRoleTheme('Clinician'));
     expect(getRoleTheme('Triage').label).toBe('Triage');
   });
 

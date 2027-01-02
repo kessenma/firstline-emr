@@ -67,9 +67,9 @@ export const WIPE_TABLES = [
   "test_accounts",
   "users",
   "admins",
-  // What each person and patient holds of the specialty catalogue. The database makes these
-  // rows from users.doctor_specialty and patients.specialties; the reset empties them like
-  // every other table and has them made again at the end for the accounts it keeps (reset.ts).
+  // What each person and patient holds of the specialty catalogue. The rows of the accounts
+  // the reset keeps stay (visitorAwareDeletes in lib/demo/visitors.ts); a kept space's
+  // patients are set aside and put back with theirs (SPACE_TABLES in lib/demo/spaces.ts).
   "user_specialties",
   "patient_specialties",
   "user_settings",

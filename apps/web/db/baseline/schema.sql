@@ -2,9 +2,9 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0119_display_formats_and_draft_languages
+-- covers-journal-through: 0120_the_cutover
 
-CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
+CREATE TYPE "public"."account_type" AS ENUM('Clinician', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
 CREATE TYPE "public"."gender" AS ENUM('Male', 'Female');
 CREATE TYPE "public"."admin_notification_type" AS ENUM('announcement', 'alert', 'reminder');
@@ -18,7 +18,7 @@ CREATE TYPE "public"."note_type" AS ENUM('procedure', 'subjective', 'blank', 'tr
 CREATE TYPE "public"."device_environment" AS ENUM('dev', 'prod');
 CREATE TYPE "public"."device_platform" AS ENUM('ios', 'android', 'ios_voip');
 CREATE TYPE "public"."notification_method" AS ENUM('in-app', 'email');
-CREATE TYPE "public"."notification_type" AS ENUM('message', 'alert', 'profile_update_approved', 'profile_update_denied', 'profile_update_request', 'patient_update', 'system_notification', 'new_user_signup', 'specialty_no_doctors', 'missed_call');
+CREATE TYPE "public"."notification_type" AS ENUM('message', 'alert', 'profile_update_approved', 'profile_update_denied', 'profile_update_request', 'patient_update', 'system_notification', 'new_user_signup', 'specialty_no_clinicians', 'missed_call');
 CREATE TYPE "public"."message_type" AS ENUM('text', 'image', 'video', 'file', 'reply', 'forward', 'audio');
 CREATE TYPE "public"."thread_status" AS ENUM('active', 'archived');
 CREATE TYPE "public"."internal_message_type" AS ENUM('text', 'image', 'video', 'file', 'reply', 'forward', 'audio', 'patient-card', 'lead-request', 'call-summary');
@@ -88,7 +88,6 @@ CREATE TABLE "users" (
 	"last_name" varchar(255) NOT NULL,
 	"account_type" "account_type" NOT NULL,
 	"password" varchar(255),
-	"doctor_specialty" text[],
 	"languages" text[],
 	"countries" text[],
 	"missions" text[],
@@ -196,7 +195,6 @@ CREATE TABLE "patients" (
 	"icd10" varchar(255),
 	"hospital" varchar(255),
 	"priority" "priority" DEFAULT 'Not Selected',
-	"specialties" text[],
 	"status" "status" DEFAULT 'Pre-Op / Not Cleared',
 	"baseline_ambu" "baseline_ambu",
 	"pmhx" text,
@@ -222,7 +220,7 @@ CREATE TABLE "patients" (
 	"mission_id" uuid,
 	"dashboard_notes" text,
 	"has_submitted_info" boolean DEFAULT false,
-	"has_specialty_without_doctors" boolean DEFAULT false,
+	"has_specialty_without_clinicians" boolean DEFAULT false,
 	"created_by_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -258,8 +256,8 @@ CREATE TABLE "rx_orders" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"rx_order_id" varchar(255) NOT NULL,
-	"doctor_specialty" varchar(255),
-	"prescribing_dr" varchar(255) NOT NULL,
+	"prescriber_specialty" varchar(255),
+	"prescriber_name" varchar(255) NOT NULL,
 	"prescriber_kind" text,
 	"dr_email" varchar(255) NOT NULL,
 	"dr_id" varchar(255) NOT NULL,
@@ -334,8 +332,8 @@ CREATE TABLE "med_orders" (
 	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"oid" varchar(255),
-	"doctor_specialty" varchar(255) NOT NULL,
-	"prescribing_dr" varchar(255) NOT NULL,
+	"prescriber_specialty" varchar(255) NOT NULL,
+	"prescriber_name" varchar(255) NOT NULL,
 	"prescriber_kind" text,
 	"dr_email" varchar(255) NOT NULL,
 	"dr_id" uuid NOT NULL,

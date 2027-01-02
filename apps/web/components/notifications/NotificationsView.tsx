@@ -59,7 +59,7 @@ const getNotificationIcon = (type: Notification["type"]) => {
       return Settings;
     case "new_user_signup":
       return UserPlus;
-    case "specialty_no_doctors":
+    case "specialty_no_clinicians":
       return HeartMinus;
     case "message":
     default:
@@ -393,12 +393,12 @@ export function NotificationsView() {
                             </span>
                           )}
                           {!isAdminNotif && notification.patientId &&
-                            notification.type !== "specialty_no_doctors" && (
+                            notification.type !== "specialty_no_clinicians" && (
                               <span className="text-sm text-primary">
                                 View patient
                               </span>
                             )}
-                          {notification.type === "specialty_no_doctors" && (
+                          {notification.type === "specialty_no_clinicians" && (
                             <span className="text-sm text-primary">
                               View unassigned patient
                             </span>

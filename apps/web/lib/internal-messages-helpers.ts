@@ -14,6 +14,12 @@ import {
 import { eq, and, inArray, desc, asc, sql } from "drizzle-orm";
 import { v4 as uuidv4 } from "uuid";
 import { type StoredAccountType, CLINICIAN, isClinician, isTriage, TRIAGE } from "@firstline/shared/user";
+import {
+  ALL_CLINICIANS_CHAT_TITLE,
+  ALL_STAFF_CHAT_TITLE,
+  ALL_TRIAGE_CHAT_TITLE,
+  isAccountGroupChatTitle,
+} from "@firstline/shared/messaging";
 import { personHoldsSpecialty, personSpecialtyNames } from "@/lib/specialties/read";
 
 /**
@@ -32,9 +38,10 @@ export function slugify(title: string): string {
  */
 export function titleFromSlug(slug: string): string | null {
   if (!slug) return null;
-  if (slug === "all-doctors") return "All Doctors";
-  if (slug === "all-triage") return "All Triage";
-  if (slug === "all-triage-and-doctors") return "All Triage and Doctors";
+  // The slugs keep their names (they are not stored); the titles are the stored ones.
+  if (slug === "all-doctors") return ALL_CLINICIANS_CHAT_TITLE;
+  if (slug === "all-triage") return ALL_TRIAGE_CHAT_TITLE;
+  if (slug === "all-triage-and-doctors") return ALL_STAFF_CHAT_TITLE;
   if (slug.startsWith("specialty-")) {
     const spec = slug.replace(/^specialty-/, "").replace(/-/g, " ");
     const proper = spec.replace(/\b\w/g, (c) => c.toUpperCase());
@@ -558,20 +565,20 @@ export async function ensureDefaultInternalGroupsForUser(
 
   // All users get the combined group
   groups.push({
-    title: "All Triage and Doctors",
+    title: ALL_STAFF_CHAT_TITLE,
     accountTypes: [CLINICIAN, TRIAGE],
   });
 
   if (isClinician(accountType)) {
     groups.push({
-      title: "All Doctors",
+      title: ALL_CLINICIANS_CHAT_TITLE,
       accountTypes: [CLINICIAN],
     });
   }
 
   if (isTriage(accountType)) {
     groups.push({
-      title: "All Triage",
+      title: ALL_TRIAGE_CHAT_TITLE,
       accountTypes: [TRIAGE],
     });
   }
@@ -870,11 +877,9 @@ export async function backfillParticipantsJunctionTable(): Promise<number> {
 /**
  * System group titles that cannot be left
  */
-const SYSTEM_GROUP_TITLES = ["All Doctors", "All Triage", "All Triage and Doctors"];
-
 function isSystemGroup(title: string | null | undefined): boolean {
   if (!title) return false;
-  return SYSTEM_GROUP_TITLES.includes(title) || title.startsWith("Specialty: ");
+  return isAccountGroupChatTitle(title) || title.startsWith("Specialty: ");
 }
 
 /**

@@ -108,16 +108,16 @@ describe('dashboardActionRules, telehealth set (priority first)', () => {
 describe('specialtyPickFields (written on the phone when offline)', () => {
   it('moves a New patient to In care in a telehealth organization', () => {
     expect(specialtyPickFields(TELEHEALTH_STATUSES, 'New', ['Psychiatry'])).toEqual({
-      specialties: '["Psychiatry"]',
+      specialties_pick: '["Psychiatry"]',
       status: 'In care',
     });
   });
 
   it('leaves every other status as it is', () => {
-    expect(specialtyPickFields(TELEHEALTH_STATUSES, 'Follow-up', ['Psychiatry'])).toEqual({ specialties: '["Psychiatry"]' });
-    expect(specialtyPickFields(TELEHEALTH_STATUSES, 'New', [])).toEqual({ specialties: '[]' });
-    expect(specialtyPickFields(SURGICAL_STATUSES, 'Pre-Op / Cleared', ['Spine'])).toEqual({ specialties: '["Spine"]' });
-    expect(specialtyPickFields(SURGICAL_STATUSES, 'Pre-Op / Not Cleared', ['Spine'])).toEqual({ specialties: '["Spine"]' });
+    expect(specialtyPickFields(TELEHEALTH_STATUSES, 'Follow-up', ['Psychiatry'])).toEqual({ specialties_pick: '["Psychiatry"]' });
+    expect(specialtyPickFields(TELEHEALTH_STATUSES, 'New', [])).toEqual({ specialties_pick: '[]' });
+    expect(specialtyPickFields(SURGICAL_STATUSES, 'Pre-Op / Cleared', ['Spine'])).toEqual({ specialties_pick: '["Spine"]' });
+    expect(specialtyPickFields(SURGICAL_STATUSES, 'Pre-Op / Not Cleared', ['Spine'])).toEqual({ specialties_pick: '["Spine"]' });
   });
 });
 

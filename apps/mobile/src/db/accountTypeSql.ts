@@ -7,10 +7,10 @@
 // else in the app, in SQL or in code.
 //
 // Why: the cutover (plan docs/features/specialties-and-demo-entry, "The one risk" and D23)
-// renames the word stored for an account that treats patients from `Doctor` to `Clinician`.
-// The synced `users` rows then say `Clinician`. A local query left on the old word would
+// renamed the word stored for an account that treats patients from `Doctor` to `Clinician`.
+// The synced `users` rows now say `Clinician`. A local query left on the old word would
 // find no clinician at all, so the conditions below accept every word the shared helper
-// accepts, from before the rename:
+// accepts (the old one too: a row held from before the one download):
 //
 //   accountIsClinicianSql()   account_type IN ('Doctor', 'Clinician')
 //   accountIsTriageSql()      account_type = 'Triage'

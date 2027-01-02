@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema/users";
 import { eq, and } from "drizzle-orm";
 import { CLINICIAN } from "@firstline/shared/user";
-import { personHasSpecialtyList, personHoldsSpecialty, personSpecialtyNames } from "@/lib/specialties/read";
+import { personHoldsSpecialty, personSpecialtyNames } from "@/lib/specialties/read";
 import { demoAccountFilter } from "@/lib/demo/spaceFilter";
 
 // Which specialties have a clinician, for the patient list's specialty picker: staff only.
@@ -30,7 +30,6 @@ export async function GET(request: Request) {
         and(
           eq(users.accountType, CLINICIAN),
           eq(users.authorized, true),
-          personHasSpecialtyList(),
           // On a demo: the seeded clinic and the visitor's own (their telehealth clinicians
           // included), never another visitor's accounts. Every account elsewhere.
           demoAccountFilter(session)
@@ -93,7 +92,6 @@ export async function POST(request: Request) {
         and(
           eq(users.accountType, CLINICIAN),
           eq(users.authorized, true),
-          personHasSpecialtyList(),
           personHoldsSpecialty(specialty),
           demoAccountFilter(session)
         )

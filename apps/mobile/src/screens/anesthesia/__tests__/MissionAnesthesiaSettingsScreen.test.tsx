@@ -52,7 +52,8 @@ const ON = { betaFeatures: [ANESTHESIA_RECORD_FEATURE] };
 let mockRows: Record<string, Record<string, unknown>[]>;
 const mockQuery = jest.fn((sql: string, _params?: unknown[], options?: { enabled?: boolean }) => {
   if (options?.enabled === false) return { data: undefined, error: null };
-  const table = /FROM\s+([a-z_]+)/i.exec(sql)?.[1] ?? '';
+  // The table the query reads: its last FROM (a person's specialties are a subquery before it).
+  const table = [...sql.matchAll(/FROM\s+([a-z_]+)/gi)].pop()?.[1] ?? '';
   return { data: mockRows[table] ?? [], error: null };
 });
 jest.mock('../../../hooks/powersync', () => ({

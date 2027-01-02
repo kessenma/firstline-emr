@@ -171,7 +171,7 @@ describe.skipIf(!url)("who is told about a patient on a demo, on a scratch datab
   test("POST /api/notifications/specialty-no-doctors: the approved Triage accounts of the patient's space", async () => {
     const message = 'Patient Made-up Toldpatient has been assigned the specialty "Spine" which currently has no clinicians available.';
     const result = await service.notificationService.sendToAccountType({
-      type: "specialty_no_doctors",
+      type: "specialty_no_clinicians",
       category: "patient_action",
       message,
       accountType: TRIAGE,
@@ -367,7 +367,7 @@ describe.skipIf(!url)("who is told about a patient on a demo, on a scratch datab
       expect(first.totalCount).toBe((await everyoneOfType(TRIAGE)).length);
 
       const toApproved = "Not a demo: a specialty without clinicians, to the approved Triage accounts.";
-      await service.notificationService.sendToAccountType({ type: "specialty_no_doctors", message: toApproved, accountType: TRIAGE, patientId: copyInA });
+      await service.notificationService.sendToAccountType({ type: "specialty_no_clinicians", message: toApproved, accountType: TRIAGE, patientId: copyInA });
       expect(await toldOf(toApproved)).toEqual(await everyoneOfType(TRIAGE, true));
 
       const toAdmins = "Not a demo: a care team conflict, to every admin.";

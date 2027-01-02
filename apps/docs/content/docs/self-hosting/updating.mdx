@@ -123,6 +123,29 @@ Use a different bot from the patient-facing one.
   again on their next sync after the sync service is redeployed. Nobody is signed out, but plan it
   for when staff are on Wi-Fi.
 
+### Notes for the data shape 2 update
+
+Not released yet. These notes travel with the change and get their date on the day it ships.
+
+- **Update every phone first.** This update changes what phones download: a person's and a
+  patient's specialties become rows of their own, five columns get new names, and a clinician's
+  account is stored as `Clinician`. An app from before it cannot read that. It is signed out and
+  reads "This app is too old for this server. Update the app." Have staff install the new
+  app before you update the server; until the server is updated the new app reads "This
+  server has not been updated yet."
+- **One database change, and it removes and renames.** Back up first. It stops by itself and
+  changes nothing if a person's or a patient's specialty rows differ from their list, and says
+  what to run; it also stops if a database function of your own still names a column it takes
+  away. The deploy check applies it on its own.
+- **Everyone signs in again**, on phones and in browsers.
+- **Sync rules changed.** Redeploy the sync service right after the web app: every phone
+  downloads its data again once. Plan it for when staff are on Wi-Fi.
+- **Backups.** A backup made before this update restores on a server after it.
+- **Going back.** While nothing newer has been built on the new shape:
+  <Source path="apps/web/scripts/cutover-down.sql" /> puts the two lists, the names and the
+  functions back and keeps what was written since. Then deploy the release from before (web
+  app, then sync service) and install the app from before. Its header says how to run it.
+
 ### Notes for the December 2026 update
 
 - **Sync rules changed.** Phones download patients, notes and the staff lists again once, and

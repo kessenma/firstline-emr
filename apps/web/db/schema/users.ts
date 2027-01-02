@@ -18,7 +18,7 @@ import { providerKinds } from "./providerKinds";
 
 // Enums
 export const accountTypeEnum = pgEnum("account_type", [
-  "Doctor",
+  "Clinician",
   "Triage",
 ]);
 export const genderEnum = pgEnum("gender", ["Male", "Female"]);
@@ -38,7 +38,6 @@ export const users = pgTable(
     password: varchar("password", { length: 255 }),
 
     // Professional details
-    doctorSpecialty: text("doctor_specialty").array(), // Array of specialties
     languages: text("languages").array(),
     countries: text("countries").array(),
     missions: text("missions").array(), // Array of mission UUIDs

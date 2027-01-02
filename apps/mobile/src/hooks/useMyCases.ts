@@ -24,7 +24,7 @@ import {
 import { useFacePhotos } from './useFacePhotos';
 import { MISSION_MEMBERS_SQL, membershipByUser } from '../utils/missionMembership';
 import { buildItems, type CaseItem, type PatientNames } from '../utils/myCases/list';
-import { PATIENT_SPECIALTIES_KEY, USER_SPECIALTIES_KEY, patientSpecialtiesColumn, userSpecialtiesColumn } from '../db/specialtySql';
+import { PATIENT_SPECIALTIES_KEY, USER_SPECIALTIES_KEY, patientListTableSpecialtiesColumn, userSpecialtiesColumn } from '../db/specialtySql';
 
 export interface MissionInfo {
   id: string;
@@ -99,7 +99,7 @@ export function useMyCases(enabled = true): MyCasesData {
     opts,
   );
   const listQ = usePowerSyncQuery<Record<string, unknown>>(
-    `SELECT id, first_name, last_name, status, ${patientSpecialtiesColumn()}, mission_id FROM patient_list WHERE id IN (SELECT patient_id FROM case_list) OR status = ?`,
+    `SELECT id, first_name, last_name, status, ${patientListTableSpecialtiesColumn()}, mission_id FROM patient_list WHERE id IN (SELECT patient_id FROM case_list) OR status = ?`,
     ['Pre-Op / Cleared'],
     opts,
   );

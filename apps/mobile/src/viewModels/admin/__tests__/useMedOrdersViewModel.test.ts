@@ -38,7 +38,7 @@ const ROWS = [
   {
     id: ORDER_A,
     patient_id: PATIENT,
-    prescribing_dr: 'Omar Haddad',
+    prescriber_name: 'Omar Haddad',
     order_date: '2026-12-13 11:46:22.995Z',
     medications: JSON.stringify([
       { _id: 'm1', diagnosis: 'Infection', medication: 'Amoxicillin', dosage: '500 mg', frequency: 'TID', quantity: '21' },
@@ -50,7 +50,7 @@ const ROWS = [
   {
     id: ORDER_B,
     patient_id: 'gone',
-    prescribing_dr: 'Sara Khalil',
+    prescriber_name: 'Sara Khalil',
     order_date: '2026-11-01 08:00:00Z',
     medications: 'not json',
     patient_first_name: null,

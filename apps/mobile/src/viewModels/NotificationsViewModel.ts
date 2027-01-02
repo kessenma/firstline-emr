@@ -31,6 +31,8 @@ export interface Notification {
     | 'patient_update'
     | 'system_notification'
     | 'new_user_signup'
+    | 'specialty_no_clinicians'
+    // The name stored before the cutover; a row held from before its one download.
     | 'specialty_no_doctors'
     | 'missed_call'
     | 'announcement'

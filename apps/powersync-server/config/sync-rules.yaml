@@ -64,10 +64,17 @@ bucket_definitions:
       # Current user's profile (including authorized status). The same columns as the
       # users rows of `global` and `staff_directory`: a row several buckets send keeps
       # only the copy with the newest operation, whole, so differing lists lose columns.
-      - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
+      - SELECT id, first_name, last_name, email, account_type, countries,
                image, missions, authorized, approval_date, denial_date, created_at, updated_at
         FROM users
         WHERE id = bucket.user_id
+
+      # The specialties the user holds: one row each, naming the specialty by its id (the
+      # list column on `users` went with the cutover). The same columns wherever these rows
+      # are sent: global, staff_directory, demo_space and demo_admin.
+      - SELECT id, user_id, specialty_id, position
+        FROM user_specialties
+        WHERE user_id = bucket.user_id
 
       # User's message read tracking
       - SELECT *
@@ -146,9 +153,14 @@ bucket_definitions:
       # All users (both pending and existing) - sync to 'users' table. Same columns as
       # user_data and staff_directory (see user_data). medical_license isn't synced: no
       # phone screen shows it.
-      - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
+      - SELECT id, first_name, last_name, email, account_type, countries,
                image, missions, authorized, approval_date, denial_date, created_at, updated_at
         FROM users
+        WHERE bucket.global_id = 'global' AND demo_space IS NULL
+
+      # What each of those people holds (see user_data).
+      - SELECT id, user_id, specialty_id, position
+        FROM user_specialties
         WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
       # Admin users - syncs directly from admins table
@@ -237,11 +249,11 @@ bucket_definitions:
       - SELECT id, first_name, last_name, mrn, phone, email, telegram_chat_id,
                bmi, height_value, height_unit, weight_value, weight_unit, dob, gender,
                country, city, language, occupation, chief_complaint, diagnosis,
-               diagnosis_cat, icd10, hospital, priority, specialties, status, baseline_ambu,
+               diagnosis_cat, icd10, hospital, priority, status, baseline_ambu,
                smoke_count, drink_count, other_drugs, coordinator_id, triaged_by, care_team,
                is_patient, patient_relation, gender_preference, previously_registered,
                scheduled_vid_chat, surgery_date, mission_id, dashboard_notes,
-               has_submitted_info, has_specialty_without_doctors, created_by_id,
+               has_submitted_info, has_specialty_without_clinicians, created_by_id,
                created_at, updated_at
         FROM patients
         WHERE bucket.global_id = 'global' AND demo_space IS NULL
@@ -387,11 +399,11 @@ bucket_definitions:
       - SELECT id, first_name, last_name, mrn, phone, email, telegram_chat_id,
                bmi, height_value, height_unit, weight_value, weight_unit, dob, gender,
                country, city, language, occupation, chief_complaint, diagnosis,
-               diagnosis_cat, icd10, hospital, priority, specialties, status, baseline_ambu,
+               diagnosis_cat, icd10, hospital, priority, status, baseline_ambu,
                smoke_count, drink_count, other_drugs, coordinator_id, triaged_by, care_team,
                is_patient, patient_relation, gender_preference, previously_registered,
                scheduled_vid_chat, surgery_date, mission_id, dashboard_notes,
-               has_submitted_info, has_specialty_without_doctors, created_by_id,
+               has_submitted_info, has_specialty_without_clinicians, created_by_id,
                created_at, updated_at
         FROM patients
         WHERE bucket.ref_id = 'ref' AND demo_space IS NULL
@@ -431,7 +443,7 @@ bucket_definitions:
         WHERE user_id = request.user_id() AND scope = 'all'
     data:
       # Requests for unavailable medications
-      - SELECT id, patient_id, prescribing_dr, order_date, medications
+      - SELECT id, patient_id, prescriber_name, order_date, medications
         FROM med_orders
         WHERE bucket.orders_id = 'orders' AND demo_space IS NULL
 
@@ -439,7 +451,7 @@ bucket_definitions:
       # the link and QR the share sheet sends; the delivery, lock and
       # cancellation columns drive the chart's "already sent" / "opened" /
       # "suspicious activity" / cancelled states.
-      - SELECT id, patient_id, rx_order_id, doctor_specialty, prescribing_dr,
+      - SELECT id, patient_id, rx_order_id, prescriber_specialty, prescriber_name,
                dr_email, dr_id, prescribed_date, valid_till, city,
                prescriptions, submitted,
                patient_rx_url, pharmacy_qr_url, pharmacy_qr_code,
@@ -541,10 +553,18 @@ bucket_definitions:
     data:
       # No google_image — `users` has only `image`; the Google avatar was never
       # a column here. The same columns as user_data and global (see user_data).
-      - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
+      - SELECT id, first_name, last_name, email, account_type, countries,
                image, missions, authorized, approval_date, denial_date, created_at, updated_at
         FROM users
         WHERE bucket.dir_id = 'staff' AND authorized = true AND demo_space IS NULL
+
+      # What staff hold (see user_data). These rows have no `authorized` of their own and a
+      # rule cannot ask another table, so the rows of an account that is not approved travel
+      # too: two ids and a number, no name. The phone shows nothing for a person it does not
+      # hold.
+      - SELECT id, user_id, specialty_id, position
+        FROM user_specialties
+        WHERE bucket.dir_id = 'staff' AND demo_space IS NULL
 
       # Mission membership (team_members; docs/features/programs/README.md PRG9): who belongs
       # to which mission, as users.missions (above, the old copy) tells installed builds. Phones
@@ -735,13 +755,31 @@ bucket_definitions:
         WHERE bucket.org_id = 'org'
 
       # The patient list.
-      - SELECT id, first_name, last_name, status, priority, hospital, specialties, mission_id,
+      - SELECT id, first_name, last_name, status, priority, hospital, mission_id,
                care_team, dashboard_notes, chief_complaint, triaged_by,
-               has_specialty_without_doctors, coordinator_id, city, country, language,
+               has_specialty_without_clinicians, coordinator_id, city, country, language,
                gender_preference, created_at, updated_at,
                iif(telegram_chat_id IS NULL OR telegram_chat_id = '', 0, 1) AS has_telegram
         FROM patients AS patient_list
         WHERE bucket.org_id = 'org' AND demo_space IS NULL
+
+      # The specialties of every patient on that list: one row each (the list column on
+      # `patients` went with the cutover). To the people who get the list row, which carried
+      # the same names before.
+      - SELECT id, patient_id, specialty_id, position
+        FROM patient_specialties
+        WHERE bucket.org_id = 'org' AND demo_space IS NULL
+
+      # The specialty catalogue (two small lists without a patient or a person in them).
+      # A person's and a patient's specialties are rows that name a specialty by its id;
+      # the phone joins them to these for the names.
+      - SELECT id, key, name, beta, in_use, sort, created_at
+        FROM specialty_fields
+        WHERE bucket.org_id = 'org'
+
+      - SELECT id, field_id, key, name, on_patients, sort, retired_at, created_at
+        FROM specialties
+        WHERE bucket.org_id = 'org'
 
       # The organization's templates (empty: the app's built-in starters).
       - SELECT id, key, name, technique, steps, drug_buttons, reminders, active, position,
@@ -805,11 +843,11 @@ bucket_definitions:
       - SELECT id, first_name, last_name, mrn, phone, email, telegram_chat_id,
                bmi, height_value, height_unit, weight_value, weight_unit, dob, gender,
                country, city, language, occupation, chief_complaint, diagnosis,
-               diagnosis_cat, icd10, hospital, priority, specialties, status, baseline_ambu,
+               diagnosis_cat, icd10, hospital, priority, status, baseline_ambu,
                smoke_count, drink_count, other_drugs, coordinator_id, triaged_by, care_team,
                is_patient, patient_relation, gender_preference, previously_registered,
                scheduled_vid_chat, surgery_date, mission_id, dashboard_notes,
-               has_submitted_info, has_specialty_without_doctors, created_by_id,
+               has_submitted_info, has_specialty_without_clinicians, created_by_id,
                created_at, updated_at
         FROM patients
         WHERE id = bucket.patient_id
@@ -828,11 +866,11 @@ bucket_definitions:
         FROM video_call_sessions
         WHERE patient_id = bucket.patient_id
 
-      - SELECT id, patient_id, prescribing_dr, order_date, medications
+      - SELECT id, patient_id, prescriber_name, order_date, medications
         FROM med_orders
         WHERE patient_id = bucket.patient_id
 
-      - SELECT id, patient_id, rx_order_id, doctor_specialty, prescribing_dr,
+      - SELECT id, patient_id, rx_order_id, prescriber_specialty, prescriber_name,
                dr_email, dr_id, prescribed_date, valid_till, city,
                prescriptions, submitted,
                patient_rx_url, pharmacy_qr_url, pharmacy_qr_code,
@@ -1241,18 +1279,28 @@ bucket_definitions:
         WHERE id = request.user_id() AND authorized = true AND demo_space IS NOT NULL
     data:
       # The patient list (as in org_reference), of the space's patients only.
-      - SELECT id, first_name, last_name, status, priority, hospital, specialties, mission_id,
+      - SELECT id, first_name, last_name, status, priority, hospital, mission_id,
                care_team, dashboard_notes, chief_complaint, triaged_by,
-               has_specialty_without_doctors, coordinator_id, city, country, language,
+               has_specialty_without_clinicians, coordinator_id, city, country, language,
                gender_preference, created_at, updated_at,
                iif(telegram_chat_id IS NULL OR telegram_chat_id = '', 0, 1) AS has_telegram
         FROM patients AS patient_list
         WHERE demo_space = bucket.space
 
+      # The specialties of the space's patients (as in org_reference).
+      - SELECT id, patient_id, specialty_id, position
+        FROM patient_specialties
+        WHERE demo_space = bucket.space
+
       # The visitor's own accounts. The same columns as user_data, global and staff_directory.
-      - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
+      - SELECT id, first_name, last_name, email, account_type, countries,
                image, missions, authorized, approval_date, denial_date, created_at, updated_at
         FROM users
+        WHERE demo_space = bucket.space
+
+      # What the visitor's own accounts hold (see user_data).
+      - SELECT id, user_id, specialty_id, position
+        FROM user_specialties
         WHERE demo_space = bucket.space
 
       # Anesthesia round 2 in the visitor's space: the settings, the requests and the drugs
@@ -1342,9 +1390,14 @@ bucket_definitions:
       - SELECT 'admin' AS admin_id FROM admins
         WHERE user_id = request.user_id() AND demo_space IS NOT NULL
     data:
-      - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
+      - SELECT id, first_name, last_name, email, account_type, countries,
                image, missions, authorized, approval_date, denial_date, created_at, updated_at
         FROM users
+        WHERE bucket.admin_id = 'admin' AND demo_space IS NULL
+
+      # What each of those people holds (see user_data).
+      - SELECT id, user_id, specialty_id, position
+        FROM user_specialties
         WHERE bucket.admin_id = 'admin' AND demo_space IS NULL
 
       - SELECT
@@ -1475,4 +1528,15 @@ bucket_definitions:
 
       - SELECT id, table_id, own_rows, picked_by_id, picked_by_name, picked_at
         FROM la_limit_tables
+        WHERE bucket.org_id = 'org'
+
+      # The specialty catalogue (two small lists without a patient or a person in them).
+      # A person's and a patient's specialties are rows that name a specialty by its id;
+      # the phone joins them to these for the names.
+      - SELECT id, key, name, beta, in_use, sort, created_at
+        FROM specialty_fields
+        WHERE bucket.org_id = 'org'
+
+      - SELECT id, field_id, key, name, on_patients, sort, retired_at, created_at
+        FROM specialties
         WHERE bucket.org_id = 'org'

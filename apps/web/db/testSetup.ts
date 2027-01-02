@@ -4,6 +4,7 @@ import { users, admins, patients, notes } from './schema';
 import { eq, count } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { assignPersonSpecialties } from '../lib/specialties/assign';
+import { CLINICIAN } from '@firstline/shared/user';
 
 async function testDatabaseSetup() {
   console.log('\n🧪 Testing PostgreSQL Database Setup\n');
@@ -36,7 +37,7 @@ async function testDatabaseSetup() {
       email: testEmail,
       firstName: 'Test',
       lastName: 'User',
-      accountType: 'Doctor',
+      accountType: CLINICIAN,
       password: hashedPassword,
       authorized: true,
       languages: ['English'],

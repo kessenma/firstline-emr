@@ -1,6 +1,6 @@
 // ─── Patient Status ─────────────────────────────────────────────────────────
 
-import { CLINICIAN, TRIAGE } from '../user/accountTypes';
+import { CLINICIAN, TRIAGE, isClinician } from '../user/accountTypes';
 
 // Two fixed sets share the one `status` column (docs/features/org-modules/README.md, D5, D6):
 // the surgical set (today's five) and the telehealth set. Which one a patient follows comes from
@@ -283,9 +283,10 @@ export const ACCOUNT_TYPE_VALUES: readonly AccountType[] = [
  * server texts call accountTypeWord() and do not spell the word for an account's type
  * themselves.
  *
- * The stored value `Doctor` is read as "Clinician". Only the word changes: the stored values,
- * routes, request and response fields and export values keep `Doctor`
- * (accountTypeWords.test.ts holds them).
+ * Since the cutover the stored value is the word itself. The value stored before it is still
+ * read as "Clinician" by accountTypeWord(): a profile log entry, a note's record of who
+ * edited it and a backup made before the cutover keep it (accountTypeWords.test.ts holds
+ * both).
  */
 export const ACCOUNT_TYPE_WORDS: Readonly<Record<AccountType, string>> = {
   [CLINICIAN]: 'Clinician',
@@ -296,16 +297,20 @@ export const ACCOUNT_TYPE_WORDS: Readonly<Record<AccountType, string>> = {
 };
 
 /**
- * A stored account type as people read it: "Doctor" reads "Clinician", the others read as
- * stored. A value this map does not know is shown as it is; nothing is ever hidden.
+ * A stored account type as people read it: a clinician's word, the one stored today or the
+ * one stored before the cutover, reads "Clinician"; the others read as stored. A value this
+ * map does not know is shown as it is; nothing is ever hidden.
  */
 export function accountTypeWord(stored: string | null | undefined): string {
   if (!stored) return '';
   const words: Readonly<Record<string, string>> = ACCOUNT_TYPE_WORDS;
   if (words[stored]) return words[stored];
-  // Some screens hold the value in lower case ("doctor", "triage").
+  // Some screens hold the value in lower case ("clinician", "triage").
   const titled = stored.charAt(0).toUpperCase() + stored.slice(1).toLowerCase();
-  return words[titled] ?? stored;
+  if (words[titled]) return words[titled];
+  // The word from before the cutover, in either case: history keeps it.
+  if (isClinician(stored) || isClinician(titled)) return words[CLINICIAN];
+  return stored;
 }
 
 /** The formal name, where a screen has room for it ("Triage Nurse", "Administrator"). */

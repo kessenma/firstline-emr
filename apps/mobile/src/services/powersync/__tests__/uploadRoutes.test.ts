@@ -305,7 +305,9 @@ describe('sync rules: columns (DB-3, DB-9)', () => {
   it('the phone declares no users / patients column the rules do not send', () => {
     for (const table of ['users', 'patients', 'patient_media']) {
       const sent = new Set(queries.filter(q => q.table === table).flatMap(q => q.columns));
-      expect(declaredColumns(table).filter(c => !sent.has(c))).toEqual([]);
+      // But one: a pick of a patient's specialties made on this phone waits in its own
+      // column until it is sent (db/specialtySql.ts); the server never sends it.
+      expect(declaredColumns(table).filter(c => !sent.has(c))).toEqual(table === 'patients' ? ['specialties_pick'] : []);
     }
   });
 
@@ -332,7 +334,8 @@ describe('sync rules: columns (DB-3, DB-9)', () => {
     expect(list.map(q => q.bucket)).toEqual(['org_reference', 'demo_space']);
     for (const q of list) {
       expect(q.columns).toContain('has_telegram');
-      expect([...q.columns].sort()).toEqual([...declaredColumns('patient_list')].sort());
+      // (All but the pick made on this phone, which no rule sends.)
+      expect([...q.columns].sort()).toEqual(declaredColumns('patient_list').filter(c => c !== 'specialties_pick').sort());
       for (const c of ['email', 'phone', 'telegram_chat_id', 'diagnosis', 'dob']) {
         expect(q.columns).not.toContain(c);
       }

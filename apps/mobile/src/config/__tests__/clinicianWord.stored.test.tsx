@@ -6,7 +6,9 @@
 // the sync rules or a screen's name.
 //
 // The stored word itself is taken from the constant CLINICIAN (@firstline/shared/user) since
-// phase G7: it is `Doctor` until the cutover renames it, and nothing here spells it. What the
+// phase G7. The cutover made it the word people read, so "the word never is a value" below
+// now holds that no file spells it: it reaches a comparison, a query or a request through
+// the constant and the helpers only. What the
 // phone sends is held in accountWords.sent.test.tsx; that no file spells a stored word, in
 // accountWords.guard.test.ts.
 import React from 'react';
@@ -26,13 +28,13 @@ jest.mock('../../components/ui/RoleIcon', () => ({ RoleIcon: () => null }));
 
 import { accountTypeWord } from '@firstline/shared/patient';
 import { CLINICIAN, CLINICIAN_WORDS, STORED_ACCOUNT_TYPES, TRIAGE } from '@firstline/shared/user';
-import { GROUP_CHAT_TITLE_WORDS, groupChatTitleWord } from '@firstline/shared/messaging';
+import { GROUP_CHAT_TITLE_WORDS, groupChatTitleWord, isAccountGroupChatTitle } from '@firstline/shared/messaging';
 import { UserTypeStep } from '../../screens/signup/steps/UserTypeStep';
 import { DEMO_DOCTOR_ENTRY_LABEL, DEMO_DOCTOR_ROLE } from '../../utils/demoEntry';
 import { accountIsClinicianSql, accountIsTriageSql } from '../../db/accountTypeSql';
 
-/** The word a clinician is stored under until the cutover, from the helper. */
-const WORD_OF_TODAY = CLINICIAN_WORDS[0];
+/** The word a clinician was stored under before the cutover, from the helper. */
+const WORD_OF_TODAY = CLINICIAN_WORDS.find((word) => word !== CLINICIAN)!;
 
 const MOBILE = path.join(__dirname, '..', '..', '..');
 const ROOT = path.join(MOBILE, '..', '..');
@@ -120,7 +122,15 @@ describe('stored and sent values stay as they were', () => {
 
   it('the system group chats are told by their stored titles, and shown by their words', () => {
     const thread = read('screens/messages/threads/useThreadDetailViewModel.ts');
-    expect(thread).toContain("['All Doctors', 'All Triage', 'All Triage and Doctors'].includes(title)");
+    // Since the cutover the server stores the titles as people read them. The titles from
+    // before are still told as system groups (a row this phone holds from before its one
+    // download), by the one list both apps share.
+    expect(thread).toContain('isAccountGroupChatTitle(title) ||');
+    expect(thread).not.toMatch(/'All (Doctors|Clinicians|Triage)/);
+    for (const title of ['All Doctors', 'All Triage and Doctors', 'All Clinicians', 'All Triage', 'All Triage and Clinicians']) {
+      expect(`${title}: ${isAccountGroupChatTitle(title)}`).toBe(`${title}: true`);
+    }
+    expect(isAccountGroupChatTitle('Doctors on call')).toBe(false);
     expect(Object.keys(GROUP_CHAT_TITLE_WORDS)).toEqual(['All Doctors', 'All Triage and Doctors']);
     expect(groupChatTitleWord('All Doctors')).toBe('All Clinicians');
     expect(groupChatTitleWord('All Triage and Doctors')).toBe('All Triage and Clinicians');
@@ -135,28 +145,33 @@ describe('stored and sent values stay as they were', () => {
     );
   });
 
-  it('the local schema keeps its column names', () => {
+  it('the local schema names the columns as the database does since the cutover', () => {
     const schema = read('db/powerSyncSchema.ts');
     for (const column of [
       'account_type: column.text',
-      'doctor_specialty: column.text',
       'editor_account_type: column.text',
       'last_editor_account_type: column.text',
-      'has_specialty_without_doctors: column.integer',
+      'has_specialty_without_clinicians: column.integer',
+      'prescriber_name: column.text',
+      'prescriber_specialty: column.text',
       'notify_doctors: column.integer',
     ]) {
       expect(schema).toContain(column);
     }
-    // No column, table or index took the new word.
-    expect(schema).not.toMatch(/clinicians?_|_clinicians?\b|Clinician/);
+    // The names the cutover took away are in no column.
+    for (const gone of ['doctor_specialty: column', 'has_specialty_without_doctors', 'prescribing_dr']) {
+      expect(`${gone}: ${schema.includes(gone)}`).toBe(`${gone}: false`);
+    }
   });
 
-  it('the sync rules keep the stored names and no rule knows the word', () => {
+  it('the sync rules name the stored columns, and no rule asks an account type', () => {
     const rules = fs.readFileSync(path.join(ROOT, 'apps/powersync-server/config/sync-rules.yaml'), 'utf8');
-    expect(rules).toContain('account_type');
-    expect(rules).toContain('doctor_specialty');
     const withoutComments = rules.replace(/#.*$/gm, '');
-    expect(withoutComments).not.toMatch(/clinician/i);
+    expect(withoutComments).toContain('account_type');
+    expect(withoutComments).not.toMatch(/doctor_specialty|prescribing_dr|has_specialty_without_doctors/);
+    // The word is in one column's name and nowhere else: no rule compares with a stored word.
+    expect(withoutComments.replace(/has_specialty_without_clinicians/g, '')).not.toMatch(/clinician|doctor/i);
+    expect(withoutComments).not.toMatch(/account_type\s*(=|!=|<>|\bIN\b)/i);
   });
 
   it('screens and tabs keep their names', () => {

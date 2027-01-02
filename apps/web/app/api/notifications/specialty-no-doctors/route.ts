@@ -41,7 +41,7 @@ export async function POST(req: Request) {
 
     // Use unified notification service (handles in-app + push notifications)
     const result = await notificationService.sendToAccountType({
-      type: "specialty_no_doctors",
+      type: "specialty_no_clinicians",
       category: "patient_action",
       message,
       accountType: TRIAGE,

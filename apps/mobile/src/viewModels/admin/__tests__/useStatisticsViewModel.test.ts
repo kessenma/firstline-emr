@@ -7,6 +7,7 @@
 // - The server path reads the counts the routes give (with limit=1 a list route's totalPages is
 //   the count) instead of totalPages * 10, and says "unknown" for what no route gives.
 // - Text in the local SQL is in single quotes (`denial_date = ''`).
+import { SPECIALTY_TABLES_SQL, giveSpecialties, namesOf } from '../../../testing/specialtyTables';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { Share } from 'react-native';
 import { CLINICIAN, TRIAGE } from '@firstline/shared/user';
@@ -70,12 +71,20 @@ function daysAgo(days: number): string {
 function seed(): Db {
   const db = new DatabaseSync(':memory:');
   db.exec(`CREATE TABLE users (id TEXT PRIMARY KEY, authorized INTEGER, denial_date TEXT,
-    account_type TEXT, doctor_specialty TEXT, created_at TEXT)`);
+    account_type TEXT, created_at TEXT)`);
+  db.exec(SPECIALTY_TABLES_SQL);
   db.exec('CREATE TABLE admins (id TEXT PRIMARY KEY, user_id TEXT)');
-  db.exec('CREATE TABLE patients (id TEXT PRIMARY KEY, specialties TEXT)');
-  const add = db.prepare(
-    'INSERT INTO users (id, authorized, denial_date, account_type, doctor_specialty, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+  db.exec('CREATE TABLE patients (id TEXT PRIMARY KEY, specialties_pick TEXT)');
+  const addUser = db.prepare(
+    'INSERT INTO users (id, authorized, denial_date, account_type, created_at) VALUES (?, ?, ?, ?, ?)',
   );
+  // A person's specialties are rows of their own (the fifth value: the names as JSON text).
+  const add = {
+    run: (id: string, authorized: number | null, denied: string | null, type: string, names: string | null, created: string) => {
+      addUser.run(id, authorized, denied, type, created);
+      giveSpecialties(db, 'user', id, namesOf(names));
+    },
+  };
   // Two pending sign-ups (NULL), one this week and one three weeks ago.
   add.run('p1', null, null, CLINICIAN, null, daysAgo(2));
   add.run('p2', null, null, TRIAGE, null, daysAgo(21));

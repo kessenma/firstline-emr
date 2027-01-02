@@ -1,7 +1,7 @@
 // What the phone SENDS for an account's type (plan docs/features/specialties-and-demo-entry,
 // phase G7). The phone reads both stored words for a clinician, but it writes one: the constant
-// CLINICIAN from @firstline/shared/user, which is the word the server stores (`Doctor` until
-// the cutover, when the constant, the database's enum and this build change together). This
+// CLINICIAN from @firstline/shared/user, which is the word the server stores (`Clinician`
+// since the cutover, when the constant, the database's enum and this build changed together). This
 // one file runs every place where the phone hands a server an account type and holds each to
 // the constant:
 //

@@ -56,7 +56,7 @@ export const STAFF_BOT_TEMPLATES: Record<string, Template> = {
   // Notification types
   message: { minimal: "New message", standard: withSender("New message", "from") },
   patient_update: PATIENT,
-  specialty_no_doctors: PATIENT,
+  specialty_no_clinicians: PATIENT,
   alert: {
     minimal: "You have a new alert",
     standard: (i) => (i.sender ? `New alert from ${i.sender}` : "You have a new alert"),
@@ -155,7 +155,7 @@ export const PUSH_FOLLOWS_DETAIL_LEVEL: ReadonlySet<string> = new Set([
   "patient_message",
   "patient_action",
   "patient_update",
-  "specialty_no_doctors",
+  "specialty_no_clinicians",
   "notification",
 ]);
 

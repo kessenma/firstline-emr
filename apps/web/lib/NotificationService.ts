@@ -30,7 +30,7 @@ export type NotificationType =
   | "patient_update"
   | "system_notification"
   | "new_user_signup"
-  | "specialty_no_doctors"
+  | "specialty_no_clinicians"
   | "missed_call";
 
 export type AccountType = StoredAccountType;
@@ -382,7 +382,7 @@ class NotificationService {
     switch (type) {
       case "new_user_signup":
         return "New User Signup";
-      case "specialty_no_doctors":
+      case "specialty_no_clinicians":
         return "Specialty Alert";
       case "alert":
         return "New Alert";

@@ -26,11 +26,12 @@
 //   * At most SPECIALTY_INPUT_MAX_NAMES names not held yet, none longer than
 //     SPECIALTY_INPUT_MAX_LENGTH: the catalogue is asked about a bounded list.
 //
-// How it writes: still the two columns (users.doctor_specialty, patients.specialties); the
-// database copies a list into the rows inside the same statement and the chart rule follows
-// (specialties.sql, chart_sync_scope.sql). A list equal to the stored one writes nothing. At
-// the cutover the two write functions change to write the rows; their callers do not.
-import { and, eq, sql, type SQL } from "drizzle-orm";
+// How it writes: the rows themselves, through the database's own functions
+// (specialties_set_user_rows and specialties_set_patient_rows in db/migrations/specialties.sql):
+// new rows first, then the ones no longer named, and the chart rule follows inside the same
+// statement (chart_sync_scope.sql). A list equal to the stored one writes nothing. Until the
+// cutover the two write functions wrote the two list columns; their callers did not change.
+import { eq, sql, type SQL } from "drizzle-orm";
 import type { PgDatabase } from "drizzle-orm/pg-core";
 import { patients, users } from "@/db/schema";
 import { specialtyNamesOfPatient, specialtyNamesOfPerson } from "./read";
@@ -176,10 +177,11 @@ export async function writePersonSpecialties(
   at: Date = new Date(),
 ): Promise<void> {
   const names = checked(value);
-  await handle
-    .update(users)
-    .set({ doctorSpecialty: names, updatedAt: at })
-    .where(and(eq(users.id, userId), sql`${users.doctorSpecialty} IS DISTINCT FROM ${textArray(names)}`));
+  const [row] = rowsOf<{ written: number }>(
+    await handle.execute(sql`SELECT specialties_set_user_rows(${userId}::uuid, ${textArray(names)}) AS written`),
+  );
+  // The person's row says when it last changed, as it did when the list was a column of it.
+  if (Number(row?.written ?? 0) > 0) await handle.update(users).set({ updatedAt: at }).where(eq(users.id, userId));
 }
 
 /** Write a patient's checked list, or null for "no list". Writes nothing when it is the same. */
@@ -189,18 +191,15 @@ export async function writePatientSpecialties(
   value: readonly string[] | null,
   at: Date = new Date(),
 ): Promise<void> {
-  if (value === null) {
-    await handle
-      .update(patients)
-      .set({ specialties: null, updatedAt: at })
-      .where(and(eq(patients.id, patientId), sql`${patients.specialties} IS NOT NULL`));
-    return;
+  // "No list" and an empty list are the same since the cutover: no row.
+  const names = value === null ? [] : checked(value);
+  const [row] = rowsOf<{ written: number }>(
+    await handle.execute(sql`SELECT specialties_set_patient_rows(${patientId}::uuid, ${textArray(names)}) AS written`),
+  );
+  // The patient's row says when it last changed, as it did when the list was a column of it.
+  if (Number(row?.written ?? 0) > 0) {
+    await handle.update(patients).set({ updatedAt: at }).where(eq(patients.id, patientId));
   }
-  const names = checked(value);
-  await handle
-    .update(patients)
-    .set({ specialties: names, updatedAt: at })
-    .where(and(eq(patients.id, patientId), sql`${patients.specialties} IS DISTINCT FROM ${textArray(names)}`));
 }
 
 /** Check and, when it passes, write: for a person who exists. Answers the check. */

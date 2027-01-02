@@ -11,6 +11,7 @@
 import { ADMIN_SECTIONS, type AdminSectionMeta } from '@firstline/shared/admin';
 import { SETTINGS_PAGE_TITLE } from '@firstline/shared/anesthesia';
 import { SURGERY_MODULE, isModuleOn, type ModuleKey } from '@firstline/shared/modules';
+import { isSpecialtyNoCliniciansType } from '@firstline/shared/notifications';
 import type { AdminWebOnlyPart } from '../admin/webOnlyParts';
 import { caseNoticeTarget } from '../myCases/noticeTarget';
 import { parseNoticeLink, presentString, type NoticeLink } from './linkParse';
@@ -334,7 +335,7 @@ export function targetFor(raw: NoticeInput, ctx: TargetContext): Target {
   }
 
   // A patient whose specialty has no clinicians: the sheet, with the chart behind its button.
-  if (n.type === 'specialty_no_doctors' && n.patientId) {
+  if (isSpecialtyNoCliniciansType(n.type) && n.patientId) {
     const section = link?.kind === 'patient' ? link.section : undefined;
     return { sheet: 'unassignedPatient', patientId: n.patientId, full: chartTarget(n.patientId, section) };
   }
@@ -420,6 +421,8 @@ function typeFallback(n: NormalizedInput, ctx: TargetContext): Target {
       }
       return LIST;
     case 'patient_update':
+    case 'specialty_no_clinicians':
+    // The same notice under the name stored before the cutover (a row held from before).
     case 'specialty_no_doctors':
     case 'notification':
     case 'transcription_complete':

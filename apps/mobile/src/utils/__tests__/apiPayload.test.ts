@@ -7,7 +7,8 @@ describe('toApiPayload', () => {
     first_name: 'Lina',
     last_name: 'Saleh',
     phone: JSON.stringify({ countryCode: '+962', phoneNumber: '791234567' }),
-    specialties: JSON.stringify(['Spine']),
+    // A pick of specialties made on this phone (db/specialtySql.ts): its own local column.
+    specialties_pick: JSON.stringify(['Spine']),
     mission_id: null,
   };
 
@@ -17,7 +18,14 @@ describe('toApiPayload', () => {
     expect(typeof body.phone).toBe('object');
   });
 
-  it('sends specialties as an array', () => {
+  it('sends the pick as the field `specialties`, an array, for a chart row and a list row', () => {
+    for (const table of ['patients', 'patient_list']) {
+      const body = toApiPayload(table, localPatientRow);
+      expect(body.specialties).toEqual(['Spine']);
+      expect(Object.keys(body).filter((k) => /pick/i.test(k))).toEqual([]);
+    }
+    // On another table a column of that name is not a patient's pick.
+    expect(toApiPayload('notes', { specialties_pick: '["Spine"]' })).toEqual({ specialtiesPick: '["Spine"]' });
     expect(toApiPayload('patients', localPatientRow).specialties).toEqual(['Spine']);
   });
 

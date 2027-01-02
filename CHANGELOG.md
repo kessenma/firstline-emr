@@ -92,6 +92,7 @@ How to add a line:
 
 ### Upgrade notes
 
+- Data shape 2: update every phone before the server. Specialties become rows of their own, five columns and the stored word for a clinician's account get new names. An older app is told to update, everyone signs in again and phones download once. Back up first; the update notes say how to go back.
 - Stored files need the key `FIRSTLINE_STORAGE_KEY` in the web app and the notifications server. Quick installs get it on the redeploy; note its fingerprint in Server Setup and keep a copy offline.
 - New optional settings `PHONE_MIN_BUILD_IOS` and `PHONE_MIN_BUILD_ANDROID`: the oldest phone build allowed to sync. Empty (the default) means no minimum.
 - Redeploy the sync service after the web app: every phone downloads its data again once.

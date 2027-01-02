@@ -414,8 +414,8 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
         id: row.id,
         rxOrderId: row.rx_order_id,
         patientId: row.patient_id,
-        doctorSpecialty: row.doctor_specialty,
-        prescribingDr: row.prescribing_dr,
+        doctorSpecialty: row.prescriber_specialty,
+        prescribingDr: row.prescriber_name,
         drEmail: row.dr_email,
         drId: row.dr_id,
         prescribedDate: row.prescribed_date ? new Date(row.prescribed_date) : undefined,
@@ -469,7 +469,7 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
       } catch {}
       return {
         id: row.id,
-        prescribingDr: row.prescribing_dr || '',
+        prescribingDr: row.prescriber_name || '',
         orderDate: row.order_date || '',
         medications,
       };

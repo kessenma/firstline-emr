@@ -20,7 +20,7 @@ export interface AllowedAccountWord {
   why: string;
 }
 
-/** The word stored for a clinician until the cutover. */
+/** The word stored for a clinician before the cutover: still looked for everywhere. */
 const D = CLINICIAN_WORDS[0];
 const T = TRIAGE;
 

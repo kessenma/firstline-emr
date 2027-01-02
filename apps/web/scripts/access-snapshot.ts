@@ -15,6 +15,11 @@
 //
 // It only reads: one transaction, READ ONLY, rolled back at the end. It opens its own connection
 // and imports nothing that connects to the database, starts a job or writes a log.
+// What a person and a patient hold is read from the specialty tables (user_specialties,
+// patient_specialties), the only place it is written since the cutover. Before the cutover
+// the tables were kept equal to the two list columns by the database, so a file taken with
+// this script before the cutover's migration compares with one taken after it.
+//
 // It prints ids, counts and digests: no name, no e-mail address, no specialty. The file can sit
 // in a report. Two runs on a database nobody wrote to in between give the same file.
 //
@@ -84,7 +89,8 @@ async function main(): Promise<number> {
                 EXISTS (SELECT 1 FROM admins a WHERE a.user_id = u.id) AS is_admin,
                 u.demo_space::text AS demo_space,
                 u.demo_visitor_id IS NOT NULL AS is_visitor,
-                u.doctor_specialty AS specialties,
+                ARRAY(SELECT s.name FROM user_specialties h JOIN specialties s ON s.id = h.specialty_id
+                       WHERE h.user_id = u.id ORDER BY h.position, s.name) AS specialties,
                 (SELECT s.scope FROM sync_scope s WHERE s.user_id = u.id) AS scope_kept,
                 chart_sync_scope_for(u.id) AS scope_wanted
            FROM users u
@@ -121,7 +127,11 @@ async function main(): Promise<number> {
 
     const patients: SnapshotPatient[] = (
       await client.query<{ id: string; demo_space: string | null; specialties: unknown; care_team: unknown }>(
-        "SELECT id::text AS id, demo_space::text AS demo_space, specialties, care_team FROM patients ORDER BY id",
+        `SELECT p.id::text AS id, p.demo_space::text AS demo_space,
+                ARRAY(SELECT s.name FROM patient_specialties h JOIN specialties s ON s.id = h.specialty_id
+                       WHERE h.patient_id = p.id ORDER BY h.position, s.name) AS specialties,
+                p.care_team
+           FROM patients p ORDER BY p.id`,
       )
     ).rows.map((p) => ({
       id: p.id,

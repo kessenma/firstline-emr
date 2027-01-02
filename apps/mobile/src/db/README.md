@@ -44,8 +44,8 @@ Healthcare providers and staff accounts.
 - `id` (UUID): Primary key
 - `email`: User email address
 - `first_name`, `last_name`: User name
-- `account_type`: `Doctor` or `Triage` (being an admin is not an account type)
-- `doctor_specialty`: JSON array of medical specialties
+- `account_type`: `Clinician` or `Triage` (being an admin is not an account type)
+- The person's specialties are rows of `user_specialties` (read through `specialtySql.ts`)
 - `languages`, `countries`: JSON arrays
 - `authorized`: Boolean (0/1) - account approval status
 
@@ -246,7 +246,7 @@ Prescription orders (new system).
 **Key Fields:**
 - `patient_id` (UUID): Foreign key to `patients.id`
 - `rx_order_id`: Order identifier
-- `prescribing_dr`: Doctor name
+- `prescriber_name`: who prescribed, as printed
 - `prescriptions`: JSON array of medications
 - `rx_status`: Order status enum
 - `pharmacy_qr_url`: QR code for pharmacy

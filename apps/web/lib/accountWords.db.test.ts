@@ -1,6 +1,6 @@
 // What the database stores for an account's type, against a real Postgres (plan
-// docs/features/specialties-and-demo-entry, phase G1): until the cutover the word for a clinician
-// is `Doctor`, and the database refuses every other word from every writer. The unit half is
+// docs/features/specialties-and-demo-entry, phase G1): since the cutover the word for a clinician
+// is `Clinician`, and the database refuses every other word from every writer. The unit half is
 // accountWords.writers.test.ts.
 //
 // Runs only when ACCOUNT_WORDS_TEST_DATABASE_URL points at a scratch database built with
@@ -41,9 +41,9 @@ describe.skipIf(!url)("the stored account words, on a scratch database", () => {
       `select e.enumlabel from pg_enum e join pg_type t on t.oid = e.enumtypid
         where t.typname = 'account_type' order by e.enumsortorder`,
     );
-    expect(labels.map((l) => l.enumlabel)).toEqual(["Doctor", "Triage"]);
+    expect(labels.map((l) => l.enumlabel)).toEqual(["Clinician", "Triage"]);
     expect(labels.map((l) => l.enumlabel)).toEqual([...STORED_ACCOUNT_TYPES]);
-    expect([CLINICIAN, TRIAGE]).toEqual(["Doctor", "Triage"]);
+    expect([CLINICIAN, TRIAGE]).toEqual(["Clinician", "Triage"]);
   });
 
   test("the database refuses every other word, on insert and on update", async () => {
@@ -70,14 +70,14 @@ describe.skipIf(!url)("the stored account words, on a scratch database", () => {
     const words = await q<{ word: string; n: number }>(
       "select account_type::text as word, count(*)::int as n from users group by 1 order by 1",
     );
-    expect(words.map((w) => w.word)).toEqual(["Doctor", "Triage"]);
+    expect(words.map((w) => w.word)).toEqual(["Clinician", "Triage"]);
     for (const { word, n } of words) {
       expect(n).toBeGreaterThan(0);
       expect(Number(isClinician(word)) + Number(isTriage(word))).toBe(1);
     }
   });
 
-  test("the demo's entry stores `Doctor` for a clinician and `Triage` for triage", async () => {
+  test("the demo's entry stores `Clinician` for a clinician and `Triage` for triage", async () => {
     const { enterDemo } = await import("./demo/session");
     const stored = async (userId: string) =>
       (await q<{ word: string }>("select account_type::text as word from users where id = $1", [userId]))[0]?.word;
@@ -89,12 +89,12 @@ describe.skipIf(!url)("the stored account words, on a scratch database", () => {
       return entry;
     };
     const clinician = await enter({ role: "doctor", adminRights: false, specialty: "Spine" }, null);
-    expect(await stored(clinician.user.id)).toBe("Doctor");
-    expect(clinician.user.accountType).toBe("Doctor");
+    expect(await stored(clinician.user.id)).toBe("Clinician");
+    expect(clinician.user.accountType).toBe("Clinician");
     const triage = await enter({ role: "triage", adminRights: false }, clinician.visitor);
     expect(await stored(triage.user.id)).toBe("Triage");
     // The role word alone, as released apps send it.
     const alone = await enter({ role: "doctor" }, null);
-    expect(await stored(alone.user.id)).toBe("Doctor");
+    expect(await stored(alone.user.id)).toBe("Clinician");
   });
 });

@@ -31,11 +31,13 @@ describe("the demo's lists and the specialty tables", () => {
     }
   });
 
-  test("a visitor's copy does not copy the rows: the database makes them from the copied patients", () => {
-    // Until the cutover the copied patient rows carry their arrays, and the copy's rows are made
-    // from those, in the copy's space. The cutover puts patient_specialties on this list.
-    expect(SPACE_TABLES as readonly string[]).not.toContain("patient_specialties");
-    expect(SPACE_TABLES as readonly string[]).not.toContain("user_specialties");
+  test("a visitor's copy copies what the seeded patients hold, right after the patients", () => {
+    // Since the cutover a patient's row carries no list, so the rows are copied with the
+    // space's other tables (their ids mapped like every row's). What the visitor's own
+    // account holds is written with the account (lib/demo/visitors.ts), not here.
+    const tables = SPACE_TABLES as readonly string[];
+    expect(tables.indexOf("patient_specialties")).toBe(tables.indexOf("patients") + 1);
+    expect(tables).not.toContain("user_specialties");
   });
 });
 

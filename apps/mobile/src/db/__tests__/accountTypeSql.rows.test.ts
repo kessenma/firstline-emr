@@ -34,6 +34,8 @@ import { act } from '@testing-library/react-native';
 import { CLINICIAN, CLINICIAN_WORDS, TRIAGE, isClinician, isTriage } from '@firstline/shared/user';
 import { canWriteAnesthesia } from '@firstline/shared/anesthesia';
 import * as accountTypeSql from '../accountTypeSql';
+import { userSpecialtiesColumn } from '../specialtySql';
+import { SPECIALTY_TABLES_SQL, giveSpecialties, namesOf } from '../../testing/specialtyTables';
 import * as specialtySql from '../specialtySql';
 import { sqlTextsIn } from '../../testing/specialtySqlScan';
 import { useAvailableSpecialties } from '../../hooks/useAvailableSpecialties';
@@ -84,14 +86,15 @@ const APPROVED = STAFF.filter((s) => s[2] === 1).map((s) => s[0]);
 function buildDatabase(words: 'all' | 'today'): Db {
   const db = openDatabase();
   db.exec(
-    `CREATE TABLE users (id, email, first_name, last_name, account_type, doctor_specialty, missions, image,
+    `CREATE TABLE users (id, email, first_name, last_name, account_type, missions, image,
                          countries, authorized, approval_date, denial_date, created_at);
-     CREATE TABLE admins (id, user_id);`,
+     CREATE TABLE admins (id, user_id);
+     ${SPECIALTY_TABLES_SQL}`,
   );
   const insert = db.prepare(
-    `INSERT INTO users (id, email, first_name, last_name, account_type, doctor_specialty, missions, image,
+    `INSERT INTO users (id, email, first_name, last_name, account_type, missions, image,
                         countries, authorized, approval_date, denial_date, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, '["Jordan"]', ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, NULL, NULL, '["Jordan"]', ?, ?, ?, ?)`,
   );
   STAFF.forEach(([id, word, authorized, specialties], n) => {
     // "Today's data": the accounts the database can hold before the cutover.
@@ -102,12 +105,13 @@ function buildDatabase(words: 'all' | 'today'): Db {
       `First${n}`,
       `Family${String(n).padStart(2, '0')}`,
       word,
-      specialties,
       authorized,
       authorized === 1 ? '2026-11-10 09:00:00.000Z' : null,
       id === 'triage-denied' ? '2026-12-02 10:00:00.000Z' : null,
       `2026-10-${String(10 + n)} 09:00:00.000Z`,
     );
+    // What the person holds: rows of their own since the cutover.
+    giveSpecialties(db, 'user', id, namesOf(specialties));
   });
   db.prepare('INSERT INTO admins (id, user_id) VALUES (?, ?)').run('a1', 'triage');
   return db;
@@ -210,7 +214,7 @@ describe('the specialties approved clinicians hold (hooks/useAvailableSpecialtie
 
   it('is the one query of the file, with the condition from the module', () => {
     expect(sqlNow('hooks/useAvailableSpecialties.ts')).toHaveLength(1);
-    expect(sql).toBe(`SELECT doctor_specialty FROM users WHERE ${accountIsClinicianSql()} AND authorized = 1`);
+    expect(sql).toBe(`SELECT ${userSpecialtiesColumn()} FROM users WHERE ${accountIsClinicianSql()} AND authorized = 1`);
   });
 
   it('reads both clinicians and nobody else', () => {
@@ -218,7 +222,7 @@ describe('the specialties approved clinicians hold (hooks/useAvailableSpecialtie
   });
 
   it("on today's data: the rows the query gave before this phase", () => {
-    const before = `SELECT doctor_specialty FROM users WHERE account_type = '${TODAY}' AND authorized = 1`;
+    const before = `SELECT ${userSpecialtiesColumn()} FROM users WHERE account_type = '${TODAY}' AND authorized = 1`;
     expect(run(sql, [], dbToday)).toEqual(run(before, [], dbToday));
     expect(run(sql, [], dbToday)).toHaveLength(1);
     // And on the data after the rename the old text finds half of them: the risk this closes.

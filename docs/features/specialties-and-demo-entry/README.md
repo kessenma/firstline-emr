@@ -5,6 +5,13 @@ Status: third version, 22 Dec 2026, written on `plan/cutover`. Counts were taken
 [The one risk](#the-one-risk-a-comparison-left-on-doctor), the raw SQL filters and every path
 were read again at `e0459c59`. Nothing here is built unless the [Done](#done) table says so.
 
+**Where it stands on 2 Jan 2027:** everything planned before the cutover is on `main`, and so is
+most of what was planned after it that did not need the new shape. The cutover itself is being
+built on `feat/cutover` as a draft pull request that stays parked until Kyle picks the day
+([Tracking](#tracking), [Kyle's answers of 2 Jan](#decisions-from-kyle)). The numbers and line
+counts below are the plan's, of 22 Dec; [What 2 Jan 2027 changed](#what-2-jan-2027-changed)
+lists where today's `main` differs.
+
 It replaces the second version, which kept old apps working and changed the word on screen only.
 Kyle's answers of 22 Dec end both. The proposal for kinds of care provider is folded in; its
 reasoning stays in [clinician-roles](../clinician-roles/README.md) ("the kinds proposal" below).
@@ -57,6 +64,14 @@ others can build on it.
 | Q48 | Accounts that exist stay "Not stated". Nobody is prompted | 22 Dec |
 | Q49 | "requiring everyone to upload some sort of doc, but … it does not have to be a license … For students maybe their transcript"; students can be clinicians | 22 Dec |
 | Q37 to Q39, Q42 | The Emergency manual: with the anesthesia thread | 21, 22 Dec |
+| Q51 | The cutover runs "As soon as the rehearsal has passed; tell me an hour before" | 22 Dec |
+| Q52 | "Rename all of them now, in the one download": the prescriber columns on orders, the "specialty without doctors" mark, the two group chat titles, one notice type, with the account type | 22 Dec |
+| Q53 | Triage accounts upload no document: "No: only Clinician accounts, as today" | 22 Dec |
+| Q54 | The kinds "Other" and "Not a health professional": "Add both when the sign-up screens are built" | 22 Dec |
+| Q55 | The two sentences a patient agrees to: "Change both, with their versions raised" | 22 Dec |
+| Q58 | The cutover had not run by 28 Dec: "Do it before 1.0.0 as one clean break; plan it again once My cases is on main", and "it may be best to make it a PR that can be parked and merged" | 28 Dec |
+| 2 Jan, first | "Build the whole switch now on its own branch as a parked pull request, knowing it will need redoing after the languages branches" | 2 Jan 2027 |
+| 2 Jan, second | "I thought the clinician change was done, but if it's not I'm open with you parking it as a PR to [add] in later." So `feat/cutover` is a draft pull request; Kyle merges it on a day he picks, after the two languages branches have landed and a new phone build is uploaded | 2 Jan 2027 |
 
 ## The cutover in ten lines
 
@@ -100,9 +115,9 @@ they are in this file's history.
 | F16 | Seeded anesthesia data follows written rules: one dose line with a cited source, no limit table picked, plain made-up readings | Header of `apps/web/lib/demo/anesthesiaSample.ts` | The richer seed keeps them |
 | F17 | Mental health has nothing to attach to: statuses are surgical, there are no appointments | `apps/web/db/schema/patients.ts`, `notes.ts` | The demo shows what exists and says what is missing (B5) |
 | F21 | The sync publication covers every table (`powersync` FOR ALL TABLES) | `apps/powersync-server/setup-database.sh` | A new table is published the moment it exists and reaches no phone until a sync rule names it. Every new table needs a primary key |
-| F22 | The database decides what each phone syncs, and compares the stored account type with `Doctor` in three places: `chart_sync_scope_for` (not `Doctor` → every chart), the `doctors` list in `chart_access_wanted`, and its `space_rows` (a demo visitor who is not `Doctor`, or is an admin, holds every chart of their space) | `apps/web/db/migrations/chart_sync_scope.sql` | See [The one risk](#the-one-risk-a-comparison-left-on-doctor) |
+| F22 | (22 Dec; today five calls of the two SQL helpers in two files, see [What 2 Jan 2027 changed](#what-2-jan-2027-changed)) The database decides what each phone syncs, and compares the stored account type with `Doctor` in three places: `chart_sync_scope_for` (not `Doctor` → every chart), the `doctors` list in `chart_access_wanted`, and its `space_rows` (a demo visitor who is not `Doctor`, or is an admin, holds every chart of their space) | `apps/web/db/migrations/chart_sync_scope.sql` | See [The one risk](#the-one-risk-a-comparison-left-on-doctor) |
 | F23 | The same shape in code: `evaluateChartAccess` opens every chart to an account type that is not `Doctor`; the account-type checks at the top of `apps/web/lib/auth.ts` and `apps/web/lib/mobileSession.ts` and `ACCOUNT_TYPES` in `apps/mobile/src/utils/sessionUser.ts` drop a word they do not know | `packages/shared/src/care-team/chart-access.ts` | A word nobody taught these places is read as "triage" in one and as "nothing" in another |
-| F24 | The literal `'Doctor'` as a value: 233 source lines in 128 files (web 162 in 86, phone 43 in 28, shared 28 in 14), 117 of them comparisons; 247 test lines in 67 files; 3 lines in a Go test (`apps/notifications-server/outbox_test.go`) | `rg` on 22 Dec | One helper first (G1, G6), then the rename is one constant |
+| F24 | The literal `'Doctor'` as a value: 233 source lines in 128 files (web 162 in 86, phone 43 in 28, shared 28 in 14), 117 of them comparisons; 247 test lines in 67 files; 3 lines in a Go test (today `apps/telegram-bots/outbox_test.go`) | `rg` on 22 Dec | One helper first (G1, G6), then the rename is one constant |
 | F25 | No sync rule compares with the word. Buckets key on `sync_scope`, `patient_access`, `admins` and `demo_space` | `apps/powersync-server/config/sync-rules.yaml` | The rules change for the columns, not for the word |
 | F26 | The rules send `patients.specialties` in five buckets (`reference_data`, `chart`, the slim list in `org_reference`, `global`, the slim list in `demo_space`) and `users.doctor_specialty` in five (`user_data`, `global`, `staff_directory`, `demo_space`, `demo_admin`) | Same file | Ten select lists lose a column; four tables are added |
 | F27 | The server reads a session's account type and specialties from the database on every request, in one function | `applyCurrentAccountState` in `apps/web/lib/dal.ts` | The server's view of "who is this" has one seam already |
@@ -141,12 +156,12 @@ D1, D3 to D7, D10 to D12, D14 to D20, repeated here in short.
 | D19 | "Start here" is one component per client, with content per kind of account. It opens by itself only in the demo, when asked for | Q33, Q38 | A tour that points at screens |
 | D20 | Mental health in the demo shows what the app has (notes, a visit, messages) on a made-up patient, and says in words what is missing. No form, scale, status or risk wording is invented | Q32; F17 | A mock-up |
 | D21 | The two array columns are dropped in the cutover. Nothing keeps a copy | Q41 | A database-kept copy (the second version's D2) |
-| D22 | The cutover renames everything that is **stored and synced** and says "doctor": the enum value; the columns `rx_orders.prescribing_dr`, `rx_orders.doctor_specialty`, `med_orders.prescribing_dr`, `med_orders.doctor_specialty`, `patients.has_specialty_without_doctors`; the two stored group chat titles; the notice type `specialty_no_doctors`; the field name and values of open profile requests. Names that are not stored (routes, JSON fields, identifiers) wait for X2 | Q50, Q40. A stored name costs a full download to change later; this is the one download | Only the enum value. Q52 asks Kyle to confirm |
+| D22 | The cutover renames everything that is **stored and synced** and says "doctor": the enum value; the columns `rx_orders.prescribing_dr`, `rx_orders.doctor_specialty`, `med_orders.prescribing_dr`, `med_orders.doctor_specialty`, `patients.has_specialty_without_doctors`; the two stored group chat titles; the notice type `specialty_no_doctors`; the field name and values of open profile requests. Names that are not stored (routes, JSON fields, identifiers) wait for X2. Two stored columns are left as written, like the profile log: `notes.last_editor_account_type` and `note_edits.editor_account_type` are history, and every reader of them asks the helper that knows both words (taken as the default on 2 Jan 2027; a test holds that an old note still reads right) | Q50, Q40. A stored name costs a full download to change later; this is the one download | Only the enum value. Kyle confirmed all of them (Q52) |
 | D23 | Every "is this a clinician" test, in TypeScript and in SQL, is one helper that accepts `Doctor` and `Clinician`, from before the rename. An account type the helpers do not know gets **no** chart and no clinician right | F22, F23: today an unknown word reads as triage | Changing each comparison in the cutover |
 | D24 | The bridge is a one-way copy: a trigger writes a person's or patient's rows whenever their array is written. Nothing writes rows directly before the cutover | F33; see [the bridge](#the-bridge-three-ways-and-their-cost) | T1's two-way mirror; no bridge |
 | D25 | Phones sync all four tables. The catalogue goes where the organization's lists go (`org_reference`, `demo_org`); a patient's holdings go with the slim patient list (`org_reference`, `demo_space`); a person's holdings go wherever that person's row goes. Each holdings row has an `id` worked out from its pair and a `demo_space` | F25, F26, F32; the list shows specialties for charts a phone does not hold | A names column on the synced rows (the arrays again); the organization profile alone (no joins offline) |
 | D26 | At the cutover, requests and answers keep their fields: a person's and a patient's specialties as lists of names. Ids come with the pickers (T3, T5) | It keeps 86 web screens and most phone screens out of the one push (F28) | Ids everywhere in the cutover |
-| D27 | "Too old" is a number, the data shape. The phone sends it when it signs in; the server signs it into the session token and refuses a token below its own number where every token is read. The public organization profile carries the server's number | F30 | A header on every request; a version string compared by parts |
+| D27 | "Too old" is a number, the data shape. The phone sends it when it signs in; the server signs it into the session token and refuses a token below its own number where every token is read. The public organization profile carries the server's number. Since the versions plan (`docs/features/versions-and-whats-new/plan.md`, D5) a raise of the number comes with its row in `packages/shared/src/version/compat.json`; the cutover raises it by one as a clean break (oldest = current) and builds no window | F30 | A header on every request; a version string compared by parts |
 | D28 | The cutover ends every session, on phones and in browsers | No session then carries the old word or the old lists; old phones go to their sign-in screen, where the sentence is shown | Letting old sessions run out over 30 days |
 | D29 | The kinds table and columns land **before** the cutover, as an additive migration of their own (K1). The cutover only adds them to the sync rules | "Right after" would be a second download for what a phone must hold (its own kind for "Dr.", colleagues' kinds, the kind on a prescription). "In the same migration" would put harmless additions inside the one change that must stay small | Either of those |
 | D30 | The cutover migration carries the allow marker, with its reason. The lead takes a dump first and watches the deploy | Applied by hand, the old release would run against the new shape until the redeploy (F31) | Leaving the gate to stop it |
@@ -300,7 +315,7 @@ or sign in, and should say why.
 
 | Piece | What | Phase |
 | --- | --- | --- |
-| A number | `DATA_SHAPE` in `packages/shared/src`, 1 today, 2 at the cutover | G2 |
+| A number | `DATA_SHAPE` in `packages/shared/src`, 1 today, 2 at the cutover, with its row in `packages/shared/src/version/compat.json` | G2, C |
 | Sign-in says it | The phone sends its number with every sign-in request (`/api/auth/mobile-login`, `verify-2fa`, the passkey routes, `/api/demo/session`). The server signs it into the session token | G2, G7 |
 | One check | `readSessionToken` refuses a token whose number is below the server's (a token without one counts as 1). Every API call and upload from a phone and the sync token refresh pass through it. The answer is the 401 phones know, with a new code `APP_TOO_OLD` | G2 |
 | The sentence | A sign-in request with no number or a lower one answers 426 `{ error: "This app is too old for this server. Update the app.", code: "APP_TOO_OLD" }` | G2 |
@@ -312,7 +327,8 @@ What each build shows after the cutover:
 
 | Build | What happens |
 | --- | --- |
-| Firstline Care TestFlight 136 to 140, and any later build made before the cutover's | Its next request is refused and it signs out with the words it has for an ended session. On sign-in, and on **Try the demo**, the red line under the form reads the sentence above |
+| Firstline Care TestFlight 136 to 142 | Its next request is refused and it signs out with the words it has for an ended session. On sign-in, and on **Try the demo**, the red line under the form reads the sentence above |
+| Firstline Care TestFlight builds with G7 (on `main` since 22 Dec) up to the last one before the cutover's | When the app opens, the server's profile states the higher number and one full screen reads "This app is too old for this server." and "Update the app.", with the organization's name and host, a link "Use another server" and the build number; nothing to dismiss. A signed-in session ends once with the code `APP_TOO_OLD` and the same screen stands |
 | Android test builds from the same commits | The same |
 | The cutover build and later | Sign in as before. If a later cutover outdates them, a full screen says the sentence, with nothing to dismiss |
 | Fajr Mission EMR 1.2 | By the code at this repository's first commit it shows the server's sentence as its sign-in error. Which servers its installs talk to is [not known](#could-not-find-out) |
@@ -353,11 +369,13 @@ are the only ones (Q51).
      rule's to the holdings tables);
    - `ALTER TABLE … DROP COLUMN` for the two arrays;
    - the word: `ALTER TYPE account_type RENAME VALUE 'Doctor' TO 'Clinician'`; the renames of
-     D22; open profile requests rewritten;
+     D22; open profile requests rewritten (their values; the field keeps its name, which is
+     the JSON field D26 keeps);
    - sessions: every `token_version` and `web_session_version` raised (D28).
 2. **Sync rules:** the lists of [Who reads what afterwards](#who-reads-what-afterwards).
 3. **Sync service:** the new key id; redeployed after the web release.
-4. **Web:** `CLINICIAN = 'Clinician'`; `DATA_SHAPE = 2`; `assign.ts` writes rows; the schema
+4. **Web:** `CLINICIAN = 'Clinician'`; `DATA_SHAPE = 2` with its `compat.json` row; `assign.ts`
+   writes rows; the schema
    files; the seed and `SEED_VERSION`; backup maps and the restore of older backups; the
    baseline; `SPACE_TABLES` and the three visitor functions.
 5. **Phone build:** the local schema; `specialtySql.ts` reads the tables; the local write of a
@@ -378,7 +396,8 @@ For the lead. Workers never touch a deployed server.
 ### Rehearsal (local stack; twice: once when `feat/cutover` is first complete, once on the day)
 
 - [ ] **Fresh install:** an empty database, the deploy check with `--apply`, the demo seed.
-      Expect: 13 catalogue rows in three fields, `unsorted` empty, kinds present,
+      Expect: the built-in catalogue as `apps/web/lib/specialties/builtin.ts` lists it that day
+      (on 2 Jan 2027: 20 specialties in four fields), `unsorted` empty, kinds present,
       `account_type` values `Clinician` and `Triage`, no column `doctor_specialty` or
       `specialties`.
 - [ ] **Upgrade:** a database built and seeded by `main` as it is that day, with two demo
@@ -396,8 +415,9 @@ For the lead. Workers never touch a deployed server.
       [not known yet](#could-not-find-out)). A simulator with the cutover build signs in,
       downloads, shows specialties on the list and in a chart, changes a patient's specialty
       offline and sends it when back online.
-- [ ] **An old build** (140 on a simulator) against the upgraded stack: signed out; the
-      sentence on sign-in and on **Try the demo**; nothing uploaded.
+- [ ] **An old build** (the last one made from `main` before the cutover, on a simulator)
+      against the upgraded stack: the full "too old" screen and nothing else; nothing
+      uploaded.
 - [ ] **Going back:** run the down script on the upgraded database after making one edit of
       each kind (a person's and a patient's specialty, an account type). The release from
       before the cutover reports "up to date" in its deploy check; its access snapshot equals
@@ -435,7 +455,7 @@ For the lead. Workers never touch a deployed server.
 | --- | --- |
 | A screen or a route misbehaves; the data is right | Fix forward. The shape stays; no phone downloads again |
 | The deploy failed while applying | Nothing changed (one transaction). Fix and push again |
-| The new shape itself is wrong and what was written since must be kept | Run `apps/web/scripts/cutover-down.sql` on the database, then deploy `pre-cutover` for the web and the sync service, and install the last old TestFlight build. The script, in one transaction: adds the two columns again and fills them from the holdings (names in order); renames the enum value, the columns, the titles and the notice type back; puts back the functions and triggers of the release before; forgets the cutover in the migration ledger. The kinds' table and columns stay: the old release ignores them. Phones download once more and everyone signs in again |
+| The new shape itself is wrong and what was written since must be kept | Run `apps/web/scripts/cutover-down.sql` on the database, then deploy `pre-cutover` for the web and the sync service, and install the last old TestFlight build. The script, in one transaction: adds the two columns again and fills them from the holdings (names in order); renames the enum value, the columns, the titles and the notice type back; puts back the functions and triggers of the release before (the chart rule's are in two files since My cases: `chart_sync_scope.sql` and `my_cases.sql`); forgets the cutover in the migration ledger. The kinds' table and columns stay: the old release ignores them. Phones download once more and everyone signs in again |
 | The data is damaged | Restore the dump, then the same two deploys and the old build. What was written since is lost |
 
 The down script is good while the data fits the old shape: until an organization switches on a
@@ -469,7 +489,9 @@ The document step, by the answer to "Where are you in your training?":
   "verified", "licensed" or "certified" (the proposal's banned-words test, K4).
 - **"Dr."** comes before a name only when that account's kind is `doctor`. Existing accounts are
   "Not stated", so after K4 nobody is "Dr." until a kind is stated. The demo's seeded staff get
-  kinds in the cutover's seed, one of them a non-physician anesthesia provider.
+  kinds in the cutover's seed, one of them a non-physician anesthesia provider. (The seed has
+  more writers today than on 22 Dec: `apps/web/lib/demo/telehealthClinicians.ts` and the demo
+  patient pool write accounts and patients too.)
 - **The prescription**, to staff and pharmacists: "Prescriber", the name, "Doctor, in training ·
   Hand & Upper Extremity" as it was that day, "As recorded by {Organization}". A prescriber with
   no kind stated has the name and the specialty. To patients: "Prescriber" and the name, in
@@ -503,6 +525,12 @@ break that and belongs to the chart access thread), and whether rules are saved 
 table.
 
 ## The catalogue and the pickers (T)
+
+Partly built since, by the organization-modules thread (`docs/features/org-modules/README.md`):
+the organization profile carries `specialtyFields`, the web and phone pickers read them, an
+admin card shows the specialty fields in use, and a built-in Medicine field exists. That
+thread's ORG19 shrinks T6 to renaming and mapping, and its ORG20 replaced "a clinician's name
+in the commit" for specialty names by a named source.
 
 - **T2, the catalogue:** an admin section **Specialties** switches Anesthesia and Mental health
   on (Beta). Every route that stores a specialty accepts exactly the names in use. The public
@@ -2246,14 +2274,22 @@ For Kyle to paste to the edge-case audit agent:
 
 ## Open questions
 
-For the anesthesia board, section "Cutover". None blocks the first wave. Q51 and Q52 are needed
-before `feat/cutover` is built (wave 3 ends), Q53 before K2.
+All answered ([Decisions from Kyle](#decisions-from-kyle)); the table keeps the questions as
+they were asked.
 
 | # | Question | Default |
 | --- | --- | --- |
 | Q51 | The cutover signs everyone out, old builds stop, and anything typed on an old build and not yet sent is lost. When? | As soon as the rehearsal has passed; the lead says so an hour before |
 | Q52 | Rename every stored name that says "doctor" in the same download (the prescriber columns on orders, the "specialty without doctors" mark, the two group chat titles, one notice type), or only the account type? | All of them now: a later rename would be a second full download |
 | Q53 | "Everyone uploads some document": Triage accounts too? | No: only Clinician accounts, as today |
+
+Kyle took the default of each (22 Dec). Two more, asked by the audit of 2 Jan 2027 and not
+yet put to him; `feat/cutover` takes the defaults and its pull request says so:
+
+| Question | Default taken |
+| --- | --- |
+| `notes.last_editor_account_type` and `note_edits.editor_account_type` hold the word too (D22 did not list them): rewrite them in the one download, or treat them as history like the profile log? | History: left as written; every reader asks the helper that knows both words |
+| The versions plan wants a window (its D3) and "add, move, then remove" migrations (its D4); neither is built. Is the clean break still the choice? | Yes, as Q41 and Q58 say: the number is raised by one with its `compat.json` row, oldest = current, no window |
 
 ## Could not find out
 
@@ -2264,7 +2300,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | That a changed key id makes the sync service refuse every earlier token | "Sync stops at once" rests on reading the two config files | The rehearsal's old-build step |
 | Which builds are in use on each server | Who meets the sentence | `select app_version, count(*) from push_devices group by 1`, by the lead, on the day |
 | Which servers the installs of Fajr Mission EMR 1.2 talk to | Whether anyone meets the sentence there | Kyle knows; not a blocker (Q41) |
-| Why the `restore` database group fails 6 of its 7 tests on `main` | C1 edits the restore of older backups and needs that group green first | Found in G3: the chart rule's table gets new random ids in each restore and the test hides ids only for rows with `created_at` (notes under G3). Not fixed there |
+| Why the `restore` database group fails 6 of its 7 tests on `main` | C1 edits the restore of older backups and needs that group green first | Found in G3: the chart rule's table gets new random ids in each restore and the test hides ids only for rows with `created_at` (notes under G3). Not fixed there; the cutover's rehearsal says what the group does today |
 | The counts of F24 and F28 at today's `main` | They were taken at `98f87dee`, before W2. A simpler search after W2 landed finds the quoted literal on 141 lines in 75 web files, 47 in 28 phone files and 24 in 13 shared files: the same order, not the same numbers | G1, G6 and G7 recount as their first step and say the numbers |
 
 ## Rules for agents working on this
@@ -2298,24 +2334,26 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | G1 one place for the stored account words | On `main` (22 Dec): the helper, every comparison in shared and web through it, a guard, the access snapshot |
 | T1 | On `feat/specialty-tables` only; G3 reused it |
 | G3 the specialty tables with a one-way copy | On `main` (22 Dec): four tables, the copy, `unsorted` names, spaces on the rows, backup, restore and reset, one additive migration |
-| G6 the phone's specialty queries behind one module | Built on `feat/phone-specialty-queries`, 22 Dec: the module, 14 callers, the guard, the same rows as the old SQL in SQLite, the same screens before and after on the simulator, online and with nothing answering. Waits for the lead's merge |
+| G6 the phone's specialty queries behind one module | On `main` (`feat/phone-specialty-queries`, 22 Dec): the module, 14 callers, the guard, the same rows as the old SQL in SQLite, the same screens before and after on the simulator, online and with nothing answering |
 | G2 the data shape number | On `main` (22 Dec): the number (1), the claim in every session token, the one check, the 426 answer, the profile field |
 | G4 the chart rule on the tables | On `main` (22 Dec): the two word helpers, the rule reads the rows, its triggers on the two tables of rows, an unknown word gets no chart |
-| G7 the phone asks the helper, states its data shape, and has the two sentences | Built on `feat/phone-account-word`, 22 Dec: no phone file spells a stored word (a guard), local SQL from one module that reads both words, `Unknown` opens no chart, the number at sign-in, the two sentences and the full screen, seen with the server and the app each forced to 2 and with accounts stored as `Clinician`. Waits for the lead's merge |
+| G7 the phone asks the helper, states its data shape, and has the two sentences | On `main` (`feat/phone-account-word`, 22 Dec): no phone file spells a stored word (a guard), local SQL from one module that reads both words, `Unknown` opens no chart, the number at sign-in, the two sentences and the full screen, seen with the server and the app each forced to 2 and with accounts stored as `Clinician` |
 | G5 the readers | On `main` (22 Dec): one module reads specialties from the tables, every server reader asks it, the web session keeps the catalogue's names, a guard |
-| G5 the writers | Built on `feat/specialty-module-writers`, 22 Dec: one module writes a list, catalogue names only, a name already held may stay; every writing route through it with its rights where they were; two scripts give the same files before and after. Waits for the lead's review |
-| K1 the kinds of care provider on the server | Built on `feat/provider-kinds`, 22 Dec: the catalogue with six built-in kinds, the columns, the routes that accept and check a kind and a stage, the profile log, backup, restore and demo lists, the seed, a guard that a kind is never a right, one additive migration |
-| B3 the demo's entry wizard on the phone | Built on `feat/demo-wizard-phone`, 22 Dec: two questions, the sheet for field and specialty, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; words held against the web's by a test; no server change |
-| C1, C2 | The cutover; waits for Q51 and Q52 |
-| T2, K2, K3 | Wave 4; K2 waits for Q53 |
-| B2 the demo's entry wizard on the web | Built on `feat/demo-wizard-web`, 22 Dec: two questions, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; drawn only from what the server offers; S3 waits for B6 |
-| B4, B5, T5 | Wave 5 |
-| W4 the English texts patients read say "clinician" | Built on `feat/patient-words`, 22 Dec: eleven sentences in the messages and pages a patient reads, three texts written for other systems, the 20 docs lines; the seven other languages unchanged, with 91 proposals to confirm and a test that holds them. Two consent sentences wait for Kyle to read their wording ([What W4 built](#what-w4-built-22-dec-featpatient-words)). Waits for the lead's review |
-| K4 | Wave 6 |
-| B6 "Start here" on the web | Built on `feat/start-here-web`, 22 Dec: the card after entering the demo when asked for, **Start here** in Profile for triage and clinician accounts on every server, the wizard's third question, the fast path's tick box, the Profile box's link; the anesthesia and mental-health rows built and not yet visible to anyone |
-| B6 "Start here" on the phone | Wave 6 |
-| W3 the docs and the site say "Clinician" | Built on `docs/clinician-word-2`, 22 Dec: 42 docs pages, the section title "Staff guides", five illustration titles, two site dialogs; what stays "doctor" and the 15 screenshots to retake are listed in [What W3 built](#what-w3-built-docs-and-site-22-dec-docsclinician-word-2). Waits for the lead's review |
-| T3, K5 | Wave 7 |
+| G5 the writers | On `main` (`feat/specialty-module-writers`, 22 Dec): one module writes a list, catalogue names only, a name already held may stay; every writing route through it with its rights where they were; two scripts give the same files before and after |
+| K1 the kinds of care provider on the server | On `main` (`feat/provider-kinds`, 22 Dec): the catalogue with six built-in kinds, the columns, the routes that accept and check a kind and a stage, the profile log, backup, restore and demo lists, the seed, a guard that a kind is never a right, one additive migration |
+| B3 the demo's entry wizard on the phone | On `main` (`feat/demo-wizard-phone`, 22 Dec): two questions, the sheet for field and specialty, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; words held against the web's by a test; no server change |
+| C1, C2 | Built on `feat/cutover` (2 Jan 2027) and rehearsed once on a local stack with the sync service and a simulator ([what was built](#what-was-built-on-featcutover-2-jan-2027)): one branch for server, sync rules, web and phone, a draft pull request that stays parked. Kyle merges it on a day he picks, after `feat/languages` and `feat/known-languages` have landed (both change the sync rules and the phone's local schema, so the branch is merged with `main` and rehearsed again then) and after the phone build of that day is uploaded |
+| T2 | Partly built by the organization-modules thread ([The catalogue and the pickers](#the-catalogue-and-the-pickers-t)) |
+| K2, K3 | Not built. Q53 and Q54 are answered; K2 adds Q54's two kinds |
+| B2 the demo's entry wizard on the web | On `main` (`feat/demo-wizard-web`, 22 Dec): two questions, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; drawn only from what the server offers; S3 waits for B6 |
+| B4, B5 | The demo's Anesthesia and Medicine entries are on `main` through the demo thread ([What the anesthesia kind built](#what-the-anesthesia-kind-built-31-dec-fixdemo-entry-anesthesia)); the richer seeds as planned here are not built |
+| T3, T5 | Partly built by the organization-modules thread: the pickers read the fields in use; ids in requests are not built |
+| W4 the English texts patients read say "clinician" | Built on `feat/patient-words`, 22 Dec: eleven sentences in the messages and pages a patient reads, three texts written for other systems, the 20 docs lines; the seven other languages unchanged, with 91 proposals to confirm and a test that holds them. Two consent sentences wait: Kyle's answer is "Change both, with their versions raised" (Q55), not done yet ([What W4 built](#what-w4-built-22-dec-featpatient-words)). On `main` |
+| K4 | Not built |
+| B6 "Start here" on the web | On `main` (`feat/start-here-web`, 22 Dec): the card after entering the demo when asked for, **Start here** in Profile for triage and clinician accounts on every server, the wizard's third question, the fast path's tick box, the Profile box's link; the anesthesia and mental-health rows built and not yet visible to anyone |
+| B6 "Start here" on the phone | On `main` |
+| W3 the docs and the site say "Clinician" | On `main` (`docs/clinician-word-2`, 22 Dec): 42 docs pages, the section title "Staff guides", five illustration titles, two site dialogs; what stays "doctor" and the 15 screenshots to retake are listed in [What W3 built](#what-w3-built-docs-and-site-22-dec-docsclinician-word-2) |
+| K5 | Not built |
 | A1, A2 | Not built. Carried by the anesthesia record's second round, Phases 9 and 10. |
 | T6, X1 | Later |
 | X2 | Not scheduled |
@@ -2334,6 +2372,119 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 - 22 Dec 2026: B2 built (notes under "What B2 built").
 - 22 Dec 2026: B3 built (notes under "What B3 built").
 - 22 Dec 2026: B6's web run built (notes under "What B6 built on the web").
+- 28 Dec 2026: Kyle's Q58: one clean break before 1.0.0, planned again once My cases is on
+  `main`; a pull request that can be parked.
+- 2 Jan 2027: an audit of `main` found every phase before the cutover merged, the cutover not
+  built, and K2 to K5 not started. Kyle: build the whole switch on its own branch as a parked
+  pull request. `feat/cutover` opened.
 
-Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
-the note for the other thread.
+Next task: convert the sync rig and the database test groups that still write the two list
+columns, run them, and leave `feat/cutover` as a draft pull request. On the
+day Kyle picks: merge `main` into it, generate its migration again if the number was taken,
+rehearse again, upload the phone build, merge, redeploy the sync service.
+
+## What was built on `feat/cutover` (2 Jan 2027)
+
+In four pushes: the plan's paperwork, the word, the columns on the server, the sync rules
+with the phone. Then the way back.
+
+| Piece | What is there |
+| --- | --- |
+| The migration | One, with the allow marker, in the order of [The cutover: one merge](#the-cutover-one-merge-of-featcutover). It stops unless the rows equal the lists, and again if a function still names a column it takes away. It carries `specialties.sql` and the patients' live-update function word for word. Read as text by `apps/web/lib/specialties/cutoverMigration.test.ts` |
+| Rule 3 of `specialties.sql` | A catalogue name arriving over an `unsorted` one used to rebuild the holders from the lists. It now moves the holders itself, new rows before old ones |
+| The server | `assign.ts` writes rows; the seed, the demo's visitors and spaces, backups, restores, the live-update function and the access snapshot read and write rows. A backup keeps its shape; a restore reads a backup from before (the word, the column names, the lists) |
+| Chat titles, notice type | Renamed in the database; both apps still know the names from before (a row held from before the one download) |
+| Sync rules | Data queries only: no parameter query changed. Where the rows go is held by `apps/web/lib/specialties/migration.test.ts` |
+| The phone | The four tables; `specialtySql.ts` joins them; no screen changed. `DATA_SHAPE` 2 with its `compat.json` row |
+| The way back | `apps/web/scripts/cutover-down.sql`, built from the SQL of the release before, held against the migration by `apps/web/lib/specialties/cutoverDown.test.ts` |
+
+Where it differs from the plan above, and why:
+
+1. **Kinds of care provider are not sent to phones.** The plan put the kind columns and
+   `provider_kinds` in the one download. A guard on `main`
+   (`apps/web/lib/providerKinds/label.guard.test.ts`) holds that the file saying what a phone
+   is sent names no kind, and the cutover loosens no guard. K3 adds them; that is a download,
+   not a new data shape.
+2. **The phone does not write specialty rows, and `PUT /api/patient/{id}/specialties` is not
+   built** (D33). A delete in the phone's upload queue carries the row's id and nothing
+   else, so a removed specialty could not name its patient. Instead a pick made on the phone
+   (a new patient, a change made offline) waits in a local column of the patient's own row,
+   `specialties_pick`, and is sent as the field `specialties` to the two routes that always
+   took the whole list. Reads let a waiting pick win over the rows.
+3. **The sync key id is not changed.** Its value is part of a sentence on the phone's sync
+   panel, which is the languages thread's. Every session still ends; a sync token issued
+   before lives for at most a day and opens the same buckets.
+4. **The specialty filter on the phone** matches a whole name; `%` and `_` are plain
+   characters now, and a name with a double quote finds its patient.
+5. **Three scripts are gone** (`specialty-report.ts`, `specialty-writes.ts`,
+   `fix-malformed-patient-data.ts`): they compared or repaired the two list columns.
+
+Rehearsed on 2 Jan 2027, on a local Postgres with made-up demo data only:
+
+| Step | Seen |
+| --- | --- |
+| A database built and seeded by `main` (11 accounts, 16 patients), with a made-up name that matches no specialty, an open and a decided profile request | The rows equal the lists before (nothing out of step) |
+| The migration applied by the deploy check | Applied on the first run; the check then reads "up to date" |
+| Counts before and after | Equal: accounts, patients, admins, notes; 10 rows of people and 19 of patients, the sums of the list lengths before |
+| Access before and after (`access-snapshot.ts`, 25 buckets, 26 parameter queries, 209 compared lines) | **Equal**: `main`'s script before, the branch's after, the same digest |
+| What the migration rewrote | The word on 8 accounts; the made-up name is one retired `unsorted` specialty held by its patient; the open request asks for `Clinician`, the decided one reads as written |
+| The way back, on a copy | `main`'s deploy check reads "up to date"; `main`'s snapshot equals the first file; titles, notice type, open request and the copy's triggers are back. With one specialty edited in between, only that patient's lines differ |
+| A fresh install of the branch, seeded | 20 built-in specialties, `unsorted` empty, 6 kinds, no list column; its access equals the upgraded database's |
+| The sync rules against both databases | Every column the data queries name exists |
+
+Then the same day on a local stack with the sync service and one iPhone simulator, on a
+database seeded by `main` with both missions' case lists and the anesthesia record:
+
+| Step | Seen |
+| --- | --- |
+| Access before and after, on this second database (231 compared lines) | **Equal**, again with `main`'s script before and the branch's after |
+| The sync service given the new rules on the upgraded database | Took them with no error, copied the tables again as a new stream and dropped the old one |
+| The app from before (`main`'s phone code), signed in as a clinician, then the cutover | "This app is too old for this server. Update the app." and nothing else. Its one waiting upload was refused and wrote nothing |
+| Two entries made offline on that app before the cutover (an allergy entry marked inactive, a priority) | Both sent once the new app was installed over it and the clinician signed in again |
+| The new app as a clinician, a triage account and a clinician who is an admin | Charts open; a chart outside the clinician's specialty asks her to join or give a reason, as before; My cases, the Theatre list and a signed anesthesia record open |
+| A specialty picked offline on the new app (triage account) | Shown at once from the waiting pick, sent on reconnect; the server's rows follow |
+
+Not done: the sync rig (`scripts/sync-rig`) still makes accounts the old way and was not
+run; the database test groups (`*.db.test.ts`, which run only with a scratch database)
+still write the two list columns by hand and were not run; a specialty picked offline on
+the app from before and sent after the update was not tried; two demo visitors and a
+restore of an old backup onto a database were not part of the rehearsal (the restore is
+held by unit tests only); Android; `CLAUDE.md`'s list of notice types.
+
+## What 2 Jan 2027 changed
+
+Read on `main` on 2 Jan 2027. The text above is the plan of 22 Dec and is left as written
+where it records what was found or decided then; these points say where today differs.
+
+1. **Waves 1 to 3 are merged.** So are B2, B3, B6, W3 and W4, which needed no new shape.
+2. **The chart rule's helper calls.** "Three comparisons in `chart_sync_scope.sql`" (F22) are
+   now five calls of `account_is_clinician()` and `account_gets_every_chart()` in two files:
+   three in `chart_sync_scope.sql` and two in `my_cases.sql`, which replaced
+   `chart_access_wanted` when My cases landed. The down script's "functions of the release
+   before" and the access snapshot take `my_cases.sql` into account. `POST_BASELINE_FILES`
+   lists 14 files; of those only `specialties.sql` names `doctor_specialty`.
+3. **Numbers that are history.** The builds ("136 to 140"): `main` is numbered 1.0.155 (156).
+   The sync rules have 25 buckets. The Go test that writes the word is
+   `apps/telegram-bots/outbox_test.go`.
+4. **The data shape.** "`DATA_SHAPE` 2" now comes with a row in
+   `packages/shared/src/version/compat.json` (the versions plan's D5), and
+   `compat.test.ts` fails without it. That plan's window (its D3) is not built; builds
+   already out show the full screen whatever comes later (its F3). The cutover stays a clean
+   break.
+5. **The catalogue.** T2, T3 and T5 are partly built by the organization-modules thread, and
+   the built-in catalogue has a Medicine field and more Mental health names, so "13 catalogue
+   rows in three fields" is 20 specialties in four fields (plus `unsorted`).
+6. **Two stored columns D22 did not list:** `notes.last_editor_account_type` and
+   `note_edits.editor_account_type`. Treated as history (D22, as amended above).
+7. **The seed** has new writers (`telehealthClinicians.ts`, the demo patient pool).
+8. **K4's wording** now crosses the languages catalogs: "Prescribing Doctor", "Dr. {name}" and
+   "Doctor" are keys with translated rows. The cutover changes none of them; D34 holds.
+9. **The word alone could go without raising the number**, because builds with G7 read both
+   words. Kyle's Q52 chose one download for everything, so the cutover does not split it.
+10. **C1 and C2 are one branch.** The plan had C2 on `feat/cutover-phone`, merged by the lead
+    into `feat/cutover`. On 2 Jan both are built on `feat/cutover`, in stages pushed one
+    after the other: the word, the columns, the way back, the rehearsal.
+11. **Profile requests.** D22 lists "the field name and values of open profile requests".
+    The cutover rewrites the values of open requests (an open request for the old word would
+    otherwise be refused by the renamed enum when approved). The field keeps its name
+    `doctorSpecialty`: it is the JSON field D26 keeps, and Q52's list did not name it.

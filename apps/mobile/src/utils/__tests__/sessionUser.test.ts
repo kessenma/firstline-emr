@@ -10,8 +10,11 @@ import {
   withoutTokens,
 } from '../sessionUser';
 
-/** The word a clinician is stored under after the cutover. */
-const RENAMED = CLINICIAN_WORDS[1];
+/**
+ * The other word a clinician can be stored under: since the cutover, the one from before it
+ * (a session or a row kept from then).
+ */
+const RENAMED = CLINICIAN_WORDS.find((word) => word !== CLINICIAN)!;
 
 const user = {
   id: 'u1',
@@ -162,7 +165,7 @@ describe('decideRightsRefresh', () => {
     });
   });
 
-  it('keeps the word a clinician is stored under after the rename, as sent', () => {
+  it('keeps the other word a clinician can be stored under, as sent', () => {
     const triage = { ...user, accountType: TRIAGE as string };
     expect(decideRightsRefresh(triage, ok({ accountType: RENAMED }))).toEqual({
       kind: 'update',

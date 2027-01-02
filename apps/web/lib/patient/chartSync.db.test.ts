@@ -49,7 +49,7 @@ describe.skipIf(!url)("chart sync scope on a scratch database", () => {
     sql = (await import("drizzle-orm")).sql;
     await exec(sql`
       insert into users (id, email, first_name, last_name, account_type, doctor_specialty, authorized)
-      values (${doctorId}, ${`sync-doc-${doctorId.slice(0, 8)}@example.test`}, 'Test', 'Doctor', 'Doctor',
+      values (${doctorId}, ${`sync-doc-${doctorId.slice(0, 8)}@example.test`}, 'Test', 'Doctor', 'Clinician',
               array['Nothing-Matches']::text[], true),
              (${adminId}, ${`sync-admin-${adminId.slice(0, 8)}@example.test`}, 'Test', 'Admin', 'Triage',
               null, true)`);

@@ -28,6 +28,7 @@ import {
   type SeedTx,
 } from "./seed";
 import { CLINICIAN } from "@firstline/shared/user";
+import { builtinSpecialtyIdOfName } from "@/lib/specialties/builtin";
 import { SURGICAL_STATUSES } from "@firstline/shared/patient";
 import { orgModuleRowId } from "@/lib/orgModuleRowId";
 import { NOTICE_ROW_TYPES, noticeKind, noticeLink } from "@firstline/shared/notifications";
@@ -336,12 +337,15 @@ describe("seedDemo", () => {
     // is on the care team of the patient with the signed sample case.
     expect(anesthesiaLeads[0].userId).toBe(seedId("users", DEMO_ANESTHESIA_KEY));
     const rana = first.inserted.get("users")!.find((u) => u.id === seedId("users", DEMO_ANESTHESIA_KEY))!;
-    expect([rana.email, rana.accountType, rana.authorized, rana.doctorSpecialty]).toEqual([
+    expect([rana.email, rana.accountType, rana.authorized]).toEqual([
       `${DEMO_ANESTHESIA_KEY}@demo.firstline.local`,
       CLINICIAN,
       true,
-      ["Anesthesia"],
     ]);
+    // What she holds is rows of user_specialties since the cutover: Anesthesia, and only that.
+    expect(
+      first.inserted.get("user_specialties")!.filter((h) => h.userId === rana.id).map((h) => [h.specialtyId, h.position]),
+    ).toEqual([[builtinSpecialtyIdOfName("Anesthesia"), 0]]);
     expect(first.inserted.get("admins")!.some((r) => r.userId === rana.id)).toBe(false);
     expect(first.inserted.get("patient_care_team")!.some((m) => m.patientId === mahmoud.id && m.userId === rana.id)).toBe(true);
     // Every assignment points at a case and a local staff row the seed wrote.

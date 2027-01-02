@@ -122,7 +122,14 @@ describe("chart-scoped sync rules", () => {
     const telegram = /,\s*iif\([^)]*\) AS has_telegram$/;
     expect(list!.columns).toMatch(telegram);
     const plain = list!.columns.replace(telegram, "").split(",").map((c) => c.trim());
-    expect([...plain].sort()).toEqual(PATIENT_LIST_FIELDS.map((f) => PATIENT_LIST_COLUMNS[f]).sort());
+    // Every list column but the specialties: since the cutover those are rows of their own,
+    // sent beside the list to the same accounts (the phone joins them to the list row).
+    expect([...plain].sort()).toEqual(
+      PATIENT_LIST_FIELDS.filter((f) => f !== "specialties").map((f) => PATIENT_LIST_COLUMNS[f]).sort(),
+    );
+    const held = dataQueries("org_reference").find((q) => q.table === "patient_specialties");
+    expect(held?.columns.replace(/\s+/g, " ")).toBe("id, patient_id, specialty_id, position");
+    expect(held?.where).toBe("bucket.org_id = 'org' AND demo_space IS NULL");
     // No contact details and no clinical record on the list.
     for (const c of ["phone", "email", "telegram_chat_id", "diagnosis", "dob", "mrn"]) {
       expect(plain).not.toContain(c);

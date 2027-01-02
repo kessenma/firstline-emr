@@ -22,10 +22,22 @@ export const NOTICE_ROW_TYPES = [
   'patient_update',
   'system_notification',
   'new_user_signup',
-  'specialty_no_doctors',
+  'specialty_no_clinicians',
   'missed_call',
 ] as const;
 export type NoticeRowType = (typeof NOTICE_ROW_TYPES)[number];
+
+/**
+ * The type of "a patient was given a specialty nobody holds". The cutover renamed the stored
+ * value (plan docs/features/specialties-and-demo-entry, D22). A phone may still hold a row
+ * under the name from before until its one download, so a reader asks this and never
+ * compares with one name. Nothing is written under the old name.
+ */
+export const SPECIALTY_NO_CLINICIANS_TYPE = 'specialty_no_clinicians' satisfies NoticeRowType;
+export const SPECIALTY_NO_CLINICIANS_TYPE_BEFORE = 'specialty_no_doctors';
+export function isSpecialtyNoCliniciansType(type: unknown): boolean {
+  return type === SPECIALTY_NO_CLINICIANS_TYPE || type === SPECIALTY_NO_CLINICIANS_TYPE_BEFORE;
+}
 
 /** `notifications.category`: which of a person's notification settings applies outside the app. */
 export const NOTICE_CATEGORIES = [
@@ -436,8 +448,8 @@ export const NOTICE_KINDS = {
   'patient.specialty_no_doctors': kind({
     about: 'A patient is given a specialty that has no clinicians',
     store: 'notifications',
-    rowType: 'specialty_no_doctors',
-    pushDataType: 'specialty_no_doctors',
+    rowType: 'specialty_no_clinicians',
+    pushDataType: 'specialty_no_clinicians',
     category: 'patient_action',
     recipients: 'Approved triage staff',
     opens: 'sheet:unassignedPatient',

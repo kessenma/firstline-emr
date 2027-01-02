@@ -50,6 +50,7 @@ import { MY_CASES_SAMPLE_TIME_ZONE, myCasesSample } from "./myCasesSample";
 import { careTeamRoleFor, startStaffRole } from "@firstline/shared/my-cases";
 import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 import { builtinProviderKindId } from "@/lib/providerKinds/builtin";
+import { builtinSpecialtyIdOfName } from "@/lib/specialties/builtin";
 import { planRxItems } from "@/lib/rx/items";
 import { BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
 import { ANESTHESIA_SPECIALTY_NAME } from "@firstline/shared/anesthesia";
@@ -392,7 +393,20 @@ export async function seedDemo(
       },
     ];
 
-    const staff: Record<string, typeof t.users.$inferSelect> = {};
+    // A person's specialties are rows of their own since the cutover; the seed keeps the
+    // names beside each account for the orders and requests it writes below.
+    const staff: Record<string, typeof t.users.$inferSelect & { doctorSpecialty: string[] }> = {};
+    // What a seeded person or patient holds, as rows: the seed's names are built-in
+    // specialties (a test holds that each is one of a field in use), so each row names its
+    // specialty by the id every server gives it. The database works the row's own id out from
+    // its pair (db/migrations/specialties.sql); the id here only keeps the seed's rule that
+    // every row it writes has one.
+    const heldRows = (table: string, holder: string, names: readonly string[]) =>
+      names.map((specialty, position) => {
+        const specialtyId = builtinSpecialtyIdOfName(specialty);
+        if (!specialtyId) throw new Error(`The demo seed names a specialty that is not built in: ${specialty}`);
+        return { id: id(table, `${holder}:${specialty}`), specialtyId, position };
+      });
     for (const s of staffSeed) {
       const [row] = await db
         .insert(t.users)
@@ -403,7 +417,6 @@ export async function seedDemo(
           lastName: s.lastName,
           accountType: s.accountType,
           password: await passwordHash(),
-          doctorSpecialty: s.specialties ?? [],
           image: s.image ?? null,
           providerKindId: s.kind ? builtinProviderKindId(s.kind[0]) : null,
           trainingStage: s.kind ? s.kind[1] : null,
@@ -417,7 +430,11 @@ export async function seedDemo(
           createdAt: daysAgo(s.approvedDaysAgo ? s.approvedDaysAgo + 1 : 2),
         })
         .returning();
-      staff[s.key] = row;
+      staff[s.key] = { ...row, doctorSpecialty: [...(s.specialties ?? [])] };
+      const held = heldRows("user_specialties", s.key, s.specialties ?? []);
+      if (held.length > 0) {
+        await db.insert(t.userSpecialties).values(held.map((h) => ({ ...h, userId: row.id })));
+      }
       await db.insert(t.userSettings).values({ id: id("user_settings", s.key), userId: row.id });
       if (s.admin) {
         await db.insert(t.admins).values({
@@ -444,7 +461,6 @@ export async function seedDemo(
           lastName: "Reviewer",
           accountType: TRIAGE,
           password: await bcrypt.hash(options.reviewerPassword, 10),
-          doctorSpecialty: [],
           languages: ["English"],
           countries: ["Jordan"],
           authorized: true,
@@ -934,7 +950,6 @@ export async function seedDemo(
           hospital: submitted ? "Al-Amal Field Hospital" : null,
           status: p.status,
           priority: p.priority,
-          specialties: p.specialties,
           pmhx: summaries.pmhx,
           pshx: summaries.pshx,
           famhx: summaries.famhx,
@@ -962,6 +977,10 @@ export async function seedDemo(
         })
         .returning();
       patients.push(row);
+      const heldByPatient = heldRows("patient_specialties", patientId, p.specialties);
+      if (heldByPatient.length > 0) {
+        await db.insert(t.patientSpecialties).values(heldByPatient.map((h) => ({ ...h, patientId: row.id })));
+      }
       if (listRows.length > 0) await db.insert(t.patientListItems).values(listRows);
 
       if (p.lead) {

@@ -330,6 +330,15 @@ const LEGACY_NO_LINK: { name: string; row: NoticeInput; admin: Target; staff: Ta
     staff: { sheet: 'unassignedPatient', patientId: P, full: chart() },
   },
   { name: 'specialty with no clinicians, no patient', row: { type: 'specialty_no_doctors' }, admin: list, staff: list },
+  // The two rows above carry the name stored before the cutover (a row a phone still holds);
+  // these carry the name stored since. Both open the same things.
+  {
+    name: 'specialty with no clinicians, as stored since the cutover',
+    row: { type: 'specialty_no_clinicians', patientId: P },
+    admin: { sheet: 'unassignedPatient', patientId: P, full: chart() },
+    staff: { sheet: 'unassignedPatient', patientId: P, full: chart() },
+  },
+  { name: 'specialty with no clinicians, as stored since the cutover, no patient', row: { type: 'specialty_no_clinicians' }, admin: list, staff: list },
   // Changed: a non-admin used to be sent to the Admin tab they don't have (nothing happened).
   { name: 'new signup', row: { type: 'new_user_signup' }, admin: { sheet: 'newSignups', full: admin('newSignups') }, staff: adminOnly },
   { name: 'profile change request', row: { type: 'profile_update_request' }, admin: admin('profileUpdateRequests'), staff: adminOnly },

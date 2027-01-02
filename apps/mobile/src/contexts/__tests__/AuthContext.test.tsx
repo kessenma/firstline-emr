@@ -444,7 +444,7 @@ describe('rights from the server', () => {
       // The server was updated while this session was open. It still answers this session
       // (in this test), so the session stays: the profile alone ends nothing.
       now += 60_000;
-      snapshot = state(2);
+      snapshot = state(3);
       await act(async () => tellProfileChanged());
       expect(fetchServerUser).toHaveBeenCalledTimes(1);
       await act(async () => tellProfileChanged());
@@ -461,7 +461,7 @@ describe('rights from the server', () => {
         await result.current.login(approved);
       });
       fetchServerUser.mockResolvedValue({ status: 401, body: { error: 'x', code: 'APP_TOO_OLD' } });
-      snapshot = state(2);
+      snapshot = state(3);
       await act(async () => tellProfileChanged());
       await waitFor(() => expect(result.current.user).toBeNull());
       expect(fetchServerUser).toHaveBeenCalledTimes(1);
@@ -472,7 +472,7 @@ describe('rights from the server', () => {
     });
 
     it('a pending account is not asked (the route answers 401 to them)', async () => {
-      snapshot = state(2);
+      snapshot = state(3);
       const { result } = await renderAuth();
       await act(async () => {
         await result.current.login(pending);

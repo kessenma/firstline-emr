@@ -32,8 +32,6 @@ const SIGNERS: Record<string, { calls: number; how: string }> = {
 const NO_SIGN_IN: Record<string, string> = {
   "scripts/specialty-answers.ts":
     "a local before/after script: asks a running server as existing accounts, read-only",
-  "scripts/specialty-writes.ts":
-    "a local before/after script: asks a rehearsal server as existing accounts",
 };
 
 /** Callers of the functions that end in signSessionToken, outside their own file. */

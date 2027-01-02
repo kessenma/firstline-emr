@@ -36,7 +36,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { demoState } from "@/db/schema/demoState";
 import { invalidateOrgProfile } from "@/lib/org/profile";
-import { forgetUnheldUnsortedSpecialties, rebuildSpecialtyHoldings } from "@/lib/specialties/copy";
+import { forgetUnheldUnsortedSpecialties } from "@/lib/specialties/copy";
 import { clearDemoCache, demoEnvOn, demoReviewerPassword, isDemo } from "./config";
 import { forgetActivityTouch } from "./activity";
 import {
@@ -224,10 +224,8 @@ async function runLocked(
       await putBackSpaces(tx);
       await giveSpacesToLiveCopies(tx, now);
       const kept = await relinkLiveVisitors(tx, now);
-      // The accounts that stayed lost their specialty rows in the wipe (their names stayed):
-      // the database makes them again. It writes nothing for the seed and the patients put
-      // back, whose rows were made as they landed.
-      await rebuildSpecialtyHoldings(tx);
+      // The accounts that stayed kept their specialty rows (visitorAwareDeletes), and the
+      // patients put back came with theirs (patient_specialties is a space table).
       return kept;
     });
     return { outcome: "reset", bootstrapped: false, visitorsKept };

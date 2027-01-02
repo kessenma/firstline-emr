@@ -30,8 +30,6 @@
     "db:baseline:check": "~/.bun/bin/bun scripts/generate-baseline.ts --check",
     "db:test": "~/.bun/bin/bun -e \"import { testConnection } from './db/connection'; testConnection();\"",
     "db:test-setup": "~/.bun/bin/bun db/testSetup.ts",
-    "db:check-patient-data": "~/.bun/bin/bun scripts/fix-malformed-patient-data.ts",
-    "db:fix-patient-data": "~/.bun/bin/bun scripts/fix-malformed-patient-data.ts fix",
     "db:realtime": "~/.bun/bin/bun scripts/apply-realtime-migration.ts",
     "db:realtime:test": "~/.bun/bin/bun scripts/apply-realtime-migration.ts --test",
     "db:realtime:monitor": "~/.bun/bin/bun scripts/monitor-realtime-connections.ts",

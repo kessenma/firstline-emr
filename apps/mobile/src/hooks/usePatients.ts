@@ -116,7 +116,7 @@ export function mapRowToListItem(row: any): PatientListItem {
     genderPreference: full.genderPreference,
     createdAt: full.createdAt,
     updatedAt: full.updatedAt,
-    hasSpecialtyWithoutDoctors: row.has_specialty_without_doctors === 1,
+    hasSpecialtyWithoutDoctors: row.has_specialty_without_clinicians === 1,
     hasTelegram: row.has_telegram === 1 || row.has_thread === 1,
   };
 }

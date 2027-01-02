@@ -14,9 +14,15 @@ import { refreshSummaries } from "@/lib/clinical/listItems";
 import { pauseAfterRestore } from "@/lib/fhir/autosend/pauses";
 import { afterRestoreApiExports, beforeRestoreApiExports } from "@/lib/fhir/api/bulk/restore";
 import { writeRxItems } from "@/lib/rx/items";
-import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "./columnMaps";
-import { rebuildSpecialtyHoldings } from "@/lib/specialties/copy";
+import {
+  COLUMN_NAMES_BEFORE_THE_CUTOVER,
+  TABLE_COLUMN_MAPS,
+  TABLE_RESTORE_ORDER,
+  getReversedColumnMap,
+} from "./columnMaps";
+import { putBackPatientSpecialties, putBackPersonSpecialties } from "@/lib/specialties/copy";
 import type { ConflictStrategy, RestoreTableResult } from "@firstline/shared/admin";
+import { CLINICIAN, isClinician } from "@firstline/shared/user";
 import {
   checkBackupFile,
   MissingBackupTablesError,
@@ -141,7 +147,13 @@ export function mapRecord(
 
   const mapped: Record<string, any> = {};
 
-  for (const [psCol, value] of Object.entries(record)) {
+  // A backup made before the cutover names five columns as they were named then.
+  const before = COLUMN_NAMES_BEFORE_THE_CUTOVER[tableName];
+
+  for (const [recordCol, value] of Object.entries(record)) {
+    const renamed = before?.[recordCol];
+    // The name of today wins when a record carries both.
+    const psCol = renamed && !(renamed in record) ? renamed : recordCol;
     const drizzleCol = tableMap.columns[psCol];
     if (!drizzleCol) continue; // Column not in mapping — skip
 
@@ -206,7 +218,98 @@ export function mapRecord(
     else mapped.mrn = mrn;
   }
 
+  // A backup made before the cutover holds the word a clinician was stored under then, which
+  // the database's list of account types no longer has. The account comes back under the
+  // word stored today. One word is stored, never two; a word that is neither is left as it
+  // is, and the database refuses that row as it always did.
+  if (tableName === "users" && isClinician(mapped.accountType)) mapped.accountType = CLINICIAN;
+
   return mapped;
+}
+
+/** The field of a mapped record that holds a list of specialty names, per table. */
+const SPECIALTY_LIST_FIELD: Readonly<Record<string, string>> = {
+  users: "doctorSpecialty",
+  patients: "specialties",
+};
+
+/**
+ * A backup says a person's and a patient's specialties as a list of names on their record
+ * (one made before the cutover because the list was a column; one made after it because
+ * backupGenerator.ts keeps writing it there). The database has no such column: the names are
+ * taken off the mapped records here, before they are written, and given as rows once the
+ * records are in (giveSpecialtyLists). A record without the field is not listed, so a
+ * person or patient it brings back keeps the rows they have.
+ */
+export function takeSpecialtyLists(
+  tableName: string,
+  records: Record<string, any>[],
+): Array<{ id: string; names: string[]; updatedAt: unknown }> {
+  const field = SPECIALTY_LIST_FIELD[tableName];
+  if (!field) return [];
+  const out: Array<{ id: string; names: string[]; updatedAt: unknown }> = [];
+  for (const record of records) {
+    if (!(field in record)) continue;
+    let value = record[field];
+    delete record[field];
+    if (typeof value === "string") {
+      try {
+        value = JSON.parse(value);
+      } catch {
+        // Text that is not a list: one name, as the old column's text was read.
+        value = value.trim() === "" ? [] : [value];
+      }
+    }
+    const names = Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : [];
+    out.push({ id: String(record.id), names, updatedAt: record.updatedAt });
+  }
+  return out;
+}
+
+/**
+ * Give the lists taken off a batch, after the batch is written, by the rule the column
+ * followed when it was one: a person or patient this restore made gets the list; one that
+ * was already here gets it when the strategy overwrites, or when it takes the newer of the
+ * two and the backup's record is the newer; with "skip" one already here keeps their own.
+ * A name that matches no specialty is kept as a retired one (plan D32): a restore puts back
+ * what a backup held.
+ */
+async function giveSpecialtyLists(
+  tableName: string,
+  lists: Array<{ id: string; names: string[]; updatedAt: unknown }>,
+  hereBefore: Map<string, number>,
+  conflictStrategy: ConflictStrategy,
+  onError: (id: string, message: string) => void,
+): Promise<void> {
+  for (const { id, names, updatedAt } of lists) {
+    const was = hereBefore.get(id);
+    const give =
+      was === undefined ||
+      conflictStrategy === "overwrite" ||
+      (conflictStrategy === "newer_wins" && timestampMs(updatedAt) > was);
+    if (!give) continue;
+    try {
+      if (tableName === "users") await putBackPersonSpecialties(db, id, names);
+      else await putBackPatientSpecialties(db, id, names);
+    } catch (error: any) {
+      onError(id, `specialties: ${String(error?.message ?? error).slice(0, 300)}`);
+    }
+  }
+}
+
+/** The rows of a batch that are already here, with when each last changed. */
+async function rowsHereBefore(tableName: string, ids: string[]): Promise<Map<string, number>> {
+  const here = new Map<string, number>();
+  if (ids.length === 0) return here;
+  const result = await db.execute(
+    sql`SELECT id::text AS id, updated_at FROM ${sql.identifier(tableName)} WHERE id::text IN (${sql.join(
+      ids.map((id) => sql`${id}`),
+      sql`, `,
+    )})`,
+  );
+  const rows = ((result as any).rows ?? result) as Array<{ id: string; updated_at: unknown }>;
+  for (const row of rows) here.set(row.id, timestampMs(row.updated_at));
+  return here;
 }
 
 /**
@@ -222,7 +325,10 @@ export function buildUpsertSQL(
 ): { query: string; values: any[] } | null {
   if (records.length === 0) return null;
 
-  // Use the actual DB table name (snake_case)
+  // The database's own column names: the table's map says them (a column's stored name is
+  // not always its field's name in snake_case: prescribingDr is stored as prescriber_name).
+  const stored = getReversedColumnMap(tableName)?.columns ?? {};
+  const camelToSnake = (field: string) => stored[field] ?? fieldToSnake(field);
   const columns = Object.keys(records[0]);
   const colList = columns.map((c) => `"${camelToSnake(c)}"`).join(", ");
 
@@ -282,7 +388,7 @@ export function buildUpsertSQL(
 }
 
 /** Convert camelCase to snake_case */
-function camelToSnake(str: string): string {
+function fieldToSnake(str: string): string {
   return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 
@@ -835,6 +941,14 @@ async function restoreTable(
   const keyOf = (r: Record<string, any>): PendingPatient => ({ ms: timestampMs(r.createdAt), id: String(r.id) });
 
   const flush = async (batch: Record<string, any>[]) => {
+    // A person's or a patient's specialties: taken off the records, given as rows below.
+    const lists = takeSpecialtyLists(tableName, batch);
+    const hereBefore = lists.length > 0 ? await rowsHereBefore(tableName, lists.map((l) => l.id)) : new Map<string, number>();
+    await writeBatch(batch);
+    await giveSpecialtyLists(tableName, lists, hereBefore, conflictStrategy, (id, m) => writeErrors.push(`Record ${id}: ${m}`));
+  };
+
+  const writeBatch = async (batch: Record<string, any>[]) => {
     await dropUnavailableLinks(tableName, batch);
     if (!isPatients) {
       await writeRecords(tableName, batch, conflictStrategy, result, { onError: (r, m) => writeErrors.push(`Record ${r.id}: ${m}`) });
@@ -1180,23 +1294,12 @@ export async function restoreTables(
     if (rebuilt.inserted > 0 || rebuilt.failed > 0) results.push(rebuilt);
   }
 
-  // What people and patients hold is not in a backup: the database makes it from their
-  // specialty names as rows land. This pass is what makes the end state the same whichever
-  // tables were chosen and in whatever order they came back (emptying the catalogue empties
-  // the holdings with it). It writes nothing when everything already agrees, and never touches
-  // a person or a patient.
-  try {
-    await rebuildSpecialtyHoldings(db);
-  } catch (error: any) {
-    results.push({
-      tableName: SPECIALTY_HOLDINGS,
-      inserted: 0,
-      updated: 0,
-      skipped: 0,
-      failed: 1,
-      errors: [`Making specialties again failed: ${error.message?.slice(0, 500)}`],
-    });
-  }
+  // What people and patients hold travels in a backup as a list of names on their record;
+  // restoreTable gave the lists as rows while the people and patients came back
+  // (takeSpecialtyLists, giveSpecialtyLists). A name the catalogue does not have is kept as
+  // a retired specialty; when the catalogue's own row of that name comes back later, the
+  // database moves its holders onto it (rule 3 in db/migrations/specialties.sql), so the
+  // end state is the same whichever tables were chosen and in whatever order.
 
   // A backup made before My cases round 2 holds users.missions but no team_members: make the
   // membership rows from the array for every account that has none (accounts with rows are

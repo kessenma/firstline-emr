@@ -11,7 +11,7 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { ProfileFields } from "./ProfileFields";
 import { DoctorSpecialties } from "./DoctorSpecialties";
-import { CLINICIAN } from "@firstline/shared/user";
+import { CLINICIAN, CLINICIAN_WORDS } from "@firstline/shared/user";
 
 const profile = {
   id: "u1",
@@ -56,9 +56,9 @@ describe("own profile: account type", () => {
     // The admin's form has a picker for the field; the other one shows the value only.
     const pickers = (html: string) => (html.match(/role="combobox"/g) ?? []).length;
     expect(pickers(admin)).toBe(pickers(other) + 1);
-    // The stored `Doctor` reads "Clinician".
+    // The stored word reads "Clinician"; the word from before the cutover is nowhere.
     expect(other).toContain("Clinician");
-    expect(other).not.toContain(CLINICIAN);
+    for (const word of CLINICIAN_WORDS) if (word !== CLINICIAN) expect(other).not.toContain(word);
   });
 });
 

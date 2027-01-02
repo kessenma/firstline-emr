@@ -36,6 +36,10 @@ const rowsOf = <T>(result: unknown): T[] => (result as { rows: T[] }).rows;
  */
 export const SPACE_TABLES = [
   "patients",
+  // What a patient holds of the specialty catalogue (the cutover: the rows are the only place
+  // it is written, so a copy of a patient takes them like its other chart rows). Its id and
+  // its space are filled by the table's own trigger (db/migrations/specialties.sql).
+  "patient_specialties",
   "notes",
   "note_edits",
   "video_call_sessions",

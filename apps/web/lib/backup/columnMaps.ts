@@ -72,7 +72,7 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       planned_minutes: "plannedMinutes",
       dashboard_notes: "dashboardNotes",
       has_submitted_info: "hasSubmittedInfo",
-      has_specialty_without_doctors: "hasSpecialtyWithoutDoctors",
+      has_specialty_without_clinicians: "hasSpecialtyWithoutDoctors",
       created_by_id: "createdById",
       mission_id: "missionId",
       created_at: "createdAt",
@@ -296,7 +296,7 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
     columns: {
       id: "id",
       patient_id: "patientId",
-      prescribing_dr: "prescribingDr",
+      prescriber_name: "prescribingDr",
       prescriber_kind: "prescriberKind",
       order_date: "orderDate",
       medications: "medications",
@@ -309,8 +309,8 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       id: "id",
       patient_id: "patientId",
       rx_order_id: "rxOrderId",
-      doctor_specialty: "doctorSpecialty",
-      prescribing_dr: "prescribingDr",
+      prescriber_specialty: "doctorSpecialty",
+      prescriber_name: "prescribingDr",
       prescriber_kind: "prescriberKind",
       dr_email: "drEmail",
       dr_id: "drId",
@@ -1033,7 +1033,9 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
     jsonColumns: [],
   },
   // The specialty catalogue (db/schema/specialties.ts). What people and patients hold is not
-  // backed up: the database makes it from users.doctor_specialty and patients.specialties.
+  // backed up as tables: it travels as a list of names on the person's and the patient's
+  // record (`doctor_specialty`, `specialties`; backupGenerator.ts BACKUP_SELECTS), and a
+  // restore gives the rows from those names (restoreService.ts).
   specialty_fields: {
     columns: {
       id: "id",
@@ -1903,6 +1905,19 @@ export const TABLE_RESTORE_ORDER: string[] = [
  * Get reversed column map: Drizzle camelCase → PowerSync snake_case.
  * Used by server-side backup generator so server backups match mobile backup format.
  */
+/**
+ * The names a backup made before the cutover gives the columns the cutover renamed, per
+ * table: old name to the name above. A restore reads a record's old name as the new one
+ * (restoreService.ts mapRecord), so such a backup still restores whole.
+ */
+export const COLUMN_NAMES_BEFORE_THE_CUTOVER: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  patients: { has_specialty_without_doctors: "has_specialty_without_clinicians" },
+  // A backup has never carried an order's specialty text for med_orders (its map above does
+  // not list the column), so only the one name is here.
+  med_orders: { prescribing_dr: "prescriber_name" },
+  rx_orders: { prescribing_dr: "prescriber_name", doctor_specialty: "prescriber_specialty" },
+};
+
 export function getReversedColumnMap(
   tableName: string,
 ): { columns: Record<string, string>; jsonColumns: string[]; jsonTextColumns: string[] } | null {
