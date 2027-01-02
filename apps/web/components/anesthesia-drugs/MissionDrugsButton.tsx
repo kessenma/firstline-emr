@@ -72,7 +72,7 @@ export function MissionDrugsButton({ missionId, missionName }: { missionId: stri
           {open && <MissionDrugsView missionName={missionName} state={state} />}
           {/* The sheet people keep (on site, needed) is a page of its own; the page asks the server who may open it. */}
           {open && (
-            <div>
+            <div className="mt-3">
               <DrugSheetLink missionId={missionId} show />
             </div>
           )}
