@@ -8,8 +8,8 @@
 // - a time later than now is not stopped by the wheels (the save says so, as on the web).
 // Every time is a test value.
 import React from 'react';
-import { Platform } from 'react-native';
-import { fireEvent, render } from '@testing-library/react-native';
+import { Platform, StyleSheet } from 'react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 import { currentI18n } from '@firstline/shared/i18n';
 import { FASTING_CHANGE, FASTING_PICK, FASTING_WHEELS_NOTE } from '../../../../../utils/anesthesia/assessment';
 import { lightColors } from '../../../../../utils/colors';
@@ -136,6 +136,14 @@ describe('on iOS: wheels in a sheet', () => {
     expect(picker.maximumDate).toBeUndefined();
     expect(picker.minimumDate).toBeUndefined();
     expect(picker.minuteInterval).toBeUndefined();
+  });
+
+  it('the wheels stand in the middle of the sheet, also where the phone is wider than they are', () => {
+    const { view } = shown();
+    fireEvent.press(view.getByTestId(`${ID}-pick`));
+    const around = view.getByTestId(`${ID}-wheels-middle`);
+    expect(StyleSheet.flatten(around.props.style)).toMatchObject({ alignItems: 'center' });
+    expect(within(around).getByTestId(`${ID}-wheels-picker`)).toBeTruthy();
   });
 
   it('a kept time opens the wheels where it stands; Done without a turn changes nothing', () => {

@@ -123,19 +123,22 @@ export const FastingTimeField: React.FC<{
                 <BigButton label={done} compact disabled={!turned} onPress={confirm} testID={`${testID}-wheels-done`} />
               </View>
               <Text style={[styles.sheetNote, { color: colors.textSecondary }]}>{said(FASTING_WHEELS_NOTE)}</Text>
-              <DateTimePicker
-                value={wheels}
-                mode="datetime"
-                display="spinner"
-                themeVariant={isDark ? 'dark' : 'light'}
-                textColor={colors.text}
-                onChange={(_event: DateTimePickerEvent, picked?: Date) => {
-                  if (!picked) return;
-                  setWheels(picked);
-                  setTurned(true);
-                }}
-                testID={`${testID}-wheels-picker`}
-              />
+              {/* The wheels stand in the middle of the sheet (the picker is narrower than a large phone). */}
+              <View style={styles.wheels} testID={`${testID}-wheels-middle`}>
+                <DateTimePicker
+                  value={wheels}
+                  mode="datetime"
+                  display="spinner"
+                  themeVariant={isDark ? 'dark' : 'light'}
+                  textColor={colors.text}
+                  onChange={(_event: DateTimePickerEvent, picked?: Date) => {
+                    if (!picked) return;
+                    setWheels(picked);
+                    setTurned(true);
+                  }}
+                  testID={`${testID}-wheels-picker`}
+                />
+              </View>
             </Pressable>
           </Pressable>
         </Modal>
@@ -187,6 +190,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: typography.fontSize.base,
     fontWeight: typography.fontWeight.semibold,
+  },
+  wheels: {
+    alignItems: 'center',
   },
   sheetNote: {
     fontSize: typography.fontSize.base,
