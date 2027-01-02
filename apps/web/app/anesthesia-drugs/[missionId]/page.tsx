@@ -12,6 +12,7 @@
 // The anesthesia record needs the surgery module: while surgery is off the page is the
 // "switched off" page, which names surgery.
 import { notFound, redirect } from "next/navigation";
+import { fontVariables } from "@/app/fonts";
 import { MissionDrugSheetPage } from "@/components/anesthesia-drugs/MissionDrugSheetPage";
 import { ModuleOffPage } from "@/components/modules/ModuleOffPage";
 import { openDrugSheetPage } from "@/lib/anesthesia/drugSheetOpen";
@@ -30,5 +31,6 @@ export default async function AnesthesiaDrugsRoute({ params }: { params: Promise
   const { missionId } = await params;
   const opened = await openDrugSheetPage(missionId, session);
   if (!opened) notFound();
-  return <MissionDrugSheetPage mission={opened.mission} isAdmin={session.isAdmin === true} />;
+  // The printed list (phase DR4) is copied into a frame of its own: it carries the page's font classes itself.
+  return <MissionDrugSheetPage mission={opened.mission} isAdmin={session.isAdmin === true} printFontClass={`${fontVariables} print-fonts`} />;
 }

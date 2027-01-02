@@ -112,6 +112,13 @@ export interface MissionDrugSheetViewProps {
   formatWhen(iso: string): string;
   /** What the records say was used and asked for (part 1 of the page), for a caller the server answers. */
   used?: React.ReactNode;
+  /**
+   * "Add names" (phase DR4): what the button does and, while it is open, the panel of names to
+   * tick. Drawn only where the server's answer lists the move `keep`.
+   */
+  names?: { open(): void; panel: React.ReactNode | null };
+  /** "Print or save the list" (phase DR4): what the button does and, while it is open, the list. For everyone who reads the sheet. */
+  packing?: { open(): void; list: React.ReactNode | null };
   on: SheetViewHandlers;
 }
 
@@ -191,19 +198,27 @@ export function Stamp({ byName, at, now, formatWhen }: { byName: string | null; 
  * The one line the app works out (D13): how many more are needed than are on site, on this row,
  * with the age of both numbers. Plain type: the same as a value, with no colour, no icon and no
  * mark, whatever the number and whatever the ages. Nothing is drawn where `shortBy` gives nothing.
+ *
+ * The sheet and the list to pack from both draw it here, so neither works the figure out
+ * itself. `onPaper` is the list's: the same words in the paper's own type, without the
+ * screen's text colour.
  */
-export function ShortByLine({ row, now }: { row: DrugSheetRowView; now: Date }) {
+export function ShortByLine({ row, now, onPaper = false }: { row: DrugSheetRowView; now: Date; onPaper?: boolean }) {
   const n = shortBy(row);
   if (n === null) return null;
   const i18n = currentI18n();
   const unit = row.amountUnit ?? "";
+  const words = (
+    <bdi>
+      {row.neededAt && row.onSiteAt
+        ? t("short by {n} {unit} · needed typed {neededAge}, on site typed {onSiteAge}", { n: String(n), unit, neededAge: agoWords(row.neededAt, now, i18n), onSiteAge: agoWords(row.onSiteAt, now, i18n) })
+        : t("short by {n} {unit}", { n: String(n), unit })}
+    </bdi>
+  );
+  if (onPaper) return <div data-short-by>{words}</div>;
   return (
     <Text role="body" tone="default" className="break-words" data-short-by>
-      <bdi>
-        {row.neededAt && row.onSiteAt
-          ? t("short by {n} {unit} · needed typed {neededAge}, on site typed {onSiteAge}", { n: String(n), unit, neededAge: agoWords(row.neededAt, now, i18n), onSiteAge: agoWords(row.onSiteAt, now, i18n) })
-          : t("short by {n} {unit}", { n: String(n), unit })}
-      </bdi>
+      {words}
     </Text>
   );
 }
@@ -629,11 +644,25 @@ export function MissionDrugSheetView(props: MissionDrugSheetViewProps) {
                     <Button type="button" size="sm" intent="outline" onClick={on.addTyped} disabled={busy} data-add-typed>
                       {t("Add a typed name")}
                     </Button>
+                    {props.names && (
+                      <Button type="button" size="sm" intent="outline" onClick={props.names.open} disabled={busy} aria-expanded={props.names.panel !== null} data-add-names>
+                        {t("Add names")}
+                      </Button>
+                    )}
                   </div>
                 )}
               </div>
             )}
+            {props.packing && (
+              <div className="mt-3 flex flex-wrap gap-2" data-sheet-pack>
+                <Button type="button" size="sm" intent="outline" onClick={props.packing.open} aria-expanded={props.packing.list !== null} data-pack-list>
+                  {t("Print or save the list")}
+                </Button>
+              </div>
+            )}
           </section>
+          {canKeep ? (props.names?.panel ?? null) : null}
+          {props.packing?.list ?? null}
           <KeepersBlock sheet={sheet} busy={busy} on={on} />
         </>
       )}
