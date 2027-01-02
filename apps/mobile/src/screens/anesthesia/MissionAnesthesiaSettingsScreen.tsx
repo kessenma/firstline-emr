@@ -10,13 +10,19 @@
 //
 // With the record switched off the frame draws its sentence and a way back; the page, its
 // queries and its requests are never mounted.
-import React from 'react';
+//
+// Leaving with a setting changed and not saved asks once, "Close this form?" (the question every
+// form of the record asks), whichever way the screen is left: the arrow in the header, Android's
+// Back or the iPhone's swipe. "Keep editing" stays, with what was set still set. Leaving saves
+// nothing, and with nothing changed Back leaves at once.
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { SETTINGS_PAGE_TITLE } from '@firstline/shared/anesthesia';
 import { MissionAnesthesiaSettingsView } from '../../components/anesthesia-settings/MissionAnesthesiaSettingsView';
+import { LEAVE_FORM_TITLE, askBeforeLeaving } from '../../components/patient-chart/anesthesia/parts';
 import { Text } from '../../components/ui/Text';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAnesthesiaMissionSettings } from '../../hooks/useAnesthesiaMissionSettings';
@@ -28,9 +34,18 @@ import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
 import { spacing } from '../../utils/theme';
 import { AnesthesiaScreen, useHideTabBar } from './anesthesiaScreen';
 
-const SettingsBody: React.FC<{ missionId: string | null; onBack: () => void }> = ({ missionId, onBack }) => {
+const SettingsBody: React.FC<{
+  missionId: string | null;
+  onBack: () => void;
+  /** Told whenever the page starts or stops holding a change that is not saved. */
+  onUnsaved: (unsaved: boolean) => void;
+}> = ({ missionId, onBack, onUnsaved }) => {
   const colors = useThemeColors();
   const page = useAnesthesiaMissionSettings(missionId);
+  const unsaved = page.unsaved;
+  useEffect(() => {
+    onUnsaved(unsaved);
+  }, [unsaved, onUnsaved]);
   return (
     <>
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
@@ -53,8 +68,44 @@ export default function MissionAnesthesiaSettingsScreen() {
   const missionId = route.params?.missionId ?? null;
   const fromNotification = !!route.params?.fromNotification;
   const returnTo = route.params?.returnTo;
-  // Opened by a notice: Back returns to Notifications (notification taps, D7).
-  const backToNotifications = useBackToNotifications(navigation as unknown as BackNavigation, fromNotification, 'PatientDashboard');
+  // A setting changed on the page and not saved. `leaving`: the person answered "Close without
+  // saving", so nothing asks again on the way out.
+  const [unsaved, setUnsaved] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const asks = unsaved && !leaving;
+  const asksNow = useRef(asks);
+  asksNow.current = asks;
+  // Opened by a notice: Back returns to Notifications (notification taps, D7). Not while the
+  // question is still to be answered: a way back that is held must not go on to Notifications.
+  const backToNotifications = useBackToNotifications(navigation as unknown as BackNavigation, fromNotification && !asks, 'PatientDashboard');
+
+  // The way out the person chose, taken once "Close without saving" has been drawn as answered
+  // (so the return to Notifications above is in place again before the screen goes).
+  const wayOut = useRef<(() => void) | null>(null);
+  const askThen = useCallback((leave: () => void) => {
+    askBeforeLeaving(LEAVE_FORM_TITLE, () => {
+      wayOut.current = leave;
+      setLeaving(true);
+    });
+  }, []);
+  useEffect(() => {
+    if (!leaving) return;
+    const leave = wayOut.current;
+    wayOut.current = null;
+    leave?.();
+  }, [leaving]);
+
+  // Android's Back and the iPhone's swipe remove the screen without the header's arrow: they
+  // are held here, and go on only after the answer.
+  useEffect(
+    () =>
+      navigation.addListener('beforeRemove', (e) => {
+        if (!asksNow.current) return;
+        e.preventDefault();
+        askThen(() => navigation.dispatch(e.data.action));
+      }),
+    [navigation, askThen],
+  );
 
   const back = () => {
     if (fromNotification) {
@@ -69,10 +120,16 @@ export default function MissionAnesthesiaSettingsScreen() {
       navigation.navigate('PatientDashboard');
     }
   };
+  /** The header's arrow: asks first while a change is not saved. */
+  const backAsking = () => (asksNow.current ? askThen(back) : back());
 
   // Keyed on the mission: another mission is another page, and nothing said or set for one
   // mission is shown for the next.
-  return <AnesthesiaScreen onBack={back}>{() => <SettingsBody key={missionId ?? 'org'} missionId={missionId} onBack={back} />}</AnesthesiaScreen>;
+  return (
+    <AnesthesiaScreen onBack={back}>
+      {() => <SettingsBody key={missionId ?? 'org'} missionId={missionId} onBack={backAsking} onUnsaved={setUnsaved} />}
+    </AnesthesiaScreen>
+  );
 }
 
 const styles = StyleSheet.create({

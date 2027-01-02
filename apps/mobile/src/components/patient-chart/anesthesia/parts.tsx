@@ -268,7 +268,7 @@ export const LEAVE_FORM_STAY = 'Keep editing';
 export const LEAVE_FORM_LEAVE = 'Close without saving';
 
 /** Asks before something entered is dropped; `leave` runs only on "Close without saving". */
-function askBeforeLeaving(title: string, leave: () => void): void {
+export function askBeforeLeaving(title: string, leave: () => void): void {
   // The constants stay English (tests compare them); the box is drawn in the screen's language.
   Alert.alert(said(title), said(LEAVE_FORM_MESSAGE), [
     { text: said(LEAVE_FORM_STAY), style: 'cancel' },
