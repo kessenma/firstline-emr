@@ -7,24 +7,22 @@
 //   user_specialties      what a person holds
 //   patient_specialties   what a patient holds
 //
-// Until the cutover the two array columns stay what everything reads and writes:
-// users.doctor_specialty and patients.specialties. The database copies them into these tables,
-// one way, with the functions and triggers of db/migrations/specialties.sql (also at the end of
-// the migration that created the tables; a fresh install applies the file after the baseline).
-// Nothing writes an array from the tables, and nothing reads the tables yet.
-// `select * from specialties_in_step()` returns the people and patients whose rows disagree
-// with their array and must return nothing.
+// Since the cutover these tables are the only place specialties live: the two list columns
+// (one on users, one on patients) are gone. The server reads them through
+// lib/specialties/read.ts and writes them through lib/specialties/assign.ts, which calls the
+// functions of db/migrations/specialties.sql (also at the end of the cutover's migration; a
+// fresh install applies the file after the baseline).
 //
 // Built-in fields and specialties have fixed keys and ids worked out from the key, the same on
-// every server; that file writes them. A name in an array that matches no specialty becomes a
-// specialty of the field `unsorted`, retired from its first day.
+// every server; that file writes them. A name a restore puts back that matches no specialty
+// becomes a specialty of the field `unsorted`, retired from its first day.
 //
 // A holdings row has an id worked out from its pair and the demo space of its person or
 // patient (null everywhere but in a demo visitor's copy); a trigger fills both.
 //
-// In no sync rule and not in the phone's schema. Every table has a primary key, because the
-// sync publication covers all tables and a published table without one refuses updates and
-// deletes.
+// All four are in the sync rules and in the phone's local schema since the cutover. Every
+// table has a primary key, because the sync publication covers all tables and a published
+// table without one refuses updates and deletes.
 
 import { sql } from "drizzle-orm";
 import {
@@ -90,7 +88,7 @@ export const userSpecialties = pgTable(
     specialtyId: uuid("specialty_id")
       .notNull()
       .references(() => specialties.id),
-    // Order within the person's specialties, as in users.doctor_specialty (0 first).
+    // Order within the person's specialties (0 first).
     position: integer("position").default(0).notNull(),
     // The person's demo space (lib/demo/spaces.ts); null everywhere else. Filled by a trigger.
     demoSpace: demoSpace(),

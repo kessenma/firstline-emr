@@ -39,7 +39,7 @@ const AUDIT_PRODUCERS: AuditProducer[] = [
   { n: 10, at: 'app/api/telegram-intake-form/[token]/route.ts:401', trigger: 'patient submits Telegram intake form', rowType: 'alert', kind: 'patient.intake_form' },
   { n: 11, at: 'app/api/telegram-thread/link-patient/route.ts:122', trigger: 'patient redeems Telegram link code (Go bot -> web)', rowType: 'message', kind: 'patient.telegram_linked' },
   { n: 12, at: 'app/api/notifications/route.ts:128', trigger: 'new case for a specialty', rowType: 'alert', kind: 'patient.specialty_case' },
-  { n: 13, at: 'app/api/notifications/specialty-no-doctors/route.ts:42', trigger: 'specialty assigned that has no clinicians', rowType: 'specialty_no_doctors', kind: 'patient.specialty_no_doctors' },
+  { n: 13, at: 'app/api/notifications/specialty-no-doctors/route.ts:42', trigger: 'specialty assigned that has no clinicians', rowType: 'specialty_no_clinicians', kind: 'patient.specialty_no_doctors' },
   { n: 14, at: 'lib/rx-cancellation.ts:201', trigger: 'prescription cancelled', rowType: 'patient_update', kind: 'patient.prescription_cancelled' },
   { n: 15, at: 'app/api/patient/care-team/route.ts:277', trigger: 'care-team lead conflict detected', rowType: 'alert', kind: 'care_team.lead_conflict' },
   { n: 16, at: 'app/api/patient/care-team/route.ts:295', trigger: 'care-team lead conflict detected (admin copy)', rowType: 'alert', kind: 'care_team.lead_conflict_admin' },

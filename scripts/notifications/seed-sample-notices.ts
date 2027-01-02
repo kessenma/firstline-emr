@@ -81,7 +81,7 @@ async function main() {
     { tag: "N19", type: "profile_update_denied", link: noticeLinks.myProfile(), message: "Your profile change was not approved" },
     { tag: "N20", type: "profile_update_approved", link: noticeLinks.myProfile(), message: "Your profile change was approved" },
     { tag: "N21", type: "system_notification", link: null, message: "Your account has been approved. You can now access the app." },
-    { tag: "N22", type: "specialty_no_doctors", link: noticeLink("patient.specialty_no_doctors", { patientId: P })!, patient: true, category: "patient_action", message: "New Oncology patient: no clinicians with this specialty yet" },
+    { tag: "N22", type: "specialty_no_clinicians", link: noticeLink("patient.specialty_no_doctors", { patientId: P })!, patient: true, category: "patient_action", message: "New Oncology patient: no clinicians with this specialty yet" },
     { tag: "N23", type: "alert", link: "https://example.org/agenda", message: "Read the agenda on the organizer's page" },
     { tag: "N24", type: "alert", link: null, patient: true, message: "Your request to lead this patient's care was accepted (no link)" },
     { tag: "N25", type: "patient_update", link: null, message: "A day list was published (old row, no link)" },

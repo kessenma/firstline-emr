@@ -9,17 +9,15 @@
 //     row per specialty and no spelling of their own, so a list that said " trauma " or named
 //     a specialty twice, or held a blank, reads as the catalogue's one name. A made-up name
 //     comes out as its first holder wrote it. For a list written by the apps' pickers (exact
-//     names, each once) nothing differs. `bun scripts/specialty-report.ts` counts the people
-//     and patients whose list reads differently.
-//   * "No list" and "an empty list": the tables hold no row for either. Until the two columns
-//     go, the answer is null where the column is null, so every answer keeps its shape. That
-//     test of the column is the only use of the two columns in this file.
+//     names, each once) nothing differs.
+//   * "No list" and "an empty list": the tables hold no row for either, and since the
+//     cutover there is no column to tell them apart. The answer is an empty list for both.
 //   * "Holds this specialty" compares with the catalogue's name exactly, as the lists were
 //     compared with what was asked for.
 //
-// Nothing here writes. The lists are still written through the two columns, and the database
-// copies them into the rows inside the writing statement (db/migrations/specialties.sql), so
-// a read after a write in the same transaction sees the new rows.
+// Nothing here writes. The rows are written by lib/specialties/assign.ts (and by the seed and
+// a restore) through the database's own functions (db/migrations/specialties.sql); a read
+// after a write in the same transaction sees the new rows.
 import { eq, getTableColumns, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import type { PgDatabase } from "drizzle-orm/pg-core";
 import { patients, users } from "@/db/schema";
@@ -36,34 +34,44 @@ const column = (table: string, name: string): SQL =>
  * Where a query has `users`: the name (or alias) it gives the table, or, inside a relational
  * query's `extras: (fields) => ...`, those fields (the query builder names the table itself).
  */
-export type PersonSource = string | { id: SQLWrapper; doctorSpecialty: SQLWrapper };
+export type PersonSource = string | { id: SQLWrapper };
 
 /**
  * A person's specialties, as a list of names in their order: an expression for a select list.
  */
-export function personSpecialtyNames(from: PersonSource = "users"): SQL<string[] | null> {
+export function personSpecialtyNames(from: PersonSource = "users"): SQL<string[]> {
   const id = typeof from === "string" ? column(from, "id") : sql`${from.id}`;
-  const list = typeof from === "string" ? column(from, "doctor_specialty") : sql`${from.doctorSpecialty}`;
-  return sql<string[] | null>`(CASE WHEN ${list} IS NULL THEN NULL ELSE ARRAY(
+  return sql<string[]>`ARRAY(
     SELECT held_s.name
       FROM user_specialties held
       JOIN specialties held_s ON held_s.id = held.specialty_id
      WHERE held.user_id = ${id}
-     ORDER BY held.position, held_s.name) END)`;
+     ORDER BY held.position, held_s.name)`;
 }
 
 /**
  * A patient's specialties, as a list of names in their order: an expression for a select
  * list. `table` is the name (or alias) the query gives `patients`.
  */
-export function patientSpecialtyNames(table = "patients"): SQL<string[] | null> {
-  return sql<string[] | null>`(CASE WHEN ${column(table, "specialties")} IS NULL THEN NULL ELSE ARRAY(
+export function patientSpecialtyNames(table = "patients"): SQL<string[]> {
+  return sql<string[]>`ARRAY(
     SELECT held_s.name
       FROM patient_specialties held
       JOIN specialties held_s ON held_s.id = held.specialty_id
      WHERE held.patient_id = ${column(table, "id")}
-     ORDER BY held.position, held_s.name) END)`;
+     ORDER BY held.position, held_s.name)`;
 }
+
+/**
+ * The same two lists as plain SQL text, for a statement written out by hand (a backup reads
+ * whole rows with `SELECT t.*`): a person's, then a patient's, for the table named `alias`.
+ */
+export const personSpecialtyNamesSql = (alias: string): string =>
+  `ARRAY(SELECT held_s.name FROM user_specialties held JOIN specialties held_s ON held_s.id = held.specialty_id` +
+  ` WHERE held.user_id = ${alias}.id ORDER BY held.position, held_s.name)`;
+export const patientSpecialtyNamesSql = (alias: string): string =>
+  `ARRAY(SELECT held_s.name FROM patient_specialties held JOIN specialties held_s ON held_s.id = held.specialty_id` +
+  ` WHERE held.patient_id = ${alias}.id ORDER BY held.position, held_s.name)`;
 
 /** A condition: this person holds the specialty of this name. */
 export function personHoldsSpecialty(name: string, table = "users"): SQL<boolean> {
@@ -83,12 +91,7 @@ export function patientHoldsSpecialty(name: string, table = "patients"): SQL<boo
      WHERE held.patient_id = ${column(table, "id")} AND held_s.name = ${name})`;
 }
 
-/** A condition: this person has a list (it may be empty). See the note on "no list" above. */
-export function personHasSpecialtyList(table = "users"): SQL<boolean> {
-  return sql<boolean>`${column(table, "doctor_specialty")} IS NOT NULL`;
-}
-
-/** One person's specialties. Null when the person has no list, or is not there. */
+/** One person's specialties. Null when the person is not there. */
 export async function specialtyNamesOfPerson(
   handle: SpecialtyReader,
   userId: string,
@@ -101,7 +104,7 @@ export async function specialtyNamesOfPerson(
   return row?.names ?? null;
 }
 
-/** One patient's specialties. Null when the patient has no list, or is not there. */
+/** One patient's specialties. Null when the patient is not there. */
 export async function specialtyNamesOfPatient(
   handle: SpecialtyReader,
   patientId: string,
@@ -116,8 +119,7 @@ export async function specialtyNamesOfPatient(
 
 /**
  * For a relational query on `users`: `extras: personSpecialtiesExtra()`. The row's
- * `doctorSpecialty` is then the list read here, also when the query returns whole rows (it
- * takes the column's place in the row).
+ * `doctorSpecialty` is then the list read here, also when the query returns whole rows.
  */
 export const personSpecialtiesExtra = () => ({
   doctorSpecialty: personSpecialtyNames().as("specialty_names"),
@@ -140,12 +142,11 @@ export const patientRowColumns = () => ({
 
 /**
  * A whole row of `patients` that a writing statement handed back (`returning()`), with its
- * specialties read here once the statement is done: only then has the database copied the
- * list into the rows. The field keeps its place in the row.
+ * specialties read here once the rows are written. Answers keep the field (plan D26).
  */
-export async function patientRowWithSpecialties<T extends { id: string; specialties: string[] | null }>(
+export async function patientRowWithSpecialties<T extends { id: string }>(
   handle: SpecialtyReader,
   row: T,
-): Promise<T> {
-  return { ...row, specialties: await specialtyNamesOfPatient(handle, row.id) };
+): Promise<T & { specialties: string[] }> {
+  return { ...row, specialties: (await specialtyNamesOfPatient(handle, row.id)) ?? [] };
 }

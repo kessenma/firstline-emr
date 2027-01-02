@@ -367,6 +367,13 @@ export async function makeVisitorCopy(args: {
       lastLogin: now,
       updatedAt: now,
     });
+    // The copy holds what its template holds: until the cutover the list travelled inside
+    // the row (`...template`); now the template's rows are copied.
+    await tx.execute(sql`
+      insert into user_specialties (user_id, specialty_id, position)
+      select ${userId}::uuid, held.specialty_id, held.position
+        from user_specialties held where held.user_id = ${templateId}::uuid
+      on conflict do nothing`);
     if (choice?.specialty) await giveCopyOneSpecialty(tx, userId, choice.specialty, now, choice.setup);
 
     const [settings] = await tx
@@ -524,6 +531,8 @@ export function visitorAwareDeletes(now: Date): Record<string, SQL> {
     users: sql`delete from users where id not in (${liveUsers})`,
     admins: sql`delete from admins where user_id not in (${liveUsers})`,
     user_settings: sql`delete from user_settings where user_id not in (${liveUsers})`,
+    // What a kept account holds stays with it (the rows are the only place it is written).
+    user_specialties: sql`delete from user_specialties where user_id not in (${liveUsers})`,
     // Derived from the rows above by triggers (db/migrations/chart_sync_scope.sql): a kept copy
     // keeps its sync scope; its charts follow the patients the seed writes again.
     sync_scope: sql`delete from sync_scope where user_id not in (${liveUsers})`,

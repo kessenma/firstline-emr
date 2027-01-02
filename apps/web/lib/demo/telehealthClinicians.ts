@@ -30,6 +30,7 @@ import { db } from "@/db/connection";
 import { users, userSettings } from "@/db/schema";
 import { DEMO_DOMAIN, seedId, type SeedTx } from "./seed";
 import { demoCopyId } from "./spaces";
+import { putBackPersonSpecialties } from "@/lib/specialties/copy";
 import { TELEHEALTH_POOL } from "./pool/pool";
 
 type Handle = SeedTx | typeof db;
@@ -102,7 +103,6 @@ export async function giveTelehealthClinicians(handle: Handle, space: string, no
         lastName: c.lastName,
         accountType: CLINICIAN as StoredAccountType,
         password: await unusablePasswordHash(),
-        doctorSpecialty: [c.specialty],
         // No kind of care provider stated, like a visitor's own account.
         languages: c.languages,
         countries: [...TELEHEALTH_CLINICIAN_COUNTRIES],
@@ -117,6 +117,9 @@ export async function giveTelehealthClinicians(handle: Handle, space: string, no
       .returning({ id: users.id });
     if (inserted.length === 0) continue;
     made += 1;
+    // The one built-in name each holds, as a row (written whole, like the account: see
+    // WRITES_NOT_THROUGH_ASSIGN in lib/specialties/readers.allow.ts).
+    await putBackPersonSpecialties(handle, id, [c.specialty]);
     await handle
       .insert(userSettings)
       .values({ id: demoCopyId(space, seedId("user_settings", `telehealth-${c.key}`)), userId: id })

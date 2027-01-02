@@ -289,10 +289,13 @@ describe("a list is written through lib/specialties/assign.ts", () => {
         expect(`${item}: ${/^S\.[A-Z_]+$/.test(item) && item.slice(2) in compiled}`).toBe(`${item}: true`);
       }
     }
-    // And nowhere else in the seed is a list given.
-    expect(seed.match(/doctorSpecialty: s\.specialties \?\? \[\],/g)?.length).toBe(1);
-    expect(seed.match(/^\s+specialties: p\.specialties,$/gm)?.length).toBe(1);
-    // Besides those two: the reviewer's empty list, and the specialty text of two orders.
+    // And nowhere else in the seed is a list given: the staff's and the patients' lists are
+    // each written once, as rows, through the one function that takes built-in names only.
+    expect(seed.match(/heldRows\("user_specialties", s\.key, s\.specialties \?\? \[\]\)/g)?.length).toBe(1);
+    expect(seed.match(/heldRows\("patient_specialties", patientId, p\.specialties\)/g)?.length).toBe(1);
+    expect(seed.match(/\bheldRows\(/g)?.length).toBe(2);
+    expect(seed.match(/\.insert\(t\.(userSpecialties|patientSpecialties)\)/g)?.length).toBe(2);
+    // Besides those: the names kept beside each seeded account, and the specialty text of two orders.
     expect(seed.match(/\bdoctorSpecialty: /g)?.length).toBe(4);
   });
 });

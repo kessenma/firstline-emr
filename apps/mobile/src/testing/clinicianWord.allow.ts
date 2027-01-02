@@ -26,8 +26,6 @@ const SYSTEM_GROUP =
   "Compared with the stored title (internal_message_threads.title) to tell a system group chat, which can't be left; never shown. People read the title through groupChatTitleWord().";
 
 export const ALLOWED_DOCTOR_TEXTS: readonly AllowedDoctorText[] = [
-  { file: THREAD, text: 'All Doctors', kind: 'stored', why: SYSTEM_GROUP },
-  { file: THREAD, text: 'All Triage and Doctors', kind: 'stored', why: SYSTEM_GROUP },
 ];
 
 /** Places that print an account type as stored, on purpose. None today. */

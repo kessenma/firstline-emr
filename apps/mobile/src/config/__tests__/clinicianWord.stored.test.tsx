@@ -28,7 +28,7 @@ jest.mock('../../components/ui/RoleIcon', () => ({ RoleIcon: () => null }));
 
 import { accountTypeWord } from '@firstline/shared/patient';
 import { CLINICIAN, CLINICIAN_WORDS, STORED_ACCOUNT_TYPES, TRIAGE } from '@firstline/shared/user';
-import { GROUP_CHAT_TITLE_WORDS, groupChatTitleWord } from '@firstline/shared/messaging';
+import { GROUP_CHAT_TITLE_WORDS, groupChatTitleWord, isAccountGroupChatTitle } from '@firstline/shared/messaging';
 import { UserTypeStep } from '../../screens/signup/steps/UserTypeStep';
 import { DEMO_DOCTOR_ENTRY_LABEL, DEMO_DOCTOR_ROLE } from '../../utils/demoEntry';
 import { accountIsClinicianSql, accountIsTriageSql } from '../../db/accountTypeSql';
@@ -122,7 +122,15 @@ describe('stored and sent values stay as they were', () => {
 
   it('the system group chats are told by their stored titles, and shown by their words', () => {
     const thread = read('screens/messages/threads/useThreadDetailViewModel.ts');
-    expect(thread).toContain("['All Doctors', 'All Triage', 'All Triage and Doctors'].includes(title)");
+    // Since the cutover the server stores the titles as people read them. The titles from
+    // before are still told as system groups (a row this phone holds from before its one
+    // download), by the one list both apps share.
+    expect(thread).toContain('isAccountGroupChatTitle(title) ||');
+    expect(thread).not.toMatch(/'All (Doctors|Clinicians|Triage)/);
+    for (const title of ['All Doctors', 'All Triage and Doctors', 'All Clinicians', 'All Triage', 'All Triage and Clinicians']) {
+      expect(`${title}: ${isAccountGroupChatTitle(title)}`).toBe(`${title}: true`);
+    }
+    expect(isAccountGroupChatTitle('Doctors on call')).toBe(false);
     expect(Object.keys(GROUP_CHAT_TITLE_WORDS)).toEqual(['All Doctors', 'All Triage and Doctors']);
     expect(groupChatTitleWord('All Doctors')).toBe('All Clinicians');
     expect(groupChatTitleWord('All Triage and Doctors')).toBe('All Triage and Clinicians');

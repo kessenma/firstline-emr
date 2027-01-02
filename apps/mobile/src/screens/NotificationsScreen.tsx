@@ -97,6 +97,8 @@ const getNotificationIcon = (type: string) => {
       return PhoneMissed;
     case 'new_user_signup':
       return UserPlus;
+    case 'specialty_no_clinicians':
+    // The same notice under the name stored before the cutover (a row held from before).
     case 'specialty_no_doctors':
       return Heart;
     case 'message':

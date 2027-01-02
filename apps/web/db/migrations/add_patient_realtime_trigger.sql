@@ -15,7 +15,14 @@ BEGIN
     'last_name', COALESCE(NEW.last_name, OLD.last_name),
     'status', COALESCE(NEW.status, OLD.status),
     'priority', COALESCE(NEW.priority, OLD.priority),
-    'specialties', COALESCE(NEW.specialties, OLD.specialties),
+    -- The patient's specialties, by name and in order: rows of patient_specialties since the
+    -- cutover (the list column is gone). The server touches the patient's row after it
+    -- writes the rows (lib/specialties/assign.ts), so a change of them is announced too.
+    'specialties', (
+      SELECT coalesce(json_agg(s.name ORDER BY ps.position, s.name), '[]'::json)
+        FROM patient_specialties ps JOIN specialties s ON s.id = ps.specialty_id
+       WHERE ps.patient_id = COALESCE(NEW.id, OLD.id)
+    ),
     'coordinator_id', COALESCE(NEW.coordinator_id, OLD.coordinator_id),
     'updated_at', COALESCE(NEW.updated_at, OLD.updated_at)
   );

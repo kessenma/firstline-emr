@@ -22,7 +22,7 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "patient_update",
   "system_notification",
   "new_user_signup",
-  "specialty_no_doctors",
+  "specialty_no_clinicians",
   "missed_call",
 ]);
 

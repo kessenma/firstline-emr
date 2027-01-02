@@ -6,6 +6,13 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
+import {
+  ALL_CLINICIANS_CHAT_TITLE,
+  ALL_STAFF_CHAT_TITLE,
+  ALL_TRIAGE_CHAT_TITLE,
+  groupChatTitleWord,
+  isAccountGroupChatTitle,
+} from "@firstline/shared/messaging";
 import { accountTypeEnum } from "@/db/schema/users";
 import { DEMO_ROLES } from "@/lib/demo/info";
 import { getFieldDisplayName, formatFieldValue } from "@/lib/profileUpdateHelpers";
@@ -32,16 +39,33 @@ describe("stored and sent values", () => {
 
   test("the group chats are made and found by their stored titles", () => {
     const helpers = read("lib/internal-messages-helpers.ts");
-    for (const title of ['"All Doctors"', '"All Triage"', '"All Triage and Doctors"']) {
-      expect(helpers).toContain(`title: ${title}`);
+    // Since the cutover the titles are stored as people read them; they are written in one
+    // place (packages/shared/src/messaging/groupChatTitles.ts) and the server names them.
+    for (const title of ["ALL_CLINICIANS_CHAT_TITLE", "ALL_TRIAGE_CHAT_TITLE", "ALL_STAFF_CHAT_TITLE"]) {
+      expect(helpers).toContain(`title: ${title},`);
     }
-    expect(helpers).toContain('if (slug === "all-doctors") return "All Doctors";');
-    expect(helpers).not.toContain("All Clinicians");
+    expect([ALL_CLINICIANS_CHAT_TITLE, ALL_TRIAGE_CHAT_TITLE, ALL_STAFF_CHAT_TITLE]).toEqual([
+      "All Clinicians",
+      "All Triage",
+      "All Triage and Clinicians",
+    ]);
+    // The slug in an address keeps its name; it is not stored.
+    expect(helpers).toContain('if (slug === "all-doctors") return ALL_CLINICIANS_CHAT_TITLE;');
+    expect(helpers).not.toMatch(/"All (Doctors|Clinicians|Triage)/);
+    // A title stored before the cutover is still a system group, and reads as today's.
+    for (const [before, today] of [["All Doctors", ALL_CLINICIANS_CHAT_TITLE], ["All Triage and Doctors", ALL_STAFF_CHAT_TITLE]]) {
+      expect(isAccountGroupChatTitle(before)).toBe(true);
+      expect(groupChatTitleWord(before)).toBe(today);
+      expect(isAccountGroupChatTitle(today)).toBe(true);
+    }
+    expect(isAccountGroupChatTitle("All Nurses")).toBe(false);
+    expect(isAccountGroupChatTitle(null)).toBe(false);
   });
 
-  test("the notice type and the route for a specialty nobody holds keep their names", () => {
+  test("the notice type for a specialty nobody holds is stored under its new name; the route keeps its own", () => {
     const route = read("app/api/notifications/specialty-no-doctors/route.ts");
-    expect(route).toContain('type: "specialty_no_doctors"');
+    expect(route).toContain('type: "specialty_no_clinicians"');
+    expect(route).not.toContain('type: "specialty_no_doctors"');
     expect(route).toContain("no clinicians available");
   });
 

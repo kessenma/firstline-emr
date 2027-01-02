@@ -2,6 +2,7 @@
 // apps/web/lib/backup/backupGenerator.ts
 // Server-side backup generator: queries PostgreSQL tables and packages as backup JSON.
 
+import { patientSpecialtyNamesSql, personSpecialtyNamesSql } from "@/lib/specialties/read";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { getReversedColumnMap, TABLE_COLUMN_MAPS } from "./columnMaps";
@@ -12,6 +13,19 @@ interface GenerateBackupResult {
   manifest: BackupTableManifest[];
   totalRecords: number;
 }
+
+/**
+ * Tables whose backup records carry more than their own columns. A person's and a patient's
+ * specialties are rows of their own since the cutover, but a backup keeps saying them where
+ * it always did: as a list of names on the person's and the patient's record
+ * (`doctor_specialty`, `specialties`). So the file's shape did not change, and a restore
+ * reads a backup made before the cutover and one made after it the same way
+ * (restoreService.ts, takeSpecialtyLists).
+ */
+export const BACKUP_SELECTS: Readonly<Record<string, string>> = {
+  users: `SELECT t.*, ${personSpecialtyNamesSql("t")} AS doctor_specialty FROM "users" t`,
+  patients: `SELECT t.*, ${patientSpecialtyNamesSql("t")} AS specialties FROM "patients" t`,
+};
 
 /**
  * Convert a row to the snake_case format of mobile backups. Rows from a raw `SELECT *` carry the
@@ -99,7 +113,7 @@ export async function collectTablesData(selectedTables: string[]): Promise<{
     try {
       // Query all rows from the table
       const rows = await db.execute(
-        sql.raw(`SELECT * FROM "${tableName}"`),
+        sql.raw(BACKUP_SELECTS[tableName] ?? `SELECT * FROM "${tableName}"`),
       );
 
       const records: Record<string, any>[] = [];

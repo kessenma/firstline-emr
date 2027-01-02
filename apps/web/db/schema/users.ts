@@ -38,7 +38,6 @@ export const users = pgTable(
     password: varchar("password", { length: 255 }),
 
     // Professional details
-    doctorSpecialty: text("doctor_specialty").array(), // Array of specialties
     languages: text("languages").array(),
     countries: text("countries").array(),
     missions: text("missions").array(), // Array of mission UUIDs

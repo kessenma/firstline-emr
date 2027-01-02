@@ -31,8 +31,10 @@ export const medOrders = pgTable(
     demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     oid: varchar("oid", { length: 255 }), // Order ID
-    doctorSpecialty: varchar("doctor_specialty", { length: 255 }).notNull(),
-    prescribingDr: varchar("prescribing_dr", { length: 255 }).notNull(),
+    // Stored as prescriber_specialty and prescriber_name since the cutover; the code's names
+    // for them (and the JSON fields) keep theirs until phase X2.
+    doctorSpecialty: varchar("prescriber_specialty", { length: 255 }).notNull(),
+    prescribingDr: varchar("prescriber_name", { length: 255 }).notNull(),
     // The prescriber's kind of care provider as it read that day; null until a later phase
     // writes it (see rx_orders.prescriber_kind in ./patients).
     prescriberKind: text("prescriber_kind"),

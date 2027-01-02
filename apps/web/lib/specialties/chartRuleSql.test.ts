@@ -33,7 +33,8 @@ describe("the migration that puts the chart rule on the specialty tables", () =>
 
   test("is the live SQL, word for word: the word helpers, the copy's two functions, the rebuild, the chart rule", () => {
     const from = copy.indexOf("-- Rule 1 for one person.");
-    const to = copy.indexOf("-- Trigger on users: the array was written (rule 1).");
+    const to = copy.indexOf("-- Trigger on users: the person's demo space was set");
+    expect(to).toBeGreaterThan(from);
     const twoFunctions = copy.slice(from, to).trimEnd();
     expect(twoFunctions.match(/CREATE OR REPLACE FUNCTION "(\w+)"/g)).toEqual([
       'CREATE OR REPLACE FUNCTION "specialties_set_user_rows"',

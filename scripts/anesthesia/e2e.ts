@@ -204,13 +204,21 @@ await step("sign in: an admin, two doctors, a triage account and a doctor outsid
   }
 });
 
+/** The patient holds the specialties james holds (rows since the cutover; no list column). */
+async function giveJamesSpecialties(patient: string): Promise<void> {
+  await sql`
+    INSERT INTO patient_specialties (patient_id, specialty_id, position)
+    SELECT ${patient}::uuid, held.specialty_id, held.position
+      FROM user_specialties held WHERE held.user_id = ${userIds.james}::uuid`;
+}
+
 await step("a made-up patient that james may open (his specialty) and sara may not", async () => {
-  const [james] = await sql`SELECT doctor_specialty FROM users WHERE id = ${userIds.james}`;
   const [p] = await sql`
-    INSERT INTO patients (first_name, last_name, gender, specialties)
-    VALUES (${`Made-up E2E ${run}`}, 'Zzanes Testperson', 'Female', ${james.doctor_specialty})
+    INSERT INTO patients (first_name, last_name, gender)
+    VALUES (${`Made-up E2E ${run}`}, 'Zzanes Testperson', 'Female')
     RETURNING id`;
   patientId = p.id;
+  await giveJamesSpecialties(p.id);
   is(await call("GET", `${A}/cases?patientId=${patientId}`, tokens.james), 200, "james reads the patient's cases");
   is(await call("GET", `${A}/cases?patientId=${patientId}`, tokens.sara), 404, "sara reads the patient's cases");
 });
@@ -574,11 +582,11 @@ const CLEARED = "Pre-Op / Cleared";
 const ASK = { "x-clearance-check": "1" };
 const clearancePatients: string[] = [];
 async function clearancePatient(tag: string): Promise<string> {
-  const [james] = await sql`SELECT doctor_specialty FROM users WHERE id = ${userIds.james}`;
   const [p] = await sql`
-    INSERT INTO patients (first_name, last_name, gender, specialties, status)
-    VALUES (${`Made-up E2E ${run} ${tag}`}, 'Zzclear Testperson', 'Female', ${james.doctor_specialty}, ${NOT_CLEARED})
+    INSERT INTO patients (first_name, last_name, gender, status)
+    VALUES (${`Made-up E2E ${run} ${tag}`}, 'Zzclear Testperson', 'Female', ${NOT_CLEARED})
     RETURNING id`;
+  await giveJamesSpecialties(p.id);
   clearancePatients.push(p.id);
   return p.id;
 }

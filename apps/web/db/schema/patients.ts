@@ -113,7 +113,6 @@ export const patients = pgTable(
     // Hospital and triage
     hospital: varchar("hospital", { length: 255 }),
     priority: priorityEnum("priority").default("Not Selected"),
-    specialties: text("specialties").array(),
     status: statusEnum("status").default("Pre-Op / Not Cleared"),
     baselineAmbu: baselineAmbuEnum("baseline_ambu"),
 
@@ -161,7 +160,7 @@ export const patients = pgTable(
     dashboardNotes: text("dashboard_notes"),
     hasSubmittedInfo: boolean("has_submitted_info").default(false),
     hasSpecialtyWithoutDoctors: boolean(
-      "has_specialty_without_doctors",
+      "has_specialty_without_clinicians",
     ).default(false),
 
     // Audit
@@ -280,8 +279,10 @@ export const rxOrders = pgTable(
       .notNull()
       .references(() => patients.id, { onDelete: "cascade" }),
     rxOrderId: varchar("rx_order_id", { length: 255 }).notNull(),
-    doctorSpecialty: varchar("doctor_specialty", { length: 255 }),
-    prescribingDr: varchar("prescribing_dr", { length: 255 }).notNull(),
+    // Stored as prescriber_specialty and prescriber_name since the cutover; the code's names
+    // for them (and the JSON fields) keep theirs until phase X2.
+    doctorSpecialty: varchar("prescriber_specialty", { length: 255 }),
+    prescribingDr: varchar("prescriber_name", { length: 255 }).notNull(),
     // The prescriber's kind of care provider as it read that day ("Doctor, in training"): a
     // record of what was shown, like the specialty above. Null on every order until a later
     // phase writes it (docs/features/clinician-roles, K4), and on orders from before.
@@ -420,7 +421,14 @@ export const rxOrderAccessAttempts = pgTable(
 );
 
 // Types for TypeScript
-export type Patient = typeof patients.$inferSelect;
+/**
+ * A patient's row, and a patient as the server answers it and the screens hold it: the row
+ * with the patient's specialties as a list of names. The names are not a column: they are
+ * read from patient_specialties (lib/specialties/read.ts) by the code that answers, and
+ * answers keep the field (plan docs/features/specialties-and-demo-entry, D26). A row read
+ * without them has no such field.
+ */
+export type Patient = typeof patients.$inferSelect & { specialties?: string[] | null };
 export type NewPatient = typeof patients.$inferInsert;
 export type PatientMedia = typeof patientMedia.$inferSelect;
 export type RxOrder = typeof rxOrders.$inferSelect;

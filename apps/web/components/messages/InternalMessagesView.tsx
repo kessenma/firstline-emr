@@ -1,7 +1,7 @@
 // apps/web/components/messages/InternalMessagesView.tsx
 "use client";
 
-import { groupChatTitleWord } from "@firstline/shared/messaging";
+import { groupChatTitleWord, isAccountGroupChatTitle } from "@firstline/shared/messaging";
 import React, { useMemo, useCallback, useState } from "react";
 import {
   Card,
@@ -86,7 +86,7 @@ export function InternalMessagesView({
   const isSystemGroup = useMemo(() => {
     const title = threadInfo?.title || "";
     return (
-      ["All Doctors", "All Triage", "All Triage and Doctors"].includes(title) ||
+      isAccountGroupChatTitle(title) ||
       title.startsWith("Specialty: ")
     );
   }, [threadInfo?.title]);

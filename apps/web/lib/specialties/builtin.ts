@@ -16,7 +16,7 @@ import { createHash } from "node:crypto";
 
 export interface BuiltinSpecialty {
   key: string;
-  /** The name stored in users.doctor_specialty and patients.specialties. */
+  /** The specialty's name: what requests and answers say, and what people read. */
   name: string;
   sort: number;
 }
@@ -137,6 +137,19 @@ export function builtinFieldId(key: string): string {
 /** The id of a built-in specialty on every server. */
 export function builtinSpecialtyId(key: string): string {
   return idFrom(`firstline:specialty:${key}`);
+}
+
+/**
+ * The id of the built-in specialty of this name on every server, or null when no built-in
+ * specialty has the name. Names are compared as the database compares them.
+ */
+export function builtinSpecialtyIdOfName(name: string): string | null {
+  const wanted = specialtyNameKey(name);
+  for (const field of BUILTIN_SPECIALTY_FIELDS) {
+    const found = field.specialties.find((s) => specialtyNameKey(s.name) === wanted);
+    if (found) return builtinSpecialtyId(found.key);
+  }
+  return null;
 }
 
 /** A name as names are compared: outer white space and case ignored (as the chart rule does). */
