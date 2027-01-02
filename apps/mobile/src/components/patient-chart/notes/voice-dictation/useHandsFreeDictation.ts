@@ -32,7 +32,7 @@ const FIELD_LABELS: Record<DictationField, string> = {
 };
 
 const TRANSITION_PROMPT = 'Got it. Moving on.';
-const COMPLETION_PROMPT = 'All done. Your note is saved as a draft.';
+const COMPLETION_PROMPT = 'All done. Check your note, then save it.';
 const TTS_TO_STT_DELAY_MS = 250;
 const DEBUG_PREFIX = '[VoiceDictation:HandsFree]';
 

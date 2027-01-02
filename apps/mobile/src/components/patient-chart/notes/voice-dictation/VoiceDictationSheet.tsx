@@ -42,6 +42,8 @@ interface VoiceDictationSheetProps {
   onPublish?: (fields: DictationResult) => void;
   /** Pre-fill fields with existing content (e.g. from a draft note) */
   initialContent?: DictationResult;
+  /** Fires once the sheet has fully closed (see BottomSheet's onDismissed). */
+  onDismissed?: () => void;
 }
 
 export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
@@ -51,6 +53,7 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
   onSaveDraft,
   onPublish,
   initialContent,
+  onDismissed,
 }) => {
   const colors = useThemeColors();
   const [showInfo, setShowInfo] = useState(false);
@@ -89,6 +92,7 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
       snapPoint={95}
       showHandle={true}
       showCloseButton={true}
+      onDismissed={onDismissed}
     >
       <View style={styles.container}>
         {/* Header row with tabs + info button */}
@@ -232,7 +236,17 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
             />
           )}
           {activeTab === 'handsfree' && (
-            <HandsFreeDictationView onFieldsReady={handleFieldsReady} />
+            <HandsFreeDictationView
+              onFieldsReady={handleFieldsReady}
+              onSaveDraft={onSaveDraft ? (fields) => {
+                onSaveDraft(fields);
+                handleClose();
+              } : undefined}
+              onPublish={onPublish ? (fields) => {
+                onPublish(fields);
+                handleClose();
+              } : undefined}
+            />
           )}
           {activeTab === 'smart' && (
             <SmartDictationView onFieldsReady={handleFieldsReady} />

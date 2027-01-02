@@ -12,7 +12,7 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
-import { Mic, Check, X, Volume2, AudioLines } from 'lucide-react-native';
+import { Mic, Check, X, Volume2, AudioLines, Save, PencilLine } from 'lucide-react-native';
 import { useLLM } from 'react-native-executorch';
 import { Button } from '../../../ui/Button';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
@@ -34,11 +34,18 @@ import { typeStyles, fontForWeight } from '../../../../theme/typography';
 const NUM_LEVEL_BARS = 5;
 
 interface HandsFreeDictationViewProps {
+  /** Open the typed note form with the dictated text. */
   onFieldsReady: (fields: DictationResult) => void;
+  /** Save the dictated note as a draft straight from the review. */
+  onSaveDraft?: (fields: DictationResult) => void;
+  /** Publish straight from the review (every field filled). */
+  onPublish?: (fields: DictationResult) => void;
 }
 
 export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
   onFieldsReady,
+  onSaveDraft,
+  onPublish,
 }) => {
   const colors = useThemeColors();
   const hf = useHandsFreeDictation();
@@ -101,6 +108,21 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
     onFieldsReady(hf.getResult());
     hf.reset();
   };
+
+  const handleSaveDraft = () => {
+    if (!onSaveDraft) return;
+    onSaveDraft(hf.getResult());
+    hf.reset();
+  };
+
+  const handlePublish = () => {
+    if (!onPublish) return;
+    onPublish(hf.getResult());
+    hf.reset();
+  };
+
+  const allFieldsFilled = FIELD_ORDER.every(f => hf.fieldValues[f].trim().length > 0);
+  const anyField = FIELD_ORDER.some(f => hf.fieldValues[f].trim().length > 0);
 
   if (!hf.isSTTReady) {
     return (
@@ -328,7 +350,9 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
         Review & Edit
       </Text>
       <Text style={[styles.reviewDesc, { color: colors.textSecondary }]}>
-        Edit any fields below, then tap Fill Note to finish.
+        {onSaveDraft
+          ? 'Edit any field below, then save the note. Nothing is kept until you save.'
+          : 'Edit any fields below, then tap Fill Note to finish.'}
       </Text>
 
       <ScrollView
@@ -398,12 +422,50 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button variant="default" onPress={handleFillNote} style={styles.fillButton}>
-          <View style={styles.buttonInner}>
-            <Check size={18} color={colors.textInverse} />
-            <Text style={[styles.buttonText, { color: colors.textInverse }]}>Fill Note</Text>
-          </View>
-        </Button>
+        {onSaveDraft ? (
+          <>
+            <View style={styles.footerRow}>
+              <Button
+                variant="outline"
+                onPress={handleSaveDraft}
+                disabled={!anyField}
+                leftIcon={Save}
+                style={styles.footerButton}
+                testID="handsfree-save-draft"
+              >
+                Save draft
+              </Button>
+              {onPublish && (
+                <Button
+                  variant="primary"
+                  onPress={handlePublish}
+                  disabled={!allFieldsFilled}
+                  leftIcon={Check}
+                  style={styles.footerButton}
+                  testID="handsfree-publish"
+                >
+                  Publish
+                </Button>
+              )}
+            </View>
+            <Button
+              variant="ghost"
+              onPress={handleFillNote}
+              leftIcon={PencilLine}
+              style={styles.fillButton}
+              testID="handsfree-open-form"
+            >
+              Open in the note form
+            </Button>
+          </>
+        ) : (
+          <Button variant="default" onPress={handleFillNote} style={styles.fillButton}>
+            <View style={styles.buttonInner}>
+              <Check size={18} color={colors.textInverse} />
+              <Text style={[styles.buttonText, { color: colors.textInverse }]}>Fill Note</Text>
+            </View>
+          </Button>
+        )}
       </View>
     </View>
   );
@@ -596,6 +658,14 @@ const styles = StyleSheet.create({
   },
   fillButton: {
     width: '100%',
+  },
+  footerRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  footerButton: {
+    flex: 1,
   },
   buttonInner: {
     flexDirection: 'row',

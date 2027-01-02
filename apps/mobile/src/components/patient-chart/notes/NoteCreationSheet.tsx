@@ -21,6 +21,8 @@ import type { DictationResult } from './voice-dictation/useVoiceDictation';
 import { usePatientEncounters } from '../../../hooks/usePatientEncounters';
 import { VisitPickerField } from '../visits/VisitPickerField';
 
+const DICTATED_FIELDS = ['procedureName', 'diagnosis', 'notes', 'plan'] as const;
+
 interface NoteCreationSheetProps {
   visible: boolean;
   onClose: (savedDraftId?: string) => void;
@@ -127,20 +129,6 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
     return () => clearTimeout(t);
   }, [visible, focusField]);
 
-  // Pre-fill from voice dictation result
-  const appliedDictationRef = useRef(false);
-  useEffect(() => {
-    if (visible && initialDictationResult && !appliedDictationRef.current) {
-      appliedDictationRef.current = true;
-      vm.setTemplateType('procedure');
-      if (initialDictationResult.procedureName) vm.setNoteField('procedure', 'procedureName', initialDictationResult.procedureName);
-      if (initialDictationResult.diagnosis) vm.setNoteField('procedure', 'diagnosis', initialDictationResult.diagnosis);
-      if (initialDictationResult.notes) vm.setNoteField('procedure', 'notes', initialDictationResult.notes);
-      if (initialDictationResult.plan) vm.setNoteField('procedure', 'plan', initialDictationResult.plan);
-    }
-    if (!visible) appliedDictationRef.current = false;
-  }, [visible, initialDictationResult]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // Validate: ALL sections must be filled before publishing
   const isFormValid = useMemo(() => {
     switch (vm.templateType) {
@@ -195,16 +183,33 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
     [vm.procedureNote, vm.subjectiveNote, vm.blankNote, vm.templateType],
   );
 
-  // Populate form when editing an existing note
+  // Fill the form when the sheet opens: the note being edited (or an empty form), then the
+  // dictated text on top. One effect, in this order: as two effects the empty-form reset ran
+  // after the dictation and wiped it, so a dictated note opened blank and was never saved.
   useEffect(() => {
-    if (visible && editNote) {
+    if (!visible) return;
+    if (editNote) {
       vm.populateNote(editNote);
-    } else if (visible && !editNote) {
+    } else {
       vm.resetNoteFields();
     }
-  }, [visible, editNote]);
+    const dictated = initialDictationResult;
+    if (dictated && (!editNote || editNote.noteType === 'procedure')) {
+      vm.setTemplateType('procedure');
+      for (const key of DICTATED_FIELDS) {
+        const value = dictated[key];
+        if (value) vm.setNoteField('procedure', key, value);
+      }
+    }
+  }, [visible, editNote]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The sheet stays mounted, and BottomSheet reports a close more than once (the X, then the
+  // finished dismiss, then a safety timer): save and report only the first.
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
   const handleCloseWithSave = useCallback(async () => {
+    if (!visibleRef.current) return;
+    visibleRef.current = false;
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     // skipEditRecord=false → creates ONE edit record for this editing session
     if (hasContent) await vm.saveDraft(false);

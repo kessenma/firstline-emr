@@ -12,7 +12,9 @@ import {
   Platform,
   UIManager,
   Animated,
+  Alert,
 } from 'react-native';
+import { t } from '@firstline/shared/i18n';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import {
   FileText,
@@ -187,18 +189,51 @@ export const NotesView: React.FC = () => {
     setShowNoteCreation(true);
   }, []);
 
+  // Open the note form once the dictation sheet has fully gone (its onDismissed), not in the same
+  // tick: two sheets moving at once left a blank form half-drawn behind the dictation sheet.
+  const openFormAfterVoiceRef = useRef(false);
+  const openFormTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openPendingForm = useCallback(() => {
+    if (openFormTimerRef.current) {
+      clearTimeout(openFormTimerRef.current);
+      openFormTimerRef.current = null;
+    }
+    if (!openFormAfterVoiceRef.current) return;
+    openFormAfterVoiceRef.current = false;
+    setShowNoteCreation(true);
+  }, []);
+  const openFormAfterVoice = useCallback(() => {
+    openFormAfterVoiceRef.current = true;
+    setShowVoiceDictation(false);
+    // Safety net: open anyway if the sheet never reports that it has gone.
+    if (openFormTimerRef.current) clearTimeout(openFormTimerRef.current);
+    openFormTimerRef.current = setTimeout(openPendingForm, 900);
+  }, [openPendingForm]);
+  useEffect(() => () => {
+    if (openFormTimerRef.current) clearTimeout(openFormTimerRef.current);
+  }, []);
+
   const handleVoiceDictationResult = useCallback((fields: DictationResult) => {
     // Open the note creation sheet pre-filled with dictation results
     setEditingNote(undefined);
     setFocusField(undefined);
-    setShowVoiceDictation(false);
-    setShowNoteCreation(true);
-    // Store fields to pass to the creation sheet
     pendingDictationRef.current = fields;
+    openFormAfterVoice();
+  }, [openFormAfterVoice]);
+
+  const alertNotSaved = useCallback(() => {
+    Alert.alert(
+      t('Note not saved'),
+      t('The dictated note could not be saved. Your text is kept in the note form so you can try again.'),
+    );
   }, []);
 
   const handleVoiceSaveDraft = useCallback(async (fields: DictationResult) => {
-    if (!patientId || !user?.email) return;
+    if (!patientId || !user?.email) {
+      alertNotSaved();
+      handleVoiceDictationResult(fields);
+      return;
+    }
     const authorName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
     const authorId = user._id || user.id || '';
     try {
@@ -228,12 +263,18 @@ export const NotesView: React.FC = () => {
       }
     } catch (err) {
       console.error('[NotesView] voice save draft failed:', err);
+      alertNotSaved();
+      handleVoiceDictationResult(fields);
     }
-  }, [patientId, user, createNote, visitForDictatedNote]);
+  }, [patientId, user, createNote, visitForDictatedNote, alertNotSaved, handleVoiceDictationResult]);
 
   // Direct publish from voice dictation (no NoteCreationSheet intermediate step)
   const handleVoicePublish = useCallback(async (fields: DictationResult) => {
-    if (!patientId || !user?.email) return;
+    if (!patientId || !user?.email) {
+      alertNotSaved();
+      handleVoiceDictationResult(fields);
+      return;
+    }
     const authorName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
     const authorId = user._id || user.id || '';
     try {
@@ -261,8 +302,10 @@ export const NotesView: React.FC = () => {
       if (noteId) setHighlightNoteId(noteId);
     } catch (err) {
       console.error('[NotesView] voice publish failed:', err);
+      alertNotSaved();
+      handleVoiceDictationResult(fields);
     }
-  }, [patientId, user, createNote, visitForDictatedNote]);
+  }, [patientId, user, createNote, visitForDictatedNote, alertNotSaved, handleVoiceDictationResult]);
 
   // Direct publish from voice dictation when editing an existing draft — publish the draft
   const handleDraftVoicePublish = useCallback(async (fields: DictationResult) => {
@@ -327,11 +370,10 @@ export const NotesView: React.FC = () => {
     // Open NoteCreationSheet with the draft + merged dictation
     setEditingNote(draft);
     setFocusField(undefined);
-    setShowVoiceDictation(false);
     pendingDictationRef.current = merged;
-    setShowNoteCreation(true);
     voiceDictateNoteRef.current = null;
-  }, [handleVoiceDictationResult]);
+    openFormAfterVoice();
+  }, [handleVoiceDictationResult, openFormAfterVoice]);
 
   // "Save Draft" from voice dictation when editing an existing draft — update directly
   const handleDraftVoiceSaveDraft = useCallback(async (fields: DictationResult) => {
@@ -606,9 +648,10 @@ export const NotesView: React.FC = () => {
         />
       )}
 
-      {/* Note Creation Sheet — only mount when needed to avoid nested BottomSheetModal conflicts */}
-      {showNoteCreation && (
-        <NoteCreationSheet
+      {/* Note Creation Sheet: stays mounted and is opened with `visible`. Mounting it already
+          visible races the modal's own registration (see BottomSheet's `visible` docs): the
+          sheet opened half-drawn or closed again at once. */}
+      <NoteCreationSheet
           visible={showNoteCreation}
           onClose={(savedDraftId?: string) => {
             setShowNoteCreation(false);
@@ -625,16 +668,16 @@ export const NotesView: React.FC = () => {
           focusField={focusField}
           initialDictationResult={pendingDictationRef.current ?? undefined}
         />
-      )}
 
-      {/* Voice Dictation Sheet */}
-      {showVoiceDictation && (
+      {/* Voice Dictation Sheet: stays mounted too (same reason) */}
+      {FeatureFlags.VOICE_DICTATION && (
         <VoiceDictationSheet
           visible={showVoiceDictation}
           onClose={() => {
             setShowVoiceDictation(false);
-            voiceDictateNoteRef.current = null;
+            if (!openFormAfterVoiceRef.current) voiceDictateNoteRef.current = null;
           }}
+          onDismissed={openPendingForm}
           onFieldsReady={voiceDictateNoteRef.current ? handleDraftVoiceFillNote : handleVoiceDictationResult}
           onSaveDraft={voiceDictateNoteRef.current ? handleDraftVoiceSaveDraft : handleVoiceSaveDraft}
           onPublish={voiceDictateNoteRef.current ? handleDraftVoicePublish : handleVoicePublish}
