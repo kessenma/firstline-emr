@@ -207,19 +207,27 @@ Setup, then the optional extras. Each phase adds its own line to `CHANGELOG.md` 
 
 ### 3A: the shared reader (no visible change)
 
-- [ ] `packages/shared/src/whatsNew/` (`types.ts`, `select.ts`, `docsLinks.ts`, `index.ts`,
+- [x] `packages/shared/src/whatsNew/` (`types.ts`, `select.ts`, `docsLinks.ts`, `index.ts`,
       `fixture.json`) and the `./whatsNew` export; `bun test` for every rule in W2 to W4 and the
       edge table (unknown group, empty sections, no version order).
-- [ ] A test that runs `toWhatsNew` from `scripts/release/changelog.ts` on a sample and checks it
+- [x] A test that runs `toWhatsNew` from `scripts/release/changelog.ts` on a sample and checks it
       against `types.ts`.
-- [ ] Loaders `apps/mobile/src/whatsNew/data.ts` and `apps/web/lib/whatsNew/data.ts`; jest maps
+- [x] Loaders `apps/mobile/src/whatsNew/data.ts` and `apps/web/lib/whatsNew/data.ts`; jest maps
       the generated file to the fixture.
-- [ ] `lineKey` and the seen-set helpers (W11), with tests for the edge rows marked 3A.
-- [ ] `apps/mobile/scripts/start.sh` and `run-android.sh` run `changelog.ts build` first (F2).
-- [ ] Docs: `developers/contributing` ("The changelog") gets the one-line-per-feature rule (W10,
+- [x] `lineKey` and the seen-set helpers (W11), with tests for the edge rows marked 3A.
+- [x] `apps/mobile/scripts/start.sh`, `run-android.sh` and `pnpm ios` run `changelog.ts build` first
+      (F2), through `apps/mobile/scripts/build-whats-new.sh`.
+- [x] Docs: `developers/contributing` ("The changelog") gets the one-line-per-feature rule (W10,
       Q8).
 - **Done when:** shared, web and mobile test jobs pass on a clean clone without the generated
   file; `pnpm start` works on a clean clone.
+- **Built (29 Dec 2026):** shared 43 tests (the `whatsNew` folder), web `bun test` 5141 pass,
+  mobile jest 2846 pass, web and phone type checks clean, all without the generated file. The
+  import is declared as `unknown` in `apps/web/types/whats-new-generated.d.ts` and
+  `apps/mobile/src/types/whats-new-generated.d.ts`, so type checks never need the file; the
+  loaders check it with `parseWhatsNew`. `build-whats-new.sh` ran (Bun, and the Node command on
+  its own); `pnpm start` itself and a Metro bundle were not run (nothing imports the phone loader
+  until 3C).
 
 ### 3B: the web page and the dot
 
@@ -317,14 +325,14 @@ All answered on 29 Dec 2026 on the `whats-new-apps` board, each with the recomme
 
 | Phase | Status |
 | --- | --- |
-| 3A Shared reader | Not started |
+| 3A Shared reader | Built on `feat/whats-new-3a`, not merged |
 | 3B Web page and dot | Not started |
 | 3C Phone sheet and Profile | Not started |
 | 3D Server Setup | Not started; second half after `v1.0.0` |
 | 3E1 Docs filter and feed | Not started |
 | 3E2 Update screen lists the update | Not started; after the parent plan's Phase 1 |
 
-Next task: 3A, on its own branch off `origin/main`.
+Next task: merge 3A; then 3B (web) and 3C (phone), side by side.
 
 ## Sources
 

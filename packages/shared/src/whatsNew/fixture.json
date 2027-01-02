@@ -1,0 +1,130 @@
+{
+  "about": "Test data: fixture.changelog.md through scripts/release/changelog.ts. Regenerate with the command in whatsNewShape.test.ts.",
+  "language": "en",
+  "releases": [
+    {
+      "version": null,
+      "date": null,
+      "phoneVersion": null,
+      "dataShape": null,
+      "unreleased": true,
+      "lines": [
+        {
+          "group": "added",
+          "audience": "staff",
+          "platforms": [
+            "phone"
+          ],
+          "text": "A What's new sheet once after an update."
+        },
+        {
+          "group": "added",
+          "audience": "staff",
+          "platforms": [
+            "web"
+          ],
+          "text": "A What's new page in the side menu."
+        },
+        {
+          "group": "added",
+          "audience": "admins",
+          "platforms": [
+            "web",
+            "phone"
+          ],
+          "text": "Admins see which lines are for admins (beta)."
+        },
+        {
+          "group": "added",
+          "audience": "it",
+          "platforms": [
+            "server"
+          ],
+          "text": "The server reports its version in its health check."
+        },
+        {
+          "group": "fixed",
+          "audience": "staff",
+          "platforms": [
+            "phone",
+            "web"
+          ],
+          "text": "Dates in notes keep their time zone."
+        }
+      ],
+      "upgradeNotes": [
+        "Redeploy the sync service after the web app."
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-11-10",
+      "phoneVersion": "1.0.1",
+      "dataShape": 1,
+      "unreleased": false,
+      "lines": [
+        {
+          "group": "added",
+          "audience": "staff",
+          "platforms": [
+            "phone"
+          ],
+          "text": "Profile shows the app's version and build."
+        },
+        {
+          "group": "added",
+          "audience": "admins",
+          "platforms": [
+            "web"
+          ],
+          "text": "Server Setup shows the server's version number."
+        },
+        {
+          "group": "changed",
+          "audience": "staff",
+          "platforms": [
+            "web",
+            "phone"
+          ],
+          "text": "Staff screens say \"clinician\" where they said \"doctor\"."
+        }
+      ],
+      "upgradeNotes": []
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-10-20",
+      "phoneVersion": "1.0.0",
+      "dataShape": 1,
+      "unreleased": false,
+      "lines": [
+        {
+          "group": "added",
+          "audience": "staff",
+          "platforms": [
+            "web",
+            "phone"
+          ],
+          "text": "Backup codes for two-step sign-in."
+        },
+        {
+          "group": "added",
+          "audience": "it",
+          "platforms": [
+            "server"
+          ],
+          "text": "Stored files are encrypted."
+        },
+        {
+          "group": "security",
+          "audience": "staff",
+          "platforms": [
+            "phone"
+          ],
+          "text": "Signing out ends your session on the server."
+        }
+      ],
+      "upgradeNotes": []
+    }
+  ]
+}

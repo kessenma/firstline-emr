@@ -55,7 +55,9 @@
     "./i18n/auto.server": "./src/i18n/auto.server.ts",
     "./i18n-tools/setting": "./i18n-tools/setting.cjs",
     "./i18n-tools/automark": "./i18n-tools/automark.cjs",
-    "./i18n-tools/automark-loader": "./i18n-tools/automark-loader.cjs"
+    "./i18n-tools/automark-loader": "./i18n-tools/automark-loader.cjs",
+    "./whatsNew": "./src/whatsNew/index.ts",
+    "./whatsNew/whats-new.generated.json": "./src/whatsNew/whats-new.generated.json"
   },
   "devDependencies": {
     "@types/react": "19.2.7",

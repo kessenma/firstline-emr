@@ -16,4 +16,10 @@ module.exports = {
     // ES module files (.mjs) go through Babel like .js.
     '^.+\\.mjs$': 'babel-jest',
   },
+  // What's new: the generated file isn't committed and CI doesn't make it, so tests read the
+  // shared fixture instead (docs/features/versions-and-whats-new/whats-new-in-the-apps.md, W1).
+  moduleNameMapper: {
+    '^@firstline/shared/whatsNew/whats-new\\.generated\\.json$':
+      '<rootDir>/../../packages/shared/src/whatsNew/fixture.json',
+  },
 };

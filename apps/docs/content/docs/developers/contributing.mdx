@@ -65,6 +65,8 @@ GitHub release text.
 - **One line per change people notice**, under `## [Unreleased]`, in one of the groups `Added`,
   `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security` or `Upgrade notes`. Refactors, tests
   and docs-only changes get no line.
+- **One line per feature, not per change.** A follow-up or a fix to something still under
+  `[Unreleased]` edits that line instead of adding one, so a release reads as a short list.
 - **Who and where first:** `- [staff] [phone, web] Notes keep your draft when the app closes.`
   Who is one of `staff`, `admins`, `it`; where is one or more of `web`, `phone`, `server`. Store
   notes take only the `staff` and `admins` lines that name `phone`.
@@ -79,7 +81,7 @@ GitHub release text.
 | Command | What it does |
 | --- | --- |
 | `bun scripts/release/changelog.ts check` | Lists each problem with its line: unknown groups, missing tags, lines too long for a store, versions out of order, data shapes that don't match `compat.json`, missing links. CI runs it with `--tags` |
-| `bun scripts/release/changelog.ts build` | Writes `packages/shared/src/whatsNew/whats-new.generated.json` (not committed). The web, docs and iPhone builds run it first and stop when the file can't be read |
+| `bun scripts/release/changelog.ts build` | Writes `packages/shared/src/whatsNew/whats-new.generated.json` (not committed). The web, docs and iPhone builds run it first and stop when the file can't be read; the phone's `pnpm start`, `pnpm ios` and `pnpm android` run it too. Tests read `packages/shared/src/whatsNew/fixture.json` instead |
 | `bun scripts/release/changelog.ts render <version> --for appstore` | One section as text for `testflight`, `appstore`, `play`, `github` or `docs`; `unreleased` works as the version |
 | `bun scripts/release/changelog.ts stamp <version> --phone <version>` | The release step: `[Unreleased]` becomes the release with today's date and its data shape, and the version goes into `apps/web/package.json` and `compat.json`. It refuses an empty `[Unreleased]` unless you pass `--fixes-only` for a patch release |
 
