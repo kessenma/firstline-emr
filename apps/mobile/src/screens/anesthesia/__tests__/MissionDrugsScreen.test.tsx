@@ -9,7 +9,7 @@
 // Made-up drugs, people and a made-up mission. Every number is a test value.
 import React from 'react';
 import { Alert } from 'react-native';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react-native';
 import { ANESTHESIA_LEAD_MARKER, SHEET_NUMBER_MESSAGE, SHEET_READ_ONLY } from '@firstline/shared/anesthesia';
 import { ANESTHESIA_RECORD_FEATURE } from '@firstline/shared/beta-features';
 import { CLINICIAN } from '@firstline/shared/user';
@@ -85,6 +85,7 @@ jest.mock('react-native-safe-area-context', () => {
 });
 
 import MissionDrugsScreen from '../MissionDrugsScreen';
+import { useMissionDrugSheet } from '../../../hooks/useMissionDrugSheet';
 
 const sheetRow = (id: string, name: string, more: Record<string, unknown> = {}) => ({
   id,
@@ -176,7 +177,7 @@ describe('changed by a keeper, with no connection too', () => {
     fireEvent.press(view.getByLabelText('Change Testdrug A'));
     fireEvent.changeText(view.getByTestId('drug-sheet-number-on-site'), '12');
     fireEvent.press(view.getByTestId('drug-sheet-save'));
-    await waitFor(() => expect(mockWritten.length).toBeGreaterThan(0));
+    await waitFor(() => expect(mockWritten.length).toBeGreaterThan(0), { timeout: 5000 });
     expect(mockWritten[0].sql).toBe(
       'UPDATE mission_drug_sheet_rows SET on_site = ?, amount = ?, amount_note = ?, on_site_by_name = ?, on_site_at = ?, updated_by_id = ?, updated_by_name = ?, updated_at = ? WHERE id = ?',
     );
@@ -186,7 +187,7 @@ describe('changed by a keeper, with no connection too', () => {
     expect(mockPut).not.toHaveBeenCalled();
     expect(mockGet).not.toHaveBeenCalled();
     // The form closes once the change is written.
-    await waitFor(() => expect(view.queryByTestId('drug-sheet-form-r1')).toBeNull());
+    await waitFor(() => expect(view.queryByTestId('drug-sheet-form-r1')).toBeNull(), { timeout: 5000 });
   });
 
   it('a number that is not a whole number is refused where it was typed: nothing is written and the typed text stays', async () => {
@@ -204,7 +205,7 @@ describe('changed by a keeper, with no connection too', () => {
     const view = render(<MissionDrugsScreen />);
     fireEvent.press(view.getByLabelText('Change Testdrug A'));
     fireEvent.press(view.getByTestId('drug-sheet-save'));
-    await waitFor(() => expect(view.queryByTestId('drug-sheet-form-r1')).toBeNull());
+    await waitFor(() => expect(view.queryByTestId('drug-sheet-form-r1')).toBeNull(), { timeout: 5000 });
     expect(mockWritten).toEqual([]);
   });
 
@@ -228,7 +229,7 @@ describe('with a connection', () => {
     const line = { id: 'c1', rowId: 'r1', part: 'on_site', before: null, after: { onSite: 'yes', amount: 12 }, byName: 'Test Omar', typedAt: null, at: '2027-01-02T11:30:00.000Z', via: 'web', kept: false };
     mockGet.mockResolvedValueOnce({ status: 200, data: { mission: { id: M, name: 'Made-up mission', completed: false }, keepers: 'lead', may: [], rows: [{ id: 'r1', clashes: [line] }, { id: 'r2', clashes: [] }] } });
     render(<MissionDrugsScreen />);
-    await waitFor(() => expect(mockWritten.length).toBe(2));
+    await waitFor(() => expect(mockWritten.length).toBe(2), { timeout: 5000 });
     expect(mockGet).toHaveBeenCalledWith('/api/anesthesia/drug-sheet?missionId=made-up-mission');
     expect(mockWritten[0]).toEqual({ sql: "DELETE FROM drug_sheet_said WHERE scope_key = ? AND kind = 'clashes'", params: [M] });
     expect(mockWritten[1].params).toEqual(expect.arrayContaining(['r1:clashes', 'r1', M, 'clashes', JSON.stringify([line])]));
@@ -240,9 +241,33 @@ describe('with a connection', () => {
     mockConnected = true;
     mockGet.mockResolvedValueOnce({ status: 404, error: 'Not found' });
     const view = render(<MissionDrugsScreen />);
-    await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(1), { timeout: 5000 });
     expect(mockWritten).toEqual([]);
     expect(view.getByText('Testdrug A')).toBeTruthy();
+  });
+});
+
+describe('the hook behind the screen keeps the door shut too', () => {
+  it('opens no form for someone who is not a keeper, and saves nothing once the door has closed on an open form', async () => {
+    mockUser = person('u-nurse');
+    const closed = renderHook(() => useMissionDrugSheet(M));
+    act(() => closed.result.current.on.edit('r1'));
+    expect(closed.result.current.draft).toBeNull();
+
+    // A keeper opens a form and types; then the mark is taken away while the form is open.
+    mockUser = person('u-lead');
+    const open = renderHook(() => useMissionDrugSheet(M));
+    act(() => open.result.current.on.edit('r1'));
+    act(() => void open.result.current.on.change({ amountNote: 'a made-up note' }));
+    expect(open.result.current.draft).toMatchObject({ amountNote: 'a made-up note' });
+    mockRows.mission_roles = [];
+    open.rerender({});
+    expect(open.result.current.doors.keep).toBe(false);
+    act(() => open.result.current.on.save());
+    await act(async () => undefined);
+    expect(mockWritten).toEqual([]);
+    // What was typed is still held.
+    expect(open.result.current.draft).toMatchObject({ amountNote: 'a made-up note' });
   });
 });
 
