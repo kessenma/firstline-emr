@@ -4,7 +4,7 @@
 // `docker compose`; run.sh tears everything down at the end.
 import { createHmac } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -150,17 +150,29 @@ export async function admin(name, path, body = {}) {
   return { status: res.status, body: await res.json().catch(() => null) };
 }
 
-/** Wait until the service's active sync config is the one it was started with and has replicated. */
+/**
+ * Wait until the service's active sync config is the file it was started with and has
+ * replicated. (Right after a restart the old config is still the active one and nothing is
+ * deploying yet; comparing the content avoids reading that as "ready".)
+ */
 export async function waitActive(name, timeoutMs = 600_000) {
   const until = Date.now() + timeoutMs;
+  const expected = existsSync(join(RUN, name, 'sync.yaml')) ? readFileSync(join(RUN, name, 'sync.yaml'), 'utf8') : null;
   let last;
   while (Date.now() < until) {
-    last = await admin(name, '/api/admin/v1/diagnostics', { sync_rules_content: false }).catch((e) => ({ body: String(e) }));
+    last = await admin(name, '/api/admin/v1/diagnostics', { sync_rules_content: true }).catch((e) => ({ body: String(e) }));
     const d = last.body?.data ?? last.body;
     const active = d?.active_sync_rules;
-    if (active && !d.deploying_sync_rules && active.connections?.[0]?.initial_replication_done) return d;
+    const same = expected == null || active?.content == null || active.content === expected;
+    if (active && same && !d.deploying_sync_rules && active.connections?.[0]?.initial_replication_done) {
+      delete active.content;
+      return d;
+    }
     await sleep(1500);
   }
+  const d = last?.body?.data ?? last?.body;
+  if (d?.active_sync_rules) delete d.active_sync_rules.content;
+  if (d?.deploying_sync_rules) delete d.deploying_sync_rules.content;
   throw new Error(`pss-${name}: config never became active: ${JSON.stringify(last?.body).slice(0, 2000)}`);
 }
 
@@ -299,6 +311,42 @@ export function aliasQuoted(yaml) {
 /** The spike's candidate: the tool's draft with the fixes above. */
 export const candidate = () => splitTwoParams(aliasQuoted(fixesOff(draft())));
 
+/**
+ * The candidate split into one stream per old bucket definition, named as the definition, with
+ * its priority. Each query names its definition through the CTE it joins (`<name>_param`), so
+ * the split needs no SQL parsing and no trust in the tool's comments.
+ */
+export function splitNamed(yaml, rulesYaml = oldRules()) {
+  const order = [...rulesYaml.matchAll(/^  ([a-z_0-9]+):\s*$/gm)].map((m) => m[1]);
+  const priority = {};
+  for (const name of order) {
+    const block = rulesYaml.slice(rulesYaml.indexOf(`\n  ${name}:\n`) + 1).split(/\n  [a-z_0-9]+:\n/)[0];
+    const m = /^    priority: (\d)/m.exec(block);
+    if (m) priority[name] = m[1];
+  }
+  const ctes = {};
+  for (const m of yaml.matchAll(/^      (\w+_param\d?): (.+)$/gm)) ctes[m[1]] = m[2];
+  const byDef = {};
+  for (const m of yaml.matchAll(/^      - (".+")$/gm)) {
+    const used = [...m[1].matchAll(/,(\w+_param\d?) AS bucket\d?/g)].map((x) => x[1]);
+    if (used.length !== 1) throw new Error(`query joins ${used.length} CTEs: ${m[1].slice(0, 120)}`);
+    const def = used[0].replace(/_param\d?$/, '');
+    (byDef[def] ??= { ctes: new Set(), queries: [] }).ctes.add(used[0]);
+    byDef[def].queries.push(m[1]);
+  }
+  const head = yaml.slice(0, yaml.indexOf('\nstreams:\n') + 1).replace(/^# yaml-language-server.*\n|^# Adds YAML Schema.*\n/gm, '');
+  let out = `${head}streams:\n`;
+  for (const def of order) {
+    const d = byDef[def];
+    if (!d) throw new Error(`no queries for ${def}`);
+    out += `  ${def}:\n    auto_subscribe: true\n${priority[def] ? `    priority: ${priority[def]}\n` : ''}    with:\n`;
+    for (const c of [...d.ctes].sort()) out += `      ${c}: ${ctes[c]}\n`;
+    out += `    queries:\n${d.queries.map((q) => `      - ${q}\n`).join('')}`;
+  }
+  return out;
+}
+export const named = () => splitNamed(candidate());
+
 /** Each distinct message once, with how many times it came. */
 function distinct(list) {
   const m = new Map();
@@ -337,7 +385,30 @@ const phases = {};
 
 phases.candidate = async () => {
   writeFileSync(join(GEN, 'sync-streams.candidate.yaml'), candidate());
-  note('wrote generated/sync-streams.candidate.yaml');
+  writeFileSync(join(GEN, 'sync-streams.named.yaml'), named());
+  note('wrote generated/sync-streams.candidate.yaml and sync-streams.named.yaml');
+};
+
+/** Phase 0's change: the old rules with `key` and `plan` quoted. Same rows? */
+phases.quoted = async () => {
+  await startService('old', oldRules());
+  await startService('alt', quotedRules());
+  await Promise.all([waitActive('old'), waitActive('alt')]);
+  record('equivalence_rules_vs_quoted_rules', await compare('rules', 'old', 'quoted', 'alt', accounts()));
+  stopService('alt');
+};
+
+/** The candidate split into named streams: accepted? the same rows and buckets as the rules? */
+phases.named = async () => {
+  await startService('old', oldRules());
+  const v = await admin('old', '/api/admin/v1/validate', { sync_rules: named() });
+  const errs = distinct(((v.body?.data ?? v.body)?.errors ?? []).map((e) => `${e.level}: ${e.message}`));
+  note(`validate [named streams]: ${v.status} ${errs.length ? errs.join(' | ') : 'no errors or warnings'}`);
+  await startService('alt', named());
+  await Promise.all([waitActive('old'), waitActive('alt')]);
+  const r = await compare('rules', 'old', 'named', 'alt', accounts());
+  record('equivalence_rules_vs_named_streams', { validate: errs, ...r });
+  stopService('alt');
 };
 
 phases.validate = async () => {
@@ -545,6 +616,8 @@ function sdk(name, mode, extra = {}) {
 const STREAMS_HEAD = 'config:\n  edition: 3\n  timestamps_iso8601: false\n  custom_postgres_types: false\n  fixed_json_extract: false\nstreams:\n';
 
 phases.shapes = async () => {
+  // Fresh client databases: a file left from an earlier run already holds the queued row.
+  rmSync(join(RUN, 'client'), { recursive: true, force: true });
   probeTables();
   const out = {};
   // 5e. A row reached by several queries with different column lists, under streams.
@@ -847,12 +920,22 @@ phases.storage = async () => {
 
   // MongoDB storage with storage_version 4, the Rust addon loaded and rust_evaluation forced.
   sh('docker', ['compose', '--profile', 'mongo', 'up', '-d', 'mongo']);
-  for (let i = 0; i < 60; i++) {
+  // A fresh volume: wait for mongod, start the one-member replica set, wait until it is primary.
+  // (Match the whole output: an error message with "127.0.0.1" in it once passed for "1".)
+  for (let i = 0; i < 90; i++) {
     const r = sh('docker', ['exec', 'pss-mongo', 'mongosh', '--quiet', '--eval', "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'pss-mongo:27017'}]}).ok }"]);
-    if (/1/.test(r.out)) break;
+    if (r.out.trim() === '1') break;
     await sleep(1000);
   }
-  await sleep(5000);
+  for (let i = 0; i < 90; i++) {
+    const r = sh('docker', ['exec', 'pss-mongo', 'mongosh', '--quiet', '--eval', 'db.hello().isWritablePrimary']);
+    if (r.out.trim() === 'true') break;
+    await sleep(1000);
+  }
+  await sleep(2000);
+  sh('docker', ['exec', 'pss-mongo', 'mongosh', '--quiet', '--eval', "['pss_js','pss_rustforced','pss_rust'].forEach((d) => db.getSiblingDB(d).dropDatabase())"]);
+  const mongoFiles = () => sh('docker', ['exec', 'pss-mongo', 'sh', '-c', 'echo "ulimit $(ulimit -n), files $(ls /data/db | wc -l), collections $(ls /data/db | grep -c ^collection-), indexes $(ls /data/db | grep -c ^index-)"']).out.trim();
+  out.mongo_files_at_start = mongoFiles();
   const v4 = candidate().replace(/^config:\n  edition: 3\n/m, 'config:\n  edition: 3\n  storage_version: 4\n');
   const accs = accounts();
   for (const [label, evaluation, mongoDb] of [
@@ -863,7 +946,7 @@ phases.storage = async () => {
     await startService('rust', v4, { storage: 'mongodb', mongoDb, extra: evaluation ? `  rust_evaluation: ${evaluation}\n` : '' });
     let d;
     try {
-      d = await waitActive('rust', 600_000);
+      d = await waitActive('rust', evaluation ? 90_000 : 600_000);
     } catch (e) {
       out[label] = { error: String(e).slice(0, 1500), log: distinct(logLines('rust')).slice(-10) };
       note(`${label}: ${JSON.stringify(out[label])}`);
@@ -908,6 +991,7 @@ phases.storage = async () => {
     buckets_after_sample: (resumed.checkpoint?.buckets ?? []).slice(0, 2).map((b) => b.bucket),
     log: distinct(logLines('rust', /incremental|reprocess|compatib|Activated/i)).slice(-6),
   };
+  out['streams change on storage v4 (one stream added)'].mongo_files = mongoFiles();
   note(`v4 change: ${JSON.stringify(out['streams change on storage v4 (one stream added)'])}`);
   // The same change on Postgres storage (v2), for comparison.
   const pgBefore = await syncOnce('new', accs['admin (amira, triage + admin)']);

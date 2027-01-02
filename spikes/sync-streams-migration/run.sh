@@ -26,6 +26,6 @@ rm -f results/results.json results/run.log
 ./cli/migrate.sh
 [ -d client/node_modules/@powersync/node ] || (cd client && npm install --no-package-lock --no-audit --no-fund >/dev/null)
 ./setup.sh
-node run.mjs candidate validate equiv values shapes limits storage
+node run.mjs candidate validate equiv quoted named values shapes limits storage
 node run.mjs switch
 PSS_BULK="${PSS_BULK:-150000}" node run.mjs switch

@@ -14,6 +14,8 @@ PSQL="psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 56532 -U postgres"
 unset NODE_ENV || true
 
 cd "$HERE"
+# Our own sync services hold replication slots on fl_app: stop them first (pss- containers only).
+docker compose --profile svc --profile prod rm -s -f old new alt rust prod >/dev/null 2>&1 || true
 docker compose up -d pg >/dev/null 2>&1
 for _ in $(seq 1 60); do docker exec pss-pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
 

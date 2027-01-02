@@ -88,6 +88,10 @@ services:
     image: mongo:8.0
     container_name: pss-mongo
     command: ["--replSet", "rs0", "--bind_ip_all", "--quiet"]
+    # Storage version 4 keeps collections per source table and config version: with Firstline's
+    # 61 tables the default open-file limit ran out ("Too many open files", WT_PANIC) mid-run.
+    ulimits:
+      nofile: { soft: 64000, hard: 64000 }
     networks: [pss-net]
     volumes: ["pss-mongodata:/data/db"]
     profiles: ["mongo"]
