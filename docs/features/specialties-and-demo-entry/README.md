@@ -2342,7 +2342,7 @@ yet put to him; `feat/cutover` takes the defaults and its pull request says so:
 | G5 the writers | On `main` (`feat/specialty-module-writers`, 22 Dec): one module writes a list, catalogue names only, a name already held may stay; every writing route through it with its rights where they were; two scripts give the same files before and after |
 | K1 the kinds of care provider on the server | On `main` (`feat/provider-kinds`, 22 Dec): the catalogue with six built-in kinds, the columns, the routes that accept and check a kind and a stage, the profile log, backup, restore and demo lists, the seed, a guard that a kind is never a right, one additive migration |
 | B3 the demo's entry wizard on the phone | On `main` (`feat/demo-wizard-phone`, 22 Dec): two questions, the sheet for field and specialty, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; words held against the web's by a test; no server change |
-| C1, C2 | Being built on `feat/cutover` (2 Jan 2027) as one branch for server, sync rules, web and phone: a draft pull request that stays parked. Kyle merges it on a day he picks, after `feat/languages` and `feat/known-languages` have landed (both change the sync rules and the phone's local schema, so the branch is merged with `main` and rehearsed again then) and after the phone build of that day is uploaded |
+| C1, C2 | Built on `feat/cutover` (2 Jan 2027), not rehearsed on a database yet ([what was built](#what-was-built-on-featcutover-2-jan-2027)): one branch for server, sync rules, web and phone, a draft pull request that stays parked. Kyle merges it on a day he picks, after `feat/languages` and `feat/known-languages` have landed (both change the sync rules and the phone's local schema, so the branch is merged with `main` and rehearsed again then) and after the phone build of that day is uploaded |
 | T2 | Partly built by the organization-modules thread ([The catalogue and the pickers](#the-catalogue-and-the-pickers-t)) |
 | K2, K3 | Not built. Q53 and Q54 are answered; K2 adds Q54's two kinds |
 | B2 the demo's entry wizard on the web | On `main` (`feat/demo-wizard-web`, 22 Dec): two questions, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; drawn only from what the server offers; S3 waits for B6 |
@@ -2378,10 +2378,52 @@ yet put to him; `feat/cutover` takes the defaults and its pull request says so:
   built, and K2 to K5 not started. Kyle: build the whole switch on its own branch as a parked
   pull request. `feat/cutover` opened.
 
-Next task: finish `feat/cutover` (C1 and C2 on the one branch), rehearse it on a local stack
-with the sync service, and leave it as a draft pull request. On the day Kyle picks: merge
-`main` into it, generate its migration again if the number was taken, rehearse again, upload
-the phone build, merge, redeploy the sync service.
+Next task: rehearse `feat/cutover` on a local stack with the sync service (the list under
+[Rehearsal](#rehearsal-local-stack-twice-once-when-featcutover-is-first-complete-once-on-the-day);
+the migration and the way back have not met a database yet), convert the database test
+groups that still write the two list columns, and leave it as a draft pull request. On the
+day Kyle picks: merge `main` into it, generate its migration again if the number was taken,
+rehearse again, upload the phone build, merge, redeploy the sync service.
+
+## What was built on `feat/cutover` (2 Jan 2027)
+
+In four pushes: the plan's paperwork, the word, the columns on the server, the sync rules
+with the phone. Then the way back.
+
+| Piece | What is there |
+| --- | --- |
+| The migration | One, with the allow marker, in the order of [The cutover: one merge](#the-cutover-one-merge-of-featcutover). It stops unless the rows equal the lists, and again if a function still names a column it takes away. It carries `specialties.sql` and the patients' live-update function word for word. Read as text by `apps/web/lib/specialties/cutoverMigration.test.ts` |
+| Rule 3 of `specialties.sql` | A catalogue name arriving over an `unsorted` one used to rebuild the holders from the lists. It now moves the holders itself, new rows before old ones |
+| The server | `assign.ts` writes rows; the seed, the demo's visitors and spaces, backups, restores, the live-update function and the access snapshot read and write rows. A backup keeps its shape; a restore reads a backup from before (the word, the column names, the lists) |
+| Chat titles, notice type | Renamed in the database; both apps still know the names from before (a row held from before the one download) |
+| Sync rules | Data queries only: no parameter query changed. Where the rows go is held by `apps/web/lib/specialties/migration.test.ts` |
+| The phone | The four tables; `specialtySql.ts` joins them; no screen changed. `DATA_SHAPE` 2 with its `compat.json` row |
+| The way back | `apps/web/scripts/cutover-down.sql`, built from the SQL of the release before, held against the migration by `apps/web/lib/specialties/cutoverDown.test.ts` |
+
+Where it differs from the plan above, and why:
+
+1. **Kinds of care provider are not sent to phones.** The plan put the kind columns and
+   `provider_kinds` in the one download. A guard on `main`
+   (`apps/web/lib/providerKinds/label.guard.test.ts`) holds that the file saying what a phone
+   is sent names no kind, and the cutover loosens no guard. K3 adds them; that is a download,
+   not a new data shape.
+2. **The phone does not write specialty rows, and `PUT /api/patient/{id}/specialties` is not
+   built** (D33). A delete in the phone's upload queue carries the row's id and nothing
+   else, so a removed specialty could not name its patient. Instead a pick made on the phone
+   (a new patient, a change made offline) waits in a local column of the patient's own row,
+   `specialties_pick`, and is sent as the field `specialties` to the two routes that always
+   took the whole list. Reads let a waiting pick win over the rows.
+3. **The sync key id is not changed.** Its value is part of a sentence on the phone's sync
+   panel, which is the languages thread's. Every session still ends; a sync token issued
+   before lives for at most a day and opens the same buckets.
+4. **The specialty filter on the phone** matches a whole name; `%` and `_` are plain
+   characters now, and a name with a double quote finds its patient.
+5. **Three scripts are gone** (`specialty-report.ts`, `specialty-writes.ts`,
+   `fix-malformed-patient-data.ts`): they compared or repaired the two list columns.
+
+Not done: the rehearsal (nothing here has been applied to a database); the database test
+groups (`*.db.test.ts`, which run only with a scratch database) that still write the two
+list columns by hand; the update of `CLAUDE.md`'s list of notice types.
 
 ## What 2 Jan 2027 changed
 
