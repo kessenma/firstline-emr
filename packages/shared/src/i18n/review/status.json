@@ -1,24 +1,24 @@
 {
   "source": {
-    "texts": 7112,
-    "toTranslate": 7066,
+    "texts": 7156,
+    "toTranslate": 7110,
     "nothingToTranslate": 46,
     "safety": 2097,
     "audience": {
       "patient": 249,
-      "clinical": 4535,
-      "admin": 1549,
+      "clinical": 4580,
+      "admin": 1548,
       "it": 733
     }
   },
   "languages": {
     "ar": {
       "draft": true,
-      "rows": 7496,
+      "rows": 7540,
       "unreadPatientOrSafety": 2339,
       "all": {
-        "new": 665,
-        "machine": 6831,
+        "new": 717,
+        "machine": 6823,
         "reviewed": 0,
         "question": 0
       },
@@ -36,14 +36,14 @@
           "question": 0
         },
         "clinical": {
-          "new": 1,
-          "machine": 4944,
+          "new": 53,
+          "machine": 4937,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
           "new": 0,
-          "machine": 1569,
+          "machine": 1568,
           "reviewed": 0,
           "question": 0
         },
@@ -57,11 +57,11 @@
     },
     "de": {
       "draft": true,
-      "rows": 7152,
+      "rows": 7196,
       "unreadPatientOrSafety": 2239,
       "all": {
-        "new": 665,
-        "machine": 6487,
+        "new": 717,
+        "machine": 6479,
         "reviewed": 0,
         "question": 0
       },
@@ -79,14 +79,14 @@
           "question": 0
         },
         "clinical": {
-          "new": 1,
-          "machine": 4616,
+          "new": 53,
+          "machine": 4609,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
           "new": 0,
-          "machine": 1553,
+          "machine": 1552,
           "reviewed": 0,
           "question": 0
         },
