@@ -325,6 +325,7 @@ describe("the anesthesia record on a demo", () => {
       `${A}/clearance-setting`,
       `${A}/drug-list`,
       `${A}/drug-names`,
+      `${A}/drug-reports`,
       `${A}/drug-sheet`,
       `${A}/given`,
       `${A}/limit-table`,
@@ -408,6 +409,30 @@ describe("the anesthesia record on a demo", () => {
     expect(demoRuleFor(`${A}/drug-sheet`)?.route).toBe(`${A}/drug-sheet`);
     expect(ruleByRoute.get(`${A}/drug-sheet`)).toMatchObject({ read: "allow", write: "allow" });
     expect(anesthesiaRoutes.find((r) => r.route === `${A}/drug-sheet`)?.methods.sort()).toEqual(["GET", "POST", "PUT"]);
+  });
+
+  test("the page for local staff: the links and their reports are real in the visitor's own space, by their own rules", () => {
+    // The signed-in side: the people who keep a mission's drugs sheet.
+    expect(demoDecision("GET", `${A}/drug-reports?missionId=${id}`)).toBe("allow");
+    expect(demoDecision("POST", `${A}/drug-reports`)).toBe("allow");
+    expect(demoRuleFor(`${A}/drug-reports`)?.route).toBe(`${A}/drug-reports`);
+    expect(ruleByRoute.get(`${A}/drug-reports`)).toMatchObject({ read: "allow", write: "allow" });
+    expect(anesthesiaRoutes.find((r) => r.route === `${A}/drug-reports`)?.methods.sort()).toEqual(["GET", "POST"]);
+    // Outside sign-in: the check of a link, then the list and a send. Each has a rule written for
+    // it, so the default for this page is a line someone chose and can change, not a silence.
+    const P = "/api/mission-drug-report";
+    const pageRoutes = routes.filter((r) => r.route.startsWith(`${P}/`));
+    expect(pageRoutes.map((r) => `${r.route} ${[...r.methods].sort().join(",")}`)).toEqual([`${P}/[id] GET,POST`, `${P}/[id]/unlock POST`]);
+    for (const [method, path, route] of [
+      ["GET", `${P}/madeup-link`, `${P}/[id]`],
+      ["POST", `${P}/madeup-link`, `${P}/[id]`],
+      ["POST", `${P}/madeup-link/unlock`, `${P}/[id]/unlock`],
+    ] as const) {
+      expect(`${method} ${path}: ${demoDecision(method, path)}`).toBe(`${method} ${path}: allow`);
+      expect(demoRuleFor(path)?.route).toBe(route);
+    }
+    expect(ruleByRoute.get(`${P}/[id]`)).toMatchObject({ read: "allow", write: "allow" });
+    expect(ruleByRoute.get(`${P}/[id]/unlock`)).toMatchObject({ write: "allow" });
   });
 
   test("the names to tick for a drugs sheet are read for real, and the route answers nothing but a read", () => {

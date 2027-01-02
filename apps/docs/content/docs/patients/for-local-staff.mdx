@@ -1,0 +1,71 @@
+---
+title: For local staff
+description: How someone at a clinic answers a visiting team's question about which drugs the clinic has, with a link and a six-digit code.
+keyFiles:
+  - apps/web/app/mission-drugs/[id]/page.tsx
+  - apps/web/components/anesthesia-drugs/LocalReportView.tsx
+  - apps/web/app/api/mission-drug-report/[id]/route.ts
+  - apps/web/app/api/mission-drug-report/[id]/unlock/route.ts
+code:
+  - apps/web/lib/anesthesia/drugReports.ts
+  - apps/web/lib/anesthesia/drugReportSend.ts
+  - apps/web/lib/anesthesia/drugReportProof.ts
+  - apps/web/lib/anesthesia/drugReportHttp.ts
+  - apps/web/db/schema/missionDrugReports.ts
+  - apps/web/lib/rx-access-policy.ts
+  - docs/features/anesthesia/drugs-on-a-mission/phases/DR5-local-staff-page.md
+---
+
+A visiting medical team sent you a link and a six-digit code. They ask which drugs your clinic has,
+so they know what to bring. You don't need an account.
+
+This part of Firstline is in review: it is built from research and not yet reviewed by an
+anesthesiologist.
+
+## Open the link
+
+1. Open the link on your phone or computer. The page is called **Drugs at your clinic**.
+2. Type the **Six-digit code**, then select **Continue**.
+
+The code came from the person who sent the link, if possible another way than the link itself.
+
+**This link or code does not work.**? Check the code and try again. After several wrong codes the
+page makes you wait, and after many it stops working. The link also stops on its last day, when the
+team ends it, and once the team has used your report. Ask the person who sent it for a new link.
+
+## Answer what you know
+
+The page names who is asking and lists the team's drugs. It shows and asks nothing about patients.
+
+1. Type **Your name**, and your role at the clinic if you like.
+2. For each drug, choose **Yes**, **No** or **Not known**. Leave a drug alone if you are not asked
+   about it.
+3. Where the page asks how many (ampoules, vials, boxes), you can type a whole number in digits.
+   Leave it empty if you do not know. Anything else goes in the short note.
+4. Under **Something else your clinic has**, you can add a drug that is not on the list.
+5. Select **Send the report**.
+
+The page works nothing out from what you type, and it proposes no number.
+
+## After you send
+
+The page says **Sent. Thank you.** You can close it.
+
+- Your answers go to the team as a report. Someone there reads it before anything is used.
+- If something changes, open the link again and send once more. The new report takes the place of
+  the old one; the team can still read the old one.
+- If you left the page open for a long time, it asks for the code again. What you filled in is
+  still there.
+
+## What is kept
+
+- Your name and role as you typed them, your answers, and the time.
+- Each time the link was opened or used, with the time. The address of your connection is kept
+  only in a scrambled form that cannot be read back.
+- Nothing else about you or your device. The page sets one short-lived cookie so that it knows the
+  code was passed; it is used for this one link only.
+
+## Related
+
+- [Drugs on a mission](/clinicians/anesthesia/drugs-on-a-mission/#ask-the-clinic): the team's side.
+- [Data and privacy](/leadership/data-and-privacy/#pages-that-open-without-an-account)

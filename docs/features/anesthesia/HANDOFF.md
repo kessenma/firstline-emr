@@ -21,11 +21,10 @@ The plans stay where they are: [the first plan](README.md), [round 2](round-2/RE
 | A mission's Anesthesia settings page, web and phone; head of anesthesia and head of surgery | round 2, phases 6, 13, 14, 15 |
 | A photo of a paper record; the short case on the phone | round 2, phase 10 |
 | The mission of a case started from a chart | round 2 tracking, "The mission of a case started from a chart" |
-| Drugs on a mission, parts 1 to 4 and 6: used and asked for; the sheet on web and phone with "short by"; names to tick; a list to print or save; the mission filter in the admin's Medical Orders | [drugs-on-a-mission/README.md](drugs-on-a-mission/README.md) |
+| Drugs on a mission, parts 1 to 6: used and asked for; the sheet on web and phone with "short by"; names to tick; a list to print or save; the page for local staff; the mission filter in the admin's Medical Orders | [drugs-on-a-mission/README.md](drugs-on-a-mission/README.md) |
 | The staff guide, with pictures of today's screens | `apps/docs/content/docs/clinicians/anesthesia/` |
 
-Every row of the two plans' tracking tables that says "Built on" a branch is on `main`, except
-Drugs part 5 (below).
+Every row of the two plans' tracking tables that says "Built on" a branch is on `main`.
 
 TestFlight: 1.0.155 (156) holds the record up to the short case. 1.0.156 (157), cut by the voice
 notes work, also holds the four fixes of 2 Jan and the drugs sheet on the phone. Both are with
@@ -48,14 +47,13 @@ Not built at all, and not forcing a phone update: the screens for a care provide
 and phone, the prescriber's words on orders and prescriptions, and their docs (K2 to K5 of
 [the clinician roles plan](../clinician-roles/README.md)).
 
-## On a branch, waiting for the owner
+## The page for local staff
 
-**Drugs part 5, the page for local staff** (`feat/drugs-local-report`). A keeper of the sheet
-makes a short-lived link with a code; someone at the clinic reports which drugs are on site
-without an account. It adds a page outside sign-in that takes input, and a migration. It goes to
-`main` alone, and only after the owner's yes (board question Q94). Before it goes: merge `main`,
-generate its migration again, run every suite on the merged tree, and read it for security once
-more. Part 5B (notes on a report) is not built.
+**Drugs part 5** went to `main` last and alone, on 2 Jan 2027, after the owner's yes. A keeper of
+the sheet makes a short-lived link with a code; someone at the clinic reports which drugs are on
+site without an account. It is the one page of this work outside sign-in that takes input. Its
+server side was read line by line before it went; its screen code was not. Part 5B (notes on a
+report) is not built.
 
 ## Not started
 
@@ -103,6 +101,8 @@ Orders is empty).
 - Two people changing one row of the sheet at the same moment on two phones.
 - The newer web pages on the live demo, signed in. They were seen on a local stack.
 - The browser's print dialog and a real download of the list to pack from.
+- On the page for local staff: the wait after wrong codes, a locked link and "set aside" in a
+  browser (tests hold them), and the page in Arabic or German.
 
 ## Rules that held the whole way, and still should
 
