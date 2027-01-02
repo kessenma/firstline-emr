@@ -8,6 +8,7 @@ import { useSpeechToTextEngine, type SessionEndReason } from './useSpeechToTextE
 import { useDictationTTS } from '../../../../hooks/useDictationTTS';
 import type { DictationResult } from './useVoiceDictation';
 import type { DictationField } from './useFieldDictation';
+import { handsFreePlan, nextHandsFreeIndex } from './dictationDraft';
 
 export type HandsFreeState =
   | 'idle'
@@ -78,12 +79,18 @@ export interface UseHandsFreeDictationReturn {
 export interface UseHandsFreeDictationOptions {
   /** The dictation is kept as a draft note while it runs: the closing prompt says so. */
   keptAsDraft?: boolean;
+  /** A draft's text: Start begins at its first empty field, skips filled ones and appends. */
+  initialValues?: DictationResult;
 }
 
 export function useHandsFreeDictation(
   options: UseHandsFreeDictationOptions = {},
 ): UseHandsFreeDictationReturn {
   const completionPrompt = options.keptAsDraft ? COMPLETION_PROMPT_DRAFT : COMPLETION_PROMPT;
+  const initialValuesRef = useRef(options.initialValues);
+  initialValuesRef.current = options.initialValues;
+  // Fields a draft already filled: not asked for again (see handsFreePlan).
+  const skipFieldsRef = useRef<ReadonlySet<DictationField>>(new Set());
   const [state, setState] = useState<HandsFreeState>('idle');
   const [currentFieldIndex, setCurrentFieldIndex] = useState(0);
   const [fieldValues, setFieldValues] = useState<Record<DictationField, string>>({
@@ -194,8 +201,8 @@ export function useHandsFreeDictation(
   }, [stt.partialResult]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const advanceToNextField = useCallback(async (fieldIndex: number, token: number) => {
-    const nextIndex = fieldIndex + 1;
-    if (nextIndex < FIELD_ORDER.length) {
+    const nextIndex = nextHandsFreeIndex(fieldIndex, skipFieldsRef.current);
+    if (nextIndex >= 0) {
       setCurrentFieldIndex(nextIndex);
       currentFieldIndexRef.current = nextIndex;
       setState('prompting');
@@ -261,10 +268,18 @@ export function useHandsFreeDictation(
     const token = flowTokenRef.current;
     setError(null);
     cancelledRef.current = false;
-    setCurrentFieldIndex(0);
-    currentFieldIndexRef.current = 0;
-    setFieldValues({ procedureName: '', diagnosis: '', notes: '', plan: '' });
-    setCompletedFields(new Set());
+    const initial = initialValuesRef.current;
+    const plan = handsFreePlan(initial);
+    skipFieldsRef.current = plan.skip;
+    setCurrentFieldIndex(plan.startIndex);
+    currentFieldIndexRef.current = plan.startIndex;
+    setFieldValues({
+      procedureName: initial?.procedureName ?? '',
+      diagnosis: initial?.diagnosis ?? '',
+      notes: initial?.notes ?? '',
+      plan: initial?.plan ?? '',
+    });
+    setCompletedFields(new Set(plan.skip));
     setDetectedTriggerWords({ procedureName: null, diagnosis: null, notes: null, plan: null });
     triggerDetectedRef.current = false;
 
@@ -272,7 +287,7 @@ export function useHandsFreeDictation(
 
     // Speak first prompt
     try {
-      await tts.speak(FIELD_PROMPTS[FIELD_ORDER[0]]);
+      await tts.speak(FIELD_PROMPTS[FIELD_ORDER[plan.startIndex]]);
       if (cancelledRef.current || token !== flowTokenRef.current) return;
       tts.stop();
       await new Promise(r => setTimeout(r, TTS_TO_STT_DELAY_MS));

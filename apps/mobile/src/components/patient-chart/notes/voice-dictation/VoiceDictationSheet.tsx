@@ -270,6 +270,7 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
               } : undefined}
               onDictationChange={onDictationChange}
               onCancel={onHandsFreeCancel}
+              initialContent={viewContent}
             />
           )}
           {activeTab === 'smart' && (

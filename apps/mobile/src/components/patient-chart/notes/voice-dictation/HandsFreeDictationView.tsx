@@ -30,6 +30,7 @@ import { ProofreadingSuggestionCard } from './ProofreadingSuggestionCard';
 import { TriggerWordIndicator } from './TriggerWordIndicator';
 import type { DictationResult } from './useVoiceDictation';
 import { useDictationReport, type DictationChangeHandler } from './useDictationReport';
+import { hasDictatedText } from './dictationDraft';
 import { typeStyles, fontForWeight } from '../../../../theme/typography';
 
 const NUM_LEVEL_BARS = 5;
@@ -45,6 +46,8 @@ interface HandsFreeDictationViewProps {
   onDictationChange?: DictationChangeHandler;
   /** Cancel was tapped mid-dictation; gets the text so far (before it is cleared). */
   onCancel?: (fields: DictationResult) => void;
+  /** A draft's text: Hands-Free starts at its first empty field and appends. */
+  initialContent?: DictationResult;
 }
 
 export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
@@ -53,9 +56,14 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
   onPublish,
   onDictationChange,
   onCancel,
+  initialContent,
 }) => {
   const colors = useThemeColors();
-  const hf = useHandsFreeDictation({ keptAsDraft: !!onDictationChange });
+  const hf = useHandsFreeDictation({
+    keptAsDraft: !!onDictationChange,
+    initialValues: initialContent,
+  });
+  const continuingDraft = hasDictatedText(initialContent);
   const currentText = useDictationReport({
     values: hf.fieldValues,
     currentField: hf.currentField,
@@ -172,9 +180,9 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
             Hands-Free Dictation
           </Text>
           <Text style={[styles.idleDesc, { color: colors.textSecondary }]}>
-            Tap Start and the app will guide you through each field with voice
-            prompts. Speak naturally — recording stops automatically after a
-            pause.
+            {continuingDraft
+              ? 'Tap Start to add to this draft. The app starts at the first empty field and adds what you say to the text already there.'
+              : 'Tap Start and the app will guide you through each field with voice prompts. Speak naturally — recording stops automatically after a pause.'}
           </Text>
 
           <TouchableOpacity

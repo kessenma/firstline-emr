@@ -6,9 +6,11 @@ import {
   dictationKey,
   draftContentWith,
   firstEmptyField,
+  handsFreePlan,
   hasDictatedText,
   newDictatedContent,
   nextAutosaveStep,
+  nextHandsFreeIndex,
   withLiveText,
 } from '../dictationDraft';
 
@@ -111,5 +113,20 @@ describe('dictation draft helpers', () => {
 
   it('cleans fields to the getResult shape', () => {
     expect(cleanDictation({ procedureName: ' ORIF ', notes: '' })).toEqual({ procedureName: 'ORIF' });
+  });
+
+  it('plans Hands-Free on a draft: first empty field, filled ones skipped', () => {
+    const plan = handsFreePlan({ procedureName: 'ORIF', notes: 'Plate' });
+    expect(plan.startIndex).toBe(1);
+    expect([...plan.skip].sort()).toEqual(['notes', 'procedureName']);
+    expect(nextHandsFreeIndex(1, plan.skip)).toBe(3);
+    expect(nextHandsFreeIndex(3, plan.skip)).toBe(-1);
+    // A new note: every field, in order.
+    const fresh = handsFreePlan(undefined);
+    expect(fresh.startIndex).toBe(0);
+    expect(nextHandsFreeIndex(0, fresh.skip)).toBe(1);
+    // A full draft: walk all four again.
+    const full = handsFreePlan({ procedureName: 'a', diagnosis: 'b', notes: 'c', plan: 'd' });
+    expect(full).toEqual({ startIndex: 0, skip: new Set() });
   });
 });

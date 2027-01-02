@@ -133,3 +133,26 @@ export function firstEmptyField(fields: DictationResult | null | undefined): Dic
   }
   return null;
 }
+
+/**
+ * Where Hands-Free starts on a draft, and which fields it passes over: the first empty field,
+ * skipping fields that already have text. When every field has text it walks all four again
+ * (new speech is appended), so Dictate on a full draft still does something.
+ */
+export function handsFreePlan(initial: DictationResult | null | undefined): {
+  startIndex: number;
+  skip: ReadonlySet<DictatedField>;
+} {
+  const filled = DICTATED_FIELDS.filter(key => (initial?.[key] ?? '').trim());
+  if (filled.length === DICTATED_FIELDS.length) return { startIndex: 0, skip: new Set() };
+  const first = firstEmptyField(initial);
+  return { startIndex: first ? DICTATED_FIELDS.indexOf(first) : 0, skip: new Set(filled) };
+}
+
+/** The field after `index` that Hands-Free should ask for, or -1 when it is done. */
+export function nextHandsFreeIndex(index: number, skip: ReadonlySet<DictatedField>): number {
+  for (let i = index + 1; i < DICTATED_FIELDS.length; i++) {
+    if (!skip.has(DICTATED_FIELDS[i])) return i;
+  }
+  return -1;
+}
