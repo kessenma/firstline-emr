@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { shown } from '../i18n/words';
 import { t } from '@firstline/shared/i18n';
 import {
@@ -21,7 +21,7 @@ import {
   Settings,
   UserCog,
 } from 'lucide-react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { RoleIcon } from '../components/ui/RoleIcon';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { DemoHeaderMark } from '../components/demo/DemoHeaderMark';
@@ -41,6 +41,7 @@ import { SetUpAgainNotice } from '../components/auth/SetUpAgainNotice';
 import { TotpManagementSheet } from './user-profile/components/TotpManagementSheet';
 import { typeStyles } from '../theme/typography';
 import { Heading } from '../components/ui/Heading';
+import { whatsNewSignals } from '../whatsNew/signals';
 
 /** Room beside the welcome title: header padding (2 x 20), the icon (32) and its gap (12). */
 const WELCOME_TITLE_INSET = 2 * 20 + 32 + 12;
@@ -63,6 +64,14 @@ export default function HomeScreen() {
   const { user, startDataSync } = useAuth();
   const { isTablet } = useDeviceType();
   const [showDataOnboarding, setShowDataOnboarding] = useState(false);
+
+  // What's new once after an update waits for Home to be in front (whatsNew/signals.ts).
+  useFocusEffect(
+    useCallback(() => {
+      whatsNewSignals.homeShown();
+      return () => whatsNewSignals.homeHidden();
+    }, []),
+  );
 
   const isDemo = useIsDemo();
   const surgeryOn = useModule(SURGERY_MODULE);

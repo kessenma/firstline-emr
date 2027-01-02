@@ -8,6 +8,8 @@ interface BottomSheetManagerContextType {
   registerSheet: (id: string, dismissFn: () => void) => void;
   unregisterSheet: (id: string) => void;
   dismissAll: () => void;
+  /** True while any sheet is open (its `visible` is true), minimized ones included. */
+  hasOpenSheets: () => boolean;
 }
 
 const BottomSheetManagerContext = createContext<BottomSheetManagerContextType | null>(null);
@@ -33,8 +35,15 @@ export const BottomSheetManagerProvider: React.FC<{ children: React.ReactNode }>
     });
   }, []);
 
+  const hasOpenSheets = useCallback(() => sheetsRef.current.size > 0, []);
+
   // Stable ref — never changes, so no re-renders for consumers
-  const value = useRef<BottomSheetManagerContextType>({ registerSheet, unregisterSheet, dismissAll }).current;
+  const value = useRef<BottomSheetManagerContextType>({
+    registerSheet,
+    unregisterSheet,
+    dismissAll,
+    hasOpenSheets,
+  }).current;
 
   return (
     <BottomSheetManagerContext.Provider value={value}>
@@ -47,7 +56,7 @@ export function useBottomSheetManager(): BottomSheetManagerContextType {
   const ctx = useContext(BottomSheetManagerContext);
   if (!ctx) {
     // Graceful fallback: if not wrapped in provider, return no-ops
-    return { registerSheet: () => {}, unregisterSheet: () => {}, dismissAll: () => {} };
+    return { registerSheet: () => {}, unregisterSheet: () => {}, dismissAll: () => {}, hasOpenSheets: () => false };
   }
   return ctx;
 }

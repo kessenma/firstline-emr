@@ -40,6 +40,7 @@ import { useSafeUnreadCount } from '../hooks/useSafeUnreadCount';
 import { useVoipRegistration } from '../hooks/useVoipRegistration';
 import { useRefreshNotificationsOnForeground } from '../hooks/useRefreshNotificationsOnForeground';
 import { IncomingCallHost } from '../components/calls/IncomingCallHost';
+import { WhatsNewLaunchHost } from '../components/whats-new/WhatsNewLaunchHost';
 import { OrgLogo } from '../components/org/OrgLogo';
 import { useAuth } from '../contexts/AuthContext';
 import { isClinician } from '@firstline/shared/user';
@@ -177,6 +178,8 @@ export const MainNavigator: React.FC = () => {
             live under Messages. It renders nothing until a call is answered —
             CallKit owns the ringing UI. */}
         <IncomingCallHost />
+        {/* What's new once after an update: here, so it is only ever on the main screens. */}
+        <WhatsNewLaunchHost />
         <NavigationContainer
           ref={navigationRef}
           onReady={() => {
