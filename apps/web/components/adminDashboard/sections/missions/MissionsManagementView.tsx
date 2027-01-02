@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { MissionCasesDialog } from "./cases/MissionCasesDialog";
 import { AnesthesiaSettingsLink } from "@/components/anesthesia-settings/AnesthesiaSettingsLink";
+import { MissionDrugsButton } from "@/components/anesthesia-drugs/MissionDrugsButton";
 import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -449,6 +450,7 @@ export default function MissionsManagementView() {
               <CalendarClock className="w-4 h-4" />
             </Button>
           )}
+          <MissionDrugsButton missionId={mission.id} missionName={mission.name} />
           <AnesthesiaSettingsLink missionId={mission.id} show iconOnly missionName={mission.name} />
           <Button
             size="sm"
