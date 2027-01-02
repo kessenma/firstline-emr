@@ -1,3 +1,4 @@
+- 2027-01-01: A mission's row has a Drugs button (in review) that opens a read-only page.
 - 2027-01-01: On the phone, Edit Mission's Anesthesia settings row opens the settings in the app, not on the web.
 - 2027-01-01: A mission's marks are now called Head of anesthesia and Head of surgery; "lead" stays the word for a patient's care team.
 - 2026-12-29: Admins review mission join requests on the phone, and the phone's Missions Management gains date pickers, attachments when creating, the group chat choice on delete and links to Cases and anesthesia settings on the web. (79fb0c28)
