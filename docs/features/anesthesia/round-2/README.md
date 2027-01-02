@@ -833,8 +833,9 @@ layout questions wait for the review stops, with screenshots.
 
 ## Tracking
 
-As of 2 Jan 2027, read from `origin/main` (2ccb74bb) and its history. TestFlight 1.0.154 (155)
-was cut from `main` on 1 Jan 2027, after Phase 13: the rows dated later than that are not in it.
+As of 2 Jan 2027, when the thread closed. What is parked, on a branch, not started and not seen
+is in [the handoff page](../HANDOFF.md). TestFlight 1.0.154 (155) was cut from `main` on
+1 Jan 2027, after Phase 13; 1.0.155 (156) on 2 Jan 2027, after the short case.
 
 | Phase | Status |
 | --- | --- |
@@ -862,11 +863,11 @@ was cut from `main` on 1 Jan 2027, after Phase 13: the rows dated later than tha
 | The mission of a case started from a chart | **On `main`** since 1 Jan 2027; a short case asks the same since 2 Jan 2027. Not a phase of this plan as it was written: a case started from a chart had no mission, so no mission's settings reached it |
 | 10 Phone: short case | **On `main`** since 2 Jan 2027 |
 | 1B, 3B, 6B, 8B, 9B Honing | Not run as phases of their own |
-| 11 Docs pass | **Written** on `feat/anes2-docs`, 2 Jan 2027: the docs pages, these tables, and three sentences in the app. Not on `main` until the lead merges it. Pictures that still showed the Beta badge and had no picture of today's screens to replace them are taken out and owed |
+| 11 Docs pass | **On `main`** since 2 Jan 2027: the docs pages, these tables, and three sentences in the app. The pictures that still showed the Beta badge were taken again from today's screens the same day |
 | 12 Voice experiment | Not built. Not started |
 
-Beside this round: [Drugs on a mission](../drugs-on-a-mission/README.md), whose first phase
-(DR1) is on `main` since 1 Jan 2027.
+Beside this round: [Drugs on a mission](../drugs-on-a-mission/README.md), whose parts 1 to 4
+and 6 are on `main` since 2 Jan 2027.
 
-Next task: none is given out. Phase 12 is an experiment and waits for Kyle's word. The
-pictures owed by Phase 11 need a local stack and a simulator.
+Next task: none is given out. Phase 12 is an experiment and waits for Kyle's word. The rest is
+in [the handoff page](../HANDOFF.md).
