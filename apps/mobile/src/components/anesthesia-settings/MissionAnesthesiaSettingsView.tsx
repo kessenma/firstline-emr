@@ -23,7 +23,7 @@ import { DrugsBlock, HeldBlock } from './HeldBlock';
 import { SettingsBlock } from './SettingsBlock';
 import { TeamBlock } from './TeamBlock';
 
-export function MissionAnesthesiaSettingsView({ page }: { page: MissionSettingsOnPhone }) {
+export function MissionAnesthesiaSettingsView({ page, onOpenDrugs }: { page: MissionSettingsOnPhone; /** Opens the mission's drugs sheet. Left out: the block shows its sentence only. */ onOpenDrugs?: () => void }) {
   const { enabled } = useAnesthesiaFeature();
   if (!enabled) return null;
   return (
@@ -34,7 +34,7 @@ export function MissionAnesthesiaSettingsView({ page }: { page: MissionSettingsO
       <SettingsBlock page={page} />
       <TeamBlock page={page} />
       <HeldBlock page={page} />
-      <DrugsBlock />
+      <DrugsBlock onOpen={onOpenDrugs} />
     </KeyboardForm>
   );
 }
