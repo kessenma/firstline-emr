@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "name": "resent-create-keeps-later-edit",
+  "note": "A doctor makes a patient on the phone. The server takes the create, but its answer is lost and the phone has no connection for a while. Meanwhile the admin corrects the first name and sets status and priority on the web. Back online, the phone sends the create again. The admin's edit must still be there, and triage must have been told once that the patient is new. F9: today the old values come back.",
+  "expect": ["2 nothing-vanished"],
+  "phones": ["doctorA"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "settle" },
+    { "do": "fault", "phone": 0, "kind": "loseAnswer", "count": 1, "path": "/api/patient", "then": "offline" },
+    { "do": "write", "phone": 0, "op": { "kind": "patient.create", "id": "$p1", "firstName": "Bashir", "lastName": "Rigford", "specialty": "S1", "complaint": "made-up complaint", "city": "Rigtown", "items": [{ "id": "$i1", "kind": "allergy", "text": "made-up allergy" }] } },
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.edit", "id": "$p1", "fields": { "firstName": "Basheer", "status": "Pre-Op / Cleared", "priority": "Urgent" } } },
+    { "do": "net", "phone": 0, "api": "up", "sync": "up" },
+    { "do": "settle" }
+  ]
+}

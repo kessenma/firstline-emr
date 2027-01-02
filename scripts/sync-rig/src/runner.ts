@@ -38,6 +38,8 @@ export interface PhoneSlot {
   role: Role | null;
   alive: boolean;
   net: { api: 'up' | 'down'; sync: 'up' | 'down' };
+  /** A lost answer that also drops the link is armed: the next write waits for it (fault `then: 'offline'`). */
+  linkDrops?: boolean;
   foreignIds: string[];
   http: HttpLog[];
   dir: string;
@@ -303,6 +305,16 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
             entry.op = op;
             await catchUp(slot);
             entry.write = await slot.driver.write(op);
+            if (slot.linkDrops) {
+              // The server takes this upload, the answer is lost and the phone is offline from
+              // then on: wait for that moment, so the next step comes after the server's write.
+              const deadline = Date.now() + 20_000;
+              while (Date.now() < deadline && (await slot.driver.status()).net?.api !== 'down') await sleep(100);
+              if ((await slot.driver.status()).net?.api === 'down') slot.net.api = 'down';
+              else log(`phone${slot.i}: the answer that was to be lost never came`);
+              slot.linkDrops = false;
+              break;
+            }
             await drainUploads(slot);
             break;
           }
@@ -366,7 +378,11 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
           case 'fault': {
             const slot = slots[step.phone];
             entry.actor = `phone:${slot.i}`;
-            if (slot.alive) await slot.driver.fault({ kind: step.kind, status: step.status, count: step.count, path: step.path });
+            if (slot.alive) {
+              const thenOffline = step.kind === 'loseAnswer' && step.then === 'offline';
+              await slot.driver.fault({ kind: step.kind, status: step.status, count: step.count, path: step.path, thenOffline });
+              if (thenOffline) slot.linkDrops = true;
+            }
             break;
           }
           case 'kill': {

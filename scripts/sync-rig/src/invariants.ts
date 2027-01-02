@@ -153,11 +153,17 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
     if (j.api && j.api.status >= 200 && j.api.status < 300) for (const w of j.api.writes) allWrites.push({ j, w });
   }
   const valuesWritten = new Map<string, Set<string>>();
+  // The same, but only what edits wrote: a row's create is sent before any edit of it can
+  // reach the server, so the create's value must not be what is left after a later edit.
+  const valuesEdited = new Map<string, Set<string>>();
   for (const { w } of allWrites) {
     for (const [col, value] of Object.entries(w.cols)) {
       const key = `${w.table}:${w.id}:${col}`;
       if (!valuesWritten.has(key)) valuesWritten.set(key, new Set());
       valuesWritten.get(key)!.add(canon(value));
+      if (w.kind === 'insert') continue;
+      if (!valuesEdited.has(key)) valuesEdited.set(key, new Set());
+      valuesEdited.get(key)!.add(canon(value));
     }
   }
   const deleted = new Set(allWrites.filter(({ w }) => w.kind === 'delete').map(({ w }) => `${w.table}:${w.id}`));
@@ -220,7 +226,12 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
       const have = canon(row[col]);
       if (have === canon(value)) continue;
       // Someone else wrote this column too, and the server holds one of the written values.
-      if (valuesWritten.get(`${w.table}:${w.id}:${col}`)?.has(have)) continue;
+      const key = `${w.table}:${w.id}:${col}`;
+      if (valuesWritten.get(key)?.has(have)) {
+        // An edit lost to the row's own create: seen when the create is sent again after the edit.
+        if (w.kind === 'update' && !valuesEdited.get(key)?.has(have)) return `${col} on the server is back to what the row's create said (a later edit of it was lost)`;
+        continue;
+      }
       return `${col} on the server is not what was written (and not what anyone else wrote)`;
     }
     return null;
@@ -334,6 +345,13 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
       `select count(*)::int as n from telegram_link_codes where patient_id = any($1::uuid[])`, [ourPatients]);
     if ((codes[0]?.n ?? 0) > codesAsked) {
       v.push({ invariant: '3 no-duplicates', what: `${codes[0].n} Telegram link codes on the server for ${codesAsked} made on phones` });
+    }
+    // One "new patient" notice per patient: a create that is sent twice must not tell triage twice.
+    const noticedTwice = await pg<{ patient_id: string; n: number }>(stack,
+      `select patient_id::text, count(*)::int as n from notifications
+       where patient_id = any($1::uuid[]) and message like 'New patient created:%' group by 1 having count(*) > 1`, [ourPatients]);
+    for (const r of noticedTwice) {
+      v.push({ invariant: '3 no-duplicates', what: `triage was told ${r.n} times that one patient is new`, cause: '3 no-duplicates | new patient notice sent again', detail: r });
     }
   }
 

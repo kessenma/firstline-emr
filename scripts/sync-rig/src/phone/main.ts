@@ -299,7 +299,7 @@ const commands: Record<string, (a: any) => Promise<unknown>> = {
   },
 
   async fault(a: Fault & { count?: number }) {
-    net.faults.push({ kind: a.kind, status: a.status, method: a.method, path: a.path, left: a.count ?? 1 });
+    net.faults.push({ kind: a.kind, status: a.status, method: a.method, path: a.path, left: a.count ?? 1, thenOffline: a.thenOffline === true });
     return { armed: net.faults.length };
   },
 

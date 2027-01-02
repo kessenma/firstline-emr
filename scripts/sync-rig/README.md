@@ -139,7 +139,7 @@ other things and replays less well.
 | `write` | A local write on a phone (below). PowerSync queues it and the app uploads it. |
 | `api` | A request through the web API, by a web user or from a phone's online-only screen |
 | `net` | A phone loses or regains the web API, the sync stream, or both |
-| `fault` | The next upload of a phone: the answer is lost after the server took it, or the phone gets 400, 401, 500 or 503 |
+| `fault` | The next upload of a phone: the answer is lost after the server took it, or the phone gets 400, 401, 500 or 503. In a case, `"then": "offline"` on a lost answer also drops the phone's connection to the web API from that answer on, until a `net` step brings it back: what happens between is done while the server has the row and the phone does not know |
 | `kill`, `restart` | The app dies with no goodbye and starts again from its files |
 | `signOut`, `signIn` | With unsent rows the app asks; the scenario answers send, discard or cancel. Signing in as someone else is the account switch. |
 | `queueForeign`, `switchType` | Rows of other features in the shared `offline_queue` (with `"held": true`, refused anesthesia changes in `anesthesia_unsent` instead); the account-type switch |
@@ -176,8 +176,8 @@ Checked when the scenario has settled, with everything reachable again.
 | | Holds when |
 |---|---|
 | 1 old-equals-fresh | A phone that lived through the scenario holds, in every synced table, what a brand-new phone signed in as the same account holds |
-| 2 nothing-vanished | Every local write is on the server (read from Postgres), or the person was told (a refusal in the sync sheet's list, a discard they chose), or it is still queued |
-| 3 no-duplicates | Nobody is on a care team twice, no note was "created" twice, no row on the scenario's patients that no step made, no extra link codes |
+| 2 nothing-vanished | Every local write is on the server (read from Postgres), or the person was told (a refusal in the sync sheet's list, a discard they chose), or it is still queued. An edit that was kept is not undone by the row's own create (a create sent again) |
+| 3 no-duplicates | Nobody is on a care team twice, no note was "created" twice, no row on the scenario's patients that no step made, no extra link codes, one "new patient" notice per patient |
 | 4 access | A phone holds exactly the charts `sync_scope` / `patient_access` give its account, no child row of a chart it does not hold, and `GET /api/patient/{id}` agrees chart by chart |
 | 5 shared-queue | Rows of other features are still in `offline_queue`, and held anesthesia changes in `anesthesia_unsent` |
 | 6 parents-first | No request for a patient's rows before the patient was on the server; no orphans in Postgres |

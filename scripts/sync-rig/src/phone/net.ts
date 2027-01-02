@@ -17,6 +17,8 @@ export interface Fault {
   path?: string;
   /** How many requests it applies to. */
   left: number;
+  /** loseAnswer only: the web API is unreachable from that answer on (until `setNet` says up). */
+  thenOffline?: boolean;
 }
 
 export interface HttpLog {
@@ -155,6 +157,7 @@ async function riggedFetch(input: any, init?: any): Promise<Response> {
       await res.arrayBuffer().catch(() => undefined);
       entry.lost = true;
       entry.realStatus = res.status;
+      if (fault.thenOffline) net.api = 'down';
       throw networkError();
     }
     entry.status = res.status;

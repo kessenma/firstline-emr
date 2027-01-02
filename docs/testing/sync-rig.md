@@ -63,8 +63,8 @@ every request to another address during a run.
 | | Rule |
 |---|---|
 | 1 | A phone that lived through the scenario holds what a brand-new phone of the same account holds |
-| 2 | Every local write is on the server, or the person was told, or it is still queued |
-| 3 | Nothing was made twice |
+| 2 | Every local write is on the server, or the person was told, or it is still queued; a kept edit is not undone by the row's create sent again |
+| 3 | Nothing was made twice, and triage is told once that a patient is new |
 | 4 | A phone holds exactly the charts the server lets its account open, and no rows of other charts |
 | 5 | Queued rows of other features are still in the shared offline queue |
 | 6 | No row was sent before its parent; no orphans on the server |
@@ -238,6 +238,20 @@ more (F7, F8).
 | Whose bug | The phone app |
 | How sure | Seen in the rig twice (the phone's log shows the loop); the cause above is from reading the code. Not tried on a device. |
 | Status | Not fixed (recorded only). In `findings.json` as F8 (the unsent changes). The chart and case left on the phone also break rules 1 and 4 in that scenario; those are not listed as F8, so a seed that hits F8 still shows them as new. |
+
+### F9. A patient create sent again undoes a later edit
+
+Found on a simulator with the fix for F6 (a kept batch sends the create again), not by the
+seeds: there a lost answer is followed by the retry within a second, with nothing in between.
+
+| | |
+|---|---|
+| What a user sees | A doctor makes a patient on the phone. The upload reaches the server but the phone does not get the answer. Before the phone sends the create again, someone corrects the name or sets status and priority on the web. After the resend the old values are back. |
+| Smallest scenario | `scripts/sync-rig/cases/resent-create-keeps-later-edit.json` (6 steps, 1 phone). A lost answer there also drops the phone's connection (`"then": "offline"`), so the web edit falls between the two sends. |
+| Where | `POST /api/patient` (`apps/web/app/api/patient/route.ts`, `lib/patient/createExisting.ts`): the creator's create for a patient that exists is answered as a create only while the stored patient still matches it. After an edit it answers 409, and the phone (`PowerSyncService.ts`) then sends the create's old fields to the edit route. |
+| Whose bug | The server, with the phone's answer to a 409 |
+| How sure | Seen in the rig (3 of 3 runs) and by requests on a local stack (409, then the phone's PATCH puts the old name, status and priority back). Not tried on a device. |
+| Status | Not fixed. The case expects rule 2 to fail. |
 
 ### False alarms of the rig itself (fixed in the rig)
 

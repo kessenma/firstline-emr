@@ -22,6 +22,8 @@ export interface PhoneStatus {
   pending: number;
   /** Rows in the shared offline queue; -1 when the database is closed. */
   offlineQueue: number;
+  /** The headless phone's own network switches (a fault can take the web API down). */
+  net?: { api: 'up' | 'down'; sync: 'up' | 'down' };
 }
 
 export interface QueueEntry {
@@ -78,7 +80,7 @@ export interface PhoneDriver {
    * Make the next matching upload go wrong. Headless only: a real device cannot lose one
    * answer on purpose without a proxy in front of the server.
    */
-  fault(fault: { kind: 'loseAnswer' | 'status'; status?: number; count?: number; path?: string }): Promise<void>;
+  fault(fault: { kind: 'loseAnswer' | 'status'; status?: number; count?: number; path?: string; thenOffline?: boolean }): Promise<void>;
   /**
    * Put rows of other features into the shared offline queue, or (held) refused anesthesia
    * changes into `anesthesia_unsent`. Headless only.

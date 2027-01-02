@@ -43,6 +43,8 @@ const spec = (ctx: ApiContext, names: readonly (string | null | undefined)[]): s
   names.filter((n): n is string => !!n).map((n) => (n === 'S1' ? ctx.specialties.S1 : n === 'S2' ? ctx.specialties.S2 : n));
 
 const CAMEL_TO_COLUMN: Record<string, string> = {
+  firstName: 'first_name',
+  lastName: 'last_name',
   status: 'status',
   priority: 'priority',
   dashboardNotes: 'dashboard_notes',

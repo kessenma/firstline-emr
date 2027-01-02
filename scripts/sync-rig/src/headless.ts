@@ -131,7 +131,7 @@ export class HeadlessPhone implements PhoneDriver {
     await this.call('net', state);
   }
 
-  async fault(fault: { kind: 'loseAnswer' | 'status'; status?: number; count?: number; path?: string }): Promise<void> {
+  async fault(fault: { kind: 'loseAnswer' | 'status'; status?: number; count?: number; path?: string; thenOffline?: boolean }): Promise<void> {
     await this.call('fault', fault);
   }
 

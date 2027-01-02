@@ -91,7 +91,8 @@ export type Step =
   /** The phone's network: the web API, the sync stream, or both. */
   | { do: 'net'; phone: number; api?: 'up' | 'down'; sync?: 'up' | 'down' }
   /** The next matching upload from this phone goes wrong in the given way. */
-  | { do: 'fault'; phone: number; kind: 'loseAnswer' | 'status'; status?: number; count?: number; path?: string }
+  /** `then: 'offline'` (loseAnswer only, cases only): the link drops with that answer, and the phone has no web API until a `net` step brings it back. */
+  | { do: 'fault'; phone: number; kind: 'loseAnswer' | 'status'; status?: number; count?: number; path?: string; then?: 'offline' }
   /** The app is killed (no goodbye) and started again from its files. */
   | { do: 'kill'; phone: number }
   | { do: 'restart'; phone: number }
