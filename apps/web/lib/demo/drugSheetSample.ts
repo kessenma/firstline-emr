@@ -42,12 +42,21 @@ interface Sample {
   amountNote?: string;
   needed?: boolean;
   neededDaysAgo?: number;
+  /**
+   * Two rows count containers: the row's unit and two whole numbers (phase DR2A). They are
+   * counts of vials or ampoules on a shelf, plainly made up, and never a dose.
+   */
+  unit?: string;
+  onSiteCount?: number;
+  neededCount?: number;
 }
 
 /** The six rows, in the order they were added. */
 export const DRUG_SHEET_SAMPLE: readonly Sample[] = [
-  { key: "ketamine", onSite: "yes", onSiteDaysAgo: 6, needed: true, neededDaysAgo: 1 },
-  { key: "bupivacaine_heavy", onSite: "yes", onSiteDaysAgo: 6, needed: true, neededDaysAgo: 1 },
+  // One row where the needed count is the larger, one where the two are the same.
+  { key: "ketamine", onSite: "yes", onSiteDaysAgo: 6, needed: true, neededDaysAgo: 1, unit: "vials", onSiteCount: 20, neededCount: 40 },
+  { key: "bupivacaine_heavy", onSite: "yes", onSiteDaysAgo: 6, needed: true, neededDaysAgo: 1, unit: "ampoules", onSiteCount: 30, neededCount: 30 },
+  // A note and no number, beside them.
   { key: "lidocaine", onSite: "yes", onSiteDaysAgo: 2, amountNote: "in the theatre cupboard" },
   { key: "propofol", onSite: "no", onSiteDaysAgo: 6 },
   { key: "ondansetron", onSite: "not_known" },
@@ -74,11 +83,14 @@ export function drugSheetSample(input: DrugSheetSampleInput): { rows: DrugSheetS
       drugKey: drug.key,
       name: drug.name,
       strength: null,
+      amountUnit: sample.unit ?? null,
       onSite: sample.onSite,
+      amount: sample.onSiteCount ?? null,
       amountNote: sample.amountNote ?? null,
       onSiteByName: onSiteAt ? input.lead.name : null,
       onSiteAt,
       needed: sample.needed === true,
+      neededAmount: sample.neededCount ?? null,
       neededByName: neededAt ? input.lead.name : null,
       neededAt,
       source: "team",
@@ -87,8 +99,8 @@ export function drugSheetSample(input: DrugSheetSampleInput): { rows: DrugSheetS
       updatedAt: last,
       createdAt: added,
     });
-    const line = (part: "on_site" | "needed" | "row", at: Date, before: Record<string, unknown> | null, after: Record<string, unknown>): DrugSheetSampleLine => ({
-      id: input.id("mission_drug_sheet_changes", `amman:${sample.key}:${part}`),
+    const line = (part: "on_site" | "needed" | "row", at: Date, before: Record<string, unknown> | null, after: Record<string, unknown>, what: string = part): DrugSheetSampleLine => ({
+      id: input.id("mission_drug_sheet_changes", `amman:${sample.key}:${what}`),
       rowId,
       missionId: input.missionId,
       part,
@@ -102,13 +114,26 @@ export function drugSheetSample(input: DrugSheetSampleInput): { rows: DrugSheetS
       kept: true,
     });
     changes.push(line("row", added, null, { name: drug.name, strength: null, drugKey: drug.key, fromList: true }));
+    // A number's line carries the unit it was typed in, as the server writes it.
+    const unit = sample.unit ?? null;
+    const counted = (n: number | undefined) => (n === undefined ? {} : { unit });
+    if (unit && onSiteAt) {
+      changes.push(line("row", onSiteAt, { amountUnit: null, note: null, byName: input.lead.name, at: added.toISOString() }, { amountUnit: unit, note: null }, "unit"));
+    }
     if (onSiteAt) {
       changes.push(
-        line("on_site", onSiteAt, { onSite: "not_known", amount: null, amountNote: null, byName: null, at: null }, { onSite: sample.onSite, amount: null, amountNote: sample.amountNote ?? null }),
+        line(
+          "on_site",
+          onSiteAt,
+          { onSite: "not_known", amount: null, amountNote: null, byName: null, at: null },
+          { onSite: sample.onSite, amount: sample.onSiteCount ?? null, amountNote: sample.amountNote ?? null, ...counted(sample.onSiteCount) },
+        ),
       );
     }
     if (neededAt) {
-      changes.push(line("needed", neededAt, { needed: false, neededAmount: null, neededNote: null, byName: null, at: null }, { needed: true, neededAmount: null, neededNote: null }));
+      changes.push(
+        line("needed", neededAt, { needed: false, neededAmount: null, neededNote: null, byName: null, at: null }, { needed: true, neededAmount: sample.neededCount ?? null, neededNote: null, ...counted(sample.neededCount) }),
+      );
     }
   }
   return { rows, changes };

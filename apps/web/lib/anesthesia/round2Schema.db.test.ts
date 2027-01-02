@@ -36,8 +36,8 @@ const TABLES = [
 /**
  * Rows a demo server's seed writes in these tables: one handoff on the sample case, one open
  * request with its one line of history, three sample lines of the two lists' history, and
- * the six rows of Amman's drugs sheet with their twelve lines of history (one per row added,
- * four on-site values, two ticks). Nothing else.
+ * the six rows of Amman's drugs sheet with their fourteen lines of history (one per row added,
+ * the unit chosen on the two rows that count, four on-site values, two ticks). Nothing else.
  */
 const SEEDED: Record<string, number> = {
   case_handoffs: 1,
@@ -45,7 +45,7 @@ const SEEDED: Record<string, number> = {
   anesthesia_request_events: 1,
   anesthesia_list_changes: 3,
   mission_drug_sheet_rows: 6,
-  mission_drug_sheet_changes: 12,
+  mission_drug_sheet_changes: 14,
 };
 
 describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
