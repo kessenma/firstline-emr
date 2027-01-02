@@ -6,6 +6,11 @@
 // with the time it was typed and the values the form was opened on, so the server can tell
 // when someone else changed the same part meanwhile.
 //
+// "Add names" (phase DR4) loads three lists of names, keeps what the person ticked, and puts
+// each ticked name on the sheet through the same save, one row at a time: the ticks are the
+// person's, and no save carries a number. "Print or save the list" is made in the browser from
+// the sheet that was read.
+//
 // Nothing here works anything out of what was typed. While the anesthesia record is off (the
 // modules seam) nothing is drawn and nothing is asked.
 "use client";
@@ -30,7 +35,9 @@ import { t } from "@firstline/shared/i18n";
 import { formatWhen } from "@/components/anesthesia-settings/MissionAnesthesiaSettingsPage";
 import { saveSettings } from "@/components/anesthesia-settings/settingsApi";
 import { ANESTHESIA_RECORD_MODULE, useModule } from "@/components/modules/useModule";
-import { SheetApiError, addFromList, loadRowHistory, loadSheet, saveRow, type SheetSaveBody } from "./drugSheetApi";
+import { tickedAfter, tickedNameSave, type Ticked } from "./addNames";
+import { AddNamesView, type NamesLoad } from "./AddNamesView";
+import { SheetApiError, addFromList, loadDrugNames, loadRowHistory, loadSheet, saveRow, type SheetSaveBody } from "./drugSheetApi";
 import { loadMissionDrugs } from "./MissionDrugsButton";
 import {
   MissionDrugSheetView,
@@ -42,11 +49,30 @@ import {
   type SheetNotice,
 } from "./MissionDrugSheetView";
 import { MissionDrugsView, type MissionDrugsState } from "./MissionDrugsView";
+import { NeededListPanel } from "./NeededListView";
 
 export interface MissionDrugSheetPageProps {
   mission: { id: string | null; name: string };
   /** The caller is an admin, as the server's session says: only decides whether part 1 of the page (used, asked for) is asked for. */
   isAdmin: boolean;
+  /** The font classes of the page, handed to the printed list (app/fonts). */
+  printFontClass?: string;
+}
+
+/** "Add names" while it is open: the lists, what the person ticked, and the templates they picked. */
+interface NamesPanel {
+  load: NamesLoad;
+  ticked: Ticked;
+  templates: ReadonlySet<string>;
+  problem: string[] | null;
+}
+
+/** The panel as it opens: nothing ticked, no template picked. */
+const CLOSED_TICKS: Pick<NamesPanel, "ticked" | "templates" | "problem"> = { ticked: new Map(), templates: new Set(), problem: null };
+
+/** The sheet's rows with one saved row put in its place, or added. */
+export function rowsWith(rows: readonly DrugSheetRowView[], saved: DrugSheetRowView): DrugSheetRowView[] {
+  return rows.some((r) => r.id === saved.id) ? rows.map((r) => (r.id === saved.id ? saved : r)) : [...rows, saved];
 }
 
 const draftOf = (row: DrugSheetRowView): SheetDraft => ({
@@ -195,7 +221,7 @@ function problemLines(error: unknown): string[] {
   return [t("Could not save. What you typed is still here.")];
 }
 
-export function MissionDrugSheetPage({ mission, isAdmin }: MissionDrugSheetPageProps) {
+export function MissionDrugSheetPage({ mission, isAdmin, printFontClass }: MissionDrugSheetPageProps) {
   const on = useModule(ANESTHESIA_RECORD_MODULE);
   const [load, setLoad] = useState<SheetLoad>({ phase: "loading" });
   const [filter, setFilter] = useState<SheetFilter>("all");
@@ -206,6 +232,10 @@ export function MissionDrugSheetPage({ mission, isAdmin }: MissionDrugSheetPageP
   const [attempt, setAttempt] = useState(0);
   const [now, setNow] = useState(() => new Date());
   const [used, setUsed] = useState<MissionDrugsState>({ status: "loading" });
+  const [names, setNames] = useState<NamesPanel | null>(null);
+  const [namesAttempt, setNamesAttempt] = useState(0);
+  /** The moment "Print or save the list" was opened, while it is open. */
+  const [listAt, setListAt] = useState<Date | null>(null);
 
   useEffect(() => {
     if (!on) return;
@@ -245,6 +275,30 @@ export function MissionDrugSheetPage({ mission, isAdmin }: MissionDrugSheetPageP
   }, [on, isAdmin, mission.id]);
 
   const sheet = load.phase === "ready" ? load.sheet : null;
+  // What the server's answer says: only someone who keeps the sheet is drawn "Add names".
+  const canKeep = sheet?.may.includes("keep") === true;
+
+  // The names to tick are asked for when the panel opens, and again when the person asks. The
+  // route answers only the people who keep the sheet, so nobody else asks it.
+  const namesOpen = names !== null;
+  useEffect(() => {
+    if (!on || !namesOpen || !canKeep) return;
+    let live = true;
+    setNames((was) => (was ? { ...was, load: { phase: "loading" } } : was));
+    loadDrugNames(mission.id)
+      .then((answer) => {
+        if (live) setNames((was) => (was ? { ...was, load: { phase: "ready", names: answer } } : was));
+      })
+      .catch((error) => {
+        if (!live) return;
+        setNames((was) => (was ? { ...was, load: { phase: "failed" } } : was));
+        // The right ended while the page was open: ask again what the caller may do.
+        if (error instanceof SheetApiError && (error.status === 403 || error.status === 404)) setAttempt((n) => n + 1);
+      });
+    return () => {
+      live = false;
+    };
+  }, [on, namesOpen, canKeep, mission.id, namesAttempt]);
   const put = useCallback((change: (sheet: DrugSheetResponse) => DrugSheetResponse) => {
     setLoad((was) => (was.phase === "ready" ? { phase: "ready", sheet: change(was.sheet) } : was));
     setNow(new Date());
@@ -252,10 +306,7 @@ export function MissionDrugSheetPage({ mission, isAdmin }: MissionDrugSheetPageP
 
   const afterSave = useCallback(
     (saved: DrugSheetSaveResponse) => {
-      put((was) => {
-        const known = was.rows.some((r) => r.id === saved.row.id);
-        return { ...was, may: saved.may, rows: known ? was.rows.map((r) => (r.id === saved.row.id ? saved.row : r)) : [...was.rows, saved.row] };
-      });
+      put((was) => ({ ...was, may: saved.may, rows: rowsWith(was.rows, saved.row) }));
       const lines = outcomeLines(saved.outcomes, formatWhen);
       setNotice(lines.length > 0 ? { rowId: saved.row.id, problem: false, lines } : null);
       setDraft(null);
@@ -308,6 +359,38 @@ export function MissionDrugSheetPage({ mission, isAdmin }: MissionDrugSheetPageP
     }
   }, [busy, mission.id, put]);
 
+  // Every ticked name goes through the sheet's own save, one row at a time, in the order it was
+  // ticked. A name that is stored leaves the ticks; when a save is refused the rest stay ticked.
+  const onSaveNames = useCallback(async () => {
+    if (!sheet || !names || busy || names.ticked.size === 0) return;
+    setBusy(true);
+    let rows: readonly DrugSheetRowView[] = sheet.rows;
+    let left: Ticked = names.ticked;
+    try {
+      for (const offer of names.ticked.values()) {
+        const body = tickedNameSave(offer, rows, new Date().toISOString());
+        if (body) {
+          const saved = await saveRow(mission.id, body);
+          rows = rowsWith(rows, saved.row);
+          put((was) => ({ ...was, may: saved.may, rows: rowsWith(was.rows, saved.row) }));
+        }
+        left = tickedAfter(left, offer, false);
+      }
+      setNames(null);
+      setNotice({ rowId: null, problem: false, lines: [t("The ticked names are on the sheet as needed. No number was filled in.")] });
+      // The rows again in the server's own order (by name).
+      loadSheet(mission.id)
+        .then((fresh) => put(() => fresh))
+        .catch(() => undefined);
+    } catch (error) {
+      setNames((was) => (was ? { ...was, ticked: left, problem: [t("Not every ticked name was saved. The names that are still ticked were not."), ...problemLines(error)] } : was));
+      // The sheet or the right changed while the panel was open: ask again how it stands.
+      setAttempt((n) => n + 1);
+    } finally {
+      setBusy(false);
+    }
+  }, [sheet, names, busy, mission.id, put]);
+
   const onKeepers = useCallback(
     async (keepers: SheetKeepers) => {
       if (busy || !sheet || sheet.keepers === keepers) return;
@@ -355,6 +438,43 @@ export function MissionDrugSheetPage({ mission, isAdmin }: MissionDrugSheetPageP
       now={now}
       formatWhen={formatWhen}
       used={isAdmin && mission.id ? <MissionDrugsView missionName={mission.name} state={used} /> : null}
+      // Handed to the view only for someone who keeps the sheet: nobody else is drawn the button.
+      names={!canKeep ? undefined : {
+        open: () => {
+          setNames((was) => was ?? { load: { phase: "loading" }, ...CLOSED_TICKS });
+          setDraft(null);
+          setNotice(null);
+        },
+        panel:
+          names && sheet ? (
+            <AddNamesView
+              load={names.load}
+              rows={sheet.rows}
+              ticked={names.ticked}
+              templates={names.templates}
+              busy={busy}
+              problem={names.problem}
+              on={{
+                retry: () => setNamesAttempt((n) => n + 1),
+                tick: (offer, ticked) => setNames((was) => (was ? { ...was, ticked: tickedAfter(was.ticked, offer, ticked), problem: null } : was)),
+                pickTemplate: (key, picked) =>
+                  setNames((was) => {
+                    if (!was) return was;
+                    const templates = new Set(was.templates);
+                    if (picked) templates.add(key);
+                    else templates.delete(key);
+                    return { ...was, templates };
+                  }),
+                save: () => void onSaveNames(),
+                cancel: () => setNames(null),
+              }}
+            />
+          ) : null,
+      }}
+      packing={{
+        open: () => setListAt((was) => (was ? null : new Date())),
+        list: listAt && sheet ? <NeededListPanel mission={mission} rows={sheet.rows} now={listAt} formatWhen={formatWhen} fontClass={printFontClass} onClose={() => setListAt(null)} /> : null,
+      }}
       on={{
         retry: () => setAttempt((n) => n + 1),
         filter: setFilter,

@@ -10,6 +10,7 @@ keyFiles:
   - apps/web/lib/anesthesia/missionAskedFor.ts
   - apps/web/components/anesthesia-drugs/MissionDrugSheetView.tsx
   - apps/web/app/api/anesthesia/drug-sheet/route.ts
+  - apps/web/app/api/anesthesia/drug-names/route.ts
   - apps/web/lib/anesthesia/drugSheet.ts
   - packages/shared/src/anesthesia/drugSheet.ts
 code:
@@ -17,6 +18,13 @@ code:
   - apps/web/components/anesthesia-drugs/DrugSheetLink.tsx
   - apps/web/lib/anesthesia/drugSheet.db.test.ts
   - apps/web/lib/demo/drugSheetSample.ts
+  - apps/web/components/anesthesia-drugs/AddNamesView.tsx
+  - apps/web/components/anesthesia-drugs/NeededListView.tsx
+  - apps/web/components/anesthesia-drugs/neededList.ts
+  - apps/web/lib/anesthesia/drugNames.ts
+  - apps/web/lib/anesthesia/drugNames.db.test.ts
+  - packages/shared/src/csv/write.ts
+  - docs/features/anesthesia/drugs-on-a-mission/phases/DR4-needed.md
   - docs/features/anesthesia/drugs-on-a-mission/phases/DR2-sheet-web.md
   - apps/web/components/anesthesia-drugs/MissionDrugsButton.tsx
   - apps/web/lib/anesthesia/missionDrugsShape.ts
@@ -38,6 +46,7 @@ bring, to order or to give, and no number on the page is a suggestion.
 - This is the first part. It is on the web, for admins, and it can only be read.
 - The second part is [the sheet](#the-sheet) the team fills in (on site, needed). It is on the web
   too, for everyone on the mission. It is not in the phone app yet.
+- From the sheet you can [pick needed drugs from lists and print the list](#needed) to pack from.
 
 ## Open it
 <Tags of="web-only anesthesia" />
@@ -124,6 +133,58 @@ Rows are listed by name. Nothing on the sheet is deleted: a row stays, and every
 line under the row's **History** with what it was, what it became, who typed it and when.
 
 On the public demo, Amman's sheet starts with six made-up rows. Each visitor has their own copy.
+
+## Needed
+<Tags of="web-only anesthesia" />
+
+"Needed" is a tick a person gives. The app ticks nothing by itself, proposes no quantity and fills
+in no number.
+
+### Add names
+
+For the people who keep the sheet, and only for them: someone who reads the sheet and does not
+keep it is not shown the button and is not sent the lists. Under the sheet, select **Add names**.
+Three lists open, and every box starts empty:
+
+1. **The organization's drug list**: every drug and strength of the list. A drug that is switched
+   off in the list is left out.
+2. **Drug buttons of templates**: tick the templates you expect to use on this mission. Each then
+   shows its drug buttons as names. A template names drugs and never a dose.
+3. **Used on earlier missions**: the drugs the anesthesia records of completed missions name, each
+   with the number of those missions. No amounts are shown.
+
+Tick the names the mission needs, then select **Save the ticked names**.
+
+- A ticked name that is not on the sheet becomes a new row, ticked as needed.
+- A ticked name that is on the sheet gets its **Needed** tick.
+- A name the sheet already has as needed says "Already needed on the sheet" and takes no tick.
+- No number is filled in. Type a needed number on the row yourself, or leave it empty.
+- In the third list a drug picked from the drug list is one name. A drug typed by hand is listed
+  as it was typed, so two spellings are two names.
+- The names are in the order of their names, never of a number.
+
+On the public demo no mission is completed, so the third list is empty there and says so.
+
+### Print or save the list
+
+For everyone who reads the sheet. Under the sheet, select **Print or save the list**. It lists the
+rows ticked as needed, in the sheet's own order. Each row shows:
+
+- The drug and its strength.
+- What is needed and what is on site: the number with the row's unit, or the note, with who typed
+  it and when.
+- The "short by" line where the row has one, with the age of both numbers.
+- The row's note.
+
+Then:
+
+- **Print** prints the page.
+- **Save as a CSV file** saves the same rows as a file for a spreadsheet. A number and its unit
+  are in columns of their own. A name that starts with "=", "+", "-" or "@" is written so that a
+  spreadsheet shows it as text and does not run it.
+
+The list adds nothing up: it has no total and no count of rows. It names no patient, no case and
+no author of a record. A name beside a value is the account that typed that value on the sheet.
 
 ## Who reads and who keeps the sheet
 <Tags of="web-only anesthesia" />
