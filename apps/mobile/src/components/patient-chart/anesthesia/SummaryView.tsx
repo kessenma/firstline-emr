@@ -23,6 +23,7 @@ import {
   MONITORS,
   NO_SEPARATE_WATCHER,
   afterLines,
+  dripsWithNoStop,
   formatClock,
   formatDay,
   missingList,
@@ -169,10 +170,14 @@ export const SummaryView: React.FC<{
   const [busy, setBusy] = useState(false);
 
   const signed = anesCase.status === 'signed';
-  // A short case is asked its own four things and nothing else of the full list.
-  const missing = short ? short.missing.map((m) => ({ key: m.key, text: said(m.text) })) : [
-    ...missingList({ anesCase: toAnesCase(anesCase), template, record, drugs, weightKg: facts.weight?.kg ?? null, nowMs }, screenReader()),
-    ...afterMissing(record, afterNotes, { infusionSteps, handoffs }),
+  // A short case is asked its own four things and nothing else of the full list. Both kinds
+  // list a drip with no stop once the case is over (shared dripsWithNoStop): a gap, never filled in.
+  const missing = short ? [
+    ...short.missing.map((m) => ({ key: m.key, text: said(m.text) })),
+    ...dripsWithNoStop({ record, infusionSteps, signed }, screenReader()),
+  ] : [
+    ...missingList({ anesCase: toAnesCase(anesCase), template, record, drugs, weightKg: facts.weight?.kg ?? null, nowMs, infusionSteps, signed }, screenReader()),
+    ...afterMissing(record, afterNotes, { handoffs }),
     ...controlledMissing(controlled),
   ];
   const skipped = skippedAndNotDone(template, record, anesCase.skippedSteps);

@@ -17,9 +17,13 @@
 // line of its own, so two set a minute apart can both be read; the row is one line taller for
 // each further rate (utils/anesthesia/pageDrips.ts). The line is the same whatever the rate: nothing is worked out
 // from it, and no colour follows it. A record without a drip draws what it drew before.
-import React, { useMemo, useRef, useState } from 'react';
+//
+// A row's name is never cut and is not broken inside a word while the row can grow instead: the
+// phone says how it laid the name out, and a name that was broken or cut gets the whole width
+// of its column, its unit under it, and a taller row (utils/anesthesia/pageLabels.ts).
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { keepsLtr, scrollsUpright } from '../../../i18n/neverMirrors';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type NativeSyntheticEvent, type TextLayoutEventData } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
@@ -27,6 +31,7 @@ import { COLUMN_MIN, GRAPH_LINES, MINUTE_MS, buildPage, type PageDripRow, type P
 import type { CaseInfusionStep, CaseRecord } from '@firstline/shared/anesthesia';
 import { t } from '@firstline/shared/i18n';
 import { RATE_GAP, dripBar, dripRowHeight, rateTop, type DripBar } from '../../../utils/anesthesia/pageDrips';
+import { labelNeedsRoom, labelParts, labelRowHeight } from '../../../utils/anesthesia/pageLabels';
 import { screenReader } from '../../../utils/anesthesia/reader';
 import { VitalsMarks, yFor } from './VitalsMarks';
 
@@ -43,25 +48,40 @@ const GRID_FONT_SCALE = 1.25;
 
 /**
  * A row's name in the left column. A name that ends in its unit, "Ketamine (mg)", is drawn in
- * two parts: the name may be cut short, the unit never is, so a long drug name cannot hide
- * what its numbers are counted in.
+ * two parts, so a long drug name cannot hide what its numbers are counted in: the unit is never
+ * cut. The name is not cut either: when the phone says it broke the name inside a word or cut
+ * it short (`onNeedsRoom`), the page draws it again with `roomy`: the unit under the name, the
+ * name on the whole width with as many lines as it takes, and the row as tall as that
+ * (`onHeight`).
  */
-const RowLabel: React.FC<{ label: string; color: string }> = ({ label, color }) => {
-  const at = label.endsWith(')') ? label.lastIndexOf(' (') : -1;
-  if (at <= 0) {
+const RowLabel: React.FC<{
+  label: string;
+  color: string;
+  roomy: boolean;
+  onNeedsRoom: (label: string) => void;
+  onHeight: (label: string, height: number) => void;
+}> = ({ label, color, roomy, onNeedsRoom, onHeight }) => {
+  const { name, unit } = labelParts(label);
+  const laidOut = (e: NativeSyntheticEvent<TextLayoutEventData>) => {
+    if (!roomy && labelNeedsRoom(name, (e.nativeEvent?.lines ?? []).map((l) => l.text))) onNeedsRoom(label);
+  };
+  const measured = (e: LayoutChangeEvent) => {
+    if (roomy) onHeight(label, e.nativeEvent.layout.height);
+  };
+  if (unit === null) {
     return (
-      <Text style={[styles.sideText, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2}>
+      <Text style={[styles.sideText, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={roomy ? undefined : 2} onTextLayout={laidOut} onLayout={measured}>
         {label}
       </Text>
     );
   }
   return (
-    <View style={styles.labelParts} accessible accessibilityLabel={label}>
-      <Text style={[styles.sideText, styles.labelName, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2}>
-        {label.slice(0, at)}
+    <View style={roomy ? styles.labelPartsRoomy : styles.labelParts} accessible accessibilityLabel={label} onLayout={measured}>
+      <Text style={[styles.sideText, styles.labelName, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={roomy ? undefined : 2} onTextLayout={laidOut}>
+        {name}
       </Text>
-      <Text style={[styles.sideText, styles.labelUnit, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={1} testID="anesthesia-page-row-unit">
-        {label.slice(at + 1)}
+      <Text style={[styles.sideText, roomy ? styles.labelUnitRoomy : styles.labelUnit, { color }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={1} testID="anesthesia-page-row-unit">
+        {unit}
       </Text>
     </View>
   );
@@ -102,7 +122,17 @@ export const PageView: React.FC<{
   const colors = useThemeColors();
   const [width, setWidth] = useState(0);
   const textScale = Math.min(Math.max(useWindowDimensions().fontScale, 1), GRID_FONT_SCALE);
-  const heightOf = (r: RowKind) => rowHeight(r, textScale);
+  // Names the phone broke inside a word or cut short, and how tall each is now that it has room.
+  // Kept by the name itself: the same name is laid out the same way in any row.
+  const [roomyLabels, setRoomyLabels] = useState<Readonly<Record<string, number | null>>>({});
+  const needsRoom = useCallback((label: string) => setRoomyLabels((now) => (label in now ? now : { ...now, [label]: null })), []);
+  const labelHeight = useCallback(
+    (label: string, height: number) => setRoomyLabels((now) => (now[label] === height ? now : { ...now, [label]: height })),
+    [],
+  );
+  // A row whose name was given room is as tall as its name, in all three columns alike.
+  const heightOf = (r: RowKind) =>
+    r.kind === 'row' || r.kind === 'drip' ? labelRowHeight(rowHeight(r, textScale), roomyLabels[r.row.label]) : rowHeight(r, textScale);
   const scroller = useRef<ScrollView>(null);
   // Rebuilt when an entry is added or a new 5-minute column starts, not every second.
   const columnTick = Math.floor(nowMs / (COLUMN_MIN * 60_000));
@@ -164,7 +194,7 @@ export const PageView: React.FC<{
                   {r.title}
                 </Text>
               ) : r.kind === 'row' || r.kind === 'drip' ? (
-                <RowLabel label={r.row.label} color={colors.text} />
+                <RowLabel label={r.row.label} color={colors.text} roomy={r.row.label in roomyLabels} onNeedsRoom={needsRoom} onHeight={labelHeight} />
               ) : r.kind === 'none' ? (
                 // The row is empty across the grid, so the sentence may run on over it, as a section's title does.
                 <Text style={[styles.noneText, { color: colors.textSecondary }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2} testID="anesthesia-page-no-dose">
@@ -375,6 +405,14 @@ const styles = StyleSheet.create({
   labelUnit: {
     flexShrink: 0,
     marginLeft: 3,
+  },
+  // A name that was given room: the unit under it, so the name has the column's whole width.
+  labelPartsRoomy: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
+  labelUnitRoomy: {
+    flexShrink: 0,
   },
   totalText: {
     fontSize: typography.fontSize.sm,

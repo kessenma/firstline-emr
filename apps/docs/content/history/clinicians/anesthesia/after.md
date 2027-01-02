@@ -1,3 +1,4 @@
+- 2027-01-02: A drip with no stop reads "no stop charted" with the time it was started, in the handover lines, on the After tab and on the Missing list; it is no longer shown as running.
 - 2027-01-02: Sign record lists everything that can still be added to a signed record: a late note, a late entry for where the patient went, a paper page.
 - 2027-01-01: A short case is started and charted on the phone; the web reads and prints it.
 - 2027-01-01: A mission's marks are now called Head of anesthesia and Head of surgery, and the anesthesia record is marked "In review" in place of "Beta".

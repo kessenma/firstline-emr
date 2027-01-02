@@ -1,3 +1,4 @@
+- 2027-01-02: On the Page tab a drug name is no longer broken inside the word at the largest text; its unit goes under it and the row grows.
 - 2027-01-02: The page names every button of the chart's Anesthesia record bar: Start a case, Short case, Cases, Assessment and Ask for anesthesia.
 - 2027-01-01: The Page tab says "No dose charted yet." under Drugs, and no longer under a page that has drips.
 - 2027-01-01: A case started from a chart takes the mission the patient is planned on; with none or several, the form asks which.

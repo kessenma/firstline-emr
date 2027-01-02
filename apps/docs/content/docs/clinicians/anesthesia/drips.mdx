@@ -72,9 +72,14 @@ Handing over charting lists the running drips under **What is running**. Nothing
 **Stop** lists each rate and how long it ran. **Total** is optional: type what was given in all
 and choose its unit, or leave it empty. A total in another unit than the rate's is kept as typed.
 
-**Anesthesia end** can be charted with a drip still running. The **After** tab and the
-**Missing** list then say "1 drip still running", and you can stop it there with its own time.
-A record can be signed with a drip not stopped; it then reads "Not stopped in this record".
+**Anesthesia end** can be charted with a drip that has no stop. From then on the record no
+longer says that the drip is running, and no minutes count: the app cannot know whether it
+went on. The **After** tab and the **Missing** list name it, for example "Made-up drug drip: no
+stop charted, started 14:10", and you can still stop it there with its own time. The same
+holds for a [short case](/clinicians/anesthesia/short-cases/) once it is finished.
+
+A record can be signed with a drip not stopped. The line stays as it is, and the **Drips**
+block reads "Not stopped in this record". The app never writes a stop or a total for you.
 
 If the same drip is stopped on two phones, both stops are kept and the drip reads "Stopped
 twice". Strike the one that is wrong.

@@ -73,6 +73,10 @@ How to add a line:
 
 ### Fixed
 
+- [staff] [phone, web] A drip that was never stopped no longer reads as running on a finished or signed anesthesia record; the Missing list names it.
+- [staff] [phone] Starting a short case, the Where field stays above the keyboard while you type.
+- [staff] [phone] Leaving a mission's Anesthesia settings with a change that is not saved asks first.
+- [staff] [phone] On the anesthesia Page tab, a drug name is no longer broken inside the word at the largest text.
 - [staff] [phone, web] The notice to a newly marked head of anesthesia no longer says that the settings are on the web only.
 - [admins] [phone] In Edit Mission, the Anesthesia settings row no longer stands under the label "On the web admin".
 - [staff] [phone, web] On the anesthesia page, two rates of one drip set close together are no longer printed over each other.

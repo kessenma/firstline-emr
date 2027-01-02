@@ -197,6 +197,7 @@ describe('the same order as the web page', () => {
     ask: { phase: 'answered', canEdit: true },
     canEdit: true,
     canSave: false,
+    unsaved: false,
     save: { phase: 'idle' },
     team: [],
     levelsKnown: true,
