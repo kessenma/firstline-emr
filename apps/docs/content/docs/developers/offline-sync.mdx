@@ -3,6 +3,7 @@ title: Offline sync internals
 description: For developers. How the sync rules are written, which charts a phone holds and why, how offline changes are uploaded, and how to add a synced table.
 keyFiles:
   - apps/mobile/src/services/powersync/uploadRoutes.ts
+  - apps/mobile/src/services/powersync/drugSheetUpload.ts
 code:
   - apps/powersync-server/config/sync-rules.yaml
   - apps/powersync-server/config/powersync.yaml
@@ -76,7 +77,21 @@ The anesthesia record's second round added three tables that hang on a mission
 
 <Source path="apps/web/lib/anesthesia/round2SyncRules.test.ts" /> pins which table is in which
 bucket, with which columns. The phone declares the tables in
-<Source path="apps/mobile/src/db/anesthesiaRound2Schema.ts" />; no screen reads them yet.
+<Source path="apps/mobile/src/db/anesthesiaRound2Schema.ts" />.
+
+The drugs sheet is the one of these the phone also changes
+(<Source path="apps/mobile/src/services/powersync/drugSheetUpload.ts" />):
+
+- A keeper's change is an UPDATE of the synced row. The upload sends one request per changed row
+  to the sheet's own route, with only the parts that changed. Each part carries the time it was
+  typed, what the person saw before, and the count unit beside a number.
+- Two tables that stay on the phone hold what the synced row cannot
+  (<Source path="apps/mobile/src/db/drugSheetLocalSchema.ts" />): `drug_sheet_typed`, one row per
+  changed part that is not sent yet, and `drug_sheet_said`, what the server answered. They are in
+  no sync rule and are never uploaded.
+- A refusal is not retried. It is kept in `drug_sheet_said` with the server's sentence and what
+  was typed, because the next download puts the server's row back.
+- The phone never adds or removes a row of the sheet. The history table stays on the server.
 
 ## Uploads
 
@@ -85,7 +100,7 @@ local write ──► PowerSync queue ──► uploadData() ──► UPLOAD_RO
 ```
 
 - <Source path="apps/mobile/src/services/powersync/uploadRoutes.ts" /> lists every synced table
-  as a standard `route`, a `special` handler (notes, care team, lists, visits, anesthesia), or
+  as a standard `route`, a `special` handler (notes, care team, lists, visits, anesthesia, the drugs sheet), or
   `serverWrittenOnly`. Uploads reach the same API routes, with the same checks, as any request.
 - `uploadOutcome.ts` decides what an answer means: no answer, a sign-in or rate-limit reply is
   sent again later; a server error is retried for a while; any other refusal leaves the queue and

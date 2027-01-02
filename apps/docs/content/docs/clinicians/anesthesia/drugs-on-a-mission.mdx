@@ -13,7 +13,20 @@ keyFiles:
   - apps/web/app/api/anesthesia/drug-names/route.ts
   - apps/web/lib/anesthesia/drugSheet.ts
   - packages/shared/src/anesthesia/drugSheet.ts
+  - apps/mobile/src/screens/anesthesia/MissionDrugsScreen.tsx
+  - apps/mobile/src/components/anesthesia-drugs/MissionDrugSheetView.tsx
+  - apps/mobile/src/components/anesthesia-drugs/DrugsRow.tsx
+  - apps/mobile/src/components/anesthesia-drugs/SettingsDrugsLink.tsx
+  - apps/mobile/src/hooks/useMissionDrugSheet.ts
+  - apps/mobile/src/services/drugSheet.ts
+  - apps/mobile/src/utils/drugSheet/rows.ts
+  - apps/mobile/src/utils/drugSheet/form.ts
+  - apps/mobile/src/utils/drugSheet/words.ts
+  - apps/mobile/src/utils/drugSheet/answers.ts
 code:
+  - apps/mobile/src/db/drugSheetLocalSchema.ts
+  - apps/mobile/src/utils/__tests__/drugSheet.guard.test.ts
+  - docs/features/anesthesia/drugs-on-a-mission/phases/DR3-sheet-phone.md
   - apps/web/components/anesthesia-drugs/MissionDrugSheetPage.tsx
   - apps/web/components/anesthesia-drugs/OrdersMission.tsx
   - apps/web/lib/anesthesia/ordersOfMission.ts
@@ -53,7 +66,7 @@ while a case is charted.
 
 - This is the first part. It is on the web, for admins, and it can only be read.
 - The second part is [the sheet](#the-sheet) the team fills in (on site, needed). It is on the web
-  too, for everyone on the mission. It is not in the phone app yet.
+  and [in the phone app](#the-sheet-on-the-phone), for everyone on the mission.
 - From the sheet you can [pick needed drugs from lists and print the list](#needed) to pack from.
 - Admins can narrow the [medication orders](#medication-orders) to one mission.
 
@@ -137,7 +150,7 @@ On the public demo no seeded order names a drug of Amman's sheet, so the column 
 until you add a row of the same name to the sheet.
 
 ## The sheet
-<Tags of="web-only anesthesia" />
+<Tags of="syncs-later anesthesia" />
 
 **Drugs on this mission** is a sheet the team fills in: one row per drug and strength, with what
 people typed about what is on site and what is needed. The app works one thing out of it
@@ -153,7 +166,7 @@ record never reads it.
 Open it in one of these ways:
 
 1. On the **Theatre list**, select **Drugs on this mission**.
-2. On the mission's **Anesthesia settings** page, on the web, select **Open the drugs sheet**.
+2. On the mission's **Anesthesia settings** page, select **Open the drugs sheet**.
 3. As an admin: in the mission's row of the Admin dashboard, open **Drugs**, then select **Drugs on
    this mission**.
 
@@ -166,7 +179,7 @@ A row holds:
 - A note for the row.
 - Under each value: who typed it and how long ago. Hover over the age to see the exact time.
 
-To fill it in:
+To fill it in (the first two are on the web only):
 
 - **Start from the drug list** adds a row for every drug of the organization's drug list. Each new
   row is Not known and not needed until someone says otherwise.
@@ -239,7 +252,7 @@ The list adds nothing up: it has no total and no count of rows. It names no pati
 no author of a record. A name beside a value is the account that typed that value on the sheet.
 
 ## Who reads and who keeps the sheet
-<Tags of="web-only anesthesia" />
+<Tags of="partly anesthesia" />
 
 Everyone on the mission reads the sheet. Admins read it too.
 
@@ -248,15 +261,17 @@ Who may change it is chosen on the page, under **Who keeps this sheet**:
 - The mission's head of anesthesia and admins. This is the default.
 - Or the same people, and everyone on the mission who holds the Anesthesia specialty.
 
-An admin or the mission's head of anesthesia makes that choice. Nobody else can.
+An admin or the mission's head of anesthesia makes that choice, on the web. Nobody else can. The
+phone shows the choice and cannot change it.
 
 - On a completed mission the sheet can still be read. Only an admin still changes it.
-- The server decides on every save. The page shows **Change** only where the server said you may.
+- The server decides on every save. The web page shows **Change** only where the server said you
+  may. [The phone](#the-sheet-on-the-phone) may have no connection, so it goes by what it holds.
 - Someone who is not on the mission, and is not an admin, gets the page-not-found page, the same as
   for a mission that does not exist.
 
 ## When two people change the same row
-<Tags of="web-only anesthesia" />
+<Tags of="syncs-later anesthesia" />
 
 A row has three parts that change apart: on site, needed, and the rest (the count unit and the
 row's note).
@@ -264,10 +279,12 @@ row's note).
 - Two people who change different parts of one row both keep their change.
 - When two people change the same part, the one typed last is kept. The other is not lost: it is
   in the row's **History**, and the row shows both for a day.
-- The person who saves second is told at once what the other had typed.
+- On the web, the person who saves second is told at once what the other had typed.
+- "Typed last" is the time a person typed it, not the time it arrived. A change typed on a phone
+  with no connection keeps the time it was typed.
 
 ## What the app does with a number
-<Tags of="web-only anesthesia" />
+<Tags of="syncs-later anesthesia" />
 
 A row can count containers. In a row's form:
 
@@ -319,6 +336,48 @@ The row then shows the number with its unit, and under it who typed it and how l
 
 On the public demo, two of Amman's rows have made-up counts: one is short by 20 vials, one has the
 same count needed and on site. A third row has a note and no number.
+
+## The sheet on the phone
+<Tags of="syncs-later anesthesia" />
+
+The phone app shows the same sheet, in the same words and the same order. Open it from the
+**Theatre list** (**Drugs on this mission**) or from the mission's **Anesthesia settings** screen
+(**Open the drugs sheet**).
+
+**With no connection:**
+
+- Everyone on the mission reads the sheet. The phone holds the mission's rows.
+- A keeper selects **Change** on a row, changes it and selects **Save**. The change is on the phone
+  at once. The row says **Waiting to sync** until it has been sent.
+- When there is a connection again, the phone sends only the parts you changed, each with the time
+  you typed it.
+
+**What the server answers stays beside the row:**
+
+- A change the server refused: **Not saved on the server**, with the server's own sentence and what
+  you typed. It stays until you select **Dismiss** or change that part again.
+- A number typed in a unit the row no longer has: the row names the unit it has now and shows what
+  you typed, so you can type it again.
+- A part that two people changed: the row shows both values, with who typed each and when, under
+  **Changed by two people in the last day**. The phone gets these lines when it has a connection.
+
+**What the phone does not have:**
+
+- Adding a row. **Start from the drug list** and **Add a typed name** are on the web.
+- A row's **History**. It is on the web.
+- The choice of who keeps the sheet. The phone shows it.
+- The exact time under a value. The phone shows how long ago it was typed.
+
+**Who sees Change on the phone:**
+
+- The phone shows **Change** from what it holds: who is on the mission, the marks an admin gave
+  for it, and who holds the Anesthesia specialty. That only opens the form.
+- The server decides when the change arrives. If your place on the mission changed while you had no
+  connection, the server refuses the change, and the row keeps what you typed with the server's
+  sentence.
+
+The phone works nothing out of a number. The "short by" line and the **Short** filter are the same
+ones as on the web.
 
 ## Related
 
