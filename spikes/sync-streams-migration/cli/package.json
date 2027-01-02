@@ -1,0 +1,8 @@
+{
+  "name": "pss-cli",
+  "private": true,
+  "description": "The vendor's CLI, pinned, only for `powersync migrate sync-rules`.",
+  "dependencies": {
+    "powersync": "0.10.7"
+  }
+}

@@ -1,0 +1,2 @@
+Wrote /Users/ke/ws/firstline-emr-sync-streams-plan/spikes/sync-streams-migration/cli/../generated/sync-streams.tool-draft.yaml with migrated sync streams.
+exit 0
