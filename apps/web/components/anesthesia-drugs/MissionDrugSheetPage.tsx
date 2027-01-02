@@ -437,7 +437,7 @@ export function MissionDrugSheetPage({ mission, isAdmin, printFontClass }: Missi
       history={history}
       now={now}
       formatWhen={formatWhen}
-      used={isAdmin && mission.id ? <MissionDrugsView missionName={mission.name} state={used} /> : null}
+      used={isAdmin && mission.id ? <MissionDrugsView missionId={mission.id} missionName={mission.name} state={used} /> : null}
       // Handed to the view only for someone who keeps the sheet: nobody else is drawn the button.
       names={!canKeep ? undefined : {
         open: () => {

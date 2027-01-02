@@ -69,7 +69,7 @@ export function MissionDrugsButton({ missionId, missionName }: { missionId: stri
             <DialogTitle>{t("Drugs for {name}", { name: missionName })}</DialogTitle>
             <DialogDescription>{t("Read from the records and the requests. Nothing here is a count of what is in the store room.")}</DialogDescription>
           </DialogHeader>
-          {open && <MissionDrugsView missionName={missionName} state={state} />}
+          {open && <MissionDrugsView missionId={missionId} missionName={missionName} state={state} />}
           {/* The sheet people keep (on site, needed) is a page of its own; the page asks the server who may open it. */}
           {open && (
             <div className="mt-3">

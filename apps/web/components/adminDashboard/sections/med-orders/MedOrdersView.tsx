@@ -11,10 +11,13 @@ import { Loader2, ChevronDown, ChevronRight, Download } from "lucide-react";
 import { useMedOrdersViewModel } from "./MedOrderViewModel";
 import type { MedOrder, Medication } from "@/db/schema/medOrders";
 import { medOrdersCsv } from "./medOrdersCsv";
+import { OrderSheetCells, OrdersMissionBar, useOrdersMission } from "@/components/anesthesia-drugs/OrdersMission";
 
 export default function MedOrdersView() {
-  const { medOrders, loadingMedOrders, hasMoreMedOrders, nextMedOrders } =
-    useMedOrdersViewModel();
+  // The mission filter and the column On this mission's sheet (components/anesthesia-drugs/OrdersMission.tsx).
+  const ofMission = useOrdersMission();
+  const { medOrders, loadingMedOrders, hasMoreMedOrders, nextMedOrders, ordersOfEarlierFilter } =
+    useMedOrdersViewModel(ofMission.missionId);
 
   const [visibleGroups, setVisibleGroups] = useState({
     patient: true,
@@ -156,6 +159,18 @@ export default function MedOrdersView() {
       },
     },
     {
+      // Only with a mission picked: what that mission's drugs sheet says, medicine by medicine.
+      key: "medications-sheet",
+      id: "medications-sheet",
+      header: "On this mission's sheet",
+      width: "w-40",
+      resizable: true,
+      hidden: !visibleGroups.medications || ofMission.missionId === null,
+      render: (value, item: MedOrder) => (
+        <OrderSheetCells medications={item.medications} rows={ordersOfEarlierFilter ? [] : ofMission.rows} />
+      ),
+    },
+    {
       key: "medications-dosage",
       id: "medications-dosage",
       header: "Dosage",
@@ -283,6 +298,7 @@ export default function MedOrdersView() {
 
   return (
     <div className="bg-background container mx-auto px-4 py-8">
+      <OrdersMissionBar {...ofMission} />
       <div className="mb-4 flex flex-wrap items-center">
         <GroupToggleButton group="patient" label="Patient Info" />
         <GroupToggleButton group="doctor" label="Doctor Info" />
