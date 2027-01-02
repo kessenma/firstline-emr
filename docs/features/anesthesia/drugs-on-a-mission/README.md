@@ -1,8 +1,7 @@
 # Drugs on a mission: what is on site, what is needed, what was asked for, what was used
 
-Status: a plan, 28 Dec 2026. Second pass the same day, after Kyle answered Q72. Its first phase
-(DR1, what was used and what was asked for) is on `main` since 1 Jan 2027; nothing else here is
-built. It is a second feature beside the anesthesia record's second round
+Status: a plan, 28 Dec 2026. Second pass the same day, after Kyle answered Q72. What is built
+is in [Tracking](#tracking), at the end. It is a second feature beside the anesthesia record's second round
 ([the work order](../round-2/README.md)), written on `anesthesia-gaps-plan` with `main` merged in
 (5c795250). Paths are from the repository root. F and D numbers here are this file's own; "round
 2 D13" means the work order's.
@@ -360,6 +359,6 @@ None. Q72 is answered (see [Decisions from Kyle](#decisions-from-kyle)).
 | DR3 The sheet on the phone | Not started. After DR2B |
 | DR4 Needed | Built on `feat/drugs-needed`, 2 Jan 2027, web only: **Add names** (three lists to tick: the drug list in use, the drug buttons of the templates the person picks, names the records of completed missions hold with the number of those missions, no amounts) and **Print or save the list** (the needed rows as a page and as a CSV file through `packages/shared/src/csv/`). One new route, `drug-names`, a read that asks `sheetAccess` and answers only a caller who keeps the sheet (a member who only reads it is refused as the sheet's save refuses them); a ticked name is stored by the sheet's own save, one row at a time, with no number. The list to pack from is for every reader: it is made in the browser from the sheet that was read. Not built: names from planned cases (F4), drip-only drugs in the third list (it reads the doses, as "used" does) |
 | DR5 The page for local staff | Not started. After DR2B; security read first |
-| DR6 Docs and orders | Not started. Last |
+| DR6 Docs and orders | Built on `feat/drugs-docs`, 2 Jan 2027, web and docs only. **The mission filter**: `GET /api/admin/GET/med-orders?missionId=` lists only the orders whose patient is on that mission; the route's check is unchanged (`requireAdmin`, first) and the filter is one more condition joined with `and()`, so an id of a mission that does not exist and a text that is no id show no order. **The links**: from the Drugs page's Asked for to the admin's medication orders opened on the mission, and back. **The line under a medicine**: for a sheet row of exactly the typed name (capitals included; only the spaces before and after are left out), the sheet's word about on site, with the strength as typed; never a number; no colour. It is read through the sheet's own route, so through `sheetAccess`. All of it shows only while the anesthesia record is on. The docs pass: the pages of parts 1, 2, 2A and 4. Not built: a hint without a picked mission (an order names no mission of its own); the filter on the phone's medication orders. The demo's seed has no order whose medicine is on Amman's sheet, so the demo shows no line until a row of the same name is added |
 
-Next task: none is given out (2 Jan 2027). DR2 to DR6 are not started.
+Next task: none is given out (2 Jan 2027). DR5 is not started.
