@@ -9,6 +9,7 @@ import { useThemeColors } from '../contexts/ThemeContext';
 import ProfileScreen from '../screens/ProfileScreen';
 import TryDictationScreen from '../screens/user-profile/TryDictationScreen';
 import VoiceCommandsScreen from '../screens/user-profile/VoiceCommandsScreen';
+import WhatsNewScreen from '../screens/user-profile/WhatsNewScreen';
 import { typeStyles } from '../theme/typography';
 
 export type ProfileStackParamList = {
@@ -21,6 +22,8 @@ export type ProfileStackParamList = {
   TryDictation: undefined;
   /** The person's voice command words (same place, Voice commands). */
   VoiceCommands: undefined;
+  /** What's new in this version, and earlier ones (Profile, above the version). */
+  WhatsNew: undefined;
 };
 
 /** The settings screens a sheet of the profile can open (ModelDownloadsSheet). */
@@ -62,6 +65,7 @@ export function ProfileStackNavigator() {
         component={VoiceCommandsScreen}
         options={{ title: t('Voice commands') }}
       />
+      <Stack.Screen name="WhatsNew" component={WhatsNewScreen} options={{ title: t("What's new") }} />
     </Stack.Navigator>
   );
 }

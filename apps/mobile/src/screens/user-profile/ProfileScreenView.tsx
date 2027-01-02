@@ -95,6 +95,7 @@ import {
   withdrawPrompt,
 } from '../../utils/profileChangeRequests';
 import { ProfileLogSection } from './components/ProfileLogSection';
+import { WhatsNewRow } from './components/WhatsNewRow';
 import { isClinician, STORED_ACCOUNT_TYPES, type AdminGatedProfileField } from '@firstline/shared/user';
 import { sameAccountKind } from '../../utils/accountKind';
 import { askSignOut } from '../../services/LocalDataGuard';
@@ -1220,6 +1221,8 @@ export default function ProfileScreenView() {
             </View>
           </View>
 
+          {/* What's new in this version, next to the version itself. */}
+          <WhatsNewRow onPress={() => profileNavigation?.navigate('WhatsNew' as never)} />
           <AppVersionFooter />
         </FormLayout>
 
