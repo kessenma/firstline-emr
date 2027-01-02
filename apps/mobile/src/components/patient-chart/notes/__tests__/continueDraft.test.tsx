@@ -4,11 +4,20 @@ import React from 'react';
 import { Alert } from 'react-native';
 import { render, fireEvent, renderHook, act } from '@testing-library/react-native';
 
+const mockNoStoredWords = {};
 jest.mock('../../../../contexts/ThemeContext', () => ({
   useThemeColors: () => require('../../../../utils/colors').lightColors,
   useIsDarkMode: () => false,
 }));
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }));
+// Voice command words read the signed-in user (AuthContext pulls in native modules).
+jest.mock('../../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'user-a' } }) }));
+jest.mock('../../../../services/voiceCommandWordsStore', () => ({
+  // One object: useSyncExternalStore needs the same snapshot each read.
+  readCommandWords: () => mockNoStoredWords,
+  writeCommandWords: jest.fn(),
+  subscribeCommandWords: () => () => undefined,
+}));
 jest.mock('../EditHistoryAccordion', () => ({ EditHistoryAccordion: () => null }));
 jest.mock('../../video-call/components/TranscriptView', () => ({ TranscriptView: () => null }));
 jest.mock('../../../../config/featureFlags', () => ({ FeatureFlags: { VOICE_DICTATION: true } }));

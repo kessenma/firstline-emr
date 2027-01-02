@@ -105,7 +105,7 @@ describe('Guided (useFieldDictation): back', () => {
     await act(async () => {
       await result.current.toggleRecording();
     });
-    await act(async () => hear(rerender, 'Total knee replacement back'));
+    await act(async () => hear(rerender, 'Total knee replacement go back'));
     await waitFor(() => expect(mockStt.startListening).toHaveBeenCalledTimes(2));
     expect(result.current.currentFieldIndex).toBe(0);
     expect(result.current.fieldValues.procedureName).toBe('Total knee replacement');

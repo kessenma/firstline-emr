@@ -15,7 +15,8 @@ export type VoiceCommand = (typeof VOICE_COMMANDS)[number];
 /** The suggested words of each command (English). */
 export const DEFAULT_COMMAND_WORDS: Readonly<Record<VoiceCommand, readonly string[]>> = {
   next: ['next', 'done', 'finished', 'continue', 'move on'],
-  back: ['back', 'go back'],
+  // Not plain "back": a field ending in "...lower back" would jump to the field before.
+  back: ['go back', 'previous field'],
   stop: ['stop', 'cancel'],
   redo: ['redo', 'start over', 'restart'],
   save: ['save draft', 'save note'],

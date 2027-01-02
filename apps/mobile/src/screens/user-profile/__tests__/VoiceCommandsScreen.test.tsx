@@ -87,7 +87,7 @@ describe('VoiceCommandsScreen', () => {
   it('the last word of a command has no x, and the screen says why', () => {
     const view = render(<VoiceCommandsScreen />);
     fireEvent.press(view.getByTestId('voice-commands-edit'));
-    fireEvent.press(view.getByTestId('remove-back-back'));
+    fireEvent.press(view.getByTestId('remove-back-previous field'));
     expect(pillsOf(view, 'back')).toEqual(['go back']);
     expect(view.queryByTestId('remove-back-go back')).toBeNull();
     const card = within(view.getByTestId('voice-command-back'));

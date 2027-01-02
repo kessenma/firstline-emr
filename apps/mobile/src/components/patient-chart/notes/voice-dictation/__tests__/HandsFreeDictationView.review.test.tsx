@@ -6,8 +6,17 @@ import { render, fireEvent } from '@testing-library/react-native';
 const mockHf: Record<string, any> = {};
 
 // The real module's constants are kept; its native parts are stubbed.
+const mockNoStoredWords = {};
 jest.mock('../../../../../hooks/useDictationTTS', () => ({ useDictationTTS: () => ({}) }));
 jest.mock('../useSpeechToTextEngine', () => ({ useSpeechToTextEngine: () => ({}) }));
+// Voice command words read the signed-in user (AuthContext pulls in native modules).
+jest.mock('../../../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'user-a' } }) }));
+jest.mock('../../../../../services/voiceCommandWordsStore', () => ({
+  // One object: useSyncExternalStore needs the same snapshot each read.
+  readCommandWords: () => mockNoStoredWords,
+  writeCommandWords: jest.fn(),
+  subscribeCommandWords: () => () => undefined,
+}));
 jest.mock('../useHandsFreeDictation', () => {
   const actual = jest.requireActual('../useHandsFreeDictation');
   return { ...actual, useHandsFreeDictation: jest.fn(() => mockHf) };

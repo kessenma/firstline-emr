@@ -36,7 +36,7 @@ describe('suggested words', () => {
   it('are the words dictation used before, plus back', () => {
     expect(DEFAULT_COMMAND_WORDS).toEqual({
       next: ['next', 'done', 'finished', 'continue', 'move on'],
-      back: ['back', 'go back'],
+      back: ['go back', 'previous field'],
       stop: ['stop', 'cancel'],
       redo: ['redo', 'start over', 'restart'],
       save: ['save draft', 'save note'],
@@ -117,7 +117,7 @@ describe('stored words', () => {
   it('an own list replaces the suggested words of that command only', () => {
     const lists = effectiveCommandWords({ next: ['weiter', 'next'] });
     expect(lists.next).toEqual(['weiter', 'next']);
-    expect(lists.back).toEqual(['back', 'go back']);
+    expect(lists.back).toEqual(['go back', 'previous field']);
     expect(usesDefaults({ next: ['weiter'] }, 'next')).toBe(false);
     expect(usesDefaults({ next: ['weiter'] }, 'back')).toBe(true);
   });
@@ -161,7 +161,7 @@ describe('editing', () => {
   });
 
   it('removes suggested words too, but never the last word of a command', () => {
-    const a = removeCommandWord({}, 'back', 'back');
+    const a = removeCommandWord({}, 'back', 'previous field');
     expect(a.ok).toBe(true);
     if (!a.ok) return;
     expect(effectiveCommandWords(a.stored).back).toEqual(['go back']);
@@ -177,13 +177,13 @@ describe('editing', () => {
   });
 
   it('restoring takes back a suggested word another command holds now', () => {
-    // "back" left the back command and went to save; restoring back brings it home.
-    const stored: StoredCommandWords = { back: ['zurück'], save: ['save note', 'back'] };
+    // "go back" left the back command and went to save; restoring back brings it home.
+    const stored: StoredCommandWords = { back: ['zurück'], save: ['save note', 'go back'] };
     const restored = restoreDefaultWords(stored, 'back');
     expect(restored).toEqual({ save: ['save note'] });
-    expect(effectiveCommandWords(restored).back).toEqual(['back', 'go back']);
+    expect(effectiveCommandWords(restored).back).toEqual(['go back', 'previous field']);
     // A list left empty by that uses its suggested words again.
-    expect(restoreDefaultWords({ back: ['zurück'], save: ['back'] }, 'back')).toEqual({});
+    expect(restoreDefaultWords({ back: ['zurück'], save: ['go back'] }, 'back')).toEqual({});
   });
 });
 
@@ -213,7 +213,7 @@ describe('starting words per language', () => {
     const lists = effectiveCommandWords(stored);
     expect(added).toBe(VOICE_COMMANDS.reduce((n, c) => n + STARTING_WORDS.de[c].length, 0));
     expect(lists.next).toEqual([...DEFAULT_COMMAND_WORDS.next, 'weiter', 'nächstes', 'fertig']);
-    expect(lists.back).toEqual(['back', 'go back', 'zurück']);
+    expect(lists.back).toEqual(['go back', 'previous field', 'zurück']);
     // Twice adds nothing more.
     expect(addStartingWords(stored, 'de').added).toBe(0);
   });
@@ -306,7 +306,12 @@ describe('findCommandAtEnd', () => {
 
   it('finds only the commands asked for (Hands-Free listens for next and back)', () => {
     expect(find('oops stop', {}, ['next', 'back'])).toBeNull();
-    expect(find('pain in the knee back', {}, ['next', 'back'])?.command).toBe('back');
+    expect(find('pain in the knee go back', {}, ['next', 'back'])?.command).toBe('back');
+  });
+
+  it('plain "back" is not a suggested word: "lower back" stays in the note', () => {
+    expect(find('pain in the lower back', {}, ['next', 'back'])).toBeNull();
+    expect(find('pain in the lower back', { back: ['back'] }, ['next', 'back'])?.command).toBe('back');
   });
 
   it('own words work with accents, umlauts and Arabic', () => {
