@@ -17,14 +17,14 @@
       "rows": 7495,
       "unreadPatientOrSafety": 2338,
       "all": {
-        "new": 720,
-        "machine": 6775,
+        "new": 664,
+        "machine": 6831,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
-        "new": 54,
-        "machine": 2167,
+        "new": 0,
+        "machine": 2221,
         "reviewed": 0,
         "question": 0
       },
@@ -36,8 +36,8 @@
           "question": 0
         },
         "clinical": {
-          "new": 56,
-          "machine": 4888,
+          "new": 0,
+          "machine": 4944,
           "reviewed": 0,
           "question": 0
         },
