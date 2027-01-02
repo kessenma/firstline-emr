@@ -445,12 +445,25 @@ export const POSTS_THAT_ONLY_READ: readonly string[] = [
   "/api/doctors/available-specialties",
 ];
 
+/**
+ * A person's own settings: PATCH /api/user-settings/{id}, which the route lets through for the
+ * caller's own id only (their user_settings row, and countries and languages on their own users
+ * row). The What's new page sends one each time it shows new lines (whats-new-in-the-apps.md
+ * W6), so marking it would make reading the page force a reset. A reset would undo nothing of
+ * it either: a visitor's own accounts and settings are kept while the visitor is active and go
+ * with the visitor's copy otherwise (visitorAwareDeletes in lib/demo/visitors.ts); a seeded
+ * account signed in by password gets its row back at the nightly reset. resetPlan.test.ts
+ * fails when the route stops refusing another person's id.
+ */
+const OWN_SETTINGS_WRITE = /^\/api\/user-settings\/[^/]+$/;
+
 export function countsAsDemoWrite(method: string, pathname: string): boolean {
   const verb = method.toUpperCase();
   if (verb === "GET" || verb === "HEAD" || verb === "OPTIONS") return false;
   if (!pathname.startsWith("/api/")) return false;
   if (NEVER_A_WRITE.some((prefix) => pathname.startsWith(prefix))) return false;
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (verb === "PATCH" && OWN_SETTINGS_WRITE.test(path)) return false;
   return !POSTS_THAT_ONLY_READ.includes(path);
 }
 
