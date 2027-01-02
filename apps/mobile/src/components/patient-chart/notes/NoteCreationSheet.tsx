@@ -16,6 +16,7 @@ import { useNoteFormViewModel } from './useNoteFormViewModel';
 import { ProcedureNoteForm } from './forms/ProcedureNoteForm';
 import { SubjectiveNoteForm } from './forms/SubjectiveNoteForm';
 import { BlankNoteForm } from './forms/BlankNoteForm';
+import { FieldMicProvider } from './voice-dictation/FieldMicButton';
 import type { Note } from '../../../types/notes';
 import type { DictationResult } from './voice-dictation/useVoiceDictation';
 import { usePatientEncounters } from '../../../hooks/usePatientEncounters';
@@ -295,58 +296,60 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
         </View>
 
         {/* Form content in the shared form layout: Publish stays in the footer above the
-            keyboard instead of after the last field (UI-10). */}
-        <FormLayout
-          scrollRef={scrollViewRef}
-          contentContainerStyle={styles.scrollContent}
-          scrollProps={{ showsVerticalScrollIndicator: false }}
-          testID="note-form"
-          footer={
-            <FormFooter
-              onSubmit={handlePublish}
-              submitLabel="Publish"
-              submitting={vm.publishing}
-              submitDisabled={!isFormValid}
-              submitIcon={(color) => <ClipboardPlus size={16} color={color} />}
-              submitTestID="note-publish"
+            keyboard instead of after the last field (UI-10). Each text field has a mic. */}
+        <FieldMicProvider>
+          <FormLayout
+            scrollRef={scrollViewRef}
+            contentContainerStyle={styles.scrollContent}
+            scrollProps={{ showsVerticalScrollIndicator: false }}
+            testID="note-form"
+            footer={
+              <FormFooter
+                onSubmit={handlePublish}
+                submitLabel="Publish"
+                submitting={vm.publishing}
+                submitDisabled={!isFormValid}
+                submitIcon={(color) => <ClipboardPlus size={16} color={color} />}
+                submitTestID="note-publish"
+              />
+            }
+          >
+            <VisitPickerField
+              encounters={encounters}
+              value={vm.noteVisitId}
+              onChange={vm.setNoteVisit}
             />
-          }
-        >
-          <VisitPickerField
-            encounters={encounters}
-            value={vm.noteVisitId}
-            onChange={vm.setNoteVisit}
-          />
-          {vm.templateType === 'procedure' && (
-            <ProcedureNoteForm
-              note={vm.procedureNote}
-              onChange={handleProcedureChange}
-              patientId={patientId}
-              focusField={focusField}
-              onFieldLayout={handleFieldLayout}
-              onPublish={handleFormPublish}
-            />
-          )}
-          {vm.templateType === 'subjective' && (
-            <SubjectiveNoteForm
-              note={vm.subjectiveNote}
-              onChange={handleSubjectiveChange}
-              focusField={focusField}
-              onFieldLayout={handleFieldLayout}
-              onPublish={handleFormPublish}
-            />
-          )}
-          {vm.templateType === 'blank' && (
-            <BlankNoteForm
-              note={vm.blankNote}
-              onChange={handleBlankChange}
-              focusField={focusField}
-              onFieldLayout={handleFieldLayout}
-              onPublish={handleFormPublish}
-            />
-          )}
+            {vm.templateType === 'procedure' && (
+              <ProcedureNoteForm
+                note={vm.procedureNote}
+                onChange={handleProcedureChange}
+                patientId={patientId}
+                focusField={focusField}
+                onFieldLayout={handleFieldLayout}
+                onPublish={handleFormPublish}
+              />
+            )}
+            {vm.templateType === 'subjective' && (
+              <SubjectiveNoteForm
+                note={vm.subjectiveNote}
+                onChange={handleSubjectiveChange}
+                focusField={focusField}
+                onFieldLayout={handleFieldLayout}
+                onPublish={handleFormPublish}
+              />
+            )}
+            {vm.templateType === 'blank' && (
+              <BlankNoteForm
+                note={vm.blankNote}
+                onChange={handleBlankChange}
+                focusField={focusField}
+                onFieldLayout={handleFieldLayout}
+                onPublish={handleFormPublish}
+              />
+            )}
 
-        </FormLayout>
+          </FormLayout>
+        </FieldMicProvider>
 
       </View>
     </BottomSheet>
