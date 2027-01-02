@@ -6,6 +6,11 @@ code:
   - scripts/release/changelog.ts
   - apps/docs/lib/whats-new.ts
   - apps/docs/components/whats-new.tsx
+  - apps/web/app/whats-new/
+  - apps/web/components/whatsNew/
+  - apps/web/lib/whatsNew/
+  - apps/web/app/api/whats-new/route.ts
+  - packages/shared/src/whatsNew/
 ---
 
 What each Firstline release changes, newest first. **Not released yet** is what is already on the
@@ -15,5 +20,22 @@ server ([Updating](/self-hosting/updating/)).
 
 The list comes from <Source path="CHANGELOG.md" /> in the repository. For the history of each docs
 page, see the [changelog of these docs](/changelog/).
+
+## In the web app
+
+- Open the side menu (your picture at the top right) and select **What's new**. A dot next to it
+  means there are lines you haven't read yet.
+- The page lists the lines meant for you, for the web and the phone. Admins also see the lines for
+  admins. Lines for IT stay on this page.
+- Lines you haven't seen yet are marked **New**. After you have opened the page, the dot goes, and
+  the marks go the next time you open it.
+- The release your server runs is at the top. Earlier releases are folded below it.
+
+<Shot id="whatsnew-01-web-page" where="web" alt="The What's new page in the web app, with lines marked New, Web and Phone">
+  Signed in as a staff account on a local server, with nothing read yet. Open the side menu and
+  select What's new. The open release shows its lines by group, with New tags.
+</Shot>
+
+The phone app doesn't show What's new yet.
 
 <WhatsNew />

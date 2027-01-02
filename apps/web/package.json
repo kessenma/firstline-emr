@@ -3,7 +3,7 @@
   "version": "1.0",
   "private": true,
   "scripts": {
-    "dev": "node ./node_modules/next/dist/bin/next dev --webpack",
+    "dev": "~/.bun/bin/bun ../../scripts/release/changelog.ts build && node ./node_modules/next/dist/bin/next dev --webpack",
     "dev:turbo": "node ./node_modules/next/dist/bin/next dev",
     "build": "~/.bun/bin/bun ../../scripts/release/changelog.ts build && NODE_ENV=production ~/.bun/bin/bun --bun next build",
     "build:strict": "~/.bun/bin/bun ../../scripts/release/changelog.ts build && NODE_ENV=production ~/.bun/bin/bun --bun next build",

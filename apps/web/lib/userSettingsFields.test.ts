@@ -131,7 +131,7 @@ describe("PATCH /api/user-settings/{id}", () => {
   test("every key that reaches the row is on the list, for a body naming every column", async () => {
     const everything = Object.fromEntries(Object.keys(getTableColumns(schemaModule.userSettings)).map((c) => [c, "x"]));
     // The checked fields need values they accept (validateTimeDisplayPatch, My cases round 2).
-    const checked = { unitSystem: "metric", numberFormat: "point", dateFormat: "month", timeFormat: "24h", timeZoneMode: "home", homeTimeZone: "Asia/Amman" };
+    const checked = { unitSystem: "metric", numberFormat: "point", dateFormat: "month", timeFormat: "24h", timeZoneMode: "home", homeTimeZone: "Asia/Amman", whatsNewSeen: [] };
     expect(await patch({ settings: { ...everything, ...checked } })).toBe(200);
     const [row] = written("user_settings");
     const allowed = new Set<string>([...USER_SETTINGS_FIELDS, "updatedAt"]);
@@ -175,6 +175,24 @@ describe("PATCH /api/user-settings/{id}", () => {
     expect(await patch({ settings: { themeMode: "dark" } }, OTHER)).toBe(401);
     current = null;
     expect(await patch({ settings: { themeMode: "dark" } })).toBe(401);
+    expect(fake.writes).toEqual([]);
+  });
+
+  test("the What's new lines read are stored as a sorted list of keys (whats-new-in-the-apps.md W6)", async () => {
+    expect(await patch({ settings: { whatsNewSeen: ["0123abcd", "0000ffff", "0123abcd"] } })).toBe(200);
+    expect(written("user_settings")[0]).toMatchObject({ whatsNewSeen: '["0000ffff","0123abcd"]' });
+    expect(await patch({ settings: { whatsNewSeen: null } })).toBe(200);
+    expect(written("user_settings")[1]).toMatchObject({ whatsNewSeen: null });
+  });
+
+  test("What's new lines: only the person's own row, and anything but null or a list of keys is refused", async () => {
+    expect(await patch({ settings: { whatsNewSeen: ["0123abcd"] } }, OTHER)).toBe(401);
+    current = null;
+    expect(await patch({ settings: { whatsNewSeen: ["0123abcd"] } })).toBe(401);
+    current = SESSION;
+    for (const bad of ["0123abcd", '["0123abcd"]', {}, 7, [1], ["ABCDEF12"], ["not-a-key"], ["0123abcd", null]]) {
+      expect(await patch({ settings: { whatsNewSeen: bad } })).toBe(400);
+    }
     expect(fake.writes).toEqual([]);
   });
 });

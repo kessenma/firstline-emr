@@ -105,6 +105,11 @@ export const userSettings = pgTable(
     // not in the phones' sync rules.
     codeListNoticesDismissedAt: timestamp("code_list_notices_dismissed_at", { withTimezone: true }),
 
+    // The What's new lines this person has read on the web: a JSON array of line keys
+    // (@firstline/shared/whatsNew lineKey; whats-new-in-the-apps.md W6, W11). Null: never
+    // opened the page. Web only: not in the phones' sync rules.
+    whatsNewSeen: text("whats_new_seen"),
+
     // Mobile UI preferences
     patientChartView: varchar("patient_chart_view", { length: 30 }).default(
       "tabs",
