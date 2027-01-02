@@ -190,6 +190,8 @@ const NAMED: Record<string, string> = {
   "packages/shared/src/anesthesia/leadRights.ts":
     "the rules themselves: what the marker gives, asked by name, with current membership and a mission that is not completed",
   "packages/shared/src/anesthesia/listChanges.ts": "names the capacity a list change is recorded under; decides nothing",
+  "packages/shared/src/anesthesia/drugSheet.ts":
+    "who may read and who may keep a mission's drugs sheet: asks the rules of leadRights.ts (the marker by name, membership, a mission that is not completed) and adds the keepers setting",
   "packages/shared/src/anesthesia/listHistory.ts":
     "the words of the lists' History and of the admin's switch: reads the label's words and says in which capacity a line was made; gives no right and decides nothing",
   "packages/shared/src/anesthesia/requestViews.ts":

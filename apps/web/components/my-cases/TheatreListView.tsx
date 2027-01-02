@@ -53,6 +53,7 @@ import { AddPersonDialog, CancelCaseDialog, EditCaseDialog, PlanCaseDialog, Star
 import { DayBoard, timingFrom, type CardKit } from "./DayBoard";
 import { DayQueues } from "./DayQueues";
 import { PeopleRail } from "./Faces";
+import { DrugSheetLink } from "@/components/anesthesia-drugs/DrugSheetLink";
 import { AnesthesiaSettingsLink } from "@/components/anesthesia-settings/AnesthesiaSettingsLink";
 import { useRequestsQueue } from "@/components/anesthesia-list/RequestsQueue";
 import { FiltersRow, MissionPicker, ViewAndDay } from "./ListControls";
@@ -353,6 +354,7 @@ export default function TheatreListView() {
           <>
             <MissionPicker missions={m.missions} missionId={missionId} ready={m.ready} onChange={pickMission} />
             <AnesthesiaSettingsLink missionId={missionId} show={!!s} />
+            <DrugSheetLink missionId={missionId} show={!!s} />
             <Link href="/my-cases" className={cn(buttonVariants({ intent: "outline", size: "sm" }))}>
               My cases
             </Link>
