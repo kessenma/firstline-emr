@@ -17,6 +17,7 @@ How to add a line:
 
 ### Added
 
+- [staff] [phone] What's new shows once after an update, and any time from Profile.
 - [staff] [phone] Start here names the short case, drips, paper pages and a mission's anesthesia settings.
 - [staff] [phone] A short anesthesia record for work outside an operation.
 - [admins] [web] A mission's Drugs page shows what the anesthesia records say was used and what was asked for.
