@@ -106,7 +106,7 @@ describe('on iOS: wheels in a sheet', () => {
     // A place to turn from, to the minute.
     expect(view.getByTestId(`${ID}-wheels-picker`).props.value).toEqual(new Date(2026, 2, 3, 9, 14, 0, 0));
     const done = view.getByTestId(`${ID}-wheels-done`);
-    expect(done.props.accessibilityState).toEqual({ disabled: true });
+    expect(done).toBeDisabled();
     fireEvent.press(done);
     expect(onChange).not.toHaveBeenCalled();
     // The sheet is still open, and the field still holds nothing.
@@ -120,7 +120,7 @@ describe('on iOS: wheels in a sheet', () => {
     fireEvent(view.getByTestId(`${ID}-wheels-picker`), 'change', { type: 'set' }, new Date(2026, 2, 2, 21, 0));
     fireEvent(view.getByTestId(`${ID}-wheels-picker`), 'change', { type: 'set' }, new Date(2026, 2, 2, 22, 7));
     expect(onChange).not.toHaveBeenCalled();
-    expect(view.getByTestId(`${ID}-wheels-done`).props.accessibilityState).toEqual({ disabled: false });
+    expect(view.getByTestId(`${ID}-wheels-done`)).toBeEnabled();
     fireEvent.press(view.getByTestId(`${ID}-wheels-done`));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith('2026-03-02T22:07');

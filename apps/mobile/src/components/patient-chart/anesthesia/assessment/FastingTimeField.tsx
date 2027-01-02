@@ -115,24 +115,12 @@ export const FastingTimeField: React.FC<{
             {/* A touch on the sheet itself is the sheet's: it does not reach the dimmed part behind, which closes. */}
             <Pressable style={[styles.sheet, { backgroundColor: colors.surface }]} onPress={() => undefined} accessible={false} testID={`${testID}-wheels`}>
               <View style={[styles.sheetHeader, { borderBottomColor: colors.border }]}>
-                <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={cancel} hitSlop={8} style={styles.sheetButton} testID={`${testID}-wheels-cancel`}>
-                  <Text style={[styles.sheetButtonText, { color: colors.textSecondary }]}>{cancel}</Text>
-                </Pressable>
+                <BigButton label={cancel} variant="outline" compact onPress={close} testID={`${testID}-wheels-cancel`} />
                 <Text style={[styles.sheetTitle, { color: colors.text }]} numberOfLines={2}>
                   {label}
                 </Text>
-                <Pressable
-                  onPress={confirm}
-                  disabled={!turned}
-                  accessibilityRole="button"
-                  accessibilityLabel={done}
-                  accessibilityState={{ disabled: !turned }}
-                  hitSlop={8}
-                  style={styles.sheetButton}
-                  testID={`${testID}-wheels-done`}
-                >
-                  <Text style={[styles.sheetButtonText, styles.sheetDone, { color: turned ? colors.primary : colors.textSecondary }, !turned && styles.sheetDoneOff]}>{done}</Text>
-                </Pressable>
+                {/* Nothing is kept from where the wheels stood when they opened: Done waits for a turn. */}
+                <BigButton label={done} compact disabled={!turned} onPress={confirm} testID={`${testID}-wheels-done`} />
               </View>
               <Text style={[styles.sheetNote, { color: colors.textSecondary }]}>{said(FASTING_WHEELS_NOTE)}</Text>
               <DateTimePicker
@@ -199,20 +187,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: typography.fontSize.base,
     fontWeight: typography.fontWeight.semibold,
-  },
-  sheetButton: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-  },
-  sheetButtonText: {
-    fontSize: typography.fontSize.base,
-  },
-  sheetDone: {
-    fontWeight: typography.fontWeight.semibold,
-  },
-  sheetDoneOff: {
-    opacity: 0.5,
   },
   sheetNote: {
     fontSize: typography.fontSize.base,
