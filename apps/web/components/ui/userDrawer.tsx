@@ -2,7 +2,7 @@
 "use client";
 
 import { accountTypeWord } from "@firstline/shared/patient";
-import { Dispatch, SetStateAction, useState } from "react";
+import { Dispatch, SetStateAction, useEffect, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { clearCallDirectoryCache } from "@/stores/useCallDirectoryStore";
 import {
@@ -17,6 +17,7 @@ import {
   Lock,
   Unlock,
   CalendarClock,
+  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -74,6 +75,22 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
   // My cases and the Theatre list are the surgery module's (org-modules seam).
   const surgeryOn = useModule(SURGERY_MODULE);
   const [leaveError, setLeaveError] = useState<string | null>(null);
+  // The What's new row's dot, asked each time the menu opens (GET /api/whats-new), so it is gone
+  // after the page was read. No answer: no dot.
+  const [whatsNewDot, setWhatsNewDot] = useState(false);
+  useEffect(() => {
+    if (!isOpen) return;
+    let live = true;
+    fetch("/api/whats-new", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { dot?: unknown } | null) => {
+        if (live) setWhatsNewDot(body?.dot === true);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [isOpen]);
 
   const handleLeaveDemo = async () => {
     setLeaving(true);
@@ -246,6 +263,22 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
                   <span className="grow text-center">{item.label}</span>
                 </Button>
               ))}
+              {/* What's new (whats-new-in-the-apps.md W6): a dot while a line for this person is unread. */}
+              <Button
+                onClick={() => handleItemClick("/whats-new")}
+                className="w-full justify-start"
+                intent="outline"
+                data-testid="whats-new-row"
+              >
+                <Sparkles className="shrink-0" style={iconColorStyle} />
+                <span className="grow text-center">{"What's new"}</span>
+                {whatsNewDot && (
+                  <span className="flex shrink-0 items-center" data-testid="whats-new-dot">
+                    <span aria-hidden className="size-2.5 rounded-full bg-primary" />
+                    <span className="sr-only">New lines to read</span>
+                  </span>
+                )}
+              </Button>
             </nav>
 
             <div className="mb-4 space-y-1">
