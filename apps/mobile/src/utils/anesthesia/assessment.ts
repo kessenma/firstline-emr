@@ -23,6 +23,7 @@ import {
   NOT_READY_LABEL,
   byHappened,
   dayAndClock,
+  isoToLocalInput,
   localInputToIso,
   newestAssessment,
   readAssessmentDraft,
@@ -131,14 +132,17 @@ export function assessmentSyncMark(row: Pick<PhoneAssessmentRow, 'id' | 'onServe
 
 // --- The form ---
 
-/** The words only the phone's form has: its fasting fields are typed, not picked from a calendar. */
-export const FASTING_DATE_LABEL = 'Date (year-month-day)';
-export const FASTING_TIME_LABEL = 'Time (24 hours)';
-/** The shape to type, the same in every language: never translated. */
-export const FASTING_DATE_HINT = 'YYYY-MM-DD';
-export const FASTING_TIME_HINT = 'HH:MM';
-export const FASTING_TODAY = 'Today';
-export const FASTING_YESTERDAY = 'Yesterday';
+/**
+ * The words only the phone's form has: a fasting time is picked on the phone's own date and
+ * time wheels (a dialog on Android), where the web has a date-and-time field.
+ */
+export const FASTING_PICK = 'Pick a date and time';
+export const FASTING_CHANGE = 'Change the date and time';
+export const FASTING_CLEAR = 'Clear';
+export const FASTING_CANCEL = 'Cancel';
+export const FASTING_DONE = 'Done';
+/** Said over the wheels: where they stand when opened is a place to start from, not an answer. */
+export const FASTING_WHEELS_NOTE = 'Nothing is kept until you turn the wheels and tap Done.';
 /** The Ready choice starts with neither picked; the record needs one of the two. */
 export const READY_UNPICKED_NOTE = `Nothing picked is kept as "${NOT_READY_LABEL}".`;
 /** The same sentence for the screen: the choice's word is the reader's. */
@@ -180,6 +184,28 @@ export function fastingParts(value: string): { day: string; clock: string } {
 export function fastingReadBack(day: string, clock: string, reader?: I18n): string {
   const iso = localInputToIso(fastingInput(day, clock));
   return iso ? dayAndClock(iso, reader) : '';
+}
+
+/**
+ * Where the wheels stand when they are opened: at the time the field holds, or, while it is
+ * empty, at this phone's time to the minute. That is only a place to turn from: it is not
+ * put in the field and nothing is kept from it (see FastingTimeField).
+ */
+export function wheelStart(value: string, nowMs: number): Date {
+  const kept = localInputToIso(value);
+  const start = new Date(kept ?? nowMs);
+  start.setSeconds(0, 0);
+  return start;
+}
+
+/** What a person picked on the wheels, as the draft keeps a fasting time: this phone's day and clock, to the minute. */
+export function pickedInput(picked: Date): string {
+  return isoToLocalInput(picked.toISOString());
+}
+
+/** Android asks in two dialogs: the day picked in the first with the clock picked in the second. */
+export function dayWithClock(day: Date, clock: Date): Date {
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), clock.getHours(), clock.getMinutes(), 0, 0);
 }
 
 /** This device's day, `daysBack` days ago, as the date field takes it. Only for a button a person taps. */
@@ -281,10 +307,12 @@ export const MARKS_WAIT_FOR_UPLOAD =
  * draws them with `said()`. ("Waiting to sync" and the read-only sentence have their rows already.)
  */
 export const ASSESSMENT_SENTENCES: readonly MessageDescriptor[] = [
-  msg('Date (year-month-day)'),
-  msg('Time (24 hours)'),
-  msg('Today'),
-  msg('Yesterday'),
+  msg('Pick a date and time'),
+  msg('Change the date and time'),
+  msg('Clear'),
+  msg('Cancel'),
+  msg('Done'),
+  msg('Nothing is kept until you turn the wheels and tap Done.'),
   msg('Back'),
   msg('Loading…'),
   msg('Send again'),
