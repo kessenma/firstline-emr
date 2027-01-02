@@ -1,23 +1,23 @@
 {
   "source": {
-    "texts": 7329,
-    "toTranslate": 7283,
+    "texts": 7342,
+    "toTranslate": 7296,
     "nothingToTranslate": 46,
     "safety": 2275,
     "audience": {
       "patient": 249,
-      "clinical": 4755,
-      "admin": 1547,
-      "it": 732
+      "clinical": 4771,
+      "admin": 1546,
+      "it": 730
     }
   },
   "languages": {
     "ar": {
       "draft": true,
-      "rows": 7718,
+      "rows": 7731,
       "unreadPatientOrSafety": 2520,
       "all": {
-        "new": 896,
+        "new": 909,
         "machine": 6822,
         "reviewed": 0,
         "question": 0
@@ -36,20 +36,20 @@
           "question": 0
         },
         "clinical": {
-          "new": 233,
-          "machine": 4937,
+          "new": 247,
+          "machine": 4939,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
           "new": 0,
-          "machine": 1567,
+          "machine": 1566,
           "reviewed": 0,
           "question": 0
         },
         "it": {
-          "new": 663,
-          "machine": 69,
+          "new": 662,
+          "machine": 68,
           "reviewed": 0,
           "question": 0
         }
@@ -57,10 +57,10 @@
     },
     "de": {
       "draft": true,
-      "rows": 7370,
+      "rows": 7383,
       "unreadPatientOrSafety": 2416,
       "all": {
-        "new": 892,
+        "new": 905,
         "machine": 6478,
         "reviewed": 0,
         "question": 0
@@ -79,20 +79,20 @@
           "question": 0
         },
         "clinical": {
-          "new": 229,
-          "machine": 4609,
+          "new": 243,
+          "machine": 4611,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
           "new": 0,
-          "machine": 1551,
+          "machine": 1550,
           "reviewed": 0,
           "question": 0
         },
         "it": {
-          "new": 663,
-          "machine": 69,
+          "new": 662,
+          "machine": 68,
           "reviewed": 0,
           "question": 0
         }
