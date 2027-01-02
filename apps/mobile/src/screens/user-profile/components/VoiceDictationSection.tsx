@@ -2,14 +2,13 @@
 // STT uses native platform speech recognition — no download needed.
 // Rendered inside ModelDownloadsSheet — no longer a standalone BottomSheet.
 
-import React, { useState, useCallback } from 'react';
+import React from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import {
   Mic,
@@ -23,6 +22,8 @@ import {
   Brain,
   Volume2,
   FlaskConical,
+  MessageSquareText,
+  ChevronRight,
 } from 'lucide-react-native';
 import { NetworkModeSwitch } from '../../../components/ui/NetworkModeSwitch';
 import { useThemeColors } from '../../../contexts/ThemeContext';
@@ -37,8 +38,6 @@ import {
   SENSITIVITY_DESCRIPTIONS,
   type VoiceSensitivity,
 } from '../../../components/patient-chart/notes/voice-dictation/constants';
-import { VoiceDictationSheet } from '../../../components/patient-chart/notes/voice-dictation/VoiceDictationSheet';
-import type { DictationResult } from '../../../components/patient-chart/notes/voice-dictation/useVoiceDictation';
 import { typeStyles } from '../../../theme/typography';
 import { t } from '@firstline/shared/i18n';
 
@@ -52,7 +51,14 @@ function formatProgress(progress: number): string {
   return `${Math.round(progress * 100)}%`;
 }
 
-export const VoiceDictationSection: React.FC = () => {
+interface VoiceDictationSectionProps {
+  /** Open the try screen (navigation/ProfileStackNavigator.tsx); the sheet closes first. */
+  onTryDictation?: () => void;
+  /** Open the Voice commands screen (same stack); the sheet closes first. */
+  onVoiceCommands?: () => void;
+}
+
+export const VoiceDictationSection: React.FC<VoiceDictationSectionProps> = ({ onTryDictation, onVoiceCommands }) => {
   const colors = useThemeColors();
   const {
     llmModel,
@@ -68,22 +74,6 @@ export const VoiceDictationSection: React.FC = () => {
   } = useVoiceDictationModels();
 
   const { sensitivity, setSensitivity } = useVoiceSensitivity();
-  const [isTestOpen, setIsTestOpen] = useState(false);
-
-  const handleTestResult = useCallback((fields: DictationResult) => {
-    const lines: string[] = [];
-    if (fields.procedureName) lines.push(`Procedure: ${fields.procedureName}`);
-    if (fields.diagnosis) lines.push(`Diagnosis: ${fields.diagnosis}`);
-    if (fields.notes) lines.push(`Notes: ${fields.notes}`);
-    if (fields.plan) lines.push(`Plan: ${fields.plan}`);
-
-    Alert.alert(
-      'Test Result',
-      lines.length > 0
-        ? lines.join('\n\n')
-        : 'No fields were captured.',
-    );
-  }, []);
 
   const isAnyDownloading = llmModel.isDownloading || ttsModel.isDownloading;
   const allDownloaded = ttsModel.isReady && llmModel.isReady;
@@ -359,6 +349,29 @@ export const VoiceDictationSection: React.FC = () => {
           </Text>
         </View>
 
+        {/* Voice commands — the person's own words (screens/user-profile/VoiceCommandsScreen.tsx) */}
+        <TouchableOpacity
+          style={[
+            styles.tryItCard,
+            { backgroundColor: colors.surface, borderColor: colors.border, marginBottom: spacing.md },
+          ]}
+          onPress={onVoiceCommands}
+          disabled={!onVoiceCommands}
+          accessibilityRole="button"
+          testID="voice-commands-row"
+        >
+          <MessageSquareText size={20} color={colors.primary} />
+          <View style={styles.tryItTextContainer}>
+            <Text style={[styles.tryItTitle, { color: colors.text }]}>
+              {t('Voice commands')}
+            </Text>
+            <Text style={[styles.tryItDesc, { color: colors.textSecondary }]}>
+              {t('Choose the words that move to the next field, go back, pause, redo and save.')}
+            </Text>
+          </View>
+          <ChevronRight size={20} color={colors.textSecondary} />
+        </TouchableOpacity>
+
         {/* Storage summary */}
         {totalStorageUsed > 0 && (
           <View
@@ -400,19 +413,15 @@ export const VoiceDictationSection: React.FC = () => {
               styles.tryItButton,
               { backgroundColor: colors.primary },
             ]}
-            onPress={() => setIsTestOpen(true)}
+            onPress={onTryDictation}
+            disabled={!onTryDictation}
+            accessibilityRole="button"
           >
             <Mic size={16} color={colors.primaryForeground} />
             <Text style={[styles.tryItButtonText, { color: colors.primaryForeground }]}>Test</Text>
           </TouchableOpacity>
         </View>
     </View>
-
-    <VoiceDictationSheet
-      visible={isTestOpen}
-      onClose={() => setIsTestOpen(false)}
-      onFieldsReady={handleTestResult}
-    />
     </>
   );
 };

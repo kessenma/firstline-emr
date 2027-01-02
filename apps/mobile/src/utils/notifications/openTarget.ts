@@ -93,7 +93,9 @@ export function openTarget(target: Target, deps: OpenTargetDeps, notice: NoticeF
         });
         return;
       case 'Profile':
-        deps.navigate('Profile', { ...target.params, at });
+        // The profile screen is the first screen of the Profile tab's stack; this also leaves a
+        // settings screen open on top of it (navigation/ProfileStackNavigator.tsx).
+        deps.navigate('Profile', { screen: 'ProfileMain', params: { ...target.params, at } });
         return;
     }
   }

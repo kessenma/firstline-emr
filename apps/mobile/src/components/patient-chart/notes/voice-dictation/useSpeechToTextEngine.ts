@@ -7,6 +7,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { SpeechRecognition } from '../../../../native/NativeSpeechRecognition';
 import { ORTHOPEDIC_VOCABULARY } from './medicalVocabulary';
+import { useKeepAwake } from '../../../../hooks/useKeepAwake';
+
+/** The screen stays on this long after listening stops (Hands-Free speaks between fields). */
+export const KEEP_AWAKE_AFTER_LISTENING_MS = 30_000;
 
 export type SessionEndReason = 'silence' | 'timeout' | 'cancelled' | 'error' | 'stopped';
 
@@ -45,6 +49,9 @@ export function useSpeechToTextEngine(options?: UseSTTOptions): UseSpeechToTextE
   const onSessionEndedRef = useRef(options?.onSessionEnded);
   onSessionEndedRef.current = options?.onSessionEnded;
   const latestTextRef = useRef('');
+
+  // Every dictation mode (sheet, Hands-Free, a form field's mic) listens through here.
+  useKeepAwake(isListening, KEEP_AWAKE_AFTER_LISTENING_MS);
 
   // Check availability on mount
   useEffect(() => {

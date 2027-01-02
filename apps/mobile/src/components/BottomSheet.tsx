@@ -137,6 +137,10 @@ interface BottomSheetProps {
    *  For forms with their buttons at the bottom: the tab bar can otherwise draw over them
    *  (seen after the light/dark switch remounts the screens). See utils/sheetTabBar.ts. */
   hideTabBarWhileOpen?: boolean;
+  /** Fires once the sheet has fully left the screen (after its closing animation), however it
+   *  was closed. Open the next sheet from here rather than in the same tick as closing this one:
+   *  two modals moving at once is what left a half-drawn sheet behind the note dictation. */
+  onDismissed?: () => void;
 }
 
 export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
@@ -154,6 +158,7 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
   titleAccessory,
   onIndexChange,
   hideTabBarWhileOpen = false,
+  onDismissed,
 }, ref) => {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -345,7 +350,8 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
       didHideTabBar.current = false;
     }
     onClose();
-  }, [onClose, showTabBar, tabBarKey]);
+    onDismissed?.();
+  }, [onClose, onDismissed, showTabBar, tabBarKey]);
 
   // --- Header button handlers ---
   const handleLockToggle = useCallback(() => {
