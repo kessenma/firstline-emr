@@ -31,8 +31,8 @@ Public page: [`apps/docs/content/docs/admin/visit-notes.mdx`](../../../apps/docs
 
 ## Engines: what the other work found
 
-Checked 1 Jan 2027 against the on-device MedGemma research (branch `docs/medgemma-on-device`,
-`docs/features/medgemma/research/on-device-e4b.md`, rounds 4–5), its build (branch
+Checked 1–2 Jan 2027 against the on-device MedGemma research (branch `docs/medgemma-on-device`,
+`docs/features/medgemma/research/on-device-e4b.md`, rounds 4–7), its build (branch
 `feat/medgemma-on-device-d1`) and Die Kartei's training notes (`training/RUNTIME_EXPLORATION.md`).
 
 - **MLX: not now.** The on-device run measured two public 4-bit MLX conversions of MedGemma 2 E4B
@@ -47,7 +47,9 @@ Checked 1 Jan 2027 against the on-device MedGemma research (branch `docs/medgemm
   What blocks it (checked 1 Jan 2027):
   - Cactus publishes Gemma 4 E4B (April 2026) but no MedGemma, and v2.2's docs say local bundle
     generation for other models "is unavailable while the graph builder is being rewritten".
-    The on-device run's own conversion also ran out of memory on this Mac.
+  - The on-device run did convert it (1 Jan 2027, `docs/medgemma-on-device`, round 7): seven
+    patches to cactus-engine 2.2.2, which supports Gemma 4 E2B only, on a rented 128 GB machine.
+    The bundle loads but writes nonsense ("As in the end in in in …"); Kyle's OD27 dropped Cactus.
   - The general engine's last release is v2.2.2 (26 Sep 2026; on PyPI as `cactus-engine`, 5 Nov).
     Its repository became Jacobi, a Rust training framework, on 19 Dec 2026. Cactus 4 is a Python
     package for Cactus's own small models.
