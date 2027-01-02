@@ -324,6 +324,8 @@ describe("the anesthesia record on a demo", () => {
       `${A}/clearance`,
       `${A}/clearance-setting`,
       `${A}/drug-list`,
+      `${A}/drug-names`,
+      `${A}/drug-sheet`,
       `${A}/given`,
       `${A}/limit-table`,
       `${A}/list-changes`,
@@ -392,6 +394,29 @@ describe("the anesthesia record on a demo", () => {
     expect(demoRuleFor(`${A}/requests`)?.route).toBe(`${A}/requests`);
     expect(demoRuleFor(`${A}/mission-settings`)?.route).toBe(`${A}/mission-settings`);
     expect(demoRuleFor(`${A}/requests/${id}`)?.route).toBe(`${A}/requests/[id]`);
+  });
+
+  test("a mission's drugs sheet is real in the visitor's own space, and is not read as an entry table", () => {
+    for (const [method, path] of [
+      ["GET", `${A}/drug-sheet?missionId=${id}`],
+      ["GET", `${A}/drug-sheet?missionId=${id}&rowId=${id}`],
+      ["PUT", `${A}/drug-sheet`],
+      ["POST", `${A}/drug-sheet`],
+    ] as const) {
+      expect(`${method} ${path}: ${demoDecision(method, path)}`).toBe(`${method} ${path}: allow`);
+    }
+    expect(demoRuleFor(`${A}/drug-sheet`)?.route).toBe(`${A}/drug-sheet`);
+    expect(ruleByRoute.get(`${A}/drug-sheet`)).toMatchObject({ read: "allow", write: "allow" });
+    expect(anesthesiaRoutes.find((r) => r.route === `${A}/drug-sheet`)?.methods.sort()).toEqual(["GET", "POST", "PUT"]);
+  });
+
+  test("the names to tick for a drugs sheet are read for real, and the route answers nothing but a read", () => {
+    expect(demoDecision("GET", `${A}/drug-names?missionId=${id}`)).toBe("allow");
+    expect(demoRuleFor(`${A}/drug-names`)?.route).toBe(`${A}/drug-names`);
+    expect(ruleByRoute.get(`${A}/drug-names`)?.read).toBe("allow");
+    // No write has a rule, because the route has no write: a name goes onto the sheet through the sheet's own save.
+    expect(ruleByRoute.get(`${A}/drug-names`)?.write).toBeUndefined();
+    expect(anesthesiaRoutes.find((r) => r.route === `${A}/drug-names`)?.methods).toEqual(["GET"]);
   });
 
   test("what was given in theatre is read for real, and the route answers nothing but a read", () => {

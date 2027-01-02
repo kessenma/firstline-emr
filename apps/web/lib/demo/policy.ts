@@ -81,6 +81,10 @@ const WHY = {
     "The history of the drug list and the templates: the seed's sample lines, the same for every visitor, since neither list can be saved here. A read, nothing is stored",
   missionDrugs:
     "A mission's Drugs page (admins): what the records of the visitor's own copies say was used and what was asked for. A read, nothing is stored",
+  drugSheet:
+    "A mission's drugs sheet (on site, needed, notes): real, in the visitor's own space; the reset puts the seed's rows back",
+  drugNames:
+    "Names to tick for a mission's drugs sheet, for the people who keep it: the drug list, the templates' drug buttons, and the names the records of the visitor's own copies of completed missions hold. A read, nothing is stored",
   myCases:
     "My cases: each visitor plans on their own copy of the clinic's missions (settings, drafts, publications, calls); the reset undoes it",
   myCasesChat:
@@ -400,6 +404,8 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/anesthesia/list-facts", "allow", WHY.listFacts),
   read("/api/anesthesia/list-changes", "allow", WHY.anesthesiaListHistory),
   read("/api/anesthesia/mission-drugs", "allow", WHY.missionDrugs),
+  both("/api/anesthesia/drug-sheet", "allow", "allow", WHY.drugSheet),
+  read("/api/anesthesia/drug-names", "allow", WHY.drugNames),
   both("/api/anesthesia/limit-table", "allow", "allow", WHY.anesthesiaLimitTable),
   // Reading these three stays open (the phone and the chart need the lists); a rule that
   // names only the write is what adminSections.test.ts asks of a part shown without controls.

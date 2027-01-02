@@ -1,3 +1,4 @@
+- 2027-01-02: On the web the page leads to the mission's drugs sheet, and it says where the choice of who keeps it is made. The phone's page says the sheet is on the web.
 - 2027-01-02: On the phone, leaving the screen with a setting changed and not saved asks first.
 - 2027-01-01: The help of "Minutes between rounds in recovery" says that the phone app's After tab counts with it; it no longer says no screen uses it.
 - 2027-01-01: The page says which cases a mission's settings reach: a case started from a chart now takes the patient's mission, or the one the person picks.
