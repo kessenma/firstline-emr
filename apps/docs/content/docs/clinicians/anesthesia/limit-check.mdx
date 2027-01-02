@@ -14,6 +14,7 @@ code:
   - apps/mobile/src/utils/anesthesia/limitChoice.ts
   - apps/mobile/src/utils/anesthesia/limitGaps.ts
   - apps/mobile/src/components/patient-chart/anesthesia/DosePanel.tsx
+  - apps/mobile/src/utils/anesthesia/shortCase.ts
   - packages/shared/src/anesthesia/limitChoiceSave.ts
   - apps/web/components/adminDashboard/sections/beta-features/anesthesia/LimitTableCard.tsx
   - apps/web/db/schema/anesthesia.ts
@@ -83,6 +84,10 @@ only the total passes the limit.
 - It doesn't adjust for age, pregnancy, or heart, liver or kidney disease.
 - It counts only doses charted in this case, in mg or as a volume and a strength. It keeps no
   24-hour total.
+- A [short case](/clinicians/anesthesia/short-cases/) is a case of its own. A block charted
+  there and local anesthetic charted in an operation the same day are two checks, and neither
+  counts the other. The short case's screen and its dose form say so: "The limit check counts
+  the doses of this short case only."
 - It does not count [drips](/clinicians/anesthesia/drips/). When a case has a drip of a drug in
   the table, the check's block says so: "Drips are not counted by this check. 1 drip of a drug
   in this table is left out."

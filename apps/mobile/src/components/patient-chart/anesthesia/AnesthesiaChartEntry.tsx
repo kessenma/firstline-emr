@@ -19,6 +19,7 @@ import { usePatientCaseCount } from '../../../hooks/useAnesthesiaCase';
 import { FEATURE_TITLE } from '../../../utils/anesthesia/feature';
 import { said, screenReader } from '../../../utils/anesthesia/reader';
 import { requestSaid } from '../../../utils/anesthesia/requests';
+import { SHORT_CASE_TITLE } from '../../../utils/anesthesia/shortCase';
 import { Button } from '../../ui/Button';
 import { BetaBadge, BigButton } from './parts';
 
@@ -30,12 +31,14 @@ function requestSheet() {
 interface Props {
   patientId: string;
   onStartCase: () => void;
+  /** Opens "Short case" (anesthesia work outside an operation). Left out: the bar is as it was. */
+  onStartShortCase?: () => void;
   onOpenCases: () => void;
   /** Opens "Before: assessment". Left out: the bar is as it was. */
   onOpenAssessment?: () => void;
 }
 
-const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases, onOpenAssessment }) => {
+const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onStartShortCase, onOpenCases, onOpenAssessment }) => {
   const colors = useThemeColors();
   const count = usePatientCaseCount(patientId, true);
   const [asking, setAsking] = useState(false);
@@ -70,6 +73,17 @@ const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases, onOpen
           testID="anesthesia-start-a-case"
           maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
         />
+        {onStartShortCase ? (
+          <BigButton
+            label={said(SHORT_CASE_TITLE)}
+            variant="outline"
+            compact
+            onPress={onStartShortCase}
+            style={styles.button}
+            testID="anesthesia-start-a-short-case"
+            maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+          />
+        ) : null}
         <BigButton
           label={count > 0 ? `Cases (${count})` : 'Cases'}
           variant="outline"

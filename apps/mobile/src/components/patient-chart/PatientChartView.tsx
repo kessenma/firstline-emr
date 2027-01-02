@@ -148,6 +148,7 @@ interface PatientChartViewProps {
    * device setting off, the chart shows nothing of the prototype.
    */
   onStartAnesthesiaCase?: () => void;
+  onStartAnesthesiaShortCase?: () => void;
   onOpenAnesthesiaCases?: () => void;
   onOpenAnesthesiaAssessment?: () => void;
 }
@@ -157,6 +158,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
   onGoToChatAfterSend,
   showHeaderActions = true,
   onStartAnesthesiaCase,
+  onStartAnesthesiaShortCase,
   onOpenAnesthesiaCases,
   onOpenAnesthesiaAssessment,
 }) => {
@@ -355,6 +357,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
         <AnesthesiaChartEntry
           patientId={patientInfo.id}
           onStartCase={onStartAnesthesiaCase}
+          onStartShortCase={onStartAnesthesiaShortCase}
           onOpenCases={onOpenAnesthesiaCases}
           onOpenAssessment={onOpenAnesthesiaAssessment}
         />

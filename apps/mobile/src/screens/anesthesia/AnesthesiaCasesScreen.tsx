@@ -19,6 +19,7 @@ import { BigButton } from '../../components/patient-chart/anesthesia/parts';
 import { limitChoiceLine } from '../../utils/anesthesia/limitChoice';
 import { templateFor, type AnesthesiaLists } from '../../utils/anesthesia/lists';
 import { staffingAsStored } from '../../utils/anesthesia/rows';
+import { shortCaseListLine } from '../../utils/anesthesia/shortCase';
 import { unsentMark } from '../../utils/anesthesia/unsent';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { formatClock, formatDay, staffingLineOfCase } from '@firstline/shared/anesthesia';
@@ -38,6 +39,8 @@ const CaseRow: React.FC<{ listed: ListedCase; lists: AnesthesiaLists; onOpen: ()
   const facts = useChartFacts(anesCase.patientId);
   const signed = anesCase.status === 'signed';
   const mark = unsent ? unsentMark(unsent.code) : anesCase.receivedAt === null ? shown('Waiting to sync') : null;
+  // A short case is listed with its kind; it has no way of staffing, no technique and no template.
+  const shortLine = shortCaseListLine(anesCase);
   return (
     <TouchableOpacity
       onPress={onOpen}
@@ -50,10 +53,12 @@ const CaseRow: React.FC<{ listed: ListedCase; lists: AnesthesiaLists; onOpen: ()
         <Badge variant={signed ? 'secondary' : 'outline'}>{recordWord(STATUS_LABELS[anesCase.status] ?? 'Running')}</Badge>
       </View>
       <Text style={[styles.rowText, { color: colors.textSecondary }]}>
-        {`${formatDay(anesCase.createdAt)} ${formatClock(anesCase.createdAt)} · ${staffingLineOfCase(staffingAsStored(anesCase), screenReader())}`}
+        {shortLine
+          ? `${formatDay(anesCase.createdAt)} ${formatClock(anesCase.createdAt)}`
+          : `${formatDay(anesCase.createdAt)} ${formatClock(anesCase.createdAt)} · ${staffingLineOfCase(staffingAsStored(anesCase), screenReader())}`}
       </Text>
-      <Text style={[styles.rowText, { color: colors.textSecondary }]}>
-        {`${recordWord(anesCase.technique)} · ${recordWord(templateFor(lists, anesCase.templateKey).name)}`}
+      <Text style={[styles.rowText, { color: colors.textSecondary }]} testID={shortLine ? 'anesthesia-case-short-kind' : undefined}>
+        {shortLine ?? `${recordWord(anesCase.technique)} · ${recordWord(templateFor(lists, anesCase.templateKey).name)}`}
       </Text>
       {mark ? (
         <Text style={[styles.mark, { color: colors.text, borderColor: colors.borderStrong }]} testID="anesthesia-case-mark">{mark}</Text>

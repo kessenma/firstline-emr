@@ -36,6 +36,8 @@ import {
   type CaseTemplate,
   type DrugMark,
   type LimitTable,
+  type MissingItem,
+  type ShortCaseLines,
 } from '@firstline/shared/anesthesia';
 import type { MarkerOfPerson } from '@firstline/shared/my-cases';
 import { weightLine } from '../../../utils/anesthesia/chartFacts';
@@ -59,7 +61,8 @@ import { TotalsBlock } from './NowView';
 import { plural, t } from '@firstline/shared/i18n';
 import { scrollsUpright } from '../../../i18n/neverMirrors';
 import { recordWord, said, screenReader } from '../../../utils/anesthesia/reader';
-import { BigButton, BulletLine, SectionLabel } from './parts';
+import { SHORT_NOT_CHARTED, SHORT_NOT_RECORDED, shortMissingNoteValue } from '../../../utils/anesthesia/shortCase';
+import { BetaBadge, BigButton, BulletLine, SectionLabel } from './parts';
 
 const ROLE_LABELS: Record<CaseStaffRole, string> = {
   surgeon: 'Surgeon',
@@ -118,6 +121,16 @@ export const SummaryView: React.FC<{
   leads?: readonly MarkerOfPerson[] | null;
   /** Round 2: the case's paper pages (PaperPagePanel). Left out: no such part is drawn. */
   paperPages?: React.ReactNode;
+  /**
+   * Round 2: a short case (utils/anesthesia/shortCase.ts). Its facts take the place of the
+   * technique, the template and the staffing, no monitors are listed, and the Missing list is
+   * the short one, handed in. Left out: an operation, drawn as it always was.
+   */
+  short?: { facts: ShortCaseLines; missing: readonly MissingItem[] } | null;
+  /** Drawn under the header box: the short case's buttons. */
+  actions?: React.ReactNode;
+  /** Drawn just above the signature: the short case's Finish. */
+  beforeSign?: React.ReactNode;
 }> = ({
   anesCase,
   template,
@@ -145,6 +158,9 @@ export const SummaryView: React.FC<{
   handoffs = NO_HANDOFFS,
   leads = null,
   paperPages,
+  short = null,
+  actions,
+  beforeSign,
 }) => {
   const colors = useThemeColors();
   const [strikeTarget, setStrikeTarget] = useState<PhoneLine | null>(null);
@@ -153,7 +169,8 @@ export const SummaryView: React.FC<{
   const [busy, setBusy] = useState(false);
 
   const signed = anesCase.status === 'signed';
-  const missing = [
+  // A short case is asked its own four things and nothing else of the full list.
+  const missing = short ? short.missing.map((m) => ({ key: m.key, text: said(m.text) })) : [
     ...missingList({ anesCase: toAnesCase(anesCase), template, record, drugs, weightKg: facts.weight?.kg ?? null, nowMs }, screenReader()),
     ...afterMissing(record, afterNotes, { infusionSteps, handoffs }),
     ...controlledMissing(controlled),
@@ -204,6 +221,19 @@ export const SummaryView: React.FC<{
       <EmergencyManualEntry row testID="anesthesia-summary-emergency-manual" />
       <View style={box}>
         <Text style={[styles.title, { color: colors.text }]}>{`${facts.initials} · ${anesCase.operation}`}</Text>
+        {short ? (
+          <View testID="anesthesia-short-facts">
+            <View style={styles.badgeRow}>
+              <Text style={text}>{t('Short case: {kind}', { kind: recordWord(short.facts.kind) })}</Text>
+              <BetaBadge testID="anesthesia-short-badge" />
+            </View>
+            <Text style={text}>{formatDay(anesCase.createdAt)}</Text>
+            <Text style={text}>{t('Where: {where}', { where: short.facts.where ?? said(SHORT_NOT_RECORDED) })}</Text>
+            <Text style={text}>{t('Started: {time}', { time: short.facts.started ?? said(SHORT_NOT_CHARTED) })}</Text>
+            <Text style={text}>{t('Ended: {time}', { time: short.facts.ended ?? said(SHORT_NOT_CHARTED) })}</Text>
+          </View>
+        ) : (
+          <>
         {/* "Surgeon-led" alone when nobody separate watched; the sentence saying so is below. */}
         <Text style={text} testID="anesthesia-summary-staffing">
           {`${formatDay(anesCase.createdAt)} · ${staffingLabelOfCase(staffingAsStored(anesCase), screenReader())}`}
@@ -214,6 +244,8 @@ export const SummaryView: React.FC<{
             ? t('Template: {name} ({draft})', { name: recordWord(template.name), draft: recordWord(DRAFT_LABEL) })
             : t('Template: {name}', { name: recordWord(template.name) })}
         </Text>
+          </>
+        )}
         <Text style={text}>{t('Weight: {weight}', { weight: weightLine(facts.weight, nowMs) })}</Text>
         <Text style={text}>{facts.allergies}</Text>
         {staff.map((s) => (
@@ -224,6 +256,8 @@ export const SummaryView: React.FC<{
         ) : null}
         <Text style={muted}>{`Started by ${anesCase.createdByName}`}</Text>
       </View>
+
+      {actions}
 
       {unsent.length > 0 ? (
         <View style={[styles.box, { backgroundColor: colors.surfaceSecondary, borderColor: colors.borderStrong }]} testID="anesthesia-unsent">
@@ -259,6 +293,7 @@ export const SummaryView: React.FC<{
         </View>
       ) : null}
 
+      {short ? null : (
       <View style={box}>
         <Text style={[styles.heading, { color: colors.text }]}>Monitors</Text>
         {MONITORS.map((m) => {
@@ -274,6 +309,7 @@ export const SummaryView: React.FC<{
           );
         })}
       </View>
+      )}
 
       <TotalsBlock record={record} />
       {drips.length > 0 ? (
@@ -340,6 +376,9 @@ export const SummaryView: React.FC<{
         {skipped.length > 0 ? (
           <Text style={muted}>{t('Skipped: {steps}', { steps: skipped.map((s) => recordWord(stepLabel(s))).join(', ') })}</Text>
         ) : null}
+        {short ? (
+          <Text style={muted} testID="anesthesia-short-missing-note">{t("The short case's list: {note}.", { note: shortMissingNoteValue() })}</Text>
+        ) : null}
       </View>
 
       <SectionLabel hint="Oldest first. A struck entry stays on the record.">The record</SectionLabel>
@@ -377,6 +416,8 @@ export const SummaryView: React.FC<{
       {error ? (
         <Text style={[styles.text, { color: colors.text }]} accessibilityRole="alert">{error}</Text>
       ) : null}
+
+      {beforeSign}
 
       {signed ? (
         <View style={box} testID="anesthesia-signed">
@@ -454,6 +495,13 @@ export const SummaryView: React.FC<{
 const BODY_LINE = Math.round(typography.fontSize.md * 1.25);
 
 const styles = StyleSheet.create({
+  // The short case's kind with the record's badge beside it; the badge wraps under long words.
+  badgeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   content: {
     padding: spacing.md,
     gap: spacing.md,

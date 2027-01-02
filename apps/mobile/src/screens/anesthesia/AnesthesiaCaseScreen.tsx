@@ -76,6 +76,7 @@ import { templateFor } from '../../utils/anesthesia/lists';
 import { chartingEventShown, phoneRecordLines, type PhoneLine, type ReplaceForm } from '../../utils/anesthesia/recordView';
 import { toAnesCase } from '../../utils/anesthesia/rows';
 import { runningNow } from '../../utils/anesthesia/running';
+import { SHORT_LIMIT_NOTE, shortRoundFields } from '../../utils/anesthesia/shortCase';
 import { FEATURE_OFF, unsentMark } from '../../utils/anesthesia/unsent';
 import { CHROME_MAX_FONT_SCALE, stacksAtFontScale, wordFitFontScale } from '../../utils/textScale';
 import { spacing, typography } from '../../utils/theme';
@@ -91,6 +92,7 @@ import {
   type StepKind,
 } from '@firstline/shared/anesthesia';
 import { AnesthesiaScreen, useHideTabBar, useNow } from './anesthesiaScreen';
+import { ShortCaseView, type ShortCaseParts } from './ShortCaseScreen';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 
 type View_ = 'watcher' | 'now' | 'page' | 'after' | 'summary';
@@ -110,6 +112,9 @@ type OpenPanel =
   | { kind: 'handoff'; replacesId: string | null };
 
 const REPLACE_HINT = 'This replaces the entry you are striking. Both stay on the record.';
+
+/** What a short case's round offers: every field (it is not asked which equipment is in use). */
+const SHORT_ROUND_FIELDS = shortRoundFields();
 
 /** The share of the window's height the tab's content keeps, whatever the frame's lines need. */
 const BODY_MIN_SHARE = 0.3;
@@ -192,6 +197,9 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   }
 
   const shown = toAnesCase(anesCase);
+  // Round 2: anesthesia work outside an operation. Its one screen takes the place of the tabs
+  // (ShortCaseScreen.tsx); the forms, the frame and every write are the ones below.
+  const short = anesCase.kind === 'short';
   const surgeonLed = anesCase.staffingMode === 'surgeon_led';
   const signed = anesCase.status === 'signed';
   const ended = stepTimes(record).anesthesia_end !== undefined;
@@ -199,7 +207,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   /** May add to the record now: charting here, or a late entry on a signed record. */
   const canChart = canWrite && (mine || signed);
   const readOnly = signed || !canChart;
-  const current: View_ = view ?? (signed ? 'summary' : ended ? 'after' : surgeonLed ? 'watcher' : 'now');
+  const current: View_ = short ? 'summary' : (view ?? (signed ? 'summary' : ended ? 'after' : surgeonLed ? 'watcher' : 'now'));
   const surgeonName = staff.find((s) => s.role === 'surgeon' && s.untilAt === null)?.name ?? null;
   const heldCase = unsentRows.get(anesCase.id) ?? null;
   const featureOff = unsent.some((u) => u.code === FEATURE_OFF);
@@ -239,6 +247,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
         anesCase={shown}
         record={record}
         nowMs={nowMs}
+        fieldsOffered={short ? SHORT_ROUND_FIELDS : null}
         onClose={close}
         onSave={async (values, at) => {
           await addRound(anesCase, values, at, panel.replaces);
@@ -258,6 +267,8 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
         lists={lists}
         replacesId={panel.replaces?.id ?? null}
         onDrip={() => openDrip({ kind: 'start' })}
+        limitNote={short ? SHORT_LIMIT_NOTE : null}
+        noTemplate={short}
         onClose={close}
         onSave={async (value, at) => {
           await addDose(anesCase, value, at, panel.replaces);
@@ -309,6 +320,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
         template={template}
         lists={lists}
         figureShown={panel.figureShown}
+        noTemplate={short}
         nowMs={nowMs}
         onClose={close}
         onSave={async (value, at) => {
@@ -362,6 +374,51 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
     );
   }
 
+  /** The summary. A short case hands in its own facts, buttons and Finish (ShortCaseView). */
+  const summary = (parts?: ShortCaseParts) => (
+    <SummaryView
+      anesCase={anesCase}
+      template={template}
+      templateIsDraft={lists.builtInTemplates}
+      staff={staff}
+      record={record}
+      drugs={lists.drugMarks}
+      afterNotes={afterNotes}
+      lines={lines}
+      controlled={controlled}
+      controlledIsDraft={lists.builtInDrugs}
+      unsent={unsent}
+      facts={facts}
+      nowMs={nowMs}
+      limitTable={limitTable}
+      canChart={canChart}
+      onStrike={async (line) => {
+        if (line.table === 'charting') return;
+        await strikeEntry(
+          line.table,
+          { id: line.id, status: line.struck ? 'entered_in_error' : 'final' },
+          signed,
+          unsentRows.get(line.id) ?? null,
+        );
+      }}
+      onReplace={onReplace}
+      caseHeld={heldCase !== null}
+      onSign={() => signCase(anesCase.id)}
+      onControlledDrug={() => setPanel({ kind: 'controlled' })}
+      onLateNote={() => setPanel({ kind: 'note' })}
+      onSendAgain={async (changes, asLateEntry) => {
+        await sendUnsentAgain(changes, { asLateEntry });
+      }}
+      infusionSteps={infusionSteps}
+      handoffs={handoffs}
+      leads={leads}
+      // The button is for an account that may write to the record, charting here or not,
+      // signed or not; the server checks again and its refusal is shown as it says it.
+      paperPages={<PaperPagePanel patientId={anesCase.patientId} caseId={anesCase.id} signedAt={anesCase.signedAt} mayAdd={canWrite} />}
+      {...parts}
+    />
+  );
+
   const tabs: { key: View_; label: string }[] = [
     ...(surgeonLed ? [{ key: 'watcher' as const, label: inLanguage('Watcher') }] : []),
     { key: 'now', label: inLanguage('Now') },
@@ -384,7 +441,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   // From the first accessibility size on, Hand over moves under the title, which gets its width.
   const handOverBelow = stacksAtFontScale(fontScale);
   const handOver =
-    mine && canWrite && !signed && !heldCase ? (
+    mine && canWrite && !signed && !heldCase && !short ? (
       <TouchableOpacity
         onPress={() => setPanel({ kind: 'handover' })}
         style={[styles.headerAction, { borderColor: colors.borderStrong }]}
@@ -432,6 +489,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
         ) : null}
       </View>
 
+      {short ? null : (
       <Tabs value={current} onValueChange={(v) => setView(v as View_)} variant="underline">
         <TabsList>
           {tabs.map((t) => (
@@ -451,6 +509,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
           ))}
         </TabsList>
       </Tabs>
+      )}
 
       {/* The frame's lines under the tab names keep the person's text size. With very large
           text they can be taller than the screen has room for (seen: the "charting on another
@@ -505,7 +564,25 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
       </ScrollView>
 
       <View style={[styles.body, { minHeight: Math.round(windowHeight * BODY_MIN_SHARE) }]} testID="anesthesia-case-body">
-        {current === 'watcher' ? (
+        {short ? (
+          <ShortCaseView
+            anesCase={anesCase}
+            record={record}
+            infusionSteps={infusionSteps}
+            nowMs={nowMs}
+            canChart={canChart}
+            limitTable={limitTable}
+            onDose={() => setPanel({ kind: 'dose', drugKey: null, readBack: false })}
+            onDrip={() => openDrip({ kind: 'start' })}
+            onRound={() => setPanel({ kind: 'round' })}
+            onNote={() => setPanel({ kind: 'note' })}
+            onFinish={(at) => void guard(() => addEvent(anesCase, 'anesthesia_end', at))}
+            onDripRate={onDripRate}
+            onDripStop={onDripStop}
+          >
+            {summary}
+          </ShortCaseView>
+        ) : current === 'watcher' ? (
           <WatcherView
             anesCase={shown}
             template={template}
@@ -570,46 +647,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             recoveryRoundIsMissions={settings.fromMission}
           />
         ) : (
-          <SummaryView
-            anesCase={anesCase}
-            template={template}
-            templateIsDraft={lists.builtInTemplates}
-            staff={staff}
-            record={record}
-            drugs={lists.drugMarks}
-            afterNotes={afterNotes}
-            lines={lines}
-            controlled={controlled}
-            controlledIsDraft={lists.builtInDrugs}
-            unsent={unsent}
-            facts={facts}
-            nowMs={nowMs}
-            limitTable={limitTable}
-            canChart={canChart}
-            onStrike={async (line) => {
-              if (line.table === 'charting') return;
-              await strikeEntry(
-                line.table,
-                { id: line.id, status: line.struck ? 'entered_in_error' : 'final' },
-                signed,
-                unsentRows.get(line.id) ?? null,
-              );
-            }}
-            onReplace={onReplace}
-            caseHeld={heldCase !== null}
-            onSign={() => signCase(anesCase.id)}
-            onControlledDrug={() => setPanel({ kind: 'controlled' })}
-            onLateNote={() => setPanel({ kind: 'note' })}
-            onSendAgain={async (changes, asLateEntry) => {
-              await sendUnsentAgain(changes, { asLateEntry });
-            }}
-            infusionSteps={infusionSteps}
-            handoffs={handoffs}
-            leads={leads}
-            // The button is for an account that may write to the record, charting here or not,
-            // signed or not; the server checks again and its refusal is shown as it says it.
-            paperPages={<PaperPagePanel patientId={anesCase.patientId} caseId={anesCase.id} signedAt={anesCase.signedAt} mayAdd={canWrite} />}
-          />
+          summary()
         )}
       </View>
 
