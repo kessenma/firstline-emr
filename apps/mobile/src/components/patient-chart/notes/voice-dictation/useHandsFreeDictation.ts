@@ -33,6 +33,8 @@ const FIELD_LABELS: Record<DictationField, string> = {
 
 const TRANSITION_PROMPT = 'Got it. Moving on.';
 const COMPLETION_PROMPT = 'All done. Check your note, then save it.';
+// When the chart keeps the dictation as a draft while it runs (useDictationDraftAutosave).
+const COMPLETION_PROMPT_DRAFT = 'All done. Your note is saved as a draft. Check it, then publish it.';
 const TTS_TO_STT_DELAY_MS = 250;
 const DEBUG_PREFIX = '[VoiceDictation:HandsFree]';
 
@@ -73,7 +75,15 @@ export interface UseHandsFreeDictationReturn {
   reset: () => void;
 }
 
-export function useHandsFreeDictation(): UseHandsFreeDictationReturn {
+export interface UseHandsFreeDictationOptions {
+  /** The dictation is kept as a draft note while it runs: the closing prompt says so. */
+  keptAsDraft?: boolean;
+}
+
+export function useHandsFreeDictation(
+  options: UseHandsFreeDictationOptions = {},
+): UseHandsFreeDictationReturn {
+  const completionPrompt = options.keptAsDraft ? COMPLETION_PROMPT_DRAFT : COMPLETION_PROMPT;
   const [state, setState] = useState<HandsFreeState>('idle');
   const [currentFieldIndex, setCurrentFieldIndex] = useState(0);
   const [fieldValues, setFieldValues] = useState<Record<DictationField, string>>({
@@ -209,12 +219,12 @@ export function useHandsFreeDictation(): UseHandsFreeDictationReturn {
       // All fields done → review
       setState('review');
       try {
-        await tts.speak(COMPLETION_PROMPT);
+        await tts.speak(completionPrompt);
       } catch {
         // ignore
       }
     }
-  }, [tts]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tts, completionPrompt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const startListeningForField = useCallback(async () => {
     triggerDetectedRef.current = false;

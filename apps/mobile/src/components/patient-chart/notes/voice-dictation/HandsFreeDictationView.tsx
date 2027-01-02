@@ -29,6 +29,7 @@ import { useProofreadingSuggestions } from './useProofreadingSuggestions';
 import { ProofreadingSuggestionCard } from './ProofreadingSuggestionCard';
 import { TriggerWordIndicator } from './TriggerWordIndicator';
 import type { DictationResult } from './useVoiceDictation';
+import { useDictationReport, type DictationChangeHandler } from './useDictationReport';
 import { typeStyles, fontForWeight } from '../../../../theme/typography';
 
 const NUM_LEVEL_BARS = 5;
@@ -40,15 +41,28 @@ interface HandsFreeDictationViewProps {
   onSaveDraft?: (fields: DictationResult) => void;
   /** Publish straight from the review (every field filled). */
   onPublish?: (fields: DictationResult) => void;
+  /** Each change of the text (live sentence included), for the crash-safe draft. */
+  onDictationChange?: DictationChangeHandler;
+  /** Cancel was tapped mid-dictation; gets the text so far (before it is cleared). */
+  onCancel?: (fields: DictationResult) => void;
 }
 
 export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
   onFieldsReady,
   onSaveDraft,
   onPublish,
+  onDictationChange,
+  onCancel,
 }) => {
   const colors = useThemeColors();
-  const hf = useHandsFreeDictation();
+  const hf = useHandsFreeDictation({ keptAsDraft: !!onDictationChange });
+  const currentText = useDictationReport({
+    values: hf.fieldValues,
+    currentField: hf.currentField,
+    live: hf.liveTranscript,
+    listening: hf.state === 'listening',
+    onChange: onDictationChange,
+  });
   const pulseAnim = React.useRef(new Animated.Value(1)).current;
 
   // LLM proofreading — only active in review state
@@ -331,7 +345,10 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
         <View style={styles.cancelContainer}>
           <TouchableOpacity
             style={[styles.cancelButton, { borderColor: colors.border }]}
-            onPress={hf.cancel}
+            onPress={() => {
+              onCancel?.(currentText);
+              hf.cancel();
+            }}
           >
             <X size={16} color={colors.textSecondary} />
             <Text style={[styles.cancelText, { color: colors.textSecondary }]}>
@@ -350,9 +367,11 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
         Review & Edit
       </Text>
       <Text style={[styles.reviewDesc, { color: colors.textSecondary }]}>
-        {onSaveDraft
-          ? 'Edit any field below, then save the note. Nothing is kept until you save.'
-          : 'Edit any fields below, then tap Fill Note to finish.'}
+        {onDictationChange
+          ? 'Your note is kept as a draft while you dictate. Edit any field, then save or publish it.'
+          : onSaveDraft
+            ? 'Edit any field below, then save the note. Nothing is kept until you save.'
+            : 'Edit any fields below, then tap Fill Note to finish.'}
       </Text>
 
       <ScrollView

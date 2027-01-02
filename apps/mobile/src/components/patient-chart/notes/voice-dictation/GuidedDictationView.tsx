@@ -28,6 +28,7 @@ import { useProofreadingSuggestions } from './useProofreadingSuggestions';
 import { ProofreadingSuggestionCard } from './ProofreadingSuggestionCard';
 import { TriggerWordIndicator } from './TriggerWordIndicator';
 import type { DictationResult } from './useVoiceDictation';
+import { useDictationReport, type DictationChangeHandler } from './useDictationReport';
 import { typeStyles, fontForWeight } from '../../../../theme/typography';
 
 const NUM_LEVEL_BARS = 5;
@@ -39,6 +40,8 @@ interface GuidedDictationViewProps {
   onPublish?: (fields: DictationResult) => void;
   /** Pre-fill fields with existing content (e.g. from a draft note) */
   initialContent?: DictationResult;
+  /** Each change of the text (live sentence included), for the crash-safe draft. */
+  onDictationChange?: DictationChangeHandler;
 }
 
 export const GuidedDictationView: React.FC<GuidedDictationViewProps> = ({
@@ -46,9 +49,18 @@ export const GuidedDictationView: React.FC<GuidedDictationViewProps> = ({
   onSaveDraft,
   onPublish,
   initialContent,
+  onDictationChange,
 }) => {
   const colors = useThemeColors();
   const fd = useFieldDictation({ initialValues: initialContent });
+  useDictationReport({
+    values: fd.fieldValues,
+    currentField: DICTATION_FIELDS[fd.currentFieldIndex]?.key ?? 'procedureName',
+    live: fd.liveTranscript,
+    listening: fd.isListening,
+    placement: fd.dictationMode === 'prepend' ? 'prepend' : 'append',
+    onChange: onDictationChange,
+  });
 
   // LLM proofreading — reuses the same model as Smart Note Extraction
   const llmAvailable = isVoiceLLMModelDownloaded();

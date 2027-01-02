@@ -23,6 +23,8 @@ import { HandsFreeDictationView } from './HandsFreeDictationView';
 import { SmartDictationView } from './SmartDictationView';
 import type { DictationResult } from './useVoiceDictation';
 import { DICTATION_PRIVACY_TIP } from './dictationPrivacy';
+import type { DictationChangeHandler } from './useDictationReport';
+import { appendDictatedText, hasDictatedText } from './dictationDraft';
 import { typeStyles, fontForWeight } from '../../../../theme/typography';
 
 type TabKey = 'guided' | 'handsfree' | 'smart';
@@ -44,6 +46,12 @@ interface VoiceDictationSheetProps {
   initialContent?: DictationResult;
   /** Fires once the sheet has fully closed (see BottomSheet's onDismissed). */
   onDismissed?: () => void;
+  /** Each change of the dictated text, for the crash-safe draft (useDictationDraftAutosave). */
+  onDictationChange?: DictationChangeHandler;
+  /** Hands-Free's Cancel was tapped mid-dictation, with the text so far. */
+  onHandsFreeCancel?: (fields: DictationResult) => void;
+  /** The text dictated so far: a tab opened after a switch starts from it. */
+  currentText?: () => DictationResult | undefined;
 }
 
 export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
@@ -54,9 +62,15 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
   onPublish,
   initialContent,
   onDismissed,
+  onDictationChange,
+  onHandsFreeCancel,
+  currentText,
 }) => {
   const colors = useThemeColors();
   const [showInfo, setShowInfo] = useState(false);
+  // A tab opened after a switch starts from what was dictated so far, not from scratch.
+  const [tabSeed, setTabSeed] = useState<DictationResult | undefined>(undefined);
+  const viewContent = hasDictatedText(tabSeed) ? tabSeed : initialContent;
 
   // Native STT is always available (no model download needed)
   const llmReady =
@@ -76,7 +90,14 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
   const handleClose = () => {
     onClose();
     setActiveTab('guided');
+    setTabSeed(undefined);
     setShowInfo(false);
+  };
+
+  const switchTab = (key: TabKey) => {
+    if (key === activeTab) return;
+    setTabSeed(currentText?.());
+    setActiveTab(key);
   };
 
   const handleFieldsReady = (fields: DictationResult) => {
@@ -110,7 +131,7 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
                     backgroundColor: colors.primary,
                   },
                 ]}
-                onPress={() => setActiveTab(tab.key)}
+                onPress={() => switchTab(tab.key)}
                 disabled={!tab.available}
               >
                 <Text
@@ -232,7 +253,8 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
                 onPublish(fields);
                 handleClose();
               } : undefined}
-              initialContent={initialContent}
+              initialContent={viewContent}
+              onDictationChange={onDictationChange}
             />
           )}
           {activeTab === 'handsfree' && (
@@ -246,10 +268,16 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
                 onPublish(fields);
                 handleClose();
               } : undefined}
+              onDictationChange={onDictationChange}
+              onCancel={onHandsFreeCancel}
             />
           )}
           {activeTab === 'smart' && (
-            <SmartDictationView onFieldsReady={handleFieldsReady} />
+            // Smart returns only the new text: add it to the draft's own text.
+            <SmartDictationView
+              onFieldsReady={fields =>
+                handleFieldsReady(viewContent ? appendDictatedText(viewContent, fields) : fields)}
+            />
           )}
         </View>
       </View>
