@@ -26,6 +26,11 @@ describe("public pages, signed out", () => {
     "/portal/open",
     "/api/portal/session",
     "/api/portal-bot/link",
+    // The page for local staff (a link from a mission's drugs sheet) and its two routes: the
+    // routes check the link's code, then the proof for that one link, themselves.
+    "/mission-drugs/madeup-link",
+    "/api/mission-drug-report/madeup-link",
+    "/api/mission-drug-report/madeup-link/unlock",
   ])("%s opens", async (path) => {
     expect(await signedOut(path)).toEqual({ passes: true, to: null });
   });
@@ -42,6 +47,10 @@ describe("public pages, signed out", () => {
     // Only /portal and /portal/… are the portal's.
     "/portalx",
     "/portal-prototype",
+    // Only what is under /mission-drugs/ is the page for local staff.
+    "/mission-drugs",
+    "/mission-drugsx",
+    "/mission-drugs-other/madeup-link",
   ])(
     "%s still asks for sign-in",
     async (path) => {

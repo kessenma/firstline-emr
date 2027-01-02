@@ -275,6 +275,7 @@ async function applyPart(
   input: SheetPartInput<SheetPart>,
   who: { id: string; name: string },
   now: Date,
+  report: SheetSaveReport | null = null,
 ): Promise<{ row: MissionDrugSheetRowDb; outcome: SheetPartOutcome }> {
   const claimed = new Date(input.typedAt);
   // A time that has not come yet is not believed: the moment it arrived is used, and the history line carries no typed time.
@@ -292,7 +293,7 @@ async function applyPart(
     byName: who.name,
     typedAt: ahead ? null : typed,
     at: now,
-    via: "web" as const,
+    via: report ? ("report" as const) : ("web" as const),
   };
   if (!typedLast(typed.getTime(), stands ? stands.getTime() : null)) {
     await tx.insert(missionDrugSheetChanges).values({ ...line, before: { ...stamp.values, byName: stamp.byName, at: stamp.at }, kept: false });
@@ -315,7 +316,11 @@ async function applyPart(
     .update(missionDrugSheetRows)
     .set({
       ...values,
-      ...(part === "on_site" ? { onSiteByName: who.name, onSiteAt: typed } : {}),
+      // The on-site part says where it came from: a report line a keeper took names its sender,
+      // and a value a keeper typed afterwards is the team's again.
+      ...(part === "on_site"
+        ? { onSiteByName: who.name, onSiteAt: typed, source: report ? ("local_report" as const) : ("team" as const), reportedByName: report ? report.reportedByName : null }
+        : {}),
       ...(part === "needed" ? { neededByName: who.name, neededAt: typed } : {}),
       updatedById: who.id,
       updatedByName: who.name,
@@ -416,6 +421,15 @@ async function insertRow(
   return row;
 }
 
+/**
+ * A save that carries a line of a report from the clinic (phase DR5): the row then says who
+ * reported it, and the history line says it came by a report. The rule and the steps of the
+ * save are the same.
+ */
+export interface SheetSaveReport {
+  reportedByName: string;
+}
+
 /** Saves one row: a new one, or the changed parts of a stored one. One transaction, one history line per part. */
 export async function saveDrugSheetRow(
   missionId: string | null,
@@ -424,7 +438,23 @@ export async function saveDrugSheetRow(
   byName: string,
   now: Date = new Date(),
 ): Promise<SheetSave> {
-  return db.transaction(async (tx) => {
+  return db.transaction((tx) => saveDrugSheetRowIn(tx, missionId, input, session, byName, now));
+}
+
+/**
+ * The save itself, inside a transaction the caller holds: the ONE way a row of the sheet is
+ * written. It asks `sheetAccess` itself, every time, whoever calls it.
+ */
+export async function saveDrugSheetRowIn(
+  tx: MyCasesTx,
+  missionId: string | null,
+  input: DrugSheetSaveInput,
+  session: Caller,
+  byName: string,
+  now: Date = new Date(),
+  report: SheetSaveReport | null = null,
+): Promise<SheetSave> {
+  {
     const access = await sheetAccess(tx, missionId, session);
     if (!access) return { ok: false, why: "not_found" } as const;
     if (!access.may.includes("keep")) return { ok: false, why: "not_allowed" } as const;
@@ -450,13 +480,13 @@ export async function saveDrugSheetRow(
       // The rest of the row is stored first. When this very save changed the unit, it cleared the
       // numbers itself: what the sender saw of them before is no sign of someone else's change.
       const own = row.amountUnit !== unitBefore && part !== "row" ? { ...partInput, seen: null } : partInput;
-      const applied = await applyPart(tx, row, part, own, who, now);
+      const applied = await applyPart(tx, row, part, own, who, now, report);
       row = applied.row;
       outcomes.push(applied.outcome);
     }
     const [view] = await viewsOf(tx, [row], now);
     return { ok: true, response: { row: view, outcomes, may: access.may } } as const;
-  });
+  }
 }
 
 export type SheetAdd = { ok: true; added: number; sheet: DrugSheetResponse } | { ok: false; why: "not_found" | "not_allowed" };

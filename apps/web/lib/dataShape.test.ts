@@ -143,6 +143,7 @@ describe("where a phone's session token is read", () => {
     "lib/passwordResetProof.ts": "the proof a password reset step hands to the next",
     "lib/confirmations/loginToken.ts": "the sign-in step token while a Telegram approval is waited for",
     "lib/rx-access-gate.ts": "a patient's pass to a prescription page",
+    "lib/anesthesia/drugReportProof.ts": "local staff's pass to the page of one link for reporting a clinic's drugs",
     "lib/server/videoCall.ts": "a call's capture token",
     "lib/fhir/api/auth/assertion.ts": "an API client's signed assertion",
     "lib/webSessionCookie.ts": "the browser's own session cookie",

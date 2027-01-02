@@ -166,6 +166,12 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     // answers a registration challenge's token while one is open, 404 otherwise. Only this
     // folder: nothing else under /.well-known/ opens.
     "/.well-known/firstline-push/",
+    // The page for local staff (docs/features/anesthesia/drugs-on-a-mission, phase DR5): a link
+    // with a random id, behind a six-digit code. The page shows nothing by itself; its two routes
+    // check the code, then a short-lived proof for that one link (lib/anesthesia/drugReports.ts).
+    // Trailing slashes, so nothing else that starts with the same letters opens.
+    "/mission-drugs/",
+    "/api/mission-drug-report/",
   ];
 
   // Check if the current path matches any of the public routes

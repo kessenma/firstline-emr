@@ -235,6 +235,8 @@ export const TABLE_DECISIONS: Readonly<Record<string, TableDecision>> = {
   anesthesia_list_changes: setting("the history of the drug list and the templates; the name stays as text"),
   mission_drug_sheet_rows: setting("a mission's drugs sheet; who changed a row last is cleared, the names stay as text"),
   mission_drug_sheet_changes: setting("the sheet's history; the account is cleared, the name stays as text"),
+  mission_drug_reports: setting("links for local staff and their reports; who made and who reviewed one is cleared, the names stay as text"),
+  mission_drug_report_attempts: noLink("the record of use of a link for local staff: it names no account, and goes with its link"),
   case_templates: setting(),
   chart_access_grants: account,
   chart_access_log: { how: "kept", note: "rows about removed patients go (steps); looks at other charts stay on record" },

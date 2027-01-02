@@ -119,6 +119,8 @@ export interface MissionDrugSheetViewProps {
   names?: { open(): void; panel: React.ReactNode | null };
   /** "Print or save the list" (phase DR4): what the button does and, while it is open, the list. For everyone who reads the sheet. */
   packing?: { open(): void; list: React.ReactNode | null };
+  /** "Ask the clinic" and the reports that came back (phase DR5): drawn only for someone who keeps the sheet. */
+  reports?: React.ReactNode;
   on: SheetViewHandlers;
 }
 
@@ -429,6 +431,11 @@ function SheetRow({ row, props, canKeep }: { row: DrugSheetRowView; props: Missi
             <bdi>{partValueWords("on_site", { ...row, unit: row.amountUnit })}</bdi>
           </Text>
           <Stamp byName={onSite.byName} at={onSite.at} now={now} formatWhen={formatWhen} />
+          {row.source === "local_report" && row.reportedByName && (
+            <Text role="caption" tone="muted" className="break-words" data-reported-by>
+              {t("reported by {name}", { name: row.reportedByName })}
+            </Text>
+          )}
         </Cell>
         <Cell label={t("Needed")} data-cell="needed">
           <Text role="body" tone="default" className="break-words">
@@ -663,6 +670,7 @@ export function MissionDrugSheetView(props: MissionDrugSheetViewProps) {
           </section>
           {canKeep ? (props.names?.panel ?? null) : null}
           {props.packing?.list ?? null}
+          {canKeep ? (props.reports ?? null) : null}
           <KeepersBlock sheet={sheet} busy={busy} on={on} />
         </>
       )}
