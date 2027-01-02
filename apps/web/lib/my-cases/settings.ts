@@ -28,6 +28,7 @@ import {
 } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoAccountFilter, demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { copyDrugSheet } from "@/lib/anesthesia/drugSheet";
 import { copyMissionAnesthesiaSettings } from "@/lib/anesthesia/missionSettings";
 import { isMissionMember } from "@/lib/missions/membership";
 import { MyCasesError, invalid, notFound, sessionName } from "./http";
@@ -349,6 +350,8 @@ export async function copyApply(
     await upsertSettings(tx, to, values, session.userId);
     // The mission's Anesthesia settings go with the rest (anesthesia round 2, D17).
     await copyMissionAnesthesiaSettings(tx, input.fromMissionId, input.toMissionId, session, sessionName(session));
+    // So do the rows of its drugs sheet: what is needed is kept, what is on site is not known (drugs plan, D1).
+    await copyDrugSheet(tx, input.fromMissionId, input.toMissionId, session, sessionName(session));
     if (input.includeLocalStaff) {
       const have = new Set(to.localStaff.map((s) => s.name.toLowerCase()));
       const fresh = from.localStaff.filter((s) => s.active && !have.has(s.name.toLowerCase()));
