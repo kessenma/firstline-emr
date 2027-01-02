@@ -1,1 +1,2 @@
 - 2027-01-01: A short case is started and charted on the phone, on one screen: kind and place, doses, drips, an optional round, a note, the short Missing list, Finish and Sign record.
+- 2027-01-02: The start form asks which mission the case is on, as the start of a full case does.
