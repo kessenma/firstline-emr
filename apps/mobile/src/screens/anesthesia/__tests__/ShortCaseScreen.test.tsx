@@ -9,6 +9,7 @@ import type { LimitTable } from '@firstline/shared/anesthesia';
 let mockCaseRows: Record<string, unknown>[] = [];
 let mockEventRows: Record<string, unknown>[] = [];
 let mockDoseRows: Record<string, unknown>[] = [];
+let mockInfusionRows: Record<string, unknown>[] = [];
 // What the mission rule reads: the missions, who is on them, and the case lists' slim rows.
 let mockMissionRows: Record<string, unknown>[] = [];
 let mockMemberRows: Record<string, unknown>[] = [];
@@ -24,6 +25,8 @@ const mockQuery = jest.fn((sql: string) => ({
       ? mockEventRows
       : /FROM case_doses /.test(sql)
         ? mockDoseRows
+        : /FROM case_infusion_steps /.test(sql)
+          ? mockInfusionRows
         : /FROM missions /.test(sql)
           ? mockMissionRows
           : /FROM team_members /.test(sql)
@@ -54,6 +57,7 @@ const mockMe = { id: 'user-1', name: 'Dr Amira Haddad', deviceId: 'device-1' };
 const mockWrites = {
   addEvent: jest.fn(async (..._args: unknown[]) => {}),
   addDose: jest.fn(async (..._args: unknown[]) => {}),
+  addInfusionStep: jest.fn(async (..._args: unknown[]) => {}),
   signCase: jest.fn(async (..._args: unknown[]) => {}),
   startShortCase: jest.fn(async (..._args: unknown[]) => 'case-new'),
   startCase: jest.fn(async (..._args: unknown[]) => 'case-full'),
@@ -64,6 +68,7 @@ jest.mock('../../../services/anesthesiaCases', () => ({
   takeCharting: jest.fn(async () => {}),
   addEvent: (...args: unknown[]) => mockWrites.addEvent(...args),
   addDose: (...args: unknown[]) => mockWrites.addDose(...args),
+  addInfusionStep: (...args: unknown[]) => mockWrites.addInfusionStep(...args),
   signCase: (...args: unknown[]) => mockWrites.signCase(...args),
   startShortCase: (...args: unknown[]) => mockWrites.startShortCase(...args),
   startCase: (...args: unknown[]) => mockWrites.startCase(...args),
@@ -194,6 +199,7 @@ beforeEach(() => {
   mockCaseRows = [shortRow];
   mockEventRows = [started];
   mockDoseRows = [];
+  mockInfusionRows = [];
   mockMissionRows = [];
   mockMemberRows = [];
   mockListedRows = [];
@@ -323,6 +329,65 @@ describe('an open short case: one screen', () => {
     expect(view.getAllByLabelText(/^Drug list: /).length).toBeGreaterThan(3);
     // Nothing is filled in for the person.
     expect(view.getByTestId('anesthesia-dose-value').props.children).toBe('_');
+  });
+});
+
+describe('a short case with a drip that was never stopped', () => {
+  // A made-up drug; 7 ml/h is a test value.
+  const drip = entry('drip-1', '2026-03-03T14:10:00.000Z', { infusion_id: 'drip-1', step: 'start', drug: 'Test drug A', rate: 7, rate_unit: 'ml/h' });
+  const ended = entry('ev-end', '2026-03-03T14:30:00.000Z', { kind: 'anesthesia_end' });
+  const note = entry('ev-note', '2026-03-03T14:20:00.000Z', { kind: 'note', detail: 'Made-up note' });
+  const noStop = /^Test drug A drip: no stop charted, started \d\d:\d\d$/;
+
+  it('while the case runs the drip reads as running and is no gap', async () => {
+    mockEventRows = [started, note];
+    mockInfusionRows = [drip];
+    const view = await openCase();
+    expect(view.getByTestId('anesthesia-running-drips-title').props.children).toBe('Drips running');
+    expect(view.getByTestId('anesthesia-drip-line-drip-1').props.children).toMatch(/^Test drug A · 7 ml\/h · running /);
+    expect(within(view.getByTestId('anesthesia-missing')).queryByText(noStop)).toBeNull();
+  });
+
+  it('finished: the Missing list names it, Sign says so, and the drip no longer reads "running"', async () => {
+    mockCaseRows = [{ ...shortRow, status: 'recovery' }];
+    mockEventRows = [started, note, ended];
+    mockInfusionRows = [drip];
+    const view = await openCase();
+    const missing = within(view.getByTestId('anesthesia-missing'));
+    expect(missing.getByText('Missing (1)')).toBeTruthy();
+    expect(missing.getByText(noStop)).toBeTruthy();
+    // Still the draft it is.
+    expect(view.getByTestId('anesthesia-short-missing-note')).toBeTruthy();
+    expect(view.getByTestId('anesthesia-running-drips-title').props.children).toBe('Drips');
+    expect(view.getByTestId('anesthesia-drip-line-drip-1').props.children).toMatch(noStop);
+    expect(view.queryByText(/running \d/)).toBeNull();
+    // A gap does not hold the signature back, and the stop stays a person's to chart.
+    expect(view.getByTestId('anesthesia-drip-stop-drip-1')).toBeTruthy();
+    fireEvent.press(view.getByTestId('anesthesia-sign-record'));
+    expect(view.getByText('1 thing is missing. The record can still be signed.')).toBeTruthy();
+    expect(view.queryByText('Nothing is missing.')).toBeNull();
+    await act(async () => {
+      fireEvent.press(view.getByTestId('anesthesia-confirm-sign'));
+    });
+    expect(mockWrites.signCase).toHaveBeenCalledWith('case-1');
+    // Nothing was charted for the person: no stop entry, no end, no total.
+    expect(mockWrites.addInfusionStep).not.toHaveBeenCalled();
+    expect(mockWrites.addEvent).not.toHaveBeenCalled();
+  });
+
+  it('signed: it reads that no stop was charted, with no minutes, whatever the time is now', async () => {
+    mockCaseRows = [{ ...shortRow, status: 'signed', signed_at: '2026-03-03T15:00:00.000Z', signed_by_name: 'Dr Amira Haddad' }];
+    mockEventRows = [started, note, ended];
+    mockInfusionRows = [drip];
+    const view = await openCase();
+    expect(view.getByTestId('anesthesia-running-drips-title').props.children).toBe('Drips');
+    expect(view.getByTestId('anesthesia-drip-line-drip-1').props.children).toMatch(noStop);
+    expect(view.queryByText(/running \d/)).toBeNull();
+    expect(within(view.getByTestId('anesthesia-missing')).getByText(noStop)).toBeTruthy();
+    expect(view.queryByTestId('anesthesia-drip-stop-drip-1')).toBeNull();
+    await act(async () => {
+      await Promise.resolve();
+    });
   });
 });
 

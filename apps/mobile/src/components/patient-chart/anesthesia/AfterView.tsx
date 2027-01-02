@@ -12,6 +12,7 @@ import { borderRadius, spacing, typography } from '../../../utils/theme';
 import {
   DRAFT_LABEL,
   afterLines,
+  caseIsOver,
   formatClock,
   lastReadingLine,
   type CaseHandoff,
@@ -147,11 +148,12 @@ export const AfterView: React.FC<{
         ))}
       </View>
 
-      {/* "1 drip still running": said here after Anesthesia end, with the way to stop it. */}
+      {/* A drip with no stop: said here after Anesthesia end ("no stop charted"), with the way to chart the stop. */}
       <RunningDrips
         steps={infusionSteps}
         nowMs={nowMs}
         canChart={canChart && !!onDripRate && !!onDripStop}
+        caseOver={caseIsOver({ record, signed })}
         onNewRate={(id) => onDripRate?.(id)}
         onStop={(id) => onDripStop?.(id)}
         countLine

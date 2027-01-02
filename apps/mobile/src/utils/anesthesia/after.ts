@@ -29,7 +29,7 @@ import {
 import { t } from '@firstline/shared/i18n';
 import { recordValue, recordWord, screenReader } from './reader';
 import type { MarkerOfPerson } from '@firstline/shared/my-cases';
-import { dripsStillRunningLine, runningDripLine, runningDrips } from './drips';
+import { dripLine, runningDrips } from './drips';
 import type { PhoneEvent } from './rows';
 
 /** The event kind of the note after. `case_events.kind` is text; this one is the phone's. */
@@ -127,8 +127,12 @@ export function handoverSummary(input: {
   const fluids = fluidTotals(record.fluids);
   for (const k of FLUID_KINDS) if (fluids[k.key] > 0) out.push(`${recordWord(k.total)}: ${recordValue(`${formatAmount(fluids[k.key])} ml`)}`);
   const dripSteps = input.infusionSteps ?? [];
+  // A drip with no stop. While the case runs it is read as running, with its rate and time. Once
+  // the end is charted nobody here knows that it runs: it reads "no stop charted" and when it
+  // was started, and no minutes count.
   for (const drip of runningDrips(dripSteps)) {
-    out.push(`Drip still running: ${input.nowMs === undefined ? drip.drug.trim() : runningDripLine(drip, input.nowMs)}`);
+    if (end !== null) out.push(dripLine(drip, end, true));
+    else out.push(`Drip still running: ${input.nowMs === undefined ? drip.drug.trim() : dripLine(drip, input.nowMs, false)}`);
   }
   // A stopped drip under its own unit, never added to the drug's doses (plan D19).
   const running = new Set(runningDrips(dripSteps).map((d) => d.infusionId));
@@ -184,15 +188,13 @@ export function recoveryNoteLine(e: Pick<PhoneEvent, 'detail'>): string {
 export function afterMissing(
   record: CaseRecord,
   afterNotes: readonly PhoneEvent[],
-  round2: { infusionSteps?: readonly CaseInfusionStep[]; handoffs?: readonly CaseHandoff[] } = {},
+  round2: { handoffs?: readonly CaseHandoff[] } = {},
 ): { key: string; text: string }[] {
   if (stepTimes(record).anesthesia_end === undefined) return [];
   const out: { key: string; text: string }[] = [];
   if (active(afterNotes).length === 0) out.push({ key: 'recovery_note', text: t('No note after the case (any complication?)') });
-  // Round 2. A drip with no stop after "Anesthesia end", and nothing charted about where the
-  // patient went. Gaps only: the record can still be signed.
-  const drips = dripsStillRunningLine(round2.infusionSteps ?? []);
-  if (drips) out.push({ key: 'drips_running', text: drips });
+  // Round 2. Nothing charted about where the patient went. Gaps only: the record can still be
+  // signed. (A drip with no stop is listed by the shared Missing list, for every kind of case.)
   if (round2.handoffs && currentHandoff(round2.handoffs) === null) {
     out.push({ key: 'handoff', text: 'Where the patient went is not charted' });
   }

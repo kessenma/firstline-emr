@@ -112,7 +112,8 @@ export const ShortCaseView: React.FC<{
 
   const actions = (
     <>
-      <RunningDrips steps={infusionSteps} nowMs={nowMs} canChart={charts} onNewRate={onDripRate} onStop={onDripStop} />
+      {/* Finished or signed: a drip with no stop no longer reads "running" and counts no minutes. */}
+      <RunningDrips steps={infusionSteps} nowMs={nowMs} canChart={charts} caseOver={signed || model.finished} onNewRate={onDripRate} onStop={onDripStop} />
       {charts ? (
         <View style={styles.actions} testID="anesthesia-short-actions">
           <View style={styles.actionRow}>

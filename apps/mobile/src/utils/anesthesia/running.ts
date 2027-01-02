@@ -28,7 +28,7 @@ import {
 } from '@firstline/shared/anesthesia';
 import { t } from '@firstline/shared/i18n';
 import { recordValue, recordWord, screenReader } from './reader';
-import { runningDripLine, runningDrips } from './drips';
+import { dripLine, runningDrips } from './drips';
 
 export interface RunningNow {
   /** Timers and the last readings. */
@@ -71,7 +71,8 @@ export function runningNow(input: {
   }
   if (timers.sinceSpinalMs !== null) now.push(t('{time} since the spinal', { time: formatElapsed(timers.sinceSpinalMs) }));
   if (timers.tourniquetUpMs !== null) now.push(t('Tourniquet up {time}', { time: formatElapsed(timers.tourniquetUpMs) }));
-  for (const drip of runningDrips(steps)) now.push(`Drip: ${runningDripLine(drip, nowMs)}`);
+  // After the end a drip with no stop is not read as running: "no stop charted", no minutes.
+  for (const drip of runningDrips(steps)) now.push(timers.endMs === null ? `Drip: ${dripLine(drip, nowMs, false)}` : dripLine(drip, nowMs, true));
   const next = nextStep(template, record, anesCase.skippedSteps);
   if (next) now.push(t('Next step: {step}', { step: recordWord(stepLabel(next)) }));
 

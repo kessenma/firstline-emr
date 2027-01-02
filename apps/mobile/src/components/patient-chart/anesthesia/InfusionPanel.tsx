@@ -45,7 +45,7 @@ import {
   figureAtStop,
   ratePeriods,
   ratePeriodsLines,
-  runningDripLine,
+  dripLine,
 } from '../../../utils/anesthesia/drips';
 import {
   dripRateDraftFor,
@@ -235,7 +235,7 @@ const StartForm: React.FC<CommonProps & { template: CaseTemplate; lists: Anesthe
 
 // --- A change of rate ---
 
-const RateForm: React.FC<CommonProps & { drip: Infusion }> = ({ drip, nowMs, onClose, onSave }) => {
+const RateForm: React.FC<CommonProps & { drip: Infusion; caseOver: boolean }> = ({ drip, caseOver, nowMs, onClose, onSave }) => {
   const colors = useThemeColors();
   const [draft, setDraft] = useState<DripRateDraft>(() => dripRateDraftFor(drip));
   const [minutesAgo, setMinutesAgo] = useState(0);
@@ -267,7 +267,7 @@ const RateForm: React.FC<CommonProps & { drip: Infusion }> = ({ drip, nowMs, onC
       footer={<BigButton label={saving ? 'Saving…' : 'Save rate'} onPress={submit} disabled={saving} testID="anesthesia-drip-save-rate" />}
     >
       <Text style={[styles.line, { color: colors.text }]} testID="anesthesia-drip-now">
-        {runningDripLine(drip, nowMs)}
+        {dripLine(drip, nowMs, caseOver)}
       </Text>
       <View ref={typing} collapsable={false}>
         <Notes lines={error ? [error] : []} tone="error" />
@@ -396,8 +396,10 @@ export const InfusionPanel: React.FC<
     figureShown: boolean;
     /** A case without a template (a short case): the start form opens on the drug list, with no words about a template. */
     noTemplate?: boolean;
+    /** The case is over (end charted, or signed): the New rate form's line does not say "running" or count minutes. */
+    caseOver?: boolean;
   }
-> = ({ mode, steps, template, lists = BUILT_IN_LISTS, figureShown, noTemplate = false, nowMs, onClose, onSave }) => {
+> = ({ mode, steps, template, lists = BUILT_IN_LISTS, figureShown, noTemplate = false, caseOver = false, nowMs, onClose, onSave }) => {
   const colors = useThemeColors();
   const drip = useMemo(
     () => (mode.kind === 'start' ? null : (infusionsOf(steps).find((d) => d.infusionId === mode.infusionId) ?? null)),
@@ -421,7 +423,7 @@ export const InfusionPanel: React.FC<
     );
   }
   return mode.kind === 'rate' ? (
-    <RateForm drip={drip} nowMs={nowMs} onClose={onClose} onSave={onSave} />
+    <RateForm drip={drip} caseOver={caseOver} nowMs={nowMs} onClose={onClose} onSave={onSave} />
   ) : (
     <StopForm drip={drip} figureShown={figureShown} nowMs={nowMs} onClose={onClose} onSave={onSave} />
   );
