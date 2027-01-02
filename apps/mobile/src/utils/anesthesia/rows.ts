@@ -20,8 +20,10 @@ import {
   SURGICAL_CASE_STATUSES,
   byHappened,
   caseShape,
+  isShortCase,
   monitorsOrNone,
   MONITORS,
+  shortCaseKindOf,
 } from '@firstline/shared/anesthesia';
 import type {
   AnesCase,
@@ -43,6 +45,7 @@ import type {
   Monitors,
   PauseKey,
   RoundValues,
+  ShortCaseKind,
   StaffingMode,
   StartCaseValue,
   StepKind,
@@ -170,6 +173,13 @@ export interface PhoneCase extends Omit<AnesCase, 'status'> {
   staffingChosen?: boolean;
   /** False while the monitors question is not stored: `monitors` then has none in use. */
   monitorsAnswered?: boolean;
+  /**
+   * Round 2: set on a short case only (anesthesia work outside an operation), with what it was
+   * for. Left out on an operation, so a row from before round 2 reads exactly as it did. The
+   * kind is set when the case is made and never changes.
+   */
+  kind?: 'short';
+  shortKind?: ShortCaseKind | null;
   encounterId: string | null;
   missionId: string | null;
   hospital: string | null;
@@ -218,6 +228,8 @@ export function caseFromRow(row: Row | null | undefined): PhoneCase | null {
     chartingSince: text(row.charting_since),
     createdById: text(row.created_by_id),
     receivedAt: text(row.received_at),
+    // A value this build does not know reads as an operation (caseKindOf).
+    ...(isShortCase(row) ? { kind: 'short' as const, shortKind: shortCaseKindOf({ kind: row.kind, shortKind: row.short_kind }) } : {}),
   };
 }
 
