@@ -27,6 +27,25 @@ before changing the feature, and keep it current afterwards (page, code list, on
 big changes). The rules are in [AGENTS.md](AGENTS.md) ("Docs and code stay linked") and
 [apps/docs/CLAUDE.md](apps/docs/CLAUDE.md).
 
+## Changelog
+
+A change people notice (staff, admins or IT) gets one line under `## [Unreleased]` in
+[CHANGELOG.md](CHANGELOG.md), in the right group (`Added`, `Changed`, `Deprecated`, `Removed`,
+`Fixed`, `Security`, or `Upgrade notes` for steps IT takes), in the same pull request:
+
+- [staff] [phone, web] Notes keep your draft when the app closes.
+
+One line per feature, not per change: a follow-up or fix to something still under `[Unreleased]`
+edits that line instead of adding one.
+
+Who: `staff`, `admins` or `it`. Where: `web`, `phone`, `server`. Upgrade notes have no tags. Never
+type a version or a date: the release step stamps them. Write it plainly and briefly; a security
+fix gets a plain line at most. Refactors, tests and docs-only changes get no line. Check with
+`bun scripts/release/changelog.ts check` (CI runs it). A change that makes phones download again
+(sync rules) or needs a manual step (a dropped column) also gets an upgrade note; database changes
+phones read follow "add, move, then remove"
+([developers/database-and-migrations](https://docs.firstline.care/developers/database-and-migrations/)).
+
 ## Open questions go on the questions site
 
 Questions for the maintainer go on a board of the private questions site, one board per plan,
