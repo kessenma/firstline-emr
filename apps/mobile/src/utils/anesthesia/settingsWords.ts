@@ -61,7 +61,7 @@ export const SETTINGS_SENTENCES: readonly MessageDescriptor[] = [
   msg('Theatre list: show the last round'),
   msg('On a case that is running or in recovery, the Theatre list shows the last charted round and how long ago it was charted, as plain text.'),
   msg('Minutes between rounds in recovery'),
-  msg("How often rounds are charted in recovery on this mission. It is kept for the record's recovery screen, which does not use it yet. It is not an alarm: nothing sounds and nothing is coloured."),
+  msg("How often rounds are charted in recovery on this mission. The After tab in the phone app counts with it. It is not an alarm: nothing sounds and nothing is coloured."),
   msg('minutes'),
   msg('Where patients go after a case'),
   msg('The places offered when someone charts where a patient went. Switch a place off to leave it out, or add one of your own.'),

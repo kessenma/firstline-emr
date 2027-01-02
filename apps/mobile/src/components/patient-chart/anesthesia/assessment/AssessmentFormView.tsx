@@ -3,7 +3,7 @@
 // The assessment before anesthesia as a form on the phone: the web chart's form
 // (AssessmentForm.tsx) drawn for a phone. Its items, their order, their choices and every word
 // come from @firstline/shared/anesthesia (webAssessment.ts); the phone adds only how a fasting
-// time is typed (utils/anesthesia/assessment.ts).
+// time is picked: on the phone's own date and time wheels (FastingTimeField.tsx).
 //
 // The words are drawn in the language the app is set to. What is saved is not: a picked choice
 // is saved as the list's own value, and what a person typed is saved and shown as typed.
@@ -42,22 +42,9 @@ import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { scrollsUpright } from '../../../../i18n/neverMirrors';
 import { recordWord, said, screenReader } from '../../../../utils/anesthesia/reader';
 import { borderRadius, spacing, typography } from '../../../../utils/theme';
-import {
-  FASTING_DATE_HINT,
-  FASTING_DATE_LABEL,
-  FASTING_TIME_HINT,
-  FASTING_TIME_LABEL,
-  FASTING_TODAY,
-  FASTING_YESTERDAY,
-  dayInput,
-  fastingInput,
-  fastingParts,
-  fastingReadBack,
-  readyUnpickedNote,
-  typedClock,
-  typedDay,
-} from '../../../../utils/anesthesia/assessment';
+import { fastingInput, fastingParts, readyUnpickedNote } from '../../../../utils/anesthesia/assessment';
 import { BigButton, ChoiceChips, Notes, useFormBack, type Colors } from '../parts';
+import { FastingTimeField } from './FastingTimeField';
 
 // The value is what the form keeps; the label is drawn in the screen's language.
 const READY_CHOICES = [
@@ -155,70 +142,6 @@ const Field: React.FC<{
     />
   </View>
 );
-
-/** One fasting time: a typed day and a typed time. Empty until a person types or taps a day. */
-const FastingField: React.FC<{
-  label: string;
-  day: string;
-  clock: string;
-  onChange: (day: string, clock: string) => void;
-  colors: Colors;
-  /** Who reads the time read back under the fields. */
-  reader: I18n;
-  testID: string;
-}> = ({ label, day, clock, onChange, colors, reader, testID }) => {
-  const readBack = fastingReadBack(day, clock, reader);
-  const dateLabel = said(FASTING_DATE_LABEL);
-  const timeLabel = said(FASTING_TIME_LABEL);
-  const today = said(FASTING_TODAY);
-  const yesterday = said(FASTING_YESTERDAY);
-  const input = { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surface };
-  return (
-    <View style={styles.field} testID={testID}>
-      <Text style={[styles.itemLabel, { color: colors.text }]}>{label}</Text>
-      <Text style={[styles.hint, { color: colors.textSecondary }]}>{dateLabel}</Text>
-      <TextInput
-        value={day}
-        onChangeText={(typed) => onChange(typedDay(typed), clock)}
-        placeholder={FASTING_DATE_HINT}
-        placeholderTextColor={colors.placeholder}
-        keyboardType="number-pad"
-        maxLength={10}
-        style={[styles.input, input]}
-        accessibilityLabel={`${label}: ${dateLabel}`}
-        testID={`${testID}-day`}
-      />
-      <View style={styles.row}>
-        <BigButton label={today} variant="outline" compact onPress={() => onChange(dayInput(Date.now()), clock)} spokenLabel={`${label}: ${today}`} testID={`${testID}-today`} />
-        <BigButton
-          label={yesterday}
-          variant="outline"
-          compact
-          onPress={() => onChange(dayInput(Date.now(), 1), clock)}
-          spokenLabel={`${label}: ${yesterday}`}
-          testID={`${testID}-yesterday`}
-        />
-      </View>
-      <Text style={[styles.hint, { color: colors.textSecondary }]}>{timeLabel}</Text>
-      <TextInput
-        value={clock}
-        onChangeText={(typed) => onChange(day, typedClock(typed))}
-        placeholder={FASTING_TIME_HINT}
-        placeholderTextColor={colors.placeholder}
-        keyboardType="number-pad"
-        maxLength={5}
-        style={[styles.input, input]}
-        accessibilityLabel={`${label}: ${timeLabel}`}
-        testID={`${testID}-clock`}
-      />
-      {readBack ? (
-        <Text style={[styles.hint, { color: colors.text }]} testID={`${testID}-read-back`}>
-          {readBack}
-        </Text>
-      ) : null}
-    </View>
-  );
-};
 
 export const AssessmentFormView: React.FC<AssessmentFormViewProps> = ({ replaces, weightLine, allergyLine, onSave, onCancel }) => {
   const colors = useThemeColors();
@@ -320,24 +243,22 @@ export const AssessmentFormView: React.FC<AssessmentFormViewProps> = ({ replaces
       </Group>
 
       <Group title={W.fasting} colors={colors} testID="assessment-fasting">
-        <FastingField
+        <FastingTimeField
           label={W.lastSolids}
-          day={solids.day}
-          clock={solids.clock}
-          onChange={(day, clock) => {
-            setSolids({ day, clock });
+          value={fastingInput(solids.day, solids.clock)}
+          onChange={(value) => {
+            setSolids(fastingParts(value));
             changed();
           }}
           colors={colors}
           reader={reader}
           testID="assessment-last-solids"
         />
-        <FastingField
+        <FastingTimeField
           label={W.lastClearFluids}
-          day={fluids.day}
-          clock={fluids.clock}
-          onChange={(day, clock) => {
-            setFluids({ day, clock });
+          value={fastingInput(fluids.day, fluids.clock)}
+          onChange={(value) => {
+            setFluids(fastingParts(value));
             changed();
           }}
           colors={colors}

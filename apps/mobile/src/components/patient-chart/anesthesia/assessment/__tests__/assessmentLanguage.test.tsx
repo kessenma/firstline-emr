@@ -53,8 +53,9 @@ const CATALOG: Record<string, string> = {
   [CLEARANCES_TITLE]: 'W-marks',
   'Status: {status}': 'W-status {status}',
   'Pre-Op / Not Cleared': 'W-stored-status',
-  [phone.FASTING_TODAY]: 'W-today',
-  [phone.FASTING_DATE_LABEL]: 'W-date',
+  [phone.FASTING_PICK]: 'W-pick',
+  [phone.FASTING_CHANGE]: 'W-change',
+  [phone.FASTING_CLEAR]: 'W-clear',
   [phone.MARKS_NEED_CONNECTION]: 'W-no-connection',
   [phone.ASSESSMENT_BACK]: 'W-back',
   [WAITING_TO_SYNC]: 'W-waiting',
@@ -112,26 +113,33 @@ const page = (over: Partial<AssessmentPageProps> = {}) =>
 describe('the fixed sentences the phone adds', () => {
   it('each has a row for the translators, and the list holds nothing else', () => {
     const constants = [
-      phone.FASTING_DATE_LABEL,
-      phone.FASTING_TIME_LABEL,
-      phone.FASTING_TODAY,
-      phone.FASTING_YESTERDAY,
+      phone.FASTING_PICK,
+      phone.FASTING_CHANGE,
+      phone.FASTING_CLEAR,
+      phone.FASTING_CANCEL,
+      phone.FASTING_DONE,
+      phone.FASTING_WHEELS_NOTE,
       phone.ASSESSMENT_BACK,
       phone.ASSESSMENT_LOADING,
       phone.ASSESSMENT_SEND_AGAIN,
       phone.ASSESSMENT_SENDING,
       phone.MARKS_NEED_CONNECTION,
       phone.MARKS_WAIT_FOR_UPLOAD,
+      phone.TRIAGE_MARK_GIVE,
+      phone.TRIAGE_MARK_TAKE_BACK,
+      phone.TRIAGE_MARK_WHY_HERE,
+      phone.TRIAGE_MARK_NOT_SAVED,
+      phone.TRIAGE_MARK_NO_CONNECTION,
     ];
     expect(phone.ASSESSMENT_SENTENCES.map((m) => m.message).sort()).toEqual([...constants].sort());
   });
 
   it('every sentence constant the file exports is on that list or is named here as never translated', () => {
-    // The two shapes to type are the same in every language; the Ready note is drawn by readyUnpickedNote().
-    const notListed = new Set(['FASTING_DATE_HINT', 'FASTING_TIME_HINT', 'READY_UNPICKED_NOTE', 'PATIENT_UNSENT_ASSESSMENTS_SQL']);
+    // The Ready note is drawn by readyUnpickedNote().
+    const notListed = new Set(['READY_UNPICKED_NOTE', 'PATIENT_UNSENT_ASSESSMENTS_SQL']);
     const listed = new Set(phone.ASSESSMENT_SENTENCES.map((m) => m.message));
     const texts = Object.entries(phone).filter(([name, value]) => typeof value === 'string' && !notListed.has(name));
-    expect(texts.length).toBe(10);
+    expect(texts.length).toBe(17);
     expect(texts.filter(([, value]) => !listed.has(value as string))).toEqual([]);
   });
 
@@ -151,11 +159,19 @@ describe('in another language', () => {
     expect(view.getByText('W-first-history')).toBeTruthy();
     expect(view.getByLabelText('W-yes W-first-history')).toBeTruthy();
     expect(view.getByText('W-solids')).toBeTruthy();
-    expect(view.getAllByText('W-date').length).toBe(2);
-    expect(view.getByLabelText('W-solids: W-today')).toBeTruthy();
+    // The two fasting fields: the button to the wheels, in the language.
+    expect(view.getAllByText('W-pick').length).toBe(2);
+    expect(view.getByLabelText('W-solids: W-pick')).toBeTruthy();
     expect(view.getByTestId('assessment-ready-unpicked').props.children).toBe('W-kept W-not-ready');
-    // The shape to type is not a word.
-    expect(view.getByTestId('assessment-last-solids-day').props.placeholder).toBe(phone.FASTING_DATE_HINT);
+  });
+
+  it('a kept fasting time is read back as a day and a time, with the buttons in the language', () => {
+    const kept = row({ lastSolidsAt: new Date(2026, 2, 2, 22, 7).toISOString() });
+    const view = render(<AssessmentFormView replaces={kept} weightLine="1 test kg" allergyLine="Allergy: test-allergen" onSave={async () => ({ ok: true })} onCancel={() => {}} />);
+    expect(view.getByLabelText('W-solids: W-change')).toBeTruthy();
+    expect(view.getByLabelText('W-solids: W-clear')).toBeTruthy();
+    // Digits stay digits: the day and the clock as picked.
+    expect(String(view.getByTestId('assessment-last-solids-read-back').props.children)).toMatch(/22:07/);
   });
 
   it('a picked choice is kept as the list\'s own value, and typed text as typed', async () => {

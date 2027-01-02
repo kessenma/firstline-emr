@@ -17,7 +17,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { currentI18n, msg, type I18n } from "@firstline/shared/i18n";
-import { COLUMN_MIN, i18nFor, type PageDripRow, type PageModel, type PageRow } from "@firstline/shared/anesthesia";
+import { COLUMN_MIN, i18nFor, rateLines, type PageDripRow, type PageModel, type PageRow } from "@firstline/shared/anesthesia";
 import { printRoleStyle, printRoles, ptToPx } from "@firstline/shared/theme";
 import { columnWidthFor, graphLines, graphMarks, pressurePath } from "@/lib/anesthesia/pageLayout";
 
@@ -121,8 +121,23 @@ export function AnesthesiaPageGrid({
   page.numberRows.forEach((row) => rows.push({ kind: "row", row }));
   rows.push({ kind: "section", title: t("Events") }, { kind: "events" });
 
+  // A drip's rates are written one under the other, each on a line of its own (rateLines), so
+  // two set a minute apart are not printed over each other. Its row grows by a line per further
+  // rate; how tall it is follows from how many rates it has, never from what was typed.
+  const rateLine = compact ? 11 : 13;
+  const rateTop = compact ? 1 : 3;
   const heightOf = (r: Row) =>
-    r.kind === "graph" ? graphHeight : r.kind === "header" ? heights.header : r.kind === "section" ? heights.section : r.kind === "events" ? heights.events : heights.row;
+    r.kind === "graph"
+      ? graphHeight
+      : r.kind === "header"
+        ? heights.header
+        : r.kind === "section"
+          ? heights.section
+          : r.kind === "events"
+            ? heights.events
+            : r.kind === "drip"
+              ? heights.row + Math.max(0, r.row.marks.length - 1) * rateLine
+              : heights.row;
 
   const lines = graphLines(graphHeight, pad);
   const marks = graphMarks(page.points, { columnWidth, height: graphHeight, pad });
@@ -185,6 +200,7 @@ export function AnesthesiaPageGrid({
               const left = Math.max(0, from * perMinute);
               const right = Math.min(gridWidth, Math.max(left, to * perMinute));
               const cap = compact ? 6 : 8;
+              const lineOf = rateLines(drip.marks.map((m) => m.minute));
               return (
                 <div key={i} className={`relative ${rowLine}`} style={{ height: h, width: gridWidth }} data-drip-row={drip.id}>
                   {right > left && <div className="absolute bg-foreground" style={{ left, width: right - left, bottom: compact ? 3 : 5, height: 2 }} data-drip-bar />}
@@ -198,8 +214,8 @@ export function AnesthesiaPageGrid({
                     <span
                       key={n}
                       className="absolute whitespace-nowrap font-medium"
-                      style={{ ...small, lineHeight: 1, left: Math.max(0, m.minute * perMinute) + 3, top: compact ? 1 : 3 }}
-                      data-drip-rate
+                      style={{ ...small, lineHeight: 1, left: Math.max(0, m.minute * perMinute) + 3, top: rateTop + lineOf[n] * rateLine }}
+                      data-drip-rate={lineOf[n]}
                     >
                       {m.text}
                     </span>

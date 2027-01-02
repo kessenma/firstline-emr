@@ -245,6 +245,87 @@ describe('the page view with drips', () => {
   });
 });
 
+describe('the page view with rates of one drip close together', () => {
+  /** One drip whose rate was changed a minute after its start, and again two minutes later. */
+  const close = (): CaseInfusionStep[] => [
+    infusionStep('start', 'Madeupofol', '14:10', { id: 'a', rate: 7, rateUnit: 'ml/h' }),
+    infusionStep('rate', 'Madeupofol', '14:11', { id: 'a2', infusionId: 'a', rate: 11, rateUnit: 'ml/h' }),
+    infusionStep('rate', 'Madeupofol', '14:13', { id: 'a3', infusionId: 'a', rate: 0.0125, rateUnit: 'mcg/kg/min' }),
+  ];
+  const one = (): CaseInfusionStep[] => [infusionStep('start', 'Madeupofol', '14:10', { id: 'a', rate: 7, rateUnit: 'ml/h' })];
+
+  it('writes each rate whole on a line of its own, at its own time: none over another', () => {
+    const view = render(<PageView record={running()} nowMs={at('14:27')} infusionSteps={close()} />);
+    const rates = ['7 ml/h', '11 ml/h', '0.0125 mcg/kg/min'].map((text) => styleOf(view.getByText(text)));
+    // One below the other, first set on top.
+    expect(rates[1].top as number).toBeGreaterThanOrEqual((rates[0].top as number) + 13);
+    expect(rates[2].top as number).toBeGreaterThanOrEqual((rates[1].top as number) + 13);
+    // Each starts at the minute it was set: one minute, then two more, to the right.
+    const perMinute = (styleOf(view.getByTestId('anesthesia-page-drip-line-a')).width as number) / 17;
+    expect((rates[1].left as number) - (rates[0].left as number)).toBeCloseTo(perMinute, 6);
+    expect((rates[2].left as number) - (rates[1].left as number)).toBeCloseTo(2 * perMinute, 6);
+    // Never cut short.
+    for (const text of ['7 ml/h', '11 ml/h', '0.0125 mcg/kg/min']) expect(view.getByText(text).props.ellipsizeMode).toBeUndefined();
+  });
+
+  it('makes the row taller by one line for each further rate, in all three columns alike', () => {
+    const heights = (steps: CaseInfusionStep[]) => {
+      const view = render(<PageView record={running()} nowMs={at('14:27')} infusionSteps={steps} />);
+      const row = styleOf(view.getByTestId('anesthesia-page-drip-a')).height as number;
+      // The label's cell and the total's cell of the same row: the two cells that are as tall and are not the row.
+      const all = view.UNSAFE_getAllByType(View).filter((v) => styleOf(v).height === row && v.props.testID === undefined);
+      const tops = view.getByTestId('anesthesia-page-drip-a').findAll((n) => String(n.type) === 'Text').map((n) => styleOf(n).top as number);
+      view.unmount();
+      return { row, cells: all.length, tops };
+    };
+    const single = heights(one());
+    const three = heights(close());
+    // As much taller as the last rate is written lower than the first (the page's text size is in both).
+    expect(three.tops).toHaveLength(3);
+    expect(three.row).toBe(single.row + (three.tops[2] - three.tops[0]));
+    expect(three.tops[2] - three.tops[0]).toBeGreaterThanOrEqual(2 * 14);
+    expect(single.cells).toBeGreaterThanOrEqual(2);
+    expect(three.cells).toBeGreaterThanOrEqual(2);
+  });
+
+  it('keeps the line where it was: the rates change no place, weight or colour of it', () => {
+    const lineOf = (steps: CaseInfusionStep[]) => {
+      const view = render(<PageView record={running()} nowMs={at('14:27')} infusionSteps={steps} />);
+      const line = styleOf(view.getByTestId('anesthesia-page-drip-line-a'));
+      view.unmount();
+      return line;
+    };
+    expect(lineOf(close())).toEqual(lineOf(one()));
+  });
+});
+
+describe('what the page says of doses', () => {
+  const noDose = () => record({ events: [event('anesthesia_start', '14:00')], readings: [reading('14:00')] });
+  const SAYS = 'No dose charted yet.';
+
+  it('says it under Drugs when no dose is charted, once', () => {
+    const view = render(<PageView record={noDose()} nowMs={at('14:10')} />);
+    const words = wordsOf(view.toJSON());
+    expect(words.filter((w) => w === SAYS)).toHaveLength(1);
+    expect(words.indexOf(SAYS)).toBe(words.indexOf('Drugs') + 1);
+  });
+
+  it('on a page with a drip and no dose it stays with Drugs, above Drips: it is not said of the drip', () => {
+    const view = render(<PageView record={noDose()} nowMs={at('14:27')} infusionSteps={twoDrips()} />);
+    const words = wordsOf(view.toJSON());
+    expect(words.filter((w) => w === SAYS)).toHaveLength(1);
+    expect(words.indexOf(SAYS)).toBe(words.indexOf('Drugs') + 1);
+    expect(words.indexOf('Drips')).toBe(words.indexOf(SAYS) + 1);
+    // Nothing under the page speaks of doses any more.
+    expect(words.slice(words.findIndex((w) => w.startsWith('∨ systolic')))).not.toContain(SAYS);
+  });
+
+  it('is not said once a dose is charted, with or without a drip', () => {
+    expect(wordsOf(render(<PageView record={running()} nowMs={at('14:27')} />).toJSON())).not.toContain(SAYS);
+    expect(wordsOf(render(<PageView record={running()} nowMs={at('14:27')} infusionSteps={twoDrips()} />).toJSON())).not.toContain(SAYS);
+  });
+});
+
 describe('the page view with drips in another language', () => {
   const started = I18nManager.isRTL;
   afterEach(() => {

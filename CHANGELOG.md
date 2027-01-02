@@ -54,9 +54,11 @@ How to add a line:
 - [staff] [phone] After a case: where the patient went and who took over (beta).
 - [staff] [phone] A photo of a paper anesthesia record can be attached to a case (in review).
 - [staff] [phone] The anesthesia page view shows drips (in review).
+- [staff] [phone] Triage can give "Triage: cleared", or take it back, on the phone; it needs a connection (in review).
 
 ### Changed
 
+- [staff] [phone] The anesthesia assessment's fasting times are picked on the phone's date and time wheels in place of typed fields.
 - [staff] [web, phone] The anesthesia record is marked "In review" in place of "Beta".
 - [staff] [phone] An anesthesia case started from a chart takes the mission the patient is planned on; with none or several, the form asks which.
 - [it] [server] A new anesthesia case keeps the mission it names only when the patient has a case on that mission or the person who starts it is on it.
@@ -70,6 +72,9 @@ How to add a line:
 
 ### Fixed
 
+- [staff] [phone, web] On the anesthesia page, two rates of one drip set close together are no longer printed over each other.
+- [staff] [phone] The anesthesia page says "No dose charted yet." under Drugs only.
+- [staff] [phone, web] The help of "Minutes between rounds in recovery" says the phone's After tab counts with it.
 - [admins] [phone] On the demo, Beta Features shows the anesthesia record as on and locked, instead of "Not available in the demo".
 - [staff] [phone] The Round button on the anesthesia watcher's screen shows its whole label.
 - [staff] [phone] An open anesthesia case keeps its tabs in reach at the largest text sizes.

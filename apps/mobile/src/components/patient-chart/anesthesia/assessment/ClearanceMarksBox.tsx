@@ -7,8 +7,13 @@
 // neither of them. Without an answer read just now the box says why and shows no mark: a mark
 // is left out, never guessed and never an old copy.
 //
-// They are words about a record. Nothing on the phone is locked or unlocked by them, and the
-// phone gives no mark here: triage gives its mark on the web.
+// They are words about a record. Nothing on the phone is locked or unlocked by them.
+//
+// Triage gives its mark here, or takes it back, as on the web: the same button in the same
+// words, drawn where the web draws it (`triage.offered`: the answer says the mark is given by
+// hand, and the shared helper says this kind of account is offered it). That is a door, not a
+// right. The server decides on every tap; what it says when it refuses is drawn as it came.
+// "Anesthesia: ready" is never set here: it follows the newest assessment.
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { CheckCircle2, Circle } from 'lucide-react-native';
@@ -22,9 +27,26 @@ import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { shown } from '../../../../i18n/words';
 import { said, screenReader } from '../../../../utils/anesthesia/reader';
 import { borderRadius, spacing, typography } from '../../../../utils/theme';
-import { ASSESSMENT_LOADING, type MarksToShow } from '../../../../utils/anesthesia/assessment';
+import {
+  ASSESSMENT_LOADING,
+  TRIAGE_MARK_GIVE,
+  TRIAGE_MARK_TAKE_BACK,
+  TRIAGE_MARK_WHY_HERE,
+  type MarksToShow,
+} from '../../../../utils/anesthesia/assessment';
+import { BigButton, Notes } from '../parts';
 
-export const ClearanceMarksBox: React.FC<{ marks: MarksToShow }> = ({ marks }) => {
+/** The triage mark's button: whether it is drawn, and what a tap does. */
+export interface TriageMarkDoor {
+  /** Drawn where the web draws it (triageMarkOffered). Never a right: the server decides. */
+  offered: boolean;
+  busy: boolean;
+  /** The server's sentence as it came, or that nothing was sent. Drawn as it is: never looked up. */
+  problem: string | null;
+  onMark: (cleared: boolean) => void;
+}
+
+export const ClearanceMarksBox: React.FC<{ marks: MarksToShow; triage?: TriageMarkDoor }> = ({ marks, triage }) => {
   const colors = useThemeColors();
   const reader = screenReader();
   const words = clearanceWords(reader);
@@ -65,12 +87,27 @@ export const ClearanceMarksBox: React.FC<{ marks: MarksToShow }> = ({ marks }) =
               {ruleLine}
             </Text>
           ) : null}
+          {triage?.offered ? (
+            <View style={styles.triage} testID="clearance-triage">
+              <BigButton
+                label={said(marks.clearance.triage.cleared ? TRIAGE_MARK_TAKE_BACK : TRIAGE_MARK_GIVE)}
+                variant="outline"
+                compact
+                disabled={triage.busy}
+                onPress={() => triage.onMark(!marks.clearance.triage.cleared)}
+                testID="clearance-triage-button"
+              />
+              <Text style={[styles.small, { color: colors.textSecondary }]}>{said(TRIAGE_MARK_WHY_HERE)}</Text>
+            </View>
+          ) : null}
         </>
       ) : (
         <Text style={[styles.small, { color: colors.text }]} testID="clearance-left-out">
           {said(marks.kind === 'left_out' ? marks.why : ASSESSMENT_LOADING)}
         </Text>
       )}
+      {/* Also when the marks are gone again (the connection dropped): what happened to the tap stays said. */}
+      <Notes lines={triage?.problem ? [triage.problem] : []} tone="error" testID="clearance-triage-problem" />
     </View>
   );
 };
@@ -92,6 +129,10 @@ const styles = StyleSheet.create({
   small: {
     fontSize: typography.fontSize.base,
     lineHeight: line(typography.fontSize.base),
+  },
+  triage: {
+    gap: spacing.xs,
+    alignItems: 'flex-start',
   },
   mark: {
     flexDirection: 'row',

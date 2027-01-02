@@ -172,6 +172,22 @@ export function trendPoints(
   return { windowMin, points };
 }
 
+/**
+ * The line each rate of one drip is written on, inside the drip's row of the page: its place
+ * among the drip's rates in time, 0 for the first set. Each rate has a line of its own, so two
+ * set a minute apart are never written over each other, and none is dropped, merged or cut
+ * short to make room. The line follows from how many rates there are and their order, never
+ * from what was typed. Rates set in the same minute keep the order they were charted in.
+ */
+export function rateLines(minutes: readonly number[]): number[] {
+  const order = minutes.map((minute, index) => ({ minute, index })).sort((a, b) => a.minute - b.minute || a.index - b.index);
+  const lines = new Array<number>(minutes.length).fill(0);
+  order.forEach((o, line) => {
+    lines[o.index] = line;
+  });
+  return lines;
+}
+
 /** The drips of a case as rows of the page. Struck entries do not count. */
 function dripRowsOf(steps: readonly CaseInfusionStep[], minuteOf: (iso: string) => number): PageDripRow[] {
   return infusionsOf(steps).map((drip) => {
