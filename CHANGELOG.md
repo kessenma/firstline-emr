@@ -23,6 +23,7 @@ How to add a line:
 - [staff] [web] Drugs on this mission: a sheet the mission's anesthesia team keeps (on site, needed, notes), with a history under each row.
 - [staff] [web] Drugs on this mission: a number or a note for what is on site and what is needed, and which rows are short.
 - [staff] [web] Drugs on this mission: pick needed drugs from lists, and print the list.
+- [admins] [web] Medical Orders can be narrowed to one mission, and say what that mission's drugs sheet holds for a medicine of the same name.
 - [staff] [phone] A mission's anesthesia settings can be set on the phone.
 - [staff] [phone] Drugs on this mission on the phone, offline too.
 - [staff] [phone] The assessment before anesthesia can be written on the phone, also without a connection.
