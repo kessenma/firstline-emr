@@ -29,6 +29,7 @@ code:
   - packages/shared/src/anesthesia/checklist.ts
   - packages/shared/src/anesthesia/entries.ts
   - packages/shared/src/anesthesia/setup.ts
+  - packages/shared/src/anesthesia/caseMission.ts
   - packages/shared/src/anesthesia/catalog.ts
   - docs/features/anesthesia/contract.md
   - docs/features/anesthesia/prototype.md
@@ -63,6 +64,21 @@ stays in place under the patient's name. **Emergency manual** is the first row o
 - Name the people. Pick a **Technique** and a **Template**: it sets the order of steps and the
   drug buttons, and charts nothing.
 - Mark each monitor **In use** or **Not in use**, with a short reason.
+
+**Which mission the case is on.** A case takes the mission the patient is planned on. The form
+reads it from what the phone already holds, so it is the same without a connection.
+
+- **Planned on one mission:** one line under the patient names it, and the case goes on it.
+  Planned means a case for this patient on My cases or the Theatre list that is not started and
+  not cancelled, on a mission that is not completed.
+- **Planned on more than one:** the form asks **Which mission is this case on?** and you pick
+  one of them.
+- **Planned on none:** you pick one of the missions you are on, or **No mission**. If you are
+  on no mission that is still open, nothing is asked and the case has no mission.
+- Nothing is picked for you, and the case does not start until the question is answered.
+- The case follows [its mission's anesthesia settings](/admin/mission-anesthesia-settings/#which-cases-the-settings-reach).
+  A case with no mission follows the organization's own. The mission is set when the case
+  starts and is not changed afterwards.
 
 ## The Now tab
 <Tags of="syncs-later anesthesia" />

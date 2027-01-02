@@ -25,6 +25,7 @@ code:
   - packages/shared/src/anesthesia/listHistory.ts
   - packages/shared/src/anesthesia/missionSettings.ts
   - packages/shared/src/anesthesia/leadRights.ts
+  - packages/shared/src/anesthesia/caseMission.ts
   - docs/features/anesthesia/round-2/contract.md
 ---
 
@@ -69,6 +70,21 @@ The page is there while the anesthesia record is [switched on](/admin/beta-featu
 - On a completed mission only an admin can still change them.
 - [Copy settings from…](/admin/missions/#cases) takes these four with the rest of a mission's
   Cases settings.
+
+## Which cases the settings reach
+
+A mission's settings reach the cases that are on that mission:
+
+- a case planned on the mission's Theatre list or My cases, once it is started there;
+- a case started from a patient's chart in the iPhone app with **Start a case**, when it took
+  this mission. It takes the mission the patient is planned on. With none or several, the
+  person who starts it picks one: see [Start a case](/clinicians/anesthesia/during/#start-a-case).
+
+A case with no mission follows the organization's own settings.
+
+- A case's mission is set when the case starts and is not changed afterwards. A case that was
+  started from a chart with no mission stays as it is.
+- A phone that is offline uses the settings it last received for that mission.
 
 ## The team
 
