@@ -16,6 +16,7 @@ import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
 import { useVoiceCommandWords } from '../../hooks/useVoiceCommandWords';
 import { useLanguageState } from '../../i18n';
+import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import {
   MAX_COMMAND_WORD_LENGTH,
   MAX_WORDS_PER_COMMAND,
@@ -84,6 +85,8 @@ function languagesToOffer(appLang: unknown): StartingLanguage[] {
 export default function VoiceCommandsScreen() {
   const colors = useThemeColors();
   const { lang } = useLanguageState();
+  // The floating tab bar stays on this screen: the last button must scroll clear of it.
+  const bottomChrome = useBottomChromeInset();
   const { words, usesDefaults, addWord, removeWord, restoreDefaults, addLanguageWords } = useVoiceCommandWords();
   const [editing, setEditing] = useState(false);
   const [drafts, setDrafts] = useState<Partial<Record<VoiceCommand, string>>>({});
@@ -134,7 +137,11 @@ export default function VoiceCommandsScreen() {
       edges={['left', 'right', 'bottom']}
       testID="voice-commands-screen"
     >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: spacing.xl + bottomChrome }]}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         <Text style={[styles.intro, { color: colors.textSecondary }]}>
           {t('Say one of these words at the end of what you dictate. The suggested words work well with speech recognition; you can remove them, add your own and restore them.')}
         </Text>

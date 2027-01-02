@@ -26,6 +26,7 @@ jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id
 jest.mock('../../../contexts/ThemeContext', () => ({
   useThemeColors: () => require('../../../utils/colors').lightColors,
 }));
+jest.mock('../../../hooks/useBottomChrome', () => ({ useBottomChromeInset: () => 0 }));
 const mockLanguage = { lang: 'en' };
 jest.mock('../../../i18n', () => ({ useLanguageState: () => mockLanguage }));
 jest.mock('react-native-safe-area-context', () => {
