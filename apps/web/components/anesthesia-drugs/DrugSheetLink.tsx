@@ -1,7 +1,7 @@
 // apps/web/components/anesthesia-drugs/DrugSheetLink.tsx
 //
-// The way in to a mission's drugs sheet from another screen: the Theatre list and the Drugs
-// dialog of the mission's row in the admin dashboard.
+// The way in to a mission's drugs sheet from another screen: the Theatre list, the mission's
+// Anesthesia settings page, and the Drugs dialog of the mission's row in the admin dashboard.
 // It is a link and nothing more: the page itself asks the server who may read the sheet and
 // who may change it. Nothing is drawn while the anesthesia record is off.
 "use client";

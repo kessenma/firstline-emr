@@ -482,15 +482,16 @@ describe("the files of the page", () => {
     expect(code("MissionDrugSheetView.tsx")).not.toContain("isAdmin");
   });
 
-  test("the ways in: the admin's Drugs dialog mounts the link once, and the Theatre list once where its commit is in the tree", () => {
+  test("the ways in: the settings page and the admin's Drugs dialog each mount the link once, and the Theatre list once where its commit is in the tree", () => {
     const web = join(import.meta.dir, "..");
     const mounts = (file: string) => readFileSync(join(web, file), "utf8").match(/<DrugSheetLink /g)?.length ?? 0;
-    expect(mounts("anesthesia-drugs/MissionDrugsButton.tsx")).toBe(1);
+    for (const file of ["anesthesia-settings/MissionAnesthesiaSettingsView.tsx", "anesthesia-drugs/MissionDrugsButton.tsx"]) {
+      expect({ file, n: mounts(file) }).toEqual({ file, n: 1 });
+    }
     // The Theatre list is My cases' file: its mount line is a commit of its own that can be left out.
     expect(mounts("my-cases/TheatreListView.tsx")).toBeLessThanOrEqual(1);
-    // The Anesthesia settings page does not lead here on this branch: its Drugs block still holds the
-    // sentence the phone's page shares with it, and the phone's own guard holds the two together.
-    expect(mounts("anesthesia-settings/MissionAnesthesiaSettingsView.tsx")).toBeLessThanOrEqual(1);
+    // The settings page keeps the sentence it shares with the phone's page, above the link.
+    expect(readFileSync(join(web, "anesthesia-settings/MissionAnesthesiaSettingsView.tsx"), "utf8")).toContain("description={DRUGS_LINK_NOT_YET}");
     // The link is an address and nothing else: it carries no right.
     expect(code("DrugSheetLink.tsx")).not.toMatch(/fetch\(|isAdmin|may\b/);
   });
