@@ -48,6 +48,9 @@ export const USER_SETTINGS_FIELDS = [
   "voiceSensitivity",
   "callTranscriptionMode",
   "patientChartView",
+  // The What's new lines read on the web (whats-new-in-the-apps.md W6, W11): null or a list of
+  // line keys, checked by the route (seenFromRequest in lib/whatsNew/view.ts) and stored as text.
+  "whatsNewSeen",
 ] as const;
 
 export type UserSettingsField = (typeof USER_SETTINGS_FIELDS)[number];

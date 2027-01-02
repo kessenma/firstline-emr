@@ -10,6 +10,7 @@ import { isDateFormat, isNumberFormat } from "@firstline/shared/i18n";
 import { preferenceFieldsOf } from "@/lib/userSettingsFields";
 import { validateTimeDisplayPatch } from "@firstline/shared/my-cases";
 import { personRowColumns, personSpecialtyNames } from "@/lib/specialties/read";
+import { seenFromRequest } from "@/lib/whatsNew/view";
 
 /** `user_settings` holds preferences only; these fields live on `users`. They
  *  are merged into settings responses so existing consumers (UserSettingsView,
@@ -236,6 +237,15 @@ export async function PATCH(
       const timeCheck = validateTimeDisplayPatch(settingsToUpdate as Record<string, unknown>);
       if (!timeCheck.ok) {
         return NextResponse.json({ error: "Invalid request", details: timeCheck.details }, { status: 400 });
+      }
+      // What's new lines read (whats-new-in-the-apps.md W6): null or a list of line keys, stored
+      // as the JSON text the page reads back. Anything else is refused, not cleaned up.
+      if (settingsToUpdate.whatsNewSeen !== undefined) {
+        const seen = seenFromRequest(settingsToUpdate.whatsNewSeen);
+        if (!seen.ok) {
+          return NextResponse.json({ error: "whatsNewSeen must be null or a list of line keys" }, { status: 400 });
+        }
+        settingsToUpdate.whatsNewSeen = seen.stored;
       }
 
       await writeUserFields({
