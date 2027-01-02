@@ -12,6 +12,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import {
+  LAST_SOLIDS_LABEL,
   ANESTHESIA_TABLES,
   ASSESSMENT_EMPTY_ERROR,
   ASSESSMENT_READY_NEEDS,
@@ -44,6 +45,9 @@ import {
   saveAssessmentStatements,
   typedClock,
   typedDay,
+  wheelStart,
+  pickedInput,
+  dayWithClock,
 } from '../anesthesia/assessment';
 import { WAITING_TO_SYNC } from '../anesthesia/recordView';
 import { unsentMark, type UnsentChange } from '../anesthesia/unsent';
@@ -422,5 +426,36 @@ describe('the two marks are the server\'s answer, or they are left out', () => {
     }
     // The answer comes from the one route that exists for it.
     expect(readFileSync(join(src, 'services/anesthesiaClearance.ts'), 'utf8')).toContain('/api/anesthesia/clearance?patientId=');
+  });
+});
+
+// The fasting times are picked on the phone's own date and time wheels (FastingTimeField.tsx).
+describe('the fasting wheels', () => {
+  it('stand at the kept time when opened, or at this phone\'s minute while the field is empty', () => {
+    expect(wheelStart('2026-03-02T22:00', NOW)).toEqual(new Date(2026, 2, 2, 22, 0, 0, 0));
+    // Empty, or unreadable: the phone's time, with the seconds taken off (a wheel has no seconds).
+    const odd = new Date(2026, 2, 3, 7, 41, 37, 512).getTime();
+    expect(wheelStart('', odd)).toEqual(new Date(2026, 2, 3, 7, 41, 0, 0));
+    expect(wheelStart('2026-13-45T25:99', odd)).toEqual(new Date(2026, 2, 3, 7, 41, 0, 0));
+  });
+
+  it('what was picked is kept to the minute, in this phone\'s own day and clock, and nothing is rounded', () => {
+    expect(pickedInput(new Date(2026, 2, 2, 22, 7))).toBe('2026-03-02T22:07');
+    expect(pickedInput(new Date(2026, 0, 1, 0, 1))).toBe('2026-01-01T00:01');
+    // It goes back into the two parts the draft is made of, and reads back in words.
+    expect(fastingParts(pickedInput(new Date(2026, 2, 2, 22, 7)))).toEqual({ day: '2026-03-02', clock: '22:07' });
+    expect(fastingReadBack('2026-03-02', '22:07')).toBe('2 Mar 2026 22:07');
+  });
+
+  it('Android: the day of the first dialog with the clock of the second', () => {
+    expect(dayWithClock(new Date(2026, 2, 2, 9, 30, 12), new Date(2020, 0, 1, 22, 7, 44))).toEqual(new Date(2026, 2, 2, 22, 7, 0, 0));
+  });
+
+  it('a picked time later than now is refused at the save with the web form\'s sentence', () => {
+    const later = new Date(NOW + 60 * 60_000);
+    const read = readPhoneAssessment({ ...emptyAssessmentDraft(), lastSolidsAt: pickedInput(later) }, { id: FIRST, patientId: PATIENT, nowMs: NOW, deviceId: 'd' });
+    expect(read).toEqual({ ok: false, errors: [`${LAST_SOLIDS_LABEL}: the time can't be later than now.`] });
+    const earlier = readPhoneAssessment({ ...emptyAssessmentDraft(), lastSolidsAt: pickedInput(new Date(NOW - 60 * 60_000)) }, { id: FIRST, patientId: PATIENT, nowMs: NOW, deviceId: 'd' });
+    expect(earlier.ok).toBe(true);
   });
 });

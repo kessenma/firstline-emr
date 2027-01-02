@@ -39,8 +39,11 @@ jest.mock('../../../hooks/powersync', () => ({
   useSyncConnection: () => ({ isConnected: mockConnected, isConnecting: false, connectionQuality: 'good' }),
 }));
 const mockGetClearance = jest.fn<Promise<PatientClearanceResponse | null>, [string]>();
+type MarkAnswer = { ok: true } | { ok: false; status: number; message: string };
+const mockSaveTriageMark = jest.fn<Promise<MarkAnswer>, [string, boolean]>();
 jest.mock('../../../services/anesthesiaClearance', () => ({
   getClearance: (patientId: string) => mockGetClearance(patientId),
+  saveTriageMark: (patientId: string, cleared: boolean) => mockSaveTriageMark(patientId, cleared),
 }));
 const mockSaveAssessment = jest.fn(async (..._args: unknown[]) => ({ ok: true, id: 'new-id' }));
 jest.mock('../../../services/anesthesiaCases', () => ({
@@ -51,8 +54,9 @@ jest.mock('../../../services/anesthesiaCases', () => ({
 jest.mock('../../../hooks/usePatientListItems', () => ({ usePatientListItems: () => ({ items: [] }) }));
 jest.mock('../../../hooks/useSecureScreen', () => ({ useSecureScreen: jest.fn() }));
 let mockAccountType: string = require('@firstline/shared/user').CLINICIAN;
+let mockIsAdmin = false;
 jest.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { accountType: mockAccountType } }),
+  useAuth: () => ({ user: { accountType: mockAccountType, isAdmin: mockIsAdmin } }),
 }));
 jest.mock('../../../contexts/ThemeContext', () => ({
   useThemeColors: () => require('../../../utils/colors').lightColors,
@@ -74,8 +78,15 @@ jest.mock('react-native-safe-area-context', () => {
 
 import AnesthesiaAssessmentScreen from '../AnesthesiaAssessmentScreen';
 import { AnesthesiaChartEntry } from '../../../components/patient-chart/anesthesia/AnesthesiaChartEntry';
-import { useClearanceMarks, usePatientAssessments } from '../../../hooks/useAnesthesiaAssessments';
-import { MARKS_NEED_CONNECTION, MARKS_WAIT_FOR_UPLOAD, PATIENT_UNSENT_ASSESSMENTS_SQL } from '../../../utils/anesthesia/assessment';
+import { useClearanceMarks, usePatientAssessments, useTriageMark } from '../../../hooks/useAnesthesiaAssessments';
+import {
+  MARKS_NEED_CONNECTION,
+  MARKS_WAIT_FOR_UPLOAD,
+  PATIENT_UNSENT_ASSESSMENTS_SQL,
+  TRIAGE_MARK_GIVE,
+  TRIAGE_MARK_NO_CONNECTION,
+  TRIAGE_MARK_TAKE_BACK,
+} from '../../../utils/anesthesia/assessment';
 import { FEATURE_OFF_SCREEN } from '../../../utils/anesthesia/feature';
 import { PATIENT_ASSESSMENTS_SQL } from '../../../utils/anesthesia/readOnly';
 
@@ -111,6 +122,9 @@ beforeEach(() => {
   mockHeldRows = [];
   mockConnected = true;
   mockAccountType = require('@firstline/shared/user').CLINICIAN;
+  mockIsAdmin = false;
+  mockSaveTriageMark.mockReset();
+  mockSaveTriageMark.mockResolvedValue({ ok: true });
   mockQuery.mockClear();
   mockGetClearance.mockReset();
   mockGetClearance.mockResolvedValue(answer);
@@ -285,5 +299,111 @@ describe('the two marks are read from the server, never kept', () => {
     ];
     const { result } = marks();
     await waitFor(() => expect(result.current.kind).toBe('shown'));
+  });
+});
+
+// The owner's answer Q88: triage gives its mark on the phone, or takes it back.
+describe('the triage mark from the phone', () => {
+  const TRIAGE = require('@firstline/shared/user').TRIAGE as string;
+  const NOT_ALLOWED = require('@firstline/shared/anesthesia').TRIAGE_MARK_NOT_ALLOWED as string;
+  const byHand: PatientClearanceResponse = { ...answer, rule: 'both', needed: ['triage', 'anesthesia'], missing: ['triage'], triageMarkByHand: true };
+  const givenNow: PatientClearanceResponse = { ...byHand, missing: [], triage: { cleared: true, fromStatus: false, markedByName: 'Made-up Triage', markedAt: iso(9, 30) } };
+
+  it('a triage account sees the button where the answer says by hand; a tap sends one request, and the box is read from the server again', async () => {
+    mockAccountType = TRIAGE;
+    mockGetClearance.mockResolvedValueOnce(byHand).mockResolvedValue(givenNow);
+    const view = render(<AnesthesiaAssessmentScreen />);
+    await waitFor(() => expect(view.getByText(TRIAGE_MARK_GIVE)).toBeTruthy());
+    expect(mockGetClearance).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      fireEvent.press(view.getByTestId('clearance-triage-button'));
+    });
+    expect(mockSaveTriageMark).toHaveBeenCalledTimes(1);
+    expect(mockSaveTriageMark).toHaveBeenCalledWith('patient-1', true);
+    // Read again: what is shown next is the server's new answer, not something the phone made up.
+    await waitFor(() => expect(view.getByText(TRIAGE_MARK_TAKE_BACK)).toBeTruthy());
+    expect(mockGetClearance).toHaveBeenCalledTimes(2);
+    expect(view.getByText(CLEARANCE_MARK_TEXT.triage.yes)).toBeTruthy();
+    // Taking it back asks for the opposite.
+    await act(async () => {
+      fireEvent.press(view.getByTestId('clearance-triage-button'));
+    });
+    expect(mockSaveTriageMark).toHaveBeenLastCalledWith('patient-1', false);
+    await waitFor(() => expect(mockGetClearance).toHaveBeenCalledTimes(3));
+  });
+
+  it('an account the shared helper does not offer it to sees the marks and no button; an admin sees it', async () => {
+    mockGetClearance.mockResolvedValue(byHand);
+    const clinician = render(<AnesthesiaAssessmentScreen />);
+    await waitFor(() => expect(clinician.getByTestId('clearance-mark-triage')).toBeTruthy());
+    expect(clinician.queryByTestId('clearance-triage-button')).toBeNull();
+    clinician.unmount();
+    mockIsAdmin = true;
+    const admin = render(<AnesthesiaAssessmentScreen />);
+    await waitFor(() => expect(admin.getByTestId('clearance-triage-button')).toBeTruthy());
+  });
+
+  it('where the answer does not say by hand there is no button, also for triage', async () => {
+    mockAccountType = TRIAGE;
+    const view = render(<AnesthesiaAssessmentScreen />);
+    await waitFor(() => expect(view.getByTestId('clearance-mark-triage')).toBeTruthy());
+    expect(view.queryByTestId('clearance-triage-button')).toBeNull();
+  });
+
+  it('the server refuses: its sentence is shown as it came, the mark is not changed and nothing is read as saved', async () => {
+    mockAccountType = TRIAGE;
+    mockGetClearance.mockResolvedValue(byHand);
+    mockSaveTriageMark.mockResolvedValue({ ok: false, status: 403, message: NOT_ALLOWED });
+    const view = render(<AnesthesiaAssessmentScreen />);
+    await waitFor(() => expect(view.getByTestId('clearance-triage-button')).toBeTruthy());
+    await act(async () => {
+      fireEvent.press(view.getByTestId('clearance-triage-button'));
+    });
+    expect(view.getByText(NOT_ALLOWED)).toBeTruthy();
+    expect(view.getByText(TRIAGE_MARK_GIVE)).toBeTruthy();
+    expect(view.getByText(CLEARANCE_MARK_TEXT.triage.no)).toBeTruthy();
+    expect(mockGetClearance).toHaveBeenCalledTimes(1);
+  });
+
+  const door = (onSaved = jest.fn()) => ({ onSaved, hook: renderHook(() => useTriageMark('patient-1', onSaved)) });
+
+  it('without a connection a tap sends nothing, says so, and keeps nothing to send later', async () => {
+    mockConnected = false;
+    const { hook, onSaved } = door();
+    act(() => hook.result.current.mark(true));
+    expect(mockSaveTriageMark).not.toHaveBeenCalled();
+    expect(hook.result.current.problem).toBe(TRIAGE_MARK_NO_CONNECTION);
+    expect(hook.result.current.busy).toBe(false);
+    // The connection returns: nothing goes out by itself.
+    mockConnected = true;
+    hook.rerender({});
+    await act(async () => {});
+    expect(mockSaveTriageMark).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('the server was not reached after all: the service\'s sentence is passed on, and nothing is tried again', async () => {
+    mockSaveTriageMark.mockResolvedValue({ ok: false, status: 0, message: TRIAGE_MARK_NO_CONNECTION });
+    const { hook, onSaved } = door();
+    await act(async () => hook.result.current.mark(true));
+    expect(mockSaveTriageMark).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.problem).toBe(TRIAGE_MARK_NO_CONNECTION);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('two taps while the first is on its way send one request; a save clears what was said before', async () => {
+    let finish: (a: MarkAnswer) => void = () => {};
+    mockSaveTriageMark.mockImplementationOnce(() => new Promise<MarkAnswer>((resolve) => (finish = resolve)));
+    const { hook, onSaved } = door();
+    act(() => hook.result.current.mark(true));
+    act(() => hook.result.current.mark(true));
+    expect(mockSaveTriageMark).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.busy).toBe(true);
+    await act(async () => finish({ ok: false, status: 403, message: NOT_ALLOWED }));
+    expect(hook.result.current.problem).toBe(NOT_ALLOWED);
+    expect(hook.result.current.busy).toBe(false);
+    await act(async () => hook.result.current.mark(true));
+    expect(hook.result.current.problem).toBeNull();
+    expect(onSaved).toHaveBeenCalledTimes(1);
   });
 });

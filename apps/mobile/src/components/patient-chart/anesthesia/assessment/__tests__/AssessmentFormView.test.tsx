@@ -31,13 +31,32 @@ import {
   type AnesthesiaAssessmentRow,
   type AssessmentDraft,
 } from '@firstline/shared/anesthesia';
-import { FASTING_TODAY, READY_UNPICKED_NOTE, dayInput } from '../../../../../utils/anesthesia/assessment';
+import { FASTING_PICK, READY_UNPICKED_NOTE } from '../../../../../utils/anesthesia/assessment';
 import { AssessmentFormView, type AssessmentFormViewProps, type AssessmentSaveResult } from '../AssessmentFormView';
 
 jest.mock('../../../../../contexts/ThemeContext', () => ({
   useThemeColors: () => require('../../../../../utils/colors').lightColors,
   useIsDarkMode: () => false,
 }));
+
+// The phone's own picker, stood in for: the wheels are a view whose onChange a test calls as
+// the picker would, and Android's dialogs are calls a test answers.
+const mockAndroidOpen = jest.fn();
+jest.mock('@react-native-community/datetimepicker', () => {
+  const { View } = require('react-native');
+  return {
+    __esModule: true,
+    default: (props: Record<string, unknown>) => <View {...props} />,
+    DateTimePickerAndroid: { open: (params: unknown) => mockAndroidOpen(params) },
+  };
+});
+
+/** A person picks a time on the wheels of one fasting field (iOS) and taps Done. */
+function pickOnWheels(view: ReturnType<typeof render>, testID: string, picked: Date) {
+  fireEvent.press(view.getByTestId(`${testID}-pick`));
+  fireEvent(view.getByTestId(`${testID}-wheels-picker`), 'change', { type: 'set' }, picked);
+  fireEvent.press(view.getByTestId(`${testID}-wheels-done`));
+}
 
 const W = ASSESSMENT_WORDS;
 const WEIGHT = '61.5 kg, date not recorded';
@@ -166,14 +185,8 @@ describe('the items are the shared list, in the web\'s words and order', () => {
         for (const item of AIRWAY_ITEMS) fireEvent.press(view.getByLabelText(`${item.label}: ${item.options[item.options.length - 1].label}`));
       },
       airwayNote: () => fireEvent.changeText(view.getByTestId('assessment-airway-note'), 'test airway note'),
-      lastSolidsAt: () => {
-        fireEvent.changeText(view.getByTestId('assessment-last-solids-day'), '20260302');
-        fireEvent.changeText(view.getByTestId('assessment-last-solids-clock'), '2200');
-      },
-      lastClearFluidsAt: () => {
-        fireEvent.changeText(view.getByTestId('assessment-last-fluids-day'), '20260303');
-        fireEvent.changeText(view.getByTestId('assessment-last-fluids-clock'), '0600');
-      },
+      lastSolidsAt: () => pickOnWheels(view, 'assessment-last-solids', new Date(2026, 2, 2, 22, 0)),
+      lastClearFluidsAt: () => pickOnWheels(view, 'assessment-last-fluids', new Date(2026, 2, 3, 6, 0)),
       history: () => {
         HISTORY_ITEMS.forEach((item, i) => fireEvent.press(view.getByLabelText(historyAnswerLabel(item.label, HISTORY_SIGNS[i % 2].answer))));
       },
@@ -243,14 +256,26 @@ describe('nothing is proposed', () => {
     expect(await save()).toEqual(emptyAssessmentDraft());
   });
 
-  it('the day buttons fill a day only when tapped, and never a time', async () => {
+  it('a fasting time is picked on the wheels: opening and closing them keeps nothing, for either field', async () => {
     const { view, save } = open();
-    fireEvent.press(view.getByLabelText(`${LAST_SOLIDS_LABEL}: ${FASTING_TODAY}`));
-    expect(view.getByTestId('assessment-last-solids-day').props.value).toBe(dayInput(Date.now()));
-    expect(view.getByTestId('assessment-last-solids-clock').props.value).toBe('');
-    expect(view.getByTestId('assessment-last-fluids-day').props.value).toBe('');
-    // A day without a time is handed on as typed: the reader then asks for the time.
-    expect((await save()).lastSolidsAt).toBe(`${dayInput(Date.now())}T`);
+    fireEvent.press(view.getByLabelText(`${LAST_SOLIDS_LABEL}: ${FASTING_PICK}`));
+    // Done before a wheel was turned keeps nothing, and neither does Cancel.
+    fireEvent.press(view.getByTestId('assessment-last-solids-wheels-done'));
+    fireEvent.press(view.getByTestId('assessment-last-solids-wheels-cancel'));
+    expect(view.queryByTestId('assessment-last-solids-read-back')).toBeNull();
+    expect(view.queryByTestId('assessment-last-fluids-read-back')).toBeNull();
+    expect(await save()).toEqual(emptyAssessmentDraft());
+  });
+
+  it('a picked time is read back under its own field only, is saved as picked, and can be cleared again', async () => {
+    const { view, save } = open();
+    pickOnWheels(view, 'assessment-last-solids', new Date(2026, 2, 2, 22, 7));
+    expect(view.getByTestId('assessment-last-solids-read-back').props.children).toBe('2 Mar 2026 22:07');
+    expect(view.queryByTestId('assessment-last-fluids-read-back')).toBeNull();
+    expect(await save()).toEqual({ ...emptyAssessmentDraft(), lastSolidsAt: '2026-03-02T22:07' });
+    fireEvent.press(view.getByLabelText(`${LAST_SOLIDS_LABEL}: Clear`));
+    expect(view.queryByTestId('assessment-last-solids-read-back')).toBeNull();
+    expect(await save()).toEqual(emptyAssessmentDraft());
   });
 
   it('no colour and no order follows from an answer', () => {

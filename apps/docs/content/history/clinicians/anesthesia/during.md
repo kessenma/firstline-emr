@@ -1,3 +1,4 @@
+- 2027-01-01: The Page tab says "No dose charted yet." under Drugs, and no longer under a page that has drips.
 - 2027-01-01: A case started from a chart takes the mission the patient is planned on; with none or several, the form asks which.
 - 2027-01-01: The anesthesia record is marked "In review" in place of "Beta", with the sentence "Built from research. Not yet reviewed by an anesthesiologist."
 - 2027-01-01: The phone's Page tab draws a row for each drip.
