@@ -493,13 +493,14 @@ describe("numbers on the sheet (phase DR2A)", () => {
     const asked: string[] = [];
     const yes = (q: string) => (asked.push(q), true);
     const no = (q: string) => (asked.push(q), false);
+    // The questions go by name here; the page puts each into words for the person.
     // Seen on the look: a number typed on a row with no unit, then the unit chosen. Nothing is asked and the number stays.
     const noUnitYet: SheetDraft = { ...form, amountUnit: "", amount: "12", neededAmount: "" };
     expect(draftAfter(noUnitYet, { amountUnit: "testboxes" }, yes)).toEqual({ ...noUnitYet, amountUnit: "testboxes" });
     expect(asked).toEqual([]);
     // Another unit on a row with a unit and numbers: asked once, then both numbers are cleared.
     expect(draftAfter(form, { amountUnit: "testbags" }, yes)).toEqual({ ...form, amountUnit: "testbags", amount: "", neededAmount: "" });
-    expect(asked).toEqual(["Changing the unit clears both numbers of this row. The history keeps them. Change the unit?"]);
+    expect(asked).toEqual(["unit"]);
     // "No": the form is as it was.
     expect(draftAfter(form, { amountUnit: "testbags" }, no)).toBeNull();
     // The same unit again, or a unit on a row without numbers: nothing is asked.
@@ -510,17 +511,24 @@ describe("numbers on the sheet (phase DR2A)", () => {
     // On site away from Yes with a number: asked, then the number is cleared; the needed number stays.
     expect(draftAfter(form, { onSite: "no" }, yes)).toEqual({ ...form, onSite: "no", amount: "" });
     expect(draftAfter(form, { onSite: "not_known" }, no)).toBeNull();
-    expect(asked).toEqual(["A number on site goes with Yes only. Clear the number?", "A number on site goes with Yes only. Clear the number?"]);
+    expect(asked).toEqual(["on_site", "on_site"]);
     // A needed number typed on a row that is not ticked: the tick goes on. Taking the tick off asks first.
     asked.length = 0;
     expect(draftAfter({ ...form, needed: false, neededAmount: "" }, { neededAmount: "7" }, no)).toMatchObject({ needed: true, neededAmount: "7" });
     expect(asked).toEqual([]);
     expect(draftAfter(form, { needed: false }, yes)).toEqual({ ...form, needed: false, neededAmount: "" });
-    expect(asked).toEqual(["A needed number goes with the Needed tick. Clear the number?"]);
-    // The page hands its own question to this, and decides nothing itself.
+    expect(asked).toEqual(["needed"]);
+    // The page puts each question to the person in words, and decides nothing itself.
     const page = readFileSync(join(import.meta.dir, "MissionDrugSheetPage.tsx"), "utf8");
-    expect(page.match(/window\.confirm\(/g)?.length).toBe(1);
-    expect(page).toContain("draftAfter(draft, patch, (question) => window.confirm(question))");
+    expect(page).toContain("draftAfter(draft, patch, askThePerson)");
+    for (const words of [
+      "Changing the unit clears both numbers of this row. The history keeps them. Change the unit?",
+      "A number on site goes with Yes only. Clear the number?",
+      "A needed number goes with the Needed tick. Clear the number?",
+    ]) {
+      expect(page).toContain(`window.confirm(t("${words}"))`);
+    }
+    expect(page.match(/window\.confirm\(/g)?.length).toBe(3);
   });
 
   test("what cannot be sent is said before anything is sent, in the server's own sentences", () => {
