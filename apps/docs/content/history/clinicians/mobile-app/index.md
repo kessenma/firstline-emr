@@ -1,3 +1,4 @@
+- 2027-01-02: What works offline names a mission's drugs sheet: read by everyone on the mission, changed by the people who keep it.
 - 2027-01-02: What works offline names charting an anesthesia case with its drips and where the patient went; changing a mission's anesthesia settings is listed under what needs a connection.
 - 2027-01-01: A short anesthesia record for work outside an operation can be started and charted on the phone, on one screen, also without a connection.
 - 2027-01-01: The Theatre list has an Anesthesia settings row for the mission's head of anesthesia and for admins; it opens the mission's settings on the phone.

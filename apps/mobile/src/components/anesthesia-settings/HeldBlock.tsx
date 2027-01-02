@@ -4,8 +4,8 @@
 // only, with the web page's words and order. Under each list is one line saying where it is
 // changed: the drug list and the templates are edited on the web, and their history is there.
 //
-// Then where the mission's drugs sheet will be reached, with the web page's sentence.
-// Nothing here is a number of a dose, and nothing can be tapped.
+// Then the mission's drugs sheet: the web page's sentence, and a button that opens the sheet.
+// Nothing here is a number of a dose, and nothing else can be tapped.
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ADMIN_HOLDS_TITLE, DRUGS_LINK_NOT_YET, DRUGS_LINK_TITLE, askAnAdmin } from '@firstline/shared/anesthesia';
@@ -13,6 +13,7 @@ import type { MissionSettingsOnPhone } from '../../hooks/useAnesthesiaMissionSet
 import { said } from '../../utils/anesthesia/reader';
 import { spacing } from '../../utils/theme';
 import { Text } from '../ui/Text';
+import { SettingsDrugsLink } from '../anesthesia-drugs/SettingsDrugsLink';
 import { Block, Rule } from './parts';
 
 type Page = Pick<MissionSettingsOnPhone, 'held' | 'organization'>;
@@ -40,8 +41,12 @@ export function HeldBlock({ page }: { page: Page }) {
   );
 }
 
-export function DrugsBlock() {
-  return <Block title={said(DRUGS_LINK_TITLE)} description={said(DRUGS_LINK_NOT_YET)} testID="anesthesia-settings-drugs" />;
+export function DrugsBlock({ onOpen }: { onOpen?: () => void }) {
+  return (
+    <Block title={said(DRUGS_LINK_TITLE)} description={said(DRUGS_LINK_NOT_YET)} testID="anesthesia-settings-drugs">
+      {onOpen ? <SettingsDrugsLink onOpen={onOpen} /> : null}
+    </Block>
+  );
 }
 
 const styles = StyleSheet.create({

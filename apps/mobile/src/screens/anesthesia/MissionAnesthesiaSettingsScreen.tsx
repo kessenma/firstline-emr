@@ -41,7 +41,9 @@ const SettingsBody: React.FC<{
   onBack: () => void;
   /** Told whenever the page starts or stops holding a change that is not saved. */
   onUnsaved: (unsaved: boolean) => void;
-}> = ({ missionId, onBack, onUnsaved }) => {
+  /** Opens the mission's drugs sheet. */
+  onOpenDrugs: () => void;
+}> = ({ missionId, onBack, onUnsaved, onOpenDrugs }) => {
   const colors = useThemeColors();
   const page = useAnesthesiaMissionSettings(missionId);
   const unsaved = page.unsaved;
@@ -58,7 +60,7 @@ const SettingsBody: React.FC<{
           {said(SETTINGS_PAGE_TITLE)}
         </Text>
       </View>
-      <MissionAnesthesiaSettingsView page={page} />
+      <MissionAnesthesiaSettingsView page={page} onOpenDrugs={onOpenDrugs} />
     </>
   );
 };
@@ -140,12 +142,14 @@ export default function MissionAnesthesiaSettingsScreen() {
   };
   /** The header's arrow: asks first while a change is not saved. */
   const backAsking = () => (asksNow.current ? askThen(back) : back());
+  /** The mission's drugs sheet, on top of this screen: Back there returns here. */
+  const openDrugs = () => navigation.navigate('MissionDrugs', { missionId });
 
   // Keyed on the mission: another mission is another page, and nothing said or set for one
   // mission is shown for the next.
   return (
     <AnesthesiaScreen onBack={back}>
-      {() => <SettingsBody key={missionId ?? 'org'} missionId={missionId} onBack={backAsking} onUnsaved={setUnsaved} />}
+      {() => <SettingsBody key={missionId ?? 'org'} missionId={missionId} onBack={backAsking} onUnsaved={setUnsaved} onOpenDrugs={openDrugs} />}
     </AnesthesiaScreen>
   );
 }

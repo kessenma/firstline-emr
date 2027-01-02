@@ -121,11 +121,11 @@ afterEach(() => {
 });
 
 describe('the marks of the Anesthesia settings page', () => {
-  it('says where the drugs sheet is: on the web, and not on the phone yet', () => {
-    expect(DRUGS_LINK_NOT_YET).toBe('The drugs sheet of a mission is on the web. The phone has none yet.');
+  it('says where the drugs sheet is: on the web and in the phone app', () => {
+    expect(DRUGS_LINK_NOT_YET).toBe('The drugs sheet of a mission is on the web and in the phone app.');
     expect(MARKED).toContain(DRUGS_LINK_NOT_YET);
-    // The sentence from before the sheet was built is gone from the page's marks.
-    expect(MARKED.filter((sentence) => /not built yet|will be reached from here/i.test(sentence))).toEqual([]);
+    // The sentences from before the sheet was built, and from before the phone had it, are gone from the page's marks.
+    expect(MARKED.filter((sentence) => /not built yet|will be reached from here|has none yet/i.test(sentence))).toEqual([]);
   });
 
   it('marks every sentence the page draws through said()', () => {

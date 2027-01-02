@@ -5,6 +5,7 @@
 import { column, Schema, Table } from '@powersync/react-native';
 import { anesthesiaLocalTables, anesthesiaSyncedTables } from './anesthesiaSchema';
 import { anesthesiaRound2SyncedTables } from './anesthesiaRound2Schema';
+import { drugSheetLocalTables } from './drugSheetLocalSchema';
 import { myCasesLocalTables, myCasesSyncedTables } from './myCasesSchema';
 
 /**
@@ -1262,6 +1263,8 @@ export const powerSyncSchema = new Schema({
   ...anesthesiaLocalTables,
   // Round 2 (docs/features/anesthesia/round-2/contract.md): names only, nothing reads them yet
   ...anesthesiaRound2SyncedTables,
+  // A mission's drugs sheet: what this phone typed and has not sent, and what the server said
+  ...drugSheetLocalTables,
 
   // My cases (docs/features/my-cases/contract.md): the case list, its people, calls, drafts and
   // each mission's case settings, markers and local staff
