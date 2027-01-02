@@ -194,6 +194,23 @@ above for an account in each state it can be in, and lists every file that names
 outside My cases' folders. The same states run against the real routes in
 <Source path="apps/web/lib/anesthesia/round2.db.test.ts" />.
 
+### The mission of a new anesthesia case
+
+Whoever may write a patient's anesthesia record may start a case (`POST /api/anesthesia/cases`),
+and the body may name a mission. That mission decides whose case list shows the case and whose
+Anesthesia settings reach it, so the server does not take any mission a body names. It stores
+the mission only when:
+
+- the patient already has a case on that mission, in any state, or
+- the caller is a current member of that mission.
+
+A mission that does not pass is left out. The case is kept, with no mission, and nothing charted
+is refused. No marker and no kind of account is asked. The rule is `missionAcceptedForNewCase`
+in <Source path="packages/shared/src/anesthesia/caseMission.ts" />, asked by
+<Source path="apps/web/lib/anesthesia/caseMission.ts" /> and run against the real route in
+<Source path="apps/web/lib/anesthesia/caseMission.db.test.ts" />. The phone's start form asks
+the narrower `missionChoiceForNewCase` of the same file, which decides no right.
+
 ## Other records
 
 | Record | Rule |

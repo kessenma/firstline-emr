@@ -7,8 +7,9 @@
 // mission, so a case with no mission follows the organization's own.
 //
 // Pure: the phone feeds it the rows it holds (it works offline) and asks or says the same thing
-// with and without a connection. It gives no right: the server decides what it stores. A
-// case's mission is set once, at the start.
+// with and without a connection. It gives no right: the server decides what it stores, with
+// `missionAcceptedForNewCase` below (apps/web/lib/anesthesia/caseMission.ts). A case's mission
+// is set once, at the start.
 //
 //   planned on   the patient has a case that is planned (not started, not cancelled) on the
 //                mission, and the mission is not completed
@@ -82,6 +83,28 @@ export function missionOffered(choice: CaseMissionChoice, missionId: string): bo
   if (choice.kind === 'one') return choice.mission.id === missionId;
   if (choice.kind === 'pick') return choice.missions.some((m) => m.id === missionId);
   return false;
+}
+
+/** What the server reads before it stores the mission a client names for a new case. */
+export interface CaseMissionLinks {
+  /** The mission of each case the patient has, in any state (cancelled ones too). */
+  patientCaseMissions: readonly (string | null)[];
+  /** The ids of the missions the caller is on now. */
+  memberOf: readonly string[];
+}
+
+/**
+ * The server's side of the same rule: it stores the mission a client names only when the
+ * patient has a case on it, or the caller is on it. Anything else is left out and the case is
+ * kept, with no mission.
+ *
+ * Wider than the form on purpose, and never narrower (the test holds that): a phone starts a
+ * case from the rows it held at that moment and may send it hours later. By then the plan it
+ * read may have started, been cancelled, or its mission completed; the case still belongs there.
+ */
+export function missionAcceptedForNewCase(links: CaseMissionLinks, missionId: string): boolean {
+  if (!missionId) return false;
+  return links.patientCaseMissions.includes(missionId) || links.memberOf.includes(missionId);
 }
 
 /**

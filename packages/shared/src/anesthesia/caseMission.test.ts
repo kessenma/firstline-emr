@@ -5,6 +5,7 @@ import { describe, expect, test } from 'bun:test';
 import { createI18n } from '../i18n';
 import {
   caseMissionWords,
+  missionAcceptedForNewCase,
   missionChoiceForNewCase,
   missionOfNewCase,
   missionOffered,
@@ -137,6 +138,42 @@ describe('the mission of a case started from a chart', () => {
     expect(missionOffered(mine, BEIRUT.id)).toBe(true);
     expect(missionOffered(mine, AMMAN.id)).toBe(false);
     expect(missionOffered({ kind: 'none' }, AMMAN.id)).toBe(false);
+  });
+
+  test('the server stores a named mission only when the patient has a case on it or the caller is on it', () => {
+    const links = { patientCaseMissions: [AMMAN.id, null], memberOf: [BEIRUT.id] };
+    expect(missionAcceptedForNewCase(links, AMMAN.id)).toBe(true);
+    expect(missionAcceptedForNewCase(links, BEIRUT.id)).toBe(true);
+    expect(missionAcceptedForNewCase(links, OLD.id)).toBe(false);
+    expect(missionAcceptedForNewCase(links, '')).toBe(false);
+    expect(missionAcceptedForNewCase({ patientCaseMissions: [], memberOf: [] }, AMMAN.id)).toBe(false);
+  });
+
+  test('the server never leaves out a mission the form offered from the same rows', () => {
+    const states = [
+      planned(AMMAN.id),
+      planned(BEIRUT.id),
+      planned(OLD.id),
+      planned(AMMAN.id, { cancelledAt: '2001-01-01T00:00:00.000Z' }),
+      planned(BEIRUT.id, { status: 'running' }),
+      planned(null),
+    ];
+    const members = [[], [AMMAN.id], [BEIRUT.id, OLD.id], [AMMAN.id, BEIRUT.id]];
+    let offered = 0;
+    // Every set of the patient's cases, with every membership.
+    for (let mask = 0; mask < 1 << states.length; mask++) {
+      const patientCases = states.filter((_, i) => mask & (1 << i));
+      for (const memberOf of members) {
+        const choice = missionChoiceForNewCase(facts({ patientCases, memberOf }));
+        const links = { patientCaseMissions: patientCases.map((c) => c.missionId), memberOf };
+        for (const m of [AMMAN, BEIRUT, OLD]) {
+          if (!missionOffered(choice, m.id)) continue;
+          offered++;
+          expect({ mask, memberOf, mission: m.id, accepted: missionAcceptedForNewCase(links, m.id) }).toEqual({ mask, memberOf, mission: m.id, accepted: true });
+        }
+      }
+    }
+    expect(offered).toBeGreaterThan(100);
   });
 
   test("another reader gets the sentences in their language; a mission's name stays as it is", () => {

@@ -57,6 +57,7 @@ How to add a line:
 
 - [staff] [web, phone] The anesthesia record is marked "In review" in place of "Beta".
 - [staff] [phone] An anesthesia case started from a chart takes the mission the patient is planned on; with none or several, the form asks which.
+- [it] [server] A new anesthesia case keeps the mission it names only when the patient has a case on that mission or the person who starts it is on it.
 - [staff] [web, phone] A mission's "Anesthesia lead" and "Surgical lead" are now "Head of anesthesia" and "Head of surgery".
 - [staff] [web, phone] Signing out ends your session on the server.
 - [staff] [phone] A clinician's phone holds only the charts that clinician may open.
