@@ -1320,6 +1320,7 @@ export default function ProfileScreenView() {
         <ModelDownloadsSheet
           visible={isModelDownloadsSheetOpen}
           onClose={() => setIsModelDownloadsSheetOpen(false)}
+          onOpenScreen={profileNavigation ? (screen) => profileNavigation.navigate(screen as never) : undefined}
         />
 
         {/* Audio Recorder Test Sheet */}

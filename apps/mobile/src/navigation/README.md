@@ -10,6 +10,7 @@ navigation/
 ├── HomeStackNavigator.tsx     # Home tab stack (home screen, create patient)
 ├── PatientStackNavigator.tsx  # Dashboard tab stack (patient dashboard, patient chart)
 ├── AdminStackNavigator.tsx    # Admin tab stack (admin dashboard, PowerSync test)
+├── ProfileStackNavigator.tsx  # Profile tab stack (profile, settings screens such as try dictation)
 ├── DEPENDENCIES.md            # Package notes
 └── README.md                  # This file
 ```
@@ -20,7 +21,7 @@ There is no barrel file: import each navigator from its own file.
 
 The app uses React Navigation with the following structure:
 - **Tab Navigator** (Main): Home, Messages, Notifications, Dashboard, Profile, Admin (conditional)
-- **Stack Navigators**: Home, Dashboard (patients) and Admin each have their own stack
+- **Stack Navigators**: Home, Dashboard (patients), Profile and Admin each have their own stack
 
 ## Main Navigator
 
@@ -31,7 +32,7 @@ The `MainNavigator` is the root tab navigation that contains all main app screen
 2. **Messages** - Patient messages and conversations
 3. **Notifications** - System notifications
 4. **Dashboard** - Patient dashboard and patient chart (`PatientStackNavigator`)
-5. **Profile** - User profile and settings
+5. **Profile** - User profile and settings (`ProfileStackNavigator`)
 6. **Admin** - Admin dashboard (only visible to admin users, `AdminStackNavigator`)
 
 ### Usage
