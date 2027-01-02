@@ -176,7 +176,7 @@ Checked when the scenario has settled, with everything reachable again.
 | | Holds when |
 |---|---|
 | 1 old-equals-fresh | A phone that lived through the scenario holds, in every synced table, what a brand-new phone signed in as the same account holds |
-| 2 nothing-vanished | Every local write is on the server (read from Postgres), or the person was told (a refusal in the sync sheet's list, a discard they chose), or it is still queued. An edit that was kept is not undone by the row's own create (a create sent again) |
+| 2 nothing-vanished | Every local write is on the server (read from Postgres), or the person was told (a refusal in the sync sheet's list, a discard they chose), or it is still queued. An edit that was kept is not undone by the row's own create (a create sent again), and a note that was published stays published unless a later write made it a draft |
 | 3 no-duplicates | Nobody is on a care team twice, no note was "created" twice, no row on the scenario's patients that no step made, no extra link codes, one "new patient" notice per patient |
 | 4 access | A phone holds exactly the charts `sync_scope` / `patient_access` give its account, no child row of a chart it does not hold, and `GET /api/patient/{id}` agrees chart by chart |
 | 5 shared-queue | Rows of other features are still in `offline_queue`, and held anesthesia changes in `anesthesia_unsent` |

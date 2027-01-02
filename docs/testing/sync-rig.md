@@ -63,7 +63,7 @@ every request to another address during a run.
 | | Rule |
 |---|---|
 | 1 | A phone that lived through the scenario holds what a brand-new phone of the same account holds |
-| 2 | Every local write is on the server, or the person was told, or it is still queued; a kept edit is not undone by the row's create sent again |
+| 2 | Every local write is on the server, or the person was told, or it is still queued; a kept edit or publish is not undone by the row's create sent again |
 | 3 | Nothing was made twice, and triage is told once that a patient is new |
 | 4 | A phone holds exactly the charts the server lets its account open, and no rows of other charts |
 | 5 | Queued rows of other features are still in the shared offline queue |
@@ -271,6 +271,19 @@ seeds: there a lost answer is followed by the retry within a second, with nothin
 | Whose bug | The server, with the phone's answer to a 409 |
 | How sure | Seen in the rig (3 of 3 runs before the fix) and by requests on a local stack (409, then the phone's PATCH put the old name, status and priority back). Not tried on a device. |
 | Status | Fixed on branch `fix/sync-resend-safe`. The creator's create for a patient that exists answers as a create does (201), with the patient as it is now, and writes nothing, whatever it holds; the chart rule and the 409 for everyone else come first, as before. The case passes and expects nothing. Tests: `app/api/patient/createOnce.test.ts`, `createOnce.db.test.ts`, `lib/patient/createExisting*.test.ts`. |
+
+### F10. A note's first save sent again undoes a later edit and opens a published note
+
+Found by reading the notes route after F9, then shown in the rig.
+
+| | |
+|---|---|
+| What a user sees | A doctor writes a draft note on the phone. The upload reaches the server but the phone does not get the answer. Before the phone sends the note again, someone corrects it on the web and publishes it. After the resend the phone's first text is back and the note is a draft again. |
+| Smallest scenario | `scripts/sync-rig/cases/resent-note-keeps-later-edit.json` (9 steps, 1 phone), built like F9's case. |
+| Where | `PATCH /api/patient/{id}/notes/doctor-notes` (`apps/web/app/api/patient/[id]/notes/doctor-notes/route.ts`): the phone sends a new note as the whole note with its id, and the route treats the whole note for an id it has as an edit. It cannot tell a first save sent again from an edit. |
+| Whose bug | The server, with the phone's upload of a new note |
+| How sure | Seen in the rig, 3 of 3 runs: the web's correction was lost and the note was a draft again. Not tried on a device. |
+| Status | Not fixed. The case expects rule 2 to fail. |
 
 ### False alarms of the rig itself (fixed in the rig)
 

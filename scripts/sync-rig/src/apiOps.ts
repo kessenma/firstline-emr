@@ -89,6 +89,13 @@ export function apiRequestFor(op: ApiOp, ctx: ApiContext): ApiRequest | null {
           lastEditorName: ctx.selfName ?? 'Rig User',
         },
       };
+    // The web's Publish button (CombinedNotesViewModel.ts, publishNote): nothing but the switch.
+    case 'api.note.publish':
+      return {
+        method: 'PATCH',
+        path: `/patient/${op.patientId}/notes/doctor-notes`,
+        body: { noteId: op.id, draft: false, lastEditorId: ctx.selfId, lastEditorName: ctx.selfName ?? 'Rig User' },
+      };
     case 'api.list.add':
       return { method: 'POST', path: `/patient/${op.patientId}/list-items`, body: { items: [{ id: op.id, kind: op.listKind, text: op.text }] } };
     case 'api.list.edit':
@@ -166,6 +173,8 @@ function writesFor(op: ApiOp, ctx: ApiContext): LocalWrite[] {
     }
     case 'api.note.save':
       return [{ table: 'notes', id: op.id, kind: 'update', cols: { content: JSON.stringify({ noteField: op.text }), draft: op.draft ? 1 : 0 }, patientId: op.patientId }];
+    case 'api.note.publish':
+      return [{ table: 'notes', id: op.id, kind: 'update', cols: { draft: 0 }, patientId: op.patientId }];
     case 'api.list.add':
       return [{ table: 'patient_list_items', id: op.id, kind: 'insert', cols: { text: op.text, kind: op.listKind }, patientId: op.patientId }];
     case 'api.list.edit':

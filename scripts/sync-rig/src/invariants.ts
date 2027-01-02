@@ -222,6 +222,12 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
     // The same person joined that team again later (another device, another role): that join
     // decides what the row says.
     if (w.table === 'patient_care_team' && w.kind === 'insert' && joins.some((x) => x.n > j.n && x.key === `${w.patientId}:${j.userId}`)) return null;
+    // A publish that was kept is not undone: only a later write that made the note a draft may
+    // open it again (a first save sent again after the publish is not later).
+    if (w.table === 'notes' && w.kind === 'update' && canon(w.cols.draft) === '0' && canon(row.draft) === '1') {
+      const openedLater = allWrites.some(({ j: x, w: y }) => x.n > j.n && y.table === 'notes' && y.id === w.id && canon(y.cols.draft) === '1');
+      if (!openedLater) return 'the note on the server is a draft again (a kept publish was undone)';
+    }
     for (const [col, value] of Object.entries(w.cols)) {
       const have = canon(row[col]);
       if (have === canon(value)) continue;

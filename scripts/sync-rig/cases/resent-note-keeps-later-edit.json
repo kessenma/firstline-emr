@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "name": "resent-note-keeps-later-edit",
+  "note": "A doctor writes a draft note on the phone. The server takes its first save, but the answer is lost and the phone has no connection for a while. Meanwhile the admin corrects the note on the web and publishes it. Back online, the phone sends the first save again. The correction must still be there and the note must stay published. F10: before the fix the phone's first text came back and the note was a draft again.",
+  "expect": ["2 nothing-vanished"],
+  "phones": ["doctorA"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "settle" },
+    { "do": "write", "phone": 0, "op": { "kind": "patient.create", "id": "$p1", "firstName": "Nadia", "lastName": "Rigford", "specialty": "S1", "complaint": "made-up complaint", "city": "Rigtown" } },
+    { "do": "settle" },
+    { "do": "fault", "phone": 0, "kind": "loseAnswer", "count": 1, "path": "/notes/doctor-notes", "then": "offline" },
+    { "do": "write", "phone": 0, "op": { "kind": "note.create", "id": "$n1", "patientId": "$p1", "text": "made-up first text", "draft": true } },
+    { "do": "api", "as": "admin", "op": { "kind": "api.note.save", "id": "$n1", "patientId": "$p1", "text": "made-up text corrected on the web", "draft": true } },
+    { "do": "api", "as": "admin", "op": { "kind": "api.note.publish", "id": "$n1", "patientId": "$p1" } },
+    { "do": "net", "phone": 0, "api": "up", "sync": "up" },
+    { "do": "settle" }
+  ]
+}

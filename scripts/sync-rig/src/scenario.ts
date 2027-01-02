@@ -64,6 +64,8 @@ export type ApiOp =
   | { kind: 'api.patient.edit'; id: string; fields: Record<string, string> }
   | { kind: 'api.patient.specialties'; id: string; specialties: string[] }
   | { kind: 'api.note.save'; id: string; patientId: string; text: string; draft: boolean }
+  /** The web's Publish of a note: only `draft: false` (cases only; the generator does not make it). */
+  | { kind: 'api.note.publish'; id: string; patientId: string }
   | { kind: 'api.list.add'; id: string; patientId: string; listKind: ListKind; text: string }
   | { kind: 'api.list.edit'; id: string; patientId: string; note: string }
   | { kind: 'api.team.join'; id: string; patientId: string; role: string; lead: boolean }
