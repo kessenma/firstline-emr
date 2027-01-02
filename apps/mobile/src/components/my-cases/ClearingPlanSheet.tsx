@@ -11,6 +11,7 @@ import { borderRadius, spacing, typography } from '../../utils/theme';
 import { saveClearingPlan } from '../../services/myCasesApi';
 import { MedGemmaButton } from './MedGemmaButton';
 import { BodyText, PanelModal, SmallButton } from './parts';
+import { t } from '@firstline/shared/i18n';
 
 export const CLEARED_STATUS = 'Pre-Op / Cleared';
 
@@ -59,7 +60,7 @@ export const ClearingPlanSheet: React.FC<{ target: ClearingTarget | null; onClos
   return (
     <PanelModal
       visible={!!target}
-      title={`Cleared: ${target?.label ?? ''}`}
+      title={t('Cleared: {target}', { target: target?.label ?? '' })}
       subtitle="Planned operation and minutes"
       onClose={onClose}
       testID="clearing-plan"

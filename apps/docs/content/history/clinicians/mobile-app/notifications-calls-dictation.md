@@ -1,3 +1,7 @@
+- 2027-01-02: A dictated note opens filled in and is saved; dictation is kept as a draft while you speak; drafts continue by voice or typing; voice command words can be changed; each note field has a microphone.
+- 2027-01-02: A mission's anesthesia settings are no longer named as a page that a notice opens on the web: the notice opens them in the app.
+- 2026-12-30: Tapping a push on the lock screen opens what it is about, also when the app was closed. (fcf973b2)
+- 2026-12-30: Tapping a notice in the iPhone app opens the screen or quick sheet it is about, and Back returns to Notifications. (9843d95f)
 - 2026-12-21: Signing out stops pushes to that phone. (53a09a0c)
 - 2026-12-21: Pushes about a patient follow the organization's push detail setting. (1ddcf6fd)
 - 2026-12-20: Notification switches say when a change didn't reach the server. (515395f1)

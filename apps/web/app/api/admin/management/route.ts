@@ -1,7 +1,7 @@
 // app/api/admin/management/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import {
   getAllAdmins,
   addAdmin,
@@ -12,13 +12,8 @@ import {
 // POST: Add a user to the admin collection
 export async function POST(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { userId } = await request.json();
     if (!userId) {
@@ -54,13 +49,8 @@ export async function POST(request: NextRequest) {
 // GET: Fetch all admins
 export async function GET(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const admins = await getAllAdmins();
 
@@ -87,13 +77,8 @@ export async function GET(request: NextRequest) {
 // DELETE: Remove a user from the admin collection
 export async function DELETE(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { adminId } = await request.json();
     if (!adminId) {

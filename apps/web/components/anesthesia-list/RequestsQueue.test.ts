@@ -217,7 +217,7 @@ describe("what a line says", () => {
 
   test("the exact Beta words, and a title a screen reader finds", () => {
     const html = render([row()], { r1: about() });
-    expect(html).toContain("Beta. Not yet reviewed by an anesthesiologist.");
+    expect(html).toContain("Built from research. Not yet reviewed by an anesthesiologist.");
     expect(html).toContain("<h3");
   });
 

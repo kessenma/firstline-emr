@@ -26,6 +26,11 @@ code:
   - apps/web/db/migrations/2026_02_17_07_hospitals_rich_objects.sql
   - apps/mobile/src/components/admin/sections/missions/
   - apps/mobile/src/viewModels/admin/useMissionsManagementViewModel.ts
+  - apps/mobile/src/utils/admin/missionForm.ts
+  - apps/mobile/src/components/admin/sections/missionRequests/
+  - apps/mobile/src/viewModels/admin/useMissionRequestsViewModel.ts
+  - apps/mobile/src/utils/admin/missionRequests.ts
+  - apps/mobile/src/components/admin/shared/WebOnlyPartRow.tsx
   - apps/mobile/src/screens/user-profile/components/MissionEnrollmentSheet.tsx
   - apps/web/hooks/useMissions.ts
   - packages/shared/src/my-cases/missionRoleLabels.ts
@@ -108,7 +113,7 @@ them; leaving keeps the entry, with the day they left. People join a mission whe
   ([Calling for someone](/clinicians/my-cases/#calling-for-someone)).
 
 Staff can leave a mission themselves from their profile. Members, with the mission's planners and
-anesthesia lead and admins, are the people who see and change its case list
+head of anesthesia and admins, are the people who see and change its case list
 ([who sees the list](/clinicians/my-cases/#who-sees-and-changes-a-missions-list)).
 
 ### Cases
@@ -134,12 +139,15 @@ own** with no planner. See [My cases and the Theatre list](/clinicians/my-cases/
 - **Case style**: **Pick your own**, **Picks need the planner's OK** or **Planner assigns**. On Pick
   your own without a planner, **Who arranges the day** decides who changes day, room and order:
   whoever is on the case, or anyone on the mission.
-- **Planners** and **Anesthesia lead**: any approved account, clinician or triage. Admins can always
-  plan. The anesthesia lead plans anesthesia only, and answers the mission's
-  [anesthesia settings](/admin/mission-anesthesia-settings/) (beta); the button beside **Cases**
+- **Planners** and **Head of anesthesia**: any approved account, clinician or triage. Admins can always
+  plan. The head of anesthesia plans anesthesia only, and answers the mission's
+  [anesthesia settings](/admin/mission-anesthesia-settings/) (in review); the button beside **Cases**
   opens that page.
-- **Surgical lead**: a member of this mission who leads its surgeons. The mark is a label: it does
-  not let them plan, publish or open any chart. See [Leads on a mission](#leads-on-a-mission).
+- **Drugs** (in review), the pill button in the mission's row, is not a setting: it opens a page to
+  read, with a button to the mission's drugs sheet. See
+  [Drugs on a mission](/clinicians/anesthesia/drugs-on-a-mission/).
+- **Head of surgery**: a member of this mission who leads its surgeons. The mark is a label: it does
+  not let them plan, publish or open any chart. See [Head of anesthesia and head of surgery](#heads-on-a-mission).
 - **Anesthesia on this mission**: **Visiting providers** or **Given by local staff**. The **Local
   staff** list holds names without accounts that planners pick from.
 - **Rooms**, **Time zone** (filled from your browser the first time; today and tomorrow follow it
@@ -149,12 +157,12 @@ own** with no planner. See [My cases and the Theatre list](/clinicians/my-cases/
   Theatre list (**Scheduling assistant**); planners can read them there. See
   [Planner tools](/clinicians/planner-tools/#scheduling-assistant).
 - **Copy settings from…** takes the settings (the scheduling assistant's too), the local staff
-  list (optional) and the patient portal's mission settings from an earlier mission. Planners, the anesthesia lead and the
-  surgical lead are not copied; the summary names last time's so you can mark them again.
+  list (optional) and the patient portal's mission settings from an earlier mission. Planners, the head of anesthesia and the
+  head of surgery are not copied; the summary names last time's so you can mark them again.
 
-### Leads on a mission
+### Head of anesthesia and head of surgery [#heads-on-a-mission]
 
-A mission can have an **anesthesia lead** and a **surgical lead**. Each is a mark an admin puts on
+A mission can have a **head of anesthesia** and a **head of surgery**. Each is a mark an admin puts on
 a person for that one mission, in its **Cases** settings. Staff see who they are: the label follows
 the person's name
 
@@ -162,20 +170,22 @@ the person's name
 - on the Theatre list, in the **People** row;
 - in the mission's **Team Members**, which staff open from their profile.
 
-<Shot id="missions-04-leads" where="web" alt="A mission's Cases settings scrolled to Planners, Anesthesia lead and Surgical lead, each with the people marked and a list to pick from"
+<Shot id="missions-04-leads" where="web" alt="A mission's Cases settings scrolled to Planners, Head of anesthesia and Head of surgery, each with the people marked and a list to pick from"
   marks={[
-    { title: 'Anesthesia lead', text: 'Any approved account. Plans anesthesia only.', x: 330, y: 222 },
-    { title: 'Surgical lead', text: 'A member of this mission. A label after their name.', x: 330, y: 376 },
+    { title: 'Head of anesthesia', text: 'Any approved account. Plans anesthesia only.', x: 330, y: 222 },
+    { title: 'Head of surgery', text: 'A member of this mission. A label after their name.', x: 330, y: 376 },
   ]}>
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Missions Management, the
-  calendar button on Amman Orthopedic Mission. Scroll so Planners, Anesthesia lead and
-  Surgical lead are visible.
+  calendar button on Amman Orthopedic Mission. Scroll so Planners, Head of anesthesia and
+  Head of surgery are visible.
 </Shot>
 
 - To mark someone, pick them under the heading and press **Mark**. The cross beside a name takes
   the mark away.
-- The surgical lead's list offers this mission's members only.
-- A lead's mark stays until an admin takes it away.
+- The list under Head of surgery offers this mission's members only.
+- A mark stays until an admin takes it away.
+- The word "lead" is kept for a patient's care team (**Surgeon (Lead)**): that is the person
+  responsible for one patient, not a mark on a mission ([Roles](/leadership/roles/#care-teams)).
 
 ### Delete a mission
 
@@ -188,6 +198,26 @@ The bin button opens **Delete Mission**. Deleting:
 
 It can't be undone. To end a mission normally, set its **Status** to **Completed** instead.
 
+### On the iPhone app
+
+**Admin** tab → **Missions Management** does the same, laid out for a small screen:
+
+- **Create Mission** and **Edit Mission** take dates from a date picker. Files added under
+  **Attachments** while creating are uploaded once the mission exists; a file that can't be
+  attached is named, and you can add it later with **Edit**.
+- **Members** has **Open Group Chat** when you are in the mission's chat.
+- **Delete Mission** has the **Archive chat (keep messages read-only)** switch.
+- **Cases settings** are set on the web: **Edit Mission** has a row that opens the web admin.
+- With the anesthesia record on, **Edit Mission** ends with an **Anesthesia settings** row. It
+  opens the mission's [Anesthesia settings](/admin/mission-anesthesia-settings/#in-the-iphone-app)
+  in the app.
+
+<Shot id="missions-05-phone-web-rows" where="ios-sim" alt="Edit Mission in the iPhone app, scrolled to the On the web admin row for Cases settings">
+  iOS app in the simulator, local demo, signed in as amira@demo.firstline.local. Admin tab →
+  Missions Management, the pencil on the Amman mission, scrolled to "On the web admin". With the
+  anesthesia record off only the Cases settings row shows.
+</Shot>
+
 ## Mission Join Requests
 
 Staff can ask to join a mission when they sign up or later with **Request to Join** in their profile.
@@ -199,6 +229,12 @@ Staff can ask to join a mission when they sign up or later with **Request to Joi
 
 - Approving adds the person to the mission and its group chat.
 - The person is notified either way. The decision, reviewer and notes are kept.
+
+On the iPhone app, **Admin** tab → **Mission Join Requests** lists the requests as cards, pending first. Tap a
+count to show that status, or search by name, email or mission. **Approve** and **Deny** open the
+same notes step. The list reads what the phone has synced, so it opens without a connection; the
+decision needs one. A request you just decided shows "Waiting to sync" until the phone has the
+server's copy.
 
 <Shot id="missions-02-join-request" where="web" alt="A pending mission join request with the approve dialog open">
   The demo seeds no join requests: first sign in as karim@demo.firstline.local, open Profile and use

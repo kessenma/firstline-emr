@@ -1,3 +1,8 @@
+- 2027-01-01: On the phone a fasting time is picked on the phone's own date and time wheels (dialogs on Android) in place of two typed fields; it stays empty until a time is picked and confirmed.
+- 2027-01-01: Triage gives "Triage: cleared", or takes it back, on the phone too, with the web's button; it needs a connection and the server decides.
+- 2027-01-01: The assessment before surgery can be written and corrected in the phone app, also without a connection. (a5289841)
+- 2027-01-01: The phone shows "Triage: cleared" and "Anesthesia: ready" on a chart's Assessment screen, read from the server. (a5289841)
+- 2027-01-01: The anesthesia record is marked "In review" in place of "Beta", with the sentence "Built from research. Not yet reviewed by an anesthesiologist."
 - 2026-12-28: The assessment form asks "Airway expected to be difficult", yes or no. (f000b595)
 - 2026-12-20: Doctors write the anesthesia assessment on the web chart and mark the patient Ready. (4befd221)
 - 2026-12-20: A chart shows "Triage: cleared" and "Anesthesia: ready" apart, and the organization chooses which of them a patient needs before Pre-Op / Cleared. (ee1820fc)

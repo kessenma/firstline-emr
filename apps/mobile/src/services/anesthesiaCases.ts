@@ -22,6 +22,8 @@ import {
   doseStatement,
   eventStatement,
   fluidStatement,
+  handoffStatement,
+  infusionStepStatement,
   readingStatement,
   recoveryStatement,
   signStatement,
@@ -34,16 +36,21 @@ import {
   type DoseValue,
   type EntryStamp,
   type FluidValue,
+  type HandoffValue,
+  type InfusionStepValue,
   type PhoneCase,
   type PhoneEntryTable,
   type PhoneStaff,
   type Statement,
 } from '../utils/anesthesia/rows';
 import { RECOVERY_NOTE_KIND } from '../utils/anesthesia/after';
+import { shortCaseStatements, type ShortStartValue } from '../utils/anesthesia/shortCase';
+import { readPhoneAssessment, saveAssessmentStatements, type ReplacedAssessment } from '../utils/anesthesia/assessment';
 import { NOTE_CASE_READS, PATIENT_ASSESSMENTS_SQL, type NoteCaseRows } from '../utils/anesthesia/readOnly';
 import { authorOnCase, handoverHolder, staffChangeForHandover, takeOverHolder } from '../utils/anesthesia/charting';
 import { patchHeldStatement, sendAgainStep, sendOrder, type UnsentChange } from '../utils/anesthesia/unsent';
 import type {
+  AssessmentDraft,
   Author,
   EntryBase,
   PauseKey,
@@ -92,6 +99,12 @@ export async function currentAuthor(): Promise<Author> {
   return { id: user?.id ?? null, name, deviceId: await getDeviceId() };
 }
 
+/** The account signed in on this phone, or null. Read at once, for a hook that cannot wait. */
+export function currentUserId(): string | null {
+  const user = TokenStorage.getUser() as { id?: string } | null;
+  return typeof user?.id === 'string' && user.id ? user.id : null;
+}
+
 const nowIso = () => new Date().toISOString();
 
 /** What an entry needs to know about its case. */
@@ -134,14 +147,69 @@ async function chart(table: PhoneEntryTable, stamp: EntryStamp, write: Statement
   await run([insertNew, strike, ...more]);
 }
 
-/** Starts a case on a patient. Returns the new case's id. This phone charts it from now on. */
-export async function startCase(patientId: string, value: StartCaseValue): Promise<string> {
+/**
+ * Saves the assessment before anesthesia as the form holds it: one new row in the phone's own
+ * table, which PowerSync queues for upload, so it works without a connection. Read with the
+ * shared reader first; what it refuses is answered, and nothing is written.
+ *
+ * `replaced`: the assessment this one corrects. It stays, struck with this one's time and
+ * author, in the same transaction. Nothing is deleted or overwritten.
+ */
+export async function saveAssessment(
+  patientId: string,
+  draft: AssessmentDraft,
+  replaced?: (ReplacedAssessment & { caseId: string | null }) | null,
+): Promise<{ ok: true; id: string } | { ok: false; errors: string[] }> {
+  const author = await currentAuthor();
+  const read = readPhoneAssessment(draft, {
+    id: newRecordId(),
+    patientId,
+    caseId: replaced?.caseId ?? null,
+    replaces: replaced?.id ?? null,
+    nowMs: Date.now(),
+    deviceId: author.deviceId,
+  });
+  if (!read.ok) return read;
+  await run(saveAssessmentStatements(read.value, author, replaced));
+  return { ok: true, id: read.value.id };
+}
+
+/**
+ * Starts a case on a patient. Returns the new case's id. This phone charts it from now on.
+ * `missionId`: the mission the start form settled on (the one the patient is planned on, or the
+ * person's pick); null or left out, the case has no mission. It is set here once and never changed.
+ */
+export async function startCase(patientId: string, value: StartCaseValue, missionId?: string | null): Promise<string> {
   const caseId = newRecordId();
   await run(
     startCaseStatements({
       caseId,
       patientId,
       value,
+      author: await currentAuthor(),
+      nowIso: nowIso(),
+      newId: newRecordId,
+      missionId,
+    }),
+  );
+  return caseId;
+}
+
+/**
+ * Starts a short case on a patient (round 2): the case and the start time the person confirmed,
+ * and nothing else. `missionId` is the mission the start form settled on, as for a case started
+ * from a chart (`startCase`); null or left out, the row names none. Returns the new case's id.
+ * Works without a connection like every write here.
+ */
+export async function startShortCase(patientId: string, value: ShortStartValue, startAtMs: number, missionId?: string | null): Promise<string> {
+  const caseId = newRecordId();
+  await run(
+    shortCaseStatements({
+      caseId,
+      patientId,
+      value,
+      startAtIso: isoAt(startAtMs),
+      missionId,
       author: await currentAuthor(),
       nowIso: nowIso(),
       newId: newRecordId,
@@ -179,6 +247,24 @@ export async function addDose(c: CaseRef, value: DoseValue, happenedAtMs: number
 export async function addFluid(c: CaseRef, value: FluidValue, happenedAtMs: number, replaces?: Replaces | null): Promise<void> {
   const stamp = await stampFor(c, happenedAtMs, replaces);
   await chart('fluids', stamp, fluidStatement(stamp, value), replaces);
+}
+
+/**
+ * One step of a drip: its start, a change of rate, or its stop. Saved on the phone like a
+ * dose and uploaded after its case. The value is written as the person entered it.
+ */
+export async function addInfusionStep(c: CaseRef, value: InfusionStepValue, happenedAtMs: number, replaces?: Replaces | null): Promise<void> {
+  const stamp = await stampFor(c, happenedAtMs, replaces);
+  await chart('infusionSteps', stamp, infusionStepStatement(stamp, value), replaces);
+}
+
+/**
+ * Where the patient went after the case and who took over. A wrong one is struck and replaced
+ * (`replaces`); on a signed record nothing is struck and the new entry is a late entry.
+ */
+export async function addHandoff(c: CaseRef, value: HandoffValue, happenedAtMs: number, replaces?: Replaces | null): Promise<void> {
+  const stamp = await stampFor(c, happenedAtMs, replaces);
+  await chart('handoffs', stamp, handoffStatement(stamp, value), replaces);
 }
 
 export async function addRound(c: CaseRef, values: RoundValues, happenedAtMs: number, replaces?: Replaces | null): Promise<void> {

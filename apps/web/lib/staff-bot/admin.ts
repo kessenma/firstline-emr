@@ -1,5 +1,6 @@
 // apps/web/lib/staff-bot/admin.ts
 // Data for the admin dashboard's Staff Telegram Bot section.
+import { noticeLink } from "@firstline/shared/notifications";
 import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -30,12 +31,13 @@ export type {
 import { staffBotText } from "@firstline/shared/staff-bot";
 import { notificationService } from "@/lib/NotificationService";
 import {
-  effectiveMode,
+  effectiveModeNow,
   getOrgDisplayName,
   getStaffBotSettings,
   isStaffBotOnline,
 } from "./settings";
 import { enqueueStaffBotMessages, PRIORITY } from "./outbox";
+import { apnsAvailable } from "@/lib/push/status";
 import { unlinkUser } from "./linking";
 import { cancelOpenSignInConfirmations } from "@/lib/confirmations/signIn";
 
@@ -43,6 +45,8 @@ import { cancelOpenSignInConfirmations } from "@/lib/confirmations/signIn";
 
 export async function getStaffBotAdminOverview(): Promise<StaffBotAdminOverview> {
   const s = await getStaffBotSettings();
+  // Through the push gateway (push off: false).
+  const apns = await apnsAvailable();
 
   const [counts] = await db
     .select({
@@ -74,7 +78,7 @@ export async function getStaffBotAdminOverview(): Promise<StaffBotAdminOverview>
 
   // Apple push only counts where this server can actually deliver it.
   const pushRows =
-    ids.length && s?.apnsConfigured
+    ids.length && apns
       ? await db
           .selectDistinct({ userId: pushDevices.userId })
           .from(pushDevices)
@@ -118,7 +122,7 @@ export async function getStaffBotAdminOverview(): Promise<StaffBotAdminOverview>
     settings: {
       enabled: !!s?.enabled,
       mode: (s?.mode as StaffBotMode | null) ?? null,
-      effectiveMode: effectiveMode(s),
+      effectiveMode: await effectiveModeNow(s),
       detailLevel: (s?.detailLevel as StaffBotDetailLevel) ?? "minimal",
       quietHoursBehavior: (s?.quietHoursBehavior as StaffBotQuietHoursBehavior) ?? "drop",
       callsEnabled: !!s?.callsEnabled,
@@ -134,7 +138,7 @@ export async function getStaffBotAdminOverview(): Promise<StaffBotAdminOverview>
       heartbeatAt: s?.botHeartbeatAt?.toISOString() ?? null,
       lastError: s?.botLastError ?? null,
       lastErrorAt: s?.botLastErrorAt?.toISOString() ?? null,
-      apnsConfigured: !!s?.apnsConfigured,
+      apnsConfigured: apns,
     },
     stats: counts ?? { queued: 0, sent24h: 0, failed24h: 0, dropped24h: 0 },
     coverage: {
@@ -194,7 +198,7 @@ export async function updateStaffBotSettings(
   // Turning it on for the first time: remember the default mode explicitly,
   // so it doesn't change later if Apple push is added or removed.
   if (update.enabled && !current?.mode && update.mode === undefined) {
-    values.mode = effectiveMode(current);
+    values.mode = await effectiveModeNow(current);
   }
 
   await db
@@ -305,7 +309,7 @@ export async function runStaffBotAdminAction(
         "You can get notices in Telegram when the app is closed. Connect it in Profile → Notification settings.",
       subject: "Connect Telegram",
       recipientIds: notLinked,
-      redirectTo: "/my-profile",
+      redirectTo: noticeLink("account.telegram_remind"),
       // It's about Telegram; don't send it there.
       external: false,
     });

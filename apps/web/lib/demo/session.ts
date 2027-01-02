@@ -30,6 +30,7 @@ import {
   type DemoChoice,
 } from "./entryChoice";
 import { recordDemoEntry, resetDemoIfDue } from "./reset";
+import { writeVisitorSetup } from "./visitorSetup";
 import { newVisitorKey, parseVisitorKey, visitorKeyFromCookieHeader } from "./visitorCookie";
 import { hashAddress, hashVisitorKey } from "./visitorRules";
 import {
@@ -148,6 +149,7 @@ export async function enterDemo(
     }
     await markVisitorSeen(last.visitorId, now);
     await recordDemoEntry(now);
+    await keepSetup(user.id, choice.setup);
     return { ok: true, user, visitor: key! };
   }
 
@@ -161,6 +163,7 @@ export async function enterDemo(
     if (user && !demoAccountProblem(choice, user)) {
       await markVisitorSeen(copy.visitorId, now);
       await recordDemoEntry(now);
+      await keepSetup(user.id, choice.setup);
       return { ok: true, user, visitor: key! };
     }
     // The copy can't be entered as any more (changed so it no longer fits the role): start
@@ -193,7 +196,21 @@ export async function enterDemo(
     return { ok: false, status: 503, error: NOT_READY };
   }
   await recordDemoEntry(now);
+  await keepSetup(user.id, choice.setup);
   return { ok: true, user, visitor: key };
+}
+
+/**
+ * The visitor's answer to "Surgical missions or telehealth?", when the entry asked it
+ * (org-modules D14): kept on their rows for their own space only. Never in the way of the entry.
+ */
+async function keepSetup(userId: string, setup: DemoChoice["setup"]): Promise<void> {
+  if (!setup) return;
+  try {
+    await writeVisitorSetup(userId, setup);
+  } catch (error) {
+    console.error("[demo] could not keep the visitor's setup:", error instanceof Error ? error.message : String(error));
+  }
 }
 
 /**

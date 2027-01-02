@@ -2,6 +2,7 @@
 // One row of a clinical list: text, code (read-only), "From old record" and other source
 // labels, the detail line, the note, and the row's actions.
 import React from 'react';
+import { CHART_LIST, shown } from '../../../i18n/words';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ban, Pencil, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react-native';
 import {
@@ -16,6 +17,7 @@ import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { canEdit } from './clinicalListsLogic';
 import { fontForWeight } from '../../../theme/typography';
+import { t } from '@firstline/shared/i18n';
 
 interface Props {
   item: ListItemRow;
@@ -65,7 +67,7 @@ export const ListItemRowView: React.FC<Props> = ({
           <View
             style={[styles.chip, { borderColor: colors.border }]}
             accessible
-            accessibilityLabel={`Code ${code}${item.codeDisplay ? `, ${item.codeDisplay}` : ''}`}
+            accessibilityLabel={item.codeDisplay ? t('Code {code}, {display}', { code, display: item.codeDisplay }) : t('Code {code}', { code })}
           >
             <Text style={[styles.codeText, { color: colors.text }]}>{code}</Text>
           </View>
@@ -107,11 +109,11 @@ export const ListItemRowView: React.FC<Props> = ({
                 <Ban size={14} color={colors.primary} />
               )
             }
-            label={inactive ? copy.markActive : copy.markInactive}
+            label={shown(inactive ? copy.markActive : copy.markInactive, CHART_LIST)}
             color={colors.primary}
             disabled={busy}
             onPress={() => onToggleActive(item)}
-            accessibilityLabel={`${inactive ? copy.markActive : copy.markInactive}: ${item.text}`}
+            accessibilityLabel={t('{action}: {item}', { action: shown(inactive ? copy.markActive : copy.markInactive, CHART_LIST), item: item.text })}
           />
         )}
         <ActionButton

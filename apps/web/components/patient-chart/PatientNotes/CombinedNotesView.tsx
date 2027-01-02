@@ -1,3 +1,4 @@
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useState } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 import { useSession } from "next-auth/react";
@@ -189,7 +190,7 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
                 </div>
                 <p className={"text-right text-muted-foreground"}>
                   {latestNote.date
-                    ? new Date(latestNote.date).toLocaleString()
+                    ? clinicalDateOr(new Date(latestNote.date).toLocaleString(), new Date(latestNote.date), "dateTime")
                     : "Date Unavailable"}
                 </p>
                 <p className="mt-2 text-center text-muted-foreground">

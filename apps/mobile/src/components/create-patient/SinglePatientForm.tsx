@@ -1,3 +1,5 @@
+import { CHART_LIST, shown } from '../../i18n/words';
+import { addAnotherLabel } from '../patient-chart/clinical-lists/listWords';
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
   View,
@@ -17,7 +19,7 @@ import { FormFooter, FormLayout } from '../form/FormLayout';
 import { useMissions } from '../../hooks/useMissions';
 import { CountriesList } from '../../data/countries';
 import { LanguagesList } from '../../data/languages';
-import { DoctorSpecialties } from '../../data/doctorSpecialty';
+import { useSpecialtyChoices } from '../../hooks/useSpecialtyChoices';
 import {
   usePatientDraftViewModel,
   type AllergyAnswer,
@@ -153,7 +155,9 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
   const countryOptions: SelectOption[] = (CountriesList as string[]).map(
     (c) => ({ label: c, value: c }),
   );
-  const specialtyOptions: SelectOption[] = (DoctorSpecialties as string[]).map(
+  // The organization's names for patients (cached profile, org-modules D7).
+  const specialtyChoices = useSpecialtyChoices('patients', [vm.form.specialty]);
+  const specialtyOptions: SelectOption[] = specialtyChoices.map(
     (s) => ({ label: s, value: s }),
   );
   const missionOptions: SelectOption[] = missions
@@ -259,9 +263,10 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
       </Text>
 
       <ListEntriesField
-        label={KIND_COPY.problem.title}
+        label={shown(KIND_COPY.problem.title, CHART_LIST)}
         noun={KIND_COPY.problem.noun}
-        placeholder={KIND_COPY.problem.textPlaceholder}
+        addAnotherLabel={addAnotherLabel('problem')}
+        placeholder={shown(KIND_COPY.problem.textPlaceholder, CHART_LIST)}
         values={vm.form.problems}
         onChange={(next) => vm.updateField('problems', next)}
         maxLength={ENTRY_MAX_LENGTH}
@@ -270,9 +275,10 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
       />
 
       <ListEntriesField
-        label={KIND_COPY.surgery.title}
+        label={shown(KIND_COPY.surgery.title, CHART_LIST)}
         noun={KIND_COPY.surgery.noun}
-        placeholder={KIND_COPY.surgery.textPlaceholder}
+        addAnotherLabel={addAnotherLabel('surgery')}
+        placeholder={shown(KIND_COPY.surgery.textPlaceholder, CHART_LIST)}
         values={vm.form.surgeries}
         onChange={(next) => vm.updateField('surgeries', next)}
         maxLength={ENTRY_MAX_LENGTH}
@@ -288,9 +294,10 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
       />
 
       <ListEntriesField
-        label={KIND_COPY.family_history.title}
+        label={shown(KIND_COPY.family_history.title, CHART_LIST)}
         noun={KIND_COPY.family_history.noun}
-        placeholder={KIND_COPY.family_history.textPlaceholder}
+        addAnotherLabel={addAnotherLabel('family_history')}
+        placeholder={shown(KIND_COPY.family_history.textPlaceholder, CHART_LIST)}
         values={vm.form.familyHistory}
         onChange={(next) => vm.updateField('familyHistory', next)}
         maxLength={ENTRY_MAX_LENGTH}
@@ -320,9 +327,10 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
 
       {vm.form.allergyAnswer === 'yes' && (
         <ListEntriesField
-          label={KIND_COPY.allergy.title}
+          label={shown(KIND_COPY.allergy.title, CHART_LIST)}
           noun={KIND_COPY.allergy.noun}
-          placeholder={KIND_COPY.allergy.textPlaceholder}
+        addAnotherLabel={addAnotherLabel('allergy')}
+          placeholder={shown(KIND_COPY.allergy.textPlaceholder, CHART_LIST)}
           values={vm.form.allergies}
           onChange={(next) => vm.updateField('allergies', next)}
           maxLength={ENTRY_MAX_LENGTH}
@@ -344,6 +352,7 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
         <ListEntriesField
           label="Current medicines"
           noun={KIND_COPY.medication.noun}
+        addAnotherLabel={addAnotherLabel('medication')}
           placeholder="Medicine (name and dose)"
           values={vm.form.medications}
           onChange={(next) => vm.updateField('medications', next)}

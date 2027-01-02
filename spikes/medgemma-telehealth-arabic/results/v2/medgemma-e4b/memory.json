@@ -1,0 +1,8 @@
+{
+ "spec,flag,brief_ar,brief_en,meds,questions,pub_spec,tr_spec,tr_flag": {
+  "max_rss_gb": 6.48,
+  "samples": 612,
+  "model_file": "medgemma-2-E4B-it-Q4_K_M.gguf",
+  "seconds": 1298.5
+ }
+}

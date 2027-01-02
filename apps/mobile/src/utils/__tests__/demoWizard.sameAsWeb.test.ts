@@ -10,7 +10,9 @@
 //   - the phone would send other fields for a choice than the web does.
 // It does not compare how many questions are asked: the web asks the third ("Start here"
 // first?) from its phase B6 on and the phone not yet; what the phone leaves out is listed in
-// LEFT_OUT_UNTIL_START_HERE, and this file holds that list against the web too.
+// LEFT_OUT_UNTIL_START_HERE, and this file holds that list against the web too. Both ask
+// "Surgical missions or telehealth?" first when the server offers `demo.setups` (org-modules
+// D14), with the same words, and send the answer the same way.
 import type { DemoEntryInfo } from '@firstline/shared/demo';
 import { CLINICIAN, TRIAGE } from '@firstline/shared/user';
 import * as web from '../../../../web/components/demo/demoEntry';
@@ -38,11 +40,26 @@ const WITH_BETA: DemoEntryInfo = {
   guides: {},
 };
 
+/**
+ * The demo's own entry since the anesthesia clinician joined (apps/web/lib/demo/info.ts): Medicine
+ * after "Telehealth", and an Anesthesia field that is not offered after it.
+ */
+const MEDICINE_NAMES = ['Family medicine', 'Internal medicine', 'Pediatrics'];
+const WITH_ANESTHESIA: DemoEntryInfo = {
+  kinds: [
+    { role: 'triage', label: 'Triage' },
+    { role: 'doctor', label: 'Clinician', field: 'Orthopedics', specialties: NAMES, forSetup: { telehealth: { field: 'Medicine', specialties: MEDICINE_NAMES } } },
+    { role: 'anesthesia', label: 'Clinician', field: 'Anesthesia', beta: true, notFor: ['telehealth'] },
+  ],
+  guides: {},
+};
+
 const NOTHING = { kinds: [], guides: {} } as DemoEntryInfo;
 const NOT_KINDS = { kinds: [null, 7, { role: 'triage' }, { label: 'Triage' }], guides: {} } as unknown as DemoEntryInfo;
 const ENTRIES: Array<[string, DemoEntryInfo | null | undefined]> = [
   ['today', TODAY],
   ['with the beta fields', WITH_BETA],
+  ['with the anesthesia clinician', WITH_ANESTHESIA],
   ['nothing listed', NOTHING],
   ['things that are not kinds', NOT_KINDS],
   ['no entry', undefined],
@@ -140,7 +157,7 @@ describe("the words are the web's", () => {
     expect(LEFT_OUT[0]).toBe('Do you want a short "Start here" first?');
   });
 
-  it('the phone counts the questions it asks: two, the web two or three', () => {
+  it('the phone counts the questions it asks: two (three with the setup question), the web one more', () => {
     expect(phone.WIZARD_QUESTIONS).toBe(2);
     expect(phone.WIZARD_TEXT.startBody(phone.WIZARD_QUESTIONS)).toContain('Two short questions decide what you see.');
     expect([0, 1]).toContain(web.WIZARD_QUESTIONS - phone.WIZARD_QUESTIONS);
@@ -181,7 +198,14 @@ const forWeb = (answers: Four) => answers as unknown as web.WizardAnswers;
 
 /** The web's form fields as the JSON the phone sends ("true" and "false" as true and false). */
 const asJson = (fields: ReturnType<typeof web.choiceFields>) =>
-  fields ? { role: fields.role, adminRights: fields.adminRights === 'true', ...('specialty' in fields ? { specialty: fields.specialty } : {}) } : null;
+  fields
+    ? {
+        role: fields.role,
+        adminRights: fields.adminRights === 'true',
+        ...('specialty' in fields ? { specialty: fields.specialty } : {}),
+        ...('setup' in fields ? { setup: fields.setup } : {}),
+      }
+    : null;
 
 /** Every set of answers a visitor can reach, and some they cannot. */
 function everyPath(entry: DemoEntryInfo): Four[] {
@@ -272,6 +296,58 @@ describe('the same answers for the same choices', () => {
       }
     }
     expect(compared).toBeGreaterThan(300);
+  });
+
+  it('"Surgical missions or telehealth?" is asked by the same rule, decided and sent the same way', () => {
+    const servers = [
+      { setups: ['surgical', 'telehealth'] },
+      { setups: ['telehealth'] },
+      { setups: [] },
+      { setups: ['pilot'] },
+      { setups: 'telehealth' },
+      {},
+      null,
+      undefined,
+    ] as unknown as Array<Parameters<typeof web.setupAsked>[0]>;
+    for (const demo of servers) {
+      expect([demo, phone.setupAsked(demo)]).toEqual([demo, web.setupAsked(demo)]);
+      // The phone asks one question fewer than the web (no "Start here" yet), with or without it.
+      expect([demo, phone.wizardQuestions(demo)]).toEqual([demo, web.wizardQuestions(demo) - (web.WIZARD_QUESTIONS - phone.WIZARD_QUESTIONS)]);
+    }
+    expect(phone.setupAsked(servers[0])).toBe(true);
+    expect(phone.wizardQuestions(servers[0])).toBe(phone.WIZARD_QUESTIONS + 1);
+    expect(phone.WIZARD_TEXT.startBody(phone.wizardQuestions(servers[0]))).toContain('Three short questions');
+
+    for (const [name, entry] of [ENTRIES[0], ENTRIES[1]] as Array<[string, DemoEntryInfo]>) {
+      for (const answers of everyPath(entry)) {
+        for (const setup of ['surgical', 'telehealth'] as const) {
+          const withSetup = phone.pickSetup(answers, setup);
+          const onWeb = web.pickSetup(forWeb(answers), setup);
+          const at = `${name}: ${setup} ${JSON.stringify(answers)}`;
+          expect([at, withSetup.setup]).toEqual([at, onWeb.setup]);
+          for (const asked of [true, false]) {
+            expect([at, asked, phone.setupAnswered(asked, withSetup)]).toEqual([at, asked, web.setupAnswered(asked, onWeb)]);
+            expect([at, asked, phone.setupAnswered(asked, answers)]).toEqual([at, asked, web.setupAnswered(asked, forWeb(answers))]);
+          }
+          // What is sent: the answer travels with a full choice, never alone.
+          expect([at, phone.choiceBody(entry, withSetup)]).toEqual([at, asJson(web.choiceFields(entry, onWeb))]);
+          // And "same as last time" keeps it the same way.
+          const keep = () => {
+            const kept = new Map<string, string>();
+            return { kept, getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };
+          };
+          const p = keep();
+          const w = keep();
+          phone.rememberChoice(p, entry, withSetup);
+          web.rememberChoice(w, entry, onWeb);
+          expect([at, [...p.kept]]).toEqual([at, [...w.kept]]);
+          expect([at, phone.rememberedAnswers(p, entry)?.setup]).toEqual([at, web.rememberedAnswers(w, entry)?.setup]);
+        }
+      }
+    }
+    const full = phone.pickSetup({ adminRights: true, label: 'Triage', role: 'triage', specialty: null }, 'telehealth');
+    expect(phone.choiceBody(TODAY, full)).toEqual({ role: 'triage', adminRights: true, setup: 'telehealth' });
+    expect(phone.isWizardScreen('setup')).toBe(web.isWizardScreen('setup'));
   });
 
   it('picking up where one left off sends the same one field', () => {
@@ -384,5 +460,119 @@ describe('the same answers for the same choices', () => {
       }
     }
     expect(phone.ownAccountWords(TODAY, accounts[0])).toBe('Clinician · Orthopedics');
+  });
+
+  it('after "Telehealth" both offer, decide and send the kind\'s telehealth names (Medicine) the same way', () => {
+    const MEDICINE = ['Family medicine', 'Internal medicine', 'Pediatrics'];
+    const WITH_TELEHEALTH: DemoEntryInfo = {
+      kinds: [
+        { role: 'triage', label: 'Triage' },
+        {
+          role: 'doctor',
+          label: 'Clinician',
+          field: 'Orthopedics',
+          specialties: NAMES,
+          forSetup: { telehealth: { field: 'Medicine', specialties: MEDICINE } },
+        },
+      ],
+      guides: {},
+    };
+    let compared = 0;
+    for (const setup of ['telehealth', 'surgical', null] as const) {
+      expect([setup, phone.offeredKinds(WITH_TELEHEALTH, setup)]).toEqual([setup, web.offeredKinds(WITH_TELEHEALTH, setup)]);
+      expect([setup, phone.entryGroups(WITH_TELEHEALTH, setup)]).toEqual([setup, web.entryGroups(WITH_TELEHEALTH, setup)]);
+      for (const label of ['Triage', 'Clinician', null]) {
+        expect([setup, label, phone.fieldChoices(WITH_TELEHEALTH, label, setup)]).toEqual([setup, label, web.fieldChoices(WITH_TELEHEALTH, label, setup)]);
+      }
+      for (const base of everyPath(WITH_TELEHEALTH)) {
+        const answers = setup ? phone.pickSetup(base, setup) : base;
+        const w = forWeb(answers);
+        const at = `${setup}: ${JSON.stringify(answers)}`;
+        for (const specialty of [...NAMES, ...MEDICINE]) {
+          expect([at, specialty, four(phone.pickSpecialty(WITH_TELEHEALTH, answers, specialty))]).toEqual([at, specialty, four(web.pickSpecialty(WITH_TELEHEALTH, w, specialty))]);
+          const picked = phone.pickSpecialty(WITH_TELEHEALTH, phone.pickKind(WITH_TELEHEALTH, phone.pickGroup(WITH_TELEHEALTH, answers, 'Clinician'), 'doctor'), specialty);
+          const pickedW = forWeb(picked);
+          expect([at, specialty, phone.canEnter(WITH_TELEHEALTH, picked)]).toEqual([at, specialty, web.canEnter(WITH_TELEHEALTH, pickedW)]);
+          expect([at, specialty, phone.choiceBody(WITH_TELEHEALTH, picked)]).toEqual([at, specialty, asJson(web.choiceFields(WITH_TELEHEALTH, pickedW))]);
+          expect([at, specialty, phone.answersWords(WITH_TELEHEALTH, picked)]).toEqual([at, specialty, web.answersWords(WITH_TELEHEALTH, pickedW)]);
+        }
+        expect([at, phone.chosenKind(WITH_TELEHEALTH, answers)]).toEqual([at, web.chosenKind(WITH_TELEHEALTH, w)]);
+        expect([at, phone.kindAnswered(WITH_TELEHEALTH, answers)]).toEqual([at, web.kindAnswered(WITH_TELEHEALTH, w)]);
+        expect([at, phone.choiceBody(WITH_TELEHEALTH, answers)]).toEqual([at, asJson(web.choiceFields(WITH_TELEHEALTH, w))]);
+        compared += 1;
+      }
+    }
+    expect(compared).toBeGreaterThan(100);
+    // What a telehealth clinician picks from, and sends.
+    const tele = phone.pickSetup({ adminRights: false, label: 'Clinician', role: 'doctor', specialty: null }, 'telehealth');
+    expect(phone.fieldChoices(WITH_TELEHEALTH, 'Clinician', 'telehealth')?.map((c) => `${c.under} · ${c.text}`)).toEqual(MEDICINE.map((n) => `Medicine · ${n}`));
+    expect(phone.choiceBody(WITH_TELEHEALTH, phone.pickSpecialty(WITH_TELEHEALTH, tele, 'Family medicine'))).toEqual({
+      role: 'doctor',
+      adminRights: false,
+      specialty: 'Family medicine',
+      setup: 'telehealth',
+    });
+    expect(phone.pickSpecialty(WITH_TELEHEALTH, tele, 'Spine').specialty).toBeNull();
+    // A surgical answer, or none, is as before: the orthopedic names.
+    expect(phone.fieldChoices(WITH_TELEHEALTH, 'Clinician', 'surgical')).toEqual(phone.fieldChoices(TODAY, 'Clinician'));
+    // "Same as last time" keeps a Medicine name with its answer, and offers it again.
+    const kept = new Map<string, string>();
+    const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+    const chosen = phone.pickSpecialty(WITH_TELEHEALTH, tele, 'Internal medicine');
+    phone.rememberChoice(store, WITH_TELEHEALTH, chosen);
+    expect(four(phone.rememberedAnswers(store, WITH_TELEHEALTH))).toEqual(four(web.rememberedAnswers(store, WITH_TELEHEALTH)));
+    expect(phone.rememberedAnswers(store, WITH_TELEHEALTH)?.specialty).toBe('Internal medicine');
+    // Profile's box reads a Medicine clinician's field the same way.
+    const visitor = 'doctor-0123456789abcdef@visitor.demo.firstline.local';
+    for (const specialties of [['Family medicine'], ['Spine'], []]) {
+      const account = { accountType: CLINICIAN, specialties, email: visitor };
+      expect(phone.ownAccountWords(WITH_TELEHEALTH, account)).toBe(web.ownAccountWords(WITH_TELEHEALTH, account));
+    }
+    expect(phone.ownAccountWords(WITH_TELEHEALTH, { accountType: CLINICIAN, specialties: ['Family medicine'], email: visitor })).toBe('Clinician · Medicine');
+  });
+
+  it('the anesthesia clinician: offered after "Surgical missions" and not after "Telehealth", the same way', () => {
+    let compared = 0;
+    for (const setup of ['telehealth', 'surgical', null] as const) {
+      expect([setup, phone.offeredKinds(WITH_ANESTHESIA, setup)]).toEqual([setup, web.offeredKinds(WITH_ANESTHESIA, setup)]);
+      expect([setup, phone.entryGroups(WITH_ANESTHESIA, setup)]).toEqual([setup, web.entryGroups(WITH_ANESTHESIA, setup)]);
+      expect([setup, phone.fieldChoices(WITH_ANESTHESIA, 'Clinician', setup)]).toEqual([setup, web.fieldChoices(WITH_ANESTHESIA, 'Clinician', setup)]);
+      for (const base of everyPath(WITH_ANESTHESIA)) {
+        // Answered after the rest (the fast path): a kind the answer does not offer is let go.
+        const answers = setup ? phone.pickSetup(base, setup, WITH_ANESTHESIA) : base;
+        const w = setup ? web.pickSetup(forWeb(base), setup, WITH_ANESTHESIA) : forWeb(base);
+        const at = `${setup}: ${JSON.stringify(base)}`;
+        expect([at, four(answers)]).toEqual([at, four(w)]);
+        for (const role of ['doctor', 'anesthesia']) {
+          expect([at, role, four(phone.pickKind(WITH_ANESTHESIA, answers, role))]).toEqual([at, role, four(web.pickKind(WITH_ANESTHESIA, w, role))]);
+        }
+        expect([at, phone.chosenKind(WITH_ANESTHESIA, answers)]).toEqual([at, web.chosenKind(WITH_ANESTHESIA, w)]);
+        expect([at, phone.canEnter(WITH_ANESTHESIA, answers)]).toEqual([at, web.canEnter(WITH_ANESTHESIA, w)]);
+        expect([at, phone.choiceBody(WITH_ANESTHESIA, answers)]).toEqual([at, asJson(web.choiceFields(WITH_ANESTHESIA, w))]);
+        expect([at, phone.answersWords(WITH_ANESTHESIA, answers)]).toEqual([at, web.answersWords(WITH_ANESTHESIA, w)]);
+        compared += 1;
+      }
+    }
+    expect(compared).toBeGreaterThan(30);
+    // After "Surgical missions" the field is asked: Orthopedics (a name follows) or Anesthesia.
+    const clinician = phone.pickGroup(WITH_ANESTHESIA, phone.pickSetup({ adminRights: true, label: null, role: null, specialty: null }, 'surgical', WITH_ANESTHESIA), 'Clinician');
+    expect(clinician.role).toBeNull();
+    const anesthesia = phone.pickKind(WITH_ANESTHESIA, clinician, 'anesthesia');
+    expect(phone.choiceBody(WITH_ANESTHESIA, anesthesia)).toEqual({ role: 'anesthesia', adminRights: true, setup: 'surgical' });
+    expect(phone.answersWords(WITH_ANESTHESIA, anesthesia)).toBe('Clinician · Anesthesia · with admin rights');
+    // After "Telehealth": one field, Medicine; switching there lets Anesthesia go on both.
+    expect(phone.fieldChoices(WITH_ANESTHESIA, 'Clinician', 'telehealth')?.some((c) => c.role === 'anesthesia')).toBe(false);
+    const switched = phone.pickSetup(anesthesia, 'telehealth', WITH_ANESTHESIA);
+    expect(switched).toMatchObject({ label: 'Clinician', role: 'doctor', specialty: null, setup: 'telehealth' });
+    expect(four(switched)).toEqual(four(web.pickSetup(forWeb(anesthesia), 'telehealth', WITH_ANESTHESIA)));
+    // "Same as last time" never offers it again with a telehealth answer.
+    const kept = new Map<string, string>([[phone.REMEMBERED_CHOICE_KEY, JSON.stringify({ adminRights: true, role: 'anesthesia', specialty: null, setup: 'telehealth' })]]);
+    const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+    expect(phone.rememberedAnswers(store, WITH_ANESTHESIA)).toBeNull();
+    expect(web.rememberedAnswers(store, WITH_ANESTHESIA)).toBeNull();
+    // "Welcome back" for the copy: the field's one specialty has its own name and is said once.
+    const known = { label: 'Clinician', field: 'Anesthesia', specialty: 'Anesthesia', adminRights: false };
+    expect(phone.accountWords(known)).toBe(web.accountWords(known));
+    expect(phone.accountWords(known)).toBe('Clinician · Anesthesia · without admin rights');
   });
 });

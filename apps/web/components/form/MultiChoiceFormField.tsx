@@ -16,6 +16,7 @@ import {
     PopoverTrigger,
     PopoverContent
 } from "@/components/ui/popover"
+import { t } from "@firstline/shared/i18n"
 
 interface MultiChoiceFormFieldProps {
     fieldName: string
@@ -37,7 +38,7 @@ export function MultiChoiceFormField({ fieldName, fieldLabel, choices, limit, va
                 <div className={cn("w-full p-2 border rounded-md bg-muted text-muted-foreground cursor-not-allowed", className)}>
                     {currentValue && currentValue.length > 0
                         ? currentValue.join(", ")
-                        : `Select ${fieldLabel}${limit ? ` (Max ${limit})` : ''}`
+                        : limit ? t("Select {field} (Max {limit})", { field: fieldLabel, limit }) : t("Select {field}", { field: fieldLabel })
                     }
                 </div>
             )
@@ -66,7 +67,7 @@ export function MultiChoiceFormField({ fieldName, fieldLabel, choices, limit, va
                             placeholder={
                                 fieldLabel === "Select Which Countries In Which You Would Like to Consult Patients"
                                     ? "Select Countries"
-                                    : `Select ${fieldLabel}${limit ? ` (Max ${limit})` : ''}`
+                                    : limit ? t("Select {field} (Max {limit})", { field: fieldLabel, limit }) : t("Select {field}", { field: fieldLabel })
                             }
                             className={cn(
                                 "w-full text-left justify-between",

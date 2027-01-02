@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { Users, AlertTriangle, Loader2, Crown } from "lucide-react";
+import { careTeamRoleBadge } from "@firstline/shared/care-team";
+import { useOrg } from "@/components/org/OrgProvider";
 
 interface CareTeamMember {
   id: string;
@@ -25,6 +27,8 @@ const ROLE_COLORS: Record<string, string> = {
 
 export function CareTeamSection({ patientId }: { patientId: string }) {
   const [careTeam, setCareTeam] = useState<CareTeamMember[]>([]);
+  // The lead's badge reads "lead clinician" with surgery off (org-modules D8).
+  const org = useOrg();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,7 +88,7 @@ export function CareTeamSection({ patientId }: { patientId: string }) {
                 ROLE_COLORS[member.role] || "bg-gray-100 text-gray-800"
               }`}
             >
-              {member.role}
+              {careTeamRoleBadge(member.role, org)}
             </span>
           </div>
         ))}

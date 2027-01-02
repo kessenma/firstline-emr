@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEMO_TEMPLATE_EMAILS, isOtherDemoVisitor } from "@firstline/shared/demo";
 import { DEMO_KINDS, DEMO_ROLES } from "./info";
-import { DEMO_ADMIN_KEY, DEMO_DOCTOR_KEY, DEMO_DOMAIN } from "./seed";
+import { DEMO_ADMIN_KEY, DEMO_ANESTHESIA_KEY, DEMO_DOCTOR_KEY, DEMO_DOMAIN } from "./seed";
 import { templateAccountEmail } from "./visitors";
 
 const WEB = join(import.meta.dir, "..", "..");
@@ -17,6 +17,7 @@ const ROUTES: Record<string, string> = {
   "app/api/users/directory/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/users/search/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/admin/GET/existing-users/route.ts": "notAnotherVisitor(session.userId)",
+  "app/api/admin/GET/denied-users/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/admin/GET/search-users/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/admin/profile-update-requests/route.ts":
     "notAnotherVisitorsRow(userProfileUpdateRequests.userId, session.userId)",
@@ -32,6 +33,7 @@ const ROUTES: Record<string, string> = {
   // Counts and logs that name or count people: specialty statistics and the call log.
   "app/api/admin/GET/doctor-specialty-breakdown/route.ts": "readDoctorSpecialtyCounts(session.userId)",
   "app/api/admin/GET/statistics/doctor-specialty-spread/route.ts": "readDoctorSpecialtyCounts(session.userId)",
+  "lib/admin/statisticsSummary.ts": "await demoVisitorFilter(viewer.userId)",
   "lib/admin/doctorSpecialtyCounts.ts": "await demoVisitorFilter(viewerId)",
   "app/api/admin/GET/call-logs/route.ts": "readCallLog(session.userId,",
   "lib/admin/callLog.ts": "await demoCallFilter(viewerId)",
@@ -80,6 +82,7 @@ describe("lists of people on a demo", () => {
       admin: `${DEMO_ADMIN_KEY}@${DEMO_DOMAIN}`,
       doctor: `${DEMO_DOCTOR_KEY}@${DEMO_DOMAIN}`,
       triage: `${DEMO_ADMIN_KEY}@${DEMO_DOMAIN}`,
+      anesthesia: `${DEMO_ANESTHESIA_KEY}@${DEMO_DOMAIN}`,
     });
     // Every word a visitor's copy can be made for has its seeded account in that list.
     for (const role of [...DEMO_ROLES, ...DEMO_KINDS.map((kind) => kind.role)]) {

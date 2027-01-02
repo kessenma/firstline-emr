@@ -32,11 +32,17 @@ code:
   - packages/shared/src/org/
   - packages/shared/src/legal-content/
   - apps/mobile/src/services/OrgProfileService.ts
+  - apps/mobile/src/components/admin/sections/organizationProfile/
   - apps/mobile/src/utils/orgThemeColors.ts
+  - apps/mobile/src/components/admin/sections/appearance/
+  - apps/mobile/src/components/admin/sections/legalDocuments/
+  - apps/mobile/src/utils/admin/appearance.ts
+  - apps/mobile/src/utils/admin/legalDocuments.ts
   - apps/web/components/org/
   - apps/web/db/migrations/0059_mission_file_access.sql
   - apps/mobile/src/utils/icd10Codes.ts
   - docs/features/organization-identity-plan.md
+  - apps/web/db/migrations/0110_org_modules.sql
 ---
 
 Each Firstline server belongs to one organization. Three sections in the **Organization** category
@@ -106,6 +112,26 @@ names it shows first:
 Whoever fills in the form can switch to the other names, or to numbers only, with **Month names**
 under the field. Stored dates don't change. Each choice is saved as soon as you pick it, and forms
 opened from then on use it.
+
+### On the iPhone app
+
+**Admin** tab → **Organization Profile** has the same cards, read from the server (it needs a
+connection):
+
+- The details show as a list; **Edit details** opens the form on its own screen. A refused save
+  stays open with the reason under each field.
+- **Patient pages**, **Phones**, **Mission files**, **Two-factor resets** and the month names
+  save as on the web. Each month-name choice opens a list of the choices.
+- When published legal documents still carry old details, **Publish them again** is there too.
+- **Open Appearance** opens Appearance in the app.
+
+After a save, the phone you used shows the new name at once; other phones follow when the app next
+comes to the front.
+
+<Shot id="org-04-phone-profile" where="ios-sim" alt="Organization Profile in the iPhone app: the organization details as a list, with Edit details">
+  iOS app in the simulator, local demo, signed in as amira@demo.firstline.local. Admin tab →
+  Organization Profile, at the top of the section. Made-up details (Example Orthopedic Mission).
+</Shot>
 
 ## Appearance
 
@@ -186,6 +212,12 @@ What stays the same on every Firstline server, and why:
 Logos are stored in your server's file storage, so they aren't part of a database backup. Upload
 them again after moving to a new server.
 
+### On the iPhone app
+
+**Admin** tab → **Appearance** has the same colors, preview, patient page switch and logos. The phone
+has no color wheel: tap one of the preset colors or one from your logo, or type the color's code
+(`#0f766e`). Logos come from Photos or Files. Saving needs a connection.
+
 ## Legal Documents
 
 <Shot id="org-02-legal-list" where="web" alt="The Legal Documents section listing each document and language with its status">
@@ -253,8 +285,24 @@ and it stays closed for your account, on every device.
   and language they saw and which boxes they ticked. The patient's chart shows the agreement and
   when it was accepted.
 
+### On the iPhone app
+
+**Admin** tab → **Legal Documents** lists the same documents. **Start** or **Edit** opens the draft
+full screen, with **Edit**, **Preview** and **Versions** tabs instead of the web's two columns.
+Saving, the translation check and **Publish** (with the same choices and a confirmation) work as
+on the web and need a connection.
+
+## Kind of organization
+
+What kind of organization this is (**Surgical missions**, **Telehealth** or **Both**) is chosen in
+[Modules](/admin/modules/), not in Organization Profile. The choice fills in the module switches,
+the specialty fields in use, the work style and the suggested word for a mission; the setup
+checklist's step **What kind of organization is this?** opens it. Until it is chosen, the
+organization works as Surgical missions.
+
 ## Related
 
+- [Modules](/admin/modules/)
 - [Data and privacy](/leadership/data-and-privacy/)
 - [Telegram Bot Settings](/admin/clinical/#telegram-bot-settings): the bot's message to new
   patients.

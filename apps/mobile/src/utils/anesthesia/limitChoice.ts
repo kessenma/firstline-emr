@@ -17,6 +17,7 @@ import {
   type LimitTable,
   type OwnRowDraft,
 } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
 import { json, text, type Row } from './rows';
 
 export interface LimitChoice {
@@ -60,18 +61,21 @@ export function currentLimitChoice(rows: readonly Row[] | undefined): LimitChoic
 /** "Picked by Amira Haddad on 19 Dec 2026, 14:05", or null while nobody has chosen. */
 export function pickedLine(choice: LimitChoice): string | null {
   if (!choice.pickedAt) return null;
-  const who = choice.pickedByName ? ` by ${choice.pickedByName}` : '';
-  return `Picked${who} on ${formatDay(choice.pickedAt)}, ${formatClock(choice.pickedAt)}`;
+  const day = formatDay(choice.pickedAt);
+  const time = formatClock(choice.pickedAt);
+  return choice.pickedByName
+    ? t('Picked by {name} on {day}, {time}', { name: choice.pickedByName, day, time })
+    : t('Picked on {day}, {time}', { day, time });
 }
 
 /** One line for a list row: which table is in use, or that the check is off. */
 export function limitChoiceLine(table: LimitTable | null): string {
-  if (!table) return 'Limit check off. An admin chooses the table.';
+  if (!table) return t('Limit check off. An admin chooses the table.');
   const unreadable = table.unreadable?.length ?? 0;
   if (unreadable > 0) {
     return `Limit check on. Table: ${table.name}. ${unreadable === 1 ? '1 row' : `${unreadable} rows`} can't be read and ${unreadable === 1 ? 'is' : 'are'} not checked.`;
   }
-  return `Limit check on. Table: ${table.name}.`;
+  return t('Limit check on. Table: {table}.', { table: table.name });
 }
 
 /** Where the numbers of the table in use come from, for people who can't change it. */

@@ -1,5 +1,11 @@
 # Phase 13: the lead's settings page on the phone
 
+**Built 2027-01-01** on `feat/anes2-phone-settings`. Kyle, board question Q83: "Build the page
+on the phone for the lead and for admins, as phase 13 says". That lifted the "after 6B" gate
+below. As built: the Theatre list's row is drawn for the mission's lead and for admins; the
+admin's row in Edit Mission opens the screen; the notice opens it for everyone but an admin,
+who still lands on the admin section (notification taps, Q10). No Android pass.
+
 Branch `feat/anes2-phone-settings` off `origin/main`, after 6B. Phone lane. Read D4, D20 and the
 web page as it stands after honing.
 

@@ -1,6 +1,6 @@
 // apps/web/app/api/admin/patients/search/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
 import { eq, ilike, desc, sql, and } from "drizzle-orm";
@@ -8,27 +8,34 @@ import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 
 export const dynamic = "force-dynamic";
 
+/** Values of the patientType filter. MedEvac is kept so older screens get an answer. */
+const PATIENT_TYPES = ["all", "regular", "medevac"];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function GET(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    // Only admins can use this endpoint (read from the database on each call)
-    if (!session.isAdmin) {
-      return NextResponse.json(
-        { error: "Forbidden - Admin access required" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const searchParams = request.nextUrl.searchParams;
     const searchType = searchParams.get("type"); // 'recent', 'phone', 'name', 'id'
     const query = searchParams.get("query");
     const firstName = searchParams.get("firstName");
     const lastName = searchParams.get("lastName");
+    // The Clear test data filter. Not sent (the data-exchange patient picker) means all.
+    const patientType = searchParams.get("patientType") || "all";
+    if (!PATIENT_TYPES.includes(patientType)) {
+      return NextResponse.json(
+        { error: `patientType must be one of: ${PATIENT_TYPES.join(", ")}`, field: "patientType" },
+        { status: 400 },
+      );
+    }
+    // MedEvac records have had no table of their own since migration 0010 removed the MedEvac
+    // patients table: every patient is a regular one (each row's type below says so),
+    // so a MedEvac search finds nobody.
+    if (patientType === "medevac") {
+      return NextResponse.json({ patients: [], count: 0 });
+    }
 
     let results: any[] = [];
     // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
@@ -131,6 +138,12 @@ export async function GET(request: NextRequest) {
           );
         }
 
+        // An id that is not a uuid can match nobody (and the uuid column would refuse it).
+        if (!UUID_RE.test(query.trim())) {
+          results = [];
+          break;
+        }
+
         results = await db
           .select({
             id: patients.id,
@@ -144,7 +157,7 @@ export async function GET(request: NextRequest) {
             type: sql<string>`'regular'`,
           })
           .from(patients)
-          .where(and(inSpace, eq(patients.id, query)))
+          .where(and(inSpace, eq(patients.id, query.trim())))
           .limit(1);
         break;
 

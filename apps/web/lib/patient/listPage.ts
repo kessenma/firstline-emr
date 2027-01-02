@@ -3,13 +3,15 @@
 // One page of the patient list for the list routes (active, all, archived,
 // unassigned specialty): the shared list fields only (listFields.ts), newest
 // first, cursor = the last row's createdAt. On a demo, a visitor's own copies only
-// (demoSpaceFilter); everyone else the patients without a space.
+// (demoSpaceFilter), without the surgical seed copies for a telehealth visitor
+// (setupPatientFilter); everyone else the patients without a space.
 
 import { NextResponse } from "next/server";
 import { and, desc, eq, lt, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { patients, users } from "@/db/schema";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { setupPatientFilter } from "@/lib/demo/setupPatients";
 import { patientListSelectWithCoordinator } from "./listFields";
 
 /** Reads `cursor` and `limit` from a list route's query (`fields` is ignored). */
@@ -26,7 +28,7 @@ export async function patientListPage(
   cursor: string | null,
   limit: number,
 ) {
-  const scoped = and(demoSpaceFilter(patients.demoSpace, viewer), where);
+  const scoped = and(demoSpaceFilter(patients.demoSpace, viewer), await setupPatientFilter(viewer), where);
   const conditions = cursor ? and(scoped, lt(patients.createdAt, new Date(cursor))) : scoped;
   const rows = await db
     .select(patientListSelectWithCoordinator)

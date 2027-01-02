@@ -10,11 +10,16 @@ import { useToast } from "@/components/hooks/useToast"
 import type { Patient } from "@/db/schema/patients"
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
 import type { PatientWithMessages, SpecialtyChangeParams, StatusChangeParams, LoadingStates } from "./types"
-import { ROLE_LABELS, type CareTeamRole } from "@firstline/shared/care-team"
+import { careTeamRoleWord, type CareTeamRole } from "@firstline/shared/care-team"
+import { useOrg } from "@/components/org/OrgProvider"
 import { isTriage } from "@firstline/shared/user"
 import { addDays, dayInZone } from "@firstline/shared/my-cases"
 import * as casesApi from "@/components/my-cases/casesApi"
 import { caseToStart } from "@/components/my-cases/caseListView"
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule"
+import { closedStatusFor, isClosedStatus, statusSetFor } from "@firstline/shared/patient"
+import { refreshLookFirst } from "@/components/medgemma/useLookFirst"
+import { t } from "@firstline/shared/i18n"
 
 const getPatientId = (patient: any) => {
     return patient.id?.toString() || ""
@@ -28,16 +33,27 @@ export function usePatientMutations(
 ) {
     const queryClient = useQueryClient()
     const { setToast } = useToast()
+    const surgeryOn = useModule(SURGERY_MODULE)
+    // Care-team words follow the modules (org-modules D8).
+    const org = useOrg()
+    // The organization's status set (org-modules D5): Archive stores its closing value.
+    const statusSet = statusSetFor(surgeryOn)
 
-    // Mutation for updating patient specialty
+    // Mutation for updating patient specialty (one name, or the whole list: the narrow-screen
+    // drawer's Done saves up to two)
     const specialtyMutation = useMutation({
         mutationFn: async ({ patientId, specialty }: SpecialtyChangeParams) => {
-            return axios.patch(`/api/patient/${patientId}/triage`, {
-                specialty,
-            })
+            return axios.patch(
+                `/api/patient/${patientId}/triage`,
+                Array.isArray(specialty) ? { specialties: specialty } : { specialty },
+            )
         },
         onSuccess: () => {
-            return queryClient.invalidateQueries({ queryKey: ["patients", "active"] })
+            return Promise.all([
+                queryClient.invalidateQueries({ queryKey: ["patients", "active"] }),
+                // A specialty is triage: MedGemma's look-first mark clears now.
+                refreshLookFirst(queryClient),
+            ])
         },
     })
 
@@ -47,7 +63,10 @@ export function usePatientMutations(
             return updatePatient(params.id, params.data)
         },
         onSuccess: (_, variables) => {
-            if (variables.data.status === "Post-Op / Discharged") {
+            // A done status ends the look-first mark too.
+            void refreshLookFirst(queryClient)
+            // A closing status (either set) moves the patient to the archive list.
+            if (isClosedStatus(variables.data.status)) {
                 return Promise.all([
                     queryClient.invalidateQueries({ queryKey: ["patients", "active"] }),
                     queryClient.invalidateQueries({ queryKey: ["patients", "archived"] }),
@@ -60,7 +79,7 @@ export function usePatientMutations(
 
     // Simple specialty change function - just updates the specialty -- does NOT send notifications
     const handleSpecialtyChange = useCallback(
-        async (patientId: string, specialty: DoctorSpecialtyList) => {
+        async (patientId: string, specialty: DoctorSpecialtyList | DoctorSpecialtyList[]) => {
             setLoadingStates((prev) => ({ ...prev, [patientId]: "specialty" }))
 
             try {
@@ -98,7 +117,7 @@ export function usePatientMutations(
             // Start with the existing values
             let newTriagedBy = row.triagedBy || {}
 
-            if (value === "Pre-Op / Not Cleared") {
+            if (value === "Pre-Op / Not Cleared" || value === "New") {
                 newTriagedBy = {}
             } else if (value === "Pre-Op / Cleared") {
                 if (!isTriage(session?.user?.accountType)) {
@@ -117,42 +136,46 @@ export function usePatientMutations(
                     setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
                     return
                 }
-                // Since My cases (docs/features/my-cases D7) only starting a case moves the
-                // patient to Peri-Op / In Surgery: start the patient's case through the start
-                // route (the nearest planned one, today first).
-                try {
-                    const today = dayInZone(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)
-                    const list = await casesApi.listCases({
-                        missionId: row.missionId ?? null,
-                        from: addDays(today, -7),
-                        to: addDays(today, 7),
-                    })
-                    const toStart = caseToStart(list.cases, patientId, today)
-                    if (!toStart) {
-                        setToast({
-                            title: "No case to start",
-                            description: "Plan a case for this patient (chart, Cases) and start it there or on the Theatre list.",
-                            variant: "default",
+                // Starting a case is the surgery module's (org-modules seam, components/modules):
+                // with the module off the status is saved like any other, below.
+                if (surgeryOn) {
+                    // Since My cases (docs/features/my-cases D7) only starting a case moves the
+                    // patient to Peri-Op / In Surgery: start the patient's case through the start
+                    // route (the nearest planned one, today first).
+                    try {
+                        const today = dayInZone(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)
+                        const list = await casesApi.listCases({
+                            missionId: row.missionId ?? null,
+                            from: addDays(today, -7),
+                            to: addDays(today, 7),
                         })
-                        return
+                        const toStart = caseToStart(list.cases, patientId, today)
+                        if (!toStart) {
+                            setToast({
+                                title: "No case to start",
+                                description: "Plan a case for this patient (chart, Cases) and start it there or on the Theatre list.",
+                                variant: "default",
+                            })
+                            return
+                        }
+                        await casesApi.startCase(toStart.id)
+                        setToast({ title: "Case started", description: `${toStart.operation}: the patient is now Peri-Op / In Surgery.`, variant: "success" })
+                        await Promise.all([
+                            queryClient.invalidateQueries({ queryKey: ["patients", "active"] }),
+                            queryClient.invalidateQueries({ queryKey: ["case-list"] }),
+                        ])
+                    } catch (error) {
+                        setToast({
+                            title: "Case not started",
+                            description: error instanceof Error ? error.message : "Try again.",
+                            variant: "destructive",
+                        })
+                        console.error(error)
+                    } finally {
+                        setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
                     }
-                    await casesApi.startCase(toStart.id)
-                    setToast({ title: "Case started", description: `${toStart.operation}: the patient is now Peri-Op / In Surgery.`, variant: "success" })
-                    await Promise.all([
-                        queryClient.invalidateQueries({ queryKey: ["patients", "active"] }),
-                        queryClient.invalidateQueries({ queryKey: ["case-list"] }),
-                    ])
-                } catch (error) {
-                    setToast({
-                        title: "Case not started",
-                        description: error instanceof Error ? error.message : "Try again.",
-                        variant: "destructive",
-                    })
-                    console.error(error)
-                } finally {
-                    setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
+                    return
                 }
-                return
             }
 
             try {
@@ -170,7 +193,7 @@ export function usePatientMutations(
                 setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
             }
         },
-        [session, statusMutation, triggerToast, setToast, setLoadingStates, queryClient],
+        [session, statusMutation, triggerToast, setToast, setLoadingStates, queryClient, surgeryOn],
     )
 
     const handleTakeCase = useCallback(
@@ -199,7 +222,7 @@ export function usePatientMutations(
 
                     setToast({
                         title: "Joined Care Team",
-                        description: `You joined as ${ROLE_LABELS[role]}.`,
+                        description: t("You joined as {role}.", { role: careTeamRoleWord(role, org) }),
                         variant: "success",
                     })
                 }
@@ -214,7 +237,7 @@ export function usePatientMutations(
                 setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
             }
         },
-        [queryClient, sortedAndFilteredRows, setToast, setLoadingStates],
+        [queryClient, sortedAndFilteredRows, setToast, setLoadingStates, org],
     )
 
     const handleArchive = useCallback(
@@ -224,13 +247,13 @@ export function usePatientMutations(
             try {
                 await statusMutation.mutateAsync({
                     id: getPatientId(patient),
-                    data: { status: "Post-Op / Discharged" },
+                    data: { status: closedStatusFor(statusSet) },
                 })
             } catch (error) {
                 console.log(error)
             }
         },
-        [statusMutation, sortedAndFilteredRows],
+        [statusMutation, sortedAndFilteredRows, statusSet],
     )
 
     return {

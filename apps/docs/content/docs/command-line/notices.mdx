@@ -1,0 +1,81 @@
+---
+title: Test notices
+description: Send one notice of each kind, or one kind, to a test account or a set of them, to check what a phone shows and where a tap goes. Test servers only.
+keyFiles:
+  - apps/cli/src/commands/notices.ts
+  - apps/web/lib/notices/http.ts
+  - packages/shared/src/notifications/cliSend.ts
+code:
+  - apps/web/lib/notices/
+  - apps/web/app/api/cli/notices/
+  - packages/shared/src/notifications/samples.ts
+  - apps/web/lib/testAccounts/paths.ts
+  - apps/web/lib/testAccounts/noRoute.ts
+  - apps/web/db/migrations/0109_cli_key_scope_notices.sql
+---
+
+For people who test the phone app's notices: one command sends a notice of every kind to a test
+account, so you can check each one on a phone, from the lock screen and from the Notifications
+list. It works only where [test accounts](/command-line/test-accounts/) are switched on, and
+only to test accounts.
+
+<Callout type="warn">
+  **For test servers only.** The notices are real: each one is stored, raises the unread count,
+  and goes out by iPhone push and the staff bot as the account's settings say.
+</Callout>
+
+## Before you start
+
+- Test accounts are switched on on the server ([Set it up](/command-line/test-accounts/#set-it-up)).
+- A key with **Test notices** ticked (Data Exchange → Command-line keys → New key). It is never
+  ticked for you.
+- A set of test accounts. Make it with `--with-patients` or `--mission-shape` if you want the
+  notices about a patient or a mission too:
+
+```sh
+firstline test-accounts create --set basic --mission-shape on-ground --label taps
+```
+
+## Send
+
+```sh
+# One of each kind each account's role gets
+firstline notices send --kind all --to taps
+
+# One kind, to one account
+firstline notices send --kind case_list.put_on --to taps.clinician1@testaccount.invalid
+
+# The list of kinds, what a tap opens, and whether this command sends each
+firstline notices kinds
+```
+
+Every message starts with **Test:**. Add `--json` for the full answer: each notice sent, with
+its link, and each kind skipped, with the reason.
+
+- `--kind all` sends the kinds each account's role gets (an admin also gets the admin notices;
+  clinicians and triage staff get their own). One kind asked for by name goes even to a role
+  that would not get it, so you can see what the phone does with that.
+- Notices about a patient or a mission point at the set's own made-up ones. A staff message
+  needs a staff chat the account is in: start one in the app first.
+- The notices go when the set is removed.
+
+## What is refused or skipped
+
+| You try | Answer |
+| --- | --- |
+| A server with test accounts switched off | "Test accounts are not switched on on this server" (exit 6) |
+| A key without Test notices, or a test account's own key | Refused (exit 3) |
+| An address that isn't a test account, or a label no set has | Refused (exit 4) |
+| A set whose time has run out | Refused (exit 5): make a new set |
+| A kind that doesn't exist | Refused (exit 2); `firstline notices kinds` lists them |
+| `call.ringing`, `call.stopped` | Never sent: they need a live call. Call from the app instead |
+| `push.test` | Never sent: it goes to one device. Use **Send test** on the device under Notifications → iPhone Push |
+| `admin.announcement` | Never sent: an announcement shows to everyone of a role. Send one from the admin dashboard |
+| A kind about a patient or mission the set doesn't have | Skipped with the reason; asked for by name, refused (exit 5) |
+| `--kind all` twice within a minute to the same account | Refused (exit 5) with how long to wait. Single kinds: 20 a minute |
+
+## What it does not do
+
+- It does not make a notice for a real event: nothing is assigned, no call rings, no patient
+  writes.
+- Push arrives only where iPhone push is set up on the server and the phone has allowed it.

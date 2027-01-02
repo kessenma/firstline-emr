@@ -2,6 +2,7 @@
 // Admin view for managing user feedback submissions
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -28,15 +29,28 @@ import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import { TABLES } from '../../../../db';
 import { getApiUrl } from '../../../../config';
 import { TokenStorage } from '../../../../services/TokenStorage';
-import { PowerSyncService } from '../../../../services/powersync/PowerSyncService';
-import { fetchMedia } from '../../../../services/MediaService';
-import type { DbService } from '../../../../services/MediaService';
 import { usePowerSync, usePowerSyncQuery } from '../../../../hooks/powersync';
 import { MediaThumbnail } from '../../../ui/MediaThumbnail';
-import { FullScreenMediaViewer } from '../../../ui/FullScreenMediaViewer';
-import type { MediaThumbnailItem } from '../../../ui/MediaThumbnail';
+import { Button } from '../../../ui/Button';
+import { FullScreenMediaViewer, type ViewerMediaItem } from '../../../ui/FullScreenMediaViewer';
 import { BottomSheet } from '../../../BottomSheet';
 import { errorForLog } from '../../../../utils/logSafe';
+import { useAuth } from '../../../../contexts/AuthContext';
+import { useNavigation, CommonActions } from '@react-navigation/native';
+import {
+  FEEDBACK_CATEGORIES,
+  FEEDBACK_CHAT_NOT_HERE,
+  feedbackAttachmentKind,
+  feedbackAttachmentUrlPath,
+  feedbackCategoryLabel,
+  feedbackChatAction,
+  feedbackFilterParams,
+  feedbackListPath,
+  feedbackViewerItem,
+  signedUrlFromAnswer,
+} from '../../../../utils/admin/userFeedback';
+import { useAttachmentPreviews } from './useAttachmentPreviews';
+import { useCloseSheetThen } from './useCloseSheetThen';
 
 interface SyncDiagnostics {
   tableCounts: Record<string, number>;
@@ -125,17 +139,6 @@ const APP_SECTION_LABELS: Record<string, string> = {
   other_section: 'Other',
 };
 
-const CATEGORY_LABELS: Record<string, string> = {
-  feature_request: 'Feature Request',
-  bug: 'Bug',
-  question: 'Question',
-  admin_assistance: 'Admin Assist',
-  ui_improvement: 'UI Improvement',
-  praise: 'Praise',
-  offline_access: 'Offline Access',
-  other: 'Other',
-};
-
 const STATUS_OPTIONS = ['open', 'in_review', 'resolved', 'closed'] as const;
 
 const getStatusColors = (colors: ReturnType<typeof useThemeColors>) => ({
@@ -168,26 +171,39 @@ export default function UserFeedbackView() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<FeedbackItem | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [adminNotes, setAdminNotes] = useState('');
   const [newStatus, setNewStatus] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
   const [isCreatingThread, setIsCreatingThread] = useState(false);
-  const [attachmentPreviews, setAttachmentPreviews] = useState<Record<string, string>>({});
-  const [isLoadingAttachments, setIsLoadingAttachments] = useState(false);
   const [hasTriedFallback, setHasTriedFallback] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const [reopenDetailAfterViewer, setReopenDetailAfterViewer] = useState(false);
+  // A PDF or other file open in the full-screen viewer, from its signed address.
+  const [fileViewerItem, setFileViewerItem] = useState<ViewerMediaItem | null>(null);
+  const [openingFilePath, setOpeningFilePath] = useState<string | null>(null);
+  const navigation = useNavigation();
 
-  const feedbackSql = statusFilter
-    ? `SELECT * FROM ${TABLES.USER_FEEDBACK} WHERE status = ? ORDER BY created_at DESC LIMIT 100`
-    : `SELECT * FROM ${TABLES.USER_FEEDBACK} ORDER BY created_at DESC LIMIT 100`;
-
+  // One statement for every filter: a null parameter means "all" (utils/admin/userFeedback.ts).
   const feedbackQuery = usePowerSyncQuery<DbFeedbackRow>(
-    feedbackSql,
-    statusFilter ? [statusFilter] : [],
+    `SELECT * FROM ${TABLES.USER_FEEDBACK} WHERE (? IS NULL OR status = ?) AND (? IS NULL OR category = ?) ORDER BY created_at DESC LIMIT 100`,
+    feedbackFilterParams(statusFilter, categoryFilter),
     { enabled: isInitialized, retry: 2 },
+  );
+
+  // The chats this admin is in: Messages lists only those, so a feedback's chat opens there
+  // only when it is one of them.
+  const { user } = useAuth();
+  const myThreadsQuery = usePowerSyncQuery<{ thread_id: string }>(
+    `SELECT thread_id FROM ${TABLES.INTERNAL_MESSAGE_THREAD_PARTICIPANTS} WHERE user_id = ? AND left_at IS NULL`,
+    user?.id ? [user.id] : [],
+    { enabled: isInitialized && !!user?.id },
+  );
+  const myThreadIds = useMemo(
+    () => new Set((myThreadsQuery.data ?? []).map(r => r.thread_id)),
+    [myThreadsQuery.data],
   );
 
   const feedbackUserIds = useMemo(
@@ -243,8 +259,7 @@ export default function UserFeedbackView() {
       const token = await TokenStorage.getAuthToken();
       if (!token) return;
 
-      let url = getApiUrl('/feedback?limit=100');
-      if (statusFilter) url += `&status=${statusFilter}`;
+      const url = getApiUrl(feedbackListPath(statusFilter, categoryFilter));
 
       const res = await fetch(url, {
         headers: { Authorization: `Bearer ${token}` },
@@ -264,15 +279,19 @@ export default function UserFeedbackView() {
           appVersion: item.appVersion ?? item.app_version ?? null,
         }));
         setFeedback(normalized);
+      } else {
+        // Nothing to show for these filters: never leave the previous filter's list up.
+        setFeedback([]);
       }
     } catch (err) {
       console.error('[UserFeedbackView] API fallback fetch error:', errorForLog(err));
+      setFeedback([]);
     }
-  }, [statusFilter]);
+  }, [statusFilter, categoryFilter]);
 
   useEffect(() => {
     setHasTriedFallback(false);
-  }, [statusFilter]);
+  }, [statusFilter, categoryFilter]);
 
   useEffect(() => {
     if (!isInitialized) {
@@ -318,60 +337,18 @@ export default function UserFeedbackView() {
     fetchFeedbackFromApi,
   ]);
 
-  useEffect(() => {
-    let isCancelled = false;
+  // Close the review sheet, then open a viewer or go to Messages (useCloseSheetThen.ts).
+  const closeDetailSheet = useCallback(() => setShowDetailModal(false), []);
+  const { closeSheetThen, handledSheetClosed, isClosingOnPurpose } =
+    useCloseSheetThen(closeDetailSheet);
 
-    const resolveAttachmentImages = async () => {
-      if (!showDetailModal || !selectedItem?.attachments?.length) {
-        setAttachmentPreviews({});
-        return;
-      }
-
-      const imageAttachments = selectedItem.attachments.filter(
-        att => att.filePath && att.contentType?.startsWith('image/'),
-      );
-
-      if (imageAttachments.length === 0) {
-        setAttachmentPreviews({});
-        return;
-      }
-
-      const db = PowerSyncService.getInstance().getDatabase() as unknown as DbService | null;
-      if (!db) return;
-
-      setAttachmentPreviews({});
-      setIsLoadingAttachments(true);
-
-      try {
-        const resolved = await Promise.all(
-          imageAttachments.map(async att => ({
-            filePath: att.filePath,
-            uri: await fetchMedia(att.filePath, db),
-          })),
-        );
-
-        if (isCancelled) return;
-
-        const next: Record<string, string> = {};
-        resolved.forEach(item => {
-          if (item.uri) next[item.filePath] = item.uri;
-        });
-        setAttachmentPreviews(next);
-      } catch (error) {
-        console.error('[UserFeedbackView] Failed to resolve attachment previews:', errorForLog(error));
-      } finally {
-        if (!isCancelled) {
-          setIsLoadingAttachments(false);
-        }
-      }
-    };
-
-    resolveAttachmentImages();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [selectedItem?.id, showDetailModal]);
+  // Attachment previews through the local media cache. Kept while a picture is open in the
+  // viewer too: the review sheet is closed then, and clearing the previews emptied the viewer.
+  const { previews: attachmentPreviews, isLoading: isLoadingAttachments } = useAttachmentPreviews(
+    selectedItem?.id,
+    selectedItem?.attachments,
+    showDetailModal || selectedImageIndex !== null || isClosingOnPurpose(),
+  );
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -386,7 +363,6 @@ export default function UserFeedbackView() {
     setSelectedItem(item);
     setAdminNotes(item.adminNotes || '');
     setNewStatus(item.status);
-    setAttachmentPreviews({});
     setSelectedImageIndex(null);
     setReopenDetailAfterViewer(false);
     setShowDetailModal(true);
@@ -481,12 +457,60 @@ export default function UserFeedbackView() {
     }
   };
 
+  // The web's "View Chat": the feedback's chat in Messages, when this admin is in it.
+  const handleOpenChat = () => {
+    const threadId = selectedItem?.threadId;
+    const action = feedbackChatAction(threadId, myThreadIds);
+    if (action === 'start' || !threadId) return;
+    if (action === 'not-here') {
+      Alert.alert('Follow-up chat', FEEDBACK_CHAT_NOT_HERE);
+      return;
+    }
+    setSelectedImageIndex(null);
+    setReopenDetailAfterViewer(false);
+    closeSheetThen(() =>
+      navigation.dispatch(CommonActions.navigate({ name: 'Messages', params: { openThreadId: threadId } })),
+    );
+  };
+
+  // A PDF or other file: sign it for an hour (the route the web's viewer uses) and open it in
+  // the full-screen viewer, which shows PDFs and offers to open other files outside the app.
+  const signAttachment = async (feedbackId: string, filePath: string): Promise<string | null> => {
+    const token = await TokenStorage.getAuthToken();
+    if (!token) return null;
+    const res = await fetch(getApiUrl(feedbackAttachmentUrlPath(feedbackId, filePath)), {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    return signedUrlFromAnswer(await res.json());
+  };
+
+  const handleOpenFile = async (att: FeedbackItem['attachments'][number]) => {
+    if (!selectedItem || openingFilePath) return;
+    setOpeningFilePath(att.filePath);
+    try {
+      const url = await signAttachment(selectedItem.id, att.filePath);
+      if (!url) {
+        Alert.alert("Couldn't open the file", 'Check the connection and try again.');
+        return;
+      }
+      setReopenDetailAfterViewer(true);
+      const item = feedbackViewerItem(att, url);
+      closeSheetThen(() => setFileViewerItem(item));
+    } catch (err) {
+      console.error('[UserFeedbackView] Open attachment error:', errorForLog(err));
+      Alert.alert("Couldn't open the file", 'Check the connection and try again.');
+    } finally {
+      setOpeningFilePath(null);
+    }
+  };
+
   const formatDate = (dateStr: string) =>
-    new Date(dateStr).toLocaleDateString('en-US', {
+    clinicalDateOr(new Date(dateStr).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
-    });
+    }), new Date(dateStr));
 
   const filteredFeedback = searchTerm.trim()
     ? feedback.filter(
@@ -519,7 +543,7 @@ export default function UserFeedbackView() {
           <Text
             style={[styles.categoryText, { color: colors.textSecondary }]}
           >
-            {CATEGORY_LABELS[item.category] || item.category}
+            {feedbackCategoryLabel(item.category)}
           </Text>
           {item.platform && (
             <View style={styles.platformBadge}>
@@ -616,19 +640,19 @@ export default function UserFeedbackView() {
     if (!selectedItem) return null;
     const statusStyle =
       STATUS_COLORS[selectedItem.status] || STATUS_COLORS.open;
-    const imageAttachments = (selectedItem.attachments || []).filter(att =>
-      att.contentType?.startsWith('image/'),
+    const imageAttachments = (selectedItem.attachments || []).filter(
+      att => feedbackAttachmentKind(att) === 'image',
     );
-    const imageViewerItems: MediaThumbnailItem[] = imageAttachments
-      .map(att => ({
-        id: att.filePath,
-        uri: attachmentPreviews[att.filePath] || '',
-        type: 'image' as const,
-        caption: att.fileName,
-      }))
+    const imageViewerItems: ViewerMediaItem[] = imageAttachments
+      .map(att => feedbackViewerItem(att, attachmentPreviews[att.filePath] || ''))
       .filter(item => !!item.uri);
 
     const handleCloseDetail = () => {
+      if (handledSheetClosed()) {
+        // Closed on purpose to open a viewer or go to Messages: leave the viewer alone.
+        setShowDetailModal(false);
+        return;
+      }
       setSelectedImageIndex(null);
       setReopenDetailAfterViewer(false);
       setShowDetailModal(false);
@@ -675,8 +699,7 @@ export default function UserFeedbackView() {
                     { color: colors.textSecondary },
                   ]}
                 >
-                  {CATEGORY_LABELS[selectedItem.category] ||
-                    selectedItem.category}
+                  {feedbackCategoryLabel(selectedItem.category)}
                 </Text>
               </View>
 
@@ -811,7 +834,7 @@ export default function UserFeedbackView() {
                       <Text style={[styles.syncDiagLabel, { color: colors.textSecondary }]}>Last Sync</Text>
                       <Text style={[styles.syncDiagValue, { color: colors.text }]}>
                         {selectedItem.syncDiagnostics.lastSyncTime
-                          ? new Date(selectedItem.syncDiagnostics.lastSyncTime).toLocaleString()
+                          ? clinicalDateOr(new Date(selectedItem.syncDiagnostics.lastSyncTime).toLocaleString(), new Date(selectedItem.syncDiagnostics.lastSyncTime), 'dateTime')
                           : 'Never'}
                       </Text>
                     </View>
@@ -900,13 +923,12 @@ export default function UserFeedbackView() {
                                   );
                                   if (imageIndex >= 0 && previewUri) {
                                     setReopenDetailAfterViewer(true);
-                                    setShowDetailModal(false);
-                                    setTimeout(() => {
-                                      setSelectedImageIndex(imageIndex);
-                                    }, 220);
+                                    closeSheetThen(() => setSelectedImageIndex(imageIndex));
                                   }
                                 }}
                                 disabled={!previewUri}
+                                accessibilityRole="button"
+                                accessibilityLabel={`View ${att.fileName}`}
                               >
                                 <MediaThumbnail
                                   uri={previewUri || ''}
@@ -921,14 +943,22 @@ export default function UserFeedbackView() {
                               )}
                             </View>
                           ) : (
-                            <View
+                            <TouchableOpacity
                               style={[
                                 styles.attachmentFilePlaceholder,
                                 { backgroundColor: colors.backgroundSecondary },
                               ]}
+                              onPress={() => void handleOpenFile(att)}
+                              disabled={!!openingFilePath}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Open ${att.fileName}`}
                             >
-                              <FileText size={20} color={colors.textSecondary} />
-                            </View>
+                              {openingFilePath === att.filePath ? (
+                                <ActivityIndicator size="small" color={colors.primary} />
+                              ) : (
+                                <FileText size={20} color={colors.textSecondary} />
+                              )}
+                            </TouchableOpacity>
                           )}
                           <Text
                             style={[
@@ -970,13 +1000,23 @@ export default function UserFeedbackView() {
                   Follow-up Chat
                 </Text>
                 {selectedItem.threadId ? (
-                  <View style={styles.chatThreadRow}>
-                    <MessageCircle size={16} color={colors.primary} />
-                    <Text
-                      style={[styles.chatThreadText, { color: colors.text }]}
+                  <View style={styles.chatThreadOpen}>
+                    <View style={styles.chatThreadRow}>
+                      <MessageCircle size={16} color={colors.primary} />
+                      <Text
+                        style={[styles.chatThreadText, { color: colors.text }]}
+                      >
+                        Chat thread active. Will be archived when resolved.
+                      </Text>
+                    </View>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={handleOpenChat}
+                      accessibilityHint="Opens the chat in Messages"
                     >
-                      Chat thread active. Will be archived when resolved.
-                    </Text>
+                      Open Chat
+                    </Button>
                   </View>
                 ) : (
                   <TouchableOpacity
@@ -1117,6 +1157,22 @@ export default function UserFeedbackView() {
             }}
           />
         )}
+
+        {fileViewerItem && (
+          <FullScreenMediaViewer
+            visible={true}
+            items={[fileViewerItem]}
+            onClose={() => {
+              setFileViewerItem(null);
+              if (reopenDetailAfterViewer) {
+                setReopenDetailAfterViewer(false);
+                setShowDetailModal(true);
+              }
+            }}
+            // Signed addresses last an hour: a retry signs the file again.
+            onRequestRefresh={item => signAttachment(selectedItem.id, item.id)}
+          />
+        )}
       </>
     );
   };
@@ -1201,6 +1257,43 @@ export default function UserFeedbackView() {
                 ]}
               >
                 {s.replace('_', ' ')} ({count})
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+
+      {/* Category filter chips (the web's category filter) */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.filterChipsRow}
+        contentContainerStyle={styles.filterChipsContent}
+        accessibilityLabel="Category"
+      >
+        {[{ value: null as string | null, label: 'All categories' }, ...FEEDBACK_CATEGORIES].map(c => {
+          const isActive = categoryFilter === c.value;
+          return (
+            <TouchableOpacity
+              key={c.value ?? 'all'}
+              style={[
+                styles.filterChip,
+                isActive
+                  ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                  : { borderColor: colors.border },
+              ]}
+              onPress={() => setCategoryFilter(isActive || c.value === null ? null : c.value)}
+              accessibilityRole="button"
+              accessibilityLabel={`Category: ${c.label}`}
+              accessibilityState={{ selected: isActive }}
+            >
+              <Text
+                style={[
+                  styles.filterChipText,
+                  { color: isActive ? colors.textInverse : colors.textSecondary },
+                ]}
+              >
+                {c.label}
               </Text>
             </TouchableOpacity>
           );
@@ -1482,6 +1575,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     marginTop: spacing.xs,
+  },
+  chatThreadOpen: {
+    gap: spacing.xs,
   },
   chatThreadText: {
     fontSize: typography.fontSize.sm,

@@ -1,0 +1,3 @@
+- 2027-01-01: The anesthesia record's row carries the badge "In review" in place of "Beta".
+- 2026-12-31: A card switches each specialty field in use; the Telehealth and Both presets now switch Medicine on. (ebe2221d)
+- 2026-12-31: New page. Admins pick what kind of organization this is (Surgical missions, Telehealth or Both) and switch modules on or off; the switches come back with a backup.

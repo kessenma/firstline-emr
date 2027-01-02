@@ -10,7 +10,6 @@
 
 import { and, desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import {
   DEFAULT_SURGERY_CLEARANCE,
   checkMoveToCleared,
@@ -27,8 +26,8 @@ import {
   type SurgeryClearanceRule,
 } from "@firstline/shared/anesthesia";
 import { db } from "@/db";
+import { ANESTHESIA_RECORD_MODULE, isModuleEnabled } from "@/lib/modules";
 import { patientClearances, patients } from "@/db/schema";
-import { isBetaFeatureEnabled } from "@/lib/betaFeatures";
 import { getStoredSurgeryClearance, setStoredSurgeryClearance } from "@/lib/org/surgeryClearance";
 import { listEntries, type AnesthesiaActor } from "./service";
 
@@ -44,14 +43,14 @@ export function wantsClearanceAnswer(request: Request): boolean {
 
 /** The setting as applied: the saved one while the anesthesia feature is on, else the default. */
 export async function surgeryClearanceRule(): Promise<SurgeryClearanceRule> {
-  if (!(await isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE))) return DEFAULT_SURGERY_CLEARANCE;
+  if (!(await isModuleEnabled(ANESTHESIA_RECORD_MODULE))) return DEFAULT_SURGERY_CLEARANCE;
   return getStoredSurgeryClearance();
 }
 
 export async function clearanceSetting(): Promise<ClearanceSettingResponse> {
   const [rule, applied] = await Promise.all([
     getStoredSurgeryClearance(),
-    isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE),
+    isModuleEnabled(ANESTHESIA_RECORD_MODULE),
   ]);
   return { rule, applied };
 }

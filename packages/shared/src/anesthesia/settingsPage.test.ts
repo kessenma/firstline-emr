@@ -20,8 +20,8 @@ const sentences = (): string[] =>
     .concat([page.askAnAdmin('Made-up clinic'), page.levelLine('Not stated'), page.lastChangedLine('Made-up person', '1 Jan 2027, 10:00') ?? '']);
 
 describe('the words of the page', () => {
-  test('the Beta words are the exact ones', () => {
-    expect(ANESTHESIA_BETA_NOTE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
+  test('the In review words are the exact ones', () => {
+    expect(ANESTHESIA_BETA_NOTE).toBe('Built from research. Not yet reviewed by an anesthesiologist.');
   });
 
   test('the drip setting says the figure shows beside the field and nothing is filled in', () => {
@@ -33,20 +33,26 @@ describe('the words of the page', () => {
     expect(page.SETTING_WORDS.dripFigure.defaultWords).toBe('off');
   });
 
-  test('the minutes between rounds: kept for a screen that does not use them yet, and never an alarm', () => {
+  test("the minutes between rounds: the phone's After tab counts with them, and never an alarm", () => {
     const help = page.SETTING_WORDS.recoveryRoundMinutes.help;
-    // Nothing reads the stored minutes yet (the phone's recovery screen counts its own built-in
-    // interval), so the sentence promises no reminder. Change both when a screen reads them.
-    expect(help).toContain("It is kept for the record's recovery screen, which does not use it yet.");
+    // The phone's After tab reads the stored minutes: its case screen hands the mission's figure
+    // (useCaseMissionSettings) to the tab, which counts when the next round is due with it
+    // (apps/mobile, utils/__tests__/anesthesiaSettingsWords.test.ts holds that). The web's record
+    // does not read them, so the sentence names the phone app only. Still no reminder is promised.
+    expect(help).toBe(
+      'How often rounds are charted in recovery on this mission. The After tab in the phone app counts with it. It is not an alarm: nothing sounds and nothing is coloured.',
+    );
+    expect(help).not.toMatch(/does not use it yet|kept for/);
     expect(help).not.toMatch(/shows when|reminder/i);
     expect(help).toContain('It is not an alarm: nothing sounds and nothing is coloured.');
     expect(page.SETTING_WORDS.recoveryRoundMinutes.defaultWords).toBe('15 minutes');
   });
 
   test('a setting no screen reads yet says so', () => {
-    // Nothing reads the drip switch yet: its sentence loses its last part with the phase that
-    // builds the screen (the drips on the phone).
-    expect(page.SETTING_WORDS.dripFigure.help).toContain('No screen charts a drip yet, so this changes nothing today.');
+    // The phone's drip form reads the drip switch now (anesthesia round 2, phase 7), so its
+    // sentence lost its last part, which said no screen charted a drip.
+    expect(page.SETTING_WORDS.dripFigure.help).not.toContain('No screen charts a drip yet');
+    expect(page.SETTING_WORDS.dripFigure.help.endsWith('Nothing is filled in for them.')).toBe(true);
     // The Theatre list reads the other one now (apps/web/lib/anesthesia/listFacts.ts): its help
     // says what the setting does and no longer that nothing reads it.
     expect(page.SETTING_WORDS.listLastRound.help).toBe(

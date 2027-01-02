@@ -22,10 +22,14 @@ import {
 } from '@firstline/shared/anesthesia';
 import { weightLine } from '../../../utils/anesthesia/chartFacts';
 import {
+  caseMissionWords,
   emptyStartDraft,
   filterStaff,
   hasNoSeparateWatcher,
+  missionOfNewCase,
   validateStart,
+  type CaseMissionAnswer,
+  type CaseMissionChoice,
   type MonitorAnswer,
   type StaffPick,
   type StartCaseDraft,
@@ -33,6 +37,8 @@ import {
 } from '@firstline/shared/anesthesia';
 import type { MonitorKey, StaffingMode } from '@firstline/shared/anesthesia';
 import { BUILT_IN_LISTS, type AnesthesiaLists } from '../../../utils/anesthesia/lists';
+import { plural, t, type I18n } from '@firstline/shared/i18n';
+import { recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, ChoiceChips, Notes, Panel, SectionLabel } from './parts';
 
 /**
@@ -42,9 +48,11 @@ import { BigButton, ChoiceChips, Notes, Panel, SectionLabel } from './parts';
 export function validateStartWith(
   draft: StartCaseDraft,
   lists: Pick<AnesthesiaLists, 'templates'>,
+  /** Who reads what is still needed. Left out, the record's own English. */
+  reader?: I18n,
 ): ReturnType<typeof validateStart> {
-  const known = lists.templates.some((t) => t.key === draft.templateKey);
-  const result = validateStart({ ...draft, templateKey: known ? TEMPLATES[0].key : '' });
+  const known = lists.templates.some((tpl) => tpl.key === draft.templateKey);
+  const result = validateStart({ ...draft, templateKey: known ? TEMPLATES[0].key : '' }, reader);
   return result.ok ? { ok: true, value: { ...result.value, templateKey: draft.templateKey } } : result;
 }
 
@@ -63,7 +71,9 @@ export const StaffField: React.FC<{
   directory: readonly StaffDirectoryEntry[];
   /** Extra one-tap choices shown before the directory (the operating surgeon as the watcher). */
   extra?: { label: string; pick: StaffPick }[];
-}> = ({ label, value, onChange, directory, extra }) => {
+  /** Words shown after a person's name in the list (a lead's label). They change nothing that is saved. */
+  labelOf?: (userId: string | null | undefined) => string | null;
+}> = ({ label, value, onChange, directory, extra, labelOf }) => {
   const colors = useThemeColors();
   const typed = value?.name ?? '';
   const picked = !!value?.userId;
@@ -73,7 +83,7 @@ export const StaffField: React.FC<{
       <TextInput
         style={inputStyle(colors)}
         value={typed}
-        onChangeText={(t) => onChange(t === '' ? null : { userId: null, name: t })}
+        onChangeText={(typed) => onChange(typed === '' ? null : { userId: null, name: typed })}
         placeholder="Type a name, or pick below"
         placeholderTextColor={colors.textSecondary}
         accessibilityLabel={label}
@@ -90,7 +100,7 @@ export const StaffField: React.FC<{
         {matches.map((m) => (
           <BigButton
             key={m.userId}
-            label={m.name}
+            label={labelOf?.(m.userId) ? `${m.name} (${labelOf(m.userId)})` : m.name}
             variant="outline"
             compact
             onPress={() => onChange({ userId: m.userId, name: m.name })}
@@ -101,19 +111,34 @@ export const StaffField: React.FC<{
   );
 };
 
+/** The chip that gives the case no mission. No mission has this id. */
+const NO_MISSION_CHIP = 'no-mission';
+/** A start form with nothing to say about a mission: the case has none, as before. */
+const NO_MISSION_CHOICE: CaseMissionChoice = { kind: 'none' };
+
 export const StartCaseView: React.FC<{
   facts: ChartFacts;
   nowMs: number;
   directory: readonly StaffDirectoryEntry[];
   /** The organization's templates, or the built-in ones while it has none. */
   lists?: AnesthesiaLists;
+  /**
+   * The mission of a case started from this chart (@firstline/shared/anesthesia
+   * caseMission.ts): one line when the patient is planned on one, a question when the person
+   * has to pick. Nothing is picked for them. Left out: nothing is shown and the case has none.
+   */
+  mission?: CaseMissionChoice;
   onCancel: () => void;
-  onStart: (value: StartCaseValue) => Promise<void>;
-}> = ({ facts, nowMs, directory, lists = BUILT_IN_LISTS, onCancel, onStart }) => {
+  /** `missionId`: the mission the case goes on, or null for none. */
+  onStart: (value: StartCaseValue, missionId: string | null) => Promise<void>;
+}> = ({ facts, nowMs, directory, lists = BUILT_IN_LISTS, mission = NO_MISSION_CHOICE, onCancel, onStart }) => {
   const colors = useThemeColors();
   const [draft, setDraft] = useState<StartCaseDraft>(emptyStartDraft);
+  // Undefined until the person answers; null is their answer "No mission".
+  const [missionAnswer, setMissionAnswer] = useState<CaseMissionAnswer>(undefined);
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const missionWords = caseMissionWords(mission, screenReader());
 
   const patch = (p: Partial<StartCaseDraft>) => {
     setErrors([]);
@@ -125,14 +150,16 @@ export const StartCaseView: React.FC<{
   };
 
   const start = async () => {
-    const result = validateStartWith(draft, lists);
-    if (!result.ok) {
-      setErrors(result.errors);
+    const result = validateStartWith(draft, lists, screenReader());
+    const onMission = missionOfNewCase(mission, missionAnswer, screenReader());
+    if (!result.ok || !onMission.ok) {
+      // The mission is the form's first question, so what it still needs is listed first.
+      setErrors([...(onMission.ok ? [] : [onMission.error]), ...(result.ok ? [] : result.errors)]);
       return;
     }
     setSaving(true);
     try {
-      await onStart(result.value);
+      await onStart(result.value, onMission.missionId);
     } catch (e) {
       setErrors([e instanceof Error ? e.message : "Couldn't start the case."]);
       setSaving(false);
@@ -151,7 +178,11 @@ export const StartCaseView: React.FC<{
         <>
           {/* Short here, so the form stays in view; the full list is at the end of the form. */}
           <Notes
-            lines={errors.length > 1 ? [`${errors.length} things are still needed. They are listed at the end of the form.`] : errors}
+            lines={
+              errors.length > 1
+                ? [plural(errors.length, { one: '# thing is still needed. It is listed at the end of the form.', other: '# things are still needed. They are listed at the end of the form.' })]
+                : errors
+            }
             tone="error"
           />
           <BigButton label={saving ? 'Starting…' : 'Start the case'} onPress={() => void start()} disabled={saving} testID="anesthesia-start-button" />
@@ -164,11 +195,36 @@ export const StartCaseView: React.FC<{
         <Text style={[styles.small, { color: colors.textSecondary }]}>From the chart. Change them on the chart, not here.</Text>
       </View>
 
+      {/* The mission: one line when the patient is planned on one, a question when the person picks. */}
+      {missionWords.line ? (
+        <Text style={[styles.body, styles.missionLine, { color: colors.text }]} testID="anesthesia-start-mission-line">
+          {missionWords.line}
+        </Text>
+      ) : null}
+      {mission.kind === 'pick' && missionWords.question ? (
+        <>
+          <SectionLabel hint={missionWords.hint ?? undefined}>{missionWords.question}</SectionLabel>
+          <ChoiceChips
+            labelPrefix="Mission"
+            // A mission's name is data: drawn as stored, in every language.
+            options={[
+              ...mission.missions.map((m) => ({ value: m.id, label: m.name })),
+              ...(mission.noMission ? [{ value: NO_MISSION_CHIP, label: missionWords.noMission }] : []),
+            ]}
+            value={missionAnswer === null ? NO_MISSION_CHIP : (missionAnswer ?? null)}
+            onChange={(picked) => {
+              setErrors([]);
+              setMissionAnswer(picked === NO_MISSION_CHIP ? null : picked);
+            }}
+          />
+        </>
+      ) : null}
+
       <SectionLabel>Operation</SectionLabel>
       <TextInput
         style={inputStyle(colors)}
         value={draft.operation}
-        onChangeText={(t) => patch({ operation: t })}
+        onChangeText={(typed) => patch({ operation: typed })}
         placeholder="What is being done"
         placeholderTextColor={colors.textSecondary}
         accessibilityLabel="Operation"
@@ -177,12 +233,12 @@ export const StartCaseView: React.FC<{
       <SectionLabel>How is the case staffed?</SectionLabel>
       <ChoiceChips<StaffingMode>
         labelPrefix="Staffing"
-        options={STAFFING_MODES.map((m) => ({ value: m.key, label: m.label }))}
+        options={STAFFING_MODES.map((m) => ({ value: m.key, label: recordWord(m.label) }))}
         value={mode}
         onChange={(m) => patch({ staffingMode: m })}
       />
       {mode ? (
-        <Text style={[styles.small, { color: colors.textSecondary }]}>{STAFFING_MODES.find((m) => m.key === mode)?.help}</Text>
+        <Text style={[styles.small, { color: colors.textSecondary }]}>{recordWord(STAFFING_MODES.find((m) => m.key === mode)?.help ?? '')}</Text>
       ) : null}
 
       <SectionLabel>Surgeon</SectionLabel>
@@ -205,14 +261,14 @@ export const StartCaseView: React.FC<{
             value={draft.watcher}
             onChange={(p) => patch({ watcher: p })}
             directory={directory}
-            extra={surgeonNamed && draft.surgeon ? [{ label: 'The operating surgeon', pick: draft.surgeon }] : []}
+            extra={surgeonNamed && draft.surgeon ? [{ label: t('The operating surgeon'), pick: draft.surgeon }] : []}
           />
           {hasNoSeparateWatcher(draft) ? (
             <Text
               style={[styles.plain, { color: colors.text, borderColor: colors.borderStrong }]}
               testID="anesthesia-no-separate-watcher"
             >
-              {`The record will say: ${NO_SEPARATE_WATCHER}`}
+              {t('The record will say: {NO_SEPARATE_WATCHER}', { NO_SEPARATE_WATCHER: recordWord(NO_SEPARATE_WATCHER) })}
             </Text>
           ) : null}
         </>
@@ -221,19 +277,24 @@ export const StartCaseView: React.FC<{
       <SectionLabel>Technique</SectionLabel>
       <ChoiceChips
         labelPrefix="Technique"
-        options={TECHNIQUES.map((t) => ({ value: t, label: t }))}
+        // The technique is saved as the list's own English; only the chip's label is drawn in the language.
+        options={TECHNIQUES.map((technique) => ({ value: technique, label: recordWord(technique) }))}
         value={draft.technique}
-        onChange={(t) => patch({ technique: t })}
+        onChange={(technique) => patch({ technique })}
       />
 
       <SectionLabel
-        hint={`Sets the order of steps and the drug buttons. It charts nothing.${lists.builtInTemplates ? ` ${DRAFT_LABEL}.` : ''}`}
+        hint={
+          lists.builtInTemplates
+            ? t('Sets the order of steps and the drug buttons. It charts nothing. {draft}.', { draft: recordWord(DRAFT_LABEL) })
+            : t('Sets the order of steps and the drug buttons. It charts nothing.')
+        }
       >
         Template
       </SectionLabel>
       <ChoiceChips
         labelPrefix="Template"
-        options={lists.templates.map((t) => ({ value: t.key, label: t.name }))}
+        options={lists.templates.map((tpl) => ({ value: tpl.key, label: recordWord(tpl.name) }))}
         value={draft.templateKey}
         onChange={(k) => patch({ templateKey: k })}
       />
@@ -243,12 +304,12 @@ export const StartCaseView: React.FC<{
         const state = draft.monitors[m.key];
         return (
           <View key={m.key} style={[styles.monitor, { borderColor: colors.border }]}>
-            <Text style={[styles.monitorLabel, { color: colors.text }]}>{m.label}</Text>
+            <Text style={[styles.monitorLabel, { color: colors.text }]}>{recordWord(m.label)}</Text>
             <ChoiceChips<'in_use' | 'not_in_use'>
-              labelPrefix={m.label}
+              labelPrefix={recordWord(m.label)}
               options={[
-                { value: 'in_use', label: 'In use' },
-                { value: 'not_in_use', label: 'Not in use' },
+                { value: 'in_use', label: t('In use') },
+                { value: 'not_in_use', label: t('Not in use') },
               ]}
               value={state.answer}
               onChange={(a) => setMonitor(m.key, { answer: a, reason: a === 'in_use' ? '' : state.reason })}
@@ -256,18 +317,19 @@ export const StartCaseView: React.FC<{
             {state.answer === 'not_in_use' ? (
               <>
                 <ChoiceChips
-                  labelPrefix={`${m.label} reason`}
-                  options={MONITOR_REASONS.map((r) => ({ value: r, label: r }))}
+                  labelPrefix={t('{label} reason', { label: recordWord(m.label) })}
+                  // A one-tap reason is saved as the list's own English; a typed one as typed.
+                  options={MONITOR_REASONS.map((r) => ({ value: r, label: recordWord(r) }))}
                   value={state.reason}
                   onChange={(r) => setMonitor(m.key, { reason: r })}
                 />
                 <TextInput
                   style={inputStyle(colors)}
                   value={state.reason}
-                  onChangeText={(t) => setMonitor(m.key, { reason: t })}
+                  onChangeText={(typed) => setMonitor(m.key, { reason: typed })}
                   placeholder="Or type the reason"
                   placeholderTextColor={colors.textSecondary}
-                  accessibilityLabel={`${m.label}: reason it is not in use`}
+                  accessibilityLabel={t('{label}: reason it is not in use', { label: recordWord(m.label) })}
                 />
               </>
             ) : null}
@@ -303,6 +365,9 @@ const styles = StyleSheet.create({
   body: {
     fontSize: typography.fontSize.md,
     lineHeight: Math.round(typography.fontSize.md * 1.25),
+  },
+  missionLine: {
+    marginTop: spacing.md,
   },
   small: {
     fontSize: typography.fontSize.base,

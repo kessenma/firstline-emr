@@ -1,7 +1,8 @@
 // apps/mobile/src/components/admin/sections/passwordReset/PasswordResetView.tsx
 // View for password reset functionality
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -27,6 +28,7 @@ import {
   Briefcase,
   X,
   ShieldCheck,
+  Languages,
 } from 'lucide-react-native';
 import {
   TWO_FACTOR_RESETS_OFF,
@@ -35,6 +37,7 @@ import {
   requestStatusLine,
 } from '@firstline/shared/2fa';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
+import { thrownText } from '../../../../utils/apiFailure';
 import {
   spacing,
   typography,
@@ -48,18 +51,39 @@ import { BottomSheet } from '../../../BottomSheet';
 import { Button, buttonContentColor } from '../../../ui/Button';
 import { CheckboxField } from '../../../form/CheckboxField';
 import {
+  NO_SECOND_STEP_HINT,
   RESET_CONFIRM_LABEL,
   RESET_GIVE_CODE_LINE,
   RESET_SELF_NOTE,
   approveExplanation,
   askExplanation,
+  hasNoSecondStep,
   resetExplanation,
+  signInLimitLine,
   twoFactorResetMode,
   twoFactorSummaryLines,
 } from '../../../../utils/admin/twoFactorReset';
 import { fontForWeight } from '../../../../theme/typography';
 
-export const PasswordResetView: React.FC = () => {
+/** Local date and time for the two-factor lines. */
+function formatDateTimeText(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'N/A';
+  return d.toLocaleString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+interface PasswordResetViewProps {
+  /** Open this person at once (a notification's link names them by email). */
+  initialEmail?: string | null;
+}
+
+export const PasswordResetView: React.FC<PasswordResetViewProps> = ({ initialEmail = null }) => {
   const colors = useThemeColors();
   const {
     searchQuery,
@@ -87,7 +111,22 @@ export const PasswordResetView: React.FC = () => {
     askTwoFactorReset,
     decideTwoFactorReset,
     makeTwoFactorCode,
+    clearSignInLock,
+    isClearingSignInLock,
   } = usePasswordResetViewModel();
+
+  // A notification's link (/admin?section=password-reset&email=...) opens that person once.
+  const openedEmail = useRef<string | null>(null);
+  useEffect(() => {
+    const email = initialEmail?.trim();
+    if (!email || openedEmail.current === email) return;
+    openedEmail.current = email;
+    void searchUser(email);
+  }, [initialEmail, searchUser]);
+
+  const limitLine = twoFactor
+    ? signInLimitLine(twoFactor.signInLimit, (iso) => formatDateTimeText(iso))
+    : null;
 
   // What the two-factor card offers, from the organization setting and any request.
   const resetMode = twoFactor ? twoFactorResetMode(twoFactor) : null;
@@ -148,8 +187,8 @@ export const PasswordResetView: React.FC = () => {
     try {
       await generateResetLink();
       Alert.alert('Success', 'Password reset link generated successfully');
-    } catch {
-      Alert.alert('Error', 'Failed to generate reset link');
+    } catch (err) {
+      Alert.alert('Error', thrownText(err, 'Failed to generate reset link'));
     }
   };
 
@@ -162,8 +201,8 @@ export const PasswordResetView: React.FC = () => {
           try {
             await sendResetEmail();
             Alert.alert('Success', 'Password reset email sent successfully');
-          } catch {
-            Alert.alert('Error', 'Failed to send reset email');
+          } catch (err) {
+            Alert.alert('Error', thrownText(err, 'Failed to send reset email'));
           }
         },
       },
@@ -183,8 +222,8 @@ export const PasswordResetView: React.FC = () => {
             try {
               const count = await clearExpiredLinks();
               Alert.alert('Success', `Cleared ${count} expired link(s)`);
-            } catch {
-              Alert.alert('Error', 'Failed to clear expired links');
+            } catch (err) {
+              Alert.alert('Error', thrownText(err, 'Failed to clear expired links'));
             }
           },
         },
@@ -203,23 +242,23 @@ export const PasswordResetView: React.FC = () => {
   const formatDate = (date: string | Date | undefined) => {
     if (!date) return 'N/A';
     const d = new Date(date);
-    return d.toLocaleDateString('en-US', {
+    return clinicalDateOr(d.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
-    });
+    }), d);
   };
 
   const formatDateTime = (date: string | Date | undefined) => {
     if (!date) return 'N/A';
     const d = new Date(date);
-    return d.toLocaleString('en-US', {
+    return clinicalDateOr(d.toLocaleString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-    });
+    }), d, 'dateTime');
   };
 
   return (
@@ -408,6 +447,22 @@ export const PasswordResetView: React.FC = () => {
               </View>
             )}
 
+            {selectedUser.language && (
+              <View style={styles.infoRow}>
+                <Languages size={16} color={colors.textSecondary} />
+                <View style={styles.infoContent}>
+                  <Text
+                    style={[styles.infoLabel, { color: colors.textSecondary }]}
+                  >
+                    Language
+                  </Text>
+                  <Text style={[styles.infoValue, { color: colors.text }]}>
+                    {selectedUser.language}
+                  </Text>
+                </View>
+              </View>
+            )}
+
             {selectedUser.doctorSpecialty &&
               selectedUser.doctorSpecialty.length > 0 && (
                 <View style={styles.infoRow}>
@@ -586,6 +641,23 @@ export const PasswordResetView: React.FC = () => {
             <Text style={[styles.policyLine, { color: colors.text }]}>{TWO_FACTOR_RESETS_OFF}</Text>
           ) : null}
 
+          {/* Wrong password and code tries in a row, with a button that clears a wait or lock */}
+          {limitLine ? (
+            <View style={styles.limitBox} testID="sign-in-limit">
+              <Text style={[styles.policyLine, { color: colors.text }]}>{limitLine}</Text>
+              <Button
+                variant="outline"
+                size="sm"
+                onPress={() => void clearSignInLock()}
+                loading={isClearingSignInLock}
+                disabled={isClearingSignInLock}
+                style={styles.limitButton}
+              >
+                Clear sign-in lock
+              </Button>
+            </View>
+          ) : null}
+
           {twoFactor?.policy === 'two_admins' && twoFactor.request && !twoFactorReset ? (
             <Text style={[styles.policyLine, { color: colors.text }]}>
               {requestStatusLine(twoFactor.request, (iso) => formatDateTime(iso))}
@@ -653,6 +725,11 @@ export const PasswordResetView: React.FC = () => {
               {resetMode === 'ask' ? (
                 <Text style={[styles.codeNote, { color: colors.textSecondary }]}>
                   {TWO_FACTOR_RESET_NEEDS_SECOND_ADMIN}
+                </Text>
+              ) : null}
+              {hasNoSecondStep(twoFactor) ? (
+                <Text style={[styles.codeNote, { color: colors.textSecondary }]}>
+                  {NO_SECOND_STEP_HINT}
                 </Text>
               ) : null}
             </>
@@ -1008,6 +1085,12 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.sm,
     lineHeight: typography.fontSize.sm * 1.5,
     marginTop: spacing.md,
+  },
+  limitBox: {
+    gap: spacing.xs,
+  },
+  limitButton: {
+    alignSelf: 'flex-start',
   },
   waitingTitle: {
     marginBottom: spacing.sm,

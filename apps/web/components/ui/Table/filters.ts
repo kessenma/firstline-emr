@@ -1,9 +1,9 @@
 // apps/web/components/ui/Table/filters.ts
 
-import { PATIENT_STATUS_VALUES, PATIENT_PRIORITY_VALUES } from '@firstline/shared/patient';
+import { PATIENT_PRIORITY_VALUES } from '@firstline/shared/patient';
 
 export const PRIORITIES = PATIENT_PRIORITY_VALUES as readonly string[];
 
-export const STATUS = PATIENT_STATUS_VALUES;
+// Statuses come from the organization's status set: hooks/usePatientStatusSet.ts (org-modules D5).
 
 export const EXPAND_OPTIONS = ["Expand All", "Collapse All"];

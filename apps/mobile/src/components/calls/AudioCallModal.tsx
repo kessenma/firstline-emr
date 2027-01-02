@@ -30,6 +30,8 @@ import {
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius } from '../../utils/theme';
 import { typeStyles } from '../../theme/typography';
+import { useCallScreenOpen } from '../../hooks/useCallScreenOpen';
+import { t } from '@firstline/shared/i18n';
 
 interface AudioCallModalProps {
   call: ActiveCall;
@@ -49,6 +51,8 @@ export function AudioCallModal({
   onHangUp,
 }: AudioCallModalProps) {
   const colors = useThemeColors();
+  // Mounted only while a call is on: a tapped notification waits until it closes.
+  useCallScreenOpen(true);
 
   // Can't ring them, but the staff Telegram bot told them (server says so).
   const toldOnTelegram = call.callees.some(c => c.delivery === 'notified');
@@ -101,8 +105,7 @@ export function AudioCallModal({
               ]}
             >
               <Text style={[styles.warningText, { color: colors.textSecondary }]}>
-                {displayName(call.callee)} can&apos;t be rung, but was told on
-                Telegram that you called. They can call you back.
+                {t("{name} can't be rung, but was told on Telegram that you called. They can call you back.", { name: displayName(call.callee) })}
               </Text>
             </View>
           )}
@@ -118,9 +121,7 @@ export function AudioCallModal({
             >
               <TriangleAlert size={16} color={colors.error} />
               <Text style={[styles.warningText, { color: colors.error }]}>
-                {displayName(call.callee)} won&apos;t be notified — call
-                notifications are off or no device is registered. They can still
-                join from the app.
+                {t("{name} won't be notified — call notifications are off or no device is registered. They can still join from the app.", { name: displayName(call.callee) })}
               </Text>
             </View>
           )}

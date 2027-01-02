@@ -26,6 +26,8 @@ import { CHROME_MAX_FONT_SCALE } from '../../../utils/textScale';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ButtonVariant } from '../../../utils/buttonColors';
 import { BETA_BADGE, BETA_LINE } from '../../../utils/anesthesia/feature';
+import { said } from '../../../utils/anesthesia/reader';
+import { keepsLtr } from '../../../i18n/neverMirrors';
 import { backTimed, formatClock, isoAt } from '@firstline/shared/anesthesia';
 import type { PadKey } from '@firstline/shared/anesthesia';
 
@@ -46,7 +48,7 @@ export const BetaLine: React.FC = () => {
       testID="anesthesia-beta-line"
     >
       <Text style={[styles.bannerText, { color: colors.text }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
-        {BETA_LINE}
+        {said(BETA_LINE)}
       </Text>
     </View>
   );
@@ -70,7 +72,9 @@ export const BigButton: React.FC<{
   labelStyle?: StyleProp<TextStyle>;
   /** Text-scale cap (fixed chrome such as the chart's anesthesia row). */
   maxFontSizeMultiplier?: number;
-}> = ({ label, onPress, variant = 'primary', disabled, style, testID, compact, labelStyle, maxFontSizeMultiplier }) => {
+  /** What a screen reader says, where the label alone does not say which thing the button acts on. */
+  spokenLabel?: string;
+}> = ({ label, onPress, variant = 'primary', disabled, style, testID, compact, labelStyle, maxFontSizeMultiplier, spokenLabel }) => {
   const footerScale = useContext(FooterTextScale);
   return (
     <Button
@@ -81,7 +85,7 @@ export const BigButton: React.FC<{
       disabled={disabled}
       style={[compact ? styles.bigButtonCompact : styles.bigButton, style]}
       textStyle={labelStyle}
-      accessibilityLabel={label}
+      accessibilityLabel={spokenLabel ?? label}
       testID={testID}
     >
       {label}
@@ -173,7 +177,8 @@ export const Keypad: React.FC<{
   return (
     <View style={[styles.pad, compact && styles.padCompact]} testID="anesthesia-keypad">
       {PAD_ROWS.map((row) => (
-        <View key={row.join('')} style={styles.padRow}>
+        // 1 2 3 from the left in every language, like the phone's own number pad.
+        <View key={row.join('')} style={[styles.padRow, keepsLtr()]}>
           {row.map((key) => {
             const off = key === '.' && !decimals;
             return (
@@ -262,12 +267,19 @@ export const LEAVE_FORM_MESSAGE = 'What you entered here is not saved yet.';
 export const LEAVE_FORM_STAY = 'Keep editing';
 export const LEAVE_FORM_LEAVE = 'Close without saving';
 
-/** Asks before something entered is dropped; `leave` runs only on "Close without saving". */
-function askBeforeLeaving(title: string, leave: () => void): void {
-  Alert.alert(title, LEAVE_FORM_MESSAGE, [
-    { text: LEAVE_FORM_STAY, style: 'cancel' },
-    { text: LEAVE_FORM_LEAVE, style: 'destructive', onPress: leave },
-  ]);
+/**
+ * Asks before something entered is dropped; `leave` runs only on "Close without saving".
+ * `stay`, when given, runs when the question is closed any other way ("Keep editing", or
+ * Android's Back on the question), for a caller that must know the question is gone.
+ */
+export function askBeforeLeaving(title: string, leave: () => void, stay?: () => void): void {
+  // The constants stay English (tests compare them); the box is drawn in the screen's language.
+  const go = { text: said(LEAVE_FORM_LEAVE), style: 'destructive' as const, onPress: leave };
+  if (!stay) {
+    Alert.alert(said(title), said(LEAVE_FORM_MESSAGE), [{ text: said(LEAVE_FORM_STAY), style: 'cancel' }, go]);
+    return;
+  }
+  Alert.alert(said(title), said(LEAVE_FORM_MESSAGE), [{ text: said(LEAVE_FORM_STAY), style: 'cancel', onPress: stay }, go], { onDismiss: stay });
 }
 
 /**
@@ -414,20 +426,25 @@ export const Panel: React.FC<{
   );
 };
 
-/** The small "Beta" badge beside the feature's name (chart entry point, admin section). */
-export const BetaBadge: React.FC<{ testID?: string; maxFontSizeMultiplier?: number }> = ({
+/**
+ * The small badge beside the feature's name (chart entry point, admin section). Its word is the
+ * anesthesia record's ("In review") unless `label` gives another (the plain "Beta" of a feature
+ * that has no word of its own).
+ */
+export const BetaBadge: React.FC<{ testID?: string; maxFontSizeMultiplier?: number; label?: string }> = ({
   testID,
   maxFontSizeMultiplier,
+  label = BETA_BADGE,
 }) => {
   const colors = useThemeColors();
   return (
     <Text
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       style={[styles.betaBadge, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surfaceTertiary }]}
-      accessibilityLabel={BETA_BADGE}
+      accessibilityLabel={said(label)}
       testID={testID ?? 'anesthesia-beta-badge'}
     >
-      {BETA_BADGE}
+      {said(label)}
     </Text>
   );
 };

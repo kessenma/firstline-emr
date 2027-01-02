@@ -2,6 +2,7 @@
 // Main view component for Denied Users section with user management capabilities
 
 import React, { useState } from 'react';
+import { plural } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -19,6 +20,7 @@ import { useDeniedUsersViewModel } from '../../../../viewModels/admin/useDeniedU
 import { DeniedUserCard } from './DeniedUserCard';
 import { Card, CardContent, Button } from '../../../ui';
 import type { DeniedUser } from '../../../../viewModels/admin/useDeniedUsersViewModel';
+import { ACCOUNT_TABS, accountTabLabel, emptyAccountTabText } from '../../../../utils/admin/accountTabs';
 
 export default function DeniedUsersView() {
   const colors = useThemeColors();
@@ -37,6 +39,9 @@ export default function DeniedUsersView() {
     toggleSelectAll,
     clearSelection,
     reinstateUsers,
+    accountTab,
+    setAccountTab,
+    tabCounts,
   } = useDeniedUsersViewModel();
 
   const [isProcessing, setIsProcessing] = useState(false);
@@ -50,9 +55,10 @@ export default function DeniedUsersView() {
 
     Alert.alert(
       'Confirm Reinstatement',
-      `Are you sure you want to reinstate ${selectedUserIds.length} user${
-        selectedUserIds.length > 1 ? 's' : ''
-      }? They will be able to access the system again.`,
+      plural(selectedUserIds.length, {
+        one: 'Are you sure you want to reinstate # user? They will be able to access the system again.',
+        other: 'Are you sure you want to reinstate # users? They will be able to access the system again.',
+      }),
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -64,9 +70,10 @@ export default function DeniedUsersView() {
               await reinstateUsers(selectedUserIds);
               Alert.alert(
                 'Success',
-                `Successfully reinstated ${selectedUserIds.length} user${
-                  selectedUserIds.length > 1 ? 's' : ''
-                }.`,
+                plural(selectedUserIds.length, {
+                  one: 'Successfully reinstated # user.',
+                  other: 'Successfully reinstated # users.',
+                }),
               );
             } catch (err) {
               Alert.alert(
@@ -237,11 +244,50 @@ export default function DeniedUsersView() {
           No Denied Users
         </Text>
         <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>
-          There are no denied users at this time.
+          {emptyAccountTabText(accountTab, 'There are no denied users at this time.')}
         </Text>
       </View>
     );
   };
+
+  // Account-type tabs with counts, as Existing Users has them (and the web's Denied users).
+  const renderTabs = () => (
+    <View style={styles.filterContainer} accessibilityRole="tablist">
+      {ACCOUNT_TABS.map(tab => {
+        const isActive = accountTab === tab;
+        return (
+          <TouchableOpacity
+            key={tab}
+            onPress={() => setAccountTab(tab)}
+            disabled={isProcessing}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
+            accessibilityLabel={`${accountTabLabel(tab)}, ${tabCounts[tab]}`}
+            testID={`denied-tab-${tab}`}
+            style={[
+              styles.filterTab,
+              {
+                backgroundColor: isActive ? colors.primary : colors.surface,
+                borderColor: isActive ? colors.primary : colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.filterTabText, { color: isActive ? colors.textInverse : colors.text }]}>
+              {accountTabLabel(tab)}
+            </Text>
+            <View
+              style={[
+                styles.filterBadge,
+                { backgroundColor: isActive ? colors.surface : `${colors.primary}20` },
+              ]}
+            >
+              <Text style={[styles.filterBadgeText, { color: colors.primary }]}>{tabCounts[tab]}</Text>
+            </View>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
 
   // Render error state
   const renderErrorState = () => {
@@ -287,7 +333,13 @@ export default function DeniedUsersView() {
           data={users}
           renderItem={renderItem}
           keyExtractor={item => item.id}
-          ListHeaderComponent={renderHeader}
+          ListHeaderComponent={
+            <>
+              {/* The tabs stay while a tab is empty, so the others can be reached. */}
+              {tabCounts.all > 0 ? renderTabs() : null}
+              {renderHeader()}
+            </>
+          }
           ListEmptyComponent={renderEmptyState}
           ListFooterComponent={renderFooter}
           contentContainerStyle={[
@@ -313,6 +365,37 @@ export default function DeniedUsersView() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  // The tabs: the same look as Existing Users'.
+  filterContainer: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  filterTab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    gap: spacing.xs,
+  },
+  filterTabText: {
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.semibold,
+  },
+  filterBadge: {
+    minWidth: 24,
+    height: 20,
+    borderRadius: borderRadius.sm,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xs,
+  },
+  filterBadgeText: {
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
   },
   listContent: {
     padding: spacing.base,

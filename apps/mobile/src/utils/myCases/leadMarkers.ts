@@ -71,3 +71,9 @@ export function leadLabelOnMission(
     userId,
   );
 }
+
+/** The markers held on one mission, as the shared label helpers take them (missionRoleLabels.ts). */
+export function markersOnMission(markers: readonly MissionMarker[], missionId: string | null | undefined): { userId: string; role: string }[] {
+  const scopeKey = scopeKeyOf(missionId);
+  return markers.filter((m) => m.scopeKey === scopeKey).map((m) => ({ userId: m.userId, role: m.role }));
+}

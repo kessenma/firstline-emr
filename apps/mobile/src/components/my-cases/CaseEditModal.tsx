@@ -14,6 +14,8 @@ import { ROLE_WORDS } from '../../utils/myCases/rows';
 import type { CaseItem } from '../../utils/myCases/list';
 import type { PersonInfo } from '../../hooks/useMyCases';
 import { Chips, ScreenHeader, SectionTitle, SmallButton } from './parts';
+import { t } from '@firstline/shared/i18n';
+import { shown } from '../../i18n/words';
 
 export type EditPanel =
   | { kind: 'details'; item: CaseItem }
@@ -168,7 +170,9 @@ const People: React.FC<Props & { item: CaseItem }> = ({ item, people, localStaff
       {current.map((a) => (
         <View key={a.id} style={[styles.personRow, { borderColor: colors.border }]}>
           <Text style={[styles.person, { color: colors.text }]}>
-            {`${a.name || 'Unnamed'} · ${ROLE_WORDS[a.role]}${a.state === 'asked' ? ' · asked for' : ''}`}
+            {a.state === 'asked'
+                    ? t('{name} · {role} · asked for', { name: a.name || t('Unnamed'), role: shown(ROLE_WORDS[a.role]) })
+                    : t('{name} · {role}', { name: a.name || t('Unnamed'), role: shown(ROLE_WORDS[a.role]) })}
           </Text>
           <View style={styles.rowButtons}>
             {a.state === 'asked' && (!anesthesiaOnly || ANESTHESIA_ROLES.includes(a.role)) ? (

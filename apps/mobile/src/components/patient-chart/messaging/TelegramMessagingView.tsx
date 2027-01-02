@@ -2,6 +2,7 @@
 // Main view component for Telegram messaging — with offline state support
 
 import React, { useRef, useState } from 'react';
+import { plural, t } from '@firstline/shared/i18n';
 import {
   View,
   StyleSheet,
@@ -140,7 +141,7 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
               // Show preview
               Alert.alert(
                 'Translation Preview',
-                `Original (EN):\n${newMessage.trim()}\n\nTranslated (AR):\n${translated}`,
+                t('Original (EN):\n{original}\n\nTranslated (AR):\n{translated}', { original: newMessage.trim(), translated }),
                 [
                   {
                     text: 'Send Translation',
@@ -191,7 +192,7 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
     if (result.translatedCount > 0) {
       Alert.alert(
         'Translation Complete',
-        `Translated ${result.translatedCount} message${result.translatedCount > 1 ? 's' : ''}`,
+        plural(result.translatedCount, { one: 'Translated # message', other: 'Translated # messages' }),
       );
     } else {
       Alert.alert(
@@ -280,10 +281,9 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
           ]}
         >
           <Text style={[styles.offlineBannerText, { color: colors.text }]}>
-            You are offline
             {queuedCount > 0
-              ? ` — ${queuedCount} item${queuedCount !== 1 ? 's' : ''} queued`
-              : ''}
+              ? plural(queuedCount, { one: 'You are offline — # item queued', other: 'You are offline — # items queued' })
+              : t('You are offline')}
           </Text>
           <Text
             style={[

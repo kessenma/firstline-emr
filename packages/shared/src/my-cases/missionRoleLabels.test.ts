@@ -4,7 +4,7 @@
 import { describe, expect, test } from 'bun:test';
 import { ROLE_LABELS } from '../care-team/constants';
 import { MISSION_ROLES } from './api';
-import { LEAD_ROLES, MISSION_ROLE_LABELS, leadLabelOf, leadLabelsOf, membersOnlyRefusal } from './missionRoleLabels';
+import { LEAD_ROLES, MISSION_ROLE_LABELS, leadLabelOf, leadLabelsOf, membersOnlyRefusal, missionRoleInSentence } from './missionRoleLabels';
 
 const everyWord = () => MISSION_ROLES.flatMap((role) => Object.values(MISSION_ROLE_LABELS[role]));
 
@@ -19,6 +19,34 @@ describe('the words for a mission\'s markers', () => {
       expect(words.description.includes('\n')).toBe(false);
       expect(words.description.length).toBeGreaterThan(10);
     }
+  });
+
+  // The labels' exact words are not repeated here: they are spelled in missionRoleLabels.ts only,
+  // and apps/web/lib/missionRoleLabels.guard.test.ts fails when another file spells them.
+  test('a planner is still a Planner', () => {
+    expect(MISSION_ROLE_LABELS.planner.label).toBe('Planner');
+    expect(MISSION_ROLE_LABELS.planner.plural).toBe('Planners');
+  });
+
+  test('no label or plural of a marker carries the noun "lead": that word is for a patient\'s care team', () => {
+    for (const role of MISSION_ROLES) {
+      const { label, plural } = MISSION_ROLE_LABELS[role];
+      for (const words of [label, plural]) expect(`${words} :: ${/\bleads?\b/i.test(words)}`).toBe(`${words} :: false`);
+    }
+  });
+
+  test('a label inside a sentence: lower case, one person or several, and the article before it is "a"', () => {
+    for (const role of MISSION_ROLES) {
+      const { label, plural } = MISSION_ROLE_LABELS[role];
+      expect(missionRoleInSentence(role)).toBe(label.toLowerCase());
+      expect(missionRoleInSentence(role, false)).toBe(label.toLowerCase());
+      expect(missionRoleInSentence(role, true)).toBe(plural.toLowerCase());
+      // "a head of ...", never "an": no label starts with a vowel.
+      expect(/^[aeiou]/.test(missionRoleInSentence(role))).toBe(false);
+      expect(/^[aeiou]/.test(missionRoleInSentence(role, true))).toBe(false);
+    }
+    expect(missionRoleInSentence('planner')).toBe('planner');
+    expect(membersOnlyRefusal('surgical_lead')).toBe(`Only a member of this mission can be marked ${missionRoleInSentence('surgical_lead')}.`);
   });
 
   test('two markers never share a label', () => {

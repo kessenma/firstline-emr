@@ -24,6 +24,7 @@ import {
   ALWAYS_ON_IN_DEMO_NOTE,
   ANESTHESIA_BETA_NOTE,
   ANESTHESIA_RECORD_FEATURE,
+  ANESTHESIA_BADGE_LABEL,
   BETA_BADGE_LABEL,
   BETA_FEATURES,
   type BetaFeatureState,
@@ -348,7 +349,8 @@ describe("the beta mark on the admin screens", () => {
       const name = html.split("data-beta-feature-name")[1].split(anesthesia.description)[0];
       expect(name).toContain("Anesthesia record");
       expect(name.match(/data-beta-badge/g)).toHaveLength(1);
-      expect(text(name)).toContain(BETA_BADGE_LABEL);
+      expect(text(name)).toContain(ANESTHESIA_BADGE_LABEL);
+      expect(text(name)).not.toContain(BETA_BADGE_LABEL);
       expect(name).toContain(`title="${ANESTHESIA_BETA_NOTE}"`);
       expect(html.match(/data-beta-badge/g)).toHaveLength(1);
     }

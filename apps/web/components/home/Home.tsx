@@ -11,13 +11,34 @@ import { motion } from 'framer-motion'
 import { Activity, ArrowRight, Bell, CalendarClock, ClipboardList, MessageSquare, Settings, UserCog, UserPlus } from 'lucide-react'
 import { RoleIcon } from '@/components/ui/RoleIcon'
 import { isClinician, isTriage } from "@firstline/shared/user";
+import { t } from "@firstline/shared/i18n";
+import { accountTypeLabel } from "@/lib/i18n/labels";
 import { useStartScreen } from '@/components/my-cases/useStartScreen'
+import { ModuleGate } from '@/components/modules/ModuleGate'
+import { SURGERY_MODULE, useModule } from '@/components/modules/useModule'
+
+// Start screen (D14): someone who chose My cases lands there once after signing in. My cases
+// belongs to the surgery module, so the hook lives behind its gate (org-modules seam).
+function StartScreen() {
+  useStartScreen()
+  return null
+}
 
 export default function Home() {
+  return (
+    <>
+      <ModuleGate module={SURGERY_MODULE}>
+        <StartScreen />
+      </ModuleGate>
+      <HomeContent />
+    </>
+  )
+}
+
+function HomeContent() {
   const { data: session, status } = useSession()
   const router = useRouter()
-  // Start screen (D14): someone who chose My cases lands there once after signing in.
-  useStartScreen()
+  const surgeryOn = useModule(SURGERY_MODULE)
 
   useEffect(() => {}, [status, session])
 
@@ -41,18 +62,20 @@ export default function Home() {
 
   const quickActions = (() => {
     const common = [
-      { icon: UserPlus, title: 'Create Patient', description: 'Add a new patient or bulk upload from CSV', href: '/create-patient', color: 'bg-primary text-primary-foreground' },
-      { icon: MessageSquare, title: 'Messages', description: 'Check your messages and communicate with team', href: '/messages', color: 'bg-accent text-accent-foreground' },
-      { icon: Bell, title: 'Notifications', description: 'View your recent notifications', href: '/notifications', color: 'bg-accent text-accent-foreground' },
-      { icon: Settings, title: 'Settings', description: 'Manage your account settings', href: '/my-profile', color: 'bg-secondary text-secondary-foreground' },
+      { icon: UserPlus, title: t('Create Patient'), description: t('Add a new patient or bulk upload from CSV'), href: '/create-patient', color: 'bg-primary text-primary-foreground' },
+      { icon: MessageSquare, title: t('Messages'), description: t('Check your messages and communicate with team'), href: '/messages', color: 'bg-accent text-accent-foreground' },
+      { icon: Bell, title: t('Notifications'), description: t('View your recent notifications'), href: '/notifications', color: 'bg-accent text-accent-foreground' },
+      { icon: Settings, title: t('Settings'), description: t('Manage your account settings'), href: '/my-profile', color: 'bg-secondary text-secondary-foreground' },
     ]
     const roleSpecific: Array<{ icon: any; title: string; description: string; href: string; color: string }> = []
     if (isClinician(accountType) || isTriage(accountType)) {
-      roleSpecific.push({ icon: ClipboardList, title: 'Patient Dashboard', description: 'View and manage patient cases', href: '/patient-dashboard', color: 'bg-primary text-primary-foreground' })
-      roleSpecific.push({ icon: CalendarClock, title: 'My cases', description: 'The operations you are on, and the Theatre list', href: '/my-cases', color: 'bg-primary text-primary-foreground' })
+      roleSpecific.push({ icon: ClipboardList, title: t('Patient Dashboard'), description: t('View and manage patient cases'), href: '/patient-dashboard', color: 'bg-primary text-primary-foreground' })
+      if (surgeryOn) {
+        roleSpecific.push({ icon: CalendarClock, title: t('My cases'), description: t('The operations you are on, and the Theatre list'), href: '/my-cases', color: 'bg-primary text-primary-foreground' })
+      }
     }
     if (isAdmin) {
-      roleSpecific.push({ icon: UserCog, title: 'Admin Dashboard', description: 'Manage users and system settings', href: '/admin', color: 'bg-secondary text-secondary-foreground' })
+      roleSpecific.push({ icon: UserCog, title: t('Admin Dashboard'), description: t('Manage users and system settings'), href: '/admin', color: 'bg-secondary text-secondary-foreground' })
     }
     return [...roleSpecific, ...common]
   })()
@@ -80,7 +103,7 @@ export default function Home() {
                 <div className="flex items-center space-x-2">
                   <RoleIcon accountType={accountType} className="w-5 h-5" />
                   <span className="font-semibold text-muted-foreground">Account Type:</span>
-                  <span className="text-foreground">{accountTypeWord(accountType)}</span>
+                  <span className="text-foreground">{accountTypeLabel(accountTypeWord(accountType))}</span>
                 </div>
                 {user.doctorSpecialty && user.doctorSpecialty.length > 0 && (
                   <div className="flex items-center space-x-2">
@@ -125,7 +148,7 @@ export default function Home() {
 
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: 1 }} className="mt-12 text-center text-sm text-muted-foreground">
           <p>Logged in as {user.email}</p>
-          {user.countries && user.countries.length > 0 && <p className="mt-1">Regions: {user.countries.join(', ')}</p>}
+          {user.countries && user.countries.length > 0 && <p className="mt-1">{t('Regions: {regions}', { regions: user.countries.join(', ') })}</p>}
         </motion.div>
       </div>
     </div>

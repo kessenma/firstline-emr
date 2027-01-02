@@ -12,6 +12,7 @@ import { Loader2 } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import {
   ALWAYS_ON_IN_DEMO_NOTE,
+  betaBadgeLabelFor,
   betaNoteFor,
   isAlwaysOnInDemo,
   type BetaFeatureState,
@@ -70,7 +71,7 @@ export function BetaFeatureRow({
         {/* The same small badge the phone shows beside the feature's name. */}
         <span className="flex flex-wrap items-center gap-2" data-beta-feature-name>
           <span className="text-sm font-medium text-foreground">{feature.title}</span>
-          <BetaBadge note={betaNoteFor(feature.key)} />
+          <BetaBadge note={betaNoteFor(feature.key)} label={betaBadgeLabelFor(feature.key)} />
         </span>
         <span className="text-sm text-muted-foreground">{feature.description}</span>
         {demo ? (

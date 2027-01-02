@@ -1,3 +1,12 @@
+- 2027-01-02: What works offline names a mission's drugs sheet: read by everyone on the mission, changed by the people who keep it.
+- 2027-01-02: What works offline names charting an anesthesia case with its drips and where the patient went; changing a mission's anesthesia settings is listed under what needs a connection.
+- 2027-01-01: A short anesthesia record for work outside an operation can be started and charted on the phone, on one screen, also without a connection.
+- 2027-01-01: The Theatre list has an Anesthesia settings row for the mission's head of anesthesia and for admins; it opens the mission's settings on the phone.
+- 2027-01-01: The assessment before anesthesia can be written on the phone, also without a connection. (a5289841)
+- 2027-01-01: A photo of a paper anesthesia record can be added to a case on the phone; taken offline, it uploads later with its case.
+- 2027-01-01: With the anesthesia record on, the phone asks for anesthesia from a chart and lists the open requests on the Theatre list; My cases has one button to them.
+- 2027-01-01: A mission's marks are now called Head of anesthesia and Head of surgery, and the anesthesia record is marked "In review" in place of "Beta".
+- 2026-12-31: In an organization without surgery the phone uses the telehealth statuses, the priority-first gate and the organization's specialties, offline too. (b8b37336)
 - 2026-12-28: My cases on the phone gains faces, Month, Week and Day, the planner tools, and an offline I can take it. (766926e0)
 - 2026-12-22: A clinician's phone holds only the charts they may open; other patients come from a slim patient list. (93cdefc9)
 - 2026-12-22: The phone says when it or the server needs an update before they can sync. (8e981930)

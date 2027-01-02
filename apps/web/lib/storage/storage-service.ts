@@ -20,7 +20,7 @@
  * [✓] apps/web/app/api/upload-license/route.ts
  *
  * 📝 NOTE: Legacy telegram-bot app (apps/telegram-bot) is being deprecated in
- *          favor of apps/notifications-server. The old bot does not use this
+ *          favor of apps/telegram-bots. The old bot does not use this
  *          service. Future notification uploads will integrate here.
  *
  * ═══════════════════════════════════════════════════════════════════════════

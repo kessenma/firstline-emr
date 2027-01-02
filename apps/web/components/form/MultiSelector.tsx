@@ -13,6 +13,7 @@ import React, {
 } from "react";
 import { PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { plural } from "@firstline/shared/i18n";
 
 interface MultiSelectorProps extends React.HTMLAttributes<HTMLDivElement> {
   value: string[];
@@ -138,7 +139,7 @@ const MultiSelectorContent = forwardRef<
       {isLimitReached && (
         <div className="p-2 text-xs flex items-center text-warning bg-warning/10 rounded-sm mb-2">
           <Info className="h-3 w-3 mr-1" />
-          Maximum of {limit} {limit === 1 ? "selection" : "selections"} reached
+          {plural(limit ?? 0, { one: "Maximum of # selection reached", other: "Maximum of # selections reached" })}
         </div>
       )}
       {children}

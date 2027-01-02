@@ -1,6 +1,8 @@
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { accountTypeWord } from "@firstline/shared/patient";
+import { missionRequestUserName } from "@firstline/shared/admin";
 import React, { useState } from "react";
 import {
   CheckCircle,
@@ -89,11 +91,11 @@ export default function MissionRequestsView() {
 
   const columns: TableColumn<MissionRequestRow>[] = [
     {
-      key: "userName",
+      key: "userFirstName",
       header: "User",
-      render: (value: unknown, request: MissionRequestRow) => (
+      render: (_value: unknown, request: MissionRequestRow) => (
         <div className="flex flex-col">
-          <span className="font-medium">{value as string}</span>
+          <span className="font-medium">{missionRequestUserName(request)}</span>
           <span className="text-xs text-muted-foreground">{request.userEmail}</span>
           <span className="text-xs text-muted-foreground">{accountTypeWord(request.userAccountType)}</span>
         </div>
@@ -118,7 +120,7 @@ export default function MissionRequestsView() {
       key: "createdAt",
       header: "Requested",
       render: (value: unknown) => (
-        <span className="text-sm">{new Date(value as string).toLocaleDateString()}</span>
+        <span className="text-sm">{clinicalDateOr(new Date(value as string).toLocaleDateString(), new Date(value as string))}</span>
       ),
     },
     {
@@ -280,7 +282,7 @@ export default function MissionRequestsView() {
           {selectedRequest && (
             <div className="space-y-4 py-4">
               <div className="bg-muted rounded-lg p-4 space-y-1">
-                <p className="font-medium">{selectedRequest.userName}</p>
+                <p className="font-medium">{missionRequestUserName(selectedRequest)}</p>
                 <p className="text-sm text-muted-foreground">{selectedRequest.userEmail}</p>
                 <p className="text-sm text-muted-foreground">{accountTypeWord(selectedRequest.userAccountType)}</p>
               </div>

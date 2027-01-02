@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { shown } from '../i18n/words';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -28,6 +30,7 @@ import { useDeviceType } from '../hooks/useDeviceType';
 import { DataSettingsOnboardingSheet } from '../components/DataSettingsOnboardingSheet';
 import { hasCompletedDataOnboarding } from '../utils/dataOnboarding';
 import { useIsDemo } from '../hooks/useOrgProfile';
+import { SURGERY_MODULE, useModule } from '../hooks/useModule';
 import { androidStatusBarInset } from '../utils/statusBarInset';
 import { useBottomChromeInset } from '../hooks/useBottomChrome';
 import { accountTypeWord } from '@firstline/shared/patient';
@@ -62,6 +65,7 @@ export default function HomeScreen() {
   const [showDataOnboarding, setShowDataOnboarding] = useState(false);
 
   const isDemo = useIsDemo();
+  const surgeryOn = useModule(SURGERY_MODULE);
   const demoSyncStartedRef = useRef(false);
 
   // Show data settings onboarding once after first login
@@ -124,24 +128,24 @@ export default function HomeScreen() {
     const common: QuickAction[] = [
       {
         icon: MessageSquare,
-        title: 'Messages',
-        description: 'Check your messages and communicate with team',
+        title: t('Messages'),
+        description: t('Check your messages and communicate with team'),
         screen: 'Messages',
         fill: colors.primary,
         iconColor: colors.primaryForeground,
       },
       {
         icon: Bell,
-        title: 'Notifications',
-        description: 'View your recent notifications',
+        title: t('Notifications'),
+        description: t('View your recent notifications'),
         screen: 'Notifications',
         fill: colors.secondary,
         iconColor: colors.secondaryForeground,
       },
       {
         icon: Settings,
-        title: 'Settings',
-        description: 'Manage your account settings',
+        title: t('Settings'),
+        description: t('Manage your account settings'),
         screen: 'Profile',
         fill: colors.secondary,
         iconColor: colors.secondaryForeground,
@@ -153,31 +157,34 @@ export default function HomeScreen() {
     if (isKnownAccountType(user.accountType)) {
       roleSpecific.push({
         icon: ClipboardList,
-        title: 'Patient Dashboard',
-        description: 'View and manage patient cases',
+        title: t('Patient Dashboard'),
+        description: t('View and manage patient cases'),
         screen: 'Dashboard',
         fill: colors.primary,
         iconColor: colors.primaryForeground,
       });
-      // My cases (docs/features/my-cases D14): the operations this person is on, by day.
-      roleSpecific.push({
-        icon: CalendarClock,
-        title: 'My cases',
-        description: "Today's operations you are on, and the Theatre list",
-        screen: 'Dashboard',
-        // initial: false keeps the patient dashboard under My cases when the tab wasn't open yet,
-        // so Back and the tab lead to it (without it My cases became the tab's only screen).
-        params: { screen: 'MyCases', initial: false },
-        fill: colors.secondary,
-        iconColor: colors.secondaryForeground,
-      });
+      // My cases (docs/features/my-cases D14): the operations this person is on, by day. The
+      // surgery module's tile (org-modules seam): hidden while the module is off.
+      if (surgeryOn) {
+        roleSpecific.push({
+          icon: CalendarClock,
+          title: 'My cases',
+          description: "Today's operations you are on, and the Theatre list",
+          screen: 'Dashboard',
+          // initial: false keeps the patient dashboard under My cases when the tab wasn't open yet,
+          // so Back and the tab lead to it (without it My cases became the tab's only screen).
+          params: { screen: 'MyCases', initial: false },
+          fill: colors.secondary,
+          iconColor: colors.secondaryForeground,
+        });
+      }
     }
 
     if (user.isAdmin) {
       roleSpecific.push({
         icon: UserCog,
-        title: 'Admin Dashboard',
-        description: 'Manage users and system settings',
+        title: t('Admin Dashboard'),
+        description: t('Manage users and system settings'),
         screen: 'Admin',
         params: { screen: 'AdminDashboard' },
         fill: colors.secondary,
@@ -198,9 +205,9 @@ export default function HomeScreen() {
   };
 
   const getRoleMessage = () => {
-    if (isClinician(user.accountType)) return 'Ready to care for your patients';
-    if (isTriage(user.accountType)) return 'Ready to manage incoming cases';
-    return 'Ready to get started';
+    if (isClinician(user.accountType)) return t('Ready to care for your patients');
+    if (isTriage(user.accountType)) return t('Ready to manage incoming cases');
+    return t('Ready to get started');
   };
 
   return (
@@ -253,7 +260,7 @@ export default function HomeScreen() {
           >
             <RoleIcon accountType={user.accountType} size={14} />
             <Text style={[styles.chipText, { color: colors.text }]}>
-              {accountTypeWord(user.accountType)}
+              {shown(accountTypeWord(user.accountType))}
             </Text>
           </View>
 
@@ -355,7 +362,7 @@ export default function HomeScreen() {
             <Text
               style={[styles.footerText, { color: colors.textSecondary }]}
             >
-              Regions: {user.countries.join(', ')}
+              {t('Regions: {list}', { list: user.countries.join(', ') })}
             </Text>
           )}
         </View>

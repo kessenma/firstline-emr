@@ -25,7 +25,7 @@ import { useDeviceType } from '../hooks/useDeviceType';
 import { HomeStackNavigator } from './HomeStackNavigator';
 import MessagesScreen from '../screens/MessagesScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
-import ProfileScreen from '../screens/ProfileScreen';
+import { ProfileStackNavigator } from './ProfileStackNavigator';
 import { AdminStackNavigator } from './AdminStackNavigator';
 import { usePatientPhotoQueueDrain } from '../hooks/usePatientPhotoQueueDrain';
 import { useOfflineClaims } from '../hooks/useOfflineClaims';
@@ -33,6 +33,7 @@ import { useChartLookRefresh, useChartOpenQueueDrain } from '../hooks/useChartOp
 import { PatientStackNavigator } from './PatientStackNavigator';
 import { setNavigationRef } from '../services/PushNotificationService';
 import { setGoLinkNavigationReady } from '../services/GoLinkService';
+import { setNoticeTapsReady } from '../services/noticeTaps';
 import { isGoLink } from '../utils/staffBotLinks';
 import { isHandledAppLink } from '../utils/appLinks';
 import { useSafeUnreadCount } from '../hooks/useSafeUnreadCount';
@@ -44,6 +45,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { isClinician } from '@firstline/shared/user';
 import { draftReminder } from '../services/myCasesReminder';
 import { useOpenStartScreen } from '../hooks/useStartScreen';
+import { SURGERY_MODULE, useModule } from '../hooks/useModule';
 import { useThemeColors } from '../contexts/ThemeContext';
 
 const Tab = createBottomTabNavigator();
@@ -64,6 +66,10 @@ function DashboardTab() {
 
 function AdminTab() {
   return <AdminStackNavigator />;
+}
+
+function ProfileTab() {
+  return <ProfileStackNavigator />;
 }
 
 /**
@@ -108,8 +114,15 @@ export const MainNavigator: React.FC = () => {
     }
   }, [isReady]);
 
-  // Telegram notice links wait for the navigator (GoLinkService).
-  useEffect(() => () => setGoLinkNavigationReady(false), []);
+  // Telegram notice links and notification taps wait for the navigator (GoLinkService,
+  // services/noticeTaps.ts).
+  useEffect(
+    () => () => {
+      setGoLinkNavigationReady(false);
+      setNoticeTapsReady(false);
+    },
+    [],
+  );
 
   const { isTablet } = useDeviceType();
 
@@ -126,10 +139,13 @@ export const MainNavigator: React.FC = () => {
     return () => draftReminder.stop();
   }, []);
   const [navReady, setNavReady] = useState(false);
+  // My cases is the surgery module's (org-modules seam, D9): while it is off the app opens on
+  // the usual landing page, whatever the setting says.
+  const surgeryOn = useModule(SURGERY_MODULE);
   const openMyCases = useCallback(() => {
     const nav = navigationRef.current as unknown as { navigate: (name: string, params?: object) => void } | null;
-    nav?.navigate('Dashboard', { screen: 'MyCases', initial: false });
-  }, []);
+    if (surgeryOn) nav?.navigate('Dashboard', { screen: 'MyCases', initial: false });
+  }, [surgeryOn]);
   useOpenStartScreen(user?.id ? String(user.id) : null, navReady, openMyCases);
 
   // Guard must stay below every hook call: `user` goes falsy on logout, and an
@@ -165,6 +181,9 @@ export const MainNavigator: React.FC = () => {
           ref={navigationRef}
           onReady={() => {
             setGoLinkNavigationReady(true);
+            // The ref first: a waiting tap is opened through it right away.
+            setNavigationRef(navigationRef);
+            setNoticeTapsReady(true);
             setNavReady(true);
           }}
           linking={{
@@ -182,6 +201,8 @@ export const MainNavigator: React.FC = () => {
                   screens: {
                     PatientDashboard: 'patients',
                     PatientChart: 'patient/:patientId',
+                    // Surgery module links: they stay, and open the gated screens, which show
+                    // the switched-off screen while the module is off (org-modules D10).
                     MyCases: 'my-cases',
                     TheatreList: 'theatre-list/:missionId',
                   },
@@ -246,7 +267,7 @@ export const MainNavigator: React.FC = () => {
 
             <Tab.Screen
               name="Profile"
-              component={ProfileScreen}
+              component={ProfileTab}
               options={{
                 tabBarLabel: 'Profile',
                 tabBarIcon: ({ color, size }) => <User size={size} color={color} />,

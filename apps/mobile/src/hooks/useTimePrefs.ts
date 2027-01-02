@@ -9,6 +9,7 @@ import { Alert } from 'react-native';
 import { usePowerSyncQuery } from './powersync';
 import { alertIfSettingNotSaved, patchUserSettings } from './patchUserSettings';
 import { prefsFromRow, prefsWords, samePrefs, settingsFromPrefs, TIME_SETTINGS_PLACE, type TimePrefs } from '../utils/myCases/dayTimes';
+import { t } from '@firstline/shared/i18n';
 
 // The view's choice per account, for this run of the app (all screens share it).
 const viewChoice = new Map<string, TimePrefs>();
@@ -58,7 +59,7 @@ export function useTimePrefs(userId: string | null) {
       viewChoice.set(userId, next);
       changed();
       if (samePrefs(next, saved)) return;
-      Alert.alert('Save as your default?', `On this screen times now show with the ${prefsWords(next)}. Save that as your default, or keep it only here? You can change it any time in ${TIME_SETTINGS_PLACE}.`, [
+      Alert.alert('Save as your default?', t('On this screen times now show with the {words}. Save that as your default, or keep it only here? You can change it any time in {place}.', { words: prefsWords(next), place: TIME_SETTINGS_PLACE }), [
         { text: 'Only here', style: 'cancel' },
         {
           text: 'Save as default',

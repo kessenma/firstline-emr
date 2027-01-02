@@ -3,10 +3,14 @@ import { View, TextInput, StyleSheet } from 'react-native';
 import { Lock } from 'lucide-react-native';
 import { TextInputField } from '../../../form/TextInputField';
 import { TextAreaField } from '../../../form/TextAreaField';
+import { FieldMicButton } from '../voice-dictation/FieldMicButton';
 import { Tooltip } from '../../../ui/Tooltip';
 import type { ProcedureNoteContent } from '../../../../types/notes';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { FillFromCase } from './FillFromCase';
+import { leadWord } from '@firstline/shared/care-team';
+import { useModules } from '../../../../hooks/useModule';
+import { t } from '@firstline/shared/i18n';
 
 interface ProcedureNoteFormProps {
   note: ProcedureNoteContent;
@@ -29,6 +33,8 @@ export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
   onPublish,
 }) => {
   const colors = useThemeColors();
+  // "lead surgeon" with surgery on, "lead clinician" with it off (org-modules D8).
+  const modules = useModules();
   const procedureNameRef = useRef<TextInput>(null);
   const diagnosisRef = useRef<TextInput>(null);
   const notesRef = useRef<TextInput>(null);
@@ -73,9 +79,13 @@ export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
 
   return (
     <View style={styles.container}>
-      {/* Read-only: resolved from care team lead surgeon */}
+      {/* Read-only: resolved from the care team's lead */}
       <Tooltip
-        tooltipText="Auto-filled from the care team's lead surgeon"
+        tooltipText={
+          leadWord(modules) === 'lead surgeon'
+            ? t("Auto-filled from the care team's lead surgeon")
+            : t("Auto-filled from the care team's lead clinician")
+        }
         position="bottom"
         maxWidth={240}
       >
@@ -107,6 +117,7 @@ export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
           containerStyle={styles.field}
           autoFocus={focusField === 'procedureName'}
         />
+        <FieldMicButton field="procedureName" label="Procedure Name" value={note.procedureName} onChange={onChange} />
       </View>
       <View onLayout={(e) => onFieldLayout?.('diagnosis', e.nativeEvent.layout.y)}>
         <TextAreaField
@@ -119,6 +130,7 @@ export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
           containerStyle={styles.field}
           autoFocus={focusField === 'diagnosis'}
         />
+        <FieldMicButton field="diagnosis" label="Diagnosis" value={note.diagnosis} onChange={onChange} />
       </View>
       <View onLayout={(e) => onFieldLayout?.('notes', e.nativeEvent.layout.y)}>
         <TextAreaField
@@ -131,6 +143,7 @@ export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
           containerStyle={styles.field}
           autoFocus={focusField === 'notes'}
         />
+        <FieldMicButton field="notes" label="Notes" value={note.notes} onChange={onChange} />
       </View>
       <View onLayout={(e) => onFieldLayout?.('plan', e.nativeEvent.layout.y)}>
         <TextAreaField
@@ -143,6 +156,7 @@ export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
           containerStyle={styles.field}
           autoFocus={focusField === 'plan'}
         />
+        <FieldMicButton field="plan" label="Plan" value={note.plan} onChange={onChange} />
       </View>
     </View>
   );

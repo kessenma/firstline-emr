@@ -86,6 +86,32 @@ describe("the entry's choices", () => {
     }
   });
 
+  test("a clinician who answered Telehealth: one of the Medicine names; the orthopedic ones are refused", () => {
+    const medicine = DEMO_KINDS.find((k) => k.role === "doctor")!.forSetup!.telehealth!;
+    expect(medicine.field).toBe("Medicine");
+    expect(medicine.specialties).toContain("Family medicine");
+    for (const specialty of medicine.specialties) {
+      expect(chosen({ role: "doctor", adminRights: false, specialty, setup: "telehealth" })).toEqual({
+        resume: false,
+        role: "doctor",
+        adminRights: false,
+        accountType: CLINICIAN,
+        specialty,
+        setup: "telehealth",
+      });
+      // Not without that answer, nor with the surgical one: those offer the orthopedic names.
+      expect(chosen({ role: "doctor", adminRights: false, specialty })).toBe(DEMO_CHOICE_REFUSED);
+      expect(chosen({ role: "doctor", adminRights: false, specialty, setup: "surgical" })).toBe(DEMO_CHOICE_REFUSED);
+    }
+    for (const specialty of DoctorSpecialties) {
+      expect(chosen({ role: "doctor", adminRights: true, specialty, setup: "telehealth" })).toBe(DEMO_CHOICE_REFUSED);
+      expect(chosen({ role: "doctor", adminRights: true, specialty, setup: "surgical" })).toMatchObject({ specialty, setup: "surgical" });
+    }
+    // Triage takes no specialty after either answer.
+    expect(chosen({ role: "triage", adminRights: true, setup: "telehealth" })).toMatchObject({ role: "triage", specialty: null });
+    expect(chosen({ role: "triage", adminRights: true, specialty: "Family medicine", setup: "telehealth" })).toBe(DEMO_CHOICE_REFUSED);
+  });
+
   test("resume: the choices are not read", () => {
     expect(chosen({ resume: true })).toEqual({ resume: true });
     expect(chosen({ resume: true, role: "no-such-role", adminRights: "x", specialty: 7 })).toEqual({ resume: true });
@@ -103,8 +129,10 @@ describe("the entry's choices", () => {
       { adminRights: true },
       { role: "admin", adminRights: true },
       { role: "admin", adminRights: false },
-      { role: "anesthesia", adminRights: true },
       { role: "mental", adminRights: false },
+      // Anesthesia needs surgery: not offered after "Telehealth", and it takes no specialty.
+      { role: "anesthesia", adminRights: true, setup: "telehealth" },
+      { role: "anesthesia", adminRights: true, specialty: "Anesthesia" },
       { role: "Triage", adminRights: true },
       { role: CLINICIAN, adminRights: true, specialty: SPINE },
       { role: ["triage"], adminRights: true },

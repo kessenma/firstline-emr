@@ -1,6 +1,9 @@
 // apps/web/components/patient-chart/Medications/previous/PreviousMedicationsView.tsx
 
+import { T } from "@firstline/shared/i18n/react";
+import { currentI18n } from "@firstline/shared/i18n";
 import React, { useState, useEffect, useCallback } from "react";
+import { Clinical } from "@firstline/shared/i18n/react";
 import {
   AlertTriangle,
   Ban,
@@ -49,6 +52,8 @@ export default function PreviousMedicationsView({
   const [expandAll, setExpandAll] = useState(false);
 
   const isLoading = loadingMedications;
+  // The shared lines (dates, sent and cancelled) are written for whoever reads this screen.
+  const reader = currentI18n();
 
   const allMedications = React.useMemo(
     () => getAllMedicationsSorted(rxOrders, medOrders),
@@ -150,13 +155,15 @@ export default function PreviousMedicationsView({
         <p className="mt-2 text-right text-muted-foreground">
           {formatMedicationDate(
             isRxOrder(item) ? item.prescribedDate : item.orderDate,
+            undefined,
+            reader,
           )}
         </p>
         {/* Delivery status, worded by the shared helper so mobile matches. */}
         {isRxOrder(item) &&
           (() => {
-            const delivery = describePrescriptionDelivery(item);
-            const cancellation = describePrescriptionCancellation(item);
+            const delivery = describePrescriptionDelivery(item, reader);
+            const cancellation = describePrescriptionCancellation(item, reader);
             return (
               <>
                 {/* Cancelled dominates the delivery line: the script is dead, and
@@ -164,8 +171,10 @@ export default function PreviousMedicationsView({
                 {cancellation && (
                   <p className="flex items-center justify-end gap-1 text-right text-xs font-semibold text-destructive">
                     <Ban className="h-3 w-3 shrink-0" />
-                    {cancellation.headline}
-                    {cancellation.reason ? ` — ${cancellation.reason}` : ""}
+                    <span>
+                      {cancellation.headline}
+                      {cancellation.reason ? <>{" — "}<bdi>{cancellation.reason}</bdi></> : ""}
+                    </span>
                   </p>
                 )}
                 <p className="text-right text-xs text-muted-foreground">
@@ -184,7 +193,7 @@ export default function PreviousMedicationsView({
           <i>{item.doctorSpecialty}</i>
         </p>
         <h4 className="text-left">
-          Dr. <b>{item.prescribingDr}</b>
+          <T>Dr. <b>{item.prescribingDr}</b></T>
         </h4>
         <AnimatePresence>
           {isExpanded && (
@@ -203,7 +212,7 @@ export default function PreviousMedicationsView({
               {isRxOrder(item) && (
                 <p>
                   <strong>Valid Till:</strong>{" "}
-                  {formatMedicationDateOnly(item.validTill)}
+                  <Clinical>{formatMedicationDateOnly(item.validTill, undefined, reader)}</Clinical>
                 </p>
               )}
               <h4 className="mt-2 font-bold">
@@ -219,16 +228,16 @@ export default function PreviousMedicationsView({
                       className="mt-2 p-2 bg-muted rounded-sm"
                     >
                       <p>
-                        <strong>Diagnosis:</strong> {med.diagnosis}
+                        <strong>Diagnosis:</strong> <bdi>{med.diagnosis}</bdi>
                       </p>
                       <p>
-                        <strong>Medication:</strong> {med.medication}
+                        <strong>Medication:</strong> <Clinical>{med.medication}</Clinical>
                       </p>
                       <p className="tabular-nums">
-                        <strong>Dosage:</strong> {med.dosage}
+                        <strong>Dosage:</strong> <Clinical>{med.dosage}</Clinical>
                       </p>
                       <p>
-                        <strong>Frequency:</strong> {med.frequency}
+                        <strong>Frequency:</strong> <bdi>{med.frequency}</bdi>
                       </p>
                     </motion.div>
                   ))
@@ -242,19 +251,19 @@ export default function PreviousMedicationsView({
                       className="mt-2 p-2 bg-background rounded-sm"
                     >
                       <p>
-                        <strong>Diagnosis:</strong> {med.diagnosis}
+                        <strong>Diagnosis:</strong> <bdi>{med.diagnosis}</bdi>
                       </p>
                       <p>
-                        <strong>Medication:</strong> {med.medication}
+                        <strong>Medication:</strong> <Clinical>{med.medication}</Clinical>
                       </p>
                       <p className="tabular-nums">
-                        <strong>Dosage:</strong> {med.dosage}
+                        <strong>Dosage:</strong> <Clinical>{med.dosage}</Clinical>
                       </p>
                       <p>
-                        <strong>Frequency:</strong> {med.frequency}
+                        <strong>Frequency:</strong> <bdi>{med.frequency}</bdi>
                       </p>
                       <p>
-                        <strong>Quantity:</strong> {med.quantity}
+                        <strong>Quantity:</strong> <Clinical>{med.quantity}</Clinical>
                       </p>
                     </motion.div>
                     ),
@@ -300,7 +309,7 @@ export default function PreviousMedicationsView({
             className="mt-2 border-border border-2 text-foreground rounded-lg m-4 p-4 text-center bg-card"
           >
             <p>
-              <strong>No previous medications found</strong> for this patient.
+              <T><strong>No previous medications found</strong> for this patient.</T>
             </p>
           </motion.div>
         )}

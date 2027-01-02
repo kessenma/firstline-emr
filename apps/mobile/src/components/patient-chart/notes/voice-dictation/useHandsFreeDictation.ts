@@ -8,6 +8,13 @@ import { useSpeechToTextEngine, type SessionEndReason } from './useSpeechToTextE
 import { useDictationTTS } from '../../../../hooks/useDictationTTS';
 import type { DictationResult } from './useVoiceDictation';
 import type { DictationField } from './useFieldDictation';
+import { useVoiceCommandWords } from '../../../../hooks/useVoiceCommandWords';
+import {
+  DEFAULT_COMMAND_WORDS,
+  findCommandAtEnd,
+  type VoiceCommand,
+} from '../../../../utils/voiceCommandWords';
+import { handsFreePlan, nextHandsFreeIndex } from './dictationDraft';
 
 export type HandsFreeState =
   | 'idle'
@@ -32,21 +39,21 @@ const FIELD_LABELS: Record<DictationField, string> = {
 };
 
 const TRANSITION_PROMPT = 'Got it. Moving on.';
-const COMPLETION_PROMPT = 'All done. Your note is saved as a draft.';
+const backPrompt = (field: DictationField) => `Back to ${FIELD_LABELS[field]}.`;
+const COMPLETION_PROMPT = 'All done. Check your note, then save it.';
+// When the chart keeps the dictation as a draft while it runs (useDictationDraftAutosave).
+const COMPLETION_PROMPT_DRAFT = 'All done. Your note is saved as a draft. Check it, then publish it.';
 const TTS_TO_STT_DELAY_MS = 250;
 const DEBUG_PREFIX = '[VoiceDictation:HandsFree]';
 
-// Trigger words the user can say to advance to the next field.
-export const TRIGGER_WORDS = ['next', 'done', 'finished', 'continue', 'move on'] as const;
-
-// Command trigger words for recording control (used by Guided mode).
-export const STOP_TRIGGERS = ['cancel', 'stop'] as const;
-export const REDO_TRIGGERS = ['redo', 'start over', 'restart'] as const;
-export const SAVE_DRAFT_TRIGGERS = ['save draft', 'save note'] as const;
-const TRIGGER_REGEX = new RegExp(
-  `\\b(?:${TRIGGER_WORDS.join('|')})[.,!?]*\\s*$`,
-  'i',
-);
+// The suggested command words. The words in use are the person's own (Settings > Voice
+// commands, hooks/useVoiceCommandWords.ts); these names stay for older imports.
+export const TRIGGER_WORDS = DEFAULT_COMMAND_WORDS.next;
+export const STOP_TRIGGERS = DEFAULT_COMMAND_WORDS.stop;
+export const REDO_TRIGGERS = DEFAULT_COMMAND_WORDS.redo;
+export const SAVE_DRAFT_TRIGGERS = DEFAULT_COMMAND_WORDS.save;
+/** Hands-Free listens for these: move on, or go back to the field before (and keep its text). */
+const HANDS_FREE_COMMANDS: readonly VoiceCommand[] = ['next', 'back'];
 
 export interface UseHandsFreeDictationReturn {
   state: HandsFreeState;
@@ -73,7 +80,21 @@ export interface UseHandsFreeDictationReturn {
   reset: () => void;
 }
 
-export function useHandsFreeDictation(): UseHandsFreeDictationReturn {
+export interface UseHandsFreeDictationOptions {
+  /** The dictation is kept as a draft note while it runs: the closing prompt says so. */
+  keptAsDraft?: boolean;
+  /** A draft's text: Start begins at its first empty field, skips filled ones and appends. */
+  initialValues?: DictationResult;
+}
+
+export function useHandsFreeDictation(
+  options: UseHandsFreeDictationOptions = {},
+): UseHandsFreeDictationReturn {
+  const completionPrompt = options.keptAsDraft ? COMPLETION_PROMPT_DRAFT : COMPLETION_PROMPT;
+  const initialValuesRef = useRef(options.initialValues);
+  initialValuesRef.current = options.initialValues;
+  // Fields a draft already filled: not asked for again (see handsFreePlan).
+  const skipFieldsRef = useRef<ReadonlySet<DictationField>>(new Set());
   const [state, setState] = useState<HandsFreeState>('idle');
   const [currentFieldIndex, setCurrentFieldIndex] = useState(0);
   const [fieldValues, setFieldValues] = useState<Record<DictationField, string>>({
@@ -90,6 +111,10 @@ export function useHandsFreeDictation(): UseHandsFreeDictationReturn {
   const [duration, setDuration] = useState(0);
 
   const tts = useDictationTTS();
+  // The person's command words; a ref, as the session callbacks below are made once.
+  const { regexes: commandRegexes } = useVoiceCommandWords();
+  const commandRegexesRef = useRef(commandRegexes);
+  commandRegexesRef.current = commandRegexes;
 
   // Refs for async coordination
   const cancelledRef = useRef(false);
@@ -120,11 +145,10 @@ export function useHandsFreeDictation(): UseHandsFreeDictationReturn {
 
     // Clean text and check for trigger words
     let cleanText = finalText.trim();
-    const triggerMatch = cleanText.match(TRIGGER_REGEX);
-    if (triggerMatch && triggerMatch.index != null) {
-      const triggerWord = triggerMatch[0].replace(/[.,!?\s]+$/, '');
-      cleanText = cleanText.slice(0, triggerMatch.index).trim();
-      setDetectedTriggerWords(prev => ({ ...prev, [field]: triggerWord }));
+    const heard = findCommandAtEnd(cleanText, commandRegexesRef.current, HANDS_FREE_COMMANDS);
+    if (heard) {
+      cleanText = heard.before.trim();
+      setDetectedTriggerWords(prev => ({ ...prev, [field]: heard.word }));
     }
 
     // Save field text
@@ -133,6 +157,10 @@ export function useHandsFreeDictation(): UseHandsFreeDictationReturn {
         ...prev,
         [field]: prev[field] ? `${prev[field]} ${cleanText}` : cleanText,
       }));
+    }
+    if (heard?.command === 'back') {
+      await goBackToField(fieldIndex, token);
+      return;
     }
     setCompletedFields(prev => new Set(prev).add(field));
 
@@ -146,8 +174,8 @@ export function useHandsFreeDictation(): UseHandsFreeDictationReturn {
   useEffect(() => {
     if (stateRef.current !== 'listening' || !stt.partialResult) return;
 
-    const match = stt.partialResult.match(TRIGGER_REGEX);
-    if (!match || triggerDetectedRef.current) return;
+    const heard = findCommandAtEnd(stt.partialResult, commandRegexesRef.current, HANDS_FREE_COMMANDS);
+    if (!heard || triggerDetectedRef.current) return;
 
     // Trigger word detected in real-time! Advance immediately.
     triggerDetectedRef.current = true;
@@ -156,10 +184,9 @@ export function useHandsFreeDictation(): UseHandsFreeDictationReturn {
     const field = FIELD_ORDER[currentFieldIndexRef.current];
     if (!field) return;
 
-    const triggerWord = match[0].replace(/[.,!?\s]+$/, '');
-    const cleanText = stt.partialResult.slice(0, match.index).trim();
+    const cleanText = heard.before.trim();
 
-    setDetectedTriggerWords(prev => ({ ...prev, [field]: triggerWord }));
+    setDetectedTriggerWords(prev => ({ ...prev, [field]: heard.word }));
 
     // Stop listening and save
     void stt.stopListening().then(async () => {
@@ -177,6 +204,10 @@ export function useHandsFreeDictation(): UseHandsFreeDictationReturn {
           [field]: prev[field] ? `${prev[field]} ${cleanText}` : cleanText,
         }));
       }
+      if (heard.command === 'back') {
+        await goBackToField(currentFieldIndexRef.current, flowTokenRef.current);
+        return;
+      }
       setCompletedFields(prev => new Set(prev).add(field));
 
       await advanceToNextField(currentFieldIndexRef.current, flowTokenRef.current);
@@ -184,8 +215,8 @@ export function useHandsFreeDictation(): UseHandsFreeDictationReturn {
   }, [stt.partialResult]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const advanceToNextField = useCallback(async (fieldIndex: number, token: number) => {
-    const nextIndex = fieldIndex + 1;
-    if (nextIndex < FIELD_ORDER.length) {
+    const nextIndex = nextHandsFreeIndex(fieldIndex, skipFieldsRef.current);
+    if (nextIndex >= 0) {
       setCurrentFieldIndex(nextIndex);
       currentFieldIndexRef.current = nextIndex;
       setState('prompting');
@@ -209,11 +240,29 @@ export function useHandsFreeDictation(): UseHandsFreeDictationReturn {
       // All fields done → review
       setState('review');
       try {
-        await tts.speak(COMPLETION_PROMPT);
+        await tts.speak(completionPrompt);
       } catch {
         // ignore
       }
     }
+  }, [tts, completionPrompt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "back": the field before (the first field stays), its text kept; new speech is added to it.
+  const goBackToField = useCallback(async (fieldIndex: number, token: number) => {
+    const prevIndex = Math.max(0, fieldIndex - 1);
+    setCurrentFieldIndex(prevIndex);
+    currentFieldIndexRef.current = prevIndex;
+    setState('prompting');
+    try {
+      await tts.speak(backPrompt(FIELD_ORDER[prevIndex]));
+      if (cancelledRef.current || token !== flowTokenRef.current) return;
+      tts.stop();
+      await new Promise(r => setTimeout(r, TTS_TO_STT_DELAY_MS));
+    } catch {
+      // TTS failed — continue silently
+    }
+    if (cancelledRef.current || token !== flowTokenRef.current) return;
+    await startListeningForField();
   }, [tts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const startListeningForField = useCallback(async () => {
@@ -251,10 +300,18 @@ export function useHandsFreeDictation(): UseHandsFreeDictationReturn {
     const token = flowTokenRef.current;
     setError(null);
     cancelledRef.current = false;
-    setCurrentFieldIndex(0);
-    currentFieldIndexRef.current = 0;
-    setFieldValues({ procedureName: '', diagnosis: '', notes: '', plan: '' });
-    setCompletedFields(new Set());
+    const initial = initialValuesRef.current;
+    const plan = handsFreePlan(initial);
+    skipFieldsRef.current = plan.skip;
+    setCurrentFieldIndex(plan.startIndex);
+    currentFieldIndexRef.current = plan.startIndex;
+    setFieldValues({
+      procedureName: initial?.procedureName ?? '',
+      diagnosis: initial?.diagnosis ?? '',
+      notes: initial?.notes ?? '',
+      plan: initial?.plan ?? '',
+    });
+    setCompletedFields(new Set(plan.skip));
     setDetectedTriggerWords({ procedureName: null, diagnosis: null, notes: null, plan: null });
     triggerDetectedRef.current = false;
 
@@ -262,7 +319,7 @@ export function useHandsFreeDictation(): UseHandsFreeDictationReturn {
 
     // Speak first prompt
     try {
-      await tts.speak(FIELD_PROMPTS[FIELD_ORDER[0]]);
+      await tts.speak(FIELD_PROMPTS[FIELD_ORDER[plan.startIndex]]);
       if (cancelledRef.current || token !== flowTokenRef.current) return;
       tts.stop();
       await new Promise(r => setTimeout(r, TTS_TO_STT_DELAY_MS));

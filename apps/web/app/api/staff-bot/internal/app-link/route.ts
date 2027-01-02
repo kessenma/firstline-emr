@@ -1,5 +1,5 @@
 // apps/web/app/api/staff-bot/internal/app-link/route.ts
-// Called by the notifications server for /app. Connected staff get this
+// Called by the telegram-bots container for /app. Connected staff get this
 // server's invite link as a button (opens the app connected here, or the
 // download page; docs/features/app-invite-links-plan.md); anyone else gets "not connected",
 // so the bot doesn't tell strangers which organization runs it.

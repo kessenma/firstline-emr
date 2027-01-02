@@ -16,8 +16,9 @@
 // Demo servers: a notice about a patient reaches only the accounts of that patient's space
 // (lib/demo/notificationSpace.ts, asked by the service itself). A notice about no patient is
 // kept to the caller's space here (`inSpace`).
+import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
-import { REQUEST_REASON_LABELS, REQUEST_TOLD_AGAIN_MINUTES, type RequestReason, type RequestUrgency } from "@firstline/shared/anesthesia";
+import { LEAD_IN_SENTENCE, REQUEST_REASON_LABELS, REQUEST_TOLD_AGAIN_MINUTES, type RequestReason, type RequestUrgency } from "@firstline/shared/anesthesia";
 import { CASE_LIST_CATEGORY } from "@firstline/shared/my-cases";
 import { db } from "@/db";
 import { notifications, users } from "@/db/schema";
@@ -25,8 +26,8 @@ import { isDemo } from "@/lib/demo/config";
 import { errorSummary } from "@/lib/errorSummary";
 import { notificationService } from "@/lib/NotificationService";
 
-/** The working word for the marker until the labels file of the "leads visible" phase exists. */
-const LEAD = "anesthesia lead";
+/** The marker's word inside a sentence ("head of anesthesia"), read from the labels file by the rules file. */
+const LEAD = LEAD_IN_SENTENCE;
 
 const when = (urgency: RequestUrgency) => (urgency === "now" ? "now" : "later");
 /** The reason as the list words it. Never what was typed under "Other". */
@@ -42,7 +43,7 @@ export const ROUND2_NOTICE_TITLES = {
   request_given_to: "A request for anesthesia for you",
   request_closed: "Request closed",
   request_withdrawn: "Request withdrawn",
-  lead_marked: "You are an anesthesia lead",
+  lead_marked: `You are a ${LEAD}`,
   list_changed: "An anesthesia list was changed",
 } as const;
 
@@ -70,11 +71,11 @@ export const round2NoticeText = {
   requestClosedByCase: (initials: string) => `Your request for anesthesia (${initials}) is closed: a case was made.`,
   requestWithdrawn: (by: string, initials: string) => `${by} withdrew the request for anesthesia (${initials}).`,
   /**
-   * `address` is the page's full address on the web. A phone shows the sentence as it is and
-   * has no page of its own yet, so the sentence says where the settings are.
+   * `address` is the page's full address on the web. The notice itself opens the mission's
+   * Anesthesia settings, on the web and in the phone app, so the sentence names no app.
    */
   leadMarked: (by: string, mission: string, address?: string | null) =>
-    `${by} marked you as ${LEAD} of ${mission}. Its Anesthesia settings are yours to set, on the web${address ? `: ${address}` : " (Theatre list, Anesthesia settings)."}`,
+    `${by} marked you as ${LEAD} for ${mission}. Its Anesthesia settings are yours to set${address ? `: ${address}` : " (Theatre list, Anesthesia settings)."}`,
   listChanged: (name: string, list: "drug_list" | "case_templates") =>
     `${name} changed ${list === "drug_list" ? "the drug list" : "the case templates"} as ${LEAD}. The list's history shows what changed.`,
 };
@@ -102,7 +103,6 @@ export interface Round2Notice {
   patientId?: string | null;
   /** What the notice is about, kept as its source (a request's id, a marker's id). */
   sourceId?: string | null;
-  redirectTo?: string;
 }
 
 /** Sends one notice; answers how many people it went to (0 when nobody is left or it failed). */
@@ -114,14 +114,15 @@ export async function sendRound2Notice(n: Round2Notice): Promise<number> {
     const result = await notificationService.send({
       type: "patient_update",
       category: CASE_LIST_CATEGORY,
+      notice: `anesthesia.${n.kind}`,
       title: ROUND2_NOTICE_TITLES[n.kind],
       message: n.message,
       recipientIds: to,
       ...(n.patientId ? { patientId: n.patientId } : {}),
-      redirectTo: n.redirectTo ?? "/my-cases",
+      redirectTo: noticeLink(`anesthesia.${n.kind}`, { missionId: n.missionId }),
       ...(n.sourceId ?? n.actorId ? { sourceId: (n.sourceId ?? n.actorId)! } : {}),
       ...(n.actorId ? { senderId: n.actorId } : {}),
-      pushData: { type: "case_list", kind: n.kind, missionId: n.missionId ?? "org" },
+      pushData: { type: noticePushType(`anesthesia.${n.kind}`), kind: n.kind, missionId: n.missionId ?? "org" },
     });
     return result.totalCount;
   } catch (error) {
@@ -161,11 +162,12 @@ export async function tellAdminsOfListChange(
     if (recent) return 0;
     const result = await notificationService.sendToAdmins({
       type: "system_notification",
+      notice: "anesthesia.list_changed",
       title: ROUND2_NOTICE_TITLES.list_changed,
       message,
       sourceId: by.id,
       // Where the History of the two lists is: the admin's anesthesia settings.
-      redirectTo: "/admin?section=beta-features",
+      redirectTo: noticeLink("anesthesia.list_changed"),
       excludeUserIds: [by.id],
     });
     return result.totalCount;
@@ -181,6 +183,8 @@ export async function tellAdminsNobodyWasTold(n: {
   askerName: string;
   initials: string;
   missionName: string;
+  /** The mission, for the push data its siblings carry (null: the organization). */
+  missionId?: string | null;
   patientId: string;
   requestId: string;
 }): Promise<number> {
@@ -188,13 +192,20 @@ export async function tellAdminsNobodyWasTold(n: {
     const result = await notificationService.sendToAdmins({
       type: "patient_update",
       category: CASE_LIST_CATEGORY,
+      notice: "anesthesia.request_nobody_told",
       title: ROUND2_NOTICE_TITLES.request_nobody_told,
       message: round2NoticeText.requestNobodyTold(n.askerName, n.initials, n.missionName),
       // About a patient: on a demo the service keeps it to the accounts of the patient's space.
       patientId: n.patientId,
       sourceId: n.requestId,
-      redirectTo: "/my-cases",
+      redirectTo: noticeLink("anesthesia.request_nobody_told"),
       excludeUserIds: [n.askerId],
+      // A case-list push like every other request notice, so a tap opens My cases.
+      pushData: {
+        type: noticePushType("anesthesia.request_nobody_told"),
+        kind: "request_nobody_told",
+        missionId: n.missionId ?? "org",
+      },
     });
     return result.totalCount;
   } catch (error) {

@@ -39,10 +39,10 @@ const webFiles = walk(WEB, [".ts", ".tsx", ".js", ".mjs"]).filter(
   (p) => !p.startsWith(join(WEB, "scripts")),
 );
 const webSource = webFiles.map((p) => readFileSync(p, "utf8")).join("\n");
-const goSource = walk(join(REPO, "apps/notifications-server"), [".go"])
+const goSource = walk(join(REPO, "apps/telegram-bots"), [".go"])
   .map((p) => readFileSync(p, "utf8"))
   .join("\n");
-const composeSource = ["docker-compose.web.yml", "docker-compose.notifications.yml", "docker-compose.yaml"]
+const composeSource = ["docker-compose.web.yml", "docker-compose.telegram-bots.yml", "docker-compose.yaml"]
   .map((f) => {
     try {
       return readFileSync(join(REPO, f), "utf8");
@@ -69,7 +69,7 @@ describe("server-config registry", () => {
       const re = new RegExp(`\\b${v.name}\\b`);
       const found =
         (v.services.includes("web") && re.test(webSource)) ||
-        (v.services.includes("notifications") && re.test(goSource)) ||
+        (v.services.includes("telegram-bots") && re.test(goSource)) ||
         (v.services.includes("migrate") && re.test(migrateScript)) ||
         // Read by a library (NextAuth) or only wired in compose (ports).
         (["NEXTAUTH_URL_INTERNAL", "PORT_ENV"].includes(v.name) && re.test(composeSource));

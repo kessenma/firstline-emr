@@ -13,6 +13,8 @@ import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import type { MissionFileAccess } from "@firstline/shared/media";
 import type { TwoFactorResetPolicy } from "@firstline/shared/2fa";
 import type { StoredMonthNames } from "@firstline/shared/patient-utils";
+import type { MissionWordKey, WorkStyle } from "@firstline/shared/org";
+import type { ModulePresetKey } from "@firstline/shared/modules";
 
 export const PROFILE_ID = 1;
 
@@ -40,7 +42,14 @@ export type OrgProfilePatch = Partial<{
   anesthesiaLeadsEditLists: boolean;
   chartAccessRetentionDays: number | null;
   twoFactorResetPolicy: TwoFactorResetPolicy;
+  arabicMonthNames: string;
+  patientLanguagesOff: string[];
   monthNames: StoredMonthNames;
+  /** Organization modules (D18): the preset last applied; lib/moduleSwitches.ts writes it with the two below. */
+  modulePreset: ModulePresetKey | null;
+  /** Programs D5: work style and the word for "mission". Written by a module preset (org-modules D3). */
+  workStyle: WorkStyle;
+  missionWord: MissionWordKey;
 }>;
 
 /** A connection, or the transaction `db.transaction()` hands its callback. */

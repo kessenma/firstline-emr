@@ -21,9 +21,13 @@ import {
   LIMIT_TABLE_IDS,
   formatClock,
   formatDay,
+  surgeryClearanceOr,
+  type ClearanceSettingResponse,
   type LimitSettings,
   type LimitTableChoiceInput,
   type LimitTableResponse,
+  type ListChangesResponse,
+  type SurgeryClearanceRule,
 } from '@firstline/shared/anesthesia';
 import { serverAnswerError } from '../logSafe';
 
@@ -86,6 +90,47 @@ export function limitChoiceInput(settings: LimitSettings, id: string): LimitTabl
 export async function saveLimitChoice(deps: AdminCallDeps, settings: LimitSettings, id: string): Promise<LimitTableResponse> {
   return call<LimitTableResponse>(deps, '/anesthesia/limit-table', limitChoiceInput(settings, id));
 }
+
+// ── The anesthesia record's two settings (admin parity M5b), as the web's section ──
+//
+//   GET  /api/anesthesia/clearance-setting            → ClearanceSettingResponse
+//   POST /api/anesthesia/clearance-setting  {rule}    → ClearanceSettingResponse
+//   GET  /api/anesthesia/list-changes?list=drug_list  → ListChangesResponse; `about.leadsMayChange`
+//        is the leads' switch as the server says it stands (the web reads it there too)
+//   POST /api/admin/POST/org-profile  {anesthesiaLeadsEditLists} → saves the switch
+//
+// Both are refused on a demo by the server; the screen locks them there as the web does.
+
+export async function loadClearanceSetting(deps: AdminCallDeps): Promise<ClearanceSettingResponse> {
+  const answer = await call<ClearanceSettingResponse>(deps, '/anesthesia/clearance-setting');
+  return { rule: surgeryClearanceOr(answer?.rule), applied: answer?.applied === true };
+}
+
+export async function saveClearanceSetting(deps: AdminCallDeps, rule: SurgeryClearanceRule): Promise<ClearanceSettingResponse> {
+  const answer = await call<ClearanceSettingResponse>(deps, '/anesthesia/clearance-setting', { rule });
+  return { rule: surgeryClearanceOr(answer?.rule), applied: answer?.applied === true };
+}
+
+/** The leads' switch as the server says it stands; null when that can't be read. */
+export async function loadLeadsSwitch(deps: AdminCallDeps): Promise<boolean | null> {
+  try {
+    const answer = await call<ListChangesResponse>(deps, '/anesthesia/list-changes?list=drug_list');
+    const on = answer?.about?.leadsMayChange;
+    return typeof on === 'boolean' ? on : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Saves the switch, then reads it back from the server (never kept on the phone). */
+export async function saveLeadsSwitch(deps: AdminCallDeps, on: boolean): Promise<boolean | null> {
+  await call(deps, '/admin/POST/org-profile', { anesthesiaLeadsEditLists: on });
+  return loadLeadsSwitch(deps);
+}
+
+/** The line after the clearance setting is saved (the web's toast). */
+export const CLEARANCE_SAVED =
+  'The clearances needed before surgery are changed for everyone. It can take a minute to reach other screens.';
 
 const INTRO_WHAT = 'Built, and still being tried.';
 const INTRO_SWITCHING =

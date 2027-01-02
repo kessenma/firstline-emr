@@ -1,6 +1,7 @@
 // apps/web/components/adminDashboard/sections/profile-update-requests/ProfileUpdateRequestsView.tsx
 'use client';
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useState } from 'react';
 import {
   CheckCircle,
@@ -41,6 +42,10 @@ import {
   useProfileUpdateRequestsViewModel,
   ProfileUpdateRequest,
 } from './ProfileUpdateRequestsViewModel';
+import { useConfirmAction } from '../useConfirmAction';
+import { ConfirmActionDialog } from '../ConfirmActionDialog';
+import { deleteProfileRequestRequest } from '../confirmRequests';
+import { reviewedByLine } from './reviewedBy';
 import {
   Select,
   SelectContent,
@@ -74,6 +79,8 @@ export default function ProfileUpdateRequestsView() {
   const [reviewAction, setReviewAction] = useState<'approve' | 'deny' | null>(null);
   // The person's profile log (every account type / specialty change and decision), per row.
   const [historyFor, setHistoryFor] = useState<ProfileUpdateRequest | null>(null);
+  // Deleting a decided request can't be undone: ask first (same words as the phone).
+  const confirm = useConfirmAction();
 
   const openReviewDialog = (request: ProfileUpdateRequest, action: 'approve' | 'deny') => {
     setSelectedRequest(request);
@@ -158,13 +165,34 @@ export default function ProfileUpdateRequestsView() {
     {
       key: 'status',
       header: 'Status',
-      render: (value: string, request: ProfileUpdateRequest) => getStatusBadge(value, request),
+      render: (value: string, request: ProfileUpdateRequest) => {
+        // A decided request also says who decided it and their notes (the phone's "Reviewed
+        // By" and "Review Notes"), under the badge so the table keeps its width.
+        const line = reviewedByLine(request);
+        return (
+          <div className="flex flex-col items-start gap-1 max-w-[14rem]">
+            {getStatusBadge(value, request)}
+            {line && (
+              <div className="flex flex-col" data-testid="reviewed-by">
+                <span className="text-xs text-muted-foreground">
+                  {`Reviewed by ${line.by} · ${new Date(line.at).toLocaleDateString()}`}
+                </span>
+                <span
+                  className={`text-xs whitespace-pre-wrap break-words ${line.hasNotes ? 'text-foreground' : 'text-muted-foreground italic'}`}
+                >
+                  {line.notes}
+                </span>
+              </div>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'requestedAt',
       header: 'Requested',
       render: (value: string) => (
-        <span className="text-sm">{new Date(value).toLocaleDateString()}</span>
+        <span className="text-sm">{clinicalDateOr(new Date(value).toLocaleDateString(), new Date(value))}</span>
       ),
     },
     {
@@ -205,10 +233,14 @@ export default function ProfileUpdateRequestsView() {
           )}
           {request.status !== 'pending' && (
             <Button
-              onClick={() => handleDelete(request.id)}
+              onClick={() =>
+                confirm.ask(deleteProfileRequestRequest(() => handleDelete(request.id)))
+              }
               variant="outline"
               size="sm"
               disabled={isProcessing}
+              title="Delete request"
+              aria-label={`Delete the request of ${request.userName}`}
             >
               <Trash2 className="w-4 h-4" />
             </Button>
@@ -220,6 +252,7 @@ export default function ProfileUpdateRequestsView() {
 
   return (
     <div className="container flex flex-col px-4 py-8 mx-auto">
+      <ConfirmActionDialog confirm={confirm} />
       {/* Header with Stats */}
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-4">
@@ -377,7 +410,7 @@ export default function ProfileUpdateRequestsView() {
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-muted-foreground" />
                   <span className="text-sm text-muted-foreground">
-                    Requested: {new Date(selectedRequest.requestedAt).toLocaleString()}
+                    Requested: {clinicalDateOr(new Date(selectedRequest.requestedAt).toLocaleString(), new Date(selectedRequest.requestedAt), "dateTime")}
                   </span>
                 </div>
               </div>

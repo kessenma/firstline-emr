@@ -1,6 +1,8 @@
 'use client';
 
 import { accountTypeWord } from "@firstline/shared/patient";
+import { accountTypeLabel } from "@/lib/i18n/labels";
+import { clinicalDateOr, t } from "@firstline/shared/i18n";
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,12 +15,12 @@ import { useSession } from 'next-auth/react';
 import { type StoredAccountType } from "@firstline/shared/user";
 
 interface AdminCreatedUser {
-  _id: string;
+  id: string;
   firstName: string;
   lastName: string;
   email: string;
   accountType: StoredAccountType;
-  doctorSpecialty?: string;
+  doctorSpecialty?: string[] | null;
   emailSentDate?: string;
   confirmationTokenExpiry?: Date;
   adminCreatedBy?: {
@@ -48,7 +50,7 @@ interface AdminCreatedUsersProps {
 }
 
 export function AdminCreatedUsers({ 
-  title = "Admin-Created Users", 
+  title = t("Admin-Created Users"),
   showConfirmedUsers = false,
   onUserUpdate,
   className = ""
@@ -138,13 +140,14 @@ export function AdminCreatedUsers({
 
   const formatDate = (dateString?: string) => {
     if (!dateString) return 'N/A';
-    return new Date(dateString).toLocaleDateString('en-US', {
+    const english = new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
     });
+    return clinicalDateOr(english, new Date(dateString), "dateTime");
   };
 
   const columns: TableColumn<AdminCreatedUser>[] = [
@@ -163,9 +166,9 @@ export function AdminCreatedUsers({
       header: 'Account Type',
       render: (value: string, user: AdminCreatedUser) => (
         <div className="flex flex-col gap-1">
-          <Badge variant="outline">{accountTypeWord(value)}</Badge>
-          {user.doctorSpecialty && (
-            <Badge variant="secondary" className="text-xs">{user.doctorSpecialty}</Badge>
+          <Badge variant="outline">{accountTypeLabel(accountTypeWord(value))}</Badge>
+          {user.doctorSpecialty && user.doctorSpecialty.length > 0 && (
+            <Badge variant="secondary" className="text-xs">{user.doctorSpecialty.join(', ')}</Badge>
           )}
         </div>
       )
@@ -240,11 +243,11 @@ export function AdminCreatedUsers({
         <Button
           variant="outline"
           size="sm"
-          onClick={() => handleSendFollowUp(user._id)}
-          disabled={sendingFollowUp === user._id}
+          onClick={() => handleSendFollowUp(user.id)}
+          disabled={sendingFollowUp === user.id}
           className="flex gap-2 items-center"
         >
-          {sendingFollowUp === user._id ? (
+          {sendingFollowUp === user.id ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
               Sending...

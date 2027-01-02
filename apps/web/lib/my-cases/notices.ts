@@ -3,6 +3,7 @@
 // by each person's settings (category `case_list`, user_settings.notify_case_list, quiet
 // hours). Patients by initials only. The person who made a change is never told about it. A
 // notice that fails is logged and never undoes the change it reports.
+import { caseListNoticeId, noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { eq } from "drizzle-orm";
 import { CASE_LIST_CATEGORY, dayLabel, initialsOf, type CaseNoticeKind } from "@firstline/shared/my-cases";
 import { db } from "@/db";
@@ -48,14 +49,15 @@ export async function sendCaseNotice(n: CaseNotice): Promise<number> {
     await notificationService.send({
       type: "patient_update",
       category: CASE_LIST_CATEGORY,
+      notice: caseListNoticeId(n.kind),
       title: TITLES[n.kind],
       message: n.message,
       recipientIds: to,
       ...(n.patientId ? { patientId: n.patientId } : {}),
-      redirectTo: "/my-cases",
+      redirectTo: noticeLink(caseListNoticeId(n.kind)),
       ...(n.sourceId ?? n.actorId ? { sourceId: (n.sourceId ?? n.actorId)! } : {}),
       ...(n.actorId ? { senderId: n.actorId } : {}),
-      pushData: { type: "case_list", kind: n.kind, missionId: n.missionId ?? "org", ...(n.day ? { day: n.day } : {}) },
+      pushData: { type: noticePushType(caseListNoticeId(n.kind)), kind: n.kind, missionId: n.missionId ?? "org", ...(n.day ? { day: n.day } : {}) },
     });
     return to.length;
   } catch (error) {

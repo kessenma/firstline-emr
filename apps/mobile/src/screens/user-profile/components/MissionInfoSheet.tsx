@@ -51,6 +51,7 @@ import { openServerLink } from '../../../utils/serverLinks';
 import { typeStyles } from '../../../theme/typography';
 import { LEAD_NAME_ROW, LeadLabel } from '../../../components/ui/LeadLabel';
 import { useLeadLabels } from '../../../hooks/useLeadLabels';
+import { SURGERY_MODULE, useModule } from '../../../hooks/useModule';
 import { stacksAtFontScale } from '../../../utils/textScale';
 
 interface MissionMember {
@@ -85,8 +86,11 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
     mission?.id || null,
   );
   const { viewAttachment, loadingFile } = useMissionMedia();
-  // A lead's label after the name in Team Members, from the marker rows this phone holds.
-  const leadOf = useLeadLabels(mission?.id ?? null, visible && !!mission?.id);
+  // A lead's label after the name in Team Members, from the marker rows this phone holds. The
+  // markers are set in the mission's Cases settings, the surgery module's (org-modules seam):
+  // off, the names show plain.
+  const surgeryOn = useModule(SURGERY_MODULE);
+  const leadOf = useLeadLabels(mission?.id ?? null, visible && !!mission?.id && surgeryOn);
   // Beside the Message button a name has a few points of width left on a small phone once the
   // text is very large: from the first accessibility size on the button goes under the name.
   const stackMembers = stacksAtFontScale(useWindowDimensions().fontScale);
@@ -264,7 +268,16 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
     completed: { bg: colors.border + '40', text: colors.textSecondary },
   };
 
-  if (!mission) return null;
+  // No mission (yet): keep the sheet mounted and closed. A BottomSheet that first mounts with
+  // `visible` already true never appears (components/BottomSheet.tsx), which is what happened
+  // when a mission arrived from sync while its sheet was meant to be open.
+  if (!mission) {
+    return (
+      <BottomSheet visible={false} onClose={onClose} snapPoint={90}>
+        <View />
+      </BottomSheet>
+    );
+  }
 
   const sc = statusColors[mission.status] || statusColors.planned;
 

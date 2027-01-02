@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0107_anesthesia_round2
+-- covers-journal-through: 0120_mission_drug_reports
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -12,7 +12,7 @@ CREATE TYPE "public"."baseline_ambu" AS ENUM('Not Selected', 'Independent', 'Boo
 CREATE TYPE "public"."patient_gender" AS ENUM('Male', 'Female', 'Other', 'Prefer not to say');
 CREATE TYPE "public"."priority" AS ENUM('Not Selected', 'Routine', 'Moderate', 'Urgent', 'Emergency');
 CREATE TYPE "public"."rx_order_status" AS ENUM('not reviewed', 'partially filled', 'declined', 'completed');
-CREATE TYPE "public"."status" AS ENUM('Pre-Op / Not Cleared', 'Pre-Op / Cleared', 'Peri-Op / In Surgery', 'Post-Op / In-Patient', 'Post-Op / Discharged');
+CREATE TYPE "public"."status" AS ENUM('Pre-Op / Not Cleared', 'Pre-Op / Cleared', 'Peri-Op / In Surgery', 'Post-Op / In-Patient', 'Post-Op / Discharged', 'New', 'In care', 'Follow-up', 'Closed');
 CREATE TYPE "public"."note_edit_type" AS ENUM('created', 'updated', 'published');
 CREATE TYPE "public"."note_type" AS ENUM('procedure', 'subjective', 'blank', 'triage', 'patient_call');
 CREATE TYPE "public"."device_environment" AS ENUM('dev', 'prod');
@@ -361,6 +361,8 @@ CREATE TABLE "user_settings" (
 	"save_last_page" boolean DEFAULT false,
 	"theme_mode" varchar(20) DEFAULT 'system',
 	"unit_system" varchar(10) DEFAULT 'metric' NOT NULL,
+	"number_format" varchar(10) DEFAULT 'point' NOT NULL,
+	"date_format" varchar(10) DEFAULT 'month' NOT NULL,
 	"push_notifications_enabled" boolean DEFAULT true,
 	"notify_internal_messages" boolean DEFAULT true,
 	"notify_patient_messages" boolean DEFAULT true,
@@ -1079,18 +1081,22 @@ CREATE TABLE "organization_profile" (
 	"leads_delete_patients" boolean DEFAULT false NOT NULL,
 	"chart_access_retention_days" integer,
 	"two_factor_reset_policy" varchar(16) DEFAULT 'any_admin' NOT NULL,
+	"arabic_month_names" varchar(10) DEFAULT 'gulf' NOT NULL,
+	"patient_languages_off" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"work_style" varchar(16) DEFAULT 'missions' NOT NULL,
 	"mission_word" varchar(16) DEFAULT 'mission' NOT NULL,
 	"cycle_start_month" smallint DEFAULT 1 NOT NULL,
 	"time_zone" varchar(64),
 	"month_names" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"anesthesia_leads_edit_lists" boolean DEFAULT false NOT NULL,
+	"module_preset" varchar(16),
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "organization_profile_single_row" CHECK ("organization_profile"."id" = 1),
 	CONSTRAINT "organization_profile_work_style_check" CHECK ("organization_profile"."work_style" in ('missions', 'programs', 'both')),
 	CONSTRAINT "organization_profile_mission_word_check" CHECK ("organization_profile"."mission_word" in ('mission', 'program', 'project', 'deployment', 'service')),
-	CONSTRAINT "organization_profile_cycle_start_month_check" CHECK ("organization_profile"."cycle_start_month" between 1 and 12)
+	CONSTRAINT "organization_profile_cycle_start_month_check" CHECK ("organization_profile"."cycle_start_month" between 1 and 12),
+	CONSTRAINT "organization_profile_module_preset_check" CHECK ("organization_profile"."module_preset" is null or "organization_profile"."module_preset" in ('surgical', 'telehealth', 'both'))
 );
 
 CREATE TABLE "patient_consents" (
@@ -1100,6 +1106,7 @@ CREATE TABLE "patient_consents" (
 	"template_id" varchar(60),
 	"language" varchar(20) NOT NULL,
 	"checked" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"draft_text" boolean DEFAULT false NOT NULL,
 	"intake_token_id" uuid,
 	"accepted_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -1227,6 +1234,92 @@ CREATE TABLE "staff_confirmations" (
 	"decided_via" varchar(20)
 );
 
+CREATE TABLE "org_modules" (
+	"key" varchar(64) PRIMARY KEY NOT NULL,
+	"id" uuid NOT NULL,
+	"enabled" boolean NOT NULL,
+	"changed_by_id" uuid,
+	"changed_by_name" text,
+	"changed_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "org_modules_id_unique" UNIQUE("id"),
+	CONSTRAINT "org_modules_id_from_key" CHECK ("org_modules"."id" = md5('firstline:org_module:' || "org_modules"."key")::uuid)
+);
+
+CREATE TABLE "medgemma_settings" (
+	"id" integer PRIMARY KEY DEFAULT 1 NOT NULL,
+	"runs_on" varchar(20) DEFAULT 'own_machine' NOT NULL,
+	"schedule_hours" integer DEFAULT 1 NOT NULL,
+	"suggest_now_fast" boolean DEFAULT false NOT NULL,
+	"triage_specialty_on" boolean DEFAULT true NOT NULL,
+	"look_first_on" boolean DEFAULT true NOT NULL,
+	"hide_buttons" boolean DEFAULT false NOT NULL,
+	"next_run_at" timestamp with time zone,
+	"run_requested_at" timestamp with time zone,
+	"running_since" timestamp with time zone,
+	"last_run_at" timestamp with time zone,
+	"last_run_finished_at" timestamp with time zone,
+	"last_run_count" integer,
+	"last_run_ms" integer,
+	"last_error" varchar(300),
+	"last_error_at" timestamp with time zone,
+	"last_postponed_at" timestamp with time zone,
+	"last_postponed_detail" varchar(200),
+	"waited_notice_on" varchar(10),
+	"hold_until" timestamp with time zone,
+	"hold_reason" varchar(80),
+	"hold_commit" varchar(40),
+	"paused_reason" varchar(20),
+	"updated_by" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "medgemma_suggestions" (
+	"demo_space" uuid,
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"request" varchar(40) NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"fingerprint" varchar(64) NOT NULL,
+	"state" varchar(20) NOT NULL,
+	"why" varchar(20),
+	"suggestions" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"reason" text,
+	"confidence" integer,
+	"model" varchar(200),
+	"runs_on" varchar(20),
+	"source" varchar(20) NOT NULL,
+	"attempts" integer DEFAULT 1 NOT NULL,
+	"duration_ms" integer,
+	"made_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"outcome" varchar(20),
+	"outcome_specialty" text,
+	"outcome_by" uuid,
+	"outcome_at" timestamp with time zone
+);
+
+CREATE TABLE "push_gateway_settings" (
+	"id" integer PRIMARY KEY DEFAULT 1 NOT NULL,
+	"enabled" boolean DEFAULT false NOT NULL,
+	"gateway_url" text,
+	"install_id" varchar(64),
+	"key_encrypted" text,
+	"key_iv" varchar(32),
+	"key_tag" varchar(32),
+	"registered_at" timestamp with time zone,
+	"challenge_token" varchar(128),
+	"challenge_expires_at" timestamp with time zone,
+	"last_check_at" timestamp with time zone,
+	"last_check_ok" boolean,
+	"last_check_detail" varchar(200),
+	"last_problem" varchar(40),
+	"last_problem_detail" varchar(200),
+	"last_problem_at" timestamp with time zone,
+	"updated_by" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE "admin_setup_checklist" (
 	"item_key" varchar(64) PRIMARY KEY NOT NULL,
 	"done_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -1263,7 +1356,7 @@ CREATE TABLE "cli_keys" (
 	"last_cli_version" varchar(32),
 	"revoked_at" timestamp with time zone,
 	"revoked_by_id" uuid,
-	CONSTRAINT "cli_keys_scopes_known" CHECK ("cli_keys"."scopes" <@ ARRAY['export', 'import', 'openemr', 'api-clients']::text[]),
+	CONSTRAINT "cli_keys_scopes_known" CHECK ("cli_keys"."scopes" <@ ARRAY['export', 'import', 'openemr', 'api-clients', 'notices:send']::text[]),
 	CONSTRAINT "cli_keys_expiry_notice_stage" CHECK ("cli_keys"."expiry_notice_stage" BETWEEN 0 AND 4)
 );
 
@@ -1634,7 +1727,29 @@ CREATE TABLE "demo_visitors" (
 	"ip_hash" varchar(32),
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"last_seen_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"left_at" timestamp with time zone
+	"left_at" timestamp with time zone,
+	"setup" varchar(16)
+);
+
+CREATE TABLE "demo_patient_pool" (
+	"case_key" varchar(16) PRIMARY KEY NOT NULL,
+	"kind" varchar(16) NOT NULL,
+	"text" jsonb NOT NULL,
+	"facts" jsonb NOT NULL,
+	"labels" jsonb NOT NULL,
+	"data_version" integer NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "demo_patient_pool_kind" CHECK ("demo_patient_pool"."kind" in ('telehealth', 'surgical'))
+);
+
+CREATE TABLE "demo_pool_draws" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"space" uuid NOT NULL,
+	"case_key" varchar(16) NOT NULL,
+	"choice" varchar(8) NOT NULL,
+	"language" varchar(8) NOT NULL,
+	"patient_id" uuid,
+	"drawn_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "anesthesia_assessments" (
@@ -2136,6 +2251,46 @@ CREATE TABLE "mission_drug_sheet_rows" (
 	CONSTRAINT "mission_drug_sheet_rows_drug_space" UNIQUE NULLS NOT DISTINCT("scope_key","name","strength","demo_space")
 );
 
+CREATE TABLE "mission_drug_report_attempts" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"report_id" uuid NOT NULL,
+	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"ip_hash" text,
+	"what" varchar(16) NOT NULL,
+	"earlier" jsonb
+);
+
+CREATE TABLE "mission_drug_reports" (
+	"demo_space" uuid,
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"mission_id" uuid,
+	"scope_key" varchar(40) NOT NULL,
+	"link_hash" text NOT NULL,
+	"code_hash" text NOT NULL,
+	"code_salt" text NOT NULL,
+	"for_name" varchar(120) NOT NULL,
+	"for_role" varchar(80),
+	"made_by_id" uuid,
+	"made_by_name" text,
+	"made_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"ended_at" timestamp with time zone,
+	"consecutive_failures" integer DEFAULT 0 NOT NULL,
+	"lifetime_failures" integer DEFAULT 0 NOT NULL,
+	"retry_after" timestamp with time zone,
+	"lines" jsonb,
+	"sender_name" varchar(120),
+	"sender_role" varchar(80),
+	"sent_at" timestamp with time zone,
+	"send_count" integer DEFAULT 0 NOT NULL,
+	"taken" jsonb,
+	"state" varchar(16) DEFAULT 'open' NOT NULL,
+	"reviewed_by_id" uuid,
+	"reviewed_by_name" text,
+	"reviewed_at" timestamp with time zone,
+	CONSTRAINT "mission_drug_reports_link" UNIQUE("link_hash")
+);
+
 CREATE TABLE "case_assignments" (
 	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -2593,6 +2748,11 @@ ALTER TABLE "staff_bot_link_tokens" ADD CONSTRAINT "staff_bot_link_tokens_user_i
 ALTER TABLE "staff_bot_links" ADD CONSTRAINT "staff_bot_links_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "staff_bot_settings" ADD CONSTRAINT "staff_bot_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "staff_confirmations" ADD CONSTRAINT "staff_confirmations_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "org_modules" ADD CONSTRAINT "org_modules_changed_by_id_users_id_fk" FOREIGN KEY ("changed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "medgemma_settings" ADD CONSTRAINT "medgemma_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "medgemma_suggestions" ADD CONSTRAINT "medgemma_suggestions_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "medgemma_suggestions" ADD CONSTRAINT "medgemma_suggestions_outcome_by_users_id_fk" FOREIGN KEY ("outcome_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "push_gateway_settings" ADD CONSTRAINT "push_gateway_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "admin_setup_checklist" ADD CONSTRAINT "admin_setup_checklist_done_by_users_id_fk" FOREIGN KEY ("done_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "cli_assertions" ADD CONSTRAINT "cli_assertions_key_id_cli_keys_id_fk" FOREIGN KEY ("key_id") REFERENCES "public"."cli_keys"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "cli_keys" ADD CONSTRAINT "cli_keys_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
@@ -2720,6 +2880,10 @@ ALTER TABLE "mission_drug_sheet_changes" ADD CONSTRAINT "mission_drug_sheet_chan
 ALTER TABLE "mission_drug_sheet_changes" ADD CONSTRAINT "mission_drug_sheet_changes_by_id_users_id_fk" FOREIGN KEY ("by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "mission_drug_sheet_rows" ADD CONSTRAINT "mission_drug_sheet_rows_mission_id_missions_id_fk" FOREIGN KEY ("mission_id") REFERENCES "public"."missions"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "mission_drug_sheet_rows" ADD CONSTRAINT "mission_drug_sheet_rows_updated_by_id_users_id_fk" FOREIGN KEY ("updated_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "mission_drug_report_attempts" ADD CONSTRAINT "mission_drug_report_attempts_report_id_mission_drug_reports_id_fk" FOREIGN KEY ("report_id") REFERENCES "public"."mission_drug_reports"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "mission_drug_reports" ADD CONSTRAINT "mission_drug_reports_mission_id_missions_id_fk" FOREIGN KEY ("mission_id") REFERENCES "public"."missions"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "mission_drug_reports" ADD CONSTRAINT "mission_drug_reports_made_by_id_users_id_fk" FOREIGN KEY ("made_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "mission_drug_reports" ADD CONSTRAINT "mission_drug_reports_reviewed_by_id_users_id_fk" FOREIGN KEY ("reviewed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "case_assignments" ADD CONSTRAINT "case_assignments_case_id_surgical_cases_id_fk" FOREIGN KEY ("case_id") REFERENCES "public"."surgical_cases"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "case_assignments" ADD CONSTRAINT "case_assignments_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "case_assignments" ADD CONSTRAINT "case_assignments_mission_id_missions_id_fk" FOREIGN KEY ("mission_id") REFERENCES "public"."missions"("id") ON DELETE set null ON UPDATE no action;
@@ -2970,6 +3134,8 @@ CREATE INDEX "staff_bot_link_tokens_user_idx" ON "staff_bot_link_tokens" USING b
 CREATE INDEX "staff_bot_link_tokens_code_idx" ON "staff_bot_link_tokens" USING btree ("code_hash");
 CREATE INDEX "staff_bot_links_status_idx" ON "staff_bot_links" USING btree ("status");
 CREATE INDEX "staff_confirmations_user_idx" ON "staff_confirmations" USING btree ("user_id","created_at");
+CREATE INDEX "medgemma_suggestions_patient_idx" ON "medgemma_suggestions" USING btree ("patient_id","made_at");
+CREATE INDEX "medgemma_suggestions_request_outcome_idx" ON "medgemma_suggestions" USING btree ("request","outcome");
 CREATE INDEX "cli_assertions_expires_idx" ON "cli_assertions" USING btree ("expires_at");
 CREATE INDEX "cli_keys_user_idx" ON "cli_keys" USING btree ("user_id");
 CREATE UNIQUE INDEX "cli_keys_pair_handle_unique" ON "cli_keys" USING btree ("pair_handle");
@@ -3019,6 +3185,9 @@ CREATE INDEX "rx_order_items_updated_at_idx" ON "rx_order_items" USING btree ("u
 CREATE UNIQUE INDEX "demo_visitors_key_role_idx" ON "demo_visitors" USING btree ("key_hash","role") WHERE "demo_visitors"."key_hash" is not null;
 CREATE INDEX "demo_visitors_ip_created_idx" ON "demo_visitors" USING btree ("ip_hash","created_at");
 CREATE INDEX "demo_visitors_last_seen_idx" ON "demo_visitors" USING btree ("last_seen_at");
+CREATE INDEX "demo_patient_pool_kind_idx" ON "demo_patient_pool" USING btree ("kind");
+CREATE UNIQUE INDEX "demo_pool_draws_space_case_idx" ON "demo_pool_draws" USING btree ("space","case_key");
+CREATE INDEX "demo_pool_draws_space_drawn_idx" ON "demo_pool_draws" USING btree ("space","drawn_at");
 CREATE INDEX "anesthesia_assessments_patient_happened_idx" ON "anesthesia_assessments" USING btree ("patient_id","happened_at");
 CREATE INDEX "anesthesia_assessments_case_idx" ON "anesthesia_assessments" USING btree ("case_id");
 CREATE UNIQUE INDEX "anesthesia_assessments_replaces_idx" ON "anesthesia_assessments" USING btree ("replaces") WHERE "anesthesia_assessments"."replaces" IS NOT NULL;
@@ -3050,6 +3219,9 @@ CREATE INDEX "case_infusion_steps_case_happened_idx" ON "case_infusion_steps" US
 CREATE UNIQUE INDEX "case_infusion_steps_replaces_idx" ON "case_infusion_steps" USING btree ("replaces") WHERE "case_infusion_steps"."replaces" IS NOT NULL;
 CREATE INDEX "case_infusion_steps_infusion_idx" ON "case_infusion_steps" USING btree ("infusion_id");
 CREATE INDEX "mission_drug_sheet_changes_row_idx" ON "mission_drug_sheet_changes" USING btree ("row_id","at");
+CREATE INDEX "mission_drug_report_attempts_report_idx" ON "mission_drug_report_attempts" USING btree ("report_id","at");
+CREATE INDEX "mission_drug_report_attempts_ip_idx" ON "mission_drug_report_attempts" USING btree ("ip_hash","at");
+CREATE INDEX "mission_drug_reports_scope_idx" ON "mission_drug_reports" USING btree ("scope_key","made_at");
 CREATE INDEX "case_assignments_case_idx" ON "case_assignments" USING btree ("case_id");
 CREATE INDEX "case_assignments_user_idx" ON "case_assignments" USING btree ("user_id","removed_at");
 CREATE UNIQUE INDEX "case_assignments_case_user_live_idx" ON "case_assignments" USING btree ("case_id","user_id") WHERE "case_assignments"."removed_at" is null and "case_assignments"."user_id" is not null;

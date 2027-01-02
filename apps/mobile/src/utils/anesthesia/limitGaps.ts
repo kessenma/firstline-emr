@@ -14,10 +14,13 @@ import {
   PUBLISHED_TABLES,
   active,
   canonicalDrugKey,
+  infusionsOf,
   rowFor,
   type CaseDose,
+  type CaseInfusionStep,
   type LimitTable,
 } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
 
 type Drug = Pick<CaseDose, 'drug' | 'drugKey'>;
 
@@ -54,7 +57,7 @@ export function doseNotCheckedLine(table: LimitTable | null, dose: Drug): string
   const unreadable = unreadableRowFor(table, dose);
   if (unreadable) return `${UNREADABLE(unreadable)} This dose is not checked.`;
   const name = localAnestheticWithoutRow(table, dose);
-  return name ? `The limit table in use has no row for ${name.toLowerCase()}. This dose is not checked.` : null;
+  return name ? t('The limit table in use has no row for {drug}. This dose is not checked.', { drug: name.toLowerCase() }) : null;
 }
 
 /**
@@ -63,15 +66,35 @@ export function doseNotCheckedLine(table: LimitTable | null, dose: Drug): string
  */
 export function dosesNotCheckedLines(table: LimitTable | null, doses: readonly (Drug & Pick<CaseDose, 'status'>)[]): string[] {
   const lines: string[] = [];
+  // One line per drug: told apart by the drug's stored name, never by the translated line.
+  const said = new Set<string>();
   for (const dose of active(doses)) {
     const unreadable = unreadableRowFor(table, dose);
     const name = unreadable ? null : localAnestheticWithoutRow(table, dose);
-    const line = unreadable
-      ? `${UNREADABLE(unreadable)} Its doses are not checked.`
-      : name
-        ? `The limit table in use has no row for ${name.toLowerCase()}. Its doses are not checked.`
-        : null;
-    if (line && !lines.includes(line)) lines.push(line);
+    const key = unreadable ? `unreadable:${unreadable.toLowerCase()}` : name ? `no-row:${name.toLowerCase()}` : null;
+    if (key === null || said.has(key)) continue;
+    said.add(key);
+    lines.push(
+      unreadable
+        ? `${UNREADABLE(unreadable)} Its doses are not checked.`
+        : t('The limit table in use has no row for {drug}. Its doses are not checked.', { drug: (name as string).toLowerCase() }),
+    );
   }
   return lines;
+}
+
+/**
+ * Drips do not feed the limit check (plan D19): the check's own arithmetic is not touched and
+ * counts doses only. This says so in one line, with how many drips of a drug in the table it
+ * left out. Null while the check is off or the case has no such drip. Struck entries do not
+ * count; a stopped drip counts like a running one.
+ */
+export function dripsLeftOutLine(table: LimitTable | null, steps: readonly CaseInfusionStep[]): string | null {
+  if (!table) return null;
+  const n = infusionsOf(steps).filter((drip) => {
+    const first = drip.start ?? drip.rates[0] ?? drip.stops[0];
+    return rowFor(table, { drug: drip.drug, drugKey: first?.drugKey ?? null }) !== null;
+  }).length;
+  if (n === 0) return null;
+  return `Drips are not counted by this check. ${n} ${n === 1 ? 'drip' : 'drips'} of a drug in this table ${n === 1 ? 'is' : 'are'} left out.`;
 }

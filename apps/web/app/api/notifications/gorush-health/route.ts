@@ -1,77 +1,46 @@
 // apps/web/app/api/notifications/gorush-health/route.ts
+// Kept for the iPhone app's Admin → Notifications → Push status tab (apps/mobile
+// PushMonitorPanel), which builds already in people's hands read under this name. Gorush is
+// gone from this server: push goes through Firstline's push gateway, so this answers the
+// gateway's state in the shape the phone reads ({ status, service, error }). The web's own
+// screen is the iPhone Push card (/api/admin/push-gateway).
 import { NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
+import { pushGatewayConfig } from "@/lib/push/config";
+import { cachedGatewayCheck } from "@/lib/push/status";
 
-/**
- * Health check endpoint for gorush service
- * Proxies to internal gorush health endpoint
- */
+export const dynamic = "force-dynamic";
+
+const SERVICE = "push-gateway";
+
 export async function GET(request: Request) {
-  // Service status is server administration: admins only.
-  const session = await verifySessionFromRequest(request);
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (!session.isAdmin) {
-    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
-  }
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
 
-  const gorushUrl = process.env.GORUSH_URL || "http://gorush:8088";
-
-  try {
-    console.log(`[gorush-health] Fetching from: ${gorushUrl}/healthz`);
-
-    // Gorush has a /healthz endpoint
-    const response = await fetch(`${gorushUrl}/healthz`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      // 5 second timeout
-      signal: AbortSignal.timeout(5000),
+  const config = await pushGatewayConfig();
+  if (!config.enabled) {
+    return NextResponse.json({
+      status: "Off",
+      service: SERVICE,
+      error: "iPhone push is off. Turn it on under Notifications → iPhone Push on the web.",
     });
-
-    // Gorush /healthz returns simple text "ok"
-    const text = await response.text();
-    console.log(
-      `[gorush-health] Response status: ${response.status}, body: ${text.substring(0, 200)}`,
-    );
-
-    if (!response.ok) {
-      return NextResponse.json(
-        {
-          status: "unhealthy",
-          service: "gorush",
-          error: `HTTP ${response.status}: ${response.statusText}`,
-          responseBody: text.substring(0, 200),
-          timestamp: new Date().toISOString(),
-        },
-        { status: 503 },
-      );
-    }
-
-    // Gorush /healthz returns 200 with empty body when healthy
+  }
+  if (!config.key) {
     return NextResponse.json(
-      {
-        status: "healthy",
-        service: "gorush",
-        timestamp: new Date().toISOString(),
-      },
-      { status: 200 },
-    );
-  } catch (error) {
-    console.error(`[gorush-health] Failed to reach ${gorushUrl}:`, error);
-
-    return NextResponse.json(
-      {
-        status: "unhealthy",
-        service: "gorush",
-        url: gorushUrl,
-        error:
-          error instanceof Error ? error.message : "Unknown error occurred",
-        timestamp: new Date().toISOString(),
-      },
+      { status: "unhealthy", service: SERVICE, error: "This server isn't registered with the push gateway yet." },
       { status: 503 },
     );
   }
+  let error: string | null = null;
+  try {
+    const check = await cachedGatewayCheck(config);
+    if (!check.keyAccepted && check.appleKey === null) error = "The push gateway can't be reached.";
+    else if (!check.keyAccepted) error = "The push gateway refused this server's key.";
+    else if (check.appleKey === false) error = "The push gateway has no Apple key.";
+  } catch {
+    error = "The push gateway can't be reached.";
+  }
+  return error
+    ? NextResponse.json({ status: "unhealthy", service: SERVICE, error }, { status: 503 })
+    : NextResponse.json({ status: "healthy", service: SERVICE });
 }

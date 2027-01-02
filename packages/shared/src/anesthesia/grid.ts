@@ -5,6 +5,8 @@
 //
 // This file only sorts what was charted into columns and positions. It draws nothing and
 // judges nothing: a value off the scale is pinned to the edge and keeps its number.
+import { RECORD_ENGLISH, i18nFor } from './reader';
+import type { I18n } from '../i18n';
 import { FLUID_KINDS, STEP_LABELS, STEP_MARKS } from './catalog';
 import { MINUTE_MS, formatClock, isoAt, toMs } from './clock';
 import { active, byHappened } from './entries';
@@ -170,6 +172,22 @@ export function trendPoints(
   return { windowMin, points };
 }
 
+/**
+ * The line each rate of one drip is written on, inside the drip's row of the page: its place
+ * among the drip's rates in time, 0 for the first set. Each rate has a line of its own, so two
+ * set a minute apart are never written over each other, and none is dropped, merged or cut
+ * short to make room. The line follows from how many rates there are and their order, never
+ * from what was typed. Rates set in the same minute keep the order they were charted in.
+ */
+export function rateLines(minutes: readonly number[]): number[] {
+  const order = minutes.map((minute, index) => ({ minute, index })).sort((a, b) => a.minute - b.minute || a.index - b.index);
+  const lines = new Array<number>(minutes.length).fill(0);
+  order.forEach((o, line) => {
+    lines[o.index] = line;
+  });
+  return lines;
+}
+
 /** The drips of a case as rows of the page. Struck entries do not count. */
 function dripRowsOf(steps: readonly CaseInfusionStep[], minuteOf: (iso: string) => number): PageDripRow[] {
   return infusionsOf(steps).map((drip) => {
@@ -187,7 +205,14 @@ function dripRowsOf(steps: readonly CaseInfusionStep[], minuteOf: (iso: string) 
   });
 }
 
-export function buildPage(record: CaseRecord, nowMs: number, infusionSteps: readonly CaseInfusionStep[] = []): PageModel {
+export function buildPage(
+  record: CaseRecord,
+  nowMs: number,
+  infusionSteps: readonly CaseInfusionStep[] = [],
+  i18n: I18n = RECORD_ENGLISH,
+): PageModel {
+  // Row names and event names for the reader; drug rows, units, numbers and the short marks stay as they are.
+  const { t, word } = i18nFor(i18n);
   const dripTimes = active(infusionSteps)
     .map((s) => toMs(s.happenedAt))
     .filter((ms): ms is number => ms !== null);
@@ -225,7 +250,7 @@ export function buildPage(record: CaseRecord, nowMs: number, infusionSteps: read
       addToCell(cells, col(f.happenedAt), formatAmount(f.volumeMl));
       sum += f.volumeMl;
     }
-    fluidRows.push({ id: kind.key as FluidKind, label: `${kind.total} (ml)`, cells, total: `${formatAmount(sum)} ml` });
+    fluidRows.push({ id: kind.key as FluidKind, label: `${word(kind.total)} (ml)`, cells, total: `${formatAmount(sum)} ml` });
   }
 
   const readings = byHappened(active(record.readings));
@@ -237,8 +262,8 @@ export function buildPage(record: CaseRecord, nowMs: number, infusionSteps: read
   const numbers: { key: 'spo2' | 'etco2' | 'respiration' | 'temperature'; label: string }[] = [
     { key: 'spo2', label: 'SpO2 (%)' },
     { key: 'etco2', label: 'EtCO2' },
-    { key: 'respiration', label: 'Resp' },
-    { key: 'temperature', label: 'Temp (°C)' },
+    { key: 'respiration', label: t('Resp') },
+    { key: 'temperature', label: t('Temp (°C)') },
   ];
   for (const n of numbers) {
     if (!readings.some((r) => r[n.key] !== null)) continue;
@@ -257,7 +282,7 @@ export function buildPage(record: CaseRecord, nowMs: number, infusionSteps: read
         cells[col(r.happenedAt)] = r.respondsToVoice === 'yes' ? 'Y' : 'N';
       }
     }
-    numberRows.push({ id: 'voice', label: 'Voice (Y/N)', cells, total: '' });
+    numberRows.push({ id: 'voice', label: t('Voice (Y/N)'), cells, total: '' });
   }
 
   const events: PageEvent[] = [];
@@ -266,7 +291,7 @@ export function buildPage(record: CaseRecord, nowMs: number, infusionSteps: read
     events.push({
       minute: minuteOf(e.happenedAt),
       mark: isStep ? STEP_MARKS[e.kind as StepKind] : e.kind === 'help_called' ? 'HELP' : 'N',
-      label: isStep ? STEP_LABELS[e.kind as StepKind] : e.kind === 'help_called' ? 'Call for help' : `Note: ${e.detail ?? ''}`,
+      label: isStep ? word(STEP_LABELS[e.kind as StepKind]) : e.kind === 'help_called' ? t('Call for help') : t('Note: {text}', { text: e.detail ?? '' }),
       time: formatClock(e.happenedAt),
     });
   }
@@ -274,7 +299,7 @@ export function buildPage(record: CaseRecord, nowMs: number, infusionSteps: read
     events.push({
       minute: minuteOf(c.happenedAt),
       mark: STEP_MARKS[c.pause],
-      label: STEP_LABELS[c.pause],
+      label: word(STEP_LABELS[c.pause]),
       time: formatClock(c.happenedAt),
     });
   }

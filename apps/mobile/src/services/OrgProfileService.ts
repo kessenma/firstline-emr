@@ -26,7 +26,7 @@ import {
   isLogoFallbackUrl,
   logoCacheFileName,
   normalizeServerKey,
-  ORG_PROFILE_FETCH_HEADERS,
+  orgProfileFetchHeaders,
   orgProfileFetchUrl,
   orgProfileStorageKey,
   parseCachedOrgProfile,
@@ -36,6 +36,7 @@ import {
 } from '../utils/orgProfile';
 import type { PublicOrgProfile } from '@firstline/shared/org';
 import type { DemoInfo } from '@firstline/shared/demo';
+import { setPatientDraftLanguages, setPatientLanguagesOff } from '@firstline/shared/constants/patientDraftLanguages';
 
 type RNFSModule = typeof import('@dr.pogodin/react-native-fs');
 let _rnfs: RNFSModule | null = null;
@@ -72,6 +73,19 @@ function fileUri(path: string): string {
   return path.startsWith('file://') ? path : `file://${path}`;
 }
 
+/**
+ * The signed-in account's token, read only for a demo server's profile (orgProfileFetchHeaders).
+ * Loaded when asked: the store is read before sign-in, and by tests that mock little.
+ */
+function signedInToken(): string | null {
+  try {
+    const { TokenStorage } = require('./TokenStorage') as typeof import('./TokenStorage');
+    return TokenStorage.getAuthToken();
+  } catch {
+    return null;
+  }
+}
+
 /** Fetch with a timeout. Hermes has no AbortSignal.timeout(). */
 async function fetchWithTimeout(url: string, init: RequestInit = {}): Promise<Response> {
   const controller = new AbortController();
@@ -93,6 +107,24 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+/**
+ * Tells the shared patient-language rule which draft patient languages (today: German) the
+ * active server has switched on, so the phone reads a patient's language as the web does
+ * (docs/features/languages, plan D7). Called with every profile the store takes on: the
+ * cached one at start, a fetched one, another server's. No profile, or a profile without the
+ * field (an older server, the setting unset): none is on, and a patient stored as "German"
+ * is read as English.
+ */
+function tellPatientDraftLanguages(profile: PublicOrgProfile | null): void {
+  try {
+    setPatientDraftLanguages(profile?.patientDraftLanguages ?? null);
+    // Machine-written patient languages an admin switched off (D23). Absent: all on.
+    setPatientLanguagesOff(profile?.patientLanguagesOff ?? []);
+  } catch {
+    // The rule keeps what it had; nothing else depends on this call.
+  }
+}
+
 class OrgProfileStore {
   private state: OrgProfileState;
   private listeners = new Set<Listener>();
@@ -102,6 +134,7 @@ class OrgProfileStore {
 
   constructor() {
     this.state = this.stateFromCache(this.currentBaseUrl());
+    tellPatientDraftLanguages(this.state.profile);
   }
 
   subscribe = (listener: Listener): (() => void) => {
@@ -115,6 +148,7 @@ class OrgProfileStore {
 
   private emit(next: OrgProfileState) {
     this.state = next;
+    tellPatientDraftLanguages(next.profile);
     this.listeners.forEach((l) => l());
   }
 
@@ -249,6 +283,18 @@ class OrgProfileStore {
     await this.refresh();
   }
 
+  /**
+   * A demo visitor switched between surgical missions and telehealth (POST /api/demo/setup):
+   * fetch the profile again, waiting for a fetch that started before the switch first, so the
+   * screens read the newly narrowed modules and specialty names.
+   */
+  async demoSetupChanged(): Promise<void> {
+    this.syncServer();
+    const before = this.inflightKey === this.state.serverKey ? this.inflight : null;
+    if (before) await before.catch(() => undefined);
+    await this.refresh();
+  }
+
   /** Foreground: refresh unless the last good fetch is recent. */
   refreshIfStale(): Promise<void> {
     this.syncServer();
@@ -261,8 +307,11 @@ class OrgProfileStore {
     let status = 0;
     let json: unknown = null;
     try {
+      // A demo visitor's own profile is narrowed by their answer (org-modules D14): the demo
+      // gets the session; every other server's request carries none.
+      const onDemo = demoInfoOf(this.readCache(serverKey)?.profile) !== null;
       const res = await fetchWithTimeout(orgProfileFetchUrl(baseUrl, Date.now()), {
-        headers: { ...ORG_PROFILE_FETCH_HEADERS },
+        headers: orgProfileFetchHeaders(onDemo, onDemo ? signedInToken() : null),
       });
       status = res.status;
       if (res.ok) json = await res.json().catch(() => null);

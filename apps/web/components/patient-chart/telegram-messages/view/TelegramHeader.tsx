@@ -26,6 +26,7 @@ import {
 import { MessageParticipants } from "./MessageParticipants";
 import { BarLoader } from "react-spinners";
 import { useToast } from "@/components/hooks/useToast";
+import { t, plural } from "@firstline/shared/i18n";
 
 interface TelegramHeaderProps {
   toggleFullScreen: () => void;
@@ -111,7 +112,7 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
                 ? `${getAnonymizedName(patientDetails.firstName, patientDetails.lastName)} - ${patientDetails.id}`
                 : patientName ||
                   (threadInfo?.patientId ? (
-                    `Patient: ${String(threadInfo.patientId)}`
+                    t("Patient: {id}", { id: String(threadInfo.patientId) })
                   ) : (
                     <div
                       className="flex justify-center items-center"
@@ -214,7 +215,7 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
                             if (result?.translatedCount > 0) {
                               setToast({
                                 title: "Translation Complete",
-                                description: `Successfully translated ${result.translatedCount} message${result.translatedCount === 1 ? "" : "s"} from Arabic to English.`,
+                                description: plural(result.translatedCount, { one: "Successfully translated # message from Arabic to English.", other: "Successfully translated # messages from Arabic to English." }),
                                 variant: "success",
                               });
                             } else {

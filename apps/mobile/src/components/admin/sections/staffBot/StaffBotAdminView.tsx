@@ -2,9 +2,10 @@
 // Admin: the staff Telegram bot. Status, settings, who can be reached, and a
 // delivery log. Mirrors the web section; the bot token is set on the server
 // only and shows here as a hint.
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   Alert,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -20,9 +21,11 @@ import {
   type StaffBotQuietHoursBehavior,
 } from '@firstline/shared/staff-bot';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
+import { useOrgProfile } from '../../../../hooks/useOrgProfile';
 import { InviteToAppCard } from './InviteToAppCard';
 import { useStaffBotAdminViewModel } from '../../../../viewModels/admin/useStaffBotAdminViewModel';
-import { Button, Input, ToggleSwitch } from '../../../ui';
+import { Button } from '../../../ui/Button';
+import { ToggleSwitch } from '../../../ui/ToggleSwitch';
 import { ErrorState, LoadingState } from '../../shared';
 import { borderRadius, spacing, typography } from '../../../../utils/theme';
 import {
@@ -31,10 +34,12 @@ import {
   LOG_FILTERS,
   MODE_TEXT,
   QUIET_TEXT,
+  SIGN_IN_APPROVAL_TEXT,
   coverageSentence,
   deliveryDetail,
   deliveryKindLabel,
   formatWhen,
+  staffBotOrgName,
   statsSentence,
   telegramStatusLabel,
 } from '../../../../utils/staffBotAdmin';
@@ -106,14 +111,24 @@ function SwitchRow({
   onChange: (v: boolean) => void;
 }) {
   const colors = useThemeColors();
+  // The whole row is one switch, for touch and for VoiceOver.
   return (
-    <View style={styles.switchRow}>
+    <Pressable
+      style={styles.switchRow}
+      onPress={() => !disabled && onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityHint={help}
+      accessibilityState={{ checked: value, disabled: !!disabled }}
+    >
       <View style={styles.flex}>
         <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
         <Text style={[styles.help, { color: colors.textSecondary }]}>{help}</Text>
       </View>
-      <ToggleSwitch value={value} onValueChange={onChange} disabled={disabled} />
-    </View>
+      <View pointerEvents="none">
+        <ToggleSwitch value={value} onValueChange={onChange} disabled={disabled} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -121,12 +136,8 @@ export function StaffBotAdminView() {
   const colors = useThemeColors();
   const vm = useStaffBotAdminViewModel();
   const o = vm.overview;
-  const [orgName, setOrgName] = useState('');
-
-  useEffect(() => {
-    if (o) setOrgName(o.settings.orgDisplayName ?? '');
-  }, [o?.settings.orgDisplayName]); // eslint-disable-line react-hooks/exhaustive-deps
-
+  // The bot's messages use the name from Organization Profile, as on the web.
+  const { profile } = useOrgProfile();
   if (vm.isLoading) return <LoadingState message="Loading…" />;
   if (!o) {
     return <ErrorState message={vm.loadError ?? "Couldn't load."} onRetry={vm.refresh} />;
@@ -171,11 +182,11 @@ export function StaffBotAdminView() {
               1. In Telegram, message @BotFather, send /newbot and follow the steps.
             </Text>
             <Text style={text}>
-              2. Put the token it gives you in the notifications server's environment as
+              2. Put the token it gives you in the telegram-bots container's environment as
               STAFF_BOT_TOKEN. Use a different bot from the patient bot.
             </Text>
             <Text style={text}>
-              3. Restart the notifications server. This page updates within a minute.
+              3. Restart the telegram-bots container. This page updates within a minute.
             </Text>
           </View>
         ) : (
@@ -187,12 +198,12 @@ export function StaffBotAdminView() {
             <StatusLine ok={bot.online}>
               {bot.online
                 ? 'Running'
-                : `Not running. Last seen ${formatWhen(bot.heartbeatAt)}. Check the notifications server.`}
+                : `Not running. Last seen ${formatWhen(bot.heartbeatAt)}. Check the telegram-bots container.`}
             </StatusLine>
             <StatusLine ok={bot.apnsConfigured}>
               {bot.apnsConfigured
-                ? 'Apple push is set up on this server'
-                : "Apple push isn't set up on this server"}
+                ? 'iPhone push is on (through the push gateway)'
+                : "iPhone push is off or can't reach the push gateway"}
             </StatusLine>
             {bot.lastError && (
               <View style={styles.statusLine}>
@@ -296,22 +307,23 @@ export function StaffBotAdminView() {
           onChange={deleteOnRead => vm.save({ deleteOnRead })}
         />
 
-        <View style={styles.gap}>
+        <SwitchRow
+          label={SIGN_IN_APPROVAL_TEXT.label}
+          help={SIGN_IN_APPROVAL_TEXT.help}
+          value={s.signInApproval}
+          disabled={vm.saving}
+          onChange={signInApproval => vm.save({ signInApproval })}
+        />
+
+        <View style={styles.gapSmall}>
           <Text style={[styles.label, text]}>Organization name</Text>
-          <Input
-            value={orgName}
-            maxLength={200}
-            placeholder="Shown in the bot's messages"
-            onChangeText={setOrgName}
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={vm.saving || orgName === (s.orgDisplayName ?? '')}
-            onPress={() => vm.save({ orgDisplayName: orgName })}
-          >
-            Save
-          </Button>
+          <Text style={[styles.help, muted]}>
+            The bot uses{' '}
+            <Text style={[styles.label, text]}>
+              {staffBotOrgName(profile?.name, s.orgDisplayName)}
+            </Text>{' '}
+            in its messages. Change it in Organization Profile.
+          </Text>
         </View>
       </Section>
 
@@ -462,6 +474,7 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.semibold,
   },
   gap: { gap: spacing.sm },
+  gapSmall: { gap: spacing.xs },
   flex: { flex: 1 },
   label: { fontWeight: typography.fontWeight.medium },
   help: { fontSize: typography.fontSize.sm },

@@ -324,10 +324,14 @@ describe("the anesthesia record on a demo", () => {
       `${A}/clearance`,
       `${A}/clearance-setting`,
       `${A}/drug-list`,
+      `${A}/drug-names`,
+      `${A}/drug-reports`,
+      `${A}/drug-sheet`,
       `${A}/given`,
       `${A}/limit-table`,
       `${A}/list-changes`,
       `${A}/list-facts`,
+      `${A}/mission-drugs`,
       `${A}/mission-settings`,
       `${A}/requests`,
       `${A}/requests/[id]`,
@@ -393,6 +397,53 @@ describe("the anesthesia record on a demo", () => {
     expect(demoRuleFor(`${A}/requests/${id}`)?.route).toBe(`${A}/requests/[id]`);
   });
 
+  test("a mission's drugs sheet is real in the visitor's own space, and is not read as an entry table", () => {
+    for (const [method, path] of [
+      ["GET", `${A}/drug-sheet?missionId=${id}`],
+      ["GET", `${A}/drug-sheet?missionId=${id}&rowId=${id}`],
+      ["PUT", `${A}/drug-sheet`],
+      ["POST", `${A}/drug-sheet`],
+    ] as const) {
+      expect(`${method} ${path}: ${demoDecision(method, path)}`).toBe(`${method} ${path}: allow`);
+    }
+    expect(demoRuleFor(`${A}/drug-sheet`)?.route).toBe(`${A}/drug-sheet`);
+    expect(ruleByRoute.get(`${A}/drug-sheet`)).toMatchObject({ read: "allow", write: "allow" });
+    expect(anesthesiaRoutes.find((r) => r.route === `${A}/drug-sheet`)?.methods.sort()).toEqual(["GET", "POST", "PUT"]);
+  });
+
+  test("the page for local staff: the links and their reports are real in the visitor's own space, by their own rules", () => {
+    // The signed-in side: the people who keep a mission's drugs sheet.
+    expect(demoDecision("GET", `${A}/drug-reports?missionId=${id}`)).toBe("allow");
+    expect(demoDecision("POST", `${A}/drug-reports`)).toBe("allow");
+    expect(demoRuleFor(`${A}/drug-reports`)?.route).toBe(`${A}/drug-reports`);
+    expect(ruleByRoute.get(`${A}/drug-reports`)).toMatchObject({ read: "allow", write: "allow" });
+    expect(anesthesiaRoutes.find((r) => r.route === `${A}/drug-reports`)?.methods.sort()).toEqual(["GET", "POST"]);
+    // Outside sign-in: the check of a link, then the list and a send. Each has a rule written for
+    // it, so the default for this page is a line someone chose and can change, not a silence.
+    const P = "/api/mission-drug-report";
+    const pageRoutes = routes.filter((r) => r.route.startsWith(`${P}/`));
+    expect(pageRoutes.map((r) => `${r.route} ${[...r.methods].sort().join(",")}`)).toEqual([`${P}/[id] GET,POST`, `${P}/[id]/unlock POST`]);
+    for (const [method, path, route] of [
+      ["GET", `${P}/madeup-link`, `${P}/[id]`],
+      ["POST", `${P}/madeup-link`, `${P}/[id]`],
+      ["POST", `${P}/madeup-link/unlock`, `${P}/[id]/unlock`],
+    ] as const) {
+      expect(`${method} ${path}: ${demoDecision(method, path)}`).toBe(`${method} ${path}: allow`);
+      expect(demoRuleFor(path)?.route).toBe(route);
+    }
+    expect(ruleByRoute.get(`${P}/[id]`)).toMatchObject({ read: "allow", write: "allow" });
+    expect(ruleByRoute.get(`${P}/[id]/unlock`)).toMatchObject({ write: "allow" });
+  });
+
+  test("the names to tick for a drugs sheet are read for real, and the route answers nothing but a read", () => {
+    expect(demoDecision("GET", `${A}/drug-names?missionId=${id}`)).toBe("allow");
+    expect(demoRuleFor(`${A}/drug-names`)?.route).toBe(`${A}/drug-names`);
+    expect(ruleByRoute.get(`${A}/drug-names`)?.read).toBe("allow");
+    // No write has a rule, because the route has no write: a name goes onto the sheet through the sheet's own save.
+    expect(ruleByRoute.get(`${A}/drug-names`)?.write).toBeUndefined();
+    expect(anesthesiaRoutes.find((r) => r.route === `${A}/drug-names`)?.methods).toEqual(["GET"]);
+  });
+
   test("what was given in theatre is read for real, and the route answers nothing but a read", () => {
     expect(demoDecision("GET", `${A}/given?patientId=${id}`)).toBe("allow");
     expect(ruleByRoute.get(`${A}/given`)?.read).toBe("allow");
@@ -403,6 +454,18 @@ describe("the anesthesia record on a demo", () => {
     expect(demoDecision("GET", `${A}/list-facts?missionId=${id}&from=2026-03-03&to=2026-03-03`)).toBe("allow");
     expect(ruleByRoute.get(`${A}/list-facts`)?.read).toBe("allow");
     expect(anesthesiaRoutes.find((r) => r.route === `${A}/list-facts`)?.methods).toEqual(["GET"]);
+  });
+
+  test("a mission's drugs are read for real, in the visitor's own space, and the route answers nothing but a read", () => {
+    expect(demoDecision("GET", `${A}/mission-drugs?missionId=${id}`)).toBe("allow");
+    expect(ruleByRoute.get(`${A}/mission-drugs`)?.read).toBe("allow");
+    expect(ruleByRoute.get(`${A}/mission-drugs`)?.write).toBeUndefined();
+    expect(anesthesiaRoutes.find((r) => r.route === `${A}/mission-drugs`)?.methods).toEqual(["GET"]);
+    // The visitor's own space: both reads behind the route filter on the session's space.
+    for (const file of ["missionUse.ts", "missionAskedFor.ts"]) {
+      const source = readFileSync(join(import.meta.dir, "..", "anesthesia", file), "utf8");
+      expect(`${file}: ${source.includes("demoSpaceFilter(")}`).toBe(`${file}: true`);
+    }
   });
 
   test("the lists' history is read for real, and the route answers nothing but a read; neither list can be saved", () => {

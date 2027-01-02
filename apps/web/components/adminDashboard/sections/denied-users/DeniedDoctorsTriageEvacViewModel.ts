@@ -2,18 +2,19 @@
 'use client';
 
 import { useState } from 'react';
-import { useQueryClient, useInfiniteQuery, useMutation } from '@tanstack/react-query'; // ✅ Updated import
+import { useQueryClient, useInfiniteQuery, useMutation, keepPreviousData } from '@tanstack/react-query'; // ✅ Updated import
 import { useSession } from 'next-auth/react';
 import { useToast } from '@/components/hooks/useToast';
 import { type StoredAccountType } from '@firstline/shared/user';
+import type { AccountTab, AccountTabCounts } from '@/lib/admin/accountTabs';
 
 export interface User {
-    _id: string;
+    id: string;
     firstName: string;
     lastName: string;
     email: string;
     accountType: StoredAccountType;
-    doctorSpecialty?: string;
+    doctorSpecialty?: string[] | null;
     countries?: string[];
     denialDate?: string;
 }
@@ -23,11 +24,14 @@ export function useDeniedDoctorsAndTriageViewModel() {
     const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
     const [isCountryVisible, setIsCountryVisible] = useState(false);
     const [isDoctorSpecialtyVisible, setIsDoctorSpecialtyVisible] = useState(false);
+    // All / Clinicians / Triage (as the phone's Existing Users). The list pages, so the route
+    // narrows it and sends every tab's count.
+    const [accountTab, setAccountTabState] = useState<AccountTab>('all');
     const queryClient = useQueryClient();
     const { setToast } = useToast();
 
     const fetchDeniedUsers = async ({ pageParam = 1 }) => {
-        const res = await fetch(`/api/admin/GET/denied-users?page=${pageParam}&limit=20`, {
+        const res = await fetch(`/api/admin/GET/denied-users?page=${pageParam}&limit=20&kind=${accountTab}`, {
             headers: {
                 Authorization: `Bearer ${session?.user.token}`,
             },
@@ -38,6 +42,7 @@ export function useDeniedDoctorsAndTriageViewModel() {
 
         return {
             users: result.users,
+            counts: result.counts as AccountTabCounts | undefined,
             nextPage: pageParam + 1,
             hasMore: result.totalPages > pageParam,
         };
@@ -49,14 +54,23 @@ export function useDeniedDoctorsAndTriageViewModel() {
         fetchNextPage: nextDeniedUsers,
         hasNextPage: hasMoreDeniedUsers,
     } = useInfiniteQuery({
-        queryKey: ['deniedUsers'], // ✅ Updated query key format
+        queryKey: ['deniedUsers', accountTab],
         queryFn: fetchDeniedUsers,
         initialPageParam: 1, // ✅ Required in v5
         getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.nextPage : undefined),
         enabled: !!session?.user.token,
+        // Keep the tabs and their counts on screen while another tab loads.
+        placeholderData: keepPreviousData,
     });
 
     const deniedUsers = data?.pages.flatMap((page) => page.users) || [];
+    const tabCounts = data?.pages[0]?.counts;
+
+    // A tick on a row the new tab hides would still be reinstated by "Re-Approve Selected".
+    const setAccountTab = (tab: AccountTab) => {
+        setAccountTabState(tab);
+        setSelectedUsers([]);
+    };
 
     const reApproveMutation = useMutation({
         mutationFn: async (userIds: string[]) => {
@@ -114,6 +128,9 @@ export function useDeniedDoctorsAndTriageViewModel() {
 
     return {
         deniedUsers,
+        accountTab,
+        setAccountTab,
+        tabCounts,
         loadingDeniedUsers,
         hasMoreDeniedUsers,
         nextDeniedUsers,

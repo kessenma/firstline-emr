@@ -1,14 +1,18 @@
 // app/api/patient/care-team/conflicts/route.ts
-// Admin endpoint: list unresolved care team conflicts
+// List care team conflicts. Admins and triage get every conflict (the admin
+// section and the triage dashboard's count); anyone else gets the open
+// conflicts on patients whose care team they are on, the same rows sync gives
+// them (apps/powersync-server/config/sync-rules.yaml, `user_care_team`).
 
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
-import { careTeamConflicts, patients, users } from "@/db/schema";
-import { and, eq, sql } from "drizzle-orm";
+import { careTeamConflicts, patientCareTeam, patients, users } from "@/db/schema";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { isTriage } from "@firstline/shared/user";
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,6 +23,24 @@ export async function GET(request: NextRequest) {
 
     const status =
       request.nextUrl.searchParams.get("status") || "unresolved";
+
+    const seesEvery = !!session.isAdmin || isTriage(session.accountType);
+    let ownPatientIds: string[] | null = null;
+    if (!seesEvery) {
+      // Sync gives everyone else only the open conflicts of their own care teams.
+      if (status !== "unresolved") return NextResponse.json({ conflicts: [] });
+      const rows = await db
+        .select({ patientId: patientCareTeam.patientId })
+        .from(patientCareTeam)
+        .where(
+          and(
+            eq(patientCareTeam.userId, session.userId),
+            isNull(patientCareTeam.removedAt),
+          ),
+        );
+      ownPatientIds = [...new Set(rows.map((r) => r.patientId))];
+      if (ownPatientIds.length === 0) return NextResponse.json({ conflicts: [] });
+    }
 
     const conflicts = await db
       .select({
@@ -40,6 +62,7 @@ export async function GET(request: NextRequest) {
           eq(careTeamConflicts.status, status as "unresolved" | "resolved"),
           // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
           demoSpaceFilter(careTeamConflicts.demoSpace, session),
+          ownPatientIds ? inArray(careTeamConflicts.patientId, ownPatientIds) : undefined,
         ),
       )
       .orderBy(sql`${careTeamConflicts.createdAt} DESC`);

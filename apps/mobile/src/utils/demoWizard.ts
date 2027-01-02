@@ -17,15 +17,23 @@
 // - The wizard DRAWS only from `demo.entry` of the public profile. A kind the server does not
 //   list is never shown, and nothing is ever selected for the visitor.
 // - It SENDS only the fields the server's entry reads (apps/web/lib/demo/entryChoice.ts):
-//   `role`, `adminRights` and `specialty` for a choice, or `resume` alone. AuthService adds the
-//   visitor id this phone keeps and, to a server that states one, the data shape number.
+//   `role`, `adminRights` and `specialty` for a choice, or `resume` alone, and `setup` when the
+//   server asks "Surgical missions or telehealth?" (`demo.setups`, org-modules D14). AuthService
+//   adds the visitor id this phone keeps and, to a server that states one, the data shape number.
 
 import {
+  DEMO_SETUP_TEXT,
   demoVisitorRole,
+  isDemoSetup,
   isDemoVisitorEmail,
+  kindForSetup,
+  kindNamesForAnySetup,
+  kindOfferedAfter,
   type DemoEntryInfo,
   type DemoEntryKind,
+  type DemoInfo,
   type DemoRole,
+  type DemoSetup,
   type DemoVisitorAnswer,
 } from '@firstline/shared/demo';
 import { accountTypeWord } from '@firstline/shared/patient';
@@ -70,6 +78,7 @@ export const WIZARD_TEXT = {
   kindNotes: {
     triage: 'Registers new patients and sorts them: status, priority and specialty.',
     clinician: 'Treats patients: notes, prescriptions and the anesthesia record.',
+    clinicianTelehealth: 'Treats patients: notes, prescriptions and video calls.',
   },
   field: 'Field',
   specialty: 'Specialty',
@@ -87,6 +96,15 @@ export const WIZARD_TEXT = {
   fastChoose: 'choose',
   stepByStep: 'Ask me step by step',
 
+  // "Surgical missions or telehealth?" (org-modules D14), asked first when the server offers it.
+  setupTitle: DEMO_SETUP_TEXT.title,
+  setupSurgical: DEMO_SETUP_TEXT.surgical,
+  setupSurgicalNote: DEMO_SETUP_TEXT.surgicalNote,
+  setupTelehealth: DEMO_SETUP_TEXT.telehealth,
+  setupTelehealthNote: DEMO_SETUP_TEXT.telehealthNote,
+  setupLater: DEMO_SETUP_TEXT.later,
+  fastSetup: 'The demo:',
+
   enter: 'Enter the demo',
   entering: 'Opening the demo',
 
@@ -102,7 +120,7 @@ export const WIZARD_TEXT = {
   problem: 'The demo could not be opened. Try again in a minute.',
 } as const;
 
-const COUNT_WORDS: Record<number, string> = { 1: 'One', 2: 'Two', 3: 'Three' };
+const COUNT_WORDS: Record<number, string> = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four' };
 
 /**
  * How many questions the phone asks: admin rights, and triage or clinician. The plan's third
@@ -112,6 +130,18 @@ const COUNT_WORDS: Record<number, string> = { 1: 'One', 2: 'Two', 3: 'Three' };
  * phone run, and the question with them. The web asks three since its own B6.
  */
 export const WIZARD_QUESTIONS = 2;
+
+/**
+ * Does this server ask "Surgical missions or telehealth?" (`demo.setups`, servers from
+ * 31 Dec 2026 on; org-modules D14)? Then it is the first question, as on the web.
+ */
+export function setupAsked(demo: Pick<DemoInfo, 'setups'> | null | undefined): boolean {
+  return Array.isArray(demo?.setups) && demo.setups.some((s) => isDemoSetup(s));
+}
+
+/** The questions this server's phone wizard asks: two, or three with the setup question. */
+export const wizardQuestions = (demo: Pick<DemoInfo, 'setups'> | null | undefined): number =>
+  setupAsked(demo) ? WIZARD_QUESTIONS + 1 : WIZARD_QUESTIONS;
 
 /**
  * Where the phone's words differ from the web's, and why. The test holds this list against
@@ -193,9 +223,15 @@ const isKind = (kind: unknown): kind is DemoEntryKind =>
   typeof (kind as DemoEntryKind).label === 'string' &&
   (kind as DemoEntryKind).label.trim() !== '';
 
-/** The kinds a server lists, with anything that is not a kind left out. */
-export function offeredKinds(entry: DemoEntryInfo | null | undefined): DemoEntryKind[] {
-  return Array.isArray(entry?.kinds) ? entry.kinds.filter(isKind) : [];
+/**
+ * The kinds a server lists, with anything that is not a kind left out. With the answer to
+ * "Surgical missions or telehealth?" each kind offers its field and names for that answer
+ * (a telehealth clinician: Medicine; @firstline/shared/demo, entrySetup.ts), as on the web.
+ */
+export function offeredKinds(entry: DemoEntryInfo | null | undefined, setup?: DemoSetup | null): DemoEntryKind[] {
+  const kinds = Array.isArray(entry?.kinds) ? entry.kinds.filter(isKind) : [];
+  // A kind not offered after the answer (anesthesia after "Telehealth") is left out.
+  return isDemoSetup(setup) ? kinds.filter((kind) => kindOfferedAfter(kind, setup)).map((kind) => kindForSetup(kind, setup)) : kinds;
 }
 
 /** True when the profile has an `entry` the wizard can draw from; false keeps the two buttons. */
@@ -203,10 +239,10 @@ export function hasEntryChoices(entry: DemoEntryInfo | null | undefined): entry 
   return offeredKinds(entry).length > 0;
 }
 
-/** The kinds by account type, in the server's order. */
-export function entryGroups(entry: DemoEntryInfo | null | undefined): EntryGroup[] {
+/** The kinds by account type, in the server's order (as offered after `setup`). */
+export function entryGroups(entry: DemoEntryInfo | null | undefined, setup?: DemoSetup | null): EntryGroup[] {
   const groups: EntryGroup[] = [];
-  for (const kind of offeredKinds(entry)) {
+  for (const kind of offeredKinds(entry, setup)) {
     const group = groups.find((g) => g.label === kind.label);
     if (group) group.kinds.push(kind);
     else groups.push({ label: kind.label, kinds: [kind] });
@@ -214,11 +250,14 @@ export function entryGroups(entry: DemoEntryInfo | null | undefined): EntryGroup
   return groups;
 }
 
-/** The one line under an account type, when the plan has one for it. */
-export function groupNote(group: EntryGroup): string | null {
+/**
+ * The one line under an account type, when the plan has one for it. A visitor who answered
+ * "Telehealth" reads a clinician line without the anesthesia record (it needs surgery), as on the web.
+ */
+export function groupNote(group: EntryGroup, setup?: DemoSetup | null): string | null {
   if (group.kinds.some((kind) => kind.role === 'triage')) return WIZARD_TEXT.kindNotes.triage;
   if (group.kinds.some((kind) => kind.role === 'doctor' || kind.role === 'anesthesia' || kind.role === 'mental')) {
-    return WIZARD_TEXT.kindNotes.clinician;
+    return setup === 'telehealth' ? WIZARD_TEXT.kindNotes.clinicianTelehealth : WIZARD_TEXT.kindNotes.clinician;
   }
   return null;
 }
@@ -240,9 +279,26 @@ export interface WizardAnswers {
   /** The kind picked: at once for an account type with one kind, else with the field. */
   role: DemoRole | null;
   specialty: string | null;
+  /** "Surgical missions or telehealth?", when the server asks it (sent as `setup`). */
+  setup?: DemoSetup | null;
 }
 
 export const NO_ANSWERS: WizardAnswers = { adminRights: null, label: null, role: null, specialty: null };
+
+/**
+ * Answer "Surgical missions or telehealth?". With the server's `entry`, a kind picked before
+ * that is not offered after the new answer (Anesthesia, then Telehealth) is let go: the account
+ * type stays, and its field is asked again (or is the one field it has left).
+ */
+export function pickSetup(answers: WizardAnswers, setup: DemoSetup, entry?: DemoEntryInfo | null): WizardAnswers {
+  const next = { ...answers, setup };
+  if (!entry || !next.label || !next.role || chosenKind(entry, next)) return next;
+  const group = entryGroups(entry, setup).find((g) => g.label === next.label);
+  return { ...next, role: group && group.kinds.length === 1 ? group.kinds[0].role : null, specialty: null };
+}
+
+/** The setup question is answered, or not asked by this server. */
+export const setupAnswered = (asked: boolean, answers: WizardAnswers): boolean => !asked || isDemoSetup(answers.setup);
 
 export function pickRights(answers: WizardAnswers, adminRights: boolean): WizardAnswers {
   return { ...answers, adminRights };
@@ -250,7 +306,7 @@ export function pickRights(answers: WizardAnswers, adminRights: boolean): Wizard
 
 /** Pick an account type. With one kind under it that kind is the answer; never a specialty. */
 export function pickGroup(entry: DemoEntryInfo, answers: WizardAnswers, label: string): WizardAnswers {
-  const group = entryGroups(entry).find((g) => g.label === label);
+  const group = entryGroups(entry, answers.setup).find((g) => g.label === label);
   if (!group) return answers;
   if (answers.label === label) return answers;
   return { ...answers, label, role: group.kinds.length === 1 ? group.kinds[0].role : null, specialty: null };
@@ -258,7 +314,7 @@ export function pickGroup(entry: DemoEntryInfo, answers: WizardAnswers, label: s
 
 /** Pick a field (a kind of the account type picked). */
 export function pickKind(entry: DemoEntryInfo, answers: WizardAnswers, role: string): WizardAnswers {
-  const kind = offeredKinds(entry).find((k) => k.role === role && k.label === answers.label);
+  const kind = offeredKinds(entry, answers.setup).find((k) => k.role === role && k.label === answers.label);
   if (!kind) return answers;
   if (answers.role === kind.role) return answers;
   return { ...answers, role: kind.role, specialty: null };
@@ -270,10 +326,10 @@ export function pickSpecialty(entry: DemoEntryInfo, answers: WizardAnswers, spec
   return names?.includes(specialty) ? { ...answers, specialty } : answers;
 }
 
-/** The kind the answers name, or null while there is none. */
+/** The kind the answers name (as offered after their setup answer), or null while there is none. */
 export function chosenKind(entry: DemoEntryInfo | null | undefined, answers: WizardAnswers): DemoEntryKind | null {
   if (!answers.label || !answers.role) return null;
-  return offeredKinds(entry).find((kind) => kind.label === answers.label && kind.role === answers.role) ?? null;
+  return offeredKinds(entry, answers.setup).find((kind) => kind.label === answers.label && kind.role === answers.role) ?? null;
 }
 
 /** The first question is answered. */
@@ -304,8 +360,8 @@ export interface FieldChoice {
   text: string;
 }
 
-export function fieldChoices(entry: DemoEntryInfo, label: string | null): FieldChoice[] | null {
-  const group = entryGroups(entry).find((g) => g.label === label);
+export function fieldChoices(entry: DemoEntryInfo, label: string | null, setup?: DemoSetup | null): FieldChoice[] | null {
+  const group = entryGroups(entry, setup).find((g) => g.label === label);
   if (!group) return null;
   if (group.kinds.length === 1 && !kindSpecialties(group.kinds[0])) return null;
   const choices: FieldChoice[] = [];
@@ -338,7 +394,7 @@ export function pickFieldChoice(answers: WizardAnswers, choice: FieldChoice | un
  * reads "choose".
  */
 export function fieldChoiceWords(entry: DemoEntryInfo, answers: WizardAnswers): string | null {
-  const choices = fieldChoices(entry, answers.label);
+  const choices = fieldChoices(entry, answers.label, answers.setup);
   const choice = choices?.[fieldChoiceIndex(choices, answers)];
   if (!choice) return null;
   return choice.under ? `${choice.under} · ${choice.text}` : choice.text;
@@ -351,6 +407,8 @@ export interface DemoChoiceBody {
   role: DemoRole;
   adminRights: boolean;
   specialty?: string;
+  /** Only when the server asked it and the visitor answered. */
+  setup?: DemoSetup;
 }
 
 /** The fields of "Pick up where I left off": nothing else is read by the server. */
@@ -370,6 +428,8 @@ export function choiceBody(entry: DemoEntryInfo | null | undefined, answers: Wiz
     adminRights: answers.adminRights,
     // A kind without names takes no specialty: the server refuses one.
     ...(kindSpecialties(kind) ? { specialty: answers.specialty as string } : {}),
+    // Sent only when asked and answered (servers that don't ask never get it).
+    ...(isDemoSetup(answers.setup) ? { setup: answers.setup } : {}),
   };
 }
 
@@ -389,7 +449,8 @@ export function accountWords(account: {
   return [
     account.label,
     account.field || null,
-    account.specialty || null,
+    // A field whose one specialty has its own name (Anesthesia) is said once.
+    account.specialty && account.specialty !== account.field ? account.specialty : null,
     typeof account.adminRights === 'boolean' ? rightsWords(account.adminRights) : null,
   ]
     .filter((part): part is string => !!part)
@@ -457,7 +518,12 @@ export function rememberChoice(storage: ChoiceStore | null | undefined, entry: D
   try {
     storage.setItem(
       REMEMBERED_CHOICE_KEY,
-      JSON.stringify({ adminRights: fields.adminRights, role: fields.role, specialty: fields.specialty ?? null }),
+      JSON.stringify({
+        adminRights: fields.adminRights,
+        role: fields.role,
+        specialty: fields.specialty ?? null,
+        ...(fields.setup ? { setup: fields.setup } : {}),
+      }),
     );
   } catch {
     // Nothing to keep it in: the visitor just answers again next time.
@@ -476,15 +542,16 @@ export function rememberedAnswers(storage: ChoiceStore | null | undefined, entry
     return null;
   }
   if (!kept || typeof kept !== 'object' || Array.isArray(kept)) return null;
-  const { adminRights, role, specialty } = kept as Record<string, unknown>;
+  const { adminRights, role, specialty, setup } = kept as Record<string, unknown>;
   if (typeof adminRights !== 'boolean' || typeof role !== 'string') return null;
-  const kind = offeredKinds(entry).find((k) => k.role === role);
+  const kind = offeredKinds(entry, isDemoSetup(setup) ? setup : null).find((k) => k.role === role);
   if (!kind) return null;
   const answers: WizardAnswers = {
     adminRights,
     label: kind.label,
     role: kind.role,
     specialty: typeof specialty === 'string' ? specialty : null,
+    ...(isDemoSetup(setup) ? { setup } : {}),
   };
   if (!kindSpecialties(kind) && answers.specialty !== null) return null;
   return canEnter(entry, answers) ? answers : null;
@@ -496,14 +563,17 @@ export function rememberedAnswers(storage: ChoiceStore | null | undefined, entry
  * checking  asking the server whether it knows this phone (nothing to choose yet)
  * welcome   R: it does
  * start     S0
+ * setup     "Surgical missions or telehealth?" (first, when the server asks it)
  * rights    S1
  * kind      S2
  * fast      the fast path
  */
-export type WizardScreen = 'checking' | 'welcome' | 'start' | 'rights' | 'kind' | 'fast';
+export type WizardScreen = 'checking' | 'welcome' | 'start' | 'setup' | 'rights' | 'kind' | 'fast';
+
+const WIZARD_SCREENS: readonly WizardScreen[] = ['checking', 'welcome', 'start', 'setup', 'rights', 'kind', 'fast'];
 
 export const isWizardScreen = (value: unknown): value is WizardScreen =>
-  value === 'checking' || value === 'welcome' || value === 'start' || value === 'rights' || value === 'kind' || value === 'fast';
+  typeof value === 'string' && (WIZARD_SCREENS as readonly string[]).includes(value);
 
 /** The screen a visitor starts from, and Back ends at. */
 export const firstScreen = (known: boolean): WizardScreen => (known ? 'welcome' : 'start');
@@ -570,8 +640,14 @@ export function ownAccountWords(
   const label = accountTypeWord(account.accountType ?? '');
   const kinds = offeredKinds(entry).filter((kind) => kind.label === label);
   const held = account.specialties ?? [];
-  const byName = kinds.find((kind) => kindSpecialties(kind)?.some((name) => held.includes(name)));
+  // A kind's names for every answer count: a telehealth clinician holds a Medicine name.
+  const byName = kinds.find((kind) => kindNamesForAnySetup(kind).some((name) => held.includes(name)));
+  const field = byName
+    ? (kindSpecialties(byName)?.some((name) => held.includes(name))
+        ? byName.field
+        : Object.values(byName.forSetup ?? {}).find((v) => v?.specialties?.some((name) => held.includes(name)))?.field)
+    : undefined;
   const madeAs = demoVisitorRole(account.email);
   const made = kinds.find((kind) => kind.role === madeAs && !kindSpecialties(kind));
-  return accountWords({ label, field: byName?.field ?? made?.field ?? null });
+  return accountWords({ label, field: field ?? made?.field ?? null });
 }

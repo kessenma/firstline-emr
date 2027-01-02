@@ -136,7 +136,7 @@ describe("the line under a running case", () => {
     const note = (cases: CaseListFacts[], shown: Array<{ id: string }>) =>
       renderToStaticMarkup(React.createElement(CaseFactsNote, { facts: caseFactsOf(answer(cases)), shown }));
     expect(text(note([entry()], [{ id: CASE }]))).toBe(ANESTHESIA_BETA_NOTE);
-    expect(ANESTHESIA_BETA_NOTE).toBe("Beta. Not yet reviewed by an anesthesiologist.");
+    expect(ANESTHESIA_BETA_NOTE).toBe("Built from research. Not yet reviewed by an anesthesiologist.");
     expect(note([], [{ id: CASE }])).toBe("");
     // Facts for a case a filter has hidden: no row shows the line, so no sentence.
     expect(note([entry()], [{ id: "another-case" }])).toBe("");

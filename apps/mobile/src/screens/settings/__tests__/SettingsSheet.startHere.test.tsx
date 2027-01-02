@@ -49,6 +49,9 @@ jest.mock('../../../components/my-cases/TimeDisplaySetting', () => ({ TimeDispla
 jest.mock('../../../components/ServerSwitcher', () => ({ ServerSwitcher: () => null }));
 jest.mock('../../../components/ui/NetworkModeSwitch', () => ({ NetworkModeSwitch: () => null }));
 jest.mock('../../../components/ui/ToggleSwitch', () => ({ ToggleSwitch: () => null }));
+jest.mock('../../../hooks/useDisplayFormats', () => ({
+  useDisplayFormats: () => ({ formats: { number: 'point', date: 'month', time: '24h' }, setFormats: jest.fn() }),
+}));
 jest.mock('../../../components/form/RadioCardField', () => {
   const { Text } = require('react-native');
   return { RadioCardField: ({ label }: { label: string }) => <Text>{label}</Text> };
@@ -139,7 +142,7 @@ describe('Start here in Settings', () => {
     const view = open();
     expect(view.getByText('Start here')).toBeTruthy();
     expect(view.getByText('Anesthesia record: where things are, and the Emergency manual')).toBeTruthy();
-    expect(view.getByTestId('settings-start-here-beta').props.children).toBe('Beta');
+    expect(view.getByTestId('settings-start-here-beta').props.children).toBe('In review');
     expect(sectionTitles(view)).toEqual(['GETTING STARTED', ...SECTIONS]);
     // The page itself is closed until the row is tapped.
     expect(view.queryByTestId('start-here-anesthesia')).toBeNull();

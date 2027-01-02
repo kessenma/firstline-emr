@@ -711,6 +711,8 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       call_transcription_mode: "callTranscriptionMode",
       patient_chart_view: "patientChartView",
       unit_system: "unitSystem",
+      number_format: "numberFormat",
+      date_format: "dateFormat",
       push_notifications_enabled: "pushNotificationsEnabled",
       notify_internal_messages: "notifyInternalMessages",
       notify_patient_messages: "notifyPatientMessages",
@@ -798,12 +800,15 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       block_screenshots: "blockScreenshots",
       leads_delete_patients: "leadsDeletePatients",
       two_factor_reset_policy: "twoFactorResetPolicy",
+      arabic_month_names: "arabicMonthNames",
+      patient_languages_off: "patientLanguagesOff",
       work_style: "workStyle",
       mission_word: "missionWord",
       cycle_start_month: "cycleStartMonth",
       time_zone: "timeZone",
       month_names: "monthNames",
       anesthesia_leads_edit_lists: "anesthesiaLeadsEditLists",
+      module_preset: "modulePreset",
       updated_by: "updatedBy",
       updated_at: "updatedAt",
     },
@@ -858,6 +863,7 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       template_id: "templateId",
       language: "language",
       checked: "checked",
+      draft_text: "draftText",
       // intake_token_id left out: telegram_intake_tokens isn't backed up, so
       // restoring it on another server would break the foreign key.
       accepted_at: "acceptedAt",
@@ -984,6 +990,45 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       marked_by_id: "markedById",
       marked_by_name: "markedByName",
       marked_at: "markedAt",
+    },
+    jsonColumns: [],
+  },
+  // MedGemma's record of suggestions (db/schema/medgemma.ts). Who took or changed a suggestion
+  // (`outcome_by`) is not in the map: a clinical backup carries no accounts.
+  medgemma_suggestions: {
+    columns: {
+      id: "id",
+      request: "request",
+      patient_id: "patientId",
+      fingerprint: "fingerprint",
+      state: "state",
+      why: "why",
+      suggestions: "suggestions",
+      reason: "reason",
+      confidence: "confidence",
+      model: "model",
+      runs_on: "runsOn",
+      source: "source",
+      attempts: "attempts",
+      duration_ms: "durationMs",
+      made_at: "madeAt",
+      outcome: "outcome",
+      outcome_specialty: "outcomeSpecialty",
+      outcome_at: "outcomeAt",
+    },
+    jsonColumns: ["suggestions"],
+  },
+  // Organization modules (db/schema/orgModules.ts): one switch per module an admin set, with
+  // who and when (the name is a snapshot; an account not on this server is dropped from the row).
+  org_modules: {
+    columns: {
+      id: "id",
+      key: "key",
+      enabled: "enabled",
+      changed_by_id: "changedById",
+      changed_by_name: "changedByName",
+      changed_at: "changedAt",
+      created_at: "createdAt",
     },
     jsonColumns: [],
   },
@@ -1762,6 +1807,8 @@ export const TABLE_RESTORE_ORDER: string[] = [
   "internal_message_threads",
   "missions",
   "organization_profile",
+  // Module switches point at the account that switched them (dropped when it is not here).
+  "org_modules",
   "legal_documents",
   "patients",
   "mission_attachments",
@@ -1803,6 +1850,8 @@ export const TABLE_RESTORE_ORDER: string[] = [
   "case_infusion_steps",
   "case_handoffs",
   "patient_clearances",
+  // MedGemma's record of suggestions, after its patients.
+  "medgemma_suggestions",
   // My cases (server-only): settings, markers and local staff after missions and users;
   // assignments and calls after their cases; drafts and publications last.
   "mission_case_settings",

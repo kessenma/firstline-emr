@@ -11,6 +11,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { TextInputField } from '../form/TextInputField';
 import { formatDateTyping } from '../patient-chart/clinical-lists/clinicalListsLogic';
+import { t } from '@firstline/shared/i18n';
 
 export interface ListEntryDetail {
   values: string[];
@@ -30,6 +31,8 @@ export interface ListEntriesFieldProps {
   placeholder: string;
   /** Singular noun for the buttons and spoken labels ("medicine"). */
   noun: string;
+  /** The whole "Add another medicine" sentence, translated. Without it: "Add another " + noun. */
+  addAnotherLabel?: string;
   maxLength?: number;
   maxEntries?: number;
   /** Prefix for test ids, e.g. "medication". */
@@ -43,6 +46,7 @@ export function ListEntriesField({
   onChange,
   placeholder,
   noun,
+  addAnotherLabel,
   maxLength = 255,
   maxEntries = 30,
   testID,
@@ -112,7 +116,7 @@ export function ListEntriesField({
                 onPress={() => removeAt(index)}
                 style={styles.removeButton}
                 accessibilityRole="button"
-                accessibilityLabel={`Remove ${noun} ${index + 1}`}
+                accessibilityLabel={t('Remove {noun} {number}', { noun, number: index + 1 })}
                 hitSlop={4}
               >
                 <X size={18} color={colors.textSecondary} />
@@ -131,9 +135,7 @@ export function ListEntriesField({
               placeholder={detail.placeholder}
               maxLength={detail.type === 'date' ? 10 : detail.maxLength ?? 255}
               keyboardType={detail.type === 'date' ? 'number-pad' : 'default'}
-              accessibilityLabel={`${detail.label} for ${noun} ${
-                index + 1
-              }, optional`}
+              accessibilityLabel={t('{label} for {noun} {number}, optional', { label: detail.label, noun, number: index + 1 })}
               containerStyle={styles.detailInput}
               testID={testID ? `${testID}-${detail.type}-${index}` : undefined}
             />
@@ -148,13 +150,13 @@ export function ListEntriesField({
           { borderColor: colors.border, opacity: canAdd ? 1 : 0.5 },
         ]}
         accessibilityRole="button"
-        accessibilityLabel={`Add another ${noun}`}
+        accessibilityLabel={addAnotherLabel ?? `Add another ${noun}`}
         accessibilityState={{ disabled: !canAdd }}
         testID={testID ? `${testID}-add` : undefined}
       >
         <Plus size={16} color={colors.primary} />
         <Text style={[styles.addText, { color: colors.primary }]}>
-          Add another {noun}
+          {addAnotherLabel ?? `Add another ${noun}`}
         </Text>
       </TouchableOpacity>
     </View>

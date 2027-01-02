@@ -82,7 +82,7 @@ export function stateLine(
   }
 }
 
-/** The notifications server line (AD3, AD13). Null when sending is off. */
+/** The background sender line: the telegram-bots container (AD3, AD13). Null when sending is off. */
 export function tickerLine(
   status: Pick<AutoSendStatus, "mode" | "tickerSeenAt" | "tickerSilent">,
   now: Date,
@@ -90,7 +90,7 @@ export function tickerLine(
   if (status.mode === "off") return null;
   if (status.tickerSilent) {
     return {
-      text: "The background sender (notifications server) isn't running. Sending moves only while this page is open.",
+      text: "The background sender (telegram-bots container) isn't running. Sending moves only while this page is open.",
       warn: true,
     };
   }

@@ -59,23 +59,25 @@ The chart is one page of sections that you open and close. Open it from the
 </Shot>
 
 ## Sections
+<Tags of="offline chart" />
 
 | Section | What's in it | Read more |
 | --- | --- | --- |
 | Patient info (shows the initials and record number) | Demographics, social history, the latest vitals and the care team | Below |
 | **History, Allergies & Medicines** | Problems, surgeries, family history, allergies, and current and previous medicines | Below |
 | **Visits, Vitals & Labs** | Visits, each with its vitals, lab results, notes and prescriptions | Below |
-| **Cases** | The patient's planned operations with day, room and people | Below |
+| **Cases** | The patient's planned operations with day, room and people. Shown only while **Surgery and theatre** is on | Below |
 | **Notes** | Triage notes, the latest note, earlier notes and drafts | [Notes](/clinicians/notes/) |
-| **Medications** | Prescriptions, requests for unavailable medications, and their history. With the anesthesia record on, also **Given in theatre** <Beta /> | [Medications and prescriptions](/clinicians/prescriptions/#given-in-theatre) |
+| **Medications** | Prescriptions, requests for unavailable medications, and their history. With the anesthesia record on, also **Given in theatre** <InReview /> | [Medications and prescriptions](/clinicians/prescriptions/#given-in-theatre) |
 | **Media** | **Telegram Media** (photos and videos the patient sent) and **Patient Media** (files staff uploaded) | Below |
 | **Messaging** | The patient's Telegram conversation | [Messaging patients](/clinicians/messaging/) |
 | **Video** | Start a video consult and see the call history | [Video calls](/clinicians/video-calls/) |
-| **Anesthesia** <Beta /> | The assessment before surgery and the anesthesia cases. Shown only when an admin has switched the feature on | [Anesthesia record](/clinicians/anesthesia/) |
+| **Anesthesia** <InReview /> | The assessment before surgery and the anesthesia cases. Shown only when an admin has switched the feature on, with **Surgery and theatre** on | [Anesthesia record](/clinicians/anesthesia/) |
 
 Status and priority are set on the dashboard, not in the chart.
 
 ## History, allergies and medicines
+<Tags of="syncs-later chart" />
 
 Five lists, one row per item.
 
@@ -122,6 +124,7 @@ Codes are optional. A note can also add its code to this list: see
 [Notes](/clinicians/notes/#icd-10-and-cpt-codes).
 
 ## Visits, vitals and labs
+<Tags of="partly chart" />
 
 A visit holds what happened at one encounter: its vitals, lab results, notes and prescriptions.
 Every video call makes a visit of its own. Visits are listed newest first, each with a line
@@ -142,6 +145,9 @@ counting its lab results, notes and prescriptions; click one to open it.
 - **Edit** and **Remove** work on each reading. A removed reading leaves the chart.
 - The note form has a visit picker (the day's visit by default), and the call history links each
   call to its visit.
+
+In the iPhone app, adding, editing and removing vitals works offline; **New visit** and **Add lab
+results** are web only, and **Undo** needs a connection.
 
 <Shot id="chart-06-add-vitals" where="web" alt="The Add vitals form with a weight typed in kilograms and switched to pounds, and the BMI worked out from height and weight">
   Same chart, dark theme. Add vitals at the top of the section, with made-up values typed in;
@@ -183,6 +189,7 @@ opens the Visits section.
 </Shot>
 
 ## Patient info
+<Tags of="partly chart" />
 
 <Shot id="chart-02-patient-info" where="web" alt="The patient info section open, showing the record number, Demographics and Social History">
   Signed in as omar@demo.firstline.local, Mahmoud Qasem's chart. Open the section with the
@@ -201,19 +208,29 @@ opens the Visits section.
 - The prescription form doesn't show allergies. Check **History, Allergies & Medicines** before you
   prescribe.
 - **Country** decides which clinicians are notified when triage picks a specialty, so keep it filled in.
+- In the iPhone app you can read these details offline; editing them needs a connection.
 
 ## Media
+<Tags of="syncs-later chart" />
 
 - **Telegram Media**: photos and videos the patient sent on Telegram.
 - **Patient Media**: files staff drag in. Select a file to view it full screen or delete it (with
   confirmation).
 
 ## Cases
+<Tags of="partly cases chart" />
 
 The patient's planned operations, with their day, room and who is on each. By the mission's style
 you can **Plan a case**, **Put me on** or **Ask to be on this case**; a planner's changes go into
 the day's draft. A patient who isn't on a mission's list can still be planned, with a note saying so.
 More in [My cases and the Theatre list](/clinicians/my-cases/).
+
+In the iPhone app, a planner planning into the day's draft works offline; the other buttons need a
+connection.
+
+With **Surgery and theatre** switched off (see [Modules](/admin/modules/)) the section is hidden.
+Planned cases stay stored and come back when it is switched on; an export of the chart still
+includes them.
 
 <Shot id="chart-10-cases" where="web" alt="The chart's Cases section with a planned case, its day, room and people, and the Plan a case button">
   Local demo seeded with --my-cases, signed in as sara@demo.firstline.local. Open the chart of a
@@ -221,6 +238,7 @@ More in [My cases and the Theatre list](/clinicians/my-cases/).
 </Shot>
 
 ## Patients added by hand
+<Tags of="online messaging" />
 
 Patients created with **Create Patient** have no Telegram conversation, so their web chart has no
 **Messaging** or **Video** section. The iPhone app can show a link code to send them; once they use it

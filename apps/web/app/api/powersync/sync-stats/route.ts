@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { pool } from "@/db";
 
 // Tables that are included in PowerSync sync rules
@@ -30,10 +30,8 @@ const SYNCED_TABLES = [
 
 export async function GET(request: Request) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const client = await pool.connect();
     try {

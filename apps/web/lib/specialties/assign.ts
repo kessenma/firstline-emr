@@ -41,6 +41,8 @@ import {
   type PersonSpecialtyCheck,
   type SpecialtyRefusal,
 } from "./rules";
+import { narrowedFieldKeys, type DemoSetup } from "@firstline/shared/demo";
+import { setupOfPatient, setupOfPerson, setupOfScope, type SetupScope } from "@/lib/demo/visitorSetup";
 
 export * from "./rules";
 
@@ -69,6 +71,7 @@ async function lookUp(
   handle: SpecialtyWriter,
   id: string | null,
   names: readonly string[],
+  fields: { add: readonly string[]; remove: readonly string[] } | null = null,
 ): Promise<Looked[]> {
   const held =
     id === null
@@ -76,10 +79,16 @@ async function lookUp(
       : kind === "person"
         ? sql`EXISTS (SELECT 1 FROM user_specialties h WHERE h.user_id = ${id}::uuid AND h.specialty_id = s.id)`
         : sql`EXISTS (SELECT 1 FROM patient_specialties h WHERE h.patient_id = ${id}::uuid AND h.specialty_id = s.id)`;
+  // A demo visitor's narrowing (org-modules D14, lib/demo/visitorSetup.ts) changes which fields
+  // count as in use for their own patients and accounts; everywhere else the field's own switch
+  // decides.
+  const inUse = fields
+    ? sql`((f.in_use AND NOT (f.key = ANY(${textArray(fields.remove)}))) OR f.key = ANY(${textArray(fields.add)}))`
+    : sql`f.in_use`;
   const offered =
     kind === "person"
-      ? sql`(s.retired_at IS NULL AND f.in_use)`
-      : sql`(s.retired_at IS NULL AND f.in_use AND s.on_patients)`;
+      ? sql`(s.retired_at IS NULL AND ${inUse})`
+      : sql`(s.retired_at IS NULL AND ${inUse} AND s.on_patients)`;
   return rowsOf<Looked>(
     await handle.execute(sql`
       SELECT n.name AS sent, s.name AS name,
@@ -97,13 +106,14 @@ async function check(
   handle: SpecialtyWriter,
   id: string | null,
   sent: unknown,
+  fields: { add: readonly string[]; remove: readonly string[] } | null = null,
 ): Promise<{ ok: true; value: string[] } | SpecialtyRefusal> {
   // What they hold now: their own rows, read through the reader.
   const heldNow =
     id === null
       ? []
       : ((kind === "person" ? await specialtyNamesOfPerson(handle, id) : await specialtyNamesOfPatient(handle, id)) ?? []);
-  const result = await decideSpecialties(kind, sent, heldNow, (names) => lookUp(kind, handle, id, names));
+  const result = await decideSpecialties(kind, sent, heldNow, (names) => lookUp(kind, handle, id, names, fields));
   if (result.ok) checkedLists.add(result.value);
   return result;
 }
@@ -111,13 +121,27 @@ async function check(
 /**
  * May this list be given to this person? `userId` is null for an account that does not exist
  * yet. A single name sent as text counts as a list of one (older change requests).
+ *
+ * `ownSetup`: on a demo, the answer of the visitor whose space the account is in decides which
+ * fields are in use, as for their patients (a telehealth visitor's profile offers the Medicine
+ * fields, so a save of one must pass). Only for a change to an account that exists (the profile
+ * and its change requests); new accounts keep the server's own fields. Off a demo, and for
+ * accounts without a space, nothing changes and nothing more is read.
+ *
+ * `setup`: the answer a demo entry came with (lib/demo/visitors.ts): the fields in use for that
+ * answer, as the entry offered them (a telehealth clinician's Medicine name). Not read from the
+ * database: the entry stores the answer after it gives the specialty.
  */
-export function checkPersonSpecialties(
+export async function checkPersonSpecialties(
   handle: SpecialtyWriter,
   userId: string | null,
   sent: unknown,
+  options: { ownSetup?: boolean; setup?: DemoSetup | null } = {},
 ): Promise<PersonSpecialtyCheck> {
-  return check("person", handle, userId, typeof sent === "string" ? [sent] : sent);
+  const list = typeof sent === "string" ? [sent] : sent;
+  if (options.setup !== undefined) return check("person", handle, userId, list, narrowedFieldKeys(options.setup));
+  const fields = options.ownSetup && userId ? narrowedFieldKeys(await setupOfPerson(userId)) : null;
+  return check("person", handle, userId, list, fields);
 }
 
 /**
@@ -128,9 +152,13 @@ export async function checkPatientSpecialties(
   handle: SpecialtyWriter,
   patientId: string | null,
   sent: unknown,
+  scope?: SetupScope | null,
 ): Promise<PatientSpecialtyCheck> {
   if (sent === null) return { ok: true, value: null };
-  return check("patient", handle, patientId, sent);
+  // On a demo, the visitor's answer (their session's space, or the patient's) decides which
+  // fields are in use for this patient; null at once everywhere else.
+  const setup = scope?.demoSpace ? await setupOfScope(scope) : await setupOfPatient(patientId);
+  return check("patient", handle, patientId, sent, narrowedFieldKeys(setup));
 }
 
 function checked(value: readonly string[]): string[] {
@@ -181,8 +209,9 @@ export async function assignPersonSpecialties(
   userId: string,
   sent: unknown,
   at?: Date,
+  options: { setup?: DemoSetup | null } = {},
 ): Promise<PersonSpecialtyCheck> {
-  const result = await checkPersonSpecialties(handle, userId, sent);
+  const result = await checkPersonSpecialties(handle, userId, sent, options);
   if (result.ok) await writePersonSpecialties(handle, userId, result.value, at);
   return result;
 }

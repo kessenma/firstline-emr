@@ -1,8 +1,8 @@
 // apps/web/components/adminDashboard/AdminDashboardView.tsx
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import {
   Loader2,
   RefreshCw,
@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Heading } from "@/components/ui/text";
-import Tooltip from "@/components/form/Tooltip";
 import {
   Dialog,
   DialogContent,
@@ -37,14 +36,19 @@ import { demoBlockedSection } from "@/lib/demo/adminSections";
 import { useDemo } from "@/components/demo/useDemo";
 import { ToastContext, useToastState } from "@/components/hooks/useToast";
 import { ToastComponent } from "@/components/hooks/useToast";
+import { AdminSessionEnded } from "./AdminSessionEnded";
 import {
   sections,
   getSectionsByCategory,
-  CATEGORY_LABELS,
   CATEGORY_ORDER,
   type SectionCategory,
   type SectionDefinition,
 } from "./sectionRegistry";
+import { shown } from "@/lib/i18n/labels";
+import { adminCategoryLabel, adminSectionWords } from "@firstline/shared/admin";
+import { useOrg } from "@/components/org/OrgProvider";
+import { sectionMatchesSearch } from "./sectionSearch";
+import { refreshOnScreen } from "./refreshSection";
 
 // ─── Sections rendered by the server ─────────────────────────────────────────
 
@@ -73,6 +77,10 @@ function asDefinition(section: ServerSection): SectionDefinition {
   };
 }
 
+/** Languages: a section is also found by its title as the reader sees it. */
+const shownTitleMatches = (s: SectionDefinition, searchTerm: string) =>
+  searchTerm.trim() !== "" && shown(s.title).toLocaleLowerCase().includes(searchTerm.trim().toLocaleLowerCase());
+
 // ─── Section body ────────────────────────────────────────────────────────────
 
 /**
@@ -88,6 +96,36 @@ function SectionBody({ section }: { section: SectionDefinition }) {
   return <SectionComponent isDialog={false} />;
 }
 
+/**
+ * Reloads what is open (refreshSection.ts) and spins until its requests are done. A native
+ * title for the hint: components/form/Tooltip has no hover logic of its own.
+ */
+function RefreshButton({ label, onRefresh }: { label: string; onRefresh: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      await onRefresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      onClick={run}
+      disabled={busy}
+      aria-label={label}
+      title={label}
+      aria-busy={busy}
+    >
+      {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+    </Button>
+  );
+}
+
 // ─── Grid View ───────────────────────────────────────────────────────────────
 
 function SectionGrid({
@@ -99,16 +137,14 @@ function SectionGrid({
   searchTerm: string;
   onSelectSection: (section: SectionDefinition) => void;
 }) {
-  const lowerSearch = searchTerm.toLowerCase();
   let totalVisible = 0;
+  const missionWordKey = useOrg().missionWord;
 
   return (
     <>
       {CATEGORY_ORDER.map((category) => {
         const categorySections = sectionsByCategory.get(category) ?? [];
-        const visible = categorySections.filter((s) =>
-          s.title.toLowerCase().includes(lowerSearch),
-        );
+        const visible = categorySections.filter((s) => sectionMatchesSearch(s, searchTerm) || shownTitleMatches(s, searchTerm));
         if (visible.length === 0) return null;
         totalVisible += visible.length;
 
@@ -116,7 +152,7 @@ function SectionGrid({
           <div key={category} className="mt-8 first:mt-0">
             <div className="flex items-center gap-3 mb-4">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                {CATEGORY_LABELS[category]}
+                {shown(adminCategoryLabel(category, missionWordKey))}
               </h2>
               <Separator className="flex-1" />
             </div>
@@ -133,8 +169,13 @@ function SectionGrid({
                       <Icon className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
                     </div>
                     <span className="text-xs font-medium text-center text-foreground leading-tight">
-                      {section.title}
+                      {shown(section.title)}
                     </span>
+                    {section.subtitle && (
+                      <span className="text-caption text-center text-muted-foreground line-clamp-2">
+                        {section.subtitle}
+                      </span>
+                    )}
                   </Card>
                 );
               })}
@@ -156,10 +197,14 @@ function SectionGrid({
 
 function SectionDetail({
   section,
+  reloadKey,
   onBack,
+  onRefresh,
 }: {
   section: SectionDefinition;
+  reloadKey: number;
   onBack: () => void;
+  onRefresh: () => Promise<void>;
 }) {
   const Icon = section.icon;
 
@@ -177,10 +222,16 @@ function SectionDetail({
           <Icon className="h-5 w-5 text-muted-foreground" aria-hidden />
           {/* The open section is the page: its title is the page's only h1 (W9). */}
           <Heading level={1}>
-            {section.title}
+            {shown(section.title)}
           </Heading>
+          <div className="ml-auto">
+            <RefreshButton label="Reload this section" onRefresh={onRefresh} />
+          </div>
         </div>
-        <SectionBody section={section} />
+        {/* A new key mounts the section again on refresh (refreshSection.ts). */}
+        <React.Fragment key={`${section.id}:${reloadKey}`}>
+          <SectionBody section={section} />
+        </React.Fragment>
       </Card>
     </div>
   );
@@ -191,25 +242,24 @@ function SectionDetail({
 function SectionAccordion({
   sectionsByCategory,
   searchTerm,
+  openSection,
+  reloads,
+  onToggleSection,
 }: {
   sectionsByCategory: Map<SectionCategory, SectionDefinition[]>;
   searchTerm: string;
+  openSection: string | null;
+  reloads: Record<string, number>;
+  onToggleSection: (sectionId: string) => void;
 }) {
-  const [openSection, setOpenSection] = useState<string | null>(null);
-  const lowerSearch = searchTerm.toLowerCase();
   let totalVisible = 0;
-
-  const handleToggleSection = (sectionId: string) => {
-    setOpenSection((prev) => (prev === sectionId ? null : sectionId));
-  };
+  const missionWordKey = useOrg().missionWord;
 
   return (
     <>
       {CATEGORY_ORDER.map((category) => {
         const categorySections = sectionsByCategory.get(category) ?? [];
-        const visible = categorySections.filter((s) =>
-          s.title.toLowerCase().includes(lowerSearch),
-        );
+        const visible = categorySections.filter((s) => sectionMatchesSearch(s, searchTerm) || shownTitleMatches(s, searchTerm));
         if (visible.length === 0) return null;
         totalVisible += visible.length;
 
@@ -217,7 +267,7 @@ function SectionAccordion({
           <div key={category} className="mt-8 first:mt-0">
             <div className="flex items-center gap-3 mb-4">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                {CATEGORY_LABELS[category]}
+                {shown(adminCategoryLabel(category, missionWordKey))}
               </h2>
               <Separator className="flex-1" />
             </div>
@@ -229,9 +279,11 @@ function SectionAccordion({
                   title={section.title}
                   icon={section.icon}
                   isOpen={openSection === section.id}
-                  onToggle={() => handleToggleSection(section.id)}
+                  onToggle={() => onToggleSection(section.id)}
                 >
-                  <SectionBody section={section} />
+                  <React.Fragment key={`${section.id}:${reloads[section.id] ?? 0}`}>
+                    <SectionBody section={section} />
+                  </React.Fragment>
                 </ExpandableSection>
               );
             })}
@@ -252,9 +304,12 @@ function SectionAccordion({
 
 const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSection[] }) => {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [showTooltip, setShowTooltip] = useState(false);
+  // The section open in the list view (the grid's open section is activeSection).
+  const [openListSection, setOpenListSection] = useState<string | null>(null);
+  // Bumped per section to mount it again on refresh (sections that load outside React Query).
+  const [reloads, setReloads] = useState<Record<string, number>>({});
+  const queryClient = useQueryClient();
 
   const ctx = useAdminSectionNav()!;
   const { activeSection, selectSection, goBack } = ctx;
@@ -263,11 +318,14 @@ const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSect
   const demo = useDemo();
 
   const fromServer = useMemo(() => (serverSections ?? []).map(asDefinition), [serverSections]);
+  // Sections about missions in the organisation's word (a telehealth demo visitor: Programs).
+  const missionWordKey = useOrg().missionWord;
   const sectionsByCategory = useMemo(() => {
     const grouped = getSectionsByCategory();
+    for (const [category, list] of grouped) grouped.set(category, list.map((s) => adminSectionWords(s, missionWordKey)));
     for (const section of fromServer) grouped.get(section.category)?.push(section);
     return grouped;
-  }, [fromServer]);
+  }, [fromServer, missionWordKey]);
 
   // A section the server asks to open (after one of its forms was sent), and a section that
   // was open when the server rendered it again.
@@ -284,19 +342,34 @@ const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSect
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("section");
     const section = id ? sections.find((s) => s.id === id) : undefined;
-    if (section) selectSection(section);
+    if (section) selectSection(adminSectionWords(section, missionWordKey));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectSection]);
 
-  const handleRefreshAll = () => {
-    setIsRefreshing(true);
-    setTimeout(() => setIsRefreshing(false), 1000);
-  };
+  // Refresh reloads the open section (refreshSection.ts); with none open, the cards above
+  // the sections. Not a timer: the button spins while the requests run.
+  const openSection =
+    viewMode === "grid"
+      ? activeSection
+      : [...sectionsByCategory.values()].flat().find((s) => s.id === openListSection) ?? null;
+  const refresh = useCallback(async () => {
+    const remount =
+      openSection && openSection.reload !== "queries"
+        ? () => setReloads((prev) => ({ ...prev, [openSection.id]: (prev[openSection.id] ?? 0) + 1 }))
+        : undefined;
+    await refreshOnScreen(queryClient, { remount });
+  }, [queryClient, openSection]);
 
   // When a grid tile is selected, show the section detail inline
   if (viewMode === "grid" && activeSection) {
     return (
       <div className="bg-background container px-4 py-8 mx-auto">
-        <SectionDetail section={activeSection} onBack={goBack} />
+        <SectionDetail
+          section={activeSection}
+          reloadKey={reloads[activeSection.id] ?? 0}
+          onBack={goBack}
+          onRefresh={refresh}
+        />
       </div>
     );
   }
@@ -311,6 +384,7 @@ const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSect
             <Input
               type="text"
               placeholder="Search sections..."
+              aria-label="Search sections by name, description or category"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 pr-4"
@@ -341,22 +415,10 @@ const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSect
             </Button>
           </div>
 
-          <Tooltip tooltipText="Refresh all sections" showTooltip={showTooltip}>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={handleRefreshAll}
-              disabled={isRefreshing}
-              onMouseEnter={() => setShowTooltip(true)}
-              onMouseLeave={() => setShowTooltip(false)}
-            >
-              {isRefreshing ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <RefreshCw className="w-4 h-4" />
-              )}
-            </Button>
-          </Tooltip>
+          <RefreshButton
+            label={openSection ? "Reload the open section" : "Reload the dashboard"}
+            onRefresh={refresh}
+          />
           <Dialog>
             <DialogTrigger asChild>
               <Button variant="outline" size="icon">
@@ -368,9 +430,10 @@ const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSect
                 <DialogTitle>Admin Dashboard Help</DialogTitle>
                 <DialogDescription>
                   This dashboard allows you to manage various aspects of the
-                  system. Click on each section to expand and view details. Use
-                  the search bar to quickly find specific sections. Toggle
-                  between grid and list views using the view switcher.
+                  system. Click on each section to expand and view details. The
+                  search bar finds a section by its name, its description or its
+                  category. Toggle between grid and list views using the view
+                  switcher. The refresh button reloads the open section&apos;s data.
                 </DialogDescription>
               </DialogHeader>
             </DialogContent>
@@ -378,8 +441,8 @@ const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSect
         </div>
       </div>
 
-      {!searchTerm && <CodeListNoticesReminderView />}
-      {!searchTerm && !demo && <SetupChecklistView />}
+      {!searchTerm.trim() && <CodeListNoticesReminderView />}
+      {!searchTerm.trim() && !demo && <SetupChecklistView />}
 
       {viewMode === "grid" ? (
         <SectionGrid
@@ -391,6 +454,9 @@ const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSect
         <SectionAccordion
           sectionsByCategory={sectionsByCategory}
           searchTerm={searchTerm}
+          openSection={openListSection}
+          reloads={reloads}
+          onToggleSection={(id) => setOpenListSection((prev) => (prev === id ? null : id))}
         />
       )}
     </div>
@@ -412,6 +478,7 @@ const AdminDashboardView = ({
       <QueryClientProvider client={queryClient}>
         <AdminConfigProvider analyticsPassphrase={analyticsPassphrase}>
           <AdminDashboardContent serverSections={serverSections} />
+          <AdminSessionEnded />
           <ToastComponent />
         </AdminConfigProvider>
       </QueryClientProvider>

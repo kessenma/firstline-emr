@@ -3,32 +3,28 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { ilike } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { sql } from "drizzle-orm";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Get email search parameter
     const { searchParams } = new URL(request.url);
-    const email = searchParams.get("email") || "";
+    const email = (searchParams.get("email") || "").trim();
 
     if (!email) {
       return NextResponse.json({ error: "Email is required" }, { status: 400 });
     }
 
-    // Search for user by email (case-insensitive)
+    // The whole address, in any case: a part of one ("john", "@gmail.com") matched whoever
+    // came first, and the admin could then reset the wrong person's password.
     const [user] = await db
       .select({
         id: users.id,
@@ -45,11 +41,11 @@ export async function GET(request: NextRequest) {
         adminResetLinkExpiry: users.adminResetLinkExpiry,
       })
       .from(users)
-      .where(ilike(users.email, `%${email}%`))
+      .where(sql`lower(${users.email}) = lower(${email})`)
       .limit(1);
 
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return NextResponse.json({ error: "No account has this email address" }, { status: 404 });
     }
 
     return NextResponse.json({

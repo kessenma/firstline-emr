@@ -15,6 +15,7 @@ import { db } from "@/db";
 import { caseListDrafts, missionCaseSettings, missions } from "@/db/schema";
 import { errorSummary } from "@/lib/errorSummary";
 import { runAnesthesiaRequestSweep } from "@/lib/anesthesia/requests";
+import { ANESTHESIA_RECORD_MODULE, SURGERY_MODULE, isModuleEnabled } from "@/lib/modules";
 import { noListTomorrow, waitingPatients } from "./list";
 import { noticeText, sendCaseNotice } from "./notices";
 import { loadScope, plannersOf } from "./scope";
@@ -137,18 +138,21 @@ export async function sweepBeforeArrival(now: Date = new Date()): Promise<number
 
 let failedBefore = false;
 
-/** One pass of all three; answers the notices sent. */
+/**
+ * One pass of all of them; answers the notices sent. Each step belongs to a module (org-modules
+ * plan, D12): a step whose module is off is skipped, and its rows wait untouched.
+ */
 export async function runMyCasesSweep(now: Date = new Date()): Promise<number> {
   let sent = 0;
-  for (const [label, step] of [
-    ["draft reminder", sweepDraftReminders],
-    ["no list tomorrow", sweepNoListTomorrow],
-    ["before arrival", sweepBeforeArrival],
+  for (const [label, step, module] of [
+    ["draft reminder", sweepDraftReminders, SURGERY_MODULE],
+    ["no list tomorrow", sweepNoListTomorrow, SURGERY_MODULE],
+    ["before arrival", sweepBeforeArrival, SURGERY_MODULE],
     // Anesthesia round 2 (D26): a "now" request nobody took is passed up once.
-    ["anesthesia requests", runAnesthesiaRequestSweep],
+    ["anesthesia requests", runAnesthesiaRequestSweep, ANESTHESIA_RECORD_MODULE],
   ] as const) {
     try {
-      sent += await step(now);
+      if (await isModuleEnabled(module)) sent += await step(now);
       failedBefore = false;
     } catch (error) {
       // Say it once, not every minute (a database without the my_cases migration yet, or down).

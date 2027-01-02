@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
+import { shown } from '../../i18n/words';
+import { clinicalDateOr, t } from '@firstline/shared/i18n';
+import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 import {
+  ScrollView,
   View,
   Text,
   StyleSheet,
@@ -71,8 +75,9 @@ import { formatDiagnosticsDescription } from '../../utils/gatherSyncDiagnostics'
 import type { FeedbackPrefill } from './components/FeedbackSheet';
 import { useSyncStatus } from '../../hooks/powersync';
 import { FeatureFlags } from '../../config/featureFlags';
-import { formatDob } from '@firstline/shared/patient-utils';
+import { dobToLocalDate, formatDob } from '@firstline/shared/patient-utils';
 import { useIsDemo } from '../../hooks/useOrgProfile';
+import { useMissionPhrases } from '../../hooks/useMissionPhrases';
 import { DemoAccountBox } from '../../components/demo/DemoAccountBox';
 import { DemoHeaderMark } from '../../components/demo/DemoHeaderMark';
 import { DemoLeaveButton } from '../../components/demo/DemoLeaveButton';
@@ -162,6 +167,8 @@ export default function ProfileScreenView() {
   } = useProfileViewModel(user?.id || '');
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
+  // Missions in the organisation's word (a telehealth demo visitor reads Program).
+  const missionWords = useMissionPhrases();
   // Missions data from PowerSync (offline): the account's current team_members rows (PRG9).
   const { missionsOf, loading: membershipLoading } = useMissionMembers(!!user?.id);
   const userMissionIds: string[] | null = membershipLoading ? null : missionsOf(user?.id);
@@ -190,6 +197,42 @@ export default function ProfileScreenView() {
   const syncIconStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${syncRotation.value}deg` }],
   }));
+
+  // A notice's button asks Profile to open the authenticator setup (two-factor again) or to show
+  // the missions (a mission notice): params `open` and `at` (utils/notifications/openTarget.ts).
+  // Read from the context, not useRoute: tests render this screen outside a navigator.
+  const profileRoute = React.useContext(NavigationRouteContext) as
+    | { params?: { open?: string; at?: number } }
+    | undefined;
+  const profileNavigation = React.useContext(NavigationContext);
+  const openRequest = profileRoute?.params?.open;
+  const openRequestAt = profileRoute?.params?.at;
+  const profileScrollRef = React.useRef<ScrollView>(null);
+  const missionsSectionY = React.useRef<number | null>(null);
+  const missionsScrollTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const missionsScrollUntil = React.useRef(0);
+  const scrollToMissions = React.useCallback(() => {
+    const y = missionsSectionY.current;
+    if (y !== null) profileScrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.md), animated: true });
+  }, []);
+  React.useEffect(() => () => {
+    if (missionsScrollTimer.current) clearTimeout(missionsScrollTimer.current);
+  }, []);
+  React.useEffect(() => {
+    if (!openRequest) return;
+    // Once: a remount (the light/dark switch remounts the tabs) must not open it again.
+    profileNavigation?.setParams({ open: undefined, at: undefined } as never);
+    if (openRequest === 'twoFactor' && !isDemo) {
+      setIs2faExpanded(true);
+      setIsTotpSheetOpen(true);
+    } else if (openRequest === 'missions') {
+      // After the tab has drawn, so the section has a place. On a first visit the sections
+      // above still load and move it: its onLayout scrolls again for a few seconds.
+      missionsScrollUntil.current = Date.now() + 4000;
+      if (missionsScrollTimer.current) clearTimeout(missionsScrollTimer.current);
+      missionsScrollTimer.current = setTimeout(scrollToMissions, 350);
+    }
+  }, [openRequest, openRequestAt, isDemo, profileNavigation]);
 
   const shouldUseMissionFallback = !userMissionIds &&
     (membershipLoading || isSyncDownloading || isSyncConnecting);
@@ -397,7 +440,7 @@ export default function ProfileScreenView() {
         </View>
       ) : (
         <Text style={styles.fieldValue}>
-          {formData.gender || 'Not specified'}
+          {formData.gender ? shown(formData.gender) : t('Not specified')}
         </Text>
       )}
     </View>
@@ -504,7 +547,7 @@ export default function ProfileScreenView() {
                     isSelected && styles.pickerOptionTextSelected,
                   ]}
                 >
-                  {accountTypeWord(type)}
+                  {shown(accountTypeWord(type))}
                 </Text>
               </TouchableOpacity>
             );
@@ -513,7 +556,7 @@ export default function ProfileScreenView() {
       ) : (
         <View style={styles.fieldValueRow}>
           <RoleIcon accountType={formData.accountType} size={16} />
-          <Text style={styles.fieldValue}>{accountTypeWord(formData.accountType)}</Text>
+          <Text style={styles.fieldValue}>{shown(accountTypeWord(formData.accountType))}</Text>
         </View>
       )}
       {!isAdmin && renderRequestRow('accountType')}
@@ -573,9 +616,14 @@ export default function ProfileScreenView() {
     </View>
   );
 
-  const formatDate = (date: string | Date | undefined) =>
+  const formatDate = (date: string | Date | undefined) => {
     // Calendar date as stored: new Date(...) in local time is a day early west of UTC.
-    formatDob(date) || 'Not specified';
+    // English keeps its text; Arabic and German get the clinical date (plan D8).
+    const english = formatDob(date);
+    if (!english) return t('Not specified');
+    const day = dobToLocalDate(date);
+    return day ? clinicalDateOr(english, day) : english;
+  };
 
   const isDoctor = isClinician(formData.accountType);
   const hasProfileImage = !!formData.image;
@@ -656,6 +704,7 @@ export default function ProfileScreenView() {
         {/* The shared form layout: while editing, Save / Cancel stay in a footer above the tab
             bar (or the keyboard) instead of at the end of this long screen. */}
         <FormLayout
+          scrollRef={profileScrollRef}
           // This screen sits in React Native's own SafeAreaView (it pads the bottom on iPhone).
           bottomInset={bottomChrome}
           contentContainerStyle={{ paddingBottom: theme.spacing.lg }}
@@ -793,7 +842,7 @@ export default function ProfileScreenView() {
               ) : (
                 <>
                   {renderReadOnlyField(
-                    'Name',
+                    t('Name'),
                     `${formData.firstName} ${formData.lastName}`,
                   )}
                 </>
@@ -801,11 +850,11 @@ export default function ProfileScreenView() {
 
               {renderGenderPicker()}
 
-              {renderReadOnlyField('Date of Birth', formatDate(formData.dob))}
+              {renderReadOnlyField(t('Date of Birth'), formatDate(formData.dob))}
 
               {isEditing
-                ? renderEditableField('City', 'city', 'Enter city')
-                : renderReadOnlyField('City', formData.city || 'Not specified')}
+                ? renderEditableField(t('City'), 'city', t('Enter city'))
+                : renderReadOnlyField(t('City'), formData.city || t('Not specified'))}
             </View>
           </View>
 
@@ -818,14 +867,14 @@ export default function ProfileScreenView() {
               {renderAccountTypePicker()}
 
               {renderChipListWithAdd(
-                'Languages',
+                t('Languages'),
                 formData.languages || [],
                 isEditing ? removeLanguage : undefined,
                 isEditing ? () => setIsLanguagePickerOpen(true) : undefined,
               )}
 
               {renderChipListWithAdd(
-                'Countries',
+                t('Countries'),
                 formData.countries || [],
                 isEditing ? removeCountry : undefined,
                 isEditing ? () => setIsCountryPickerOpen(true) : undefined,
@@ -833,7 +882,7 @@ export default function ProfileScreenView() {
 
               {isDoctor && isAdmin &&
                 renderChipListWithAdd(
-                  'Specialties',
+                  t('Specialties'),
                   formData.doctorSpecialty || [],
                   isEditing ? removeSpecialty : undefined,
                   isEditing ? () => setIsSpecialtyPickerOpen(true) : undefined,
@@ -845,7 +894,7 @@ export default function ProfileScreenView() {
                   so they stay listed and removable while there are any. */}
               {(isDoctor || (profile.doctorSpecialty?.length ?? 0) > 0) && !isAdmin &&
                 renderChipListWithAdd(
-                  'Specialties',
+                  t('Specialties'),
                   profile.doctorSpecialty || [],
                   confirmRemoveSpecialty,
                   undefined,
@@ -861,9 +910,15 @@ export default function ProfileScreenView() {
 
           {/* My Missions */}
           {shouldShowMissionsSection && (
-            <View style={styles.section}>
+            <View
+              style={styles.section}
+              onLayout={(e) => {
+                missionsSectionY.current = e.nativeEvent.layout.y;
+                if (Date.now() < missionsScrollUntil.current) scrollToMissions();
+              }}
+            >
               <View style={styles.sectionTitleRow}>
-                <Text style={styles.sectionTitle}>My Missions</Text>
+                <Text style={styles.sectionTitle}>{missionWords.myTitle}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                   {shouldUseMissionFallback && (
                     <View style={styles.syncBadge}>
@@ -874,7 +929,7 @@ export default function ProfileScreenView() {
                   <TouchableOpacity
                     onPress={() => setIsMissionEnrollmentOpen(true)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    accessibilityLabel="Edit missions"
+                    accessibilityLabel={missionWords.editLabel}
                   >
                     <Pencil size={18} color={theme.colors.primary} />
                   </TouchableOpacity>
@@ -883,11 +938,11 @@ export default function ProfileScreenView() {
               <View style={styles.sectionContent}>
                 {missionSectionLoading && missionsToRender.length === 0 ? (
                   <Text style={styles.menuItemSubtitle}>
-                    Loading missions from offline sync...
+                    {missionWords.syncLoading}
                   </Text>
                 ) : missionsToRender.length === 0 ? (
                   <Text style={styles.menuItemSubtitle}>
-                    You're not enrolled in any missions yet. Tap the pencil to request to join one.
+                    {missionWords.notEnrolledTapPencil}
                   </Text>
                 ) : missionsToRender.map((m) => (
                   <TouchableOpacity
@@ -1265,6 +1320,7 @@ export default function ProfileScreenView() {
         <ModelDownloadsSheet
           visible={isModelDownloadsSheetOpen}
           onClose={() => setIsModelDownloadsSheetOpen(false)}
+          onOpenScreen={profileNavigation ? (screen) => profileNavigation.navigate(screen as never) : undefined}
         />
 
         {/* Audio Recorder Test Sheet */}

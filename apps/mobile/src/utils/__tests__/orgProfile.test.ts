@@ -13,6 +13,7 @@ import {
   parseCachedOrgProfile,
   parseDemoInfo,
   parseOrgProfile,
+  parseSpecialtyFields,
   blocksScreenshots,
   parseServerServices,
   resolveServerUrl,
@@ -123,6 +124,65 @@ describe('isLogoFallbackUrl', () => {
     expect(isLogoFallbackUrl('https://a.org/api/org/logo/512?v=abc')).toBe(false);
     expect(isLogoFallbackUrl('')).toBe(false);
     expect(isLogoFallbackUrl(undefined)).toBe(false);
+  });
+});
+
+describe('the specialty fields in the profile (org-modules D7, Phase 5)', () => {
+  const medicine = {
+    key: 'medicine',
+    name: 'Medicine',
+    beta: false,
+    specialties: [
+      { id: 'a', key: 'medicine_family', name: 'Family medicine', onPatients: true },
+      { id: 'b', key: 'medicine_pediatrics', name: 'Pediatrics', onPatients: true },
+    ],
+  };
+
+  it('keeps the fields the server sent, so an offline phone offers them from the cache', () => {
+    const p = parseOrgProfile({ ...fullProfile, specialtyFields: [medicine] });
+    expect(p?.specialtyFields).toEqual([medicine]);
+    // The cache goes through the same parser.
+    expect(parseOrgProfile(JSON.parse(JSON.stringify(p)))?.specialtyFields).toEqual([medicine]);
+  });
+
+  it('leaves the field out when the server sent none (the eight orthopedic names)', () => {
+    expect(parseOrgProfile(fullProfile)).not.toHaveProperty('specialtyFields');
+    expect(parseSpecialtyFields(null)).toBeUndefined();
+    expect(parseSpecialtyFields('medicine')).toBeUndefined();
+  });
+
+  it('drops fields and names it cannot use, and keeps an empty list empty', () => {
+    expect(parseSpecialtyFields([])).toEqual({ specialtyFields: [] });
+    expect(
+      parseSpecialtyFields([
+        null,
+        { key: '', name: 'x', specialties: [] },
+        { key: 'mental_health', name: 'Mental health', beta: true, specialties: [{ name: ' ' }, { name: 'Psychiatry' }, 7] },
+      ]),
+    ).toEqual({
+      specialtyFields: [
+        {
+          key: 'mental_health',
+          name: 'Mental health',
+          beta: true,
+          specialties: [{ id: '', key: '', name: 'Psychiatry', onPatients: true }],
+        },
+      ],
+    });
+  });
+});
+
+describe("the organisation's word for mission (programs D2)", () => {
+  it('keeps a known word, so the dashboard and Profile read it (Program for a telehealth demo visitor)', () => {
+    const p = parseOrgProfile({ ...fullProfile, missionWord: 'program' });
+    expect(p?.missionWord).toBe('program');
+    expect(parseOrgProfile(JSON.parse(JSON.stringify(p)))?.missionWord).toBe('program');
+  });
+
+  it('leaves out a missing or unknown word (read as Mission)', () => {
+    expect(parseOrgProfile(fullProfile)).not.toHaveProperty('missionWord');
+    expect(parseOrgProfile({ ...fullProfile, missionWord: 'Program' })).not.toHaveProperty('missionWord');
+    expect(parseOrgProfile({ ...fullProfile, missionWord: 7 })).not.toHaveProperty('missionWord');
   });
 });
 
@@ -312,6 +372,26 @@ describe('demo (docs/features/demo-mode-contract.md, section 1)', () => {
       JSON.stringify({ profile: { ...fullProfile, demo: { ...demo, entry } }, logoFile: null, logoHash: null, fetchedAt: 1 }),
     );
     expect(demoInfoOf(cached?.profile)?.entry).toEqual(entry);
+  });
+
+  it("keeps a kind's names for an answer to the setup question (a telehealth clinician's Medicine names)", () => {
+    const doctor = {
+      role: 'doctor',
+      label: 'Clinician',
+      field: 'Orthopedics',
+      specialties: ['Spine'],
+      forSetup: { telehealth: { field: 'Medicine', specialties: ['Family medicine', 'Cardiology'] } },
+    };
+    const entry = { kinds: [doctor], guides: {} };
+    expect(parseDemoEntry(entry)).toEqual(entry);
+    // Unknown answers, empty or broken lists and long texts are left out.
+    expect(
+      parseDemoEntry({
+        kinds: [{ ...doctor, forSetup: { pilot: { field: 'X' }, surgical: {}, telehealth: { field: 'x'.repeat(81), specialties: ['Cardiology', 'Cardiology', 7] } } }],
+        guides: {},
+      })?.kinds[0].forSetup,
+    ).toEqual({ telehealth: { specialties: ['Cardiology'] } });
+    expect(parseDemoEntry({ kinds: [{ ...doctor, forSetup: 'telehealth' }], guides: {} })?.kinds[0]).not.toHaveProperty('forSetup');
   });
 
   it('a server from before the entry asked questions has no entry: the two buttons', () => {

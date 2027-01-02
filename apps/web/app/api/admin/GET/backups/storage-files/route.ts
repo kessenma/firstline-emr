@@ -1,33 +1,30 @@
 // apps/web/app/api/admin/GET/backups/storage-files/route.ts
 // Lists backup files directly from object storage (S3/RustFS).
-// This shows all .json backup files in storage, including any that may not
-// have a corresponding DB record (e.g., orphaned files or files from
+// This shows all backup files in storage (.json and encrypted .firstline-backup), including any
+// that may not have a corresponding DB record (e.g., orphaned files or files from
 // a previous server instance).
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { requireAdmin } from "@/lib/org/http";
 import { storageService } from "@/lib/storage";
+import { BACKUP_FILE_EXTENSION } from "@firstline/shared/backup";
 
 export async function GET(request: Request) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const env = storageService.getEnvironmentPrefix();
 
     // List all files under the backups/ prefix in current environment
     const files = await storageService.listFiles(`${env}/backups/`, 200);
 
-    // Filter to only .json backup files and map to a clean response
+    // Filter to backup files (plain .json and encrypted .firstline-backup, as create-server
+    // stores them) and map to a clean response
     const backupFiles = await Promise.all(
       files
-        .filter((f) => f.key.endsWith(".json"))
+        .filter((f) => f.key.endsWith(".json") || f.key.endsWith(BACKUP_FILE_EXTENSION))
         .sort(
           (a, b) =>
             (b.lastModified?.getTime() || 0) -

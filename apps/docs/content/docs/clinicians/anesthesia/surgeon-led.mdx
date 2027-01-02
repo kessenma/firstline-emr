@@ -1,6 +1,8 @@
 ---
-title: When the surgeon leads (beta)
+title: When the surgeon leads (in review)
 description: Chart a case where the surgeon directs the anesthetic and someone else watches the patient, with the watcher's screen and read-back.
+modules:
+  - anesthesia_record
 keyFiles:
   - apps/mobile/src/components/patient-chart/anesthesia/WatcherView.tsx
   - apps/mobile/src/components/patient-chart/anesthesia/DosePanel.tsx
@@ -29,6 +31,7 @@ watches the patient and charts. Choose **Surgeon-led, with a watcher** when you
 [start the case](/clinicians/anesthesia/during/#start-a-case).
 
 ## Who is watching
+<Tags of="syncs-later anesthesia" />
 
 The form asks **Who is watching the patient?**: someone other than the operating surgeon, if
 there is anyone.
@@ -42,10 +45,11 @@ there is anyone.
 <Shot id="anessurgeon-01-who-is-watching" where="ios-sim" alt="The Start a case form for a surgeon-led case, with the question Who is watching the patient? and the choice The operating surgeon">
   iOS app in the simulator, local stack, signed in as a clinician. Start a case, Surgeon-led, with a
   watcher picked, scrolled to Who is watching the patient? with The operating surgeon and the
-  staff directory names. The Beta line must be at the top.
+  staff directory names. The In review line must be at the top.
 </Shot>
 
 ## The Watcher tab
+<Tags of="syncs-later anesthesia" />
 
 A surgeon-led case has one more tab, **Watcher**, for the person who only watches the patient:
 
@@ -59,6 +63,7 @@ A surgeon-led case has one more tab, **Watcher**, for the person who only watche
 </Shot>
 
 ## Read-back
+<Tags of="syncs-later anesthesia" />
 
 1. The surgeon calls out a dose.
 2. The watcher taps the drug and types the dose.
@@ -68,11 +73,12 @@ A surgeon-led case has one more tab, **Watcher**, for the person who only watche
 The dose is saved only on **Confirm**, and the record keeps who called it out.
 
 <Shot id="anessurgeon-03-read-back" where="ios-sim" alt="The Read it back step: the drug and the typed dose shown large, with Confirm and Change">
-  Same app, Watcher tab, a planned drug tapped and a made-up dose typed, then Next: read it
-  back. The large dose with Confirm and Change.
+  Same app, Watcher tab, Another drug… tapped, a made-up drug name and a made-up dose typed,
+  then Next: read it back. The large line with Confirm and Change. Not confirmed.
 </Shot>
 
 ## Afterwards
+<Tags of="syncs-later anesthesia" />
 
 The other tabs are the same as in any case. The surgeon reads the **Summary**, adds a note and
 signs: see [After surgery](/clinicians/anesthesia/after/). The watcher is named on the record.

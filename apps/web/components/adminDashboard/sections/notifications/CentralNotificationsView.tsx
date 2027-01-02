@@ -2,6 +2,7 @@
 "use client"
 
 import { useCentralNotifications } from "./CentralNotificationsViewModel"
+import { CENTRAL_NOTIFICATION_CATEGORIES } from "./centralNotificationCategories"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button, IconButton } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -127,11 +128,9 @@ export function CentralNotificationsView() {
                                         <SelectValue placeholder="Notification Category" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">All Categories</SelectItem>
-                                        <SelectItem value="message">Message</SelectItem>
-                                        <SelectItem value="alert">Alert</SelectItem>
-                                        <SelectItem value="announcement">Announcement</SelectItem>
-                                        <SelectItem value="reminder">Reminder</SelectItem>
+                                        {CENTRAL_NOTIFICATION_CATEGORIES.map((c) => (
+                                            <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select>
                             </div>

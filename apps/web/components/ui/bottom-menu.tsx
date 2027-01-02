@@ -18,8 +18,10 @@ import {
   CalendarClock,
 } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { t } from "@firstline/shared/i18n";
 import axios from "axios";
 import { useUnreadNotificationCount } from "@/hooks/useUnreadNotificationCount";
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
 import {
   Popover,
   PopoverContent,
@@ -53,6 +55,8 @@ export function BottomMenu({
   const messagePopoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [dashboardPopoverOpen, setDashboardPopoverOpen] = useState(false);
   const dashboardPopoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // My cases is the surgery module's (org-modules seam).
+  const surgeryOn = useModule(SURGERY_MODULE);
 
   // Scroll visibility logic
   const [isVisible, setIsVisible] = useState(true);
@@ -127,43 +131,47 @@ export function BottomMenu({
   const menuItems = [
     {
       icon: Home,
-      label: "Home",
+      label: t("Home"),
       path: "/home",
     },
     {
       icon: MessageCircle,
-      label: `Messages${unreadMessageCount > 0 ? ` (${unreadMessageCount})` : ""}`,
+      label: `${t("Messages")}${unreadMessageCount > 0 ? ` (${unreadMessageCount})` : ""}`,
       path: "/messages",
       badge: unreadMessageCount > 0 ? unreadMessageCount : null,
     },
     {
       icon: Bell,
-      label: `Notifications${unreadNotificationCount > 0 ? ` (${unreadNotificationCount})` : ""}`,
+      label: `${t("Notifications")}${unreadNotificationCount > 0 ? ` (${unreadNotificationCount})` : ""}`,
       path: "/notifications",
       badge: unreadNotificationCount > 0 ? unreadNotificationCount : null,
     },
     {
       icon: Grid3X3,
-      label: "Patient Dashboard",
+      label: t("Patient Dashboard"),
       path: "/patient-dashboard",
     },
-    {
-      icon: CalendarClock,
-      label: "My cases",
-      path: "/my-cases",
-    },
+    ...(surgeryOn
+      ? [
+          {
+            icon: CalendarClock,
+            label: "My cases",
+            path: "/my-cases",
+          },
+        ]
+      : []),
     ...(isAdmin
       ? [
           {
             icon: ClipboardList,
-            label: "Admin Dashboard",
+            label: t("Admin Dashboard"),
             path: "/admin",
           },
         ]
       : []),
     {
       icon: User,
-      label: "Profile",
+      label: t("Profile"),
       path: "/my-profile",
     },
   ];

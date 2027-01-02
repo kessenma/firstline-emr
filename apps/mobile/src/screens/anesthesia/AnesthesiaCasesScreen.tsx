@@ -3,6 +3,9 @@
 // brought from other phones. A case the server refused is listed too, marked "Not on the
 // server": it is kept on this phone.
 import React from 'react';
+import { shown } from '../../i18n/words';
+import { recordWord, screenReader } from '../../utils/anesthesia/reader';
+import { Turned } from '../../i18n/Turned';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
@@ -16,6 +19,7 @@ import { BigButton } from '../../components/patient-chart/anesthesia/parts';
 import { limitChoiceLine } from '../../utils/anesthesia/limitChoice';
 import { templateFor, type AnesthesiaLists } from '../../utils/anesthesia/lists';
 import { staffingAsStored } from '../../utils/anesthesia/rows';
+import { shortCaseListLine } from '../../utils/anesthesia/shortCase';
 import { unsentMark } from '../../utils/anesthesia/unsent';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { formatClock, formatDay, staffingLineOfCase } from '@firstline/shared/anesthesia';
@@ -34,7 +38,9 @@ const CaseRow: React.FC<{ listed: ListedCase; lists: AnesthesiaLists; onOpen: ()
   const { anesCase, unsent } = listed;
   const facts = useChartFacts(anesCase.patientId);
   const signed = anesCase.status === 'signed';
-  const mark = unsent ? unsentMark(unsent.code) : anesCase.receivedAt === null ? 'Waiting to sync' : null;
+  const mark = unsent ? unsentMark(unsent.code) : anesCase.receivedAt === null ? shown('Waiting to sync') : null;
+  // A short case is listed with its kind; it has no way of staffing, no technique and no template.
+  const shortLine = shortCaseListLine(anesCase);
   return (
     <TouchableOpacity
       onPress={onOpen}
@@ -44,13 +50,15 @@ const CaseRow: React.FC<{ listed: ListedCase; lists: AnesthesiaLists; onOpen: ()
     >
       <View style={styles.rowTop}>
         <Text style={[styles.rowTitle, { color: colors.text }]}>{`${facts.initials} · ${anesCase.operation}`}</Text>
-        <Badge variant={signed ? 'secondary' : 'outline'}>{STATUS_LABELS[anesCase.status] ?? 'Running'}</Badge>
+        <Badge variant={signed ? 'secondary' : 'outline'}>{recordWord(STATUS_LABELS[anesCase.status] ?? 'Running')}</Badge>
       </View>
       <Text style={[styles.rowText, { color: colors.textSecondary }]}>
-        {`${formatDay(anesCase.createdAt)} ${formatClock(anesCase.createdAt)} · ${staffingLineOfCase(staffingAsStored(anesCase))}`}
+        {shortLine
+          ? `${formatDay(anesCase.createdAt)} ${formatClock(anesCase.createdAt)}`
+          : `${formatDay(anesCase.createdAt)} ${formatClock(anesCase.createdAt)} · ${staffingLineOfCase(staffingAsStored(anesCase), screenReader())}`}
       </Text>
-      <Text style={[styles.rowText, { color: colors.textSecondary }]}>
-        {`${anesCase.technique} · ${templateFor(lists, anesCase.templateKey).name}`}
+      <Text style={[styles.rowText, { color: colors.textSecondary }]} testID={shortLine ? 'anesthesia-case-short-kind' : undefined}>
+        {shortLine ?? `${recordWord(anesCase.technique)} · ${recordWord(templateFor(lists, anesCase.templateKey).name)}`}
       </Text>
       {mark ? (
         <Text style={[styles.mark, { color: colors.text, borderColor: colors.borderStrong }]} testID="anesthesia-case-mark">{mark}</Text>
@@ -75,7 +83,7 @@ const CasesBody: React.FC<{ patientId: string | null }> = ({ patientId }) => {
           accessibilityRole="button"
           accessibilityLabel="Back"
         >
-          <ChevronLeft size={28} color={colors.text} />
+          <Turned><ChevronLeft size={28} color={colors.text} /></Turned>
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Anesthesia cases</Text>
       </View>

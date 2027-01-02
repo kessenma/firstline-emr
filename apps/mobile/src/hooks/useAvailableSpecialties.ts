@@ -3,7 +3,7 @@
 
 import { useMemo } from 'react';
 import { usePowerSyncQuery } from './powersync';
-import { DoctorSpecialties, DoctorSpecialtyList } from '../data';
+import { specialtyNameKey } from '@firstline/shared/org';
 import { userSpecialtiesColumn } from '../db/specialtySql';
 import { accountIsClinicianSql } from '../db/accountTypeSql';
 
@@ -47,18 +47,20 @@ export function useAvailableSpecialties() {
       }
     }
 
-    // Only return specialties that are in the known DoctorSpecialties list
-    return DoctorSpecialties.filter(s => specialtySet.has(s));
+    // Every name an approved clinician holds, whatever its field: a telehealth organization's
+    // Medicine and mental health names count as much as the orthopedic ones (org-modules D7).
+    return [...specialtySet];
   }, [data]);
 
+  // Names compare as everywhere else: outer white space and case ignored.
   const availabilitySet = useMemo(
-    () => new Set(availableSpecialties),
+    () => new Set(availableSpecialties.map(specialtyNameKey)),
     [availableSpecialties],
   );
 
   return {
     availableSpecialties,
-    hasSpecialty: (specialty: string) => availabilitySet.has(specialty as DoctorSpecialtyList),
+    hasSpecialty: (specialty: string) => availabilitySet.has(specialtyNameKey(specialty)),
     isLoading,
     error,
   };

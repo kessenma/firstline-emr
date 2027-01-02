@@ -39,6 +39,8 @@ import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
 import { ENCOUNTERS_TABLE, OBSERVATIONS_TABLE, uploadVisitChange, type VisitTable } from './visitUpload';
 import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpload';
 import { buildDraftRequest, sendDraftRequest, DRAFTS_TABLE, DRAFT_SEEN_TABLE, type DraftLocalRow } from './draftUpload';
+import { DRUG_SHEET_TABLE, uploadSheetChange } from './drugSheetUpload';
+import { SHEET_TYPED_OF_ROW_SQL } from '../../utils/drugSheet/rows';
 import {
   holdStatements,
   UNSENT_ALL_SQL,
@@ -925,6 +927,10 @@ export class PowerSyncService {
         case 'case_list_drafts':
           await this.processDraftChange(change, headers, getApiUrl);
           return;
+        // A mission's drugs sheet: PUT /anesthesia/drug-sheet, part by part (drugSheetUpload.ts)
+        case 'mission_drug_sheet_rows':
+          await this.processDrugSheetChange(change, headers, getApiUrl);
+          return;
       }
     }
 
@@ -1040,6 +1046,32 @@ export class PowerSyncService {
     if (outcome === 'done' && change.op === 'DELETE' && this.db) {
       await this.db.execute(`DELETE FROM ${DRAFT_SEEN_TABLE} WHERE id = ?`, [change.id]);
     }
+  }
+
+  // A mission's drugs sheet: the request, retry and refusal rules live in drugSheetUpload.ts.
+  // The parts are read from the local row and its `drug_sheet_typed` notes; the server's answer
+  // (a refusal, a unit that changed, the day's clashes) is kept in `drug_sheet_said`.
+  private async processDrugSheetChange(
+    change: CrudEntry,
+    headers: Record<string, string>,
+    getApiUrl: (path: string) => string,
+  ): Promise<void> {
+    await uploadSheetChange(
+      { op: change.op, id: change.id },
+      {
+        fetch: (url, init) => fetch(url, init),
+        apiUrl: getApiUrl,
+        headers,
+        loadLocalRow: id => this.localRowOrNull(DRUG_SHEET_TABLE, id),
+        loadTyped: async rowId => (await this.db?.getAll<Record<string, unknown>>(SHEET_TYPED_OF_ROW_SQL, [rowId])) ?? [],
+        store: async statements => {
+          if (!this.db) throw new Error('The local database is not open.');
+          await this.db.writeTransaction(async tx => {
+            for (const s of statements) await tx.execute(s.sql, s.params as any[]);
+          });
+        },
+      },
+    );
   }
 
   // Telegram link codes: only the server makes them (rig finding F2). A row here was queued by

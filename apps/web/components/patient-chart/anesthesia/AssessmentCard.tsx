@@ -9,11 +9,24 @@ import {
   NOT_READY_LABEL,
   assessmentLines,
   dayAndClock,
+  i18nFor,
   type AnesthesiaAssessmentRow,
 } from "@firstline/shared/anesthesia";
+import { currentI18n, t } from "@firstline/shared/i18n";
 
 export function AssessmentCard({ row, heading }: { row: AnesthesiaAssessmentRow; heading?: string }) {
   const struck = row.status === "entered_in_error";
+  const reader = currentI18n();
+  const { word, value: held } = i18nFor(reader);
+  // One sentence for each shape of "struck through by whom, when".
+  const struckValues = { name: row.struckByName ?? "", when: row.struckAt ? dayAndClock(row.struckAt, reader) : "" };
+  const struckLine = row.struckByName
+    ? row.struckAt
+      ? t("Struck through by {name}, {when}: a newer assessment replaced it.", struckValues)
+      : t("Struck through by {name}: a newer assessment replaced it.", struckValues)
+    : row.struckAt
+      ? t("Struck through, {when}: a newer assessment replaced it.", struckValues)
+      : t("Struck through: a newer assessment replaced it.");
   return (
     <div
       className={`flex flex-col gap-2 rounded-lg border border-border p-3 ${struck ? "bg-muted/50" : "bg-card"}`}
@@ -29,20 +42,20 @@ export function AssessmentCard({ row, heading }: { row: AnesthesiaAssessmentRow;
               : "border-border bg-muted text-foreground"
           }`}
         >
-          {row.ready ? READY_LABEL : NOT_READY_LABEL}
+          {word(row.ready ? READY_LABEL : NOT_READY_LABEL)}
         </span>
       </div>
       <dl className={`grid grid-cols-1 gap-x-4 gap-y-1 md:grid-cols-[160px_1fr] ${struck ? "text-muted-foreground line-through" : "text-foreground"}`}>
-        {assessmentLines(row).map((line) => (
+        {assessmentLines(row, reader).map((line) => (
           <React.Fragment key={line.label}>
             <dt className="text-sm text-muted-foreground">{line.label}</dt>
             <dd className="text-sm">{line.value}</dd>
           </React.Fragment>
         ))}
       </dl>
-      <p className="text-xs text-muted-foreground">
-        {`${row.authorName || "Unknown"}, ${dayAndClock(row.happenedAt)}.`}
-        {struck ? ` Struck through${row.struckByName ? ` by ${row.struckByName}` : ""}${row.struckAt ? `, ${dayAndClock(row.struckAt)}` : ""}: a newer assessment replaced it.` : ""}
+      <p className="text-xs text-muted-foreground" dir={reader.dir === "rtl" ? "rtl" : undefined}>
+        {`${row.authorName ? held(row.authorName) : t("Unknown")}, ${dayAndClock(row.happenedAt, reader)}.`}
+        {struck ? ` ${struckLine}` : ""}
       </p>
     </div>
   );

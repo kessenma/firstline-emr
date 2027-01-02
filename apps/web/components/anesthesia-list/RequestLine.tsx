@@ -8,6 +8,7 @@
 // said in words. What was typed under Other is drawn as text.
 "use client";
 
+import { Clinical } from "@firstline/shared/i18n/react";
 import React from "react";
 import type { RequestLineWords } from "@firstline/shared/anesthesia";
 import { LeadLabel } from "@/components/ui/lead-label";
@@ -49,7 +50,7 @@ export function RequestHeadLine({ words }: { words: RequestLineWords }) {
   return (
     <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5" data-request-head>
       <span className="text-sm font-medium text-foreground">{words.initials}</span>
-      {words.recordNumber && <span className="font-mono text-caption text-muted-foreground">{words.recordNumber}</span>}
+      {words.recordNumber && <span className="font-mono text-caption text-muted-foreground"><Clinical>{words.recordNumber}</Clinical></span>}
       <span className="min-w-0 break-words text-sm text-foreground">{words.reason}</span>
       <span className="text-sm text-muted-foreground">{words.when}</span>
     </p>

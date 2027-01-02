@@ -13,6 +13,7 @@ import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius } from '../../../../utils/theme';
 import { useTranscriptionJobs } from '../../../../contexts/TranscriptionJobsContext';
 import { typeStyles } from '../../../../theme/typography';
+import { t } from '@firstline/shared/i18n';
 
 interface TranscriptionJobStatusProps {
   patientId: string;
@@ -44,7 +45,7 @@ export const TranscriptionJobStatus: React.FC<TranscriptionJobStatusProps> = ({
             <>
               <ActivityIndicator size="small" color={colors.primary} />
               <Text style={[styles.text, { color: colors.text }]}>
-                Writing call notes… {Math.round(job.progress * 100)}%
+                {t('Writing call notes… {percent}%', { percent: Math.round(job.progress * 100) })}
                 {'\n'}
                 {/* Says plainly what iOS will and won't do. Background compute
                     is not granted to apps, so an interrupted job waits for the

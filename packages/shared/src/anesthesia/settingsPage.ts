@@ -13,7 +13,8 @@ import { DRAFT_LABEL, DRUG_LIST, TEMPLATES } from './catalog';
 import { PUBLISHED_TABLES, type LimitTableId } from './localAnestheticLimits';
 import { surgeryClearanceLabel, type SurgeryClearanceRule } from './webClearance';
 import { HANDOFF_DESTINATIONS, HANDOFF_DESTINATION_LABELS, HANDOFF_LIMITS, type HandoffDestination } from './handoffs';
-import { ANESTHESIA_LEAD_MARKER } from './leadRights';
+import { ANESTHESIA_LEAD_MARKER, LEAD_IN_SENTENCE } from './leadRights';
+import { ANESTHESIA_BADGE_LABEL } from '../beta-features/betaNotes';
 import { LEAD_ROLES, MISSION_ROLE_LABELS } from '../my-cases/missionRoleLabels';
 import {
   MISSION_ANESTHESIA_LIMITS,
@@ -49,7 +50,7 @@ export const SETTING_WORDS: Record<'dripFigure' | 'listLastRound' | 'recoveryRou
   dripFigure: {
     label: 'Drip totals: show a worked-out figure',
     help:
-      'When a drip is stopped, a person types the total that was given. With this on, a figure worked out from the charted rates and times shows beside that field, and one tap takes it. Nothing is filled in for them. No screen charts a drip yet, so this changes nothing today.',
+      'When a drip is stopped, a person types the total that was given. With this on, a figure worked out from the charted rates and times shows beside that field, and one tap takes it. Nothing is filled in for them.',
     defaultWords: 'off',
   },
   listLastRound: {
@@ -61,7 +62,7 @@ export const SETTING_WORDS: Record<'dripFigure' | 'listLastRound' | 'recoveryRou
   recoveryRoundMinutes: {
     label: 'Minutes between rounds in recovery',
     help:
-      "How often rounds are charted in recovery on this mission. It is kept for the record's recovery screen, which does not use it yet. It is not an alarm: nothing sounds and nothing is coloured.",
+      "How often rounds are charted in recovery on this mission. The After tab in the phone app counts with it. It is not an alarm: nothing sounds and nothing is coloured.",
     defaultWords: `${RECOVERY_ROUND_MINUTES.default} minutes`,
   },
   destinations: {
@@ -74,7 +75,7 @@ export const SETTING_WORDS: Record<'dripFigure' | 'listLastRound' | 'recoveryRou
 /** Said while a mission has no row of its own. */
 export const SETTINGS_ARE_DEFAULTS = 'Nobody has changed these yet. What you see are the built-in defaults.';
 /** Why a member who is not the lead cannot change anything. */
-export const READ_ONLY_MEMBER = "You can read these settings. Only this mission's anesthesia lead or an admin can change them.";
+export const READ_ONLY_MEMBER = `You can read these settings. Only this mission's ${LEAD_IN_SENTENCE} or an admin can change them.`;
 /** Why nothing can be changed on a completed mission (an admin still can). */
 export const READ_ONLY_COMPLETED = 'This mission is completed. Its settings can be read, and only an admin can still change them.';
 /** Said when a save was refused because the right ended while the page was open. */
@@ -314,7 +315,7 @@ function limitTableWords(id: LimitTableId | null): string {
 /** The lines of "What an admin holds". The page exists only while the Beta feature is on. */
 export function adminHeldLines(facts: AdminHeldFacts): AdminHeldLine[] {
   return [
-    { key: 'beta', label: 'Anesthesia record (Beta)', value: 'On' },
+    { key: 'beta', label: `Anesthesia record (${ANESTHESIA_BADGE_LABEL.toLowerCase()})`, value: 'On' },
     { key: 'drug_list', label: 'Drug list', value: ownOrBuiltIn(facts.drugs, DRUG_LIST.length, 'drug', 'drugs') },
     { key: 'templates', label: 'Case templates', value: ownOrBuiltIn(facts.templates, TEMPLATES.length, 'template', 'templates') },
     { key: 'limit_table', label: 'Local anesthetic limit table', value: limitTableWords(facts.limitTableId) },
@@ -324,4 +325,69 @@ export function adminHeldLines(facts: AdminHeldFacts): AdminHeldLine[] {
 
 export const ADMIN_HELD_UNKNOWN = 'Could not load what the organization has set.';
 export const DRUGS_LINK_TITLE = 'Drugs on this mission';
-export const DRUGS_LINK_NOT_YET = 'The drugs sheet of a mission is not built yet. It will be reached from here.';
+/** Where the sheet is: on the web (Drugs on a mission, DR2) and in the phone app (DR3). Both pages draw this; the name is from before the phone had it. */
+export const DRUGS_LINK_NOT_YET = 'The drugs sheet of a mission is on the web and in the phone app.';
+
+// ── Small words both pages draw ────────────────────────────────────────────────────────────
+// The phone's page reads these. The web's page writes the same words in its own file, where
+// the build-time marker for translation reads them; a test of the phone's page holds the two
+// to the same text (apps/mobile, components/anesthesia-settings, sameWordsAsWeb.test.tsx).
+
+export const SETTINGS_FOR_MISSION = 'Settings for this mission';
+export const SETTINGS_FOR_ORGANIZATION = 'Settings for this organization';
+/** The title of the settings block: a mission's, or the organization's own (no missions). */
+export function settingsBlockTitle(missionId: string | null | undefined): string {
+  return missionId ? SETTINGS_FOR_MISSION : SETTINGS_FOR_ORGANIZATION;
+}
+
+export const DEFAULT_MARK = 'Default';
+/** The mark beside a value: "Default" when it is the built-in one, else what the built-in one is. */
+export function defaultMarkWords(isDefault: boolean, defaultWords: string): string {
+  return isDefault ? DEFAULT_MARK : `${DEFAULT_MARK}: ${defaultWords}`;
+}
+
+export const SWITCH_ON = 'On';
+export const SWITCH_OFF = 'Off';
+export function switchStateWord(on: boolean): string {
+  return on ? SWITCH_ON : SWITCH_OFF;
+}
+
+export const MINUTES_WORD = 'minutes';
+export const ADD_A_PLACE = 'Add a place';
+export const ADD_PLACE_BUTTON = 'Add';
+export const REMOVE_PLACE_BUTTON = 'Remove';
+/** What a screen reader says for a built-in place's switch. */
+export function offerPlaceLabel(place: string): string {
+  return `Offer ${place}`;
+}
+/** What a screen reader says for the button that takes an added place away. */
+export function removePlaceLabel(place: string): string {
+  return `${REMOVE_PLACE_BUTTON} ${place}`;
+}
+export const USE_LIST_AS_IT_IS = 'Use this list as it is';
+export const LIST_KEPT_AS_OWN = "Saving keeps this list as this mission's own.";
+export const SAVE_SETTINGS = 'Save settings';
+export const SAVING_SETTINGS = 'Saving...';
+export const SETTINGS_SAVED = 'Saved.';
+export const TRY_AGAIN = 'Try again';
+export const NO_SPECIALTY_ON_ACCOUNT = 'No specialty on the account';
+
+// ── The phone's page ───────────────────────────────────────────────────────────────────────
+// The phone shows the settings from the rows it holds, so the page opens without a connection.
+// Changing them needs the server: it says whether this person may (the phone works that out
+// nowhere), and nothing is kept on the phone to send later.
+
+/** While the phone waits for the server to say whether this person may change the settings. */
+export const ASKING_THE_SERVER = 'Asking the server whether you can change these settings.';
+/** No connection: the settings show as the phone holds them and cannot be changed. */
+export const NEEDS_A_CONNECTION =
+  'A connection is needed to change these settings. Nothing is kept to send later. What you see is what this phone holds.';
+/** Offline the team shows without levels: a level is never guessed. */
+export const LEVELS_NEED_A_CONNECTION = "Each person's level shows when this phone has a connection.";
+
+/** Under a line of "Set for the whole organization" on the phone: where that list is changed. */
+export const HELD_CHANGED_WHERE: Partial<Record<AdminHeldLine['key'], string>> = {
+  drug_list: 'The drug list is edited on the web, where there is room for it. Its history is on the web too.',
+  templates: 'Case templates are edited on the web, where there is room for them. Their history is on the web too.',
+  limit_table: 'An admin picks the limit table in the admin dashboard, on the web or in this app.',
+};

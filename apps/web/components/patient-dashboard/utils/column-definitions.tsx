@@ -2,6 +2,7 @@
 // apps/web/components/patient-dashboard/utils/column-definitions.tsx
 "use client";
 
+import { clinicalDateOr, t } from "@firstline/shared/i18n";
 import type React from "react";
 
 import { StatusDropdown } from "../filters/StatusDropdown";
@@ -28,6 +29,7 @@ import {
   getFilteredStatusOptions,
   getFilteredPriorityOptions,
 } from "./business-rules";
+import { SURGICAL_STATUSES, type StatusSet } from "@firstline/shared/patient";
 
 export function getTableColumns({
   rows,
@@ -50,6 +52,7 @@ export function getTableColumns({
   isAllExpanded,
   setToast,
   refreshData,
+  statusSet = SURGICAL_STATUSES,
 }: {
   rows: PatientWithMessages[];
   allData: PatientWithMessages[];
@@ -85,11 +88,13 @@ export function getTableColumns({
   isAllExpanded: boolean;
   setToast: (options: ToastProps) => void;
   refreshData: () => Promise<void>;
+  /** The organization's status set (org-modules D5); the surgical set when left out. */
+  statusSet?: StatusSet;
 }): TableColumn<PatientWithMessages>[] {
   return [
     {
       key: "id",
-      header: "Patient ID",
+      header: t("Patient ID"),
       render: (value: string, item: PatientWithMessages) => {
         const rowId = item.id;
         const isHovered = hoveredStates[rowId] || false;
@@ -114,23 +119,23 @@ export function getTableColumns({
     },
     {
       key: "lastName",
-      header: "Name",
+      header: t("Name"),
       render: (_lastName: string, patient: PatientWithMessages) => (
-        <PatientNameCell firstName={patient.firstName ?? undefined} lastName={patient.lastName ?? undefined} />
+        <PatientNameCell firstName={patient.firstName ?? undefined} lastName={patient.lastName ?? undefined} patientId={patient.id ? String(patient.id) : undefined} />
       ),
       width: "100px",
     },
     // Rest of the columns remain the same
     {
       key: "location",
-      header: "Location",
+      header: t("Location"),
       render: (_: any, item: PatientWithMessages) =>
         formatLocation(item.city || "", item.country || ""),
       width: "150px",
     },
     {
       key: "hospital",
-      header: "Hospital",
+      header: t("Hospital"),
       render: (_: any, item: PatientWithMessages) => {
         const rowId = String(item.id ?? "");
         const loadingState = loadingStates[rowId];
@@ -151,10 +156,10 @@ export function getTableColumns({
       },
       width: "150px",
     },
-    { key: "language", header: "Language Spoken", width: "125px" },
+    { key: "language", header: t("Language Spoken"), width: "125px" },
     {
       key: "chiefComplaint",
-      header: "Chief Complaint",
+      header: t("Chief Complaint"),
       render: (value: string, item: PatientWithMessages) => (
         <ChiefComplaintCell
           value={value}
@@ -168,7 +173,7 @@ export function getTableColumns({
     },
     {
       key: "status",
-      header: "Status",
+      header: t("Status"),
       render: (value: Patient["status"], item: PatientWithMessages) => {
         const rowId = String(item.id ?? "");
         const loadingState = loadingStates[rowId];
@@ -177,7 +182,7 @@ export function getTableColumns({
 
         return (
           <StatusDropdown
-            status={value || "Pre-Op / Not Cleared"}
+            status={value || statusSet[0]}
             onChange={(newStatus) => {
               console.log("🔵 Desktop handleStatusChange called:", {
                 newStatus,
@@ -192,7 +197,7 @@ export function getTableColumns({
             }}
             isLoading={isStatusLoading}
             disabled={isRowLoading && !isStatusLoading}
-            filteredOptions={getFilteredStatusOptions(session)}
+            filteredOptions={getFilteredStatusOptions(session, statusSet, value)}
             loadingState={loadingState}
           />
         );
@@ -202,7 +207,7 @@ export function getTableColumns({
     },
     {
       key: "priority",
-      header: "Priority",
+      header: t("Priority"),
       render: (value: Patient["priority"], item: PatientWithMessages) => {
         const rowId = String(item.id ?? "");
         const loadingState = loadingStates[rowId];
@@ -231,7 +236,7 @@ export function getTableColumns({
     },
     {
       key: "specialty",
-      header: "Specialty",
+      header: t("Specialty"),
       render: (value: DoctorSpecialtyList[], item: PatientWithMessages) => {
         const rowId = String(item.id ?? "");
         const currentSpecialties =
@@ -282,7 +287,7 @@ export function getTableColumns({
           <SpecialtyCell
             specialty={currentSpecialties[0] || "Not Selected"}
             patientId={rowId}
-            status={item.status || "Pre-Op / Not Cleared"}
+            status={item.status || statusSet[0]}
             priority={item.priority || "Not Selected"}
             onChange={(newSpecialties) =>
               handleSpecialtyChangeWithNotification(rowId, newSpecialties)
@@ -305,7 +310,7 @@ export function getTableColumns({
     },
     {
       key: "dashboardNotes",
-      header: "Additional Notes",
+      header: t("Additional Notes"),
       render: (value: string, item: PatientWithMessages) => (
         <NotesCell
           notes={value || ""}
@@ -318,14 +323,14 @@ export function getTableColumns({
     },
     {
       key: "triagedBy",
-      header: "Triaged By",
+      header: t("Triaged By"),
       render: (value: { firstName: string; lastName: string }) =>
         getInitials(value?.firstName || "", value?.lastName || ""),
       width: "80px",
     },
     {
       key: "genderPreference",
-      header: "Dr. Pref",
+      header: t("Dr. Pref"),
       render: (value: string) => {
         if (value === "Male")
           return <span style={{ fontSize: "1.5em" }}>♂</span>;
@@ -337,10 +342,10 @@ export function getTableColumns({
     },
     {
       key: "doctor",
-      header: "Clinician",
+      header: t("Clinician"),
       render: (_: any, item: PatientWithMessages) => (
         <TakeCaseCell
-          status={item.status || "Pre-Op / Not Cleared"}
+          status={item.status || statusSet[0]}
           careTeam={item.careTeam}
           session={session}
           onTakeCase={(role) => handleTakeCase(rows.indexOf(item), role)}
@@ -353,9 +358,9 @@ export function getTableColumns({
     },
     {
       key: "createdAt",
-      header: "Created At",
+      header: t("Created At"),
       render: (value: string) =>
-        value ? <span className="tabular-nums">{new Date(value).toLocaleString()}</span> : "",
+        value ? <span className="tabular-nums">{clinicalDateOr(new Date(value).toLocaleString(), new Date(value), "dateTime")}</span> : "",
       width: "150px",
     },
   ];

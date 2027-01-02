@@ -8,7 +8,8 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   BASE_LANGUAGE,
   LEGAL_DOCUMENT_KINDS,
-  PATIENT_LANGUAGES,
+  offeredPatientLanguages,
+  toPatientLanguage,
   isPatientDocument,
   publishProblems,
   renderLegalDraft,
@@ -19,6 +20,7 @@ import {
   type PublishedLegalDocument,
 } from "@firstline/shared/org";
 import { getLegalTemplate } from "@firstline/shared/legal-content/templates";
+import { isMachineWrittenPatientLanguage } from "@firstline/shared/constants/patientDraftLanguages";
 import { db } from "@/db";
 import {
   legalDocuments,
@@ -48,12 +50,23 @@ export function placeholderValues(profile: OrgProfile): PlaceholderValues {
 
 /** Languages a document kind exists in. */
 export function languagesFor(kind: LegalDocumentKind): PatientLanguage[] {
-  return isPatientDocument(kind) ? [...PATIENT_LANGUAGES] : [BASE_LANGUAGE];
+  // The eight, and each draft language the server has switched on (PATIENT_DRAFT_LANGUAGES).
+  return isPatientDocument(kind) ? offeredPatientLanguages() : [BASE_LANGUAGE];
 }
 
 /** Template id recorded with agreements to the built-in text. */
 export function builtinTemplateId(kind: LegalDocumentKind): string {
   return getLegalTemplate(kind, BASE_LANGUAGE)!.templateId;
+}
+
+/**
+ * Is the text shown machine-written and unchecked (D7, Q17)? A built-in text in a
+ * machine-written language always is; a published one is unless an admin marked its
+ * translation checked.
+ */
+function isDraftText(language: PatientLanguage, translationChecked: boolean | null): boolean {
+  if (!isMachineWrittenPatientLanguage(language)) return false;
+  return translationChecked !== true;
 }
 
 function builtinDocument(
@@ -81,6 +94,7 @@ function builtinDocument(
     content: rendered.content,
     checkboxes: rendered.checkboxes,
     effectiveAt: null,
+    ...(isDraftText(language, null) ? { draftText: true } : {}),
   };
 }
 
@@ -112,6 +126,7 @@ function fromVersion(
     content: v.content,
     checkboxes: v.checkboxes ?? [],
     effectiveAt: v.effectiveAt.toISOString(),
+    ...(isDraftText(language, v.translationChecked) ? { draftText: true } : {}),
   };
 }
 
@@ -125,6 +140,9 @@ export async function getPublishedLegalDocument(
   requested: PatientLanguage = BASE_LANGUAGE,
 ): Promise<PublishedLegalDocument> {
   const profile = await getOrgProfile();
+  // A draft language that is switched off is read as English, also when a translation was
+  // published while it was on. For every other language this changes nothing.
+  requested = toPatientLanguage(requested);
   const language = isPatientDocument(kind) ? requested : BASE_LANGUAGE;
   try {
     const own = await currentVersion(kind, language);
@@ -756,11 +774,31 @@ export async function checkPatientConsent(input: PatientConsentInput): Promise<s
   return null;
 }
 
+/**
+ * Was the consent given on a machine-written text no person checked (D7, Q17)? Worked out on
+ * the server from the version (or the built-in text) the form names, never taken from the form.
+ */
+export async function consentDraftText(input: PatientConsentInput): Promise<boolean> {
+  if (input.versionId) {
+    const rows = await db
+      .select({ language: legalDocuments.language, checked: legalDocumentVersions.translationChecked })
+      .from(legalDocumentVersions)
+      .innerJoin(legalDocuments, eq(legalDocuments.id, legalDocumentVersions.documentId))
+      .where(eq(legalDocumentVersions.id, input.versionId))
+      .limit(1);
+    if (rows.length === 0) return false;
+    return isDraftText(toPatientLanguage(rows[0].language), rows[0].checked);
+  }
+  const shown = getLegalTemplate("patient_agreement", input.language) ? input.language : BASE_LANGUAGE;
+  return isDraftText(shown, null);
+}
+
 export async function recordPatientConsent(
   patientId: string,
   input: PatientConsentInput,
   intakeTokenId: string | null,
 ): Promise<void> {
+  const draftText = await consentDraftText(input);
   await db.insert(patientConsents).values({
     patientId,
     versionId: input.versionId,
@@ -768,12 +806,15 @@ export async function recordPatientConsent(
     language: input.language,
     checked: input.checked,
     intakeTokenId,
+    draftText,
   });
 }
 
 export interface PatientConsentSummary {
   acceptedAt: string;
   language: string;
+  /** Given on a machine-written text no person checked (D7). */
+  draftText: boolean;
   version: number | null;
   versionId: string | null;
   checked: string[];
@@ -789,6 +830,7 @@ export async function getPatientConsents(patientId: string): Promise<PatientCons
   return rows.map((r) => ({
     acceptedAt: r.c.acceptedAt.toISOString(),
     language: r.c.language,
+    draftText: r.c.draftText ?? false,
     version: r.version ?? null,
     versionId: r.c.versionId,
     checked: r.c.checked ?? [],

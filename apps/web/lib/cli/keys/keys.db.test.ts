@@ -407,10 +407,16 @@ describe.skipIf(!url)("command-line keys on a scratch database", () => {
     });
 
     async function noticeFor(jobId: string, adminIds: string[]) {
-      await helpers.createNotificationWithRecipients(
-        { sourceId: jobId, message: "An import from the command line (Zz) is waiting.", type: "system_notification", subject: "Import waiting for an admin", redirectTo: "/admin" },
-        adminIds,
-      );
+      const { notificationService } = await import("@/lib/NotificationService");
+      await notificationService.send({
+        sourceId: jobId,
+        message: "An import from the command line (Zz) is waiting.",
+        type: "system_notification",
+        subject: "Import waiting for an admin",
+        redirectTo: "/admin",
+        recipientIds: adminIds,
+        external: false,
+      });
       await db.update(schema.fhirJobs).set({ adminNoticeAt: now() }).where(eq(schema.fhirJobs.id, jobId));
     }
 

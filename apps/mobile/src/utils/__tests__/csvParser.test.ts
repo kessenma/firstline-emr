@@ -1,5 +1,6 @@
 import { NO_KNOWN_ALLERGIES } from '@firstline/shared/clinical';
 import { CSV_HEADERS, CSV_TEMPLATE_COLUMNS, csvRowPayload, parseCSV, TEMPLATE_DATA } from '../csvParser';
+import { TELEHEALTH_STATUSES } from '@firstline/shared/patient';
 
 const HEADER =
   'firstName,lastName,dob,gender,language,chiefComplaint,currentMeds,allergies,city,country,phoneCountryCode,phoneNumber,specialty';
@@ -119,5 +120,34 @@ describe('problems, surgeries and family history columns (Q67)', () => {
   it('a file from the older template still loads, with empty history cells', () => {
     const { rows } = parseCSV(csv(row('Aspirin', '')));
     expect([rows[0].problems, rows[0].surgeries, rows[0].familyHistory]).toEqual(['', '', '']);
+  });
+});
+
+describe("the organization's status set and specialty names (org-modules D5, D7, Phase 5)", () => {
+  const telehealthRow = (specialty: string) =>
+    `Test,Patient,1990-01-15,Female,English,Low mood,,,Testville,Palestine - Gaza,+970,591234567,${specialty}`;
+
+  it('starts every row at the surgical default when no set is given, as before', () => {
+    const { rows } = parseCSV(csv(row('', '')));
+    expect(rows[0].status).toBe('Pre-Op / Not Cleared');
+    expect(csvRowPayload(rows[0]).status).toBe('Pre-Op / Not Cleared');
+  });
+
+  it('starts every row at New in a telehealth organization', () => {
+    const { rows } = parseCSV(csv(telehealthRow('Psychiatry')), {
+      statusSet: TELEHEALTH_STATUSES,
+      specialtyNames: ['Family medicine', 'Psychiatry'],
+    });
+    expect(rows[0].status).toBe('New');
+    expect(rows[0].specialty).toBe('Psychiatry');
+    expect(csvRowPayload(rows[0])).toMatchObject({ status: 'New', specialty: 'Psychiatry' });
+  });
+
+  it("flags a specialty the organization doesn't offer", () => {
+    const { issues } = parseCSV(csv(telehealthRow('Spine')), {
+      statusSet: TELEHEALTH_STATUSES,
+      specialtyNames: ['Family medicine', 'Psychiatry'],
+    });
+    expect(issues.some((i) => i.field === 'specialty' && i.originalValue === 'Spine')).toBe(true);
   });
 });

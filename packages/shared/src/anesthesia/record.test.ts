@@ -23,6 +23,7 @@ import {
   floorToColumn,
   graphY,
   pageColumns,
+  rateLines,
   trendPoints,
 } from './grid';
 import { NO_ANTIBIOTIC_BEFORE_INCISION, missingList, roundGaps } from './missing';
@@ -269,6 +270,26 @@ describe('anesthesia Missing list', () => {
   test('one round reads "1 round"', () => {
     const r = record({ events: [event('anesthesia_start', '14:00')], readings: [reading('14:03', { spo2: null })], doses: [antibiotic('14:01')] });
     expect(list(r, {}, 62, '14:04')).toContain('SpO2 not charted in 1 of 1 round');
+  });
+});
+
+describe('the rates of one drip on the page', () => {
+  test('each rate has a line of its own, in the order they were set', () => {
+    expect(rateLines([10, 11])).toEqual([0, 1]);
+    expect(rateLines([10, 12, 14])).toEqual([0, 1, 2]);
+    expect(rateLines([10])).toEqual([0]);
+    expect(rateLines([])).toEqual([]);
+  });
+
+  test('by time whatever order the entries came in; the same minute keeps the charted order', () => {
+    expect(rateLines([25, 10, 10, 12])).toEqual([3, 0, 1, 2]);
+  });
+
+  test('no two rates of a drip share a line, however many and however close', () => {
+    const minutes = [30, 30, 30.5, 31, 2, 90, 31, 0];
+    const lines = rateLines(minutes);
+    expect(new Set(lines).size).toBe(minutes.length);
+    expect([...lines].sort((a, b) => a - b)).toEqual(minutes.map((_, i) => i));
   });
 });
 

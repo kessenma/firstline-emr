@@ -3,6 +3,7 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
+import { t } from "@firstline/shared/i18n";
 import { useEffect, useRef, useState } from "react";
 import LoginForm from "@/components/auth/LoginForm";
 import ResetPasswordView from "@/components/form/forgotPassword/ResetPasswordView";
@@ -19,6 +20,7 @@ import { ExternalLink, Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { EnterDemoCard, DEMO_LANDING_PATH } from "@/components/demo/EnterDemoCard";
 import { useDemo } from "@/components/demo/useDemo";
+import { postLoginPath } from "@/lib/signInReturn";
 import {
   Dialog,
   DialogContent,
@@ -77,7 +79,9 @@ export default function LoginPage() {
       if (window.location.pathname === "/auth/login") {
         console.log("🔐 Login page - Executing FORCED redirect...");
         // Use window.location.href for a hard redirect that can't be cancelled
-        window.location.href = enteringDemo.current ? DEMO_LANDING_PATH : "/home";
+        window.location.href = enteringDemo.current
+          ? DEMO_LANDING_PATH
+          : postLoginPath(new URLSearchParams(window.location.search).get("next"));
       }
     }
   }, [status, session]);
@@ -116,7 +120,7 @@ export default function LoginPage() {
           {!demo && (
           <div className="relative z-[60] mb-12 text-center pointer-events-auto">
             <p className="text-md text-foreground">
-              Do not have an account?{" "}
+              {t("Do not have an account?")}{" "}
               <Button
                 onClick={() => {
                   setIsSignupLoading(true);

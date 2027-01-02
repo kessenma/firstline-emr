@@ -1,23 +1,18 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { missionRequests } from "@/db/schema/missionRequests";
 import { missions } from "@/db/schema/missions";
 import { users } from "@/db/schema/users";
 import { eq, and, desc } from "drizzle-orm";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { demoVisitorRowFilter } from "@/lib/demo/visitorTargets";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     const { searchParams } = new URL(request.url);
     const statusFilter = searchParams.get("status");

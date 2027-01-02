@@ -3,22 +3,18 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
 import { medOrders, users, patients } from "@/db/schema";
-import { eq, desc, count } from "drizzle-orm";
+import { and, eq, desc, count } from "drizzle-orm";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { ordersOfMission } from "@/lib/anesthesia/ordersOfMission";
 
 export async function GET(request: NextRequest) {
   try {
     // Verify admin access
-    const session = await verifySessionFromRequest(request);
-    if (!session || !session.isAdmin) {
-      return NextResponse.json(
-        { message: "Unauthorized access" },
-        { status: 403 },
-      );
-    }
+    const session = await requireAdmin(request);
+    if (session instanceof NextResponse) return session;
 
     // Parse pagination parameters
     const { searchParams } = new URL(request.url);
@@ -28,7 +24,9 @@ export async function GET(request: NextRequest) {
 
     // Get total count of med orders
     // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
-    const inSpace = demoSpaceFilter(medOrders.demoSpace, session);
+    // With ?missionId=, only the orders of that mission's patients: one more condition, so it
+    // can only take orders away (lib/anesthesia/ordersOfMission.ts). Without it, as before.
+    const inSpace = and(demoSpaceFilter(medOrders.demoSpace, session), ordersOfMission(searchParams));
     const [{ value: totalOrders }] = await db
       .select({ value: count() })
       .from(medOrders)

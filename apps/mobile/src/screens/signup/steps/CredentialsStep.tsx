@@ -14,6 +14,7 @@ import { palette } from '../../../utils/colors';
 import { signInGround as ground } from '../../../theme/signInGround';
 import { usePasskey } from '../../../hooks/usePasskey';
 import { typeStyles, fontForWeight } from '../../../theme/typography';
+import { T } from '@firstline/shared/i18n/react';
 
 interface CredentialsStepProps {
   onOpenTerms: () => void;
@@ -137,10 +138,10 @@ export const CredentialsStep: React.FC<CredentialsStepProps> = ({ onOpenTerms })
           {formData.agreedToTerms && <Text style={styles.checkmark}>✓</Text>}
         </View>
         <Text style={styles.termsText}>
-          I agree to the{' '}
+          <T>I agree to the{' '}
           <Text style={styles.termsLink} onPress={onOpenTerms}>
             Terms of Service and Privacy Policy
-          </Text>
+          </Text></T>
         </Text>
       </TouchableOpacity>
 

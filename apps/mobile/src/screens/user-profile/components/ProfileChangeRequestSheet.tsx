@@ -20,7 +20,7 @@ import { FormFooter, FormLayout } from '../../../components/form/FormLayout';
 import { Button } from '../../../components/ui/Button';
 import { RoleIcon } from '../../../components/ui/RoleIcon';
 import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
-import { DoctorSpecialties } from '../../../data';
+import { useSpecialtyChoices } from '../../../hooks/useSpecialtyChoices';
 import { borderRadius, spacing } from '../../../utils/theme';
 import {
   choiceState,
@@ -32,6 +32,7 @@ import {
 } from '../../../utils/profileChangeRequests';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { typeStyles } from '../../../theme/typography';
+import { t } from '@firstline/shared/i18n';
 
 export interface ProfileChangeRequestSheetProps {
   /** The field to ask about; null = closed. */
@@ -55,6 +56,12 @@ export const ProfileChangeRequestSheet: React.FC<ProfileChangeRequestSheetProps>
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // The organization's names for people (cached profile, org-modules D7), plus the ones the
+  // person holds now, so a name no longer offered can still be taken off.
+  const specialtyNames = useSpecialtyChoices(
+    'people',
+    Array.isArray(currentValue) ? (currentValue as unknown[]).filter((v): v is string => typeof v === 'string') : null,
+  );
 
   // Start from the open request's value (or the profile's) each time the sheet opens.
   useEffect(() => {
@@ -120,7 +127,7 @@ export const ProfileChangeRequestSheet: React.FC<ProfileChangeRequestSheetProps>
   const specialtyOptions = (
     <View>
       <Text style={[styles.small, muted]}>Choose up to {MAX_DOCTOR_SPECIALTIES}.</Text>
-      {DoctorSpecialties.map(specialty => {
+      {specialtyNames.map(specialty => {
         const selected = picked.includes(specialty);
         const full = !selected && picked.length >= MAX_DOCTOR_SPECIALTIES;
         return (
@@ -189,7 +196,7 @@ export const ProfileChangeRequestSheet: React.FC<ProfileChangeRequestSheetProps>
               changes once the request is approved.
             </Text>
             <Text style={[styles.now, text]}>
-              {label} now: {describeGatedValue(currentValue, field)}
+              {t('{label} now: {value}', { label, value: describeGatedValue(currentValue, field) })}
             </Text>
             {waiting ? (
               <Text style={[styles.small, { color: isDark ? colors.warning : colors.warningDark }]}>

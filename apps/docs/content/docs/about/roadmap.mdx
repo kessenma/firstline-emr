@@ -61,20 +61,20 @@ release yet; where the code waits on its own branch, the row links to it.
 
 [OpenEMR compatibility](/openemr/) has its own table of what works today and what is still to come.
 
-### Anesthesia record <Beta /> [#anesthesia-record]
+### Anesthesia record <InReview /> [#anesthesia-record]
 
-The [anesthesia record](/clinicians/anesthesia/) is built and marked Beta: it has not yet been
-reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not built yet:
+The [anesthesia record](/clinicians/anesthesia/) is built from research and marked In review: it has not yet been
+reviewed by an anesthesiologist ([Beta features](/admin/beta-features/#in-review)). What is
+on the web and what is in the iPhone app today:
+[On the web and in the iPhone app](/clinicians/anesthesia/#web-and-phone). Not built yet:
 
 | What it will let you do | Status |
 | --- | --- |
-| Ask for anesthesia, and take a request, in the phone app (on the web today: [Asking for anesthesia](/clinicians/anesthesia/asking-for-anesthesia/)) | Planned |
 | Follow a running case live on a second phone, and tap the surgical steps from it | Planned |
-| Write the assessment before surgery in the iPhone app (today only on the web) | Planned |
 | Keep the phone's screen awake while a case is open | Planned |
 | Find the anesthesia record in the chart's exported PDF (today each case prints on its own from the chart) | Planned |
-| Fill the operation note from the case in the iPhone app, as on the web: [Fill from the case](/clinicians/notes/#fill-from-the-case). It reaches phones with the next app release | Being built |
-| Name anesthesia staff as such: an Anesthesia specialty, a care-team role and their kind of provider (for example nurse anesthetist) | Being built |
+| Let a clinic's own staff report which drugs it has, through a link, before the team lands (today the team fills in the [drugs sheet](/clinicians/anesthesia/drugs-on-a-mission/#the-sheet) itself) | Planned |
+| Name anesthesia staff as such: a care-team role and their kind of provider (for example nurse anesthetist). Today an admin can switch the Anesthesia specialty on and give it to people | Being built |
 | See "Triage: cleared" and "Anesthesia: ready" on the patient list | Being explored |
 | Type less during a case: by voice, by reading the monitor with the camera, or from a Bluetooth device | Being explored |
 
@@ -87,7 +87,7 @@ reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not bu
 | Run Firstline all year as an ongoing program, such as a telehealth service, as well as in missions | Planned |
 | Enter your time off and sick days in your settings, so planners see on the calendar who is away and suggestions leave them out | Planned |
 | See statistics per mission down to each case (planned against actual minutes, for example), and a team summary everyone on the mission can see | Planned |
-| Get suggestions from an optional [MedGemma](/admin/medgemma/) model on a computer your organization owns: a specialty at triage, an operation from a diagnosis, a plan explained | Planned |
+| Get suggestions from an optional [MedGemma](/admin/medgemma/) model on a computer your organization owns: an operation from a diagnosis, a plan explained (the specialty at triage is built) | Planned |
 
 ## Mobile and offline
 
@@ -100,13 +100,16 @@ reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not bu
 | Install the app on Android phones from Google Play (today it builds from the code but isn't published). Release-build fixes are on the [`openemr-android-build`](https://github.com/kessenma/firstline-emr/tree/openemr-android-build) branch ([commits](https://github.com/kessenma/firstline-emr/compare/main...openemr-android-build)) | Being explored |
 | Keep working in the web app when the connection drops | Being explored |
 | Reply to patients from the iPhone app's Messages tab (today you reply from the patient's chart) | Being explored |
+| Open everything a notice points at in the iPhone app. A few notices still open a page on the web | Planned |
 
 ## Notifications
 
 | What it will let you do | Status |
 | --- | --- |
-| Get iPhone push notifications and call rings on your own server through Firstline's push gateway, with no Apple key on your server. Built on the [`feat/push-gateway`](https://github.com/kessenma/firstline-emr/tree/feat/push-gateway) branch ([pull request 90](https://github.com/kessenma/firstline-emr/pull/90)); it goes live once the app is on the App Store. The Telegram bots move to their own optional container in the same change | Being built |
+| Get iPhone push notifications and call rings on your own server through Firstline's [push gateway](/services/push-gateway/), with no Apple key on your server. The gateway is live at `push.firstline.care` (30 Dec 2026) and the app is in TestFlight; real pushes are being tested before production turns them on. The Telegram bots moved to their own optional container in the same change | Being tested |
 | Send push notifications that carry only an ID: the phone fetches the text from your server, so neither the gateway nor Apple sees it. This comes after the push gateway | Planned |
+| Tap a notification on the iPhone app and land on what it is about (a chart, My cases, a chat, an admin section or a short sheet). Built on `main`; lock-screen taps reach phones with the next app release | Being built |
+| Test every kind of notice on a test server with one command, [`firstline notices send`](/command-line/notices/) | Done |
 | Push notifications on Android | Being explored |
 
 ## Security and accounts

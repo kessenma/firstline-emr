@@ -40,6 +40,7 @@ your browser's print dialog to keep a file) or a FHIR file for another system. W
 </Callout>
 
 ## Export a chart
+<Tags of="web-only export" />
 
 <Steps>
 <Step>
@@ -76,6 +77,7 @@ For a PDF, click **Continue**, then pick a printer or **Save as PDF**. For the F
 </Shot>
 
 ## What the PDF contains
+<Tags of="web-only export" />
 
 A header with the patient's name (or initials), the record number (full PDF only) and export
 date, then:
@@ -100,12 +102,13 @@ date, then:
   occupation, smoking, drinking, other drugs, coordinator, who triaged the patient, and the lead
   surgeon
 
-The PDF doesn't print the anesthesia record (beta): [print a case](/clinicians/anesthesia/after/#on-the-web-and-on-paper)
+The PDF doesn't print the anesthesia record (in review): [print a case](/clinicians/anesthesia/after/#on-the-web-and-on-paper)
 from the chart's **Anesthesia** section. The data the export is built from carries each case
 with its drips, where the patient went and its kind; a paper page is listed with when it was
 added, never the picture, and the anonymous data leaves out who took over.
 
 ## What the anonymous PDF leaves out
+<Tags of="web-only export" />
 
 It prints initials (e.g. "M. Q.") instead of the name and the birth year instead of the date of
 birth. It leaves out:
@@ -132,6 +135,7 @@ before sharing any export outside the care team.
 </Shot>
 
 ## The FHIR file
+<Tags of="web-only export" />
 
 A FHIR file is the chart in a format OpenEMR and many other systems read. It holds the name and
 contact details, and leaves out photos and other media, Telegram messages, video calls, staff chat
@@ -139,6 +143,7 @@ and draft notes. There is no anonymous version. What it holds, and how admins ex
 [Export charts as FHIR](/openemr/export/).
 
 ## Share a patient with a colleague instead
+<Tags of="online export messaging" />
 
 No export needed: click **Send to Chat** at the top of the chart (web or iPhone), pick a colleague
 and optionally add a message under **Attach Message (Optional)**. They get a patient card in their

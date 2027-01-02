@@ -1,6 +1,8 @@
 ---
-title: Local anesthetic limit check (beta)
+title: Local anesthetic limit check (in review)
 description: What the anesthesia record's one check shows for local anesthetics, how it asks before a dose that passes the limit, and what it does not do.
+modules:
+  - anesthesia_record
 keyFiles:
   - packages/shared/src/anesthesia/localAnestheticLimits.ts
   - apps/mobile/src/components/patient-chart/anesthesia/LimitCheck.tsx
@@ -12,6 +14,7 @@ code:
   - apps/mobile/src/utils/anesthesia/limitChoice.ts
   - apps/mobile/src/utils/anesthesia/limitGaps.ts
   - apps/mobile/src/components/patient-chart/anesthesia/DosePanel.tsx
+  - apps/mobile/src/utils/anesthesia/shortCase.ts
   - packages/shared/src/anesthesia/limitChoiceSave.ts
   - apps/web/components/adminDashboard/sections/beta-features/anesthesia/LimitTableCard.tsx
   - apps/web/db/schema/anesthesia.ts
@@ -28,9 +31,11 @@ compares it with a limit table your organization picks. In the app's words: "A c
 advice. The clinician decides."
 
 ## Off until an admin picks a table
+<Tags of="partly anesthesia" />
 
 Published limits differ, so Firstline doesn't choose for you. Until an admin
 [picks a table](/admin/anesthesia-settings/#local-anesthetic-limit-table), there is no check.
+Picking a table needs a connection; the phone then checks without one.
 
 | Table | Drugs | Source, as the app names it |
 | --- | --- | --- |
@@ -43,11 +48,12 @@ The limits themselves are in the app, each beside its source. These docs don't r
 <Shot id="aneslimit-01-about" where="ios-sim" alt="The About the limit check sheet: what the check does, the table in use with its source, and the start of the list What it does not do">
   iOS app in the simulator, local stack, a limit table picked. A case with one local anesthetic
   dose, the info button of the Local anesthetic limit check block: the sheet as it opens, with
-  the Beta line above it, down to The table and the start of What it does not do. Do not drag
-  the sheet up: it then covers the Beta line. Keep the limit numbers out of the picture.
+  the In review line above it, down to The table and the start of What it does not do. Do not drag
+  the sheet up: it then covers the In review line. Keep the limit numbers out of the picture.
 </Shot>
 
 ## What it shows
+<Tags of="offline anesthesia" />
 
 For a drug in the chosen table, the dose form:
 
@@ -58,16 +64,19 @@ For a drug in the chosen table, the dose form:
 The **Now** tab and the **Summary** show the same lines.
 
 ## "Save anyway?"
+<Tags of="syncs-later anesthesia" />
 
 A dose that would pass the limit asks once, under **Over the limit in your table**. **Save
 anyway** saves it; **Go back** returns to the form. A dose is never refused.
 
 ## Two local anesthetics
+<Tags of="offline anesthesia" />
 
 Each drug's percent is shown, and the percentages are added. The question is also asked when
 only the total passes the limit.
 
 ## What it does not do
+<Tags of="offline anesthesia" />
 
 - It proposes no dose.
 - It uses the weight on the chart as recorded. With no weight, only the table's maximum in mg
@@ -75,6 +84,13 @@ only the total passes the limit.
 - It doesn't adjust for age, pregnancy, or heart, liver or kidney disease.
 - It counts only doses charted in this case, in mg or as a volume and a strength. It keeps no
   24-hour total.
+- A [short case](/clinicians/anesthesia/short-cases/) is a case of its own. A block charted
+  there and local anesthetic charted in an operation the same day are two checks, and neither
+  counts the other. The short case's screen and its dose form say so: "The limit check counts
+  the doses of this short case only."
+- It does not count [drips](/clinicians/anesthesia/drips/). When a case has a drip of a drug in
+  the table, the check's block says so: "Drips are not counted by this check. 1 drip of a drug
+  in this table is left out."
 - A drug that isn't in the table gets no check. For a local anesthetic that another published
   table lists (bupivacaine under LoAD Calc), the dose form, the read-back and the check's block
   say so: "The limit table in use has no row for bupivacaine. This dose is not checked." Any

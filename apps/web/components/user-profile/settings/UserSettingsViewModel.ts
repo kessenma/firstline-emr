@@ -39,6 +39,9 @@ interface UserSettings {
   lastViewSessionId?: string;
   themeMode?: ThemeMode;
   unitSystem?: UnitSystem;
+  /** Display formats (docs/features/languages README D21). The clock is main's timeFormat below. */
+  numberFormat?: string;
+  dateFormat?: string;
   /** D14: where the app opens after signing in (my-cases contract, user_settings). */
   startScreen?: StartScreen;
   /** D6: the "Case list" notification switch. */

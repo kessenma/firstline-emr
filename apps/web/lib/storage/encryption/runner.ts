@@ -12,7 +12,7 @@
 //     one (a rotation), when an admin asks for one, or an hour after one that left files
 //     it couldn't move;
 //   - every six hours, a short pass over the files written since the last one (files a
-//     notifications server still on the previous key stored, a restored folder).
+//     telegram-bots container still on the previous key stored, a restored folder).
 // It never runs on a demo server, without a usable storage key, or while paused.
 //
 // Pace: one file at a time, a short pause after each, and reads limited to

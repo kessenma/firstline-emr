@@ -3,6 +3,7 @@ title: Data and privacy
 description: Where Firstline keeps patient data, what leaves your server and to whom, and what Firstline is not.
 code:
   - apps/web/components/adminDashboard/sections/privacy-settings/
+  - apps/mobile/src/components/admin/sections/privacySettings/
   - packages/shared/src/org/privacySettings.ts
   - apps/web/db/migrations/0083_org_privacy_settings.sql
   - apps/powersync-server/config/sync-rules.yaml
@@ -47,7 +48,7 @@ outside services listed below, such as Telegram and Apple.
 | Goes to | What | When |
 | --- | --- | --- |
 | **Telegram** | Everything exchanged with patients: messages, photos, videos, voice notes, staff replies with the staff member's name, and Firstline's links (intake form, video calls, prescriptions and their access codes) | Always, if you use the Telegram bot |
-| **Apple push notifications** | Staff notifications. Ones about a patient say only what kind of notice it is, with no patient name or message text, unless an admin sets the [staff bot's](/admin/staff-bot/#settings) **How much a notice says** to **Full** | When your server sends push to the iPhone app (see [below](#the-iphone-app-and-notifications)) |
+| **Firstline's push gateway, then Apple** | Staff notifications: the phone's push address, the notice text and, for a call, the caller's name. Notices about a patient say only what kind of notice it is, with no patient name or message text, unless an admin sets the [staff bot's](/admin/staff-bot/#settings) **How much a notice says** to **Full**. The gateway keeps none of it | If an admin turns on iPhone push (see [below](#the-iphone-app-and-notifications)) |
 | **Telegram (staff bot)** | Short notices to staff who connect Telegram. By default only that something happened, with no names; an admin can choose more detail, up to the full notification text | If you turn on the [staff Telegram bot](/admin/staff-bot/) |
 | **Apple speech recognition** | Voice dictation for notes, on iPhones that can't recognize speech on the phone itself | When staff dictate notes |
 | **GitHub** | The repository, branch and commit your server runs, to see whether a newer version exists. Nothing about patients or staff | At most once a day, unless `FIRSTLINE_UPDATE_CHECK=off` (see [Running your server](/self-hosting/running-your-server/)) |
@@ -74,14 +75,39 @@ app talks only to that server (see [The iPhone app with your server](/self-hosti
 
 How staff get notices when the app is closed is a choice your admin makes:
 
-- **Apple push.** Apple accepts pushes to the App Store app only when they are signed with the
-  publisher's key, which stays on Firstline's own servers (such as the demo). Your server can send
-  push only to [your own copy of the app](/publishing/push/).
+- **iPhone push.** Off until an admin turns it on. Apple accepts pushes to the App Store app only
+  when they are signed with the publisher's key. That key stays on [Firstline's push
+  gateway](/services/push-gateway/), so your server sends each push there, and the gateway signs it
+  and passes it to Apple. The gateway stores no notice text and keeps no record of what it sent. An
+  organization with [its own copy of the app](/publishing/push/) runs its own gateway instead.
 - **Telegram instead.** With the [staff Telegram bot](/admin/staff-bot/), notices go to staff in
-  Telegram and nothing goes to Apple's push service. The app checks your server and offers Telegram
+  Telegram. With push off, nothing goes to the gateway or to Apple, and the app offers Telegram
   instead of asking for notification permission.
 
-See [Notifications](/admin/notifications/) and [Telegram bot and push](/services/telegram-bot/).
+See [Notifications](/admin/notifications/) and [Service: push gateway](/services/push-gateway/).
+
+## Pages that open without an account
+
+A few pages open for someone who has a link and no account: a patient's intake form and
+prescription, the pharmacist's page, a video call, and the page for local staff.
+
+**The page for local staff** belongs to the anesthesia record (in review). The people who keep a
+mission's drugs sheet make a link and a six-digit code for one named person at a clinic, who
+reports which of the sheet's drugs are on site. See
+[Ask the clinic](/clinicians/anesthesia/drugs-on-a-mission/#ask-the-clinic).
+
+- **What that person sees**, after the code: your organization's name, the mission's name, the name
+  of whoever made the link, and each drug's name, strength and count unit. No number and no note of
+  the sheet, nothing about a patient or a case, and no account, email or id.
+- **What is stored**: the name and role typed for the link, who made it and when, and the report
+  as sent (the sender's name and role, an answer per drug, a short note). Each open and each send
+  is recorded with its time. The sender's network address is stored only as a keyed hash.
+- **The link and the code** are stored as hashes. They are shown once, to the person who made the
+  link, and cannot be read back. Wrong codes make the page wait and then lock the link.
+- The report stays on your server. It is not copied to phones, and it is not in a backup. It is
+  removed with its mission.
+- A link ends on its date (3, 7 or 14 days), when a keeper ends it, when the report is taken, and
+  when the mission is completed.
 
 ## On staff phones
 
@@ -98,7 +124,7 @@ See [Notifications](/admin/notifications/) and [Telegram bot and push](/services
   patient list and its search, notifications), can't be screenshotted while they are on screen;
   other screens, such as the profile, can. iPhones can't block screenshots: after one of
   those screens, the app shows a short reminder to delete it. Admins can turn this off in
-  **Privacy Settings**.
+  **Privacy Settings**, on the web admin or in the phone app's **Admin** tab.
 - Signing out can also remove the phone's patient data (see [Signing
   out](/clinicians/mobile-app/#signing-out)). Denying an account signs it out of every phone.
 - Ask staff to use a passcode and to tell an admin straight away if a phone is lost.
@@ -121,8 +147,8 @@ to your object storage as a backup and deleted once the notes are written.
 - **Not certified** for HIPAA, GDPR or any other regulation. How the software maps to both, and
   what your organization does itself: [HIPAA and GDPR](/leadership/hipaa-and-gdpr/).
 - **Not independently audited** for security.
-- **Not end-to-end encrypted.** Connections use HTTPS, but your server, Telegram and Apple can read
-  what passes through them.
+- **Not end-to-end encrypted.** Connections use HTTPS, but your server, Telegram, Firstline's push
+  gateway and Apple can read what passes through them.
 
 Your organization decides who gets accounts, who holds admin rights, and where backups are kept.
 

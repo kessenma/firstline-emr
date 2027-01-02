@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/accordion";
 import { Label } from "@radix-ui/react-label";
 import { RoleChip } from "@/components/ui/RoleChip";
+import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
 import { getRoleCssVar } from "@firstline/shared/theme";
 import { useGlobalContext } from "../globalContext/GlobalContext";
 import { ConfirmModal } from "@/components/ui/modal";
@@ -70,6 +71,8 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
   const demo = useDemo();
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  // My cases and the Theatre list are the surgery module's (org-modules seam).
+  const surgeryOn = useModule(SURGERY_MODULE);
   const [leaveError, setLeaveError] = useState<string | null>(null);
 
   const handleLeaveDemo = async () => {
@@ -107,8 +110,12 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
   const menuItems = [
     { href: "/home", icon: Home, label: "Home" },
     { href: "/patient-dashboard", icon: Grid3X3, label: "Patient Dashboard" },
-    { href: "/my-cases", icon: CalendarClock, label: "My cases" },
-    { href: "/theatre-list", icon: CalendarClock, label: "Theatre list" },
+    ...(surgeryOn
+      ? [
+          { href: "/my-cases", icon: CalendarClock, label: "My cases" },
+          { href: "/theatre-list", icon: CalendarClock, label: "Theatre list" },
+        ]
+      : []),
     { href: "/my-profile", icon: Settings, label: "My Profile" },
     ...(user.isAdmin
       ? [{ href: "/admin", icon: ClipboardList, label: "Admin Dashboard" }]

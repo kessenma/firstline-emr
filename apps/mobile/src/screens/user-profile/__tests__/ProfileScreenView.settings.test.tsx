@@ -27,7 +27,7 @@ jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id
 jest.mock('../../../contexts/DownloadProgressContext', () => ({
   useDownloadProgress: () => ({ downloads: [], isAnyDownloading: false, totalProgress: 0, downloadCount: 0 }),
 }));
-jest.mock('../../../hooks/useOrgProfile', () => ({ useIsDemo: () => false }));
+jest.mock('../../../hooks/useOrgProfile', () => ({ useIsDemo: () => false, useOrgProfile: () => ({ profile: null }) }));
 jest.mock('../../../hooks/useMissions', () => ({
   useMissions: () => ({ missions: [], loading: false }),
   useMyMissions: () => ({ missions: [], loading: false }),
@@ -66,6 +66,11 @@ jest.mock('../../../components/demo/DemoHeaderMark', () => ({ DemoHeaderMark: ()
 jest.mock('../../../components/form/FormLayout', () => ({ FormLayout: () => null, FormFooter: () => null }));
 jest.mock('../../../components/ui/DownloadProgressBadge', () => ({ DownloadProgressBadge: () => null }));
 jest.mock('../../../components/ui/RoleIcon', () => ({ RoleIcon: () => null }));
+// Profile reads a notice's open request from the route contexts (no navigator here).
+jest.mock('@react-navigation/native', () => {
+  const { createContext } = require('react');
+  return { NavigationContext: createContext(undefined), NavigationRouteContext: createContext(undefined) };
+});
 
 import ProfileScreenView from '../ProfileScreenView';
 

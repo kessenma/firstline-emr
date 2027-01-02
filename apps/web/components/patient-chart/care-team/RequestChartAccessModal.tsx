@@ -21,12 +21,13 @@ import {
   CHART_LOOK_EXPLANATION,
   CHART_LOOK_REASON_MAX,
   checkLookReason,
-  getRolesForAccountType,
-  ROLE_LABELS,
-  ROLE_DESCRIPTIONS,
+  careTeamRoleDescription,
+  careTeamRolesOffered,
+  careTeamRoleWord,
   type CareTeamRole,
 } from "@firstline/shared/care-team";
 import { isClinician } from "@firstline/shared/user";
+import { useOrg } from "@/components/org/OrgProvider";
 
 interface RequestChartAccessModalProps {
   open: boolean;
@@ -58,7 +59,9 @@ export function RequestChartAccessModal({
 }: RequestChartAccessModalProps) {
   const { data: session } = useSession();
   const accountType = (session?.user as any)?.accountType as string | undefined;
-  const availableRoles = getRolesForAccountType(accountType || "");
+  // Words and roles follow the modules (org-modules D8).
+  const org = useOrg();
+  const availableRoles = careTeamRolesOffered(accountType || "", org);
 
   const [selectedRole, setSelectedRole] = useState<string>("");
   const [joining, setJoining] = useState(false);
@@ -159,9 +162,9 @@ export function RequestChartAccessModal({
           >
             {availableRoles.map((role) => (
               <RadioCard.Item key={role} value={role}>
-                <div className="text-sm font-medium">{ROLE_LABELS[role]}</div>
+                <div className="text-sm font-medium">{careTeamRoleWord(role, org)}</div>
                 <div className="text-xs text-muted-foreground">
-                  {ROLE_DESCRIPTIONS[role]}
+                  {careTeamRoleDescription(role, org)}
                 </div>
               </RadioCard.Item>
             ))}

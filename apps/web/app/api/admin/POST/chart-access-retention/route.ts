@@ -7,17 +7,16 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { db } from "@/db";
-import { verifySessionFromRequest } from "@/lib/dal";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
 import { invalidateOrgProfile } from "@/lib/org/profile";
 import { purgeExpiredChartAccess } from "@/lib/patient/chartAccessRecord";
 import { isRetentionChoice } from "@firstline/shared/care-team";
 
 export async function POST(request: NextRequest) {
-  const session = await verifySessionFromRequest(request);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!session.isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const session = await requireAdmin(request);
+  if (session instanceof NextResponse) return session;
 
   const body = (await request.json().catch(() => null)) as { days?: unknown } | null;
   const days = body?.days;
