@@ -22,7 +22,8 @@ final class OnDeviceLlm: NSObject {
   @objc static func requiresMainQueueSetup() -> Bool { false }
 
   @objc func constantsToExport() -> [AnyHashable: Any]! {
-    #if DEBUG
+    // "debugBuild" only opens the test transcript hook in JS (see debugTranscript below).
+    #if DEBUG || ONDEVICELLM_DEBUG_HOOK
       let debug = true
     #else
       let debug = false
@@ -216,9 +217,11 @@ final class OnDeviceLlm: NSObject {
   }
 
   /// Debug builds only: the text of Documents/note-model-debug.txt. Release builds resolve nil.
+  /// ONDEVICELLM_DEBUG_HOOK lets a local Release simulator build (which needs no Metro) use it
+  /// too; no shipped build sets it.
   @objc(debugTranscript:rejecter:)
   func debugTranscript(_ resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
-    #if DEBUG
+    #if DEBUG || ONDEVICELLM_DEBUG_HOOK
       let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
         .appendingPathComponent("note-model-debug.txt")
       resolve(try? String(contentsOf: url, encoding: .utf8))
