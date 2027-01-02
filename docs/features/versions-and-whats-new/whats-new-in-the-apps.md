@@ -197,6 +197,14 @@ Admin → Server Setup → Version card → "This release" (IT lines, upgrade no
 | A line in an unknown group in an old app build | The reader shows unknown groups under "Other", never crashes | 3A |
 | Arabic screens (right to left) | Lines stay English, laid out left to right in their row (W9) | 3B, 3C |
 | Old phone builds | Untouched: they never read the file | none |
+| Fresh install closed before signing in (a server is chosen by then) | The stamp is written at the first start, before any server can be chosen, and holds every phone line an admin could read: the first sign-in later shows nothing | 3C |
+| After a first sign-in, Data Preferences opens by itself | The sheet waits until it is done (on a demo there is none, and no sheet either) | 3C |
+| A staff call or a video call is up when Home shows | The sheet waits and opens after the call, while Home is still in front | 3C |
+| Any other bottom sheet is open over Home | The sheet waits for it to close | 3C |
+| The DEBUG row, pressed in Settings (a sheet) | Settings closes first; the sheet opens once it has left (no sheet over a sheet) | 3C |
+| A staff person signs out and an admin signs in on the same phone | The seen set follows the last reader: the admin's own lines show once | 3C |
+| Android release builds | Never "In testing": Play gives no testing-track signal, only dev builds count as test builds | 3C |
+| Profile's "New" tags after the sheet showed | Tags compare with the seen set the run started with, so they stay until the app is started again | 3C |
 
 ## Phases
 
@@ -241,14 +249,35 @@ Setup, then the optional extras. Each phase adds its own line to `CHANGELOG.md` 
 
 ### 3C: the phone sheet and Profile (needs a phone release)
 
-- [ ] What's new list and sheet; Profile → What's new row (next to `AppVersionFooter`) with
+- [x] What's new list and sheet; Profile → What's new row (next to `AppVersionFooter`) with
       "New" tags; `launchPrompt` wired after the gates; TestFlight "In testing"; the "Changes on
       the web" link (Q6); the DEBUG row.
-- [ ] Docs: `clinicians/mobile-app` ("Your profile"): the row and the once-after-update sheet;
+- [x] Docs: `clinicians/mobile-app` ("Your profile"): the row and the once-after-update sheet;
       screenshots from the simulator.
 - **Done when:** on a simulator, a build with a stored older version shows the sheet once and not
   after a relaunch; a fresh install shows none; Profile opens it any time; jest covers every
   `launchPrompt` path.
+- **Built (2 Jan 2027, `feat/whats-new-3c`):** rules in `apps/mobile/src/whatsNew/` (`rules.ts`
+  reader and `launchStep`, `launchController.ts` timing, `launchState.ts` start of the run,
+  `seenStore.ts` the MMKV key, `testBuild.ts`, `signals.ts`); `components/whats-new/` (list,
+  sheet, the host mounted in `MainNavigator`); `WhatsNewScreen` in the Profile stack. What differs
+  from the plan:
+  - The host sits in `MainNavigator`, which `App.tsx` draws only past every gate, rather than a
+    check in each gate; Home says when it is in front (`useFocusEffect`).
+  - A fresh install is read while `App.tsx` loads (nothing stored, no server chosen) and is stamped
+    at once with every phone line an admin could read, so closing the app before signing in
+    doesn't turn the first sign-in into an "update".
+  - No `whatsNew.debugForce` key: the DEBUG row raises the sheet directly (it doesn't clear the
+    stored set either; `forced` ignores it).
+  - TestFlight: react-native-device-info's `getInstallerPackageNameSync()` on iOS ("TestFlight",
+    or "Other" for a simulator and ad hoc or development installs, counts as a test build;
+    "AppStore" doesn't). Android release builds never count: no clear signal.
+  - Profile's "New" tags compare with the seen set as the run started (like the web page's tags
+    lasting until the next visit).
+  Checks: phone types 0 errors, jest 529 suites / 6238 tests, shared `bun test` 3170, web
+  `bun test` 6127 pass, 0 fail. Simulator (iPhone 18 Pro Max, the live demo with the host's demo
+  check switched off in a look-only bundle): fresh install no sheet; an older stored set shows it
+  once and not after a relaunch; Profile lists it any time, with New tags; the DEBUG row raises it.
 
 ### 3D: Server Setup
 
@@ -326,7 +355,7 @@ All answered on 29 Dec 2026 on the `whats-new-apps` board, each with the recomme
 | --- | --- |
 | 3A Shared reader | Built on `feat/whats-new-3a`, not merged |
 | 3B Web page and dot | Not started |
-| 3C Phone sheet and Profile | Not started |
+| 3C Phone sheet and Profile | Built on `feat/whats-new-3c`, not merged |
 | 3D Server Setup | Not started; second half after `v1.0.0` |
 | 3E1 Docs filter and feed | Not started |
 | 3E2 Update screen lists the update | Not started; after the parent plan's Phase 1 |

@@ -41,10 +41,11 @@ describe('Turned', () => {
     expect(views[0].props.style).toEqual({ transform: [{ scaleX: -1 }] });
   });
 
-  it('no icon takes the turn as its own style any more, and the 19 arrows use Turned', () => {
+  it('no icon takes the turn as its own style any more, and the 21 arrows use Turned', () => {
     const all = files(SRC).map((f) => fs.readFileSync(f, 'utf8'));
     expect(all.filter((s) => s.includes('style={turnsWithDirection()}'))).toHaveLength(0);
     const uses = all.reduce((n, s) => n + (s.split('<Turned>').length - 1), 0);
-    expect(uses).toBe(19);
+    // 21: the two What's new chevrons (Profile's row, a folded earlier version) joined the 19.
+    expect(uses).toBe(21);
   });
 });

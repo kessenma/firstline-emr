@@ -1,3 +1,4 @@
+- 2027-01-02: What's new opens once after the app updates, and any time from Profile.
 - 2027-01-02: What works offline names a mission's drugs sheet: read by everyone on the mission, changed by the people who keep it.
 - 2027-01-02: What works offline names charting an anesthesia case with its drips and where the patient went; changing a mission's anesthesia settings is listed under what needs a connection.
 - 2027-01-01: A short anesthesia record for work outside an operation can be started and charted on the phone, on one screen, also without a connection.

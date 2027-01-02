@@ -70,6 +70,7 @@ import { lastFour } from './src/utils/logSafe';
 import { settleDirectionAtStart, startLanguage } from './src/i18n';
 import { startDisplayFormats } from './src/hooks/useDisplayFormats';
 import { alignTextToStart } from './src/i18n/startAligned';
+import { captureLaunchState } from './src/whatsNew/launchState';
 
 // The language of this phone, decided while this file loads: before any screen is drawn,
 // from storage alone (docs/features/languages). In an English-only build it does nothing.
@@ -79,6 +80,9 @@ startLanguage();
 startDisplayFormats();
 // Arabic: text with no alignment of its own starts at the right edge (i18n/startAligned.tsx).
 alignTextToStart();
+// What's new: was this phone set up before this start? Read before any screen can choose a
+// server, so a fresh install is told from an update (whatsNew/launchState.ts). Storage only.
+captureLaunchState();
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {

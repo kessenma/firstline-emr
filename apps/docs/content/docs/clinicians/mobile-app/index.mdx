@@ -43,6 +43,10 @@ code:
   - apps/mobile/src/hooks/useStatusSet.ts
   - apps/mobile/src/hooks/useSpecialtyChoices.ts
   - apps/mobile/src/utils/patientStatusRules.ts
+  - apps/mobile/src/whatsNew/
+  - apps/mobile/src/components/whats-new/
+  - apps/mobile/src/screens/user-profile/WhatsNewScreen.tsx
+  - packages/shared/src/whatsNew/
 ---
 
 The iPhone app (it also runs on iPad) keeps a copy of the patient records on your phone, so you can
@@ -289,6 +293,27 @@ phone, so they open without signal.
 Edit your details in **Profile**. Account type and specialties show **Request a change**: an admin
 approves or declines it (admins change them directly). On every edit form, **Save** and **Cancel**
 stay above the tab bar and the keyboard.
+
+### What's new
+<Tags of="offline account" />
+
+- After the app updates, **What's new** opens once on **Home**: what changed in this version, for
+  your kind of account. **Done** closes it. It doesn't open on a new install or on the demo.
+- **Profile** → **What's new**, just above the version number, shows the same list any time.
+  Lines that came with this update are marked **New**; earlier versions are folded below.
+- TestFlight builds also list what is being tried out, under **In testing**.
+- The list holds the phone's changes. **Changes on the web** opens your server's What's new page,
+  and **The full changelog** opens [What's new](/about/whats-new/) in these docs.
+
+<Shots>
+  <Shot id="mobile-22-whats-new-sheet" where="ios-sim" alt="The What's new sheet over Home after an update, with the In testing lines under their group icons and a Done button">
+    iOS app in the simulator, local demo, a TestFlight-like build. Store an older seen set, start
+    the app signed in, wait on Home.
+  </Shot>
+  <Shot id="mobile-23-whats-new-profile" where="ios-sim" alt="Profile, What's new: this version's lines with New tags, earlier versions folded below, and the two links">
+    Profile → What's new in the same run.
+  </Shot>
+</Shots>
 
 ## Signing out
 <Tags of="offline account" />
