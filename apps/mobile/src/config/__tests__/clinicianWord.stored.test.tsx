@@ -179,6 +179,7 @@ describe('stored and sent values stay as they were', () => {
       'Home',
       'HomeMain',
       'Messages',
+      'MissionDrugs',
       'ModuleOff',
       'MyCases',
       'Notifications',

@@ -22,6 +22,7 @@ export type SpecialUploadHandler =
   | 'patient_encounters'
   | 'patient_observations'
   | 'anesthesia'
+  | 'mission_drug_sheet_rows'
   | 'case_list_drafts';
 
 const readOnly = (reason: string): UploadRoute => ({ kind: 'serverWrittenOnly', reason });
@@ -107,12 +108,15 @@ export const UPLOAD_ROUTES = {
   la_limit_tables: readOnly('an admin picks the limit table with POST /api/anesthesia/limit-table'),
   // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md, "What the phone changes").
   // A drip's steps and the handoff are entries of the record: they upload after their case,
-  // like doses (anesthesiaUpload.ts), and are never deleted. The other three are read-only.
+  // like doses (anesthesiaUpload.ts), and are never deleted. Requests and settings are read-only.
   case_infusion_steps: anesthesiaEntry(),
   case_handoffs: anesthesiaEntry(),
   anesthesia_requests: readOnly('asked and taken through /api/anesthesia/requests, online; the phone reads the synced rows'),
   mission_anesthesia_settings: readOnly('the anesthesia lead and admins change them through /api/anesthesia/mission-settings'),
-  mission_drug_sheet_rows: readOnly('read-only on the phone until the drugs sheet is built for it'),
+  // A mission's drugs sheet (drugs-on-a-mission, DR3): a keeper changes a row offline; each
+  // changed row goes to PUT /anesthesia/drug-sheet part by part (drugSheetUpload.ts). The phone
+  // never adds a row and never deletes one.
+  mission_drug_sheet_rows: { kind: 'special', handler: 'mission_drug_sheet_rows' },
   // My cases (docs/features/my-cases/contract.md): changes go through /api/my-cases and sync back.
   case_list: readOnly(MY_CASES),
   case_assignments: readOnly(MY_CASES),
