@@ -117,9 +117,9 @@ func testDB(t *testing.T) *sql.DB {
 	mustExec(t, db, `DELETE FROM staff_bot_settings`)
 	mustExec(t, db, `DELETE FROM users WHERE id IN ($1, $2, $3)`, testUserA, testUserB, testPending)
 	mustExec(t, db, `INSERT INTO users (id, email, first_name, last_name, account_type, authorized) VALUES
-		($1, 'a@outbox.test', 'A', 'Test', 'Doctor', true),
-		($2, 'b@outbox.test', 'B', 'Test', 'Doctor', true),
-		($3, 'c@outbox.test', 'C', 'Pending', 'Doctor', NULL)`, testUserA, testUserB, testPending)
+		($1, 'a@outbox.test', 'A', 'Test', 'Clinician', true),
+		($2, 'b@outbox.test', 'B', 'Test', 'Clinician', true),
+		($3, 'c@outbox.test', 'C', 'Pending', 'Clinician', NULL)`, testUserA, testUserB, testPending)
 	mustExec(t, db, `INSERT INTO staff_bot_settings (id, enabled, bot_id) VALUES (1, true, $1)`, testBotID)
 	link(t, db, testUserA, testChatA, "active")
 	link(t, db, testUserB, testChatB, "active")

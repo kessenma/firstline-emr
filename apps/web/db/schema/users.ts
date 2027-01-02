@@ -18,7 +18,7 @@ import { providerKinds } from "./providerKinds";
 
 // Enums
 export const accountTypeEnum = pgEnum("account_type", [
-  "Doctor",
+  "Clinician",
   "Triage",
 ]);
 export const genderEnum = pgEnum("gender", ["Male", "Female"]);

@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { BUILTIN_PROVIDER_KINDS } from "@/lib/providerKinds/builtin";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
+import { CLINICIAN, CLINICIAN_WORDS, TRIAGE } from "@firstline/shared/user";
 
 const WEB = join(import.meta.dir, "..", "..");
 const MIGRATIONS = join(WEB, "db", "migrations");
@@ -139,9 +139,11 @@ describe("the stored account words in the live SQL files", () => {
   const WORD = /doctor|clinician|triage/i;
 
   test("account_words.sql spells them, each once, and compares nothing but the word it is handed", () => {
-    expect(literals(words).sort()).toEqual(["Clinician", CLINICIAN, TRIAGE].sort());
+    // Both words a clinician can be stored under: the one from before the rename first.
+    const before = CLINICIAN_WORDS.find((word) => word !== CLINICIAN)!;
+    expect(literals(words).sort()).toEqual([before, CLINICIAN, TRIAGE].sort());
     const code = withoutComments(words).replace(/\s+/g, " ");
-    expect(code).toContain(`SELECT coalesce(p_account_type IN ('${CLINICIAN}', 'Clinician'), false)`);
+    expect(code).toContain(`SELECT coalesce(p_account_type IN ('${before}', '${CLINICIAN}'), false)`);
     expect(code).toContain(`SELECT coalesce(p_is_admin, false) OR coalesce(p_account_type = '${TRIAGE}', false)`);
     // No table is read: the answer depends on the two arguments alone.
     expect(code).not.toMatch(/\b(from|join)\b/i);
@@ -174,9 +176,9 @@ describe("the stored account words in the live SQL files", () => {
     }
   });
 
-  test("the baseline names the two words once, where the enum is made (the rename changes that line)", () => {
+  test("the baseline names the two words once, where the enum is made (the rename changed that line)", () => {
     const baseline = readFileSync(join(WEB, "db", "baseline", "schema.sql"), "utf8");
-    const spelled = new RegExp(`'(${CLINICIAN}|Clinician|${TRIAGE})'`);
+    const spelled = new RegExp(`'(${CLINICIAN_WORDS.join("|")}|${TRIAGE})'`);
     const lines = baseline.split("\n").filter((line) => spelled.test(line));
     expect(lines).toEqual([`CREATE TYPE "public"."account_type" AS ENUM('${CLINICIAN}', '${TRIAGE}');`]);
   });

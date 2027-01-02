@@ -4,7 +4,7 @@
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
 -- covers-journal-through: 0119_display_formats_and_draft_languages
 
-CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
+CREATE TYPE "public"."account_type" AS ENUM('Clinician', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
 CREATE TYPE "public"."gender" AS ENUM('Male', 'Female');
 CREATE TYPE "public"."admin_notification_type" AS ENUM('announcement', 'alert', 'reminder');

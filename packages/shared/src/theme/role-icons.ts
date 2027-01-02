@@ -9,7 +9,7 @@
 
 import { ACCOUNT_TYPE_WORDS, type AccountType } from '../patient/enums';
 import { roleColors } from './roles';
-import { CLINICIAN, TRIAGE } from '../user/accountTypes';
+import { CLINICIAN, TRIAGE, isClinician } from '../user/accountTypes';
 
 /** Lucide icon names used for roles. Present in both lucide-react and lucide-react-native. */
 export type RoleIconName =
@@ -81,6 +81,9 @@ export function getRoleTheme(accountType?: string | null): RoleTheme {
   if (accountType && accountType in roleThemes) {
     return roleThemes[accountType as RoleKey];
   }
+  // A clinician under the word stored before the cutover (an old note's editor, a row not
+  // downloaded again yet) keeps the clinician's theme.
+  if (isClinician(accountType)) return roleThemes[CLINICIAN];
   return DEFAULT_ROLE_THEME;
 }
 

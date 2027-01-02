@@ -18,13 +18,13 @@ const NOT_WORDS = ['doctor', 'DOCTOR', 'clinician', ' Doctor', 'Doctor ', 'Docto
   'Nurse', 'Admin', 'Coordinator', 'Unknown', '', null, undefined, 0, 1, true, {}, [], ['Doctor']];
 
 describe('the stored account words', () => {
-  test('until the cutover the word written for a clinician is Doctor, and for triage Triage', () => {
-    expect(CLINICIAN).toBe('Doctor');
+  test('since the cutover the word written for a clinician is Clinician, and for triage Triage', () => {
+    expect(CLINICIAN).toBe('Clinician');
     expect(TRIAGE).toBe('Triage');
-    expect([...STORED_ACCOUNT_TYPES]).toEqual(['Doctor', 'Triage']);
+    expect([...STORED_ACCOUNT_TYPES]).toEqual(['Clinician', 'Triage']);
   });
 
-  test('a clinician is read under the word of today and under the word after the rename', () => {
+  test('a clinician is read under the word of today and under the word from before the rename', () => {
     expect(isClinician('Doctor')).toBe(true);
     expect(isClinician('Clinician')).toBe(true);
     expect([...CLINICIAN_WORDS].sort()).toEqual(['Clinician', 'Doctor']);
@@ -52,10 +52,10 @@ describe('the stored account words', () => {
 
   test('known means a clinician or triage; storable means the two words written today', () => {
     expect(['Doctor', 'Clinician', 'Triage'].map(isKnownAccountType)).toEqual([true, true, true]);
-    expect(isStoredAccountType('Doctor')).toBe(true);
+    expect(isStoredAccountType('Clinician')).toBe(true);
     expect(isStoredAccountType('Triage')).toBe(true);
-    // Nothing writes the new word before the cutover.
-    expect(isStoredAccountType('Clinician')).toBe(false);
+    // Nothing writes the old word after the cutover: the database's enum no longer has it.
+    expect(isStoredAccountType('Doctor')).toBe(false);
   });
 
   test('a session shows a clinician as the word stored today, and an unknown word as unknown', () => {

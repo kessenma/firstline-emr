@@ -17,6 +17,7 @@ import { writeRxItems } from "@/lib/rx/items";
 import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "./columnMaps";
 import { rebuildSpecialtyHoldings } from "@/lib/specialties/copy";
 import type { ConflictStrategy, RestoreTableResult } from "@firstline/shared/admin";
+import { CLINICIAN, isClinician } from "@firstline/shared/user";
 import {
   checkBackupFile,
   MissingBackupTablesError,
@@ -205,6 +206,12 @@ export function mapRecord(
     if (mrn === undefined) delete mapped.mrn;
     else mapped.mrn = mrn;
   }
+
+  // A backup made before the cutover holds the word a clinician was stored under then, which
+  // the database's list of account types no longer has. The account comes back under the
+  // word stored today. One word is stored, never two; a word that is neither is left as it
+  // is, and the database refuses that row as it always did.
+  if (tableName === "users" && isClinician(mapped.accountType)) mapped.accountType = CLINICIAN;
 
   return mapped;
 }

@@ -5,9 +5,9 @@
 // of them spells a stored word itself and is not on the list in accountWords.allow.ts, which
 // gives each exception a reason and an exact count.
 //
-// Why: the cutover renames the stored word for a clinician. A comparison left on the old word
-// would hand every clinician every chart or lock them out. With one file to change, none can be
-// left.
+// Why: the cutover renamed the stored word for a clinician. A comparison left on the old word
+// would hand every clinician every chart or lock them out. With one file to change, none was
+// left, and none may come back: the old word is still looked for everywhere.
 //
 // How it reads the code: with the TypeScript parser, so comments never count and a word inside
 // a longer name (isDoctor, DoctorSpecialtyList, "Doctor Information") never counts. It looks for
@@ -357,7 +357,7 @@ describe("the stored account words are written in one file", () => {
     expect(CLINICIAN_WORDS).toContain(CLINICIAN);
     const helper = findings.filter((f) => f.file === "packages/shared/src/user/accountTypes.ts");
     expect(helper.map((f) => `${f.word} ${f.kind}`).sort()).toEqual(
-      [`${DOCTOR} literal`, `${DOCTOR} literal`, `${TRIAGE} literal`].sort(),
+      [`${DOCTOR} literal`, `${TRIAGE} literal`].sort(),
     );
   });
 

@@ -18,7 +18,7 @@ describe("existingUsersCsv", () => {
     ]);
     expect(csv.split("\n")).toEqual([
       "Name,Email,User Type,Approval Date,Doctor Specialty,Country",
-      '"Sara Haddad ""Sam""","sara@example.test","Doctor","2026-12-01T00:00:00.000Z","Spine, Joints","Jordan"',
+      '"Sara Haddad ""Sam""","sara@example.test","Clinician","2026-12-01T00:00:00.000Z","Spine, Joints","Jordan"',
       '"Ali","ali@example.test","Triage","N/A","N/A","N/A"',
     ]);
   });

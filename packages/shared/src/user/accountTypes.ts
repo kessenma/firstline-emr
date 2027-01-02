@@ -1,24 +1,26 @@
 // @firstline/shared/user — the stored account words, and the only place they are written.
 //
 // An account is stored as one of two words (the Postgres `account_type` enum): the one for
-// people who treat patients, and `Triage`. The first is `Doctor` today and becomes `Clinician`
-// in the cutover (docs/features/specialties-and-demo-entry, D22 and D23). So that the rename is
-// one line here, nothing else in packages/shared/src or apps/web spells either word as a value:
+// people who treat patients, and `Triage`. The first was `Doctor` until the cutover and is
+// `Clinician` since (docs/features/specialties-and-demo-entry, D22 and D23). The rename was
+// one line here, because nothing else in packages/shared/src or apps/web spells either word as a value:
 // code asks isClinician() or isTriage(), writes CLINICIAN or TRIAGE, and types with
 // StoredAccountType (apps/web/lib/accountWords.guard.test.ts fails otherwise).
 //
 // The rule every caller relies on: a word these helpers do not know is neither a clinician nor
 // triage. It gets no clinician right and opens no chart.
 
-/** The word stored today for an account that treats patients. Writers store this one. */
-export const CLINICIAN = 'Doctor' as const;
+/** The word stored for an account that treats patients. Writers store this one. */
+export const CLINICIAN = 'Clinician' as const;
 
 /** The word stored for a triage account. */
 export const TRIAGE = 'Triage' as const;
 
 /**
- * Every word that is, or will be, stored for a clinician. Readers accept all of them, from before
- * the rename, so a comparison can never be left on the old word.
+ * Every word that is, or was, stored for a clinician. Readers accept all of them, so a
+ * comparison can never be left on the old word. `Doctor` can still arrive after the rename:
+ * in a backup made before it, in a note's record of who edited it, in the profile log, in a
+ * row a phone still holds from before its one download. It goes with phase X1.
  */
 export const CLINICIAN_WORDS: readonly string[] = ['Doctor', 'Clinician'];
 

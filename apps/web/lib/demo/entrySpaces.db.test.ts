@@ -462,7 +462,7 @@ describe.skipIf(!url)("the entry's choices and visitors' own patients, on a scra
       // What Profile saves for a visitor who gave themselves admin rights, then took them back.
       await ownRights(triageB, true);
       await pool.query(
-        "update users set account_type = 'Doctor', doctor_specialty = array['Spine'] where id = $1",
+        "update users set account_type = 'Clinician', doctor_specialty = array['Spine'] where id = $1",
         [triageB],
       );
       await ownRights(triageB, false);

@@ -1,6 +1,7 @@
-// What the server stores, accepts and sends for an account type is `Doctor`, as before the word
-// "Clinician" came to the screens (plan docs/features/specialties-and-demo-entry, D9; the shared
-// half of this is packages/shared/src/patient/accountTypeWords.test.ts).
+// What the server stores, accepts and sends for an account type. Since the cutover the word
+// for a clinician is `Clinician` (plan docs/features/specialties-and-demo-entry, D22; the shared
+// half of this is packages/shared/src/patient/accountTypeWords.test.ts). The other stored
+// names this file holds change with the cutover's columns.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,9 +13,9 @@ import { getFieldDisplayName, formatFieldValue } from "@/lib/profileUpdateHelper
 const WEB = join(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(WEB, path), "utf8");
 
-describe("stored and sent values stay as they were", () => {
+describe("stored and sent values", () => {
   test("the database's account types", () => {
-    expect([...accountTypeEnum.enumValues]).toEqual(["Doctor", "Triage"]);
+    expect([...accountTypeEnum.enumValues]).toEqual(["Clinician", "Triage"]);
   });
 
   test("the demo's role words", () => {
@@ -25,7 +26,7 @@ describe("stored and sent values stay as they were", () => {
     const route = read("app/api/auth/signup/route.ts");
     // The two stored words come from @firstline/shared/user; this holds what they are.
     expect(route).toContain("if (!isStoredAccountType(accountType))");
-    expect([CLINICIAN, TRIAGE]).toEqual(["Doctor", "Triage"]);
+    expect([CLINICIAN, TRIAGE]).toEqual(["Clinician", "Triage"]);
     expect(route).not.toContain('"Clinician"');
   });
 
@@ -53,6 +54,8 @@ describe("stored and sent values stay as they were", () => {
 
 describe("texts the server writes say the word", () => {
   test("a profile request notice names the account type by its word, and the stored value nowhere", () => {
+    expect(formatFieldValue("Clinician", "accountType")).toBe("Clinician");
+    // A request written before the cutover holds the word from before: it reads the same.
     expect(formatFieldValue("Doctor", "accountType")).toBe("Clinician");
     expect(formatFieldValue("Triage", "accountType")).toBe("Triage");
     expect(formatFieldValue(["Spine"], "doctorSpecialty")).toBe("Spine");

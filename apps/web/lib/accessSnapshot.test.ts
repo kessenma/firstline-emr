@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
+import { CLINICIAN, CLINICIAN_WORDS, TRIAGE } from "@firstline/shared/user";
 import {
   asPostgresQuery,
   parameterQueries,
@@ -161,8 +161,10 @@ describe("the snapshot's text", () => {
 
   test("the stored word is on a # line only: a rename of the word changes no compared line", () => {
     const before = snapshotLines(input());
-    const renamed = input({ storedWords: [{ word: "Clinician", count: 3 }, { word: TRIAGE, count: 1 }] });
-    for (const a of renamed.accounts) if (a.accountType === CLINICIAN) a.accountType = "Clinician";
+    // The other word a clinician can be stored under: the one from before the rename.
+    const other = CLINICIAN_WORDS.find((word) => word !== CLINICIAN)!;
+    const renamed = input({ storedWords: [{ word: other, count: 3 }, { word: TRIAGE, count: 1 }] });
+    for (const a of renamed.accounts) if (a.accountType === CLINICIAN) a.accountType = other;
     const after = snapshotLines(renamed);
     expect(after).not.toEqual(before);
     expect(compared(after)).toEqual(compared(before));

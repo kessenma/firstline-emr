@@ -6,7 +6,9 @@
 // the sync rules or a screen's name.
 //
 // The stored word itself is taken from the constant CLINICIAN (@firstline/shared/user) since
-// phase G7: it is `Doctor` until the cutover renames it, and nothing here spells it. What the
+// phase G7. The cutover made it the word people read, so "the word never is a value" below
+// now holds that no file spells it: it reaches a comparison, a query or a request through
+// the constant and the helpers only. What the
 // phone sends is held in accountWords.sent.test.tsx; that no file spells a stored word, in
 // accountWords.guard.test.ts.
 import React from 'react';
@@ -31,8 +33,8 @@ import { UserTypeStep } from '../../screens/signup/steps/UserTypeStep';
 import { DEMO_DOCTOR_ENTRY_LABEL, DEMO_DOCTOR_ROLE } from '../../utils/demoEntry';
 import { accountIsClinicianSql, accountIsTriageSql } from '../../db/accountTypeSql';
 
-/** The word a clinician is stored under until the cutover, from the helper. */
-const WORD_OF_TODAY = CLINICIAN_WORDS[0];
+/** The word a clinician was stored under before the cutover, from the helper. */
+const WORD_OF_TODAY = CLINICIAN_WORDS.find((word) => word !== CLINICIAN)!;
 
 const MOBILE = path.join(__dirname, '..', '..', '..');
 const ROOT = path.join(MOBILE, '..', '..');
