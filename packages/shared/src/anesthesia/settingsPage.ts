@@ -325,8 +325,8 @@ export function adminHeldLines(facts: AdminHeldFacts): AdminHeldLine[] {
 
 export const ADMIN_HELD_UNKNOWN = 'Could not load what the organization has set.';
 export const DRUGS_LINK_TITLE = 'Drugs on this mission';
-/** The sheet is on the web (Drugs on a mission, DR2); the phone's is a later phase (DR3). Both pages draw this. */
-export const DRUGS_LINK_NOT_YET = 'The drugs sheet of a mission is on the web. The phone has none yet.';
+/** Where the sheet is: on the web (Drugs on a mission, DR2) and in the phone app (DR3). Both pages draw this; the name is from before the phone had it. */
+export const DRUGS_LINK_NOT_YET = 'The drugs sheet of a mission is on the web and in the phone app.';
 
 // ── Small words both pages draw ────────────────────────────────────────────────────────────
 // The phone's page reads these. The web's page writes the same words in its own file, where
