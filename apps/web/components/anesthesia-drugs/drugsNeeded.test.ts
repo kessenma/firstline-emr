@@ -527,6 +527,22 @@ describe("the new files", () => {
     }
   });
 
+  test("the names are asked for only where Add names is drawn: one call, behind the server's answer that the caller keeps the sheet", () => {
+    const page = read("MissionDrugSheetPage.tsx");
+    expect((page.match(/\bloadDrugNames\(/g) ?? []).length).toBe(1);
+    expect(page).toContain('const canKeep = sheet?.may.includes("keep") === true;');
+    const effect = page.slice(page.indexOf("const namesOpen = names !== null;"), page.indexOf("loadDrugNames(mission.id)"));
+    expect(effect).toContain("if (!on || !namesOpen || !canKeep) return;");
+    // A reader's page is not even handed the button's part.
+    expect(page).toContain("names={!canKeep ? undefined : {");
+    // The view draws the button and the panel only inside what it draws for a keeper.
+    const view = read("MissionDrugSheetView.tsx");
+    const add = view.slice(view.indexOf("{canKeep && (\n              <div className=\"mt-4 flex flex-col gap-3\" data-sheet-add>"), view.indexOf("{props.packing && ("));
+    expect(add).toContain("data-add-names");
+    expect((view.match(/data-add-names/g) ?? []).length).toBe(1);
+    expect(view).toContain("{canKeep ? (props.names?.panel ?? null) : null}");
+  });
+
   test("a ticked name is saved through the sheet's own save and nothing else", () => {
     const page = read("MissionDrugSheetPage.tsx");
     const saveNames = page.slice(page.indexOf("const onSaveNames"), page.indexOf("const onKeepers"));

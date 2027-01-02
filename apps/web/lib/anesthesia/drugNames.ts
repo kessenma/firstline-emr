@@ -10,9 +10,13 @@
 //              missions. It reads part 1's one "used" function (missionUse.ts) mission by
 //              mission and keeps the NAMES: no sum, no unit and no case count leaves this file.
 //
-// A read for whoever may read the sheet: it asks the sheet's one rule (`sheetAccess`,
-// drugSheet.ts) and answers null for everyone that rule answers null for. It stores nothing
-// and ticks nothing: a name goes onto the sheet only through the sheet's own save.
+// A read for the people who keep the sheet, and for nobody else: only they can put a name on
+// it, and the third list carries names as typed in the records of missions the caller may not
+// be on. It asks the sheet's one rule (`sheetAccess`, drugSheet.ts): a caller that rule answers
+// null for gets "not found", like a mission that does not exist; a caller who may read the
+// sheet and does not hold its move `keep` gets "not allowed", as the sheet's own save says to
+// such a person. It stores nothing and ticks nothing: a name goes onto the sheet only through
+// the sheet's own save.
 //
 // One server is one organization, so "earlier missions" are this server's completed missions.
 // A demo visitor reads the records of their own space only (usedOnMission filters on it).
@@ -98,10 +102,16 @@ async function earlierNames(missionId: string | null, session: Caller, listed: M
   };
 }
 
-/** The three lists, or null when the caller may not read the mission's sheet. */
-export async function readDrugNames(missionId: string | null, session: Caller): Promise<DrugNamesResponse | null> {
+export type DrugNamesRead = { ok: true; names: DrugNamesResponse } | { ok: false; why: "not_found" | "not_allowed" };
+
+/**
+ * The three lists, for a caller who keeps the mission's sheet. Anyone the sheet's rule does not
+ * answer is "not found"; someone who reads the sheet and does not keep it is "not allowed".
+ */
+export async function readDrugNames(missionId: string | null, session: Caller): Promise<DrugNamesRead> {
   const access = await sheetAccess(db, missionId, session);
-  if (!access) return null;
+  if (!access) return { ok: false, why: "not_found" };
+  if (!access.may.includes("keep")) return { ok: false, why: "not_allowed" };
   const list = await listInUse();
   const listed = new Map(list.map((d) => [d.key, d]));
   const templates: TemplateNames[] = (await templatesInUse()).map((t) => ({
@@ -113,5 +123,5 @@ export async function readDrugNames(missionId: string | null, session: Caller): 
       return drug ? offersOf(drug) : [];
     }),
   }));
-  return { list: list.flatMap(offersOf), templates, earlier: await earlierNames(access.scope.missionId, session, listed) };
+  return { ok: true, names: { list: list.flatMap(offersOf), templates, earlier: await earlierNames(access.scope.missionId, session, listed) } };
 }

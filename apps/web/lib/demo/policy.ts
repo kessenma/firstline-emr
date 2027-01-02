@@ -84,7 +84,7 @@ const WHY = {
   drugSheet:
     "A mission's drugs sheet (on site, needed, notes): real, in the visitor's own space; the reset puts the seed's rows back",
   drugNames:
-    "Names to tick for a mission's drugs sheet: the drug list, the templates' drug buttons, and the names the records of the visitor's own copies of completed missions hold. A read, nothing is stored",
+    "Names to tick for a mission's drugs sheet, for the people who keep it: the drug list, the templates' drug buttons, and the names the records of the visitor's own copies of completed missions hold. A read, nothing is stored",
   myCases:
     "My cases: each visitor plans on their own copy of the clinic's missions (settings, drafts, publications, calls); the reset undoes it",
   myCasesChat:

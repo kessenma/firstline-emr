@@ -9,7 +9,7 @@
 // strength as typed, and where it came from. The one number in the answer counts MISSIONS.
 import type { DrugSheetRow } from './drugSheet';
 
-/** The route. A read, for whoever may read the mission's sheet. */
+/** The route. A read, for the people who keep the mission's sheet (the move `keep`). */
 export const DRUG_NAMES_PATH = '/api/anesthesia/drug-names';
 
 /** A name the page offers: a drug of the list (with its key) or a name as typed. Never an amount. */

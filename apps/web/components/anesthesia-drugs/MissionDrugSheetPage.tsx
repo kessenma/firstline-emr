@@ -274,25 +274,31 @@ export function MissionDrugSheetPage({ mission, isAdmin, printFontClass }: Missi
     };
   }, [on, isAdmin, mission.id]);
 
-  // The names to tick are asked for when the panel opens, and again when the person asks.
+  const sheet = load.phase === "ready" ? load.sheet : null;
+  // What the server's answer says: only someone who keeps the sheet is drawn "Add names".
+  const canKeep = sheet?.may.includes("keep") === true;
+
+  // The names to tick are asked for when the panel opens, and again when the person asks. The
+  // route answers only the people who keep the sheet, so nobody else asks it.
   const namesOpen = names !== null;
   useEffect(() => {
-    if (!on || !namesOpen) return;
+    if (!on || !namesOpen || !canKeep) return;
     let live = true;
     setNames((was) => (was ? { ...was, load: { phase: "loading" } } : was));
     loadDrugNames(mission.id)
       .then((answer) => {
         if (live) setNames((was) => (was ? { ...was, load: { phase: "ready", names: answer } } : was));
       })
-      .catch(() => {
-        if (live) setNames((was) => (was ? { ...was, load: { phase: "failed" } } : was));
+      .catch((error) => {
+        if (!live) return;
+        setNames((was) => (was ? { ...was, load: { phase: "failed" } } : was));
+        // The right ended while the page was open: ask again what the caller may do.
+        if (error instanceof SheetApiError && (error.status === 403 || error.status === 404)) setAttempt((n) => n + 1);
       });
     return () => {
       live = false;
     };
-  }, [on, namesOpen, mission.id, namesAttempt]);
-
-  const sheet = load.phase === "ready" ? load.sheet : null;
+  }, [on, namesOpen, canKeep, mission.id, namesAttempt]);
   const put = useCallback((change: (sheet: DrugSheetResponse) => DrugSheetResponse) => {
     setLoad((was) => (was.phase === "ready" ? { phase: "ready", sheet: change(was.sheet) } : was));
     setNow(new Date());
@@ -432,7 +438,8 @@ export function MissionDrugSheetPage({ mission, isAdmin, printFontClass }: Missi
       now={now}
       formatWhen={formatWhen}
       used={isAdmin && mission.id ? <MissionDrugsView missionName={mission.name} state={used} /> : null}
-      names={{
+      // Handed to the view only for someone who keeps the sheet: nobody else is drawn the button.
+      names={!canKeep ? undefined : {
         open: () => {
           setNames((was) => was ?? { load: { phase: "loading" }, ...CLOSED_TICKS });
           setDraft(null);

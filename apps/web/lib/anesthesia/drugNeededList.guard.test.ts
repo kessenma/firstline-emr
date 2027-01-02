@@ -8,7 +8,8 @@
 //   - a second `shortBy` appears, or a name says something else was worked out;
 //   - the list to pack from gets its figure anywhere but from the shared function;
 //   - a save built from a ticked name can carry a number;
-//   - the names route asks anything but the sheet's one rule, or writes.
+//   - the names route asks anything but the sheet's one rule, answers a caller who does not
+//     hold its move `keep`, or writes.
 //
 // What it cannot see: arithmetic on a number after it was copied into a variable whose name
 // says nothing about it, and code outside the files listed below.
@@ -102,15 +103,20 @@ describe("the new files of phase DR4 work nothing out of a sheet number", () => 
   });
 });
 
-describe("the names route reads through the sheet's one rule and writes nothing", () => {
+describe("the names route answers the sheet's keepers through the sheet's one rule and writes nothing", () => {
   const lib = read(NAMES_LIB);
   const route = read(NAMES_ROUTE);
 
-  test("the lists are read only after sheetAccess answered, and a caller it refuses gets null", () => {
+  test("the lists are read only after sheetAccess answered and listed the move keep", () => {
     const body = lib.slice(lib.indexOf("export async function readDrugNames"));
     const asked = body.indexOf("await sheetAccess(db, missionId, session)");
     expect(asked).toBeGreaterThan(-1);
-    expect(body.slice(asked)).toMatch(/^await sheetAccess\(db, missionId, session\);\s*if \(!access\) return null;/);
+    // Nobody the rule does not answer, then nobody who does not keep the sheet: in that order, before any read.
+    expect(body.slice(asked)).toMatch(
+      /^await sheetAccess\(db, missionId, session\);\s*if \(!access\) return \{ ok: false, why: "not_found" \};\s*if \(!access\.may\.includes\("keep"\)\) return \{ ok: false, why: "not_allowed" \};\s*const list = await listInUse\(\);/,
+    );
+    // The move is read from the rule's own answer: the file names no other move and works none out.
+    expect((lib.replace(/\/\/.*$/gm, "").match(/\.may\b/g) ?? []).length).toBe(1);
     // Nothing is read before it.
     expect(body.slice(0, asked)).not.toMatch(/listInUse\(|templatesInUse\(|earlierNames\(|\.select\(/);
     // One exported function, so there is no second way in.
@@ -123,7 +129,12 @@ describe("the names route reads through the sheet's one rule and writes nothing"
   test("the route answers a GET and nothing else, behind the record's gate, and a refusal is a mission that is not there", () => {
     expect((route.match(/^export async function (\w+)/gm) ?? []).map((m) => m.split(" ").pop())).toEqual(["GET"]);
     expect(route.indexOf("await featureGate(request)")).toBeLessThan(route.indexOf("searchParams"));
-    expect(route).toContain("if (!names) return NOT_FOUND();");
+    expect(route).toContain('if (!read.ok) return read.why === "not_found" ? NOT_FOUND() : refuse("not_allowed", SHEET_KEEP_REFUSED_MESSAGE);');
+    // The refusal is the sheet's save's own: its helper and its sentence, imported. No sentence is written here.
+    expect(route).toContain('import { SHEET_KEEP_REFUSED_MESSAGE, isUuid, type DrugNamesResponse } from "@firstline/shared/anesthesia";');
+    const sheetRoute = read("apps/web/app/api/anesthesia/drug-sheet/route.ts");
+    expect(sheetRoute).toContain('refuse("not_allowed", SHEET_KEEP_REFUSED_MESSAGE)');
+    expect(route.replace(/\/\/.*$/gm, "")).not.toMatch(/"[A-Z][a-z]+ [a-z]+ [a-z]+[^"]*\."/);
     expect(route).toContain("if (id !== null && !isUuid(id)) return NOT_FOUND();");
   });
 

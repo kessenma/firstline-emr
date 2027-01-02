@@ -1,8 +1,9 @@
 // Names to tick for a mission's drugs sheet against a real Postgres (docs/features/anesthesia/
 // drugs-on-a-mission, phase DR4): who GET /api/anesthesia/drug-names answers, caller by caller
-// and for both choices of who keeps the sheet; what each of the three lists holds; that the
-// read stores nothing; and that a ticked name reaches the sheet only through the sheet's own
-// save, which asks who keeps it.
+// and for both choices of who keeps the sheet (the people who keep it, and nobody else: a
+// member who only reads the sheet is refused as the sheet's own save refuses them); what each
+// of the three lists holds; that the read stores nothing; and that a ticked name reaches the
+// sheet only through the sheet's own save, which asks who keeps it.
 //
 // The routes are the real ones, run with a session handed to them. Every person, mission,
 // patient, case and dose is made up here. The drugs are not drugs ("Testdrug Keyed"), and every
@@ -16,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { Pool } from "pg";
-import { DRUG_LIST, TEMPLATES, type DrugNameOffer, type DrugNamesResponse, type DrugSheetResponse, type SheetKeepers } from "@firstline/shared/anesthesia";
+import { DRUG_LIST, SHEET_KEEP_REFUSED_MESSAGE, TEMPLATES, type DrugNameOffer, type DrugNamesResponse, type DrugSheetResponse, type SheetKeepers } from "@firstline/shared/anesthesia";
 import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 import { tickedNameSave } from "@/components/anesthesia-drugs/addNames";
@@ -263,58 +264,98 @@ describe.skipIf(!url)("names to tick for a drugs sheet on a scratch database", (
     }
   });
 
-  /** Who reads the names on mission A (or on the completed mission C): whoever reads the sheet. */
-  const CALLERS: { who: string; on?: "C"; read: boolean }[] = [
-    { who: "admin", read: true },
-    { who: "lead", read: true },
-    { who: "leadB", read: false },
-    { who: "anes", read: true },
-    { who: "surgeon", read: true },
-    { who: "planner", read: true },
-    { who: "triage", read: true },
-    { who: "outsider", read: false },
-    { who: "exLead", read: false },
-    { who: "visitor", read: true },
-    { who: "visitorReader", read: true },
-    { who: "admin", on: "C", read: true },
-    { who: "leadC", on: "C", read: true },
-    { who: "anesC", on: "C", read: true },
-    { who: "lead", on: "C", read: false },
+  /**
+   * What the route answers each caller on mission A (or on the completed mission C), for each
+   * choice of who keeps the sheet: the lists (200) for someone who keeps it, the save's own
+   * refusal (403) for someone who reads it and does not, an unknown mission (404) for anyone else.
+   */
+  type Get = 200 | 403 | 404;
+  const CALLERS: { who: string; on?: "C"; lead: Get; staff: Get }[] = [
+    { who: "admin", lead: 200, staff: 200 },
+    { who: "lead", lead: 200, staff: 200 },
+    { who: "leadB", lead: 404, staff: 404 },
+    // Holds Anesthesia: keeps the sheet only when the mission's setting says so.
+    { who: "anes", lead: 403, staff: 200 },
+    { who: "surgeon", lead: 403, staff: 403 },
+    { who: "planner", lead: 403, staff: 403 },
+    { who: "triage", lead: 403, staff: 403 },
+    { who: "outsider", lead: 404, staff: 404 },
+    { who: "exLead", lead: 404, staff: 404 },
+    // A demo visitor marked head of anesthesia in their own space, and another account of that space.
+    { who: "visitor", lead: 200, staff: 200 },
+    { who: "visitorReader", lead: 403, staff: 403 },
+    // A completed mission: its members still read the sheet; only an admin still keeps it.
+    { who: "admin", on: "C", lead: 200, staff: 200 },
+    { who: "leadC", on: "C", lead: 403, staff: 403 },
+    { who: "anesC", on: "C", lead: 403, staff: 403 },
+    { who: "lead", on: "C", lead: 404, staff: 404 },
   ];
 
   for (const keepers of ["lead", "anesthesia_staff"] as const) {
-    test(`keepers = ${keepers}: the names are read by exactly the callers who read the sheet, and an outsider gets an unknown mission`, async () => {
+    test(`keepers = ${keepers}: the names go to exactly the callers the sheet names as keepers; a reader gets the save's refusal, an outsider an unknown mission`, async () => {
       expect(await setKeepers(A, keepers)).toBe(200);
       expect(await setKeepers(C, keepers)).toBe(200);
       const unknown = await names(people.outsider, `?missionId=${randomUUID()}`);
       expect(unknown.status).toBe(404);
+      // What the sheet's own save says to someone who reads the sheet and does not keep it.
+      const refused = await send(people.surgeon, "PUT", { missionId: A.id, add: { name: `Testdrug Refused ${keepers} ${tag}` } });
+      expect(refused).toEqual({ status: 403, body: { error: SHEET_KEEP_REFUSED_MESSAGE, code: "not_allowed" } });
       const seen: unknown[] = [];
       const expected: unknown[] = [];
       for (const c of CALLERS) {
         const m = c.on === "C" ? C : A;
         const who = people[c.who];
+        const want = keepers === "lead" ? c.lead : c.staff;
         const read = await names(who, `?missionId=${m.id}`);
         const theSheet = await sheet(who, `?missionId=${m.id}`);
         const row = `${c.who} on ${c.on ?? "A"}`;
-        seen.push({ row, names: read.status, sheet: theSheet.status, lists: read.status === 200 ? Object.keys(read.body).sort() : null });
-        expected.push({ row, names: c.read ? 200 : 404, sheet: c.read ? 200 : 404, lists: c.read ? ["earlier", "list", "templates"] : null });
-        // Letter for letter the answer of a mission that is not there.
-        if (!c.read) expect(read.body).toEqual(unknown.body);
+        seen.push({
+          row,
+          names: read.status,
+          // What the sheet's own answer says of this caller: not there, a reader, or a keeper.
+          sheet: theSheet.status !== 200 ? "not there" : theSheet.body.may.includes("keep") ? "keeps" : "reads",
+          lists: read.status === 200 ? Object.keys(read.body).sort() : null,
+        });
+        expected.push({ row, names: want, sheet: want === 404 ? "not there" : want === 200 ? "keeps" : "reads", lists: want === 200 ? ["earlier", "list", "templates"] : null });
+        // Letter for letter: the answer of a mission that is not there, or the save's refusal.
+        if (want === 404) expect(read.body).toEqual(unknown.body);
+        if (want === 403) expect(read.body).toEqual(refused.body);
       }
       expect(seen).toEqual(expected);
     });
   }
 
+  test("a member who only reads the sheet is refused as the sheet's save refuses them, and is sent no name", async () => {
+    expect(await setKeepers(A, "lead")).toBe(200);
+    for (const who of [people.surgeon, people.anes, people.planner, people.triage]) {
+      // They read the sheet, and the sheet's answer lists no move for them.
+      const theSheet = await sheet(who, `?missionId=${A.id}`);
+      expect({ status: theSheet.status, may: theSheet.body?.may }).toEqual({ status: 200, may: [] });
+      const save = await send(who, "PUT", { missionId: A.id, add: { name: `Testdrug Reader ${who.lastName} ${tag}` } });
+      const read = await names(who, `?missionId=${A.id}`);
+      // The same status, the same sentence, the same code.
+      expect(read).toEqual(save);
+      expect(read).toEqual({ status: 403, body: { error: SHEET_KEEP_REFUSED_MESSAGE, code: "not_allowed" } });
+      // Nothing of the lists is in the refusal: no drug of the list, no template, no name from a record.
+      expect(Object.keys(read.body).sort()).toEqual(["code", "error"]);
+      for (const word of [KEYED, TYPED, OWN_C, DRUG_LIST[0].name, TEMPLATES[0].name]) expect(JSON.stringify(read.body)).not.toContain(word);
+    }
+  });
+
   test("the organization's own sheet, an address that names no mission, and a session in a space its account is not of", async () => {
     const unknown = await names(people.outsider, `?missionId=${randomUUID()}`);
     const bad = await names(people.surgeon, "?missionId=not-a-mission");
     expect({ status: bad.status, body: bad.body }).toEqual({ status: 404, body: unknown.body });
-    // Read by whoever reads that sheet: the two routes agree, caller by caller.
+    // The organization's own sheet: the lists for whoever the sheet names as a keeper, the refusal for its other readers.
     for (const who of [people.surgeon, people.admin, people.outsider]) {
       for (const query of ["?missionId=org", ""]) {
-        expect({ who: who.lastName, query, status: (await names(who, query)).status }).toEqual({ who: who.lastName, query, status: (await sheet(who, query)).status });
+        const theSheet = await sheet(who, query);
+        const want = theSheet.status !== 200 ? 404 : theSheet.body.may.includes("keep") ? 200 : 403;
+        expect({ who: who.lastName, query, status: (await names(who, query)).status }).toEqual({ who: who.lastName, query, status: want });
       }
     }
+    expect((await names(people.admin, "?missionId=org")).status).toBe(200);
+    expect((await names(people.surgeon, "?missionId=org")).status).toBe(403);
     for (const who of [people.lead, people.admin, people.visitor]) {
       const elsewhere = { ...who, demoSpace: randomUUID() };
       const r = await names(elsewhere, `?missionId=${A.id}`);
@@ -393,7 +434,7 @@ describe.skipIf(!url)("names to tick for a drugs sheet on a scratch database", (
       [T, `Made-up template ${tag}`, JSON.stringify([ON, OFF, `zz_never_${tag}`, ON]), `${T}_retired`, `Made-up retired template ${tag}`],
     );
     try {
-      const body = await namesOf(people.surgeon, A);
+      const body = await namesOf(people.lead, A);
       const template = body.templates.find((t) => t.key === T);
       expect(template).toEqual({ key: T, name: `Made-up template ${tag}`, drugs: [{ drugKey: ON, name: `Testdrug Listed ${tag}`, strength: "test strength 1%" }] });
       expect(body.templates.some((t) => t.key === `${T}_retired`)).toBe(false);
@@ -434,20 +475,31 @@ describe.skipIf(!url)("names to tick for a drugs sheet on a scratch database", (
     expect(all).not.toMatch(/Nobody|Made-up operation/);
   });
 
-  test("the sheet's own mission is not an earlier one; every reader of a sheet gets the same names", async () => {
-    // Asked for the completed mission C, its own records are left out.
-    const onC = await namesOf(people.anesC, C);
+  test("the sheet's own mission is not an earlier one; everyone who keeps a sheet gets the same names", async () => {
+    // Asked for the completed mission C (by an admin: nobody else keeps its sheet), its own records are left out.
+    const onC = await namesOf(people.admin, C);
     expect(mine(onC).map((n) => n.name)).toEqual([KEYED, TYPED, typedLower]);
-    // A reader who keeps nothing gets what the head of anesthesia and an admin get.
     const lead = await namesOf(people.lead, A);
-    expect(await namesOf(people.surgeon, A)).toEqual(lead);
     expect(await namesOf(people.admin, A)).toEqual(lead);
+    // Someone who holds Anesthesia gets them once the mission's setting makes them a keeper, and not before.
+    expect(await setKeepers(A, "lead")).toBe(200);
+    expect((await names(people.anes, `?missionId=${A.id}`)).status).toBe(403);
+    expect(await setKeepers(A, "anesthesia_staff")).toBe(200);
+    try {
+      expect(await namesOf(people.anes, A)).toEqual(lead);
+      // The setting makes no keeper of a member who does not hold Anesthesia.
+      expect((await names(people.surgeon, `?missionId=${A.id}`)).status).toBe(403);
+    } finally {
+      expect(await setKeepers(A, "lead")).toBe(200);
+    }
   });
 
   test("a demo visitor reads the records of their own space and nobody else's", async () => {
     const own = await namesOf(people.visitor, A);
     expect(mine(own)).toEqual([{ drugKey: null, name: IN_SPACE, strength: null, missions: 1 }]);
-    expect(await namesOf(people.visitorReader, A)).toEqual(own);
+    // Another account of the same space that does not keep the sheet is refused, and is sent no name.
+    const reader = await names(people.visitorReader, `?missionId=${A.id}`);
+    expect(reader).toEqual({ status: 403, body: { error: SHEET_KEEP_REFUSED_MESSAGE, code: "not_allowed" } });
     expect(JSON.stringify(await namesOf(people.lead, A))).not.toContain(IN_SPACE);
   });
 
