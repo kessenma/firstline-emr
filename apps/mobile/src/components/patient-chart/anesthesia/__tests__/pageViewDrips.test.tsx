@@ -299,6 +299,81 @@ describe('the page view with rates of one drip close together', () => {
   });
 });
 
+describe('a row name at the largest text', () => {
+  // A drug name and a made-up drip; 50 mg and 7 ml/h are test values.
+  const steps = (): CaseInfusionStep[] => [infusionStep('start', 'Madeupofol', '14:10', { id: 'a', rate: 7, rateUnit: 'ml/h' })];
+  const draw = () => render(<PageView record={running()} nowMs={at('14:27')} infusionSteps={steps()} />);
+  /** What the phone answers once it has laid a text out: the lines as drawn. */
+  const laidOut = (node: Parameters<typeof fireEvent>[0], lines: string[]) =>
+    fireEvent(node, 'textLayout', { nativeEvent: { lines: lines.map((text) => ({ text })) } });
+  type Node = ReturnType<ReturnType<typeof render>['getByText']>;
+  /** The nearest view above a node whose style has this key. */
+  const above = (node: Node, key: string): Node => {
+    let at: Node | null = node.parent;
+    while (at && styleOf(at)[key] === undefined) at = at.parent;
+    if (!at) throw new Error(`nothing above has ${key}`);
+    return at;
+  };
+  /** The height of the cell a text is drawn in. */
+  const cellHeight = (view: ReturnType<typeof render>, text: string) => styleOf(above(view.getByText(text), 'height')).height as number;
+  /** The heights of the three cells of the dose's row: the name's, the grid's and the total's. */
+  const rowHeights = (view: ReturnType<typeof render>) => [
+    cellHeight(view, 'Madeupcaine'),
+    styleOf(above(above(view.getByText('50'), 'width'), 'height')).height as number,
+    cellHeight(view, '50 mg'),
+  ];
+  /** How the two parts of a name with a unit are laid: side by side ("row") or the unit under the name ("column"). */
+  const partsOf = (view: ReturnType<typeof render>, label: string) => styleOf(view.getByLabelText(label)).flexDirection;
+
+  it('a name laid out between its words is drawn as it always was', () => {
+    const view = draw();
+    const before = JSON.stringify(view.toJSON());
+    laidOut(view.getByText('Madeupcaine'), ['Madeupcaine']);
+    laidOut(view.getByText('Madeupofol drip'), ['Madeupofol ', 'drip']);
+    expect(JSON.stringify(view.toJSON())).toBe(before);
+    expect(view.getByText('Madeupcaine').props.numberOfLines).toBe(2);
+  });
+
+  it('a name the phone broke inside the word gets the whole width, its unit under it, and is never cut', () => {
+    const view = draw();
+    expect(partsOf(view, 'Madeupcaine (mg)')).toBe('row');
+    laidOut(view.getByText('Madeupcaine'), ['Madeupca', 'ine']);
+    expect(partsOf(view, 'Madeupcaine (mg)')).toBe('column');
+    expect(view.getByText('Madeupcaine').props.numberOfLines).toBeUndefined();
+    // The unit is still there, whole, on a line of its own; the words and their order are the same.
+    const unit = view.getAllByTestId('anesthesia-page-row-unit')[0];
+    expect(unit.props.children).toBe('(mg)');
+    expect(unit.props.numberOfLines).toBe(1);
+    expect(view.getByLabelText('Madeupcaine (mg)')).toBeTruthy();
+    // Only that row changed: the other names are as they were.
+    expect(partsOf(view, 'SpO2 (%)')).toBe('row');
+    expect(view.getByText('Madeupofol drip').props.numberOfLines).toBe(2);
+  });
+
+  it('the row grows to hold the name, in all three columns alike, and no other row moves', () => {
+    const view = draw();
+    const [before] = rowHeights(view);
+    expect(rowHeights(view)).toEqual([before, before, before]);
+    const spo2 = cellHeight(view, 'SpO2');
+    // A height measured before the name was given room changes nothing.
+    fireEvent(view.getByLabelText('Madeupcaine (mg)'), 'layout', { nativeEvent: { layout: { width: 92, height: before + 12, x: 0, y: 0 } } });
+    expect(rowHeights(view)).toEqual([before, before, before]);
+    laidOut(view.getByText('Madeupcaine'), ['Madeupca', 'ine']);
+    // Measured by the phone once the unit is under the name: taller than the row was.
+    fireEvent(view.getByLabelText('Madeupcaine (mg)'), 'layout', { nativeEvent: { layout: { width: 92, height: before + 12, x: 0, y: 0 } } });
+    const after = rowHeights(view);
+    expect(after[0]).toBeGreaterThan(before + 12);
+    expect(after).toEqual([after[0], after[0], after[0]]);
+    expect(cellHeight(view, 'SpO2')).toBe(spo2);
+  });
+
+  it('a drip name that was cut short gets as many lines as it takes', () => {
+    const view = draw();
+    laidOut(view.getByText('Madeupofol drip'), ['Madeupofol ', 'dr']);
+    expect(view.getByText('Madeupofol drip').props.numberOfLines).toBeUndefined();
+  });
+});
+
 describe('what the page says of doses', () => {
   const noDose = () => record({ events: [event('anesthesia_start', '14:00')], readings: [reading('14:00')] });
   const SAYS = 'No dose charted yet.';
