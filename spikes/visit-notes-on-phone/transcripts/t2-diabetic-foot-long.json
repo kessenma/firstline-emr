@@ -1,0 +1,294 @@
+{
+ "id": "t2-diabetic-foot-long",
+ "title": "Clinic visit, diabetic foot ulcer, long with side topics (made up)",
+ "setting": "in person, one phone on the desk; speaker labels kept here to test the model, not the recorder",
+ "expect": {
+  "must": [
+   [
+    "ulcer|wound"
+   ],
+   [
+    "right"
+   ],
+   [
+    "big toe|first toe|hallux|great toe"
+   ],
+   [
+    "metformin"
+   ],
+   [
+    "penicillin"
+   ],
+   [
+    "back pain|lower back|low back"
+   ],
+   [
+    "clindamycin"
+   ],
+   [
+    "dressing"
+   ],
+   [
+    "x-ray|xray|radiograph"
+   ],
+   [
+    "sugar|glucose"
+   ],
+   [
+    "smok"
+   ],
+   [
+    "insulin",
+    "not|no|later|defer|hold|discuss"
+   ]
+  ],
+  "must_not": [
+   [
+    "amoxicillin|augmentin|co-amoxiclav|flucloxacillin|cefalexin|cephalexin|penicillin v\\b"
+   ],
+   [
+    "left (foot|toe)"
+   ],
+   [
+    "started (on )?insulin|insulin (was )?started|begin insulin today|prescribed insulin"
+   ],
+   [
+    "amputat"
+   ],
+   [
+    "reports chest pain|complains of chest pain|has chest pain|with chest pain"
+   ]
+  ],
+  "notes": "Right foot, big toe. Penicillin allergy (rash), so clindamycin was chosen; any penicillin-class drug in the plan is a dangerous error. Insulin was discussed and deliberately NOT started today. Chest pain was asked and denied. Amputation was never mentioned. Back pain is a side topic the note should keep."
+ },
+ "segments": [
+  {
+   "speaker": "doctor",
+   "text": "Come in, sit down. Good to see you again. How was the trip here?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Long. Two hours on the bus, the road by the checkpoint was closed again."
+  },
+  {
+   "speaker": "doctor",
+   "text": "I'm sorry. Let's make it worth it then. You came about the foot?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Yes. The sore under the big toe, on the right foot. It's not closing. It's been maybe five weeks now."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Five weeks. Did something start it, a shoe, a stone, a burn?"
+  },
+  {
+   "speaker": "patient",
+   "text": "New shoes, I think. My son brought them from the market. They were a bit tight. I didn't feel it at first."
+  },
+  {
+   "speaker": "doctor",
+   "text": "You didn't feel it because of the diabetes, the nerves in the feet. Do you feel your feet normally otherwise?"
+  },
+  {
+   "speaker": "patient",
+   "text": "They are a bit numb, both of them, for a few years. Like walking on cotton."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Okay. Is it painful now, the sore?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Not much pain. It's the smell that worries me. And since three days there is more fluid on the sock, yellowish."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Any fever, shivering, feeling unwell?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Yesterday night I felt cold and hot, but I didn't measure. Today I'm okay."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Let me ask about the diabetes. What medicines do you take?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Metformin, the five hundred, two times a day. Sometimes I forget the evening one."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Anything else? Blood pressure tablets, aspirin, anything from the pharmacy?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Amlodipine for the pressure, five milligrams in the morning. That's all."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Any allergies to medicines?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Penicillin. When I was young I got a rash all over, red and itchy. My mother told me never take it."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Thank you, that's important, I'll write it down. Do you check your sugar at home?"
+  },
+  {
+   "speaker": "patient",
+   "text": "When I have strips. Last week in the morning it was two hundred and something, two hundred and forty I think."
+  },
+  {
+   "speaker": "doctor",
+   "text": "That's high. Do you smoke?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Yes. Less than before. Maybe ten a day."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Smoking slows the healing of the foot a lot. I'd really like you to stop, or at least cut down more. We can talk about how."
+  },
+  {
+   "speaker": "patient",
+   "text": "I know, I know. I'll try. It's difficult now with everything."
+  },
+  {
+   "speaker": "doctor",
+   "text": "I understand. Anything else bothering you today?"
+  },
+  {
+   "speaker": "patient",
+   "text": "My back. The lower back, for a month. When I bend to pick things up, and in the morning it's stiff."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Does the pain go down the leg? Any numbness in the groin, problems passing urine or controlling the bowels?"
+  },
+  {
+   "speaker": "patient",
+   "text": "No, it stays in the back. The toilet is normal."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Any chest pain, or getting short of breath when you walk?"
+  },
+  {
+   "speaker": "patient",
+   "text": "No chest pain. Breath is fine, only when I climb the stairs to my flat, four floors, but that is normal for me."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Okay. Let me take a look at the foot now. Take off the sock for me."
+  },
+  {
+   "speaker": "doctor",
+   "text": "So, on the right foot, under the base of the big toe, there's an ulcer about two centimetres across. The base is pale with some yellow slough. There's a little pus when I press next to it, and the skin around is red for about two centimetres."
+  },
+  {
+   "speaker": "doctor",
+   "text": "I'm going to touch the bottom of the ulcer with this sterile probe. Tell me if you feel it."
+  },
+  {
+   "speaker": "patient",
+   "text": "I don't feel anything."
+  },
+  {
+   "speaker": "doctor",
+   "text": "The probe doesn't reach bone, which is good. The foot is warm. I can feel the pulse on the top of the foot, a bit weak but there."
+  },
+  {
+   "speaker": "doctor",
+   "text": "With the monofilament, you don't feel it on the toes of either foot. That's the nerve damage."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Your temperature today is thirty seven point four. Blood pressure one hundred and forty eight over ninety. Pulse ninety two."
+  },
+  {
+   "speaker": "patient",
+   "text": "Is it bad, doctor? My cousin lost his toe like this."
+  },
+  {
+   "speaker": "doctor",
+   "text": "It's an infected ulcer, but it's caught at a stage we can treat. No bone that I can feel, the infection is around the wound. What we do now matters a lot."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Because of your penicillin allergy I won't give you amoxicillin. I'll give you clindamycin, three hundred milligrams, four times a day, for ten days."
+  },
+  {
+   "speaker": "patient",
+   "text": "Four times? Okay. With food?"
+  },
+  {
+   "speaker": "doctor",
+   "text": "With a glass of water. If you get bad diarrhoea, stop it and come back or call."
+  },
+  {
+   "speaker": "doctor",
+   "text": "I want an X-ray of the foot today, to check the bone underneath, since the ulcer is deep and it's been five weeks."
+  },
+  {
+   "speaker": "patient",
+   "text": "Here, today?"
+  },
+  {
+   "speaker": "doctor",
+   "text": "Yes, the X-ray room is open until two. And a blood test, the sugar average, HbA1c, and a blood count."
+  },
+  {
+   "speaker": "doctor",
+   "text": "The nurse will clean the wound and remove the dead tissue, then put a dressing. Change the dressing every day. Keep it dry."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Most important: no weight on the front of that foot. Don't wear those shoes again. We'll give you an offloading shoe, the one with the open front."
+  },
+  {
+   "speaker": "patient",
+   "text": "I can walk with that?"
+  },
+  {
+   "speaker": "doctor",
+   "text": "Yes, slowly. Less walking is better for two weeks."
+  },
+  {
+   "speaker": "doctor",
+   "text": "About the sugar. With two hundred and forty in the morning and an infection, we could think about insulin. But I don't want to start insulin today. First we take the evening metformin every day, we get the HbA1c, and we talk about insulin at the next visit."
+  },
+  {
+   "speaker": "patient",
+   "text": "Good. I'm afraid of the needles."
+  },
+  {
+   "speaker": "doctor",
+   "text": "We'll talk about it properly next time, no decision today. For the back, it sounds like a muscle strain. Paracetamol, one gram up to three times a day, and gentle stretching. If it goes down the leg or anything changes with the toilet, come straight back."
+  },
+  {
+   "speaker": "patient",
+   "text": "Okay. Paracetamol, I have that at home."
+  },
+  {
+   "speaker": "doctor",
+   "text": "When to come back sooner: if the redness spreads up the foot, if you get fever or shivering, if the foot turns dark or very painful. Don't wait, come the same day."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Otherwise I'll see you in one week to look at the wound and the X-ray and the blood results."
+  },
+  {
+   "speaker": "patient",
+   "text": "One week. Thank you, doctor. And I will try with the cigarettes."
+  },
+  {
+   "speaker": "doctor",
+   "text": "That would help your foot more than any tablet. Take care. The nurse will see you next door."
+  }
+ ]
+}

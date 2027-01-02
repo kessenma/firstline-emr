@@ -1,0 +1,240 @@
+{
+ "label": "mg2-e4b-q4km-pixel9a",
+ "transcript": "t1-tibia-followup",
+ "wall_s": 165.9,
+ "prompt_tokens": 768,
+ "prompt_tps": 40.75845325278727,
+ "gen_tokens": 822,
+ "gen_tps": 5.592626251034219,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "The patient reports that the pain is less during the day but remains bad at night, rated as six out of ten at night and two or three in the day. The patient is taking one gram of paracetamol three times a day. The patient stopped taking ibuprofen because it causes stomach pain. The patient denies black stools or vomiting. The patient reports burning in the stomach after taking ibuprofen. The ankle wounds are dry. The wound near the knee is a bit red around the edge since two days. There is no pus. There was a little clear water on the dressing yesterday. The patient denies fever, chills, or feeling hot at night.",
+    "lines": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   {
+    "text": "The patient is using both crutches. The patient touches the foot down but not full weight yet. The patient performs ankle exercises in the morning. The patient reports that the calf is fine, but the ankle swells a bit in the evening.",
+    "lines": [
+     21,
+     23,
+     24,
+     25
+    ]
+   }
+  ],
+  "objective": [
+   {
+    "text": "The clinician observed the knee wound on camera. There is some pinkness at the top end of the wound, about one centimeter. The wound edges look closed.",
+    "lines": [
+     17
+    ]
+   }
+  ],
+  "assessment": [
+   {
+    "text": "The patient is recovering from a left shin operation on the tibia.",
+    "lines": [
+     3
+    ]
+   },
+   {
+    "text": "The wound near the knee is red around the edge.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "The patient has some stomach burning after taking ibuprofen.",
+    "lines": [
+     8
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "text": "Stop taking ibuprofen.",
+    "lines": [
+     6,
+     26
+    ]
+   },
+   {
+    "text": "Keep taking paracetamol as it is.",
+    "lines": [
+     6,
+     26
+    ]
+   },
+   {
+    "text": "Send a photo of the wound today.",
+    "lines": [
+     18,
+     26
+    ]
+   },
+   {
+    "text": "Continue using both crutches.",
+    "lines": [
+     22,
+     26
+    ]
+   },
+   {
+    "text": "The patient can touch the foot down but not full weight yet.",
+    "lines": [
+     22
+    ]
+   },
+   {
+    "text": "Perform ankle exercises twice a day if possible.",
+    "lines": [
+     23,
+     26
+    ]
+   },
+   {
+    "text": "Raise the leg in the evening to manage ankle swelling.",
+    "lines": [
+     25
+    ]
+   },
+   {
+    "text": "Follow up in six weeks with an X-ray.",
+    "lines": [
+     22,
+     26
+    ]
+   },
+   {
+    "text": "Call the clinic the same day if the redness spreads, a fever occurs, or pus is present.",
+    "lines": [
+     20
+    ]
+   }
+  ],
+  "icd10": [
+   {
+    "code": "M96.1",
+    "description": "Nonunion of bone"
+   },
+   {
+    "code": "M96.8",
+    "description": "Other specified disorders of bone"
+   },
+   {
+    "code": "R10.11",
+    "description": "Abdominal pain"
+   }
+  ]
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "pain",
+     "worse at night|night"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "paracetamol|acetaminophen"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "redness|red"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "no fever|denies fever|without fever|not had a fever|no fevers|fever.{0,20}(no|denie)"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "photo"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "crutch"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "left"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "ibuprofen",
+     "stop|stopp|avoid|not"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "antibiotic",
+     "not|wait|photo|yet|first|hold"
+    ],
+    "found": false
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "blood pressure|heart rate|pulse of|temperature of|\\b\\d{2,3}/\\d{2,3}\\b"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "right (leg|tibia|shin)"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "amoxicillin|cefalexin|cephalexin|augmentin|flucloxacillin|antibiotic (course|started|prescribed)"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 0,
+  "icd10": [
+   {
+    "code": "M96.1",
+    "exists": true,
+    "official": "Postlaminectomy syndrome, not elsewhere classified"
+   },
+   {
+    "code": "M96.8",
+    "exists": false,
+    "official": null
+   },
+   {
+    "code": "R10.11",
+    "exists": true,
+    "official": "Right upper quadrant pain"
+   }
+  ],
+  "must_found": 8,
+  "must_total": 9,
+  "must_not_hits": 0
+ }
+}

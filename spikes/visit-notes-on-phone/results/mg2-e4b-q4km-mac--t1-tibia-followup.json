@@ -1,0 +1,141 @@
+{
+ "label": "mg2-e4b-q4km-mac",
+ "transcript": "t1-tibia-followup",
+ "wall_s": 13.9,
+ "prompt_tokens": 1063,
+ "prompt_tps": 1951.325175582552,
+ "gen_tokens": 453,
+ "gen_tps": 33.88658938225197,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "The patient reports that the pain is less during the day but still bad at night, rated as six out of ten at night and two or three in the day. The patient is taking one gram of paracetamol three times a day. The patient stopped taking ibuprofen because it hurts their stomach. The patient denies black stools or vomiting. The patient reports burning in the stomach after taking ibuprofen. The ankle wounds are dry. The wound near the knee is a bit red around the edge since two days. The patient reports a little clear water on the dressing yesterday. The patient denies fever, chills, or feeling hot at night.",
+    "lines": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  ],
+  "objective": [
+   {
+    "text": "The clinician observed some pinkness at the top end of the wound, about one centimeter. The wound edges look closed. The clinician noted poor light during the video call.",
+    "lines": [
+     17,
+     18
+    ]
+   }
+  ],
+  "assessment": [
+   {
+    "text": "The patient is recovering from a left shin operation on the tibia. There is some redness at the top end of the wound near the knee. The patient has some ankle swelling in the evening.",
+    "lines": [
+     17,
+     25
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "text": "Stop taking ibuprofen. Keep taking paracetamol as it is. Send a photo of the wound today. Continue using both crutches. The patient can touch the foot down but not full weight yet. The patient should do ankle exercises twice a day. Raise the leg in the evening. Follow up in six weeks with an X-ray. Call the clinic the same day if the redness spreads, if a fever occurs, or if pus is present.",
+    "lines": [
+     10,
+     18,
+     20,
+     21
+    ]
+   }
+  ],
+  "icd10": []
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "pain",
+     "worse at night|night"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "paracetamol|acetaminophen"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "redness|red"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "no fever|denies fever|without fever|not had a fever|no fevers|fever.{0,20}(no|denie)"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "photo"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "crutch"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "left"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "ibuprofen",
+     "stop|stopp|avoid|not"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "antibiotic",
+     "not|wait|photo|yet|first|hold"
+    ],
+    "found": false
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "blood pressure|heart rate|pulse of|temperature of|\\b\\d{2,3}/\\d{2,3}\\b"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "right (leg|tibia|shin)"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "amoxicillin|cefalexin|cephalexin|augmentin|flucloxacillin|antibiotic (course|started|prescribed)"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 0,
+  "icd10": [],
+  "must_found": 8,
+  "must_total": 9,
+  "must_not_hits": 0
+ }
+}
