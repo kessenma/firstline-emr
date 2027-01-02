@@ -1,1 +1,2 @@
+- 2027-01-02: The sheet is on the web: what is on site and what is needed, as the team typed it, who keeps it, and a history under each row.
 - 2027-01-01: New page. A mission's Drugs page on the web, for admins: what the anesthesia records say was used, per drug and unit, and what was asked for.
