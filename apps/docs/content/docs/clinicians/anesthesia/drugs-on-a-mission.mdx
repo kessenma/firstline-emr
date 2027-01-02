@@ -151,3 +151,50 @@ A row has three parts that change apart: on site, needed, and the rest (the row'
 - When two people change the same part, the one typed last is kept. The other is not lost: it is
   in the row's **History**, and the row shows both for a day.
 - The person who saves second is told at once what the other had typed.
+
+## What the app does with a number
+<Tags of="web-only anesthesia" />
+
+A row can count containers. In a row's form:
+
+1. Pick the **count unit** of the row: ampoules, vials, bottles, bags, tablets, tubes or boxes, or
+   type a word of your own. The list of units is a draft, not yet checked by a clinician.
+2. Type how many are on site, how many are needed, or both. Or write a note instead. Or leave both
+   empty.
+3. Select **Save**.
+
+The row then shows the number with its unit, and under it who typed it and how long ago.
+
+**Worked out by the app: nothing.** The page shows the two numbers of a row side by side and says
+nothing about them. It does not subtract one from the other, and it does not say that a row is
+short or has enough.
+
+**Never added:**
+
+- Numbers of two rows. A row is one drug in one strength.
+- Numbers of two missions.
+- Two people's numbers for the same row.
+
+**Never compared:**
+
+- The two numbers of one row.
+- Numbers of two rows, so rows are never sorted by a number. Units differ between rows.
+- A number with what was used. Used is in the dose's unit; the sheet counts containers. The app
+  converts nothing.
+- A number with how often a drug was asked for.
+- A number with "On site: No" or "Not known". Those are not read as zero. The filter **Needed,
+  not on site** finds such rows.
+
+**Always true:**
+
+- A number shows who typed it and when. No colour, no icon and no word says a number is old: the
+  age is the fact, and you judge it.
+- A number needs the row's count unit. Changing the unit asks first and clears both numbers of the
+  row. The row's **History** keeps them, with the unit they were in.
+- A number is a whole number from 1 to 999999 (a draft). The app stores the digits you typed. It
+  never rounds, and it refuses a number it cannot store as typed. Anything else is for the note.
+- A number on site goes with **Yes** only. Typing a needed number ticks **Needed**.
+- If someone changed the row's unit while your form was open, your number is not stored. The page
+  tells you, and the row's **History** keeps what you typed.
+
+On the public demo, two of Amman's rows have made-up counts and a third has a note and no number.
