@@ -8,7 +8,16 @@ keyFiles:
   - apps/web/app/api/anesthesia/mission-drugs/route.ts
   - apps/web/lib/anesthesia/missionUse.ts
   - apps/web/lib/anesthesia/missionAskedFor.ts
+  - apps/web/components/anesthesia-drugs/MissionDrugSheetView.tsx
+  - apps/web/app/api/anesthesia/drug-sheet/route.ts
+  - apps/web/lib/anesthesia/drugSheet.ts
+  - packages/shared/src/anesthesia/drugSheet.ts
 code:
+  - apps/web/components/anesthesia-drugs/MissionDrugSheetPage.tsx
+  - apps/web/components/anesthesia-drugs/DrugSheetLink.tsx
+  - apps/web/lib/anesthesia/drugSheet.db.test.ts
+  - apps/web/lib/demo/drugSheetSample.ts
+  - docs/features/anesthesia/drugs-on-a-mission/phases/DR2-sheet-web.md
   - apps/web/components/anesthesia-drugs/MissionDrugsButton.tsx
   - apps/web/lib/anesthesia/missionDrugsShape.ts
   - apps/web/lib/anesthesia/missionDrugs.db.test.ts
@@ -27,7 +36,8 @@ It is not a stock list. The app does not know what is on a shelf. It proposes no
 bring, to order or to give, and no number on the page is a suggestion.
 
 - This is the first part. It is on the web, for admins, and it can only be read.
-- A sheet the team fills in (on site, needed) is planned and not built.
+- The second part is [the sheet](#the-sheet) the team fills in (on site, needed). It is on the web
+  too, for everyone on the mission. It is not in the phone app yet.
 
 ## Open it
 <Tags of="web-only anesthesia" />
@@ -77,6 +87,124 @@ on this mission, with how many requests name each.
 - No patient, no case and no member of staff.
 - No comparison of what was used with what was asked for.
 - No colour, mark or order that says a number is high or low.
+
+## The sheet
+<Tags of="web-only anesthesia" />
+
+**Drugs on this mission** is a sheet the team fills in: one row per drug and strength, with what
+people typed about what is on site and what is needed. The app works one thing out of it
+([short by](#what-the-app-does-with-a-number), on one row with both numbers), and the anesthesia
+record never reads it.
+
+Open it in one of these ways:
+
+1. On the **Theatre list**, select **Drugs on this mission**.
+2. On the mission's **Anesthesia settings** page, on the web, select **Open the drugs sheet**.
+3. As an admin: in the mission's row of the Admin dashboard, open **Drugs**, then select **Drugs on
+   this mission**.
+
+A row holds:
+
+- The drug and its strength. The strength is text as it was typed and is never read as a number.
+- **On site**: Yes, No or Not known, and a short note.
+- **Needed**: a tick a person gives, and a short note.
+- A note for the row.
+- Under each value: who typed it and how long ago. Hover over the age to see the exact time.
+
+To fill it in:
+
+- **Start from the drug list** adds a row for every drug of the organization's drug list. Each new
+  row is Not known and not needed until someone says otherwise.
+- **Add a typed name** adds a drug that is not in the list. It stays a typed name.
+- **Change** opens a row's form. **Save** stores only the parts you changed.
+- **All**, **Needed**, **Needed, not on site** and **Short** choose which rows are shown. A filter
+  is your question. It says nothing about a row, and the page shows no count.
+
+Rows are listed by name. Nothing on the sheet is deleted: a row stays, and every change leaves a
+line under the row's **History** with what it was, what it became, who typed it and when.
+
+On the public demo, Amman's sheet starts with six made-up rows. Each visitor has their own copy.
+
+## Who reads and who keeps the sheet
+<Tags of="web-only anesthesia" />
+
+Everyone on the mission reads the sheet. Admins read it too.
+
+Who may change it is chosen on the page, under **Who keeps this sheet**:
+
+- The mission's head of anesthesia and admins. This is the default.
+- Or the same people, and everyone on the mission who holds the Anesthesia specialty.
+
+An admin or the mission's head of anesthesia makes that choice. Nobody else can.
+
+- On a completed mission the sheet can still be read. Only an admin still changes it.
+- The server decides on every save. The page shows **Change** only where the server said you may.
+- Someone who is not on the mission, and is not an admin, gets the page-not-found page, the same as
+  for a mission that does not exist.
+
+## When two people change the same row
+<Tags of="web-only anesthesia" />
+
+A row has three parts that change apart: on site, needed, and the rest (the row's note).
+
+- Two people who change different parts of one row both keep their change.
+- When two people change the same part, the one typed last is kept. The other is not lost: it is
+  in the row's **History**, and the row shows both for a day.
+- The person who saves second is told at once what the other had typed.
+
+## What the app does with a number
+<Tags of="web-only anesthesia" />
+
+A row can count containers. In a row's form:
+
+1. Pick the **count unit** of the row: ampoules, vials, bottles, bags, tablets, tubes or boxes, or
+   type a word of your own. The list of units is a draft, not yet checked by a clinician.
+2. Type how many are on site, how many are needed, or both. Or write a note instead. Or leave both
+   empty.
+3. Select **Save**.
+
+The row then shows the number with its unit, and under it who typed it and how long ago.
+
+**Worked out by the app (one thing):**
+
+- On one row, with a needed number and an on-site number: when needed is more, the row says
+  "short by 20 ampoules · needed typed 1 day ago, on site typed 6 days ago". When on site is the
+  same or more, the row says nothing more.
+
+**Offered to you (one thing):**
+
+- A filter, **Short**: the rows that carry that line. The rows keep their order. The header shows
+  no count.
+
+**Never added:**
+
+- Numbers of two rows. A row is one drug in one strength.
+- Numbers of two missions.
+- Two people's numbers for the same row.
+
+**Never compared:**
+
+- Numbers of two rows, so there is no sorting by how much is short. Units differ between rows.
+- A number with what was used. Used is in the dose's unit; the sheet counts containers. The app
+  converts nothing.
+- A number with how often a drug was asked for.
+- A number with "On site: No" or "Not known". Those are not read as zero. The filter **Needed,
+  not on site** finds such rows.
+
+**Always true:**
+
+- A number shows who typed it and when. A "short by" line shows both ages. No colour, no icon and
+  no word says a number is old: the age is the fact, and you judge it.
+- A number needs the row's count unit. Changing the unit asks first and clears both numbers of the
+  row. The row's **History** keeps them, with the unit they were in.
+- A number is a whole number from 1 to 999999 (a draft). The app stores the digits you typed. It
+  never rounds, and it refuses a number it cannot store as typed. Anything else is for the note.
+- A number on site goes with **Yes** only. Typing a needed number ticks **Needed**.
+- If someone changed the row's unit while your form was open, your number is not stored. The page
+  tells you, and the row's **History** keeps what you typed.
+
+On the public demo, two of Amman's rows have made-up counts: one is short by 20 vials, one has the
+same count needed and on site. A third row has a note and no number.
 
 ## Related
 

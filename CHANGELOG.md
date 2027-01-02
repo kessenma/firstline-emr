@@ -20,6 +20,8 @@ How to add a line:
 - [staff] [phone] Start here names the short case, drips, paper pages and a mission's anesthesia settings.
 - [staff] [phone] A short anesthesia record for work outside an operation.
 - [admins] [web] A mission's Drugs page shows what the anesthesia records say was used and what was asked for.
+- [staff] [web] Drugs on this mission: a sheet the mission's anesthesia team keeps (on site, needed, notes), with a history under each row.
+- [staff] [web] Drugs on this mission: a number or a note for what is on site and what is needed, and which rows are short.
 - [staff] [phone] A mission's anesthesia settings can be set on the phone.
 - [staff] [phone] The assessment before anesthesia can be written on the phone, also without a connection.
 - [admins] [web] An admin can let anesthesia leads change the drug list and the case templates; every change is kept with who and when (beta).

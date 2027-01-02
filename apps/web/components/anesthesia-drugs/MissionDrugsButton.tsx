@@ -15,9 +15,10 @@ import { ANESTHESIA_RECORD_MODULE, useModule } from "@/components/modules/useMod
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MISSION_DRUGS_PATH, type MissionDrugsResponse } from "@/lib/anesthesia/missionDrugsShape";
+import { DrugSheetLink } from "./DrugSheetLink";
 import { MissionDrugsView, type MissionDrugsState } from "./MissionDrugsView";
 
-async function loadMissionDrugs(missionId: string): Promise<MissionDrugsResponse> {
+export async function loadMissionDrugs(missionId: string): Promise<MissionDrugsResponse> {
   const response = await fetch(`${MISSION_DRUGS_PATH}?missionId=${encodeURIComponent(missionId)}`, {
     credentials: "same-origin",
     cache: "no-store",
@@ -69,6 +70,12 @@ export function MissionDrugsButton({ missionId, missionName }: { missionId: stri
             <DialogDescription>{t("Read from the records and the requests. Nothing here is a count of what is in the store room.")}</DialogDescription>
           </DialogHeader>
           {open && <MissionDrugsView missionName={missionName} state={state} />}
+          {/* The sheet people keep (on site, needed) is a page of its own; the page asks the server who may open it. */}
+          {open && (
+            <div className="mt-3">
+              <DrugSheetLink missionId={missionId} show />
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </>
