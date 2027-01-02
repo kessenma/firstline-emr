@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { CommonActions, useNavigation } from '@react-navigation/native';
-import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler, Compass, CalendarClock } from 'lucide-react-native';
+import { Bell, RefreshCw, Download, Sparkles, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler, Compass, CalendarClock } from 'lucide-react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DataSettingsOnboardingSheet } from '../../components/DataSettingsOnboardingSheet';
 
@@ -54,6 +54,7 @@ import { TimeDisplaySetting } from '../../components/my-cases/TimeDisplaySetting
 import { SURGERY_MODULE, useModule } from '../../hooks/useModule';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { Button } from '../../components/ui/Button';
+import { whatsNewSignals } from '../../whatsNew/signals';
 
 interface SettingsSheetProps {
   visible: boolean;
@@ -752,6 +753,16 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               label="Open Data Onboarding"
               description="Re-open first-login data settings sheet"
               onPress={() => setShowDataOnboarding(true)}
+            />
+            <SettingItem
+              icon={<Sparkles size={20} color={colors.primary} strokeWidth={2} />}
+              label="Show What's new"
+              description="Open the What's new sheet, whatever was read before"
+              onPress={() => {
+                // Settings closes first; the sheet opens once it has left (no sheet over a sheet).
+                onClose();
+                whatsNewSignals.force();
+              }}
             />
             {applePush && <DeviceRegistration />}
           </View>
