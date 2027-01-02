@@ -10,6 +10,8 @@ code:
   - apps/web/components/adminDashboard/sections/care-team-conflicts/
   - apps/web/components/adminDashboard/sections/patient-intake/
   - apps/web/app/api/admin/GET/med-orders/route.ts
+  - apps/web/components/anesthesia-drugs/OrdersMission.tsx
+  - apps/web/lib/anesthesia/ordersOfMission.ts
   - apps/web/app/api/patient/care-team/conflicts/route.ts
   - apps/web/app/api/patient/care-team/resolve-conflict/route.ts
   - apps/web/app/api/admin/GET/patient-intake/route.ts
@@ -75,6 +77,30 @@ Every medication order clinicians have placed, across all patients, for pharmacy
 </Shot>
 
 Who should use it: whoever orders and hands out medicines for the mission.
+
+### Orders of one mission <InReview /> [#orders-of-one-mission]
+
+While the [anesthesia record](/clinicians/anesthesia/) is switched on, the web's table has a
+**Mission** filter above the column groups.
+
+<Shot id="clinops-05-orders-of-a-mission" where="web" alt="Medical Orders narrowed to Amman Orthopedic Mission: the Mission filter, the button Drugs on this mission, the In review badge, and under one medicine the line On this mission's sheet: on site">
+  Local stack with the demo seed, signed in as an admin, the anesthesia record switched on. Admin
+  Dashboard → Medical Orders → Mission: Amman Orthopedic Mission. One row, Cefazolin, was added to
+  the mission's drugs sheet by hand for this picture, so that an order's medicine has a line. The
+  picture is cut after the medicine's name: the dosage, frequency and quantity columns are left out.
+</Shot>
+
+- Pick a mission to list only the orders of that mission's patients. **All missions** lists
+  every order again. **Export CSV** saves what is listed.
+- **Drugs on this mission** opens that mission's
+  [drugs sheet](/clinicians/anesthesia/drugs-on-a-mission/#the-sheet). The way back is on the
+  Drugs page: **Open this mission's requests in Medical Orders**, under Asked for.
+- Under a medicine, a line says what the mission's sheet holds for a row of exactly that name:
+  on site, not on site or not known. Another spelling shows no line. See
+  [Drugs on a mission](/clinicians/anesthesia/drugs-on-a-mission/#medication-orders).
+- The filter only narrows the table. It changes no order, and who may open Medical Orders is as
+  before: admins.
+- The iPhone app's Medical Orders has no mission filter.
 
 ## Care Team Conflicts
 
@@ -172,3 +198,4 @@ example the mission name and what happens next).
 - [For patients](/patients/for-patients/)
 - [Medications and prescriptions](/clinicians/prescriptions/)
 - [Missions](/admin/missions/) (which mission new patients are added to, and its Cases settings)
+- [Drugs on a mission](/clinicians/anesthesia/drugs-on-a-mission/) (in review)

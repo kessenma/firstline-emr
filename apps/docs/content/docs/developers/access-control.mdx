@@ -181,6 +181,7 @@ taking the marker away, leaving the mission or completing it ends the rights at 
 | Another mission's settings or requests | A mission the caller is not a current member of answers 404, like a mission that does not exist |
 | A dose in a template | A template is a name, a technique, steps, drug buttons and reminders. A body with any other field is refused, and so is a drug button that is not a drug of the list, for admins and heads of anesthesia alike |
 | A mission's Drugs page | `GET /api/anesthesia/mission-drugs` answers admins only, for now. Anyone else gets 404, whatever marker they hold (<Source path="apps/web/app/api/anesthesia/mission-drugs/route.ts" />) |
+| The admin's medication orders | `GET /api/admin/GET/med-orders` answers admins only, with its mission filter and without. The line under a medicine is read from the drugs sheet's own route, so it shows what that route shows the caller and nothing more (<Source path="apps/web/lib/anesthesia/ordersOfMission.ts" />) |
 | An admin page, or anything in My cases beyond the planning rights above | |
 
 A mission's settings and its queue of requests can be read by its current members and by admins.

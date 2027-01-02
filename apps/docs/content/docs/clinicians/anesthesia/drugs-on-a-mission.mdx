@@ -1,6 +1,6 @@
 ---
 title: Drugs on a mission (in review)
-description: What a mission's Drugs page reads from the anesthesia records and from the requests for unavailable medicines, and what it is not.
+description: A mission's drugs sheet (on site, needed), what its Drugs page reads from the anesthesia records and the medication orders, and what neither is.
 modules:
   - anesthesia_record
 keyFiles:
@@ -15,6 +15,11 @@ keyFiles:
   - packages/shared/src/anesthesia/drugSheet.ts
 code:
   - apps/web/components/anesthesia-drugs/MissionDrugSheetPage.tsx
+  - apps/web/components/anesthesia-drugs/OrdersMission.tsx
+  - apps/web/lib/anesthesia/ordersOfMission.ts
+  - apps/web/lib/anesthesia/ordersOfMissionShape.ts
+  - apps/web/lib/anesthesia/ordersOfMission.db.test.ts
+  - docs/features/anesthesia/drugs-on-a-mission/phases/DR6-docs-and-orders.md
   - apps/web/components/anesthesia-drugs/DrugSheetLink.tsx
   - apps/web/lib/anesthesia/drugSheet.db.test.ts
   - apps/web/lib/demo/drugSheetSample.ts
@@ -43,10 +48,14 @@ records and the requests. Nothing here is a count of what is in the store room."
 It is not a stock list. The app does not know what is on a shelf. It proposes no quantity to
 bring, to order or to give, and no number on the page is a suggestion.
 
+The anesthesia record never reads this page or its sheet. Nothing here shows, warns or blocks
+while a case is charted.
+
 - This is the first part. It is on the web, for admins, and it can only be read.
 - The second part is [the sheet](#the-sheet) the team fills in (on site, needed). It is on the web
   too, for everyone on the mission. It is not in the phone app yet.
 - From the sheet you can [pick needed drugs from lists and print the list](#needed) to pack from.
+- Admins can narrow the [medication orders](#medication-orders) to one mission.
 
 ## Open it
 <Tags of="web-only anesthesia" />
@@ -54,8 +63,9 @@ bring, to order or to give, and no number on the page is a suggestion.
 1. Open the **Admin dashboard**, then **Missions**.
 2. In the mission's row, select **Drugs** (the pill button beside **Cases**).
 
-The button shows only while the anesthesia record is switched on. Only admins get an answer. No
-mark on a mission opens this page yet.
+The button shows only while the anesthesia record is switched on. Admins also find this part
+at the bottom of [the sheet](#the-sheet)'s page. Only admins get an answer: no mark on a mission
+opens this part.
 
 ## Used
 <Tags of="web-only anesthesia" />
@@ -89,6 +99,14 @@ on this mission, with how many requests name each.
   is matched to a drug list, so two spellings are two lines.
 - A request that names a medicine twice counts once for it.
 - The dosage and the quantity of a request are not shown or added up.
+- **Open this mission's requests in Medical Orders** opens the admin's
+  [medication orders](#medication-orders), narrowed to this mission.
+
+<Shot id="anesdrugs-01-asked-for" where="web" alt="The Asked for part of a mission's Drugs page: four medicine names, each with 1 request, and under them the button Open this mission's requests in Medical Orders">
+  Local stack with the demo seed, signed in as an admin, the anesthesia record switched on.
+  Theatre list → Drugs on this mission, scrolled to Asked for at the bottom of the page. The
+  four names are the demo's seeded orders. The Used part above it is left out of the picture.
+</Shot>
 
 ## What the page never shows
 <Tags of="web-only anesthesia" />
@@ -97,6 +115,26 @@ on this mission, with how many requests name each.
 - No comparison of what was used with what was asked for.
 - No colour, mark or order that says a number is high or low.
 
+## Medication orders [#medication-orders]
+<Tags of="web-only anesthesia" />
+
+For admins. The Admin dashboard's **Medical Orders** can be narrowed to one mission
+([Clinical operations](/admin/clinical/#orders-of-one-mission)).
+
+- **Mission** lists only the orders of that mission's patients. **Drugs on this mission** beside
+  it leads back to the sheet.
+- Under a medicine, a line says what the sheet holds for a row of exactly that name: "On this
+  mission's sheet: on site", "not on site" or "not known". A drug kept in two strengths gets a
+  line for each, with the strength as typed.
+- The name must be the same letter for letter, capitals included. Another spelling shows no line.
+  No line says nothing about the drug: it may be on the sheet under another name.
+- The line never shows a number of the sheet, and nothing is set against the order's quantity.
+  Nothing is coloured.
+- An order is not fulfilled, validated or closed from the Drugs page or from the line.
+
+On the public demo no seeded order names a drug of Amman's sheet, so no line shows there until
+you add a row of the same name to the sheet.
+
 ## The sheet
 <Tags of="web-only anesthesia" />
 
@@ -104,6 +142,12 @@ on this mission, with how many requests name each.
 people typed about what is on site and what is needed. The app works one thing out of it
 ([short by](#what-the-app-does-with-a-number), on one row with both numbers), and the anesthesia
 record never reads it.
+
+<Shot id="anesdrugs-02-sheet" where="web" alt="Drugs on this mission for Amman Orthopedic Mission: the In review badge, the line that the anesthesia record never reads the sheet, the filters, and the demo's made-up rows with On site, Needed and a short by line on one row">
+  Local stack with the demo seed, signed in as an admin, the anesthesia record switched on.
+  Theatre list → Drugs on this mission. The rows are the demo's six made-up rows; the counts
+  are counts of vials and ampoules.
+</Shot>
 
 Open it in one of these ways:
 
@@ -115,8 +159,9 @@ Open it in one of these ways:
 A row holds:
 
 - The drug and its strength. The strength is text as it was typed and is never read as a number.
-- **On site**: Yes, No or Not known, and a short note.
-- **Needed**: a tick a person gives, and a short note.
+- **On site**: Yes, No or Not known, with [a number](#what-the-app-does-with-a-number) or a
+  short note where someone typed one.
+- **Needed**: a tick a person gives, with a number or a short note where someone typed one.
 - A note for the row.
 - Under each value: who typed it and how long ago. Hover over the age to see the exact time.
 
@@ -152,6 +197,11 @@ Three lists open, and every box starts empty:
    shows its drug buttons as names. A template names drugs and never a dose.
 3. **Used on earlier missions**: the drugs the anesthesia records of completed missions name, each
    with the number of those missions. No amounts are shown.
+
+<Shot id="anesdrugs-03-add-names" where="web" alt="Add names under the drugs sheet: the three lists, the organization's drug list open with every box empty, and the button Save the ticked names">
+  Local stack with the demo seed, signed in as an admin. Drugs on this mission → Add names.
+  Nothing is ticked. Names only: the lists show no amount.
+</Shot>
 
 Tick the names the mission needs, then select **Save the ticked names**.
 
@@ -206,7 +256,8 @@ An admin or the mission's head of anesthesia makes that choice. Nobody else can.
 ## When two people change the same row
 <Tags of="web-only anesthesia" />
 
-A row has three parts that change apart: on site, needed, and the rest (the row's note).
+A row has three parts that change apart: on site, needed, and the rest (the count unit and the
+row's note).
 
 - Two people who change different parts of one row both keep their change.
 - When two people change the same part, the one typed last is kept. The other is not lost: it is
@@ -272,4 +323,5 @@ same count needed and on site. A third row has a note and no number.
 - [Drips, on the phone](/clinicians/anesthesia/drips/): where a drip's total is entered.
 - [After surgery](/clinicians/anesthesia/after/): one case's record, with its own totals.
 - [Missions](/admin/missions/): the mission's row, where the **Drugs** button is.
+- [Clinical operations](/admin/clinical/#medical-orders): the admin's medication orders.
 - [A mission's anesthesia settings](/admin/mission-anesthesia-settings/)
