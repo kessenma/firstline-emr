@@ -192,10 +192,17 @@ Admin → Server Setup → Version card → "This release" (IT lines, upgrade no
 | A release with only web or server lines | Phone: stamped silently. Web: dot as usual | 3B, 3C |
 | A typo fixed in an already-read line | New key: the line shows "New" once and the dot comes back. Accepted | 3B, 3C |
 | Test server on `main` gets new `[Unreleased]` lines every day | The dot comes back each time there is a new line for you: that is the point on a test server | 3B |
-| Demo visitor | Phone: no sheet. Web: the visitor's own row, reset with the space; reading the page must not count as a change that forces a reset (check `POSTS_THAT_ONLY_READ` in `apps/web/lib/demo/policy.ts`) | 3B, 3C |
+| Demo visitor | Phone: no sheet. Web: the visitor's own row, kept while the visitor is active and gone with their copy; reading the page and saving the lines read don't count as a change that forces a reset (3B: `countsAsDemoWrite` in `apps/web/lib/demo/resetPlan.ts` leaves out PATCH on a person's own settings) | 3B, 3C |
 | Generated file missing | App builds already fail (Phase 2); tests use the fixture (F1); dev start runs `build` (F2) | 3A |
 | A line in an unknown group in an old app build | The reader shows unknown groups under "Other", never crashes | 3A |
 | Arabic screens (right to left) | Lines stay English, laid out left to right in their row (W9) | 3B, 3C |
+| The same sentence for web and for phone (two lines, one text) | One key: both show New together and are read together | 3B |
+| The page opened again with nothing new | Nothing is written: the page saves only when the seen set changes | 3B |
+| The save fails (offline, server error) | Nothing shown; the dot and the tags stay until a later visit saves | 3B |
+| A staff member is made admin | The admin lines are new to them: the dot comes back for those lines only | 3B |
+| Someone sends a broken `whatsNewSeen` (text, numbers, upper-case keys, too long a list) | 400 and nothing written; a broken value already stored reads as "nothing seen" | 3B |
+| Demo reviewer account (seeded, signed in by password) changes its own settings | No longer marks the demo as written; the nightly reset still puts the row back | 3B |
+| Earlier releases (folded) | Never tagged New; only the open releases count for the dot | 3B |
 | Old phone builds | Untouched: they never read the file | none |
 
 ## Phases
@@ -230,14 +237,24 @@ Setup, then the optional extras. Each phase adds its own line to `CHANGELOG.md` 
 
 ### 3B: the web page and the dot
 
-- [ ] Migration for `user_settings.whats_new_seen`; the settings route accepts it.
-- [ ] `/whats-new` page (W5 look, W2 filter, W3 current, "New" tags), "What's new" row with a
+- [x] Migration for `user_settings.whats_new_seen`; the settings route accepts it.
+- [x] `/whats-new` page (W5 look, W2 filter, W3 current, "New" tags), "What's new" row with a
       dot in `userDrawer.tsx`.
-- [ ] Demo: reading the page doesn't force a reset; a test.
-- [ ] Docs: `about/whats-new` says where it shows in the apps; `clinicians/getting-started`
+- [x] Demo: reading the page doesn't force a reset; a test.
+- [x] Docs: `about/whats-new` says where it shows in the apps; `clinicians/getting-started`
       ("Your profile" neighbourhood) one line on the menu row; one screenshot.
 - **Done when:** on a seeded local server, a staff account sees the dot, opens the page with its
   lines tagged New, and after a reload the dot and the tags are gone; an admin sees admin lines a staff account doesn't; the demo test passes.
+- **Built (2 Jan 2027, `feat/whats-new-3b`):** rules in `apps/web/lib/whatsNew/view.ts` (pure,
+  tested on the fixture), real data through `lib/whatsNew/server.ts`; page `app/whats-new/`
+  (server component, `components/whatsNew/`), the dot from `GET /api/whats-new`, asked each time
+  the side menu opens. The page stores the seen set through `PATCH /api/user-settings/{id}`
+  (`whatsNewSeen`: null or a list of line keys, anything else 400) only when it differs from
+  the stored one. Demo: `countsAsDemoWrite` leaves out PATCH on a person's own settings
+  address (`lib/demo/resetPlan.ts`, `whatsNewOnDemo.test.ts`). `pnpm dev` in `apps/web` builds
+  the changelog file first, as the build does. Seen on a seeded local server: staff 55 lines
+  all New and the dot, after a reload 0 New and no dot; an admin 69 lines (14 admin lines
+  staff don't see), the same after a reload.
 
 ### 3C: the phone sheet and Profile (needs a phone release)
 
@@ -325,7 +342,7 @@ All answered on 29 Dec 2026 on the `whats-new-apps` board, each with the recomme
 | Phase | Status |
 | --- | --- |
 | 3A Shared reader | Built on `feat/whats-new-3a`, not merged |
-| 3B Web page and dot | Not started |
+| 3B Web page and dot | Built on `feat/whats-new-3b`, not merged |
 | 3C Phone sheet and Profile | Not started |
 | 3D Server Setup | Not started; second half after `v1.0.0` |
 | 3E1 Docs filter and feed | Not started |
