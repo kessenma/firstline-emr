@@ -22,10 +22,14 @@ import {
 } from '@firstline/shared/anesthesia';
 import { weightLine } from '../../../utils/anesthesia/chartFacts';
 import {
+  caseMissionWords,
   emptyStartDraft,
   filterStaff,
   hasNoSeparateWatcher,
+  missionOfNewCase,
   validateStart,
+  type CaseMissionAnswer,
+  type CaseMissionChoice,
   type MonitorAnswer,
   type StaffPick,
   type StartCaseDraft,
@@ -107,19 +111,34 @@ export const StaffField: React.FC<{
   );
 };
 
+/** The chip that gives the case no mission. No mission has this id. */
+const NO_MISSION_CHIP = 'no-mission';
+/** A start form with nothing to say about a mission: the case has none, as before. */
+const NO_MISSION_CHOICE: CaseMissionChoice = { kind: 'none' };
+
 export const StartCaseView: React.FC<{
   facts: ChartFacts;
   nowMs: number;
   directory: readonly StaffDirectoryEntry[];
   /** The organization's templates, or the built-in ones while it has none. */
   lists?: AnesthesiaLists;
+  /**
+   * The mission of a case started from this chart (@firstline/shared/anesthesia
+   * caseMission.ts): one line when the patient is planned on one, a question when the person
+   * has to pick. Nothing is picked for them. Left out: nothing is shown and the case has none.
+   */
+  mission?: CaseMissionChoice;
   onCancel: () => void;
-  onStart: (value: StartCaseValue) => Promise<void>;
-}> = ({ facts, nowMs, directory, lists = BUILT_IN_LISTS, onCancel, onStart }) => {
+  /** `missionId`: the mission the case goes on, or null for none. */
+  onStart: (value: StartCaseValue, missionId: string | null) => Promise<void>;
+}> = ({ facts, nowMs, directory, lists = BUILT_IN_LISTS, mission = NO_MISSION_CHOICE, onCancel, onStart }) => {
   const colors = useThemeColors();
   const [draft, setDraft] = useState<StartCaseDraft>(emptyStartDraft);
+  // Undefined until the person answers; null is their answer "No mission".
+  const [missionAnswer, setMissionAnswer] = useState<CaseMissionAnswer>(undefined);
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const missionWords = caseMissionWords(mission, screenReader());
 
   const patch = (p: Partial<StartCaseDraft>) => {
     setErrors([]);
@@ -132,13 +151,15 @@ export const StartCaseView: React.FC<{
 
   const start = async () => {
     const result = validateStartWith(draft, lists, screenReader());
-    if (!result.ok) {
-      setErrors(result.errors);
+    const onMission = missionOfNewCase(mission, missionAnswer, screenReader());
+    if (!result.ok || !onMission.ok) {
+      // The mission is the form's first question, so what it still needs is listed first.
+      setErrors([...(onMission.ok ? [] : [onMission.error]), ...(result.ok ? [] : result.errors)]);
       return;
     }
     setSaving(true);
     try {
-      await onStart(result.value);
+      await onStart(result.value, onMission.missionId);
     } catch (e) {
       setErrors([e instanceof Error ? e.message : "Couldn't start the case."]);
       setSaving(false);
@@ -173,6 +194,31 @@ export const StartCaseView: React.FC<{
         <Text style={[styles.body, { color: colors.text }]}>{facts.allergies}</Text>
         <Text style={[styles.small, { color: colors.textSecondary }]}>From the chart. Change them on the chart, not here.</Text>
       </View>
+
+      {/* The mission: one line when the patient is planned on one, a question when the person picks. */}
+      {missionWords.line ? (
+        <Text style={[styles.body, styles.missionLine, { color: colors.text }]} testID="anesthesia-start-mission-line">
+          {missionWords.line}
+        </Text>
+      ) : null}
+      {mission.kind === 'pick' && missionWords.question ? (
+        <>
+          <SectionLabel hint={missionWords.hint ?? undefined}>{missionWords.question}</SectionLabel>
+          <ChoiceChips
+            labelPrefix="Mission"
+            // A mission's name is data: drawn as stored, in every language.
+            options={[
+              ...mission.missions.map((m) => ({ value: m.id, label: m.name })),
+              ...(mission.noMission ? [{ value: NO_MISSION_CHIP, label: missionWords.noMission }] : []),
+            ]}
+            value={missionAnswer === null ? NO_MISSION_CHIP : (missionAnswer ?? null)}
+            onChange={(picked) => {
+              setErrors([]);
+              setMissionAnswer(picked === NO_MISSION_CHIP ? null : picked);
+            }}
+          />
+        </>
+      ) : null}
 
       <SectionLabel>Operation</SectionLabel>
       <TextInput
@@ -319,6 +365,9 @@ const styles = StyleSheet.create({
   body: {
     fontSize: typography.fontSize.md,
     lineHeight: Math.round(typography.fontSize.md * 1.25),
+  },
+  missionLine: {
+    marginTop: spacing.md,
   },
   small: {
     fontSize: typography.fontSize.base,
