@@ -1,12 +1,15 @@
 ---
 title: Sources and credits
-description: Other people's work that Firstline ships or leans on, whose it is and the licence it comes under. The Stanford Emergency Manual, TinyASR speech recognition, the local anesthetic limit tables, the WHO Surgical Safety Checklist, the code lists and the built-in specialty names. Also the research we read and ship nothing of.
+description: Other people's work that Firstline ships or leans on, whose it is and the licence it comes under. The Stanford Emergency Manual, TinyASR speech recognition, the Gemma 4 E2B note model and LiteRT-LM, the local anesthetic limit tables, the WHO Surgical Safety Checklist, the code lists and the built-in specialty names. Also the research we read and ship nothing of.
 keyFiles:
   - apps/mobile/src/components/speech/SpeechCreditsSheet.tsx
   - apps/mobile/src/components/speech/TinyAsrCreditLine.tsx
 code:
   - apps/mobile/src/assets/stanford-emergency-manual/
   - apps/mobile/src/utils/speech/tinyAsrCredits.ts
+  - apps/mobile/src/utils/onDeviceLlm/noteModelCredits.ts
+  - apps/mobile/src/utils/onDeviceLlm/catalog.ts
+  - apps/mobile/ios/OnDeviceLlm/fetch.sh
   - packages/shared/src/media/speechModels.ts
   - apps/mobile/scripts/build-tinyasr.sh
   - packages/shared/src/anesthesia/localAnestheticLimits.ts
@@ -121,6 +124,39 @@ SHA-256 differs and never loads it:
 
 The list and the checksums the app uses are in <Source path="packages/shared/src/media/speechModels.ts" />.
 For now the app offers the English and Spanish pack only.
+
+## Note sorting (Gemma 4 E2B and LiteRT-LM) [#note-sorting]
+
+On phones where you download it, the dictation's **Smart** tab sorts one dictation into procedure
+name, diagnosis, notes and plan with a small language model that runs on the phone. Nothing is
+sent anywhere. [Sorting a dictation into the note](/clinicians/mobile-app/notifications-calls-dictation/#smart-sorting)
+says how it works, and
+[why MedGemma runs on the server and Gemma 4 E2B on the phone](https://research.firstline.care/why-medgemma-server-gemma-phone/)
+says why this model.
+
+|  |  |
+| --- | --- |
+| What | Gemma 4 E2B, the note model, in Google's LiteRT-LM file format |
+| Whose | Google |
+| Licence | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| Their site | [huggingface.co/litert-community/gemma-4-E2B-it-litert-lm](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) |
+| In Firstline | The phone downloads it when you ask for it, in **Profile** → **AI model downloads** → **Voice Dictation** → **Note sorting** or in first setup. It is not in the app or in this repository |
+
+|  |  |
+| --- | --- |
+| What | LiteRT-LM, the runtime that runs the model on the phone |
+| Whose | Google |
+| Licence | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| Their site | [github.com/google-ai-edge/LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) |
+| In Firstline | Linked into the phone app (Android from Maven `com.google.ai.edge.litertlm:litertlm-android` 0.21.0; iPhone from the v0.21.0 release, fetched by `apps/mobile/ios/OnDeviceLlm/fetch.sh`) |
+
+The app shows both next to TinyASR's on the same credits sheet, with the full Apache 2.0 text.
+The file phones download is `gemma-4-E2B-it.litertlm` from
+`huggingface.co/litert-community/gemma-4-E2B-it-litert-lm` at revision
+`c6a1202a829ddd234650c1adaebfa7215c935c8b`: 2,481,831,936 bytes, SHA-256
+`3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415`. A phone deletes a download
+whose size or SHA-256 differs and never loads it. The pin is in
+<Source path="apps/mobile/src/utils/onDeviceLlm/catalog.ts" />.
 
 ## Local anesthetic limit tables
 

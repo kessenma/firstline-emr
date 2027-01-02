@@ -59,7 +59,7 @@ export const TINYASR_CREDITS: readonly SpeechCreditRow[] = [
 ];
 
 export const TINYASR_CREDITS_SHEET = {
-  title: 'Speech recognition credits',
+  title: 'Speech and note sorting credits',
   intro:
     'Dictation on this phone is recognized offline by TinyASR. Its models are downloaded from Hugging Face (TelegramMessenger/TinyASR) and checked before use. Audio never leaves the phone.',
   noEndorsement: 'None of these authors endorse Firstline.',

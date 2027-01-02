@@ -6,6 +6,7 @@ import type { ComponentType } from 'react';
 import type { ArticleMeta, Topic } from './types';
 import ChoosingPowersync, { meta as choosingPowersync } from './choosing-powersync.mdx';
 import MedgemmaVsFalconArabic, { meta as medgemmaVsFalconArabic } from './medgemma-vs-falcon-arabic.mdx';
+import WhyMedgemmaServerGemmaPhone, { meta as whyMedgemmaServerGemmaPhone } from './why-medgemma-server-gemma-phone.mdx';
 
 export interface Article extends ArticleMeta {
   Body: ComponentType;
@@ -26,6 +27,7 @@ export const topics: Topic[] = [
 ];
 
 export const articles: Article[] = [
+  { ...whyMedgemmaServerGemmaPhone, Body: WhyMedgemmaServerGemmaPhone },
   { ...medgemmaVsFalconArabic, Body: MedgemmaVsFalconArabic },
   { ...choosingPowersync, Body: ChoosingPowersync },
 ];

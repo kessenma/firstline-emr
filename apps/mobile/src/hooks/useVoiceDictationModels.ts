@@ -70,7 +70,9 @@ export function useVoiceDictationModels(): UseVoiceDictationModelsReturn {
     // Skip 'stt' — no longer needs a download
     if (pending.includes('tts') && !ttsLoadRequested) { setTtsLoadRequested(true); setTtsIsNewDownload(true); }
 
-    setPendingVoiceModelDownloads([]);
+    // Take only the voice prompts off the queue: the speech pack and the note model have their
+    // own consumers (useSpeechPack, useNoteModel), which may not have run yet.
+    setPendingVoiceModelDownloads(pending.filter((m) => m !== 'tts'));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canDownloadOnCurrentNetwork]);
 

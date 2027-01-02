@@ -1,3 +1,4 @@
+- 2027-01-01: The phone app credits Gemma 4 E2B and LiteRT-LM (Google, Apache 2.0), with the pinned note model file.
 - 2026-12-31: The built-in Medicine and mental health specialty names are credited to the UK's list of recognised specialties (SI 2010/473). (9437807d)
 - 2026-12-29: The phone app credits TinyASR and Silero VAD, with their licence texts and the pinned speech model files. (7e8d7868)
 - 2026-12-21: The iPhone app ships the Stanford Emergency Manual's PDF, unchanged. (410c7ddb)

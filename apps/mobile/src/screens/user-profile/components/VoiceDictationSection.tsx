@@ -41,6 +41,7 @@ import { VoiceDictationSheet } from '../../../components/patient-chart/notes/voi
 import type { DictationResult } from '../../../components/patient-chart/notes/voice-dictation/useVoiceDictation';
 import { useDictationEngineId } from '../../../components/patient-chart/notes/voice-dictation/useSpeechToTextEngine';
 import { SpeechEngineSection } from './SpeechEngineSection';
+import { NoteModelSection } from './NoteModelSection';
 import { SPEECH_SECTION } from '../../../utils/speech/speechSectionText';
 import { typeStyles } from '../../../theme/typography';
 
@@ -286,6 +287,9 @@ export const VoiceDictationSection: React.FC = () => {
           downloadTTS,
           deleteTTS,
         )}
+
+        {/* Note sorting: the on-phone note model behind the Smart tab (board Q13, Q17) */}
+        <NoteModelSection />
 
         {/* Mic Sensitivity */}
         <Text style={[styles.sectionTitle, { color: colors.text }]}>

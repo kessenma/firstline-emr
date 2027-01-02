@@ -5,7 +5,16 @@ import { storage } from './mmkv';
 
 export type QueuedTranslationDirection = 'ar-en' | 'en-ar';
 // 'llm' (the removed on-phone Llama) may still be stored on old installs: the readers drop it.
-export type QueuedVoiceModel = 'stt' | 'tts';
+// 'note-model' is the on-phone note model (Gemma 4 E2B, "Note sorting"), offered unticked on
+// phones with 6 GB of memory or more (board voice-tinyasr Q17); a new name, so an old queued
+// Llama download never starts a 2.5 GB one.
+export type QueuedVoiceModel = 'stt' | 'tts' | 'note-model';
+
+const QUEUED_VOICE_MODELS: readonly string[] = ['stt', 'tts', 'note-model'];
+
+function isQueuedVoiceModel(v: unknown): v is QueuedVoiceModel {
+  return typeof v === 'string' && QUEUED_VOICE_MODELS.includes(v);
+}
 
 const ONBOARDING_COMPLETE_KEY = 'data_settings_onboarded';
 const PENDING_MODEL_DOWNLOADS_KEY = 'pending_translation_model_downloads';
@@ -53,7 +62,7 @@ export function getPendingVoiceModelDownloads(): QueuedVoiceModel[] {
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
     return parsed.filter(
-      (v): v is QueuedVoiceModel => v === 'stt' || v === 'tts',
+      isQueuedVoiceModel,
     );
   } catch {
     return [];
@@ -64,7 +73,7 @@ export function setPendingVoiceModelDownloads(
   models: QueuedVoiceModel[],
 ): void {
   const unique = Array.from(new Set(models)).filter(
-    (v): v is QueuedVoiceModel => v === 'stt' || v === 'tts',
+    isQueuedVoiceModel,
   );
   if (unique.length === 0) {
     storage.remove(PENDING_VOICE_MODEL_DOWNLOADS_KEY);

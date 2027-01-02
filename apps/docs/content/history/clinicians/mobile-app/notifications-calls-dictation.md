@@ -1,3 +1,4 @@
+- 2027-01-01: The Smart tab is back as an optional download, Note sorting: Gemma 4 E2B on the phone sorts one dictation into procedure, diagnosis, notes and plan for you to check, offline. Offered by phone memory; no proofreading.
 - 2026-12-31: Dictation gives the transcript only: the Smart tab and proofreading suggestions, which needed a downloaded language model, are gone, and the app deletes that model from the phone once. The sheet says dictation is English only for now. (7464d7f2)
 - 2026-12-30: Tapping a push on the lock screen opens what it is about, also when the app was closed. (fcf973b2)
 - 2026-12-30: Tapping a notice in the iPhone app opens the screen or quick sheet it is about, and Back returns to Notifications. (9843d95f)

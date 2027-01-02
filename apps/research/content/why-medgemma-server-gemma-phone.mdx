@@ -1,0 +1,93 @@
+export const meta = {
+  slug: 'why-medgemma-server-gemma-phone',
+  title: 'Why MedGemma runs on the server and Gemma 4 E2B on the phone',
+  standfirst:
+    "Firstline uses one small Google model and is adding a second. MedGemma reads intake forms on the organisation's own server. Gemma 4 E2B will sort a dictated note on the clinician's phone. Why not one model in both places? This is the short answer, with the numbers we have and the things we don't know yet.",
+  description:
+    'MedGemma stays on the server for triage; Gemma 4 E2B sorts dictated notes offline on the phone. Memory, size, licence and 54 notes in 9 languages.',
+  length: 'Short read',
+  topic: 'medgemma',
+  author: 'Kyle Essenmacher',
+  published: '2027-01',
+  updated: '2027-01-01',
+};
+
+<Abstract>
+Firstline uses two models from Google, for two different jobs (the second is new and optional). **MedGemma 2 E4B** runs on the organisation's own server and helps triage: it suggests a specialty for an intake form and can flag the forms to look at first. Phones ask the server; they don't run it. **Gemma 4 E2B** runs on the phone and does one narrow thing: it sorts one dictation into the note's procedure name, diagnosis, notes and plan, while there may be no signal at all. On our 54 test notes in 9 languages, Gemma 4 E2B put 100% of the key facts in the right field and MedGemma 2 E4B 99%, about 60% slower. Gemma 4 E2B is also a smaller download (2.5 GB), fits 6 GB phones and comes under Apache 2.0. MedGemma on phones exists only as a beta in test builds. The test notes were written by an AI and no clinician has checked them yet.
+</Abstract>
+
+<KeyNumbers
+  items={[
+    ['2', 'models, 2 jobs'],
+    ['54', 'made-up notes in 9 languages'],
+    ['2.5 GB', 'note model download'],
+    ['6 GB', 'phone memory it is offered on'],
+  ]}
+/>
+
+## What MedGemma does today
+
+MedGemma 2 E4B (4-bit, a 5.7 GB file) runs beside Firstline on the organisation's own machine or
+server. It does two things, both off until an admin turns them on: it suggests a specialty for each
+triage form, and a Beta **Look first** flag picks out forms that might be emergencies. Batches run
+on the server; phones show the result like any other chart data. How it was tested on Arabic
+intake forms is in [MedGemma vs Falcon-H1 on Arabic telehealth intake](/medgemma-vs-falcon-arabic/).
+
+## Is MedGemma on phones too?
+
+Only as a test. A beta ("D1") runs the same MedGemma 2 E4B on the phone, in test builds only, not in
+any store build. It is offered on phones with 8 GB of memory or more and needs 3 GiB free before it
+loads. The file is not downloaded by the app: someone imports it from Files, and the phone checks
+it against the approved fingerprint. It carries Google's Health AI Developer Foundations (HAI-DEF)
+terms, which the built-in staff terms repeat.
+
+On a Pixel 9a (8 GB) it took **19 s for a specialty suggestion and 20 s for a look-first flag** on
+the CPU, and gave the **same first specialty as the server in 19 of 20** Arabic cases and the same
+flag in 19 of 20. Google's LiteRT-LM file on the same phone's GPU took 10 s and 5 s. That is fine
+for a test, and slow for something a clinician waits on.
+
+## Why the note model is a different model
+
+Sorting a note is a different job from triage, and the phone is a different place:
+
+- **It has to work offline, during dictation.** A surgeon dictates after a case, often with no
+  signal. The server can't help then, so the model has to be on the phone.
+- **It should fit more phones.** The note model is offered on phones with 6 GB of memory or more
+  (marked Recommended), and on 4 and 5 GB phones after a memory warning. MedGemma needs 8 GB.
+- **A smaller download.** Gemma 4 E2B is a 2.5 GB download (2,481,831,936 bytes) from Google's own
+  Hugging Face page. MedGemma's phone beta uses the server's 5.7 GB file.
+- **A plain licence.** Gemma 4 E2B is Apache 2.0, so the app can download it for anyone. MedGemma
+  comes with the HAI-DEF terms.
+- **It did the note job as well or better.** On 54 made-up dictated notes (6 notes in each of
+  English, German, Spanish, French, Turkish, Arabic, Persian, Urdu and Pashto), with the app's
+  prompt, Gemma 4 E2B put **100%** of the key facts in the right field, wrote 54 of 54 answers in the
+  language of the dictation and swapped no drug. MedGemma 2 E4B got **99%**, also 54 of 54 in
+  language, and took 6.5 s a note against 4.0 s on the same Mac.
+- **Sorting doesn't need medical knowledge.** The model copies what was said into four fields. It
+  doesn't judge anything. MedGemma's strength, medical knowledge, matters for triage, not here.
+
+One sentence in the prompt mattered more than the choice of model: "Write every field in the same
+language as the transcript. Copy drug names, doses and numbers exactly as dictated." Without it,
+Gemma 4 E2B answered in the dictation's language 72% of the time; with it, 100%.
+
+## What we do on the phone
+
+The note model is optional and never ticked for anyone, because of its size. The phone checks the
+download's size and SHA-256 before using it. It checks free memory before every load and keeps
+only one big model loaded at a time. If the app closes while the model loads or writes, the
+next start says so and waits for a tap. After two such stops in a row it is marked "not
+recommended on this phone" and can still be turned on by hand. The clinician checks the sorted
+fields before anything goes into the note, and the transcript is always kept. Nothing leaves the
+phone. Both models run on the same runtime, Google's LiteRT-LM, so MedGemma could use the same
+engine on phones later.
+
+## What's left open
+
+- The test notes were written by an AI. No clinician or native speaker has checked them or the
+  answers yet.
+- Seconds per note on real phones: the numbers above are from a Mac. On a 6 GB Android emulator it
+  took 9 s on the CPU. We haven't measured a Pixel 9a or an iPhone yet.
+- Pashto works for sorting, but the model understands Pashto least well of the nine languages.
+- Whether an 8 GB phone that already holds MedGemma should use it for notes too, to save the
+  download. Not now: MedGemma on phones is a beta for test builds.
+- Whether MedGemma on phones ever leaves test builds. That is a separate decision.

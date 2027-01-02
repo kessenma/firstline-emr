@@ -7,6 +7,15 @@ keyFiles:
   - apps/mobile/src/services/StaffCallKit.ts
   - apps/mobile/src/components/patient-chart/notes/voice-dictation/VoiceDictationSheet.tsx
   - apps/mobile/src/screens/user-profile/components/SpeechEngineSection.tsx
+  - apps/mobile/src/screens/user-profile/components/NoteModelSection.tsx
+  - apps/mobile/src/components/patient-chart/notes/voice-dictation/SmartDictationView.tsx
+  - apps/mobile/src/services/onDeviceLlm/engine.ts
+  - apps/mobile/src/services/onDeviceLlm/noteModelService.ts
+  - apps/mobile/src/utils/onDeviceLlm/noteModelAdvice.ts
+  - apps/mobile/src/utils/onDeviceLlm/noteExtraction.ts
+  - apps/mobile/src/utils/onDeviceLlm/catalog.ts
+  - apps/mobile/android/app/src/main/java/com/fajremr/OnDeviceLlmModule.kt
+  - apps/mobile/ios/OnDeviceLlm/OnDeviceLlm.swift
   - apps/mobile/src/utils/speech/llamaLeftovers.ts
 code:
   - apps/mobile/src/screens/settings/SettingsSheet.tsx
@@ -44,6 +53,11 @@ code:
   - apps/mobile/src/services/llamaCleanup.ts
   - apps/mobile/ios/FajrEMR/NativeTinyAsr.mm
   - apps/mobile/android/app/src/main/java/com/fajremr/TinyAsrModule.kt
+  - apps/mobile/src/services/onDeviceLlm/
+  - apps/mobile/src/utils/onDeviceLlm/
+  - apps/mobile/src/native/NativeOnDeviceLlm.ts
+  - apps/mobile/src/hooks/useNoteModel.ts
+  - apps/mobile/ios/OnDeviceLlm/
 ---
 
 Pushes, staff calls and dictation in the iPhone app. Getting the app and what works offline:
@@ -125,16 +139,41 @@ were told on Telegram instead, and they can call you back.
 On a draft note, tap **Dictate** and pick **Guided** (you dictate each field in turn) or
 **Hands-Free** (the app reads each field's prompt aloud and moves on when you say "next").
 Dictation is English only for now, whichever engine hears you; the sheet and **Profile** →
-**AI model downloads** → **Voice Dictation** say so. You
-get the words you said, nothing more: no step rewrites them or sorts them into fields for you. On
+**AI model downloads** → **Voice Dictation** say so. Guided and Hands-Free give you the words you
+said, nothing more: no step rewrites them. On
 iPhones that can't recognize speech on the device, iOS sends the audio to Apple, so dictating
 there needs a connection. Read the text before you publish.
 
-Earlier versions also had a **Smart** mode, which sorted one long dictation into the note's
-fields, and proofreading suggestions under each field. Both came from a language model
-downloaded to the phone (**Smart Note Extraction**, about 900 MB) that handled few languages
-well, so they were removed. After the update the app deletes that model's files from the phone
-once, on its next start.
+### Sorting a dictation into the note [#smart-sorting]
+
+With **Note sorting** downloaded, a third tab, **Smart**, appears. You dictate the whole note in
+one go, check and edit the transcript, then tap **Sort into fields**. A small language model on
+the phone (Gemma 4 E2B, by Google) puts what you said into **Procedure**, **Diagnosis**,
+**Notes** and **Plan**, in the language you dictated, copying drug names, doses and numbers as
+said. You check the fields; nothing goes into the note until you tap **Use these fields**. If
+sorting fails or the phone is short of memory, you keep the transcript and can use it as notes.
+Nothing is sent anywhere. There is no proofreading.
+
+Note sorting is a 2.5 GB download in **Profile** → **AI model downloads** → **Voice Dictation** →
+**Note sorting**, and in first setup (never ticked for you). What the row says depends on the
+phone's memory:
+
+| Phone memory | What you see |
+| --- | --- |
+| 6 GB or more | **Recommended** |
+| 4 or 5 GB | **Too big for this phone**, with **Try anyway** after a memory warning |
+| Under 4 GB | Not offered |
+
+If the app closes while the model is loading or sorting, the next start says so and the model
+loads only when you tap **Sort into fields**. If it happens twice in a row, the row says **Not
+recommended on this phone**; **Turn on anyway** still turns it on. Why this model and not MedGemma:
+[Why MedGemma runs on the server and Gemma 4 E2B on the phone](https://research.firstline.care/why-medgemma-server-gemma-phone/).
+Its credit and licence: [Sources and credits](/about/sources-and-credits/#note-sorting).
+
+Earlier versions had a **Smart** mode built on a different model (**Smart Note Extraction**,
+about 900 MB, Llama 3.2 1B) that handled few languages well, and proofreading suggestions; both
+were removed. After the update the app deletes that model's files from the phone once, on its
+next start.
 
 Which engine hears you: on an iPhone, Apple's speech recognition, unless you switch on **Use
 TinyASR for dictation (beta)** in **Profile** → **AI model downloads** → **Voice Dictation**. On

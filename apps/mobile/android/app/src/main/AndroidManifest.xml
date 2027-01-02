@@ -1,4 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- LiteRT-LM (on-phone language models, OnDeviceLlmModule.kt) declares API 26; the app
+         still installs from API 24 and the module reports itself unsupported there. -->
+    <uses-sdk tools:overrideLibrary="com.google.ai.edge.litertlm" />
 
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -34,6 +39,10 @@
       android:theme="@style/AppTheme"
       android:supportsRtl="true"
       android:usesCleartextTraffic="${usesCleartextTraffic}">
+      <!-- LiteRT-LM's GPU backend opens OpenCL at run time where the phone has it; without it
+           the note model runs on the CPU. -->
+      <uses-native-library android:name="libOpenCL.so" android:required="false" />
+      <uses-native-library android:name="libvndksupport.so" android:required="false" />
       <!-- configChanges lists what the app follows by itself, so Android does not re-create
            the activity (and with it every open screen and form) when one of them changes.
            The first seven are React Native's own. Added for this app:

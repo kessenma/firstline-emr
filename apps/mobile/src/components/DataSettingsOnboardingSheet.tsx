@@ -38,6 +38,8 @@ import { FeatureFlags } from '../config/featureFlags';
 import { spacing, borderRadius, typography } from '../utils/theme';
 import { SpeechModelService } from '../services/SpeechModelService';
 import { dictationPack, formatMegabytes, packDownloadBytes } from '../utils/speech/speechPackFiles';
+import { useNoteModel } from '../hooks/useNoteModel';
+import { NOTE_MODEL_TEXT, gigabytes } from '../utils/onDeviceLlm/noteModelText';
 
 interface DataSettingsOnboardingSheetProps {
   visible: boolean;
@@ -83,6 +85,11 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
   const [queueSpeechPack, setQueueSpeechPack] = useState(
     FeatureFlags.VOICE_DICTATION && Platform.OS === 'android' && !speechPackReady,
   );
+  // The note model ("Note sorting", Gemma 4 E2B): offered only on phones with 6 GB of memory or
+  // more, and never ticked for the person, since it is a 2.5 GB download (board voice-tinyasr Q17).
+  const noteModel = useNoteModel();
+  const offerNoteModel = FeatureFlags.VOICE_DICTATION && !!noteModel.advice?.offerInSetup;
+  const [queueNoteModel, setQueueNoteModel] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const handleContinue = async () => {
@@ -94,6 +101,7 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
     const queuedVoiceModelDownloads: QueuedVoiceModel[] = [];
     if (queueSpeechPack && !speechPackReady) queuedVoiceModelDownloads.push('stt');
     if (queueTTSDownload && !isVoiceTTSModelDownloaded()) queuedVoiceModelDownloads.push('tts');
+    if (offerNoteModel && queueNoteModel) queuedVoiceModelDownloads.push('note-model');
     if (queuedVoiceModelDownloads.length > 0) {
       setPendingVoiceModelDownloads(queuedVoiceModelDownloads);
     }
@@ -375,6 +383,13 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
               isVoiceTTSModelDownloaded(),
               queueTTSDownload,
               setQueueTTSDownload,
+            )}
+            {offerNoteModel && noteModel.advice && renderVoiceModelAction(
+              NOTE_MODEL_TEXT.setupRow,
+              `~${gigabytes(noteModel.advice.model.bytes)} · ${NOTE_MODEL_TEXT.recommended}`,
+              false,
+              queueNoteModel,
+              setQueueNoteModel,
             )}
           </View>
         )}

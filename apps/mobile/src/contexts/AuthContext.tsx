@@ -27,6 +27,7 @@ import {
 import { storage } from '../utils/mmkv';
 import { TRANSLATION_MODEL_WIFI_ONLY_KEY } from '../hooks/useTranslationModelWifiOnly';
 import { runQueuedSpeechPackDownload } from '../services/speechPackQueue';
+import { runQueuedNoteModelDownload } from '../services/onDeviceLlm/noteModelQueue';
 import { clearLocalData, ensureLocalDataBelongsTo } from '../services/LocalDataGuard';
 import { sessionEvents } from '../services/sessionEvents';
 import { authService } from '../services/AuthService';
@@ -122,6 +123,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const runQueuedModelDownloads = useCallback(async (options?: StartDataSyncOptions) => {
     // The dictation speech pack queued in first setup (board Q9) runs on its own track.
     void runQueuedSpeechPackDownload(options?.translationModelWifiOnly);
+    // So does the note model ("Note sorting"), when it was ticked in first setup (Q17).
+    void runQueuedNoteModelDownload(options?.translationModelWifiOnly);
     const requested = options?.queuedModelDownloads ?? [];
     const pending = getPendingTranslationModelDownloads();
     const queue = Array.from(new Set([...pending, ...requested]));

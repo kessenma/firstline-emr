@@ -1,1 +1,2 @@
+- 2027-01-01: Says MedGemma runs on the server only and that the phone's note sorting is a different model, with a link to why.
 - 2026-12-31: MedGemma can be connected: three settings in the web app's environment, and System Tools → MedGemma with its status, where it runs, the schedule, the switches, a test prompt and the record of suggestions.
