@@ -1,0 +1,483 @@
+// The short case on the phone (round 2, plan D9) with the real screens around it: the screen
+// that starts one, the open case as the case screen draws it, the cases list and the chart's
+// bar. The phone's tables are stand-ins. Made-up people and drugs only; every number is a test
+// value and names no regimen.
+import React from 'react';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import type { LimitTable } from '@firstline/shared/anesthesia';
+
+let mockCaseRows: Record<string, unknown>[] = [];
+let mockEventRows: Record<string, unknown>[] = [];
+let mockDoseRows: Record<string, unknown>[] = [];
+const mockQuery = jest.fn((sql: string) => ({
+  data: /FROM surgical_cases/.test(sql)
+    ? /COUNT\(\*\)/.test(sql)
+      ? [{ n: mockCaseRows.length }]
+      : mockCaseRows
+    : /FROM case_events /.test(sql)
+      ? mockEventRows
+      : /FROM case_doses /.test(sql)
+        ? mockDoseRows
+        : [],
+  error: null,
+}));
+jest.mock('../../../hooks/powersync', () => ({
+  usePowerSyncQuery: (sql: string) => mockQuery(sql),
+  usePowerSync: () => ({ service: { query: async () => [], execute: async () => undefined }, isInitialized: true }),
+  useSyncConnection: () => ({ isConnected: true }),
+}));
+jest.mock('../../../hooks/usePatientListItems', () => ({ usePatientListItems: () => ({ items: [] }) }));
+let mockBetaFeatures: string[];
+jest.mock('../../../hooks/useOrgProfile', () => ({
+  useOrgProfile: () => ({ profile: { betaFeatures: mockBetaFeatures } }),
+}));
+// The organization's chosen table of limits: none, unless a test sets one.
+let mockLimitTable: LimitTable | null = null;
+jest.mock('../../../hooks/useAnesthesiaLimits', () => ({
+  useLimitSettings: () => ({ table: mockLimitTable, settings: {}, choice: {}, loading: false }),
+}));
+const mockMe = { id: 'user-1', name: 'Dr Amira Haddad', deviceId: 'device-1' };
+const mockWrites = {
+  addEvent: jest.fn(async (..._args: unknown[]) => {}),
+  addDose: jest.fn(async (..._args: unknown[]) => {}),
+  signCase: jest.fn(async (..._args: unknown[]) => {}),
+  startShortCase: jest.fn(async (..._args: unknown[]) => 'case-new'),
+  startCase: jest.fn(async (..._args: unknown[]) => 'case-full'),
+};
+jest.mock('../../../services/anesthesiaCases', () => ({
+  currentAuthor: async () => mockMe,
+  takeCharting: jest.fn(async () => {}),
+  addEvent: (...args: unknown[]) => mockWrites.addEvent(...args),
+  addDose: (...args: unknown[]) => mockWrites.addDose(...args),
+  signCase: (...args: unknown[]) => mockWrites.signCase(...args),
+  startShortCase: (...args: unknown[]) => mockWrites.startShortCase(...args),
+  startCase: (...args: unknown[]) => mockWrites.startCase(...args),
+}));
+jest.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { accountType: require('@firstline/shared/user').CLINICIAN } }),
+}));
+jest.mock('../../../contexts/ThemeContext', () => ({
+  useThemeColors: () => require('../../../utils/colors').lightColors,
+  useIsDarkMode: () => false,
+}));
+jest.mock('../../../contexts/TabBarVisibilityContext', () => ({
+  useTabBarVisibility: () => ({ hideTabBar: jest.fn(), showTabBar: jest.fn() }),
+}));
+const mockNavigation = { goBack: jest.fn(), replace: jest.fn(), navigate: jest.fn() };
+let mockParams: Record<string, unknown> = { caseId: 'case-1' };
+jest.mock('@react-navigation/native', () => ({
+  useFocusEffect: jest.fn(),
+  useNavigation: () => mockNavigation,
+  useRoute: () => ({ params: mockParams }),
+}));
+jest.mock('react-native-safe-area-context', () => {
+  const { View } = require('react-native');
+  return { SafeAreaView: View, SafeAreaProvider: View };
+});
+jest.mock('../../../components/ui/Tabs', () => {
+  const { View } = require('react-native');
+  return {
+    Tabs: ({ children }: { children: React.ReactNode }) => <View testID="case-tabs">{children}</View>,
+    TabsList: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
+    TabsTrigger: ({ children, value }: { children: React.ReactNode; value: string }) => <View testID={`case-tab-${value}`}>{children}</View>,
+  };
+});
+jest.mock('../../../components/BottomSheet', () => ({
+  BottomSheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? children : null),
+}));
+jest.mock('../../../components/ui/Dialog', () => ({
+  Dialog: ({ open, children }: { open: boolean; children: React.ReactNode }) => (open ? children : null),
+  DialogContent: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('../../../components/PrivacyCover', () => ({ PrivacyCover: () => null }));
+jest.mock('react-native-pdf', () => {
+  const { View } = require('react-native');
+  return { __esModule: true, default: () => <View testID="manual-pdf" /> };
+});
+jest.mock('../../../services/emergencyManualFile', () => ({
+  emergencyManualSource: async () => ({ uri: 'file:///app/assets/SEM_interactive.pdf' }),
+}));
+jest.mock('../../../services/paperPages', () => ({ paperPageAddresses: jest.fn(async () => null) }));
+// The request sheet behind "Ask for anesthesia" is not opened here.
+jest.mock('../../../components/patient-chart/anesthesia/AnesthesiaRequestSheet', () => ({ AnesthesiaRequestSheet: () => null }));
+
+import AnesthesiaCaseScreen from '../AnesthesiaCaseScreen';
+import AnesthesiaCasesScreen from '../AnesthesiaCasesScreen';
+import ShortCaseScreen from '../ShortCaseScreen';
+import { AnesthesiaChartEntry } from '../../../components/patient-chart/anesthesia/AnesthesiaChartEntry';
+import { SHORT_LIMIT_NOTE } from '../../../utils/anesthesia/shortCase';
+
+jest.setTimeout(30_000);
+
+const shortRow = {
+  id: 'case-1',
+  patient_id: 'patient-1',
+  kind: 'short',
+  short_kind: 'nerve_block',
+  operation: 'Nerve block',
+  hospital: 'Ward 3',
+  technique: '',
+  template_key: '',
+  status: 'running',
+  charting_user_id: 'user-1',
+  charting_user_name: 'Dr Amira Haddad',
+  charting_device_id: 'device-1',
+  charting_since: '2026-03-03T14:00:00.000Z',
+  created_at: '2026-03-03T14:00:00.000Z',
+  created_by_name: 'Dr Amira Haddad',
+  received_at: '2026-03-03T14:00:01.000Z',
+};
+const fullRow = {
+  id: 'case-2',
+  patient_id: 'patient-1',
+  operation: 'Tibial nail',
+  staffing_mode: 'provider',
+  technique: 'Spinal',
+  template_key: 'spinal',
+  status: 'running',
+  charting_user_id: 'user-1',
+  charting_user_name: 'Dr Amira Haddad',
+  charting_device_id: 'device-1',
+  charting_since: '2026-03-03T13:00:00.000Z',
+  created_at: '2026-03-03T13:00:00.000Z',
+  received_at: '2026-03-03T13:00:01.000Z',
+};
+const entry = (id: string, at: string, over: Record<string, unknown>) => ({
+  id,
+  case_id: 'case-1',
+  happened_at: at,
+  entered_at: at,
+  author_id: 'user-1',
+  author_name: 'Dr Amira Haddad',
+  device_id: 'device-1',
+  status: 'final',
+  ...over,
+});
+const started = entry('ev-start', '2026-03-03T14:05:00.000Z', { kind: 'anesthesia_start' });
+
+/** A made-up table with one made-up drug: its ceiling is a test value. */
+const TEST_TABLE: LimitTable = {
+  id: 'own',
+  name: 'Test table',
+  source: 'A made-up table for this test.',
+  sourceUrl: null,
+  notes: [],
+  rows: [{ key: 'testocaine', name: 'Testocaine', plain: { mgPerKg: null, maxMg: 10 }, withEpinephrine: null }],
+};
+
+async function openCase() {
+  const view = render(<AnesthesiaCaseScreen />);
+  await waitFor(() => expect(view.getByTestId('anesthesia-case-stage')).toBeTruthy());
+  await act(async () => {
+    await Promise.resolve();
+  });
+  return view;
+}
+
+beforeEach(() => {
+  mockBetaFeatures = ['anesthesia_record'];
+  mockCaseRows = [shortRow];
+  mockEventRows = [started];
+  mockDoseRows = [];
+  mockLimitTable = null;
+  mockParams = { caseId: 'case-1' };
+  mockQuery.mockClear();
+  Object.values(mockWrites).forEach((w) => w.mockClear());
+  Object.values(mockNavigation).forEach((n) => n.mockClear());
+});
+
+describe('an open short case: one screen', () => {
+  it('has no tabs, and the Emergency manual row is the first thing of the part that scrolls', async () => {
+    const view = await openCase();
+    expect(view.queryByTestId('case-tabs')).toBeNull();
+    const scroll = view.getByTestId('anesthesia-summary-view');
+    // Inside the scrolling part, so it leaves the screen when the record is scrolled...
+    expect(within(scroll).getByTestId('anesthesia-summary-emergency-manual')).toBeTruthy();
+    // ...never in the fixed frame, and nothing of the scrolling part is pinned.
+    expect(within(view.getByTestId('anesthesia-case-frame-header')).queryByText('Emergency manual')).toBeNull();
+    expect(scroll.props.stickyHeaderIndices).toBeUndefined();
+    const drawn = JSON.stringify(view.toJSON());
+    const order = ['anesthesia-summary-emergency-manual', 'anesthesia-short-facts', 'anesthesia-short-actions', 'anesthesia-missing', 'anesthesia-short-finish', 'anesthesia-sign-record'].map((id) =>
+      drawn.indexOf(`"testID":"${id}"`),
+    );
+    expect(order.every((at) => at > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(view.getAllByText('Emergency manual')).toHaveLength(1);
+  });
+
+  it('shows kind and place with the record\'s badge and line, and nothing of an operation\'s setup', async () => {
+    const view = await openCase();
+    expect(view.getByTestId('anesthesia-beta-line')).toBeTruthy();
+    expect(view.getByText('Built from research. Not yet reviewed by an anesthesiologist.')).toBeTruthy();
+    const facts = within(view.getByTestId('anesthesia-short-facts'));
+    expect(facts.getByText('Short case: Nerve block')).toBeTruthy();
+    expect(facts.getByText('In review')).toBeTruthy();
+    expect(facts.getByText('Where: Ward 3')).toBeTruthy();
+    expect(facts.getByText(/^Started: \d\d:\d\d$/)).toBeTruthy();
+    expect(facts.getByText('Ended: not charted')).toBeTruthy();
+    for (const gone of ['Monitors', /^Technique:/, /^Template:/, 'Hand over', 'Next step']) expect(view.queryByText(gone)).toBeNull();
+    expect(view.queryByTestId('anesthesia-summary-staffing')).toBeNull();
+  });
+
+  it('lists the short Missing list only, marked as a draft', async () => {
+    const view = await openCase();
+    const missing = within(view.getByTestId('anesthesia-missing'));
+    expect(missing.getByText('Missing (3)')).toBeTruthy();
+    for (const line of ['No end time', 'No dose charted', 'No note']) expect(missing.getByText(line)).toBeTruthy();
+    // What a full case would also be asked is not asked here.
+    for (const line of ['No weight on the chart', /no reason given for not using it/, /not done$/]) expect(missing.queryByText(line)).toBeNull();
+    expect(view.getByTestId('anesthesia-short-missing-note').props.children).toBe("The short case's list: draft, not yet checked by a clinician.");
+  });
+
+  it('a place that was not typed reads as not recorded', async () => {
+    mockCaseRows = [{ ...shortRow, hospital: null }];
+    const view = await openCase();
+    expect(view.getByText('Where: not recorded')).toBeTruthy();
+  });
+
+  it('Finish charts the end time, once, at the time shown; nothing is charted before the tap', async () => {
+    const view = await openCase();
+    expect(mockWrites.addEvent).not.toHaveBeenCalled();
+    const before = Date.now();
+    fireEvent.press(view.getByTestId('anesthesia-short-finish'));
+    expect(mockWrites.addEvent).toHaveBeenCalledTimes(1);
+    const [c, kind, at] = mockWrites.addEvent.mock.calls[0] as [{ id: string }, string, number];
+    expect(c.id).toBe('case-1');
+    expect(kind).toBe('anesthesia_end');
+    expect(at).toBeGreaterThanOrEqual(before - 2000);
+    expect(at).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('once the end is charted Finish is gone and the end shows; the buttons stay until the record is signed', async () => {
+    mockCaseRows = [{ ...shortRow, status: 'recovery' }];
+    mockEventRows = [started, entry('ev-end', '2026-03-03T14:30:00.000Z', { kind: 'anesthesia_end' })];
+    const view = await openCase();
+    expect(view.queryByTestId('anesthesia-short-finish')).toBeNull();
+    expect(view.getByText(/^Ended: \d\d:\d\d$/)).toBeTruthy();
+    expect(view.getByTestId('anesthesia-short-dose')).toBeTruthy();
+    expect(view.getByText('Missing (2)')).toBeTruthy();
+  });
+
+  it('Sign record says what is missing and signs the case', async () => {
+    const view = await openCase();
+    fireEvent.press(view.getByTestId('anesthesia-sign-record'));
+    expect(view.getByText('3 things are missing. The record can still be signed.')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(view.getByTestId('anesthesia-confirm-sign'));
+    });
+    expect(mockWrites.signCase).toHaveBeenCalledWith('case-1');
+  });
+
+  it('a signed short case takes a late note only', async () => {
+    mockCaseRows = [{ ...shortRow, status: 'signed', signed_at: '2026-03-03T15:00:00.000Z', signed_by_name: 'Dr Amira Haddad' }];
+    const view = await openCase();
+    expect(view.queryByTestId('anesthesia-short-actions')).toBeNull();
+    expect(view.queryByTestId('anesthesia-short-finish')).toBeNull();
+    expect(view.getByTestId('anesthesia-add-late-note')).toBeTruthy();
+    expect(view.getByText('Short case: Nerve block')).toBeTruthy();
+    await act(async () => {
+      await Promise.resolve();
+    });
+  });
+
+  it('while someone else charts it, it is read only', async () => {
+    mockCaseRows = [{ ...shortRow, charting_user_id: 'user-2', charting_user_name: 'Dr Sami Nasser', charting_device_id: 'device-2' }];
+    const view = await openCase();
+    expect(view.queryByTestId('anesthesia-short-actions')).toBeNull();
+    expect(view.queryByTestId('anesthesia-short-finish')).toBeNull();
+    expect(view.queryByTestId('anesthesia-sign-record')).toBeNull();
+    expect(view.getByText('Short case: Nerve block')).toBeTruthy();
+  });
+
+  it('the round form offers every field, though the case stores no answer about equipment', async () => {
+    const view = await openCase();
+    fireEvent.press(view.getByTestId('anesthesia-short-round'));
+    for (const field of ['Pulse', 'Systolic', 'Diastolic', 'SpO2', 'Temperature']) expect(view.getAllByText(new RegExp(`^${field}`)).length).toBeGreaterThan(0);
+  });
+
+  it('the dose form opens on the drug list, with no words about a template', async () => {
+    const view = await openCase();
+    fireEvent.press(view.getByTestId('anesthesia-short-dose'));
+    expect(view.getByTestId('anesthesia-dose-panel')).toBeTruthy();
+    expect(view.queryByText(/From the template/)).toBeNull();
+    expect(view.queryByText('Drug list…')).toBeNull();
+    expect(view.getAllByLabelText(/^Drug list: /).length).toBeGreaterThan(3);
+    // Nothing is filled in for the person.
+    expect(view.getByTestId('anesthesia-dose-value').props.children).toBe('_');
+  });
+});
+
+describe('the limit check on a short case', () => {
+  it('without a chosen table there is no check and no sentence about one', async () => {
+    const view = await openCase();
+    expect(view.queryByTestId('anesthesia-short-limit-note')).toBeNull();
+  });
+
+  it('with a table the screen says the check counts this short case only', async () => {
+    mockLimitTable = TEST_TABLE;
+    const view = await openCase();
+    expect(view.getByTestId('anesthesia-short-limit-note').props.children).toBe(SHORT_LIMIT_NOTE);
+    expect(SHORT_LIMIT_NOTE).toBe('The limit check counts the doses of this short case only.');
+  });
+
+  it('a block that passes the limit asks "Save anyway?" once, with that sentence, and then saves', async () => {
+    mockLimitTable = TEST_TABLE;
+    const view = await openCase();
+    fireEvent.press(view.getByTestId('anesthesia-short-dose'));
+    fireEvent.changeText(view.getByLabelText('Or type a drug'), 'Testocaine');
+    for (const key of ['1', '1']) fireEvent.press(view.getByLabelText(`Key ${key}`));
+    fireEvent.press(view.getByLabelText('Unit: mg'));
+    fireEvent.press(view.getByLabelText('Route: Local'));
+    expect(view.getByTestId('anesthesia-dose-limit-note').props.children).toBe(SHORT_LIMIT_NOTE);
+    fireEvent.press(view.getByTestId('anesthesia-save-dose'));
+    expect(mockWrites.addDose).not.toHaveBeenCalled();
+    expect(view.getByTestId('anesthesia-over-limit-question').props.children).toBe('This takes testocaine to 110% of the limit in your table. Save anyway?');
+    expect(view.getByTestId('anesthesia-over-limit-note').props.children).toBe(SHORT_LIMIT_NOTE);
+    await act(async () => {
+      fireEvent.press(view.getByTestId('anesthesia-save-anyway'));
+    });
+    expect(mockWrites.addDose).toHaveBeenCalledTimes(1);
+    expect(mockWrites.addDose.mock.calls[0][1]).toMatchObject({ drug: 'Testocaine', dose: 11, unit: 'mg', route: 'Local' });
+  });
+
+  it('a dose under the limit saves with one tap on Save, and is never asked about', async () => {
+    mockLimitTable = TEST_TABLE;
+    const view = await openCase();
+    fireEvent.press(view.getByTestId('anesthesia-short-dose'));
+    fireEvent.changeText(view.getByLabelText('Or type a drug'), 'Testocaine');
+    fireEvent.press(view.getByLabelText('Key 4'));
+    fireEvent.press(view.getByLabelText('Unit: mg'));
+    fireEvent.press(view.getByLabelText('Route: Local'));
+    await act(async () => {
+      fireEvent.press(view.getByTestId('anesthesia-save-dose'));
+    });
+    expect(view.queryByTestId('anesthesia-over-limit-question')).toBeNull();
+    expect(mockWrites.addDose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a full case after this work', () => {
+  it('keeps its tabs and its summary, and draws nothing of a short case', async () => {
+    mockCaseRows = [{ ...fullRow, id: 'case-1' }];
+    mockEventRows = [];
+    mockLimitTable = TEST_TABLE;
+    const view = await openCase();
+    expect(view.getByTestId('case-tabs')).toBeTruthy();
+    expect(view.getByTestId('case-tab-now')).toBeTruthy();
+    expect(view.getByTestId('anesthesia-now-view')).toBeTruthy();
+    expect(view.getByText('Hand over')).toBeTruthy();
+    for (const id of ['anesthesia-short-facts', 'anesthesia-short-actions', 'anesthesia-short-finish', 'anesthesia-short-limit-note', 'anesthesia-short-missing-note']) {
+      expect(view.queryByTestId(id)).toBeNull();
+    }
+  });
+});
+
+describe('the screen that starts a short case', () => {
+  const openStart = async () => {
+    mockParams = { patientId: 'patient-1' };
+    const view = render(<ShortCaseScreen />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    return view;
+  };
+
+  it('offers the shared kinds, marked as a draft, with nothing chosen', async () => {
+    const view = await openStart();
+    expect(view.getByTestId('anesthesia-beta-line')).toBeTruthy();
+    expect(view.getByTestId('anesthesia-short-start-badge')).toBeTruthy();
+    expect(view.getByText('Draft, not yet checked by a clinician.')).toBeTruthy();
+    const labels = ['Airway help', 'Nerve block', 'Line placement', 'Sedation outside the operating room', 'Epidural or pain procedure', 'Other'];
+    for (const label of labels) expect(view.getByLabelText(label).props.accessibilityState).toEqual({ selected: false });
+    expect(view.getByTestId('anesthesia-short-where').props.value).toBe('');
+    // The manual's row is the first thing of the part that scrolls.
+    const scroll = view.getByTestId('anesthesia-short-start');
+    expect(within(scroll).getByTestId('anesthesia-short-start-emergency-manual')).toBeTruthy();
+    expect(scroll.props.stickyHeaderIndices).toBeUndefined();
+  });
+
+  it('without a kind it says so and starts nothing', async () => {
+    const view = await openStart();
+    await act(async () => {
+      fireEvent.press(view.getByTestId('anesthesia-short-start-button'));
+    });
+    expect(within(view.getByTestId('anesthesia-short-start-error')).getByText('Choose what the short case is for.')).toBeTruthy();
+    expect(mockWrites.startShortCase).not.toHaveBeenCalled();
+    expect(mockNavigation.replace).not.toHaveBeenCalled();
+  });
+
+  it('starts with the kind, the place and the confirmed time, then opens the case', async () => {
+    const view = await openStart();
+    fireEvent.press(view.getByLabelText('Nerve block'));
+    fireEvent.changeText(view.getByTestId('anesthesia-short-where'), 'Ward 3');
+    fireEvent.press(view.getByTestId('anesthesia-earlier'));
+    fireEvent.press(view.getByText('5 min earlier'));
+    const before = Date.now();
+    await act(async () => {
+      fireEvent.press(view.getByTestId('anesthesia-short-start-button'));
+    });
+    expect(mockWrites.startShortCase).toHaveBeenCalledTimes(1);
+    const [patientId, value, at] = mockWrites.startShortCase.mock.calls[0] as [string, unknown, number];
+    expect(patientId).toBe('patient-1');
+    expect(value).toEqual({ shortKind: 'nerve_block', where: 'Ward 3' });
+    // Five minutes before the moment the form read the clock.
+    expect(before - at).toBeGreaterThanOrEqual(5 * 60_000 - 1000);
+    expect(before - at).toBeLessThan(6 * 60_000 + 1000);
+    expect(mockNavigation.replace).toHaveBeenCalledWith('AnesthesiaCase', { caseId: 'case-new' });
+    // Never a full case, and no other write.
+    expect(mockWrites.startCase).not.toHaveBeenCalled();
+    expect(mockWrites.addEvent).not.toHaveBeenCalled();
+    expect(mockWrites.addDose).not.toHaveBeenCalled();
+  });
+
+  it('with the record switched off it draws no form and runs no query', async () => {
+    mockBetaFeatures = [];
+    const view = await openStart();
+    expect(view.getByTestId('anesthesia-feature-off')).toBeTruthy();
+    expect(view.queryByTestId('anesthesia-short-start')).toBeNull();
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+});
+
+describe('where a short case is listed and started from', () => {
+  it('the cases list names a short case\'s kind, and lists an operation as before', async () => {
+    mockParams = { patientId: 'patient-1' };
+    mockCaseRows = [shortRow, fullRow];
+    const view = render(<AnesthesiaCasesScreen />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(view.getByTestId('anesthesia-case-short-kind').props.children).toBe('Short case · Nerve block');
+    // The operation's lines: its staffing, its technique and its template.
+    expect(view.getByText(/· Anesthesia provider present$/)).toBeTruthy();
+    expect(view.getByText(/^Spinal · /)).toBeTruthy();
+    expect(view.queryByText(/Staffing not chosen yet/)).toBeNull();
+    fireEvent.press(view.getByLabelText(/^Open case: .*Nerve block$/));
+    expect(mockNavigation.navigate).toHaveBeenCalledWith('AnesthesiaCase', { caseId: 'case-1' });
+  });
+
+  it('the chart\'s bar has Short case right after Start a case, only where the chart offers it', () => {
+    const onShort = jest.fn();
+    const withShort = render(
+      <AnesthesiaChartEntry patientId="patient-1" onStartCase={jest.fn()} onStartShortCase={onShort} onOpenCases={jest.fn()} />,
+    );
+    const drawn = JSON.stringify(withShort.toJSON());
+    const start = drawn.indexOf('"testID":"anesthesia-start-a-case"');
+    const short = drawn.indexOf('"testID":"anesthesia-start-a-short-case"');
+    const cases = drawn.indexOf('"testID":"anesthesia-open-cases"');
+    expect(start).toBeGreaterThan(0);
+    expect(short).toBeGreaterThan(start);
+    expect(cases).toBeGreaterThan(short);
+    fireEvent.press(withShort.getByTestId('anesthesia-start-a-short-case'));
+    expect(onShort).toHaveBeenCalledTimes(1);
+    withShort.unmount();
+
+    const without = render(<AnesthesiaChartEntry patientId="patient-1" onStartCase={jest.fn()} onOpenCases={jest.fn()} />);
+    expect(without.queryByTestId('anesthesia-start-a-short-case')).toBeNull();
+    without.unmount();
+
+    mockBetaFeatures = [];
+    const off = render(<AnesthesiaChartEntry patientId="patient-1" onStartCase={jest.fn()} onStartShortCase={onShort} onOpenCases={jest.fn()} />);
+    expect(off.toJSON()).toBeNull();
+  });
+});

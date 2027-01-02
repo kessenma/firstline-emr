@@ -105,9 +105,19 @@ export const DosePanel: React.FC<{
   replacesId?: string | null;
   /** Opens the form that starts a drip instead (a drip is charted with its rate, not as a dose). */
   onDrip?: () => void;
+  /**
+   * One fixed sentence under the limit check and in its question, as its English constant (a
+   * short case says that the check counts that case only). Left out: nothing is added.
+   */
+  limitNote?: string | null;
+  /**
+   * A case without a template (a short case): no template buttons and no words about one; the
+   * drug list is open from the start, so an ordinary dose is still a drug, a number and Save.
+   */
+  noTemplate?: boolean;
   onClose: () => void;
   onSave: (value: DoseValue, happenedAtMs: number) => Promise<void>;
-}> = ({ template, record, facts, nowMs, initialDrugKey, readBack = false, calledOutBy, limitTable = null, lists = BUILT_IN_LISTS, replacesId = null, onDrip, onClose, onSave }) => {
+}> = ({ template, record, facts, nowMs, initialDrugKey, readBack = false, calledOutBy, limitTable = null, lists = BUILT_IN_LISTS, replacesId = null, onDrip, limitNote = null, noTemplate = false, onClose, onSave }) => {
   const colors = useThemeColors();
   const buttons = useMemo(() => templateDrugsIn(lists, template), [lists, template]);
   // What this form counts: the record's doses, less the entry being replaced.
@@ -333,6 +343,10 @@ export const DosePanel: React.FC<{
         {onDrip && !replacesId ? (
           <BigButton label="Drip instead…" variant="outline" compact onPress={onDrip} testID="anesthesia-dose-open-drip" />
         ) : null}
+        {noTemplate ? (
+          <SectionLabel>Drug</SectionLabel>
+        ) : (
+          <>
         <SectionLabel hint={lists.builtInDrugs || lists.builtInTemplates ? t('From the template. {DRAFT_LABEL}.', { DRAFT_LABEL: recordWord(DRAFT_LABEL) }) : t('From the template.')}>Drug</SectionLabel>
         <ChoiceChips
           labelPrefix="Drug"
@@ -346,7 +360,9 @@ export const DosePanel: React.FC<{
           compact
           onPress={() => setShowList(!showList)}
         />
-        {showList ? (
+          </>
+        )}
+        {showList || noTemplate ? (
           <ChoiceChips
             labelPrefix="Drug list"
             options={lists.drugs.map((d) => ({ value: d.key, label: d.name }))}
@@ -527,6 +543,9 @@ export const DosePanel: React.FC<{
               />
             </View>
           ) : null}
+          {limitNote && (preview || notChecked) ? (
+            <Text style={[styles.sumLine, { color: colors.textSecondary }]} testID="anesthesia-dose-limit-note">{said(limitNote)}</Text>
+          ) : null}
         </View>
 
         {local?.byVolume ? null : (
@@ -563,6 +582,9 @@ export const DosePanel: React.FC<{
           <Text style={[styles.questionSmall, { color: colors.textSecondary }]}>
             {t('Table: {table}. {note}', { table: limitTable?.name ?? '', note: said(CHECK_NOT_ADVICE) })}
           </Text>
+          {limitNote ? (
+            <Text style={[styles.questionSmall, { color: colors.textSecondary }]} testID="anesthesia-over-limit-note">{said(limitNote)}</Text>
+          ) : null}
           <View style={styles.questionButtons}>
             <BigButton label="Go back" variant="outline" compact onPress={() => setQuestion(null)} style={styles.questionButton} />
             <BigButton

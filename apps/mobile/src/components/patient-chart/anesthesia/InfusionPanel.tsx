@@ -135,7 +135,7 @@ const NumberBox: React.FC<{ what: string; value: string; unit: string; testID: s
 
 // --- Start ---
 
-const StartForm: React.FC<CommonProps & { template: CaseTemplate; lists: AnesthesiaLists }> = ({ template, lists, nowMs, onClose, onSave }) => {
+const StartForm: React.FC<CommonProps & { template: CaseTemplate; lists: AnesthesiaLists; noTemplate: boolean }> = ({ template, lists, noTemplate, nowMs, onClose, onSave }) => {
   const colors = useThemeColors();
   const buttons = useMemo(() => templateDrugsIn(lists, template), [lists, template]);
   const [draft, setDraft] = useState<DripStartDraft>(emptyDripStart);
@@ -171,8 +171,12 @@ const StartForm: React.FC<CommonProps & { template: CaseTemplate; lists: Anesthe
       typingError={error}
       footer={<BigButton label={saving ? 'Saving…' : 'Start drip'} onPress={submit} disabled={saving} testID="anesthesia-drip-save-start" />}
     >
-      <SectionLabel hint={lists.builtInDrugs || lists.builtInTemplates ? `From the template. ${DRAFT_LABEL}.` : 'From the template.'}>Drug</SectionLabel>
       {/* Picking a drug sets its name only: no rate, no unit and no route come with it. */}
+      {noTemplate ? (
+        <SectionLabel>Drug</SectionLabel>
+      ) : (
+        <>
+      <SectionLabel hint={lists.builtInDrugs || lists.builtInTemplates ? `From the template. ${DRAFT_LABEL}.` : 'From the template.'}>Drug</SectionLabel>
       <ChoiceChips
         labelPrefix="Drug"
         options={buttons.map((d) => ({ value: d.key, label: d.name }))}
@@ -180,7 +184,9 @@ const StartForm: React.FC<CommonProps & { template: CaseTemplate; lists: Anesthe
         onChange={(key) => patch({ drugKey: key, drug: '' })}
       />
       <BigButton label={showList ? 'Hide the drug list' : 'Drug list…'} variant="ghost" compact onPress={() => setShowList(!showList)} />
-      {showList ? (
+        </>
+      )}
+      {showList || noTemplate ? (
         <ChoiceChips
           labelPrefix="Drug list"
           options={lists.drugs.map((d) => ({ value: d.key, label: d.name }))}
@@ -386,14 +392,16 @@ export const InfusionPanel: React.FC<
     lists?: AnesthesiaLists;
     /** The mission's setting "show a worked-out figure". Off: the stop form has no figure at all. */
     figureShown: boolean;
+    /** A case without a template (a short case): the start form opens on the drug list, with no words about a template. */
+    noTemplate?: boolean;
   }
-> = ({ mode, steps, template, lists = BUILT_IN_LISTS, figureShown, nowMs, onClose, onSave }) => {
+> = ({ mode, steps, template, lists = BUILT_IN_LISTS, figureShown, noTemplate = false, nowMs, onClose, onSave }) => {
   const colors = useThemeColors();
   const drip = useMemo(
     () => (mode.kind === 'start' ? null : (infusionsOf(steps).find((d) => d.infusionId === mode.infusionId) ?? null)),
     [steps, mode],
   );
-  if (mode.kind === 'start') return <StartForm template={template} lists={lists} nowMs={nowMs} onClose={onClose} onSave={onSave} />;
+  if (mode.kind === 'start') return <StartForm template={template} lists={lists} noTemplate={noTemplate} nowMs={nowMs} onClose={onClose} onSave={onSave} />;
   // The drip was stopped from another phone, or struck, while this form was being opened.
   if (!drip || !drip.running) {
     return (

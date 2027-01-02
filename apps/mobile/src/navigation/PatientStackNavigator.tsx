@@ -7,6 +7,7 @@ import PatientChartScreen from '../screens/PatientChartScreen';
 // The anesthesia record (a Beta feature). Reached only from the bar on the patient chart, which
 // shows while the organization has the feature switched on; each screen checks the gate again.
 import AnesthesiaStartScreen from '../screens/anesthesia/AnesthesiaStartScreen';
+import ShortCaseScreen from '../screens/anesthesia/ShortCaseScreen';
 import AnesthesiaAssessmentScreen from '../screens/anesthesia/AnesthesiaAssessmentScreen';
 import AnesthesiaCaseScreen from '../screens/anesthesia/AnesthesiaCaseScreen';
 import AnesthesiaCasesScreen from '../screens/anesthesia/AnesthesiaCasesScreen';
@@ -25,6 +26,7 @@ import { ModuleOffRoute, moduleScreen } from '../components/modules/ModuleOffScr
 import { SURGERY_MODULE, type ModuleKey } from '../hooks/useModule';
 
 const AnesthesiaStartGated = moduleScreen(SURGERY_MODULE, AnesthesiaStartScreen);
+const AnesthesiaShortCaseGated = moduleScreen(SURGERY_MODULE, ShortCaseScreen);
 const AnesthesiaAssessmentGated = moduleScreen(SURGERY_MODULE, AnesthesiaAssessmentScreen);
 const AnesthesiaCaseGated = moduleScreen(SURGERY_MODULE, AnesthesiaCaseScreen);
 const AnesthesiaCasesGated = moduleScreen(SURGERY_MODULE, AnesthesiaCasesScreen);
@@ -41,6 +43,8 @@ export type PatientStackParamList = {
    */
   PatientChart: { patientId: string; initialTab?: string; fromNotification?: boolean; returnTo?: string };
   AnesthesiaStart: { patientId: string };
+  /** Starts a short case on one patient (anesthesia work outside an operation). It opens as AnesthesiaCase. */
+  AnesthesiaShortCase: { patientId: string };
   /** The assessment before anesthesia of one patient: the marks, the newest one, the form. */
   AnesthesiaAssessment: { patientId: string };
   AnesthesiaCase: { caseId: string };
@@ -110,6 +114,7 @@ export function PatientStackNavigator({}: PatientStackNavigatorProps) {
       />
 
       <Stack.Screen name="AnesthesiaStart" component={AnesthesiaStartGated} options={{ headerShown: false }} />
+      <Stack.Screen name="AnesthesiaShortCase" component={AnesthesiaShortCaseGated} options={{ headerShown: false }} />
       <Stack.Screen name="AnesthesiaAssessment" component={AnesthesiaAssessmentGated} options={{ headerShown: false }} />
       <Stack.Screen name="AnesthesiaCase" component={AnesthesiaCaseGated} options={{ headerShown: false }} />
       <Stack.Screen name="AnesthesiaCases" component={AnesthesiaCasesGated} options={{ headerShown: false }} />
