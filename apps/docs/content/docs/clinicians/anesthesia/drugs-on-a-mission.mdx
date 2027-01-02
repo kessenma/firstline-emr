@@ -92,8 +92,9 @@ on this mission, with how many requests name each.
 <Tags of="web-only anesthesia" />
 
 **Drugs on this mission** is a sheet the team fills in: one row per drug and strength, with what
-people typed about what is on site and what is needed. In the page's words: "The app works nothing
-out of it, and the anesthesia record never reads it."
+people typed about what is on site and what is needed. The app works one thing out of it
+([short by](#what-the-app-does-with-a-number), on one row with both numbers), and the anesthesia
+record never reads it.
 
 Open it in one of these ways:
 
@@ -116,8 +117,8 @@ To fill it in:
   row is Not known and not needed until someone says otherwise.
 - **Add a typed name** adds a drug that is not in the list. It stays a typed name.
 - **Change** opens a row's form. **Save** stores only the parts you changed.
-- **All**, **Needed** and **Needed, not on site** choose which rows are shown. A filter is your
-  question. It says nothing about a row, and the page shows no count.
+- **All**, **Needed**, **Needed, not on site** and **Short** choose which rows are shown. A filter
+  is your question. It says nothing about a row, and the page shows no count.
 
 Rows are listed by name. Nothing on the sheet is deleted: a row stays, and every change leaves a
 line under the row's **History** with what it was, what it became, who typed it and when.
@@ -164,9 +165,16 @@ A row can count containers. In a row's form:
 
 The row then shows the number with its unit, and under it who typed it and how long ago.
 
-**Worked out by the app: nothing.** The page shows the two numbers of a row side by side and says
-nothing about them. It does not subtract one from the other, and it does not say that a row is
-short or has enough.
+**Worked out by the app (one thing):**
+
+- On one row, with a needed number and an on-site number: when needed is more, the row says
+  "short by 20 ampoules · needed typed 1 day ago, on site typed 6 days ago". When on site is the
+  same or more, the row says nothing more.
+
+**Offered to you (one thing):**
+
+- A filter, **Short**: the rows that carry that line. The rows keep their order. The header shows
+  no count.
 
 **Never added:**
 
@@ -176,8 +184,7 @@ short or has enough.
 
 **Never compared:**
 
-- The two numbers of one row.
-- Numbers of two rows, so rows are never sorted by a number. Units differ between rows.
+- Numbers of two rows, so there is no sorting by how much is short. Units differ between rows.
 - A number with what was used. Used is in the dose's unit; the sheet counts containers. The app
   converts nothing.
 - A number with how often a drug was asked for.
@@ -186,8 +193,8 @@ short or has enough.
 
 **Always true:**
 
-- A number shows who typed it and when. No colour, no icon and no word says a number is old: the
-  age is the fact, and you judge it.
+- A number shows who typed it and when. A "short by" line shows both ages. No colour, no icon and
+  no word says a number is old: the age is the fact, and you judge it.
 - A number needs the row's count unit. Changing the unit asks first and clears both numbers of the
   row. The row's **History** keeps them, with the unit they were in.
 - A number is a whole number from 1 to 999999 (a draft). The app stores the digits you typed. It
@@ -196,7 +203,8 @@ short or has enough.
 - If someone changed the row's unit while your form was open, your number is not stored. The page
   tells you, and the row's **History** keeps what you typed.
 
-On the public demo, two of Amman's rows have made-up counts and a third has a note and no number.
+On the public demo, two of Amman's rows have made-up counts: one is short by 20 vials, one has the
+same count needed and on site. A third row has a note and no number.
 
 ## Related
 

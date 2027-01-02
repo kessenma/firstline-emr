@@ -5,11 +5,13 @@
 // DR2 and DR2A). This file holds no state and asks the server nothing: MissionDrugSheetPage.tsx
 // loads, saves and hands the result here, so every state of the page can be drawn in a test.
 //
-// The page shows what people typed and works nothing out of it: nothing is added, compared,
+// The page shows what people typed. It works one thing out of it, and asks the shared `shortBy`
+// for it (D13): on one row with both numbers, where needed is the larger, the line "short by N
+// <unit>" with the age of both numbers, in plain type. Nothing else: nothing is added,
 // converted or rounded, rows keep the order the server sent (by name), and nothing is coloured
 // or marked by a value or by its age. A number is drawn as its own digits with the row's unit
-// beside it, and two numbers of a row are never set against each other. An age is text, in the same type for a value typed a
-// minute ago and one typed a year ago. No line says what to bring or how much is enough.
+// beside it. An age is text, in the same type for a value typed a minute ago and one typed a
+// year ago. No line says what to bring or how much is enough.
 // It names no patient, no case and no author of a record: a name beside a value is the account
 // that typed that value on this sheet.
 //
@@ -32,6 +34,7 @@ import {
   anesthesiaSettingsPath,
   partStamp,
   sheetRowPasses,
+  shortBy,
   type DrugSheetChange,
   type DrugSheetHistoryResponse,
   type DrugSheetResponse,
@@ -126,6 +129,7 @@ export function onSiteWord(value: unknown): string {
 export function filterWord(filter: SheetFilter): string {
   if (filter === "needed") return t("Needed");
   if (filter === "needed_not_on_site") return t("Needed, not on site");
+  if (filter === "short") return t("Short");
   return t("All");
 }
 
@@ -176,6 +180,27 @@ export function Stamp({ byName, at, now, formatWhen }: { byName: string | null; 
       <time dateTime={at} title={formatWhen(at)}>
         {agoWords(at, now, currentI18n())}
       </time>
+    </Text>
+  );
+}
+
+/**
+ * The one line the app works out (D13): how many more are needed than are on site, on this row,
+ * with the age of both numbers. Plain type: the same as a value, with no colour, no icon and no
+ * mark, whatever the number and whatever the ages. Nothing is drawn where `shortBy` gives nothing.
+ */
+export function ShortByLine({ row, now }: { row: DrugSheetRowView; now: Date }) {
+  const n = shortBy(row);
+  if (n === null) return null;
+  const i18n = currentI18n();
+  const unit = row.amountUnit ?? "";
+  return (
+    <Text role="body" tone="default" className="break-words" data-short-by>
+      <bdi>
+        {row.neededAt && row.onSiteAt
+          ? t("short by {n} {unit} · needed typed {neededAge}, on site typed {onSiteAge}", { n: String(n), unit, neededAge: agoWords(row.neededAt, now, i18n), onSiteAge: agoWords(row.onSiteAt, now, i18n) })
+          : t("short by {n} {unit}", { n: String(n), unit })}
+      </bdi>
     </Text>
   );
 }
@@ -392,6 +417,7 @@ function SheetRow({ row, props, canKeep }: { row: DrugSheetRowView; props: Missi
             <bdi>{partValueWords("needed", { ...row, unit: row.amountUnit })}</bdi>
           </Text>
           <Stamp byName={needed.byName} at={needed.at} now={now} formatWhen={formatWhen} />
+          <ShortByLine row={row} now={now} />
         </Cell>
         <Cell label={t("Note")} data-cell="note">
           <Text role="body" tone={row.note ? "default" : "muted"} className="break-words">
@@ -512,7 +538,7 @@ export function MissionDrugSheetView(props: MissionDrugSheetViewProps) {
         <PageHeader title={t("Drugs on this mission")} description={mission.name} actions={<BetaBadge />} />
         <BetaNoteLine />
         <Text role="body" tone="default" data-sheet-sentence>
-          {t("What people typed about what is on site and what is needed. The app works nothing out of it, and the anesthesia record never reads it.")}
+          {t("What people typed about what is on site and what is needed. The app works out one thing: on a row with both numbers, how many more are needed than are on site. The anesthesia record never reads it.")}
         </Text>
         <div className="flex flex-wrap gap-x-4">
           {recordOn && (

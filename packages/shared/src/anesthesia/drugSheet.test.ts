@@ -12,6 +12,7 @@ import {
   SHEET_UNITS,
   SHEET_UNITS_NOTE,
   readSheetNumber,
+  shortBy,
   SHEET_KEEPERS_WORDS,
   SHEET_PART_FIELDS,
   allowedSheetMoves,
@@ -197,20 +198,23 @@ describe('the parts of a row', () => {
 });
 
 describe('the filters and the clash rule', () => {
-  test('a filter asks about the tick and the on-site value, never about a number', () => {
-    expect([...SHEET_FILTERS]).toEqual(['all', 'needed', 'needed_not_on_site']);
+  test('All, Needed and Needed, not on site ask about the tick and the on-site value, never about a number', () => {
+    expect([...SHEET_FILTERS]).toEqual(['all', 'needed', 'needed_not_on_site', 'short']);
+    const none = { amountUnit: null, amount: null, neededAmount: null };
     const rows = [
-      { needed: true, onSite: 'yes' },
-      { needed: true, onSite: 'no' },
-      { needed: true, onSite: 'not_known' },
-      { needed: false, onSite: 'no' },
+      { needed: true, onSite: 'yes', ...none },
+      { needed: true, onSite: 'no', ...none },
+      { needed: true, onSite: 'not_known', ...none },
+      { needed: false, onSite: 'no', ...none },
     ] as const;
     expect(rows.map((r) => sheetRowPasses('all', r))).toEqual([true, true, true, true]);
     expect(rows.map((r) => sheetRowPasses('needed', r))).toEqual([true, true, true, false]);
     expect(rows.map((r) => sheetRowPasses('needed_not_on_site', r))).toEqual([false, true, true, false]);
-    // The same row with numbers on it answers every filter the same way.
-    const numbered = { needed: true, onSite: 'yes', amount: 1, neededAmount: 999999 } as const;
-    expect(SHEET_FILTERS.map((f) => sheetRowPasses(f, numbered))).toEqual(SHEET_FILTERS.map((f) => sheetRowPasses(f, rows[0])));
+    // The same row with numbers on it answers those three the same way. Short is the one filter that reads them.
+    const numbered = { needed: true, onSite: 'yes', amountUnit: 'testboxes', amount: 1, neededAmount: 999999 } as const;
+    const three = ['all', 'needed', 'needed_not_on_site'] as const;
+    expect(three.map((f) => sheetRowPasses(f, numbered))).toEqual(three.map((f) => sheetRowPasses(f, rows[0])));
+    expect([sheetRowPasses('short', rows[0]), sheetRowPasses('short', numbered)]).toEqual([false, true]);
   });
 
   test('the one typed last is kept, whichever arrived first', () => {
@@ -321,12 +325,66 @@ describe('a number on the sheet (phase DR2A)', () => {
     expect(SHEET_UNITS.join(' ')).not.toMatch(/\b(mg|mcg|ml|g|kg|units?|iu)\b/i);
   });
 
-  test('a number changes nothing about what the filters show or what a person may do', () => {
-    const plain = { needed: true, onSite: 'yes' } as const;
+  test('a number changes nothing about what All, Needed and Needed, not on site show', () => {
+    const plain = { needed: true, onSite: 'yes', amountUnit: 'testboxes', amount: null, neededAmount: null } as const;
+    const three = ['all', 'needed', 'needed_not_on_site'] as const;
     for (const numbers of [{ amount: 1, neededAmount: 999999 }, { amount: 999999, neededAmount: 1 }, { amount: 30, neededAmount: 30 }, { amount: null, neededAmount: 40 }]) {
-      expect(SHEET_FILTERS.map((f) => sheetRowPasses(f, { ...plain, ...numbers }))).toEqual(SHEET_FILTERS.map((f) => sheetRowPasses(f, plain)));
+      expect(three.map((f) => sheetRowPasses(f, { ...plain, ...numbers }))).toEqual(three.map((f) => sheetRowPasses(f, plain)));
     }
-    // No filter is about numbers: no "short", no "enough".
-    expect(SHEET_FILTERS.join(' ')).not.toMatch(/short|enough|low|more|less/);
+    // One filter is about the numbers, and only the one of D13: no "enough", no "low".
+    expect([...SHEET_FILTERS]).toEqual(['all', 'needed', 'needed_not_on_site', 'short']);
+  });
+});
+
+describe('short by: the one comparison, on one row (D13)', () => {
+  // Plainly test values: counts of made-up containers.
+  const row = (over: Partial<Parameters<typeof shortBy>[0]> = {}) => ({ onSite: 'yes' as const, amount: 20 as number | null, needed: true, neededAmount: 40 as number | null, amountUnit: 'testboxes' as string | null, ...over });
+
+  // Every row of the plan's table ("What the app does with a number", the edge cases, the phase's tests).
+  const TABLE: [string, Parameters<typeof shortBy>[0], number | null][] = [
+    ['both numbers, needed is more (the plan: needed 40, on site 20)', row(), 20],
+    ['both numbers, needed is more by one', row({ amount: 39 }), 1],
+    ['both numbers at the ends of the range', row({ amount: 1, neededAmount: 999999 }), 999998],
+    ['both numbers, the same', row({ amount: 30, neededAmount: 30 }), null],
+    ['both numbers, on site is more', row({ amount: 61, neededAmount: 9 }), null],
+    ['both numbers, on site is more by one', row({ amount: 41 }), null],
+    ['the on-site number is missing (a note instead)', row({ amount: null }), null],
+    ['the needed number is missing (a tick and a note)', row({ neededAmount: null }), null],
+    ['both numbers are missing', row({ amount: null, neededAmount: null }), null],
+    ['on site "no", needed 40: not read as zero', row({ onSite: 'no', amount: null }), null],
+    ['on site "not known", needed 40: not read as zero', row({ onSite: 'not_known', amount: null }), null],
+    ['on site "no" with a number left on the row: the number is not read', row({ onSite: 'no', amount: 5 }), null],
+    ['on site "not known" with a number left on the row', row({ onSite: 'not_known', amount: 5 }), null],
+    ['not ticked needed, with a number left on the row', row({ needed: false }), null],
+    ['no unit on the row', row({ amountUnit: null }), null],
+  ];
+  test.each(TABLE)('%s', (_what, given, want) => {
+    const before = JSON.stringify(given);
+    expect(shortBy(given)).toBe(want);
+    // It changes nothing it was given.
+    expect(JSON.stringify(given)).toBe(before);
+  });
+
+  test('the answer is the difference exactly, a whole number of one or more, or nothing: never zero, never negative', () => {
+    for (const [onSite, needed] of [[1, 2], [7, 19], [20, 40], [99, 100], [100, 1000], [54321, 999999]] as const) {
+      expect(shortBy(row({ amount: onSite, neededAmount: needed }))).toBe(needed - onSite);
+    }
+    for (const [onSite, needed] of [[2, 1], [2, 2], [999999, 1], [999999, 999999]] as const) {
+      expect(shortBy(row({ amount: onSite, neededAmount: needed }))).toBeNull();
+    }
+  });
+
+  test('it reads one row: it takes one row and has no way to be given two', () => {
+    expect(shortBy.length).toBe(1);
+  });
+
+  test('the filter Short lists exactly the rows that carry the line; Needed, not on site finds the rows it cannot speak of', () => {
+    for (const [what, given, want] of TABLE) {
+      expect({ what, short: sheetRowPasses('short', given) }).toEqual({ what, short: want !== null });
+    }
+    const notOnSite = row({ onSite: 'no', amount: null });
+    expect([sheetRowPasses('short', notOnSite), sheetRowPasses('needed_not_on_site', notOnSite)]).toEqual([false, true]);
+    const shortRow = row();
+    expect([sheetRowPasses('short', shortRow), sheetRowPasses('needed_not_on_site', shortRow), sheetRowPasses('needed', shortRow), sheetRowPasses('all', shortRow)]).toEqual([true, false, true, true]);
   });
 });

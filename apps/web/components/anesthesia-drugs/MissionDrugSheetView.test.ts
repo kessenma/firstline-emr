@@ -103,7 +103,7 @@ describe("the page", () => {
     expect(ANESTHESIA_BADGE_LABEL).toBe("In review");
     expect(shown).toContain(ANESTHESIA_BETA_NOTE);
     expect(shown).toContain("Made-up Mission");
-    expect(shown).toContain("What people typed about what is on site and what is needed. The app works nothing out of it, and the anesthesia record never reads it.");
+    expect(shown).toContain("What people typed about what is on site and what is needed. The app works out one thing: on a row with both numbers, how many more are needed than are on site. The anesthesia record never reads it.");
     expect(shown).not.toMatch(/\bbeta\b/i);
   });
 
@@ -156,7 +156,7 @@ describe("the page", () => {
   });
 
   test("the filters are the person's question: they hide rows and say nothing about them", () => {
-    expect(count(html, "data-sheet-filter=")).toBe(3);
+    expect(count(html, "data-sheet-filter=")).toBe(4);
     expect(shown).toContain("All");
     expect(shown).toContain("Needed, not on site");
     const needed = draw({ filter: "needed" });
@@ -352,32 +352,94 @@ describe("numbers on the sheet (phase DR2A)", () => {
         .replace(/Testdrug (Today|Last Year)/g, "NAME")
         .replace(/dateTime="[^"]*"/gi, 'dateTime=""')
         .replace(/title="[^"]*"/g, 'title=""')
-        .replace(/>[^<>]*<\/time>/g, "></time>");
+        .replace(/>[^<>]*<\/time>/g, "></time>")
+        // The "short by" line names both ages in words: the words differ, and nothing else may.
+        .replace(/typed (just now|[^,<]*? ago)/g, "typed AGE");
     expect(shape(cut(2))).toBe(shape(cut(1)));
     expect(text(cut(2))).toContain("Made-up Keeper · 400 days ago");
+    // Both rows carry the line, each with its own ages, in the same type.
+    expect(text(cut(1))).toContain("short by 20 testboxes · needed typed 3 min ago, on site typed 3 min ago");
+    expect(text(cut(2))).toContain("short by 20 testboxes · needed typed 400 days ago, on site typed 400 days ago");
   });
 
-  test("the page works nothing out of two numbers: no difference, no sum, no verdict, whichever is larger", () => {
+  test("the page works one thing out of two numbers: short by, on the one row where needed is more; no sum, no verdict", () => {
     const rows = [numbered("00000000-0000-4000-8000-000000000001", "Testdrug More Needed", 5, 20, 47), numbered("00000000-0000-4000-8000-000000000002", "Testdrug Equal", 5, 30, 30), numbered("00000000-0000-4000-8000-000000000003", "Testdrug More On Site", 5, 61, 9)];
     const drawn = draw({ load: { phase: "ready", sheet: sheet(["keep"], rows) } });
     const words = text(drawn);
-    // The numbers on the page are the ones that were typed, and no other: not 27 (47 less 20), not 67, not 52, not 70, not 201.
+    // One line, on the first row, and it is the difference on that row: 47 less 20.
+    expect(count(drawn, "data-short-by")).toBe(1);
+    expect(words).toContain("short by 27 testboxes · needed typed 5 min ago, on site typed 5 min ago");
+    // The numbers on the page are the ones that were typed and that one difference: not 67, not 52 (61 less 9), not 70, not 201.
     const figures = (words.match(/\b\d+\b/g) ?? []).filter((n) => n !== "5");
-    expect([...new Set(figures)].sort()).toEqual(["20", "30", "47", "61", "9"].sort());
-    expect(words).not.toMatch(/\b(short|shortfall|missing|enough|too few|too many|surplus|spare|left|remaining|total|sum|difference|more than|less than|low|plenty|forecast|suggest|recommend|should|order more|bring)\b/i);
-    // The three rows are drawn alike: the same markup whichever number is the larger.
+    expect([...new Set(figures)].sort()).toEqual(["20", "27", "30", "47", "61", "9"].sort());
+    expect(words).not.toMatch(/\b(shortfall|missing|enough|too few|too many|surplus|spare|left|remaining|total|sum|difference|more than|less than|low|plenty|forecast|suggest|recommend|should|order more|bring)\b/i);
+    // The row where the two are the same and the row where on site is more say nothing more, and are drawn alike.
     const shape = (n: number) =>
       drawn
         .slice(drawn.indexOf(`data-sheet-row="00000000-0000-4000-8000-00000000000${n}"`), n < 3 ? drawn.indexOf(`data-sheet-row="00000000-0000-4000-8000-00000000000${n + 1}"`) : drawn.indexOf("data-sheet-add"))
         .replace(/00000000-0000-4000-8000-00000000000\d/g, "ID")
         .replace(/Testdrug [A-Za-z ]+?(?=<|")/g, "NAME")
-        .replace(/\b\d+ testboxes/g, "N testboxes");
-    expect(shape(2)).toBe(shape(1));
-    // Rows stay in the order the server sent: not by a number.
+        .replace(/\b\d+ testboxes/g, "N testboxes")
+        // One row: up to the end of its own list item.
+        .split("</li>")[0];
+    expect(shape(3)).toBe(shape(2));
+    expect(shape(2)).not.toContain("data-short-by");
+    // Rows stay in the order the server sent: not by a number, and not by how much is short.
     expect([...drawn.matchAll(/data-sheet-row="[^"]*(\d)"/g)].map((m) => m[1])).toEqual(["1", "2", "3"]);
     expect([...draw({ load: { phase: "ready", sheet: sheet(["keep"], [...rows].reverse()) } }).matchAll(/data-sheet-row="[^"]*(\d)"/g)].map((m) => m[1])).toEqual(["3", "2", "1"]);
-    // The filters are the same three: none is about a number.
-    expect(count(drawn, "data-sheet-filter=")).toBe(3);
+    // Four filters, the fourth is Short; no count beside any of them.
+    expect(count(drawn, "data-sheet-filter=")).toBe(4);
+    expect([...drawn.matchAll(/data-sheet-filter="[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(["All", "Needed", "Needed, not on site", "Short"]);
+  });
+
+  test("the short by line is in plain type: the type of a value, no colour, no icon, no mark, whatever the number", () => {
+    const one = draw({ load: { phase: "ready", sheet: sheet(["keep"], [numbered("00000000-0000-4000-8000-000000000001", "Testdrug Short", 5, 20, 40)]) } });
+    const line = one.match(/<[a-z]+[^>]*data-short-by[^>]*>/)?.[0] ?? "";
+    const value = one.slice(one.indexOf('data-cell="needed"')).match(/<p[^>]*class="[^"]*"[^>]*>/)?.[0] ?? "";
+    const classOf = (tag: string) => tag.match(/class="([^"]*)"/)?.[1];
+    expect(classOf(line)).toBeTruthy();
+    expect(classOf(line)).toBe(classOf(value));
+    expect(classOf(line)).not.toMatch(/destructive|warning|danger|red|amber|yellow|orange|font-(bold|semibold|medium)|bg-|border|uppercase|italic|underline/);
+    expect(line).not.toMatch(/style=|role="alert"|aria-live/);
+    const cell = one.slice(one.indexOf('data-cell="needed"'), one.indexOf('data-cell="note"'));
+    expect(cell).not.toMatch(/<svg|<img|⚠|❗|!/);
+    // The same tag whether one is short or 999998 are.
+    const many = draw({ load: { phase: "ready", sheet: sheet(["keep"], [numbered("00000000-0000-4000-8000-000000000001", "Testdrug Short", 5, 1, 999999)]) } });
+    expect(many.match(/<[a-z]+[^>]*data-short-by[^>]*>/)?.[0]).toBe(line);
+    expect(text(many)).toContain("short by 999998 testboxes");
+  });
+
+  test("no line where the plan says none: on site No or Not known with a needed number, a missing number, a note only", () => {
+    const base = numbered("00000000-0000-4000-8000-000000000001", "Testdrug None", 5, 20, 40);
+    const none: Partial<DrugSheetRowView>[] = [
+      { onSite: "no", amount: null },
+      { onSite: "not_known", amount: null, onSiteByName: null, onSiteAt: null },
+      { amount: null, amountNote: "a few, made-up" },
+      { neededAmount: null, neededNote: "made-up" },
+      { amount: 40 },
+      { amount: 41 },
+    ];
+    for (const over of none) {
+      const drawn = draw({ load: { phase: "ready", sheet: sheet(["keep"], [{ ...base, ...over }]) } });
+      expect({ over, lines: count(drawn, "data-short-by"), words: /short by/i.test(text(drawn)) }).toEqual({ over, lines: 0, words: false });
+    }
+    // On site No with needed 40: the filter Needed, not on site lists the row, and Short does not.
+    const notOnSite = { ...base, onSite: "no" as const, amount: null };
+    const short = draw({ load: { phase: "ready", sheet: sheet(["keep"], [notOnSite]) }, filter: "short" });
+    expect(count(short, "data-sheet-row=")).toBe(0);
+    expect(count(draw({ load: { phase: "ready", sheet: sheet(["keep"], [notOnSite]) }, filter: "needed_not_on_site" }), "data-sheet-row=")).toBe(1);
+  });
+
+  test("the filter Short lists the rows that carry the line, in their order, and says nothing about them", () => {
+    const rows = [numbered("00000000-0000-4000-8000-000000000001", "Testdrug A", 5, 900, 901), numbered("00000000-0000-4000-8000-000000000002", "Testdrug B", 5, 30, 30), numbered("00000000-0000-4000-8000-000000000003", "Testdrug C", 5, 5, 700)];
+    const drawn = draw({ load: { phase: "ready", sheet: sheet(["keep"], rows) }, filter: "short" });
+    // The row short by 1 stays before the row short by 695: the order is the server's, by name.
+    expect([...drawn.matchAll(/data-sheet-row="[^"]*(\d)"/g)].map((m) => m[1])).toEqual(["1", "3"]);
+    expect(count(drawn, "data-short-by")).toBe(2);
+    // No count of the rows that are short, in the header or beside the filter.
+    const head = text(drawn.slice(0, drawn.lastIndexOf("<li", drawn.indexOf("data-sheet-row="))));
+    expect(head).toContain("Short");
+    expect(head).not.toMatch(/[0-9]/);
   });
 
   const form: SheetDraft = { rowId: TODAY.id, name: TODAY.name, strength: "", amountUnit: "testboxes", onSite: "yes", amount: "20", amountNote: "", needed: true, neededAmount: "40", neededNote: "", note: "" };

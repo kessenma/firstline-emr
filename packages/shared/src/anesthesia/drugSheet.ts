@@ -153,9 +153,10 @@ export function partStamp(row: DrugSheetRow, part: SheetPart): { byName: string 
 // ── Numbers (phase DR2A; the plan's "What the app does with a number") ─────────────────────
 //
 // A number is what a person typed, in the row's one count unit. The app stores it and shows it
-// with who typed it and when. It works nothing out of it: no sum, no difference between two
-// numbers, no comparison, no order, no conversion, no rounding. A number that is not a whole
-// number in range is refused, never changed into one.
+// with who typed it and when. It works ONE thing out of it (D13, `shortBy` below): on one row,
+// how many more are needed than are on site. No sum, no comparison between rows, no order by a
+// number, no conversion, no rounding. A number that is not a whole number in range is refused,
+// never changed into one.
 
 /** DRAFT, NOT YET CHECKED BY A CLINICIAN: the units a row's count can be in. A typed word is taken too. */
 export const SHEET_UNITS = ['ampoules', 'vials', 'bottles', 'bags', 'tablets', 'tubes', 'boxes'] as const;
@@ -239,15 +240,41 @@ export const SHEET_KEEPERS_WORDS: Record<SheetKeepers, string> = {
 /** Said to a member who reads the sheet and does not keep it. */
 export const SHEET_READ_ONLY = 'You can read this sheet. Only the people who keep it can change it.';
 
+// ── The one comparison (D13) ───────────────────────────────────────────────────────────────
+
+/** What `shortBy` reads of a row: its two numbers, the unit both are in, and the two values they go with. */
+export type ShortByRow = Pick<DrugSheetRow, 'onSite' | 'amount' | 'needed' | 'neededAmount' | 'amountUnit'>;
+
+/**
+ * The only arithmetic on the sheet: the one subtraction of D13. On ONE row, when a needed
+ * number and an on-site number were both typed in the row's one unit and needed is the larger,
+ * how many more are needed than are on site. Otherwise nothing (null): the two are the same,
+ * on site is the larger, a number is missing, the row has no unit or is not ticked needed.
+ * "On site: No" and "Not known" are not read as zero, so they give nothing either.
+ *
+ * Nothing is added, nothing is compared between rows, and the answer orders nothing.
+ * A guard (apps/web/lib/anesthesia/drugSheetNumbers.guard.test.ts) holds this the only
+ * function of the feature that compares or subtracts a sheet number.
+ */
+export function shortBy(row: ShortByRow): number | null {
+  if (row.onSite !== 'yes' || !row.needed || row.amountUnit === null) return null;
+  if (row.amount === null || row.neededAmount === null) return null;
+  return row.neededAmount > row.amount ? row.neededAmount - row.amount : null;
+}
+
 // ── The filters ────────────────────────────────────────────────────────────────────────────
 
-/** A filter is the person's question, never the app's verdict. None reads a number. */
-export const SHEET_FILTERS = ['all', 'needed', 'needed_not_on_site'] as const;
+/**
+ * A filter is the person's question, never the app's verdict. "short" lists the rows that
+ * carry the "short by" line; the rows keep their order, and nothing is counted.
+ */
+export const SHEET_FILTERS = ['all', 'needed', 'needed_not_on_site', 'short'] as const;
 export type SheetFilter = (typeof SHEET_FILTERS)[number];
 
-export function sheetRowPasses(filter: SheetFilter, row: Pick<DrugSheetRow, 'needed' | 'onSite'>): boolean {
+export function sheetRowPasses(filter: SheetFilter, row: ShortByRow): boolean {
   if (filter === 'needed') return row.needed;
   if (filter === 'needed_not_on_site') return row.needed && row.onSite !== 'yes';
+  if (filter === 'short') return shortBy(row) !== null;
   return true;
 }
 
