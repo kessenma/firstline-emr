@@ -125,6 +125,11 @@ describe('the fixed sentences the phone adds', () => {
       phone.ASSESSMENT_SENDING,
       phone.MARKS_NEED_CONNECTION,
       phone.MARKS_WAIT_FOR_UPLOAD,
+      phone.TRIAGE_MARK_GIVE,
+      phone.TRIAGE_MARK_TAKE_BACK,
+      phone.TRIAGE_MARK_WHY_HERE,
+      phone.TRIAGE_MARK_NOT_SAVED,
+      phone.TRIAGE_MARK_NO_CONNECTION,
     ];
     expect(phone.ASSESSMENT_SENTENCES.map((m) => m.message).sort()).toEqual([...constants].sort());
   });
@@ -134,7 +139,7 @@ describe('the fixed sentences the phone adds', () => {
     const notListed = new Set(['READY_UNPICKED_NOTE', 'PATIENT_UNSENT_ASSESSMENTS_SQL']);
     const listed = new Set(phone.ASSESSMENT_SENTENCES.map((m) => m.message));
     const texts = Object.entries(phone).filter(([name, value]) => typeof value === 'string' && !notListed.has(name));
-    expect(texts.length).toBe(12);
+    expect(texts.length).toBe(17);
     expect(texts.filter(([, value]) => !listed.has(value as string))).toEqual([]);
   });
 

@@ -22,6 +22,7 @@ import {
   ANESTHESIA_TABLES,
   NOT_READY_LABEL,
   byHappened,
+  canGiveTriageMark,
   dayAndClock,
   isoToLocalInput,
   localInputToIso,
@@ -303,6 +304,28 @@ export const MARKS_WAIT_FOR_UPLOAD =
   'An assessment on this phone is not on the server yet. The two marks show here once it is sent.';
 
 /**
+ * The triage mark's button (the owner's answer Q88), in the web chart's words letter for letter
+ * (ClearanceMarks.tsx), so one row of the translators' list serves both apps.
+ */
+export const TRIAGE_MARK_GIVE = 'Mark triage cleared';
+export const TRIAGE_MARK_TAKE_BACK = 'Take back the triage mark';
+export const TRIAGE_MARK_WHY_HERE = 'Triage says so here, because the status waits for the anesthesia assessment.';
+/** The web's words for a save that failed without a sentence from the server. */
+export const TRIAGE_MARK_NOT_SAVED = 'The mark could not be saved.';
+/** The server was not reached. The mark is never kept to send later. */
+export const TRIAGE_MARK_NO_CONNECTION = 'No connection to the server. Nothing was sent, and nothing is kept to send later.';
+
+/**
+ * Whether the button is drawn: where the web draws it. The server's answer says the mark is
+ * given by hand here (`triageMarkByHand`), and the shared helper the web uses says this kind of
+ * account is offered it. That is a door, not a right: the server decides on every tap, and
+ * its refusal is shown as it comes. Without an answer read just now there is no button.
+ */
+export function triageMarkOffered(marks: MarksToShow, accountType: string | null | undefined, isAdmin: boolean | null | undefined): boolean {
+  return marks.kind === 'shown' && marks.clearance.triageMarkByHand === true && canGiveTriageMark(accountType, isAdmin);
+}
+
+/**
  * The fixed sentences above, marked for the list of texts. The constants stay English; a screen
  * draws them with `said()`. ("Waiting to sync" and the read-only sentence have their rows already.)
  */
@@ -319,6 +342,11 @@ export const ASSESSMENT_SENTENCES: readonly MessageDescriptor[] = [
   msg('Sending…'),
   msg('The two marks before surgery are read from the server. They show here when this phone has a connection.'),
   msg('An assessment on this phone is not on the server yet. The two marks show here once it is sent.'),
+  msg('Mark triage cleared'),
+  msg('Take back the triage mark'),
+  msg('Triage says so here, because the status waits for the anesthesia assessment.'),
+  msg('The mark could not be saved.'),
+  msg('No connection to the server. Nothing was sent, and nothing is kept to send later.'),
 ];
 
 export type MarksToShow =

@@ -5,12 +5,13 @@
 //
 // Callers mount these only while the anesthesia record is on; each also takes `enabled`, so
 // nothing here runs a query or a request with it off.
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PatientClearanceResponse } from '@firstline/shared/anesthesia';
 import { usePowerSyncQuery, useSyncConnection } from './powersync';
-import { getClearance } from '../services/anesthesiaClearance';
+import { getClearance, saveTriageMark } from '../services/anesthesiaClearance';
 import {
   PATIENT_UNSENT_ASSESSMENTS_SQL,
+  TRIAGE_MARK_NO_CONNECTION,
   assessmentsSignature,
   marksToShow,
   patientAssessments,
@@ -18,6 +19,7 @@ import {
   type PhoneAssessmentRow,
 } from '../utils/anesthesia/assessment';
 import { PATIENT_ASSESSMENTS_SQL } from '../utils/anesthesia/readOnly';
+import { said } from '../utils/anesthesia/reader';
 import type { Row } from '../utils/anesthesia/rows';
 import { unsentFromRows, unsentRowIds, type UnsentChange } from '../utils/anesthesia/unsent';
 
@@ -91,4 +93,51 @@ export function useClearanceMarks(
       unsentAssessment,
     });
   }, [ready, read, key, isConnected, unsentAssessment]);
+}
+
+export interface TriageMarkControl {
+  /** A tap was sent and the server has not answered yet. */
+  busy: boolean;
+  /** What to say under the button: the server's sentence as it came, or that nothing was sent. */
+  problem: string | null;
+  /** Gives the mark (true) or takes it back (false). */
+  mark: (cleared: boolean) => void;
+}
+
+/**
+ * Giving and taking back the triage mark from the phone. One request per tap, to the route the
+ * web uses. Without a connection nothing is sent and nothing is kept to send later: the
+ * person is told. The server decides; a refusal is shown in its own words. After a save
+ * `onSaved` runs, and the caller reads the marks from the server again.
+ */
+export function useTriageMark(patientId: string | null | undefined, onSaved: () => void): TriageMarkControl {
+  const { isConnected } = useSyncConnection();
+  const [busy, setBusy] = useState(false);
+  // Kept as what happened; the sentence is made where it is handed to the screen.
+  const [failed, setFailed] = useState<{ sent: false } | { sent: true; answer: string } | null>(null);
+  const sending = useRef(false);
+  const mark = useCallback(
+    (cleared: boolean) => {
+      if (!patientId || sending.current) return;
+      if (!isConnected) {
+        setFailed({ sent: false });
+        return;
+      }
+      sending.current = true;
+      setBusy(true);
+      setFailed(null);
+      void saveTriageMark(patientId, cleared)
+        .then((answer) => {
+          if (answer.ok) onSaved();
+          else setFailed({ sent: true, answer: answer.message });
+        })
+        .finally(() => {
+          sending.current = false;
+          setBusy(false);
+        });
+    },
+    [patientId, isConnected, onSaved],
+  );
+  const problem = failed === null ? null : failed.sent ? failed.answer : said(TRIAGE_MARK_NO_CONNECTION);
+  return { busy, problem, mark };
 }

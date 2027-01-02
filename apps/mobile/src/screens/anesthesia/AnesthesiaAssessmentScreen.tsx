@@ -11,10 +11,11 @@ import { canWriteAnesthesia, chartWeightLine } from '@firstline/shared/anesthesi
 import type { PatientStackParamList } from '../../navigation/PatientStackNavigator';
 import { AssessmentPage } from '../../components/patient-chart/anesthesia/assessment/AssessmentPage';
 import { useAuth } from '../../contexts/AuthContext';
-import { useClearanceMarks, usePatientAssessments } from '../../hooks/useAnesthesiaAssessments';
+import { useClearanceMarks, usePatientAssessments, useTriageMark } from '../../hooks/useAnesthesiaAssessments';
 import { useChartFacts } from '../../hooks/useAnesthesiaCase';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { saveAssessment, sendUnsentAgain } from '../../services/anesthesiaCases';
+import { triageMarkOffered } from '../../utils/anesthesia/assessment';
 import { screenReader } from '../../utils/anesthesia/reader';
 import { AnesthesiaScreen, useHideTabBar } from './anesthesiaScreen';
 
@@ -30,6 +31,9 @@ const AssessmentBody: React.FC<{ patientId: string }> = ({ patientId }) => {
   );
   const assessments = usePatientAssessments(patientId);
   const marks = useClearanceMarks(patientId, assessments, { visit });
+  // After a save the box is read from the server again, like a new visit of the screen.
+  const readAgain = useCallback(() => setVisit((v) => v + 1), []);
+  const triage = useTriageMark(patientId, readAgain);
   const facts = useChartFacts(patientId);
   return (
     <AssessmentPage
@@ -37,6 +41,7 @@ const AssessmentBody: React.FC<{ patientId: string }> = ({ patientId }) => {
       rows={assessments.rows}
       held={assessments.held}
       marks={marks}
+      triage={{ offered: triageMarkOffered(marks, user?.accountType, user?.isAdmin), busy: triage.busy, problem: triage.problem, onMark: triage.mark }}
       mayWrite={canWriteAnesthesia(user?.accountType)}
       weightLine={chartWeightLine(facts.weight, screenReader())}
       allergyLine={facts.allergies}
