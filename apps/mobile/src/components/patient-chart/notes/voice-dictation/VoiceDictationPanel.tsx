@@ -22,6 +22,8 @@ import { HandsFreeDictationView } from './HandsFreeDictationView';
 import { SmartDictationView } from './SmartDictationView';
 import type { DictationResult } from './useVoiceDictation';
 import { DICTATION_PRIVACY_TIP } from './dictationPrivacy';
+import type { DictationChangeHandler } from './useDictationReport';
+import { appendDictatedText, hasDictatedText } from './dictationDraft';
 import { typeStyles, fontForWeight } from '../../../../theme/typography';
 import { useVoiceCommandWords } from '../../../../hooks/useVoiceCommandWords';
 import { quotedWords } from '../../../../utils/voiceCommandWords';
@@ -43,6 +45,12 @@ export interface VoiceDictationPanelProps {
   initialContent?: DictationResult;
   /** After a dictation was handed over (fields ready, draft saved or published). */
   onFinished?: () => void;
+  /** Each change of the dictated text, for the crash-safe draft (useDictationDraftAutosave). */
+  onDictationChange?: DictationChangeHandler;
+  /** Hands-Free's Cancel was tapped mid-dictation, with the text so far. */
+  onHandsFreeCancel?: (fields: DictationResult) => void;
+  /** The text dictated so far: a tab opened after a switch starts from it. */
+  currentText?: () => DictationResult | undefined;
 }
 
 export const VoiceDictationPanel: React.FC<VoiceDictationPanelProps> = ({
@@ -51,9 +59,15 @@ export const VoiceDictationPanel: React.FC<VoiceDictationPanelProps> = ({
   onPublish,
   initialContent,
   onFinished,
+  onDictationChange,
+  onHandsFreeCancel,
+  currentText,
 }) => {
   const colors = useThemeColors();
   const [showInfo, setShowInfo] = useState(false);
+  // A tab opened after a switch starts from what was dictated so far, not from scratch.
+  const [tabSeed, setTabSeed] = useState<DictationResult | undefined>(undefined);
+  const viewContent = hasDictatedText(tabSeed) ? tabSeed : initialContent;
   // The person's command words (Settings > Voice commands), shown in the help.
   const { words: commandWords } = useVoiceCommandWords();
 
@@ -70,6 +84,12 @@ export const VoiceDictationPanel: React.FC<VoiceDictationPanelProps> = ({
   ];
 
   const [activeTab, setActiveTab] = useState<TabKey>('guided');
+
+  const switchTab = (key: TabKey) => {
+    if (key === activeTab) return;
+    setTabSeed(currentText?.());
+    setActiveTab(key);
+  };
 
   const handleFieldsReady = (fields: DictationResult) => {
     onFieldsReady(fields);
@@ -93,7 +113,7 @@ export const VoiceDictationPanel: React.FC<VoiceDictationPanelProps> = ({
                   backgroundColor: colors.primary,
                 },
               ]}
-              onPress={() => setActiveTab(tab.key)}
+              onPress={() => switchTab(tab.key)}
               disabled={!tab.available}
               accessibilityRole="tab"
               accessibilityState={{ selected: activeTab === tab.key }}
@@ -222,7 +242,8 @@ export const VoiceDictationPanel: React.FC<VoiceDictationPanelProps> = ({
               onPublish(fields);
               onFinished?.();
             } : undefined}
-            initialContent={initialContent}
+            initialContent={viewContent}
+            onDictationChange={onDictationChange}
           />
         )}
         {activeTab === 'handsfree' && (
@@ -236,10 +257,17 @@ export const VoiceDictationPanel: React.FC<VoiceDictationPanelProps> = ({
               onPublish(fields);
               onFinished?.();
             } : undefined}
+            onDictationChange={onDictationChange}
+            onCancel={onHandsFreeCancel}
+            initialContent={viewContent}
           />
         )}
         {activeTab === 'smart' && (
-          <SmartDictationView onFieldsReady={handleFieldsReady} />
+          // Smart returns only the new text: add it to the draft's own text.
+          <SmartDictationView
+            onFieldsReady={fields =>
+              handleFieldsReady(viewContent ? appendDictatedText(viewContent, fields) : fields)}
+          />
         )}
       </View>
     </View>

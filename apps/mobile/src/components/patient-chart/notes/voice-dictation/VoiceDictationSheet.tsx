@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { BottomSheet } from '../../../BottomSheet';
 import type { DictationResult } from './useVoiceDictation';
 import { VoiceDictationPanel } from './VoiceDictationPanel';
+import type { DictationChangeHandler } from './useDictationReport';
 
 interface VoiceDictationSheetProps {
   visible: boolean;
@@ -19,6 +20,12 @@ interface VoiceDictationSheetProps {
   initialContent?: DictationResult;
   /** Fires once the sheet has fully closed (see BottomSheet's onDismissed). */
   onDismissed?: () => void;
+  /** Each change of the dictated text, for the crash-safe draft (useDictationDraftAutosave). */
+  onDictationChange?: DictationChangeHandler;
+  /** Hands-Free's Cancel was tapped mid-dictation, with the text so far. */
+  onHandsFreeCancel?: (fields: DictationResult) => void;
+  /** The text dictated so far: a tab opened after a switch starts from it. */
+  currentText?: () => DictationResult | undefined;
 }
 
 export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
@@ -29,6 +36,9 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
   onPublish,
   initialContent,
   onDismissed,
+  onDictationChange,
+  onHandsFreeCancel,
+  currentText,
 }) => {
   // A new key on close starts the panel again on the Guided tab with the help closed.
   const [panelKey, setPanelKey] = useState(0);
@@ -55,6 +65,9 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
         onPublish={onPublish}
         initialContent={initialContent}
         onFinished={handleClose}
+        onDictationChange={onDictationChange}
+        onHandsFreeCancel={onHandsFreeCancel}
+        currentText={currentText}
       />
     </BottomSheet>
   );
