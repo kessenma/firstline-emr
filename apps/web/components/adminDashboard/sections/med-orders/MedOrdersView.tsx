@@ -11,10 +11,10 @@ import { Loader2, ChevronDown, ChevronRight, Download } from "lucide-react";
 import { useMedOrdersViewModel } from "./MedOrderViewModel";
 import type { MedOrder, Medication } from "@/db/schema/medOrders";
 import { medOrdersCsv } from "./medOrdersCsv";
-import { OrderSheetHint, OrdersMissionBar, useOrdersMission } from "@/components/anesthesia-drugs/OrdersMission";
+import { OrderSheetCells, OrdersMissionBar, useOrdersMission } from "@/components/anesthesia-drugs/OrdersMission";
 
 export default function MedOrdersView() {
-  // The mission filter and the line under a medicine (components/anesthesia-drugs/OrdersMission.tsx).
+  // The mission filter and the column On this mission's sheet (components/anesthesia-drugs/OrdersMission.tsx).
   const ofMission = useOrdersMission();
   const { medOrders, loadingMedOrders, hasMoreMedOrders, nextMedOrders, ordersOfEarlierFilter } =
     useMedOrdersViewModel(ofMission.missionId);
@@ -149,7 +149,6 @@ export default function MedOrdersView() {
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-name-${index}`} className="text-sm">
                 <Clinical>{med.medication}</Clinical>
-                {!ordersOfEarlierFilter && <OrderSheetHint name={med.medication} rows={ofMission.rows} />}
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}
@@ -158,6 +157,18 @@ export default function MedOrdersView() {
           </div>
         );
       },
+    },
+    {
+      // Only with a mission picked: what that mission's drugs sheet says, medicine by medicine.
+      key: "medications-sheet",
+      id: "medications-sheet",
+      header: "On this mission's sheet",
+      width: "w-40",
+      resizable: true,
+      hidden: !visibleGroups.medications || ofMission.missionId === null,
+      render: (value, item: MedOrder) => (
+        <OrderSheetCells medications={item.medications} rows={ordersOfEarlierFilter ? [] : ofMission.rows} />
+      ),
     },
     {
       key: "medications-dosage",

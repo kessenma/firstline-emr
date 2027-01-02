@@ -6,16 +6,19 @@
 //   useOrdersMission   which mission the admin picked (or the address named), the missions to
 //                      pick from, and what that mission's drugs sheet says, row by row.
 //   OrdersMissionBar   the mission filter, with the way back to the mission's Drugs page.
-//   OrderSheetHint     under an order's medicine: what the sheet says about "on site" for a
-//                      row of exactly that name.
+//   OrderSheetCells    a column beside an order's medicines: for each medicine, what the sheet
+//                      says about "on site" for a row of exactly that name. A column, not a
+//                      line under the name: the table draws each field of an order's medicines
+//                      as a stack of its own, and a line under one name would push the names
+//                      out of step with their dosages.
 //
 // Who may read what is not decided here. The missions come from the admin's own missions
 // route; the sheet comes from the sheet's own route, which asks the sheet's one rule
-// (`sheetAccess`, lib/anesthesia/drugSheet.ts) on every request. When that route refuses, no
-// line is drawn. The orders themselves are the orders route's answer.
+// (`sheetAccess`, lib/anesthesia/drugSheet.ts) on every request. When that route refuses, the
+// column stays empty. The orders themselves are the orders route's answer.
 //
 // Nothing is worked out: a name is the same as a row's name or it is not
-// (lib/anesthesia/ordersOfMissionShape.ts), the line carries the sheet's word and never a
+// (lib/anesthesia/ordersOfMissionShape.ts), the column carries the sheet's word and never a
 // number of the sheet, and nothing is coloured. Nothing is fulfilled, validated or closed from
 // here. While the anesthesia record is off (the modules seam) nothing is drawn and nothing is
 // asked.
@@ -45,7 +48,7 @@ export interface OrdersMission {
   missionId: string | null;
   pick(missionId: string | null): void;
   missions: readonly OrdersMissionOption[];
-  /** The picked mission's sheet, as far as the hint reads it. Empty until it is read, and when it may not be read. */
+  /** The picked mission's sheet, as far as the column reads it. Empty until it is read, and when it may not be read. */
   rows: readonly SheetHintRow[];
 }
 
@@ -100,7 +103,7 @@ export function useOrdersMission(): OrdersMission {
         if (live) setSheet({ missionId, rows: answer.rows.map(hintRowOf) });
       })
       .catch(() => {
-        // Refused, or not reached: no line is drawn.
+        // Refused, or not reached: the column stays empty.
         if (live) setSheet({ missionId, rows: NO_ROWS });
       });
     return () => {
@@ -144,7 +147,7 @@ export function OrdersMissionBar({ on, missionId, pick, missions }: Pick<OrdersM
       </div>
       {missionId !== null && (
         <Text role="caption" tone="muted" data-orders-mission-sentence>
-          {t("Only the orders of this mission's patients. Under a medicine, a line says what this mission's drugs sheet holds for exactly that name. Another spelling shows no line.")}
+          {t("Only the orders of this mission's patients. The column On this mission's sheet says what the mission's drugs sheet holds for a row of exactly the medicine's name. Another spelling leaves it empty.")}
         </Text>
       )}
     </div>
@@ -154,24 +157,40 @@ export function OrdersMissionBar({ on, missionId, pick, missions }: Pick<OrdersM
 /** What the sheet says about one row, in words. The row's numbers are not part of it. */
 export function sheetHintWords(row: SheetHintRow): string {
   const strength = row.strength?.trim() ? row.strength.trim() : null;
-  if (row.onSite === "yes") return strength ? t("On this mission's sheet, {strength}: on site", { strength }) : t("On this mission's sheet: on site");
-  if (row.onSite === "no") return strength ? t("On this mission's sheet, {strength}: not on site", { strength }) : t("On this mission's sheet: not on site");
-  return strength ? t("On this mission's sheet, {strength}: not known", { strength }) : t("On this mission's sheet: not known");
+  if (row.onSite === "yes") return strength ? t("{strength}: on site", { strength }) : t("On site");
+  if (row.onSite === "no") return strength ? t("{strength}: not on site", { strength }) : t("Not on site");
+  return strength ? t("{strength}: not known", { strength }) : t("Not known");
 }
 
-/** Under a medicine of an order: one line for each sheet row of exactly that name. Nothing when there is none. */
-export function OrderSheetHint({ name, rows }: { name: unknown; rows: readonly SheetHintRow[] }) {
+/** A medicine of an order, as far as the column reads it: its typed name. */
+export type OrderMedicine = { medication?: unknown } | null;
+
+/**
+ * The column's cell for one order: one line for each of its medicines, in their order, drawn as
+ * the table's other medication columns draw theirs (a stack with a rule between two medicines),
+ * so the lines stay in step. A medicine with no sheet row of exactly its name keeps an empty
+ * line. A drug kept in two strengths has both on its line.
+ */
+export function OrderSheetCells({ medications, rows }: { medications: readonly OrderMedicine[] | null | undefined; rows: readonly SheetHintRow[] }) {
   const on = useModule(ANESTHESIA_RECORD_MODULE);
-  if (!on || rows.length === 0) return null;
-  const named = sheetRowsNamed(name, rows);
-  if (named.length === 0) return null;
+  if (!on || !medications?.length) return null;
   return (
-    <>
-      {named.map((row) => (
-        <Text key={row.id} as="div" role="caption" tone="muted" className="break-words" data-order-sheet-hint={row.onSite}>
-          {sheetHintWords(row)}
-        </Text>
-      ))}
-    </>
+    <div className="space-y-1" data-order-sheet-cells>
+      {medications.map((med, index) => {
+        const named = sheetRowsNamed(med?.medication, rows);
+        return (
+          <div key={index} className="text-sm">
+            {named.length === 0
+              ? "\u00A0"
+              : named.map((row, i) => (
+                  <span key={row.id} data-order-sheet-hint={row.onSite}>
+                    {`${i > 0 ? " · " : ""}${sheetHintWords(row)}`}
+                  </span>
+                ))}
+            {index < medications.length - 1 && <hr className="border-border my-1" />}
+          </div>
+        );
+      })}
+    </div>
   );
 }

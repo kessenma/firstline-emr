@@ -33,7 +33,7 @@ export function missionInAddress(search: string): string | null {
   return isUuid(asked) ? asked.toLowerCase() : null;
 }
 
-/** What the hint reads of a sheet row. The row's numbers are not part of it. */
+/** What the orders' column reads of a sheet row. The row's numbers are not part of it. */
 export interface SheetHintRow {
   id: string;
   name: string;
@@ -42,7 +42,7 @@ export interface SheetHintRow {
   onSite: "yes" | "no" | "not_known";
 }
 
-/** A sheet row as the hint keeps it: the four fields above and nothing else of the row. */
+/** A sheet row as the column keeps it: the four fields above and nothing else of the row. */
 export function hintRowOf(row: SheetHintRow): SheetHintRow {
   return { id: row.id, name: row.name, strength: row.strength, onSite: row.onSite };
 }

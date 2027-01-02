@@ -66,6 +66,7 @@ const MARKED: readonly MessageDescriptor[] = [
   msg("Mode"),
   msg("Name"),
   msg("Notification Type"),
+  msg("On this mission's sheet"),
   msg("Operation"),
   msg("P. ID"),
   msg("P. Phone"),
