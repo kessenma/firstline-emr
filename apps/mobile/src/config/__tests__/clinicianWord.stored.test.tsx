@@ -172,6 +172,7 @@ describe('stored and sent values stay as they were', () => {
       'AnesthesiaCases',
       'AnesthesiaLimits',
       'AnesthesiaSettings',
+      'AnesthesiaShortCase',
       'AnesthesiaStart',
       'CreatePatient',
       'Dashboard',

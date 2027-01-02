@@ -44,6 +44,7 @@ import {
   type Statement,
 } from '../utils/anesthesia/rows';
 import { RECOVERY_NOTE_KIND } from '../utils/anesthesia/after';
+import { shortCaseStatements, type ShortStartValue } from '../utils/anesthesia/shortCase';
 import { readPhoneAssessment, saveAssessmentStatements, type ReplacedAssessment } from '../utils/anesthesia/assessment';
 import { NOTE_CASE_READS, PATIENT_ASSESSMENTS_SQL, type NoteCaseRows } from '../utils/anesthesia/readOnly';
 import { authorOnCase, handoverHolder, staffChangeForHandover, takeOverHolder } from '../utils/anesthesia/charting';
@@ -189,6 +190,29 @@ export async function startCase(patientId: string, value: StartCaseValue, missio
       nowIso: nowIso(),
       newId: newRecordId,
       missionId,
+    }),
+  );
+  return caseId;
+}
+
+/**
+ * Starts a short case on a patient (round 2): the case and the start time the person confirmed,
+ * and nothing else. `missionId` is the mission the start form settled on, as for a case started
+ * from a chart (`startCase`); null or left out, the row names none. Returns the new case's id.
+ * Works without a connection like every write here.
+ */
+export async function startShortCase(patientId: string, value: ShortStartValue, startAtMs: number, missionId?: string | null): Promise<string> {
+  const caseId = newRecordId();
+  await run(
+    shortCaseStatements({
+      caseId,
+      patientId,
+      value,
+      startAtIso: isoAt(startAtMs),
+      missionId,
+      author: await currentAuthor(),
+      nowIso: nowIso(),
+      newId: newRecordId,
     }),
   );
   return caseId;

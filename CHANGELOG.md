@@ -17,6 +17,7 @@ How to add a line:
 
 ### Added
 
+- [staff] [phone] A short anesthesia record for work outside an operation.
 - [admins] [web] A mission's Drugs page shows what the anesthesia records say was used and what was asked for.
 - [staff] [phone] A mission's anesthesia settings can be set on the phone.
 - [staff] [phone] The assessment before anesthesia can be written on the phone, also without a connection.

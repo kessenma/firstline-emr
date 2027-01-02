@@ -31,7 +31,7 @@ import {
   type RoundDraft,
   type RoundValues,
 } from '@firstline/shared/anesthesia';
-import type { AnesCase, CaseRecord, RoundNumberKey } from '@firstline/shared/anesthesia';
+import type { AnesCase, CaseRecord, RoundField, RoundNumberKey } from '@firstline/shared/anesthesia';
 import { t } from '@firstline/shared/i18n';
 import { formatAmount } from '@firstline/shared/anesthesia';
 import { shown } from '../../../i18n/words';
@@ -44,13 +44,21 @@ export const RoundPanel: React.FC<{
   anesCase: AnesCase;
   record: CaseRecord;
   nowMs: number;
+  /**
+   * The fields to offer instead of the ones the case's equipment gives (a short case is not
+   * asked about equipment, so it offers every field). Left out: as the case says.
+   */
+  fieldsOffered?: readonly RoundField[] | null;
   onClose: () => void;
   onSave: (values: RoundValues, happenedAtMs: number) => Promise<void>;
-}> = ({ anesCase, record, nowMs, onClose, onSave }) => {
+}> = ({ anesCase, record, nowMs, fieldsOffered = null, onClose, onSave }) => {
   const colors = useThemeColors();
   const stacked = stacksAtFontScale(useWindowDimensions().fontScale);
   // A field's name is drawn in the screen's language; its key, which is what is saved, stays.
-  const fields = useMemo(() => roundFields(anesCase.monitors).map((f) => ({ ...f, label: shown(f.label) })), [anesCase.monitors]);
+  const fields = useMemo(
+    () => (fieldsOffered ?? roundFields(anesCase.monitors)).map((f) => ({ ...f, label: shown(f.label) })),
+    [anesCase.monitors, fieldsOffered],
+  );
   const askVoice = asksRespondsToVoice(anesCase.staffingMode);
   const hints = useMemo(() => roundHints(latest(record.readings)), [record.readings]);
   const lastRound = useMemo(() => latest(record.readings), [record.readings]);
