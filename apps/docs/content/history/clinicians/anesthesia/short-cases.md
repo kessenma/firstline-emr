@@ -1,0 +1,1 @@
+- 2027-01-01: A short case is started and charted on the phone, on one screen: kind and place, doses, drips, an optional round, a note, the short Missing list, Finish and Sign record.

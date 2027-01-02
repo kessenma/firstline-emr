@@ -1,3 +1,4 @@
+- 2027-01-01: A short case is started and charted on the phone; the web reads and prints it.
 - 2027-01-01: A mission's marks are now called Head of anesthesia and Head of surgery, and the anesthesia record is marked "In review" in place of "Beta".
 - 2027-01-01: A photo of the paper record can be added to a case from the phone's Summary, offline too, and the case's paper pages show there.
 - 2026-12-29: A case on the web and its printed sheet show drips with the totals a person entered, where the patient went and who took over, paper pages, and short cases in a short layout.

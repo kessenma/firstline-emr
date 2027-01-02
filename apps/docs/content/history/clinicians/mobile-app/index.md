@@ -1,3 +1,4 @@
+- 2027-01-01: A short anesthesia record for work outside an operation can be started and charted on the phone, on one screen, also without a connection.
 - 2027-01-01: The Theatre list has an Anesthesia settings row for the mission's head of anesthesia and for admins; it opens the mission's settings on the phone.
 - 2027-01-01: The assessment before anesthesia can be written on the phone, also without a connection. (a5289841)
 - 2027-01-01: A photo of a paper anesthesia record can be added to a case on the phone; taken offline, it uploads later with its case.

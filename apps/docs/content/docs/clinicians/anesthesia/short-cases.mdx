@@ -1,0 +1,128 @@
+---
+title: Short cases, on the phone (in review)
+description: Chart anesthesia work outside an operation (a sedation, a block, a line, local only) on one screen of the iPhone app, also without a connection; what it asks for and what it leaves out.
+modules:
+  - anesthesia_record
+keyFiles:
+  - apps/mobile/src/screens/anesthesia/ShortCaseScreen.tsx
+  - apps/mobile/src/utils/anesthesia/shortCase.ts
+code:
+  - packages/shared/src/anesthesia/shortCase.ts
+  - apps/mobile/src/screens/anesthesia/AnesthesiaCaseScreen.tsx
+  - apps/mobile/src/screens/anesthesia/AnesthesiaCasesScreen.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/AnesthesiaChartEntry.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/SummaryView.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/DosePanel.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/InfusionPanel.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/RoundPanel.tsx
+  - apps/mobile/src/services/anesthesiaCases.ts
+  - apps/mobile/src/utils/anesthesia/rows.ts
+  - packages/shared/src/anesthesia/missing.ts
+  - apps/web/app/api/anesthesia/cases/route.ts
+  - docs/features/anesthesia/round-2/contract.md
+  - apps/mobile/src/utils/__tests__/anesthesiaShortCase.test.ts
+  - apps/mobile/src/screens/anesthesia/__tests__/ShortCaseScreen.test.tsx
+  - packages/shared/src/anesthesia/shortCaseGaps.test.ts
+---
+
+<BetaNote />
+
+A short case is an anesthesia record for work outside an operation: a sedation, a nerve block, a
+line, local anesthetic only. In the iPhone app it is one screen. It has no template, no checklist
+pause and no question about monitors.
+
+The app never proposes a dose, a rate or a total. Every number field starts empty, and a wrong
+entry is struck through and kept, never deleted.
+
+## Start a short case
+<Tags of="syncs-later anesthesia" />
+
+On a patient's chart, on the **Anesthesia record** bar, tap **Short case**. It is beside
+**Start a case**.
+
+1. Choose what it is for. Nothing is chosen for you. The list is a draft, not yet checked by a
+   clinician: Airway help, Nerve block, Line placement, Sedation outside the operating room,
+   Epidural or pain procedure, Other.
+2. **Where**: as you would say it, such as the ward. It can be left empty.
+3. **Started**: now, or **Earlier…** to set the time back.
+4. **Start the short case**.
+
+Starting writes the case and that one start time. Nothing else is charted by itself.
+
+A case's kind cannot be changed later, and neither can the place.
+
+It works without a connection. The case says **Waiting to sync** until the phone has sent it.
+The server then lists it on the Theatre list under the day it was made. The patient's status
+does not change, and a short case never needs a surgeon.
+
+## The one screen
+<Tags of="syncs-later anesthesia" />
+
+An open short case has no tabs. From the top:
+
+- **Emergency manual**. It is the first row and scrolls away with the rest.
+- What it is for, where, and when it started and ended.
+- Four buttons: **Dose**, **Start a drip**, **Round** and **Note**.
+- The totals, the drips, the limit check and the controlled drugs.
+- **Missing**, then **The record** with every entry, oldest first.
+- The [paper pages](/clinicians/anesthesia/after/#paper-pages), **Finish** and **Sign record**.
+
+The forms are the ones a full case uses:
+
+- **Dose** opens on the drug list, since there is no template. Pick a drug or type one, type the
+  number, **Save dose**.
+- **Start a drip** works as on a full case. See [Drips](/clinicians/anesthesia/drips/).
+- **Round** is optional. It offers every field; leave empty what you did not measure.
+- **Note** takes free text.
+
+To correct an entry, tap **Strike** beside it in **The record**. It stays on the record, struck
+through, with your name and the time.
+
+A short case opens on this screen from the cases list too. The list names its kind, such as
+"Short case · Nerve block".
+
+## Missing
+<Tags of="offline anesthesia" />
+
+A short case is asked four things and nothing else. The list is a draft, not yet checked by a
+clinician:
+
+- No start time
+- No end time
+- No dose charted, for a nerve block or a sedation with no dose and no drip
+- No note
+
+It lists gaps in the record. It judges no value, and a record with gaps can still be signed.
+
+## Finish and sign
+<Tags of="syncs-later anesthesia" />
+
+**Finish** charts the end time: now, or earlier with **Earlier…**. The record can still be added
+to after it.
+
+**Sign record** closes the record under your name. After that nothing can be struck, and
+anything added is a late entry.
+
+## The limit check
+<Tags of="offline anesthesia" />
+
+A dose of a local anesthetic on a short case goes through the
+[limit check](/clinicians/anesthesia/limit-check/) like any dose, and a dose that passes the limit
+asks **Save anyway?** once. The check counts this short case only. The screen and the dose form
+say so: "The limit check counts the doses of this short case only." A block in a short case and
+local anesthetic in an operation on the same day are two cases and two checks.
+
+## What it does not do
+<Tags of="offline anesthesia" />
+
+- It can't be started on the web. The web [reads and prints](/clinicians/anesthesia/after/#a-short-case)
+  a short case.
+- It has no **Hand over** button. Another clinician who opens it can take over charting.
+- It has no page view, no recovery notes and no handoff entry.
+- It turns nothing into a full case, and a full case into nothing: the kind is set once.
+
+## Related
+
+- [During surgery, on the phone](/clinicians/anesthesia/during/)
+- [Drips](/clinicians/anesthesia/drips/)
+- [After surgery](/clinicians/anesthesia/after/)
