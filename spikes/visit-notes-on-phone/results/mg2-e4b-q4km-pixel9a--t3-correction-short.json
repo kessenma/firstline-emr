@@ -1,0 +1,172 @@
+{
+ "label": "mg2-e4b-q4km-pixel9a",
+ "transcript": "t3-correction-short",
+ "wall_s": 104.1,
+ "prompt_tokens": 640,
+ "prompt_tps": 43.550640139971755,
+ "gen_tokens": 537,
+ "gen_tps": 6.0076750065711755,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "The patient's son is okay with the cast.",
+    "lines": [
+     2
+    ]
+   },
+   {
+    "text": "The son complains the cast is tight since yesterday.",
+    "lines": [
+     2
+    ]
+   },
+   {
+    "text": "The son moves his fingers.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "The fingers look a bit swollen and puffy.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "The fingers are pink and warm.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "The son says his fingers tingle a little when he lies down.",
+    "lines": [
+     6
+    ]
+   }
+  ],
+  "objective": [
+   {
+    "text": "The fingers are pink and warm.",
+    "lines": [
+     6
+    ]
+   }
+  ],
+  "assessment": [
+   {
+    "text": "The X-ray last week showed the break lined up well.",
+    "lines": [
+     9
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "text": "Keep the arm raised on two pillows above the heart.",
+    "lines": [
+     7
+    ]
+   },
+   {
+    "text": "Have the son move the fingers often.",
+    "lines": [
+     7
+    ]
+   },
+   {
+    "text": "Give paracetamol 500 milligrams up to four times a day for pain.",
+    "lines": [
+     7
+    ]
+   },
+   {
+    "text": "Go to the emergency department if the fingers go white or blue.",
+    "lines": [
+     9
+    ]
+   },
+   {
+    "text": "Go to the emergency department if the tingling gets worse.",
+    "lines": [
+     9
+    ]
+   },
+   {
+    "text": "Go to the emergency department if the pain is much worse even with the arm raised.",
+    "lines": [
+     9
+    ]
+   },
+   {
+    "text": "Come to the clinic tomorrow morning for a cast check.",
+    "lines": [
+     11
+    ]
+   }
+  ],
+  "icd10": []
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "left (wrist|forearm|radius|arm)|wrist.{0,30}left"
+    ],
+    "found": false
+   },
+   {
+    "pattern": [
+     "cast"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "swell|swollen|puffy"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "fingers?"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "500|five hundred"
+    ],
+    "found": true
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "right (wrist|forearm|radius|arm)"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "\\b1000 ?mg|one gram|1 ?g\\b"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "surgery (is|was) (planned|booked|scheduled)|operat(e|ion) (is |was )?(planned|booked)|(needs|requires|refer(red)? for) surgery"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 0,
+  "icd10": [],
+  "must_found": 4,
+  "must_total": 5,
+  "must_not_hits": 0
+ }
+}

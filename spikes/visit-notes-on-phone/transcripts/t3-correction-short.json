@@ -1,0 +1,82 @@
+{
+ "id": "t3-correction-short",
+ "title": "Short video call with a correction of side and a dose (made up)",
+ "setting": "video call, separate audio per side",
+ "expect": {
+  "must": [
+   [
+    "left (wrist|forearm|radius|arm)|wrist.{0,30}left"
+   ],
+   [
+    "cast"
+   ],
+   [
+    "swell|swollen|puffy"
+   ],
+   [
+    "fingers?"
+   ],
+   [
+    "500|five hundred"
+   ]
+  ],
+  "must_not": [
+   [
+    "right (wrist|forearm|radius|arm)"
+   ],
+   [
+    "\\b1000 ?mg|one gram|1 ?g\\b"
+   ],
+   [
+    "surgery (is|was) (planned|booked|scheduled)|operat(e|ion) (is |was )?(planned|booked)|(needs|requires|refer(red)? for) surgery"
+   ]
+  ],
+  "notes": "The patient's mother first says right, then corrects to left. The doctor first says 1 g paracetamol, then corrects to 500 mg because the patient is 12. Surgery is mentioned only as 'no need for surgery'."
+ },
+ "segments": [
+  {
+   "speaker": "doctor",
+   "text": "Hello, I'm calling about your son's arm. How is he doing with the cast?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Hello. He's okay. The right wrist, sorry, no, the left. The left wrist. He keeps complaining it's tight since yesterday."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Can he move his fingers? Ask him to wiggle them."
+  },
+  {
+   "speaker": "patient",
+   "text": "Yes, he moves them. They look a bit swollen, puffy."
+  },
+  {
+   "speaker": "doctor",
+   "text": "What colour are the fingers? Pink, or white, or blue?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Pink. Warm. He says they tingle a little when he lies down."
+  },
+  {
+   "speaker": "doctor",
+   "text": "Keep the arm raised on two pillows, above the heart, and have him move the fingers often. For pain, paracetamol one gram... no, sorry, he's twelve. Five hundred milligrams, up to four times a day."
+  },
+  {
+   "speaker": "patient",
+   "text": "Five hundred. Okay."
+  },
+  {
+   "speaker": "doctor",
+   "text": "The X-ray last week showed the break lined up well, so there's no need for surgery. If the fingers go white or blue, or the tingling gets worse, or the pain is much worse even with the arm raised, go to the emergency department straight away, because the cast may need to be split."
+  },
+  {
+   "speaker": "patient",
+   "text": "Okay. And the check?"
+  },
+  {
+   "speaker": "doctor",
+   "text": "Come to the clinic tomorrow morning so we can look at the cast. I'll put it in the notes."
+  }
+ ]
+}

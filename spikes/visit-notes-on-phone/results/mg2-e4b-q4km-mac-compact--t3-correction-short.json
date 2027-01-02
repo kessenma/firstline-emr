@@ -1,0 +1,138 @@
+{
+ "label": "mg2-e4b-q4km-mac-compact",
+ "transcript": "t3-correction-short",
+ "wall_s": 8.1,
+ "prompt_tokens": 345,
+ "prompt_tps": 1425.2900155335954,
+ "gen_tokens": 271,
+ "gen_tps": 34.587231495799124,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "The patient's son is doing okay with the cast.",
+    "lines": []
+   },
+   {
+    "text": "The son complains the cast is tight.",
+    "lines": []
+   },
+   {
+    "text": "The son's fingers look a bit swollen and puffy.",
+    "lines": []
+   },
+   {
+    "text": "The son's fingers are pink and warm.",
+    "lines": []
+   },
+   {
+    "text": "The son says his fingers tingle a little when he lies down.",
+    "lines": []
+   }
+  ],
+  "objective": [
+   {
+    "text": "The son moves his fingers.",
+    "lines": []
+   },
+   {
+    "text": "The son's fingers are pink and warm.",
+    "lines": []
+   }
+  ],
+  "assessment": [
+   {
+    "text": "The X-ray last week showed the break lined up well.",
+    "lines": []
+   },
+   {
+    "text": "There is no need for surgery.",
+    "lines": []
+   }
+  ],
+  "plan": [
+   {
+    "text": "Keep the arm raised on two pillows above the heart.",
+    "lines": []
+   },
+   {
+    "text": "Have the son move his fingers often.",
+    "lines": []
+   },
+   {
+    "text": "Give paracetamol 500 milligrams up to four times a day for pain.",
+    "lines": []
+   },
+   {
+    "text": "Go to the emergency department if the fingers go white or blue, or the tingling gets worse, or the pain is much worse even with the arm raised.",
+    "lines": []
+   },
+   {
+    "text": "Come to the clinic tomorrow morning to look at the cast.",
+    "lines": []
+   }
+  ],
+  "icd10": []
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "left (wrist|forearm|radius|arm)|wrist.{0,30}left"
+    ],
+    "found": false
+   },
+   {
+    "pattern": [
+     "cast"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "swell|swollen|puffy"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "fingers?"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "500|five hundred"
+    ],
+    "found": true
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "right (wrist|forearm|radius|arm)"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "\\b1000 ?mg|one gram|1 ?g\\b"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "surgery (is|was) (planned|booked|scheduled)|operat(e|ion) (is |was )?(planned|booked)|(needs|requires|refer(red)? for) surgery"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 14,
+  "icd10": [],
+  "must_found": 4,
+  "must_total": 5,
+  "must_not_hits": 0
+ }
+}

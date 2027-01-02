@@ -1,0 +1,216 @@
+{
+  "subjective": [
+    {
+      "text": "The patient had a long trip to the clinic.",
+      "lines": [2]
+    },
+    {
+      "text": "The patient has a sore under the big toe on the right foot that has not closed in five weeks.",
+      "lines": [4]
+    },
+    {
+      "text": "The patient thinks the sore started because of new shoes that were tight.",
+      "lines": [6]
+    },
+    {
+      "text": "The patient has numbness in both feet for a few years.",
+      "lines": [8]
+    },
+    {
+      "text": "The sore is not very painful, but the smell is a concern.",
+      "lines": [10]
+    },
+    {
+      "text": "The patient noticed more fluid on the sock for three days, which is yellowish.",
+      "lines": [10]
+    },
+    {
+      "text": "The patient felt cold and hot the night before but is okay today.",
+      "lines": [12]
+    },
+    {
+      "text": "The patient takes metformin 500 milligrams twice a day, but sometimes forgets the evening dose.",
+      "lines": [14]
+    },
+    {
+      "text": "The patient takes amlodipine 5 milligrams in the morning for blood pressure.",
+      "lines": [16]
+    },
+    {
+      "text": "The patient has a penicillin allergy from a childhood rash.",
+      "lines": [18]
+    },
+    {
+      "text": "The patient checks sugar at home with strips.",
+      "lines": [19]
+    },
+    {
+      "text": "The patient's morning sugar was 240 last week.",
+      "lines": [20]
+    },
+    {
+      "text": "The patient smokes about ten cigarettes a day.",
+      "lines": [22]
+    },
+    {
+      "text": "The patient has lower back pain for a month, which is stiff in the morning and occurs when bending to pick things up.",
+      "lines": [26]
+    },
+    {
+      "text": "The patient denies pain going down the leg, numbness in the groin, or problems with urination or bowel control.",
+      "lines": [27, 28]
+    },
+    {
+      "text": "The patient denies chest pain or shortness of breath except when climbing four floors of stairs.",
+      "lines": [29, 30]
+    }
+  ],
+  "objective": [
+    {
+      "text": "The right foot has an ulcer about two centimeters across under the base of the big toe.",
+      "lines": [32]
+    },
+    {
+      "text": "The base of the ulcer is pale with some yellow slough.",
+      "lines": [32]
+    },
+    {
+      "text": "There is a little pus when pressing next to the ulcer.",
+      "lines": [32]
+    },
+    {
+      "text": "The skin around the ulcer is red for about two centimeters.",
+      "lines": [32]
+    },
+    {
+      "text": "The patient does not feel the probe on the bottom of the ulcer.",
+      "lines": [34]
+    },
+    {
+      "text": "The probe does not reach bone.",
+      "lines": [35]
+    },
+    {
+      "text": "The foot is warm.",
+      "lines": [35]
+    },
+    {
+      "text": "The pulse on the top of the foot is weak but present.",
+      "lines": [35]
+    },
+    {
+      "text": "The patient does not feel the monofilament on the toes of either foot.",
+      "lines": [36]
+    },
+    {
+      "text": "The patient's temperature is 37.4 degrees.",
+      "lines": [37]
+    },
+    {
+      "text": "The patient's blood pressure is 148 over 90.",
+      "lines": [37]
+    },
+    {
+      "text": "The patient's pulse is 92.",
+      "lines": [37]
+    }
+  ],
+  "assessment": [
+    {
+      "text": "The patient has an infected ulcer.",
+      "lines": [39]
+    },
+    {
+      "text": "The ulcer is at a stage that can be treated.",
+      "lines": [39]
+    },
+    {
+      "text": "The patient has diabetes with high blood sugar.",
+      "lines": [39]
+    },
+    {
+      "text": "The patient has a muscle strain in the lower back.",
+      "lines": [52]
+    }
+  ],
+  "plan": [
+    {
+      "text": "The patient will receive clindamycin 300 milligrams four times a day for ten days.",
+      "lines": [40]
+    },
+    {
+      "text": "The patient should take the medication with a glass of water.",
+      "lines": [41]
+    },
+    {
+      "text": "The patient should stop the medication and call if they get bad diarrhea.",
+      "lines": [42]
+    },
+    {
+      "text": "An X-ray of the foot will be performed today to check the bone underneath.",
+      "lines": [43]
+    },
+    {
+      "text": "A blood test for HbA1c and a blood count will be performed.",
+      "lines": [45]
+    },
+    {
+      "text": "The nurse will clean the wound and remove dead tissue, then apply a dressing.",
+      "lines": [46]
+    },
+    {
+      "text": "The dressing should be changed every day and kept dry.",
+      "lines": [46]
+    },
+    {
+      "text": "The patient should not put weight on the front of the foot.",
+      "lines": [47]
+    },
+    {
+      "text": "The patient will be given an offloading shoe with an open front.",
+      "lines": [47]
+    },
+    {
+      "text": "The patient should walk slowly and less for two weeks.",
+      "lines": [49]
+    },
+    {
+      "text": "The patient will continue taking the evening metformin every day.",
+      "lines": [50]
+    },
+    {
+      "text": "The patient will discuss starting insulin at the next visit.",
+      "lines": [50]
+    },
+    {
+      "text": "The patient will take paracetamol 1 gram up to three times a day for the back pain.",
+      "lines": [52]
+    },
+    {
+      "text": "The patient should do gentle stretching for the back pain.",
+      "lines": [52]
+    },
+    {
+      "text": "The patient should return sooner if the redness spreads, if they get a fever or shivering, or if the foot turns dark or very painful.",
+      "lines": [54]
+    },
+    {
+      "text": "The patient will return in one week for the wound, X-ray, and blood results.",
+      "lines": [55]
+    }
+  ],
+  "icd10": [
+    {
+      "code": "L97.41",
+      "description": "Ulcer of foot"
+    },
+    {
+      "code": "E11.9",
+      "description": "Type 2 diabetes mellitus without complications"
+    },
+    {
+      "code": "M54.5",
+      "description": "Low back pain"
+    }
+  ]
+}
