@@ -1,6 +1,7 @@
 # Drugs on a mission: what is on site, what is needed, what was asked for, what was used
 
-Status: a plan, 28 Dec 2026. Second pass the same day, after Kyle answered Q72. Nothing here is
+Status: a plan, 28 Dec 2026. Second pass the same day, after Kyle answered Q72. Its first phase
+(DR1, what was used and what was asked for) is on `main` since 1 Jan 2027; nothing else here is
 built. It is a second feature beside the anesthesia record's second round
 ([the work order](../round-2/README.md)), written on `anesthesia-gaps-plan` with `main` merged in
 (5c795250). Paths are from the repository root. F and D numbers here are this file's own; "round
@@ -353,7 +354,7 @@ None. Q72 is answered (see [Decisions from Kyle](#decisions-from-kyle)).
 | Phase | Status |
 | --- | --- |
 | Plan | Written 28 Dec 2026; second pass the same day for Q72 (numbers and notes) |
-| DR1 Used and asked for | Built on `feat/drugs-used`, 1 Jan 2027: the route, the page in a dialog from the mission's row, admins only. Drip totals are listed apart (D3). The lead reads the route before `main` |
+| DR1 Used and asked for | **On `main`** since 1 Jan 2027: the route, the page in a dialog from the mission's row, admins only. Drip totals are listed apart (D3). No mark on a mission opens the page yet |
 | DR2 The sheet on the web | Not started. After the work order's Phases 5 and 5B |
 | DR2A Numbers on the sheet | Not started. After DR2 |
 | DR3 The sheet on the phone | Not started. After DR2B |
@@ -361,5 +362,4 @@ None. Q72 is answered (see [Decisions from Kyle](#decisions-from-kyle)).
 | DR5 The page for local staff | Not started. After DR2B; security read first |
 | DR6 Docs and orders | Not started. Last |
 
-Next task: the lead gives the Phase 5 worker the column list of the Data model above, and
-dispatches DR1 when a web lane is free.
+Next task: none is given out (2 Jan 2027). DR2 to DR6 are not started.
