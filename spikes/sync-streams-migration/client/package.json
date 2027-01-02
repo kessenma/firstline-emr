@@ -1,0 +1,10 @@
+{
+  "name": "pss-client",
+  "private": true,
+  "type": "module",
+  "description": "The real Node SDK (the versions scripts/sync-rig uses) for the row-shape and queued-write checks.",
+  "dependencies": {
+    "@powersync/common": "2.5.1",
+    "@powersync/node": "1.4.1"
+  }
+}

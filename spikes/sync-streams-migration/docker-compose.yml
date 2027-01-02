@@ -1,0 +1,103 @@
+# Throwaway stack for the Sync Streams migration spike (see README.md).
+# Everything is prefixed pss- and bound to 127.0.0.1 on spare ports. Made-up secrets only.
+# run.mjs writes ./.run/<name>/config.yaml and ./.run/<name>/sync.yaml before it starts a service.
+name: pss
+
+x-powersync: &powersync
+  # Same tag and digest as apps/powersync-server/Dockerfile.
+  image: journeyapps/powersync-service:1.32.4@sha256:4b6ea04c510abac8fd3854690cfa0445224cc8327afa3328b125e60adfc91a77
+  # As Firstline starts it (apps/powersync-server/entrypoint.sh): node entry.js start -r unified,
+  # which leaves out the image's own `--rust-addon` flag. The `rust` service below keeps it.
+  entrypoint: ["node", "/app/service/lib/entry.js"]
+  command: ["start", "-r", "unified"]
+  environment:
+    POWERSYNC_CONFIG_PATH: /config/config.yaml
+  networks: [pss-net]
+  depends_on:
+    pg:
+      condition: service_healthy
+
+services:
+  pg:
+    image: postgres:17
+    container_name: pss-pg
+    command: ["postgres", "-c", "wal_level=logical", "-c", "max_replication_slots=20", "-c", "max_wal_senders=20"]
+    environment:
+      POSTGRES_PASSWORD: pss-made-up-pw
+    ports: ["127.0.0.1:56532:5432"]
+    volumes:
+      - pss-pgdata:/var/lib/postgresql/data
+    networks: [pss-net]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # The rules file from origin/main (the old format).
+  old:
+    <<: *powersync
+    container_name: pss-old
+    ports: ["127.0.0.1:56561:6061"]
+    volumes: ["./.run/old:/config:ro"]
+    profiles: ["svc"]
+
+  # The converted file (Sync Streams), edition 3 with the edition 2 fixes switched off.
+  new:
+    <<: *powersync
+    container_name: pss-new
+    ports: ["127.0.0.1:56562:6061"]
+    volumes: ["./.run/new:/config:ro"]
+    profiles: ["svc"]
+
+  # A third slot for the variants (fixes on, quirks, the storage version probe).
+  alt:
+    <<: *powersync
+    container_name: pss-alt
+    ports: ["127.0.0.1:56563:6061"]
+    volumes: ["./.run/alt:/config:ro"]
+    profiles: ["svc"]
+
+  # The image as its own entrypoint starts it, with the Rust addon loaded.
+  rust:
+    <<: *powersync
+    container_name: pss-rust
+    entrypoint: ["node", "/app/service/lib/entry.js", "--rust-addon", "/app/rust/open_edition_js_entrypoint.node"]
+    ports: ["127.0.0.1:56564:6061"]
+    volumes: ["./.run/rust:/config:ro"]
+    profiles: ["svc"]
+
+  # The production image, built from a copy of apps/powersync-server with the file baked in
+  # (run.mjs switch phase builds pss-prod:rules and pss-prod:streams), started by its own
+  # entrypoint.sh the way docker-compose.powersync.yml starts it on the server.
+  prod:
+    image: ${PSS_PROD_IMAGE:-pss-prod:rules}
+    container_name: pss-prod
+    environment:
+      DATABASE_URL: postgresql://pss_repl:pss-made-up-repl@pss-pg:5432/fl_app
+      POWERSYNC_STORAGE_URL: postgresql://pss_repl:pss-made-up-repl@pss-pg:5432/pss_st_prod
+      JWT_SECRET: pss-made-up-jwt-secret-0123456789abcdef
+      POWERSYNC_MAX_BUCKETS: "5000"
+      NODE_ENV: production
+    ports: ["127.0.0.1:56565:6061"]
+    networks: [pss-net]
+    profiles: ["prod"]
+
+  # MongoDB bucket storage, only for the storage-version and Rust checks (items 7 and 8).
+  mongo:
+    image: mongo:8.0
+    container_name: pss-mongo
+    command: ["--replSet", "rs0", "--bind_ip_all", "--quiet"]
+    networks: [pss-net]
+    volumes: ["pss-mongodata:/data/db"]
+    profiles: ["mongo"]
+
+networks:
+  pss-net:
+    name: pss-net
+
+volumes:
+  pss-pgdata:
+    name: pss-pgdata
+  pss-mongodata:
+    name: pss-mongodata
