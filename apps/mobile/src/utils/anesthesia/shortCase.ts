@@ -11,8 +11,9 @@
 // - It charts nothing by itself. Starting one writes the case and the one start time the person
 //   confirmed; every other entry is a tap of that person.
 // - Its kind is set when it is made and never changes. No statement here changes it.
-// - It names no mission: the server gives a new case its mission, as for a case started from a
-//   chart.
+// - It picks no mission by itself: its mission is the one the start form settled on, by the rule
+//   every case started from a chart follows (@firstline/shared/anesthesia caseMission.ts). With
+//   none, the row names none and the server decides.
 // - It proposes no dose, no rate and no total, and it touches nothing of the patient's chart.
 import { msg, type MessageDescriptor } from '@firstline/shared/i18n';
 import {
@@ -135,7 +136,8 @@ export function readShortStart(draft: ShortStartDraft): { ok: true; value: Short
  * A new short case and its start time: two rows, nothing else. The case is made running and
  * the person who starts it charts it on this device, as for any case started on a phone. Its
  * line is the kind's label, as the server writes it when none is sent. No template, no way of
- * staffing and no answer about equipment is written: a short case has none.
+ * staffing and no answer about equipment is written: a short case has none. Its mission is
+ * written once, here, and never changed.
  */
 export function shortCaseStatements(input: {
   caseId: string;
@@ -143,6 +145,11 @@ export function shortCaseStatements(input: {
   value: ShortStartValue;
   /** The start time the person confirmed (ISO). */
   startAtIso: string;
+  /**
+   * The mission the case goes on, as the start form settled it (caseMission.ts): the one the
+   * patient is planned on, or the person's pick. Null or left out: the row names no mission.
+   */
+  missionId?: string | null;
   author: Author;
   nowIso: string;
   newId: () => string;
@@ -151,6 +158,7 @@ export function shortCaseStatements(input: {
   return [
     insert(ANES_TABLES.CASES, caseId, {
       patient_id: patientId,
+      ...(input.missionId ? { mission_id: input.missionId } : {}),
       kind: 'short',
       short_kind: value.shortKind,
       operation: shortCaseKindLabel(value.shortKind),

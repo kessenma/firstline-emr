@@ -9,6 +9,10 @@ import type { LimitTable } from '@firstline/shared/anesthesia';
 let mockCaseRows: Record<string, unknown>[] = [];
 let mockEventRows: Record<string, unknown>[] = [];
 let mockDoseRows: Record<string, unknown>[] = [];
+// What the mission rule reads: the missions, who is on them, and the case lists' slim rows.
+let mockMissionRows: Record<string, unknown>[] = [];
+let mockMemberRows: Record<string, unknown>[] = [];
+let mockListedRows: Record<string, unknown>[] = [];
 const mockQuery = jest.fn((sql: string) => ({
   data: /FROM surgical_cases/.test(sql)
     ? /COUNT\(\*\)/.test(sql)
@@ -18,7 +22,13 @@ const mockQuery = jest.fn((sql: string) => ({
       ? mockEventRows
       : /FROM case_doses /.test(sql)
         ? mockDoseRows
-        : [],
+        : /FROM missions /.test(sql)
+          ? mockMissionRows
+          : /FROM team_members /.test(sql)
+            ? mockMemberRows
+            : /FROM case_list /.test(sql)
+              ? mockListedRows
+              : [],
   error: null,
 }));
 jest.mock('../../../hooks/powersync', () => ({
@@ -46,6 +56,7 @@ const mockWrites = {
 };
 jest.mock('../../../services/anesthesiaCases', () => ({
   currentAuthor: async () => mockMe,
+  currentUserId: () => mockMe.id,
   takeCharting: jest.fn(async () => {}),
   addEvent: (...args: unknown[]) => mockWrites.addEvent(...args),
   addDose: (...args: unknown[]) => mockWrites.addDose(...args),
@@ -179,6 +190,9 @@ beforeEach(() => {
   mockCaseRows = [shortRow];
   mockEventRows = [started];
   mockDoseRows = [];
+  mockMissionRows = [];
+  mockMemberRows = [];
+  mockListedRows = [];
   mockLimitTable = null;
   mockParams = { caseId: 'case-1' };
   mockQuery.mockClear();
@@ -420,6 +434,9 @@ describe('the screen that starts a short case', () => {
     const [patientId, value, at] = mockWrites.startShortCase.mock.calls[0] as [string, unknown, number];
     expect(patientId).toBe('patient-1');
     expect(value).toEqual({ shortKind: 'nerve_block', where: 'Ward 3' });
+    // On no mission that is still open: nothing was asked, and the case names none.
+    expect(view.queryByText('Which mission is this case on?')).toBeNull();
+    expect(mockWrites.startShortCase.mock.calls[0][3]).toBeNull();
     // Five minutes before the moment the form read the clock.
     expect(before - at).toBeGreaterThanOrEqual(5 * 60_000 - 1000);
     expect(before - at).toBeLessThan(6 * 60_000 + 1000);
@@ -428,6 +445,70 @@ describe('the screen that starts a short case', () => {
     expect(mockWrites.startCase).not.toHaveBeenCalled();
     expect(mockWrites.addEvent).not.toHaveBeenCalled();
     expect(mockWrites.addDose).not.toHaveBeenCalled();
+  });
+
+  it('a patient planned on one mission: one line names it, and the case goes on it', async () => {
+    mockMissionRows = [{ id: 'mission-1', name: 'Test Mission North', status: 'active' }];
+    mockListedRows = [{ mission_id: 'mission-1', status: 'planned', cancelled_at: null }];
+    const view = await openStart();
+    expect(view.getByTestId('anesthesia-short-mission-line').props.children).toMatch(/^This case goes on .*Test Mission North.*, the mission this patient is planned on\.$/);
+    expect(view.queryByText('Which mission is this case on?')).toBeNull();
+    fireEvent.press(view.getByLabelText('Line placement'));
+    await act(async () => {
+      fireEvent.press(view.getByTestId('anesthesia-short-start-button'));
+    });
+    expect(mockWrites.startShortCase.mock.calls[0][3]).toBe('mission-1');
+  });
+
+  it('a patient planned on none: the person picks a mission of theirs or none, and nothing is picked for them', async () => {
+    mockMissionRows = [
+      { id: 'mission-1', name: 'Test Mission North', status: 'active' },
+      { id: 'mission-2', name: 'Test Mission South', status: 'active' },
+      { id: 'mission-3', name: 'Test Mission Done', status: 'completed' },
+    ];
+    mockMemberRows = [
+      { mission_id: 'mission-1', user_id: 'user-1', kind: 'mission', left_at: null },
+      { mission_id: 'mission-3', user_id: 'user-1', kind: 'mission', left_at: null },
+      { mission_id: 'mission-2', user_id: 'user-9', kind: 'mission', left_at: null },
+    ];
+    const view = await openStart();
+    expect(view.getByText('Which mission is this case on?')).toBeTruthy();
+    expect(view.getByLabelText('Mission: Test Mission North').props.accessibilityState).toEqual({ selected: false });
+    expect(view.getByLabelText('Mission: No mission').props.accessibilityState).toEqual({ selected: false });
+    // Not the person's own mission, and not a completed one.
+    expect(view.queryByLabelText('Mission: Test Mission South')).toBeNull();
+    expect(view.queryByLabelText('Mission: Test Mission Done')).toBeNull();
+
+    // Unanswered, with no kind either: both are asked for, the mission first, and nothing starts.
+    await act(async () => {
+      fireEvent.press(view.getByTestId('anesthesia-short-start-button'));
+    });
+    const drawn = JSON.stringify(view.toJSON());
+    expect(drawn.indexOf('Say which mission this case is on.')).toBeGreaterThan(0);
+    expect(drawn.indexOf('Choose what the short case is for.')).toBeGreaterThan(drawn.indexOf('Say which mission this case is on.'));
+    expect(mockWrites.startShortCase).not.toHaveBeenCalled();
+
+    fireEvent.press(view.getByLabelText('Sedation outside the operating room'));
+    fireEvent.press(view.getByLabelText('Mission: Test Mission North'));
+    await act(async () => {
+      fireEvent.press(view.getByTestId('anesthesia-short-start-button'));
+    });
+    expect(mockWrites.startShortCase).toHaveBeenCalledTimes(1);
+    expect(mockWrites.startShortCase.mock.calls[0][1]).toEqual({ shortKind: 'sedation_elsewhere', where: null });
+    expect(mockWrites.startShortCase.mock.calls[0][3]).toBe('mission-1');
+  });
+
+  it('"No mission" is an answer: the case starts and names none', async () => {
+    mockMissionRows = [{ id: 'mission-1', name: 'Test Mission North', status: 'active' }];
+    mockMemberRows = [{ mission_id: 'mission-1', user_id: 'user-1', kind: 'mission', left_at: null }];
+    const view = await openStart();
+    fireEvent.press(view.getByLabelText('Other'));
+    fireEvent.press(view.getByLabelText('Mission: No mission'));
+    await act(async () => {
+      fireEvent.press(view.getByTestId('anesthesia-short-start-button'));
+    });
+    expect(mockWrites.startShortCase).toHaveBeenCalledTimes(1);
+    expect(mockWrites.startShortCase.mock.calls[0][3]).toBeNull();
   });
 
   it('with the record switched off it draws no form and runs no query', async () => {

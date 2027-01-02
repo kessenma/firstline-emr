@@ -197,10 +197,11 @@ export async function startCase(patientId: string, value: StartCaseValue, missio
 
 /**
  * Starts a short case on a patient (round 2): the case and the start time the person confirmed,
- * and nothing else. It names no mission, as a case started from a chart names none: the server
- * gives it one. Returns the new case's id. Works without a connection like every write here.
+ * and nothing else. `missionId` is the mission the start form settled on, as for a case started
+ * from a chart (`startCase`); null or left out, the row names none. Returns the new case's id.
+ * Works without a connection like every write here.
  */
-export async function startShortCase(patientId: string, value: ShortStartValue, startAtMs: number): Promise<string> {
+export async function startShortCase(patientId: string, value: ShortStartValue, startAtMs: number, missionId?: string | null): Promise<string> {
   const caseId = newRecordId();
   await run(
     shortCaseStatements({
@@ -208,6 +209,7 @@ export async function startShortCase(patientId: string, value: ShortStartValue, 
       patientId,
       value,
       startAtIso: isoAt(startAtMs),
+      missionId,
       author: await currentAuthor(),
       nowIso: nowIso(),
       newId: newRecordId,

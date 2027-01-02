@@ -84,10 +84,16 @@ describe('starting a short case', () => {
       charting_device_id: 'device-test',
       created_at: NOW,
     });
-    // No mission (the server gives one), no way of staffing, no equipment answer, no template.
+    // No mission unless the start form settled one, no way of staffing, no equipment answer, no template.
     for (const column of ['mission_id', 'staffing_mode', 'monitors', 'encounter_id', 'planned_on']) expect(row).not.toHaveProperty(column);
     expect(row.template_key).toBe('');
     expect(row.technique).toBe('');
+    // With a mission settled by the start form, the row carries it, and nothing else changes.
+    const MISSION = '55555555-5555-4555-8555-555555555555';
+    const onMission = shortCaseStatements({ caseId: CASE_ID, patientId: PATIENT_ID, value: { shortKind: kind, where: 'Ward 3' }, startAtIso: STARTED, missionId: MISSION, author, nowIso: NOW, newId: () => EVENT_ID });
+    expect(onMission).toHaveLength(2);
+    expect(written(onMission[0])).toEqual({ ...row, mission_id: MISSION });
+    expect(written(shortCaseStatements({ caseId: CASE_ID, patientId: PATIENT_ID, value: { shortKind: kind, where: 'Ward 3' }, startAtIso: STARTED, missionId: null, author, nowIso: NOW, newId: () => EVENT_ID })[0])).toEqual(row);
     // The one entry: the start, at the time the person confirmed, not at the time of saving.
     expect(written(made[1])).toMatchObject({ id: EVENT_ID, case_id: CASE_ID, patient_id: PATIENT_ID, kind: 'anesthesia_start', happened_at: STARTED, entered_at: NOW, status: 'final' });
   });

@@ -22,7 +22,17 @@ import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 
 import { ChevronLeft } from 'lucide-react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
-import { backTimed, stepTimes, toMs, type CaseInfusionStep, type CaseRecord, type LimitTable } from '@firstline/shared/anesthesia';
+import {
+  backTimed,
+  caseMissionWords,
+  missionOfNewCase,
+  stepTimes,
+  toMs,
+  type CaseInfusionStep,
+  type CaseMissionAnswer,
+  type CaseRecord,
+  type LimitTable,
+} from '@firstline/shared/anesthesia';
 import type { PatientStackParamList } from '../../navigation/PatientStackNavigator';
 import { Turned } from '../../i18n/Turned';
 import { scrollsUpright } from '../../i18n/neverMirrors';
@@ -30,11 +40,11 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { EmergencyManualEntry } from '../../components/patient-chart/anesthesia/EmergencyManualEntry';
 import { RunningDrips } from '../../components/patient-chart/anesthesia/RunningDrips';
 import { BetaBadge, BigButton, ChoiceChips, Notes, SectionLabel, TimeChoice } from '../../components/patient-chart/anesthesia/parts';
-import { useChartFacts } from '../../hooks/useAnesthesiaCase';
+import { useCaseMissionChoice, useChartFacts } from '../../hooks/useAnesthesiaCase';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { startShortCase } from '../../services/anesthesiaCases';
 import { weightLine } from '../../utils/anesthesia/chartFacts';
-import { said } from '../../utils/anesthesia/reader';
+import { said, screenReader } from '../../utils/anesthesia/reader';
 import type { PhoneCase } from '../../utils/anesthesia/rows';
 import {
   SHORT_CASE_ABOUT,
@@ -142,6 +152,9 @@ export const ShortCaseView: React.FC<{
 
 // --- Starting one ---
 
+/** The chip that gives the case no mission. No mission has this id. */
+const NO_MISSION_CHIP = 'no-mission';
+
 const StartBody: React.FC<{ patientId: string }> = ({ patientId }) => {
   const navigation = useNavigation<StackNavigationProp<PatientStackParamList>>();
   const colors = useThemeColors();
@@ -149,23 +162,34 @@ const StartBody: React.FC<{ patientId: string }> = ({ patientId }) => {
   const facts = useChartFacts(patientId);
   const [draft, setDraft] = useState<ShortStartDraft>(emptyShortStart);
   const [minutesAgo, setMinutesAgo] = useState(0);
-  // Kept as the English constant or as the database's own words; drawn in the screen's language.
-  const [error, setError] = useState<string | null>(null);
+  // Kept as the English sentences or as the database's own words; drawn in the screen's language.
+  const [errors, setErrors] = useState<readonly string[]>([]);
   const [starting, setStarting] = useState(false);
+  // The mission, by the rule every case started from a chart follows (caseMission.ts): the one
+  // the patient is planned on, or the person's pick, from the rows on this phone. Undefined
+  // until the person answers; null is their answer "No mission". Nothing is picked for them.
+  const mission = useCaseMissionChoice(patientId);
+  const [missionAnswer, setMissionAnswer] = useState<CaseMissionAnswer>(undefined);
+  // The phone's own tables answer within a moment. Until they have, no form: a question about
+  // the mission must not appear (or go) under a finger already on the form.
+  if (!mission.ready) return null;
+  const missionWords = caseMissionWords(mission.choice, screenReader());
 
   const start = async () => {
     const read = readShortStart(draft);
-    if (!read.ok) {
-      setError(read.error);
+    const onMission = missionOfNewCase(mission.choice, missionAnswer);
+    if (!read.ok || !onMission.ok) {
+      // The mission is the form's first question, so what it still needs is listed first.
+      setErrors([...(onMission.ok ? [] : [onMission.error]), ...(read.ok ? [] : [read.error])]);
       return;
     }
-    setError(null);
+    setErrors([]);
     setStarting(true);
     try {
-      const caseId = await startShortCase(patientId, read.value, backTimed(nowMs, minutesAgo));
+      const caseId = await startShortCase(patientId, read.value, backTimed(nowMs, minutesAgo), onMission.missionId);
       navigation.replace('AnesthesiaCase', { caseId });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't save.");
+      setErrors([e instanceof Error ? e.message : "Couldn't save."]);
       setStarting(false);
     }
   };
@@ -195,13 +219,36 @@ const StartBody: React.FC<{ patientId: string }> = ({ patientId }) => {
           <Text style={[styles.small, { color: colors.textSecondary }]}>{said(SHORT_CASE_ABOUT)}</Text>
         </View>
 
+        {/* The mission: one line when the patient is planned on one, a question when the person picks. */}
+        {missionWords.line ? (
+          <Text style={[styles.text, { color: colors.text }]} testID="anesthesia-short-mission-line">{missionWords.line}</Text>
+        ) : null}
+        {mission.choice.kind === 'pick' && missionWords.question ? (
+          <>
+            <SectionLabel hint={missionWords.hint ?? undefined}>{missionWords.question}</SectionLabel>
+            <ChoiceChips
+              labelPrefix="Mission"
+              // A mission's name is data: drawn as stored, in every language.
+              options={[
+                ...mission.choice.missions.map((m) => ({ value: m.id, label: m.name })),
+                ...(mission.choice.noMission ? [{ value: NO_MISSION_CHIP, label: missionWords.noMission }] : []),
+              ]}
+              value={missionAnswer === null ? NO_MISSION_CHIP : (missionAnswer ?? null)}
+              onChange={(picked) => {
+                setErrors([]);
+                setMissionAnswer(picked === NO_MISSION_CHIP ? null : picked);
+              }}
+            />
+          </>
+        ) : null}
+
         <SectionLabel hint={shortKindsDraftLine()}>{said(SHORT_KIND_QUESTION)}</SectionLabel>
         <ChoiceChips
           options={shortKindChoices()}
           value={draft.shortKind}
           onChange={(shortKind) => {
             setDraft((d) => ({ ...d, shortKind }));
-            setError(null);
+            setErrors([]);
           }}
         />
         <Text style={[styles.small, { color: colors.textSecondary }]}>{said(SHORT_KIND_FIXED)}</Text>
@@ -220,7 +267,7 @@ const StartBody: React.FC<{ patientId: string }> = ({ patientId }) => {
         <SectionLabel hint={said(SHORT_START_HINT)}>{said(SHORT_START_LABEL)}</SectionLabel>
         <TimeChoice minutesAgo={minutesAgo} onChange={setMinutesAgo} nowMs={nowMs} />
 
-        <Notes lines={error ? [said(error)] : []} tone="error" testID="anesthesia-short-start-error" />
+        <Notes lines={errors.map((line) => said(line))} tone="error" testID="anesthesia-short-start-error" />
         <BigButton label={said(SHORT_START_BUTTON)} onPress={() => void start()} disabled={starting} testID="anesthesia-short-start-button" />
       </ScrollView>
     </>

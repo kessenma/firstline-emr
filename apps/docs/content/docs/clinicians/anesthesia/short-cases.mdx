@@ -18,6 +18,7 @@ code:
   - apps/mobile/src/services/anesthesiaCases.ts
   - apps/mobile/src/utils/anesthesia/rows.ts
   - packages/shared/src/anesthesia/missing.ts
+  - packages/shared/src/anesthesia/caseMission.ts
   - apps/web/app/api/anesthesia/cases/route.ts
   - docs/features/anesthesia/round-2/contract.md
   - apps/mobile/src/utils/__tests__/anesthesiaShortCase.test.ts
@@ -40,14 +41,20 @@ entry is struck through and kept, never deleted.
 On a patient's chart, on the **Anesthesia record** bar, tap **Short case**. It is beside
 **Start a case**.
 
-1. Choose what it is for. Nothing is chosen for you. The list is a draft, not yet checked by a
+1. The mission, as when you [start a full case](/clinicians/anesthesia/during/#start-a-case):
+   one line names it when the patient is planned on one mission; otherwise the form asks
+   **Which mission is this case on?** and nothing is picked for you. If you are on no mission
+   that is still open, nothing is asked.
+2. Choose what it is for. Nothing is chosen for you. The list is a draft, not yet checked by a
    clinician: Airway help, Nerve block, Line placement, Sedation outside the operating room,
    Epidural or pain procedure, Other.
-2. **Where**: as you would say it, such as the ward. It can be left empty.
-3. **Started**: now, or **Earlier…** to set the time back.
-4. **Start the short case**.
+3. **Where**: as you would say it, such as the ward. It can be left empty.
+4. **Started**: now, or **Earlier…** to set the time back.
+5. **Start the short case**.
 
-Starting writes the case and that one start time. Nothing else is charted by itself.
+Starting writes the case and that one start time. Nothing else is charted by itself. A short
+case started with no mission is put on its patient's own mission by the server, when the
+patient has one.
 
 A case's kind cannot be changed later, and neither can the place.
 
