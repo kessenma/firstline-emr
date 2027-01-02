@@ -1,14 +1,16 @@
 // apps/mobile/src/components/patient-chart/notes/DraftedNoteCard.tsx
-// Dedicated card component for draft notes with Edit/Publish/Delete actions
+// Dedicated card component for draft notes with Continue/Publish/Delete actions.
+// Continue asks Dictate or Type (continueDraft.ts).
 
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { FilePlus2, Edit2, Trash2, Send, Mic, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { FilePlus2, Edit2, Trash2, Send, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { FeatureFlags } from '../../../config/featureFlags';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { NoteContentDisplay } from './NoteContentDisplay';
 import { EditHistoryAccordion } from './EditHistoryAccordion';
 import { NOTE_TYPE_LABELS, isNotePublishable, formatDate, getNotePreview } from './noteUtils';
+import { continueDraft } from './continueDraft';
 import type { Note } from '../../../types/notes';
 import { typeStyles, tabularNums } from '../../../theme/typography';
 import { SHADOW_COLOR } from '../../../utils/theme';
@@ -108,22 +110,24 @@ export const DraftedNoteCard: React.FC<DraftedNoteCardProps> = React.memo(({
 
       {/* Action chips */}
       <View style={styles.noteActions}>
-        {FeatureFlags.VOICE_DICTATION && onVoiceDictate && (
-          <TouchableOpacity
-            style={[styles.actionChip, { borderColor: colors.primary }]}
-            onPress={() => onVoiceDictate(note)}
-          >
-            <Mic size={13} color={colors.primary} />
-            <Text style={[styles.actionChipText, { color: colors.primary }]}>Dictate</Text>
-          </TouchableOpacity>
-        )}
-
+        {/* Continue: by voice or typing. It replaces the separate Dictate chip, which did the
+            same as Continue → Dictate. A procedure note only: dictation fills its four fields. */}
         <TouchableOpacity
           style={[styles.actionChip, { borderColor: colors.primary }]}
-          onPress={() => onEdit(note)}
+          onPress={() =>
+            continueDraft({
+              onType: () => onEdit(note),
+              onDictate:
+                FeatureFlags.VOICE_DICTATION && onVoiceDictate && note.noteType === 'procedure'
+                  ? () => onVoiceDictate(note)
+                  : undefined,
+            })
+          }
+          accessibilityRole="button"
+          testID="draft-continue"
         >
           <Edit2 size={13} color={colors.primary} />
-          <Text style={[styles.actionChipText, { color: colors.primary }]}>Edit</Text>
+          <Text style={[styles.actionChipText, { color: colors.primary }]}>Continue</Text>
         </TouchableOpacity>
 
         {isNotePublishable(note) && (

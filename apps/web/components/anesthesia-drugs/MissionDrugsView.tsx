@@ -8,14 +8,21 @@
 // conversion, no comparison and no order by a number are made here. A sum arrives as text and is
 // drawn as it came. Nothing is coloured by a number, and no line says what is needed. It names
 // no patient, no case and no person, because the answer holds none.
+//
+// Under "Asked for" a link opens the admin's medication orders on this mission's orders (phase
+// DR6). The page is drawn for admins only, and the orders are theirs to read: the link is an
+// address and hands over nothing.
 "use client";
 
 import React from "react";
 import { plural, t } from "@firstline/shared/i18n";
 import { ANESTHESIA_RECORD_MODULE, useModule } from "@/components/modules/useModule";
 import { BetaBadge, BetaNoteLine } from "@/components/patient-chart/anesthesia/BetaBadge";
+import { buttonVariants } from "@/components/ui/button";
 import { Heading, Text } from "@/components/ui/text";
 import type { MissionDrugsResponse } from "@/lib/anesthesia/missionDrugsShape";
+import { medOrdersOfMissionPath } from "@/lib/anesthesia/ordersOfMissionShape";
+import { cn } from "@/lib/utils";
 
 export type MissionDrugsState =
   | { status: "loading" }
@@ -24,7 +31,22 @@ export type MissionDrugsState =
 
 const row = "grid grid-cols-1 gap-x-4 border-b border-border py-1.5 last:border-b-0 sm:grid-cols-[1fr_10rem_7rem]";
 
-function Part({ id, title, description, emptyText, children }: { id: string; title: string; description: string; emptyText: string | null; children: React.ReactNode }) {
+function Part({
+  id,
+  title,
+  description,
+  emptyText,
+  after,
+  children,
+}: {
+  id: string;
+  title: string;
+  description: string;
+  emptyText: string | null;
+  /** Drawn under the part's lines, and under its empty sentence. */
+  after?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <section className="flex flex-col gap-2" data-mission-drugs-part={id} aria-label={title}>
       <Heading level={3} role="cardTitle">
@@ -40,12 +62,13 @@ function Part({ id, title, description, emptyText, children }: { id: string; tit
       ) : (
         <ul className="flex flex-col rounded-lg border border-border bg-card px-3">{children}</ul>
       )}
+      {after}
     </section>
   );
 }
 
 /** The page itself, drawn from what the route sent. Nothing is drawn while the anesthesia record is off. */
-export function MissionDrugsView({ missionName, state }: { missionName: string; state: MissionDrugsState }) {
+export function MissionDrugsView({ missionId, missionName, state }: { missionId?: string | null; missionName: string; state: MissionDrugsState }) {
   const on = useModule(ANESTHESIA_RECORD_MODULE);
   if (!on) return null;
   const drugs = state.status === "loaded" ? state.drugs : null;
@@ -124,6 +147,16 @@ export function MissionDrugsView({ missionName, state }: { missionName: string; 
             title={t("Asked for")}
             description={t("Medicines named in requests for unavailable medicines for this mission's patients, by the name as typed. Two spellings are two lines.")}
             emptyText={drugs.askedFor.length === 0 ? t("No request names a medicine.") : null}
+            after={
+              missionId ? (
+                // A plain link: the admin dashboard reads its address when it loads.
+                <div>
+                  <a href={medOrdersOfMissionPath(missionId)} className={cn(buttonVariants({ intent: "outline", size: "sm" }))} data-mission-orders-link>
+                    {t("Open this mission's requests in Medical Orders")}
+                  </a>
+                </div>
+              ) : null
+            }
           >
             {drugs.askedFor.map((line) => (
               <li key={line.name.toLowerCase()} className={row} data-asked-line>

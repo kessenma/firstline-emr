@@ -123,6 +123,45 @@ describe("with nothing to list, loading and failing", () => {
   });
 });
 
+describe("the link to the admin's medication orders (phase DR6)", () => {
+  const MISSION = "aaaaaaaa-0000-4000-8000-000000000001";
+  const drawFor = (state: MissionDrugsState, missionId: string | null | undefined, on = true) =>
+    renderToStaticMarkup(withRecord(on, React.createElement(MissionDrugsView, { missionId, missionName: "Made-up Mission", state })));
+
+  test("under Asked for: one link, to the orders section opened on this mission", () => {
+    const html = drawFor({ status: "loaded", drugs }, MISSION);
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html).toContain(`href="/admin?section=medical-orders&amp;mission=${MISSION}"`);
+    expect(text(html)).toContain("Open this mission's requests in Medical Orders");
+    const asked = html.slice(html.indexOf('data-mission-drugs-part="asked"'));
+    expect(asked).toContain("data-mission-orders-link");
+    // It is a link and nothing else: the page still has nothing to fill in or send.
+    expect(html).not.toMatch(/<input|<select|<textarea|<form/);
+    expect(html.match(/<button/g)).toHaveLength(1);
+  });
+
+  test("it is there when no request names a medicine, too", () => {
+    const html = drawFor({ status: "loaded", drugs: { used: [], dripTotals: [], askedFor: [] } }, MISSION);
+    expect(text(html)).toContain("No request names a medicine.");
+    expect(html.match(/data-mission-orders-link/g)).toHaveLength(1);
+  });
+
+  test("no mission named, still loading, failed, or the record off: no link", () => {
+    expect(drawFor({ status: "loaded", drugs }, null)).not.toContain("<a ");
+    expect(drawFor({ status: "loaded", drugs }, undefined)).not.toContain("<a ");
+    expect(drawFor({ status: "loading" }, MISSION)).not.toContain("<a ");
+    expect(drawFor({ status: "failed" }, MISSION)).not.toContain("<a ");
+    expect(drawFor({ status: "loaded", drugs }, MISSION, false)).toBe("");
+  });
+
+  test("both places that draw the page hand it the mission", () => {
+    const button = readFileSync(join(import.meta.dir, "MissionDrugsButton.tsx"), "utf8");
+    const page = readFileSync(join(import.meta.dir, "MissionDrugSheetPage.tsx"), "utf8");
+    expect(button).toContain("<MissionDrugsView missionId={missionId} missionName={missionName} state={state} />");
+    expect(page).toContain("<MissionDrugsView missionId={mission.id} missionName={mission.name} state={used} />");
+  });
+});
+
 describe("the button in a mission's row", () => {
   const mounted = (betaFeatures: string[] | undefined) =>
     renderToStaticMarkup(
