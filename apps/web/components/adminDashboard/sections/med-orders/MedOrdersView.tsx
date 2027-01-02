@@ -11,10 +11,13 @@ import { Loader2, ChevronDown, ChevronRight, Download } from "lucide-react";
 import { useMedOrdersViewModel } from "./MedOrderViewModel";
 import type { MedOrder, Medication } from "@/db/schema/medOrders";
 import { medOrdersCsv } from "./medOrdersCsv";
+import { OrderSheetHint, OrdersMissionBar, useOrdersMission } from "@/components/anesthesia-drugs/OrdersMission";
 
 export default function MedOrdersView() {
-  const { medOrders, loadingMedOrders, hasMoreMedOrders, nextMedOrders } =
-    useMedOrdersViewModel();
+  // The mission filter and the line under a medicine (components/anesthesia-drugs/OrdersMission.tsx).
+  const ofMission = useOrdersMission();
+  const { medOrders, loadingMedOrders, hasMoreMedOrders, nextMedOrders, ordersOfEarlierFilter } =
+    useMedOrdersViewModel(ofMission.missionId);
 
   const [visibleGroups, setVisibleGroups] = useState({
     patient: true,
@@ -146,6 +149,7 @@ export default function MedOrdersView() {
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-name-${index}`} className="text-sm">
                 <Clinical>{med.medication}</Clinical>
+                {!ordersOfEarlierFilter && <OrderSheetHint name={med.medication} rows={ofMission.rows} />}
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}
@@ -283,6 +287,7 @@ export default function MedOrdersView() {
 
   return (
     <div className="bg-background container mx-auto px-4 py-8">
+      <OrdersMissionBar {...ofMission} />
       <div className="mb-4 flex flex-wrap items-center">
         <GroupToggleButton group="patient" label="Patient Info" />
         <GroupToggleButton group="doctor" label="Doctor Info" />
