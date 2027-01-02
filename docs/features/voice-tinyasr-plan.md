@@ -279,7 +279,13 @@ that crashed the app isn't reloaded by itself. IBM's Granite models fall behind 
 notes (best: Granite 4.2 3B 95 % of facts, but Urdu and Pashto notes came back in English with the
 wrong body part); Gemma 4 E4B gains nothing (99 %, 1 GB bigger, ~50 % slower). MedGemma's branch
 already has a tested memory check (8 GB phones, 3 GiB free); the note model should share it and
-the LiteRT-LM engine. Round 5 questions Q17-Q21 on the board.
+the LiteRT-LM engine.
+
+Round 5 answers (2027-01-02): Q17 6 GB+ Recommended, smaller phones "Too big for this phone" with
+"Try anyway"; Q18 Gemma 4 E2B for every phone, no Granite or E4B, and explain in the docs and
+research why MedGemma runs on the server and E2B on the phone; Q19 LiteRT-LM shared with MedGemma;
+Q20 after one stop no automatic loading, after two not recommended; Q21 no fine-tuning data.
+Build: branch `feat/note-model`.
 
 ## Rules for agents working on this
 
