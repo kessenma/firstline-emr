@@ -180,6 +180,7 @@ taking the marker away, leaving the mission or completing it ends the rights at 
 | The organization's switch itself | Only an admin turns it on or off, as a field of the organization's profile (`POST /api/admin/POST/org-profile`) |
 | Another mission's settings or requests | A mission the caller is not a current member of answers 404, like a mission that does not exist |
 | A dose in a template | A template is a name, a technique, steps, drug buttons and reminders. A body with any other field is refused, and so is a drug button that is not a drug of the list, for admins and heads of anesthesia alike |
+| A mission's Drugs page | `GET /api/anesthesia/mission-drugs` answers admins only, for now. Anyone else gets 404, whatever marker they hold (<Source path="apps/web/app/api/anesthesia/mission-drugs/route.ts" />) |
 | An admin page, or anything in My cases beyond the planning rights above | |
 
 A mission's settings and its queue of requests can be read by its current members and by admins.
