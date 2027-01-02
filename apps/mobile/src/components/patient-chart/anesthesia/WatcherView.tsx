@@ -12,7 +12,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ChartFacts } from '../../../hooks/useAnesthesiaCase';
-import { DRAFT_LABEL, type CaseTemplate } from '@firstline/shared/anesthesia';
+import { DRAFT_LABEL, caseIsOver, type CaseTemplate } from '@firstline/shared/anesthesia';
 import { BUILT_IN_LISTS, templateDrugsIn, type AnesthesiaLists } from '../../../utils/anesthesia/lists';
 import { formatClock, formatElapsed } from '@firstline/shared/anesthesia';
 import { active, latest } from '@firstline/shared/anesthesia';
@@ -105,6 +105,7 @@ export const WatcherView: React.FC<{
         steps={infusionSteps}
         nowMs={nowMs}
         canChart={!readOnly && !!onDripRate && !!onDripStop}
+        caseOver={caseIsOver({ record, signed: anesCase.status === 'signed' })}
         onNewRate={(id) => onDripRate?.(id)}
         onStop={(id) => onDripStop?.(id)}
         testID="anesthesia-watcher-drips"

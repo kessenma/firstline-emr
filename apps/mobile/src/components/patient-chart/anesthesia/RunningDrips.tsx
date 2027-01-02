@@ -4,6 +4,11 @@
 // long it has run. On the Now view and the Watcher tab above the buttons, and on the After tab,
 // where it also says how many are still running.
 //
+// Once the case is over (its end charted, or the record signed) nothing here says "running" and
+// no minutes count: the block is titled "Drips" and each line says that no stop was charted and
+// when the drip was started (utils/anesthesia/drips.ts, dripLine). The two buttons stay for
+// whoever may chart: a person charts the stop, the app never does.
+//
 // A line is text with a time. Nothing here sounds, blinks or is coloured by a rate or a time,
 // and no rate is offered: the two buttons under a line open the forms where a person types.
 import React from 'react';
@@ -11,7 +16,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { CaseInfusionStep } from '@firstline/shared/anesthesia';
-import { dripsStillRunningLine, runningDripLine, runningDrips } from '../../../utils/anesthesia/drips';
+import { dripLine, dripsStillRunningLine, runningDrips } from '../../../utils/anesthesia/drips';
 import { BigButton } from './parts';
 
 export const RunningDrips: React.FC<{
@@ -24,20 +29,22 @@ export const RunningDrips: React.FC<{
   onStop: (infusionId: string) => void;
   /** After "Anesthesia end": the block's title says how many are still running. */
   countLine?: boolean;
+  /** The case is over (end charted, or signed): no line says "running" and no time is counted. */
+  caseOver?: boolean;
   testID?: string;
-}> = ({ steps, nowMs, canChart, onNewRate, onStop, countLine = false, testID = 'anesthesia-running-drips' }) => {
+}> = ({ steps, nowMs, canChart, onNewRate, onStop, countLine = false, caseOver = false, testID = 'anesthesia-running-drips' }) => {
   const colors = useThemeColors();
   const drips = runningDrips(steps);
   if (drips.length === 0) return null;
   return (
     <View style={[styles.block, { borderColor: colors.border, backgroundColor: colors.surface }]} testID={testID}>
       <Text style={[styles.title, { color: colors.textSecondary }]} testID={`${testID}-title`}>
-        {countLine ? (dripsStillRunningLine(steps) ?? '') : 'Drips running'}
+        {caseOver ? 'Drips' : countLine ? (dripsStillRunningLine(steps) ?? '') : 'Drips running'}
       </Text>
       {drips.map((drip) => (
         <View key={drip.infusionId} style={styles.drip}>
           <Text style={[styles.line, { color: colors.text }]} testID={`anesthesia-drip-line-${drip.infusionId}`}>
-            {runningDripLine(drip, nowMs)}
+            {dripLine(drip, nowMs, caseOver)}
           </Text>
           {canChart ? (
             <View style={styles.buttons}>

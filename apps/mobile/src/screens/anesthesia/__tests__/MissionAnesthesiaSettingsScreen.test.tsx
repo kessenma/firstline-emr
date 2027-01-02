@@ -10,6 +10,7 @@
 // and then reads what the screen does with it; nothing on the phone is told who the person is.
 // Made-up people and a made-up mission. Every number is a test value.
 import React from 'react';
+import { Alert } from 'react-native';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import {
   ANESTHESIA_LEAD_MARKER,
@@ -39,6 +40,7 @@ import {
 import { ANESTHESIA_BETA_NOTE, ANESTHESIA_RECORD_FEATURE } from '@firstline/shared/beta-features';
 import { MISSION_ROLE_LABELS } from '@firstline/shared/my-cases';
 import { FEATURE_OFF_SCREEN } from '../../../utils/anesthesia/feature';
+import { LEAVE_FORM_LEAVE, LEAVE_FORM_MESSAGE, LEAVE_FORM_STAY, LEAVE_FORM_TITLE } from '../../../components/patient-chart/anesthesia/parts';
 import { USER_SPECIALTIES_KEY } from '../../../db/specialtySql';
 
 jest.setTimeout(30_000);
@@ -132,9 +134,36 @@ jest.mock('../../../contexts/TabBarVisibilityContext', () => ({
   useTabBarVisibility: () => ({ hideTabBar: jest.fn(), showTabBar: jest.fn() }),
 }));
 const mockGoBack = jest.fn();
+// What removes the screen without the header's arrow (Android's Back, the iPhone's swipe) is
+// heard as `beforeRemove`; a test sends one with `mockRemove()` and reads what was dispatched.
+type RemoveEvent = { preventDefault: () => void; data: { action: { type: string } } };
+let mockBeforeRemove: ((e: RemoveEvent) => void)[] = [];
+const mockDispatch = jest.fn();
+const mockSetOptions = jest.fn();
+/** Whether the iPhone's swipe back is on, as the screen last set it. */
+const mockSwipeOn = () => mockSetOptions.mock.calls[mockSetOptions.mock.calls.length - 1]?.[0]?.gestureEnabled;
+const mockRemove = (type = 'GO_BACK') => {
+  const e = { preventDefault: jest.fn(), data: { action: { type } } };
+  [...mockBeforeRemove].forEach((heard) => heard(e));
+  return e;
+};
 jest.mock('@react-navigation/native', () => ({
   useFocusEffect: jest.fn(),
-  useNavigation: () => ({ goBack: mockGoBack, canGoBack: () => true, navigate: jest.fn(), getParent: () => undefined, addListener: () => () => undefined }),
+  useNavigation: () => ({
+    goBack: mockGoBack,
+    canGoBack: () => true,
+    navigate: jest.fn(),
+    getParent: () => undefined,
+    dispatch: mockDispatch,
+    setOptions: mockSetOptions,
+    addListener: (name: string, heard: (e: RemoveEvent) => void) => {
+      if (name !== 'beforeRemove') return () => undefined;
+      mockBeforeRemove.push(heard);
+      return () => {
+        mockBeforeRemove = mockBeforeRemove.filter((h) => h !== heard);
+      };
+    },
+  }),
   useRoute: () => ({ params: { missionId: 'made-up-mission' } }),
 }));
 jest.mock('react-native-safe-area-context', () => {
@@ -225,6 +254,9 @@ beforeEach(() => {
   mockGet.mockClear();
   mockPut.mockClear();
   mockGoBack.mockClear();
+  mockDispatch.mockClear();
+  mockSetOptions.mockClear();
+  mockBeforeRemove = [];
 });
 
 describe("the mission's lead", () => {
@@ -554,5 +586,103 @@ describe('Back', () => {
     const view = await open();
     fireEvent.press(view.getByTestId('anesthesia-settings-back'));
     expect(mockGoBack).toHaveBeenCalledTimes(1);
+  });
+
+  describe('with a setting changed and not saved', () => {
+    type Button = { text: string; style?: string; onPress?: () => void };
+    let alert: jest.SpyInstance;
+    const asked = () => alert.mock.calls.map((c) => ({ title: c[0] as string, message: c[1] as string, buttons: c[2] as Button[] }));
+    const answer = async (text: string) => {
+      const buttons = asked()[asked().length - 1].buttons;
+      await act(async () => {
+        buttons.find((b) => b.text === text)?.onPress?.();
+      });
+    };
+    beforeEach(() => {
+      alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    });
+    afterEach(() => alert.mockRestore());
+
+    it('with nothing changed nothing is asked, whichever way the screen is left', async () => {
+      const view = await open();
+      expect(mockRemove().preventDefault).not.toHaveBeenCalled();
+      fireEvent.press(view.getByTestId('anesthesia-settings-back'));
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+      expect(alert).not.toHaveBeenCalled();
+    });
+
+    it("the header's arrow asks once, in the words every form of the record asks with, and leaves only on the answer", async () => {
+      const view = await open();
+      await flip(view, 'dripFigure', true);
+      fireEvent.press(view.getByTestId('anesthesia-settings-back'));
+      expect(mockGoBack).not.toHaveBeenCalled();
+      expect(asked()).toHaveLength(1);
+      expect(asked()[0].title).toBe(LEAVE_FORM_TITLE);
+      expect(asked()[0].message).toBe(LEAVE_FORM_MESSAGE);
+      expect(asked()[0].buttons.map((b) => b.text)).toEqual([LEAVE_FORM_STAY, LEAVE_FORM_LEAVE]);
+      // "Keep editing": still here, with what was set still set.
+      await answer(LEAVE_FORM_STAY);
+      expect(mockGoBack).not.toHaveBeenCalled();
+      expect(stateOf(view, 'dripFigure')).toBe(SWITCH_ON);
+      // Asked again, and this time left. Leaving saves nothing.
+      fireEvent.press(view.getByTestId('anesthesia-settings-back'));
+      await answer(LEAVE_FORM_LEAVE);
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+      expect(asked()).toHaveLength(2);
+      expect(mockPut).not.toHaveBeenCalled();
+      // Once answered, the way out is not held a second time.
+      expect(mockRemove().preventDefault).not.toHaveBeenCalled();
+      expect(asked()).toHaveLength(2);
+    });
+
+    it("Android's Back is held, asks once, and goes on only on the answer", async () => {
+      const view = await open();
+      await flip(view, 'dripFigure', true);
+      const held = mockRemove('POP');
+      expect(held.preventDefault).toHaveBeenCalledTimes(1);
+      expect(asked()).toHaveLength(1);
+      expect(asked()[0].title).toBe(LEAVE_FORM_TITLE);
+      expect(mockDispatch).not.toHaveBeenCalled();
+      // A second Back while the question is open is held too, and asks nothing more (seen on a
+      // simulator: two questions, one over the other).
+      expect(mockRemove('POP').preventDefault).toHaveBeenCalledTimes(1);
+      fireEvent.press(view.getByTestId('anesthesia-settings-back'));
+      expect(asked()).toHaveLength(1);
+      // "Keep editing" closes the question; the next Back asks again, once.
+      await answer(LEAVE_FORM_STAY);
+      mockRemove('POP');
+      expect(asked()).toHaveLength(2);
+      expect(mockDispatch).not.toHaveBeenCalled();
+      await answer(LEAVE_FORM_LEAVE);
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'POP' });
+      expect(mockPut).not.toHaveBeenCalled();
+      expect(view.getByTestId('anesthesia-settings-page')).toBeTruthy();
+    });
+
+    it("the iPhone's swipe back is off while a change is not saved, and on again once there is none", async () => {
+      const view = await open();
+      expect(mockSwipeOn()).toBe(true);
+      await flip(view, 'dripFigure', true);
+      expect(mockSwipeOn()).toBe(false);
+      await flip(view, 'dripFigure', false);
+      expect(mockSwipeOn()).toBe(true);
+      await flip(view, 'dripFigure', true);
+      await save(view);
+      expect(mockSwipeOn()).toBe(true);
+    });
+
+    it('a switch put back as it was, or a change that is saved, is nothing to ask about', async () => {
+      const view = await open();
+      await flip(view, 'dripFigure', true);
+      await flip(view, 'dripFigure', false);
+      expect(mockRemove().preventDefault).not.toHaveBeenCalled();
+      await flip(view, 'dripFigure', true);
+      await save(view);
+      expect(view.getByText(SETTINGS_SAVED)).toBeTruthy();
+      expect(mockRemove().preventDefault).not.toHaveBeenCalled();
+      fireEvent.press(view.getByTestId('anesthesia-settings-back'));
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+      expect(alert).not.toHaveBeenCalled();
+    });
   });
 });

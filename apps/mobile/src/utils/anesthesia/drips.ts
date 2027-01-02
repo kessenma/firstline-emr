@@ -21,6 +21,7 @@
 import {
   UNITS,
   byHappened,
+  dripNoStopLine,
   formatMinutes,
   infusionLines,
   infusionsOf,
@@ -30,6 +31,7 @@ import {
   type CaseInfusionStep,
   type Infusion,
 } from '@firstline/shared/anesthesia';
+import { screenReader } from './reader';
 
 // --- Units a person can choose (never a rate) ---
 
@@ -194,6 +196,18 @@ export function runningDripLine(drip: Infusion, nowMs: number): string {
   if (rate) parts.push(rateText(rate));
   parts.push(since === null ? 'running' : `running ${formatMinutes(Math.max(0, nowMs - since))}`);
   return parts.join(' · ');
+}
+
+/**
+ * The line of a drip that has no stop. While the case runs: the drug, the rate in force and how
+ * long it has run. Once the case is over (`caseOver`: its end is charted, or the record is
+ * signed) the phone cannot know that the drip runs, so it says neither "running" nor a length
+ * of time that would count on for ever: "Made-up drug drip: no stop charted, started 14:10",
+ * the sentence the Missing list and the web use. The line is the same whatever the time is now.
+ * Nothing is stopped or totalled for anyone.
+ */
+export function dripLine(drip: Infusion, nowMs: number, caseOver: boolean): string {
+  return caseOver ? dripNoStopLine(drip, screenReader()) : runningDripLine(drip, nowMs);
 }
 
 /** The drips of a case with no stop that counts, in the order they were started. */

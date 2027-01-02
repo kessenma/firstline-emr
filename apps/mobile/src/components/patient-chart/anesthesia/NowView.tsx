@@ -13,7 +13,7 @@ import Svg from 'react-native-svg';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ChartFacts } from '../../../hooks/useAnesthesiaCase';
-import { FLUID_KINDS, type CaseTemplate, type DrugMark } from '@firstline/shared/anesthesia';
+import { FLUID_KINDS, caseIsOver, type CaseTemplate, type DrugMark } from '@firstline/shared/anesthesia';
 import { backTimed, formatClock, formatElapsed, isoAt } from '@firstline/shared/anesthesia';
 import { latest } from '@firstline/shared/anesthesia';
 import { trendPoints } from '@firstline/shared/anesthesia';
@@ -219,6 +219,7 @@ export const NowView: React.FC<{
         steps={infusionSteps}
         nowMs={nowMs}
         canChart={!readOnly && !!onDripRate && !!onDripStop}
+        caseOver={caseIsOver({ record, signed: anesCase.status === 'signed' })}
         onNewRate={(id) => onDripRate?.(id)}
         onStop={(id) => onDripStop?.(id)}
       />

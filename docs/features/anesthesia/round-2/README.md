@@ -494,7 +494,7 @@ What it changes here:
 | Case | Handling | Phase |
 | --- | --- | --- |
 | A drip is running at a charting handover | The hand-over screen's "what is running" lists it with its rate and time (`runningNow`). Nothing stops it | 7 |
-| A drip is running at "Anesthesia end" | The step is charted. The After tab and the Missing list say "1 drip still running"; it can be stopped afterwards with its own time | 7 |
+| A drip is running at "Anesthesia end" | The step is charted. From then on the drip is not shown as running and no minutes count: the After tab and the Missing list (short case and operation, phone and web) say "{drug} drip: no stop charted, started {time}"; it can be stopped afterwards with its own time. Nothing is stopped by the app | 7 |
 | A drip has no stop when the case is signed | Signing is allowed, as with every Missing line; the record says "not stopped in this record" | 7 |
 | A drip's total was typed in a unit other than the rate's amount | Kept as typed. No figure is compared with it | 7 |
 | A rate per kg | Listed with its times. No worked-out figure, with one sentence saying so | 7 |

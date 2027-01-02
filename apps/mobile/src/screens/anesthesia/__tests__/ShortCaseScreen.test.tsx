@@ -3,12 +3,14 @@
 // bar. The phone's tables are stand-ins. Made-up people and drugs only; every number is a test
 // value and names no regimen.
 import React from 'react';
+import { Keyboard, ScrollView, TextInput, type KeyboardEvent } from 'react-native';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import type { LimitTable } from '@firstline/shared/anesthesia';
 
 let mockCaseRows: Record<string, unknown>[] = [];
 let mockEventRows: Record<string, unknown>[] = [];
 let mockDoseRows: Record<string, unknown>[] = [];
+let mockInfusionRows: Record<string, unknown>[] = [];
 // What the mission rule reads: the missions, who is on them, and the case lists' slim rows.
 let mockMissionRows: Record<string, unknown>[] = [];
 let mockMemberRows: Record<string, unknown>[] = [];
@@ -24,6 +26,8 @@ const mockQuery = jest.fn((sql: string) => ({
       ? mockEventRows
       : /FROM case_doses /.test(sql)
         ? mockDoseRows
+        : /FROM case_infusion_steps /.test(sql)
+          ? mockInfusionRows
         : /FROM missions /.test(sql)
           ? mockMissionRows
           : /FROM team_members /.test(sql)
@@ -54,6 +58,7 @@ const mockMe = { id: 'user-1', name: 'Dr Amira Haddad', deviceId: 'device-1' };
 const mockWrites = {
   addEvent: jest.fn(async (..._args: unknown[]) => {}),
   addDose: jest.fn(async (..._args: unknown[]) => {}),
+  addInfusionStep: jest.fn(async (..._args: unknown[]) => {}),
   signCase: jest.fn(async (..._args: unknown[]) => {}),
   startShortCase: jest.fn(async (..._args: unknown[]) => 'case-new'),
   startCase: jest.fn(async (..._args: unknown[]) => 'case-full'),
@@ -64,6 +69,7 @@ jest.mock('../../../services/anesthesiaCases', () => ({
   takeCharting: jest.fn(async () => {}),
   addEvent: (...args: unknown[]) => mockWrites.addEvent(...args),
   addDose: (...args: unknown[]) => mockWrites.addDose(...args),
+  addInfusionStep: (...args: unknown[]) => mockWrites.addInfusionStep(...args),
   signCase: (...args: unknown[]) => mockWrites.signCase(...args),
   startShortCase: (...args: unknown[]) => mockWrites.startShortCase(...args),
   startCase: (...args: unknown[]) => mockWrites.startCase(...args),
@@ -194,6 +200,7 @@ beforeEach(() => {
   mockCaseRows = [shortRow];
   mockEventRows = [started];
   mockDoseRows = [];
+  mockInfusionRows = [];
   mockMissionRows = [];
   mockMemberRows = [];
   mockListedRows = [];
@@ -326,6 +333,65 @@ describe('an open short case: one screen', () => {
   });
 });
 
+describe('a short case with a drip that was never stopped', () => {
+  // A made-up drug; 7 ml/h is a test value.
+  const drip = entry('drip-1', '2026-03-03T14:10:00.000Z', { infusion_id: 'drip-1', step: 'start', drug: 'Test drug A', rate: 7, rate_unit: 'ml/h' });
+  const ended = entry('ev-end', '2026-03-03T14:30:00.000Z', { kind: 'anesthesia_end' });
+  const note = entry('ev-note', '2026-03-03T14:20:00.000Z', { kind: 'note', detail: 'Made-up note' });
+  const noStop = /^Test drug A drip: no stop charted, started \d\d:\d\d$/;
+
+  it('while the case runs the drip reads as running and is no gap', async () => {
+    mockEventRows = [started, note];
+    mockInfusionRows = [drip];
+    const view = await openCase();
+    expect(view.getByTestId('anesthesia-running-drips-title').props.children).toBe('Drips running');
+    expect(view.getByTestId('anesthesia-drip-line-drip-1').props.children).toMatch(/^Test drug A · 7 ml\/h · running /);
+    expect(within(view.getByTestId('anesthesia-missing')).queryByText(noStop)).toBeNull();
+  });
+
+  it('finished: the Missing list names it, Sign says so, and the drip no longer reads "running"', async () => {
+    mockCaseRows = [{ ...shortRow, status: 'recovery' }];
+    mockEventRows = [started, note, ended];
+    mockInfusionRows = [drip];
+    const view = await openCase();
+    const missing = within(view.getByTestId('anesthesia-missing'));
+    expect(missing.getByText('Missing (1)')).toBeTruthy();
+    expect(missing.getByText(noStop)).toBeTruthy();
+    // Still the draft it is.
+    expect(view.getByTestId('anesthesia-short-missing-note')).toBeTruthy();
+    expect(view.getByTestId('anesthesia-running-drips-title').props.children).toBe('Drips');
+    expect(view.getByTestId('anesthesia-drip-line-drip-1').props.children).toMatch(noStop);
+    expect(view.queryByText(/running \d/)).toBeNull();
+    // A gap does not hold the signature back, and the stop stays a person's to chart.
+    expect(view.getByTestId('anesthesia-drip-stop-drip-1')).toBeTruthy();
+    fireEvent.press(view.getByTestId('anesthesia-sign-record'));
+    expect(view.getByText('1 thing is missing. The record can still be signed.')).toBeTruthy();
+    expect(view.queryByText('Nothing is missing.')).toBeNull();
+    await act(async () => {
+      fireEvent.press(view.getByTestId('anesthesia-confirm-sign'));
+    });
+    expect(mockWrites.signCase).toHaveBeenCalledWith('case-1');
+    // Nothing was charted for the person: no stop entry, no end, no total.
+    expect(mockWrites.addInfusionStep).not.toHaveBeenCalled();
+    expect(mockWrites.addEvent).not.toHaveBeenCalled();
+  });
+
+  it('signed: it reads that no stop was charted, with no minutes, whatever the time is now', async () => {
+    mockCaseRows = [{ ...shortRow, status: 'signed', signed_at: '2026-03-03T15:00:00.000Z', signed_by_name: 'Dr Amira Haddad' }];
+    mockEventRows = [started, note, ended];
+    mockInfusionRows = [drip];
+    const view = await openCase();
+    expect(view.getByTestId('anesthesia-running-drips-title').props.children).toBe('Drips');
+    expect(view.getByTestId('anesthesia-drip-line-drip-1').props.children).toMatch(noStop);
+    expect(view.queryByText(/running \d/)).toBeNull();
+    expect(within(view.getByTestId('anesthesia-missing')).getByText(noStop)).toBeTruthy();
+    expect(view.queryByTestId('anesthesia-drip-stop-drip-1')).toBeNull();
+    await act(async () => {
+      await Promise.resolve();
+    });
+  });
+});
+
 describe('the drug list of a short case\'s forms', () => {
   const DRAFT_MARK = 'Draft, not yet checked by a clinician.';
   // One made-up drug of an organization's own list.
@@ -437,6 +503,61 @@ describe('the screen that starts a short case', () => {
     });
     return view;
   };
+
+  describe('typing where it is done, with the keyboard up', () => {
+    type Handler = (e: KeyboardEvent) => void;
+    type Measure = (cb: (x: number, y: number, w: number, h: number) => void) => void;
+    let handlers: Record<string, Handler[]>;
+    const nativeMeasure = jest.requireActual('react-native/jest/MockNativeMethods').default.measureInWindow as jest.Mock;
+
+    beforeEach(() => {
+      handlers = {};
+      jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, handler: Handler) => {
+        (handlers[name] ??= []).push(handler);
+        return { remove: () => (handlers[name] = handlers[name].filter((h) => h !== handler)) };
+      }) as unknown as typeof Keyboard.addListener);
+    });
+    afterEach(() => {
+      nativeMeasure.mockReset();
+      jest.restoreAllMocks();
+    });
+
+    it('the Where field and the Start button after it are scrolled above the keyboard', async () => {
+      const view = await openStart();
+      // The view that is kept in sight holds the field, the start time and the button that starts.
+      const kept = within(view.getByTestId('anesthesia-short-where-to-start'));
+      expect(kept.getByTestId('anesthesia-short-where')).toBeTruthy();
+      expect(kept.getByTestId('anesthesia-short-start-button')).toBeTruthy();
+      // It is part of what scrolls: nothing is fixed in place but "Hide keyboard", while the keyboard is up.
+      expect(within(view.getByTestId('anesthesia-form-body')).getByTestId('anesthesia-short-start-button')).toBeTruthy();
+      expect(view.queryByTestId('anesthesia-form-footer')).toBeNull();
+
+      // As on a phone: the form shows 100 to 400 pt above the keyboard; the field sits at 500 pt,
+      // under the keyboard, and the Start button ends at 750 pt.
+      const frames: Record<string, { y: number; height: number }> = {
+        'anesthesia-form-body': { y: 100, height: 300 },
+        'anesthesia-short-where-to-start': { y: 500, height: 250 },
+      };
+      nativeMeasure.mockImplementation(function (this: { props?: { testID?: string } }, cb: Parameters<Measure>[0]) {
+        const f = frames[this?.props?.testID ?? ''] ?? { y: 0, height: 800 };
+        cb(0, f.y, 375, f.height);
+      });
+      jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue({ measureInWindow: ((cb) => cb(0, 500, 340, 48)) as Measure } as never);
+      const scrollTo = jest.fn();
+      const body = view.UNSAFE_getAllByType(ScrollView).find((s) => s.props.testID === 'anesthesia-short-start')!;
+      (body.instance as unknown as { scrollTo: jest.Mock }).scrollTo = scrollTo;
+
+      const shown = { endCoordinates: { screenX: 0, screenY: 400, width: 400, height: 300 }, duration: 0, easing: 'keyboard' } as unknown as KeyboardEvent;
+      // iOS says where the keyboard is going, Android where it is: whichever this run listens for.
+      act(() => ['keyboardWillChangeFrame', 'keyboardDidShow'].forEach((name) => (handlers[name] ?? []).forEach((h) => h(shown))));
+      expect(view.getByTestId('anesthesia-hide-keyboard')).toBeTruthy();
+      // 750 - (400 - 12): the button's lower edge comes to the form's; the field (top 500) is then at 138, in sight.
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ y: 362, animated: true }));
+      // What was typed is kept as typed.
+      fireEvent.changeText(view.getByTestId('anesthesia-short-where'), 'Ward 3');
+      expect(view.getByTestId('anesthesia-short-where').props.value).toBe('Ward 3');
+    });
+  });
 
   it('offers the shared kinds, marked as a draft, with nothing chosen', async () => {
     const view = await openStart();

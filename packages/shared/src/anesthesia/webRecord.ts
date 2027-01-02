@@ -553,6 +553,9 @@ export function missingOfCase(input: {
   return missingList({
     // A short case gets the short list (plan D9); an operation is asked what it always was.
     ...(isShortCase(c) ? { kind: 'short' as const, shortKind: shortCaseKindOf(c), hasDrip: active(input.response.infusionSteps ?? []).length > 0 } : {}),
+    // A drip with no stop on a case that is over is listed, on a short case and on an operation.
+    infusionSteps: input.response.infusionSteps ?? [],
+    signed: c.status === 'signed',
     anesCase: { staffingMode: shape.staffingMode, monitors: shape.monitors },
     template: input.template,
     record: recordOf(input.response),

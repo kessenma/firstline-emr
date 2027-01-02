@@ -17,8 +17,8 @@
 // sorted by a reading. The forms are the ones a full case uses (a dose is still one tap), and a
 // wrong entry is struck, never deleted. The kinds and the short Missing list are the shared
 // draft, marked "Draft, not yet checked by a clinician".
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
@@ -35,9 +35,9 @@ import {
 } from '@firstline/shared/anesthesia';
 import type { PatientStackParamList } from '../../navigation/PatientStackNavigator';
 import { Turned } from '../../i18n/Turned';
-import { scrollsUpright } from '../../i18n/neverMirrors';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { EmergencyManualEntry } from '../../components/patient-chart/anesthesia/EmergencyManualEntry';
+import { KeyboardForm } from '../../components/patient-chart/anesthesia/KeyboardForm';
 import { RunningDrips } from '../../components/patient-chart/anesthesia/RunningDrips';
 import { BetaBadge, BigButton, ChoiceChips, Notes, SectionLabel, TimeChoice } from '../../components/patient-chart/anesthesia/parts';
 import { useCaseMissionChoice, useChartFacts } from '../../hooks/useAnesthesiaCase';
@@ -112,7 +112,8 @@ export const ShortCaseView: React.FC<{
 
   const actions = (
     <>
-      <RunningDrips steps={infusionSteps} nowMs={nowMs} canChart={charts} onNewRate={onDripRate} onStop={onDripStop} />
+      {/* Finished or signed: a drip with no stop no longer reads "running" and counts no minutes. */}
+      <RunningDrips steps={infusionSteps} nowMs={nowMs} canChart={charts} caseOver={signed || model.finished} onNewRate={onDripRate} onStop={onDripStop} />
       {charts ? (
         <View style={styles.actions} testID="anesthesia-short-actions">
           <View style={styles.actionRow}>
@@ -171,6 +172,8 @@ const StartBody: React.FC<{ patientId: string }> = ({ patientId }) => {
   // until the person answers; null is their answer "No mission". Nothing is picked for them.
   const mission = useCaseMissionChoice(patientId);
   const [missionAnswer, setMissionAnswer] = useState<CaseMissionAnswer>(undefined);
+  /** From the Where field down to the button that starts the case: what stays in sight while Where is typed. */
+  const whereToStart = useRef<View>(null);
   // The phone's own tables answer within a moment. Until they have, no form: a question about
   // the mission must not appear (or go) under a finger already on the form.
   if (!mission.ready) return null;
@@ -195,7 +198,6 @@ const StartBody: React.FC<{ patientId: string }> = ({ patientId }) => {
     }
   };
 
-  const upright = scrollsUpright();
   return (
     <>
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
@@ -213,14 +215,14 @@ const StartBody: React.FC<{ patientId: string }> = ({ patientId }) => {
         </Text>
         <BetaBadge testID="anesthesia-short-start-badge" maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE} />
       </View>
-      <ScrollView
-        // Right to left, a mirrored scroll view loses its content after a redraw (i18n/neverMirrors.ts).
-        style={upright?.outer}
-        contentContainerStyle={upright ? [styles.content, upright.inner] : styles.content}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        testID="anesthesia-short-start"
-      >
+      {/*
+        The record's own form (KeyboardForm, as the After tab's note and the settings page): while
+        Where is typed, the field and what follows it down to the Start button are scrolled above
+        the keyboard, on Android (which draws edge to edge and resizes nothing) and on the iPhone.
+        A plain scroll view left the field under the keyboard. Nothing here is fixed in place: the
+        button scrolls with the form.
+      */}
+      <KeyboardForm contentContainerStyle={styles.content} revealRef={whereToStart} testID="anesthesia-short-start">
         <EmergencyManualEntry row testID="anesthesia-short-start-emergency-manual" />
         <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={[styles.main, { color: colors.text }]}>{`${facts.initials} · ${weightLine(facts.weight, nowMs)}`}</Text>
@@ -263,6 +265,7 @@ const StartBody: React.FC<{ patientId: string }> = ({ patientId }) => {
         <Text style={[styles.small, { color: colors.textSecondary }]}>{said(SHORT_KIND_FIXED)}</Text>
 
         <SectionLabel hint={said(SHORT_WHERE_HINT)}>{said(SHORT_WHERE_LABEL)}</SectionLabel>
+        <View ref={whereToStart} collapsable={false} style={styles.whereToStart} testID="anesthesia-short-where-to-start">
         <TextInput
           style={[styles.input, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
           value={draft.where}
@@ -278,7 +281,8 @@ const StartBody: React.FC<{ patientId: string }> = ({ patientId }) => {
 
         <Notes lines={errors.map((line) => said(line))} tone="error" testID="anesthesia-short-start-error" />
         <BigButton label={said(SHORT_START_BUTTON)} onPress={() => void start()} disabled={starting} testID="anesthesia-short-start-button" />
-      </ScrollView>
+        </View>
+      </KeyboardForm>
     </>
   );
 };
@@ -320,6 +324,10 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.md,
     paddingBottom: spacing.huge,
+  },
+  // The same gaps as the form around it: the view only marks what is kept in sight.
+  whereToStart: {
+    gap: spacing.md,
   },
   box: {
     borderWidth: 1,
