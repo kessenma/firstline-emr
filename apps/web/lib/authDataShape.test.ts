@@ -3,7 +3,7 @@
 // The web's own sign-in and the data shape number (lib/dataShape.ts): a browser shows the
 // server's own pages, so it states no number and is never asked for one. The session token its
 // cookie carries is signed like every other, with the server's number.
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import jwt from "jsonwebtoken";
@@ -21,6 +21,11 @@ beforeAll(async () => {
   const real = await import(`${new URL("./auth.ts", import.meta.url).pathname}?real`);
   ({ authOptions } = real as typeof import("@/lib/auth"));
 });
+// These tests were written while the code's own data shape number was 1, and show the check
+// with a server at 1 and at 2. The cutover raised the code's number to 2, so every test here
+// starts with a server at 1 stood in; the tests of a server at 2 stand that in themselves.
+beforeEach(async () => (await import("./dataShape")).forceServerDataShapeForTests(1));
+
 afterEach(() => forceServerDataShapeForTests(null));
 
 /** The cookie's contents right after a sign-in: what the jwt callback makes of the account. */

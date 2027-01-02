@@ -1,16 +1,19 @@
-// Every query that moved behind src/db/specialtySql.ts (plan
-// docs/features/specialties-and-demo-entry, phase G6) gives the rows the SQL it replaced gave.
+// What src/db/specialtySql.ts gives since the cutover (plan
+// docs/features/specialties-and-demo-entry, phase C2): a person's and a patient's specialties
+// by a local join over the four synced tables, under the result columns the screens always
+// read.
 //
 // How it is shown: a local database is built here in SQLite (Node's own, `node:sqlite`) with
-// the three tables as the phone holds them and specialties of every awkward shape: `&`, an
-// apostrophe, a double quote, a backslash, `%`, `_`, letters outside ASCII, two names, an
-// empty list, an empty text, NULL and a text that is not JSON. Then, for each moved query:
-//   - the SQL as it stood before the move is written out below, word for word;
-//   - the SQL the app builds now is taken from the app (a hook rendered with the query
-//     function recorded, or the file's source with the module's calls filled in);
-//   - both run on that database and the rows are compared, as is the text.
-// The last part pins how the specialty filter matches today, name by name, because the
-// cutover replaces LIKE on JSON text with a join and must say what changes.
+// the tables as the phone holds them since the cutover, and specialties of every awkward
+// shape: `&`, an apostrophe, a double quote, a backslash, `%`, `_`, letters outside ASCII,
+// two names in an order, and none. Then:
+//   - the module's pieces are run on it and the names they give are compared with the fixture;
+//   - the SQL the app builds is taken from the app (a hook rendered with the query function
+//     recorded, or a file's source with the module's calls filled in) and run on it;
+//   - how the specialty filter matches is pinned name by name, and what changed from the
+//     LIKE on JSON text the cutover replaced is said where it differs.
+// Before the cutover this file held every moved query next to the SQL it replaced and compared
+// the rows; that SQL names columns the phone no longer has.
 import fs from 'fs';
 import path from 'path';
 import { renderHook } from '@testing-library/react-native';
@@ -29,15 +32,13 @@ jest.mock('@/db', () => ({
   },
 }));
 
-import {
-  PATIENT_LIST_COLUMNS,
-  patientListRowsSql,
-  patientListSelectSql,
-} from '@firstline/shared/patient-dashboard';
-import { CLINICIAN, CLINICIAN_WORDS } from '@firstline/shared/user';
+import { PATIENT_LIST_COLUMNS, PATIENT_SPECIALTIES_PICK_COLUMN } from '@firstline/shared/patient-dashboard';
+import { CLINICIAN } from '@firstline/shared/user';
 import * as specialtySql from '../specialtySql';
 import * as accountTypeSql from '../accountTypeSql';
 import { sqlTextsIn } from '../../testing/specialtySqlScan';
+import { SPECIALTY_TABLES_SQL, giveSpecialties } from '../../testing/specialtyTables';
+import { toApiPayload } from '../../utils/apiPayload';
 import { usePatient, usePatients, usePatientsWithMessages } from '../../hooks/usePatients';
 import { useMessagePatientSearch } from '../../hooks/useMessagePatientSearch';
 
@@ -60,11 +61,9 @@ function openDatabase(): Db {
 }
 
 const json = (names: string[]) => JSON.stringify(names);
-
-/** The word a clinician is stored under today: the fixture's staff are today's accounts. */
 const D = CLINICIAN;
 
-// Names with every character the filter treats specially.
+// Names with every character the old filter treated specially.
 const FOOT = 'Foot & Ankle';
 const HAND = 'Hand & Upper Extremity';
 const APOSTROPHE = "O'Brien's Clinic";
@@ -77,88 +76,77 @@ const BACKSLASH = 'Back\\slash';
 const ACCENT = 'épaule';
 const ACCENT_CAPITALS = 'ÉPAULE';
 
-/** Charts this phone holds (`patients`): id, the specialties text, and a few list fields. */
-const HELD: Array<[id: string, specialties: string | null, status: string, priority: string]> = [
-  ['h01', json([FOOT]), 'Pre-Op / Not Cleared', 'Urgent'],
-  ['h02', json([FOOT, HAND]), 'Pre-Op / Cleared', 'High'],
-  ['h03', '[]', 'Pre-Op / Not Cleared', 'Low'],
-  ['h04', null, 'Pre-Op / Not Cleared', 'Medium'],
-  ['h05', '', 'Pre-Op / Not Cleared', 'Not Selected'],
-  ['h06', json([APOSTROPHE]), 'Pre-Op / Cleared', 'Urgent'],
-  ['h07', json([PERCENT]), 'Pre-Op / Cleared', 'High'],
-  ['h08', json([PERCENT_VICTIM]), 'Pre-Op / Cleared', 'Low'],
-  ['h09', json([UNDERSCORE]), 'Post-Op / Discharged', 'Low'],
-  ['h10', json([UNDERSCORE_VICTIM]), 'Post-Op / Discharged', 'Low'],
-  ['h11', json([QUOTE]), 'Pre-Op / Cleared', 'Medium'],
-  ['h12', json([BACKSLASH]), 'Pre-Op / Cleared', 'Medium'],
-  ['h13', json([ACCENT]), 'Pre-Op / Cleared', 'Medium'],
-  ['h14', json([ACCENT_CAPITALS]), 'Pre-Op / Cleared', 'Medium'],
-  ['h15', 'Spine', 'Pre-Op / Cleared', 'Medium'], // not JSON: a bare name
-  ['h16', json(['Hand']), 'Pre-Op / Cleared', 'Medium'],
-  ['h17', json(['foot & ankle']), 'Pre-Op / Cleared', 'Medium'],
+/** Charts this phone holds (`patients`): id, the names the patient holds, status, priority. */
+const HELD: Array<[id: string, names: string[], status: string, priority: string]> = [
+  ['h01', [FOOT], 'Pre-Op / Not Cleared', 'Urgent'],
+  ['h02', [FOOT, HAND], 'Pre-Op / Cleared', 'High'],
+  ['h03', [], 'Pre-Op / Not Cleared', 'Low'],
+  ['h06', [APOSTROPHE], 'Pre-Op / Cleared', 'Urgent'],
+  ['h07', [PERCENT], 'Pre-Op / Cleared', 'High'],
+  ['h08', [PERCENT_VICTIM], 'Pre-Op / Cleared', 'Low'],
+  ['h09', [UNDERSCORE], 'Post-Op / Discharged', 'Low'],
+  ['h10', [UNDERSCORE_VICTIM], 'Post-Op / Discharged', 'Low'],
+  ['h11', [QUOTE], 'Pre-Op / Cleared', 'Medium'],
+  ['h12', [BACKSLASH], 'Pre-Op / Cleared', 'Medium'],
+  ['h13', [ACCENT], 'Pre-Op / Cleared', 'Medium'],
+  ['h14', [ACCENT_CAPITALS], 'Pre-Op / Cleared', 'Medium'],
+  ['h16', ['Hand'], 'Pre-Op / Cleared', 'Medium'],
 ];
 
-/**
- * The slim list (`patient_list`): a row for EVERY patient. For a held chart the list row is
- * given other specialties than the chart row, to show the chart row is the one read.
- */
-const LIST_ONLY: Array<[id: string, specialties: string | null, status: string, priority: string]> = [
-  ['s01', json([FOOT]), 'Pre-Op / Not Cleared', 'High'],
-  ['s02', json([HAND, FOOT]), 'Pre-Op / Cleared', 'Urgent'],
-  ['s03', null, 'Pre-Op / Cleared', 'Low'],
-  ['s04', '[]', 'Pre-Op / Cleared', 'Low'],
-  ['s05', json([APOSTROPHE]), 'Pre-Op / Cleared', 'Low'],
-  ['s06', json([PERCENT]), 'Pre-Op / Cleared', 'Low'],
-  ['s07', json([QUOTE]), 'Pre-Op / Cleared', 'Low'],
-  ['s08', json(['Spine']), 'Post-Op / Discharged', 'Medium'],
+/** Patients whose chart this phone does not hold: a list row only. */
+const LIST_ONLY: Array<[id: string, names: string[], status: string, priority: string]> = [
+  ['s01', [FOOT], 'Pre-Op / Not Cleared', 'High'],
+  ['s02', [HAND, FOOT], 'Pre-Op / Cleared', 'Urgent'],
+  ['s03', [], 'Pre-Op / Cleared', 'Low'],
+  ['s07', [QUOTE], 'Pre-Op / Cleared', 'Low'],
+  ['s08', ['Spine'], 'Post-Op / Discharged', 'Medium'],
 ];
+const PATIENTS = [...HELD, ...LIST_ONLY];
 
-/** Staff: id, account type, authorized (1, 0 or NULL), denial date, the specialties text. */
-const STAFF: Array<[id: string, type: string, authorized: number | null, denied: string | null, specialties: string | null]> = [
-  ['me', D, 1, null, json([FOOT])],
-  ['u01', D, 1, null, json([FOOT])],
-  ['u02', D, 1, null, json([FOOT, HAND])],
-  ['u03', D, 1, null, '[]'],
-  ['u04', D, 1, null, null],
-  ['u05', D, 1, null, ''],
-  ['u06', 'Triage', 1, null, json([HAND])],
-  ['u07', D, 0, null, json(['Spine'])],
-  ['u08', D, null, null, json([APOSTROPHE])],
-  ['u09', D, 0, '2026-12-01 10:00:00.000Z', json([APOSTROPHE, PERCENT])],
-  ['u10', D, 1, null, 'Spine'], // not JSON: a bare name
-  ['u11', D, 1, null, json([QUOTE, BACKSLASH, ACCENT])],
-  ['u12', 'Triage', 0, '2026-12-02 10:00:00.000Z', null],
+/** Staff: id, account type, authorized (1, 0 or NULL), denial date, the names they hold. */
+const STAFF: Array<[id: string, type: string, authorized: number | null, denied: string | null, names: string[]]> = [
+  ['me', D, 1, null, [FOOT]],
+  ['u01', D, 1, null, [FOOT]],
+  ['u02', D, 1, null, [HAND, FOOT]],
+  ['u03', D, 1, null, []],
+  ['u06', 'Triage', 1, null, [HAND]],
+  ['u07', D, 0, null, ['Spine']],
+  ['u08', D, null, null, [APOSTROPHE]],
+  ['u09', D, 0, '2026-12-01 10:00:00.000Z', [APOSTROPHE, PERCENT]],
+  ['u11', D, 1, null, [QUOTE, BACKSLASH, ACCENT]],
+  ['u12', 'Triage', 0, '2026-12-02 10:00:00.000Z', []],
 ];
 
 function buildDatabase(): Db {
   const db = openDatabase();
-  const listColumns = Object.values(PATIENT_LIST_COLUMNS);
+  // The list columns as the local tables hold them: the names are rows, and a pick made on
+  // this phone has its own column.
+  const listColumns = Object.values(PATIENT_LIST_COLUMNS).map((c) => (c === 'specialties' ? PATIENT_SPECIALTIES_PICK_COLUMN : c));
   db.exec(
     `CREATE TABLE patients (${listColumns.join(', ')}, telegram_chat_id, email, dob, diagnosis);
      CREATE TABLE patient_list (${listColumns.join(', ')}, has_telegram);
-     CREATE TABLE users (id, email, first_name, last_name, account_type, doctor_specialty, missions, image,
+     CREATE TABLE users (id, email, first_name, last_name, account_type, missions, image,
                          countries, authorized, approval_date, denial_date, created_at);
      CREATE TABLE telegram_threads (id, patient_id, chat_id, unread_count);
-     CREATE TABLE telegram_messages (id, thread_id, text);`,
+     CREATE TABLE telegram_messages (id, thread_id, text);
+     CREATE TABLE case_list (id, patient_id);
+     ${SPECIALTY_TABLES_SQL}`,
   );
   const cities = ['Amman', 'Irbid', '', null, 'Zarqa'];
-  const patientRow = (
-    [id, specialties, status, priority]: [string, string | null, string, string],
-    n: number,
-  ): Row => ({
+  const patientRow = (id: string, status: string, priority: string, n: number): Row => ({
     id,
     first_name: `First${id}`,
     last_name: n % 3 === 0 ? `Barakat${id}` : `Family${id}`,
     status,
     priority,
     hospital: n % 2 === 0 ? 'North' : 'South',
-    specialties,
+    [PATIENT_SPECIALTIES_PICK_COLUMN]: null,
     mission_id: n % 4 === 0 ? 'm1' : n % 4 === 1 ? 'm2' : null,
     care_team: n % 2 === 0 ? '[]' : null,
     dashboard_notes: null,
     chief_complaint: 'made up',
     triaged_by: null,
-    has_specialty_without_doctors: n % 5 === 0 ? 1 : 0,
+    has_specialty_without_clinicians: n % 5 === 0 ? 1 : 0,
     coordinator_id: null,
     city: cities[n % cities.length],
     country: n % 2 === 0 ? 'Jordan' : 'Lebanon',
@@ -173,31 +161,27 @@ function buildDatabase(): Db {
       ...keys.map((k) => row[k] as never),
     );
   };
-  HELD.forEach((held, n) => {
-    insert('patients', {
-      ...patientRow(held, n),
-      telegram_chat_id: n % 3 === 0 ? `chat-${held[0]}` : n % 3 === 1 ? '' : null,
-      email: `${held[0]}@example.org`,
-      dob: '1990-01-01',
-      diagnosis: 'made up',
-    });
-    // The list row of the same patient, with specialties the chart row does not have.
-    insert('patient_list', {
-      ...patientRow([held[0], json(['Only on the list row']), held[2], held[3]], n),
-      has_telegram: n % 3 === 0 ? 1 : 0,
-    });
+  PATIENTS.forEach(([id, names, status, priority], n) => {
+    if (n < HELD.length) {
+      insert('patients', {
+        ...patientRow(id, status, priority, n),
+        telegram_chat_id: n % 3 === 0 ? `chat-${id}` : n % 3 === 1 ? '' : null,
+        email: `${id}@example.org`,
+        dob: '1990-01-01',
+        diagnosis: 'made up',
+      });
+    }
+    // Every patient has a list row, held chart or not.
+    insert('patient_list', { ...patientRow(id, status, priority, n), has_telegram: n % 3 === 0 ? 1 : 0 });
+    giveSpecialties(db, 'patient', id, names);
   });
-  LIST_ONLY.forEach((slim, n) => {
-    insert('patient_list', { ...patientRow(slim, n + HELD.length), has_telegram: n % 2 });
-  });
-  STAFF.forEach(([id, type, authorized, denied, specialties], n) => {
+  STAFF.forEach(([id, type, authorized, denied, names], n) => {
     insert('users', {
       id,
       email: `${id}@example.org`,
       first_name: `First${id}`,
       last_name: n % 2 === 0 ? `aziz${id}` : `Aziz${id}`,
       account_type: type,
-      doctor_specialty: specialties,
       missions: n % 2 === 0 ? '["m1"]' : null,
       image: null,
       countries: '["Jordan"]',
@@ -206,363 +190,25 @@ function buildDatabase(): Db {
       denial_date: denied,
       created_at: `2026-10-${String(10 + n).padStart(2, '0')} 09:00:00.000Z`,
     });
+    giveSpecialties(db, 'user', id, names);
   });
   insert('telegram_threads', { id: 't1', patient_id: 'h01', chat_id: 'chat-h01', unread_count: 2 });
-  insert('telegram_threads', { id: 't2', patient_id: 's02', chat_id: '', unread_count: 0 });
   insert('telegram_messages', { id: 'tm1', thread_id: 't1', text: 'hello knee' });
+  insert('case_list', { id: 'c1', patient_id: 's02' });
   return db;
 }
 
-const db = buildDatabase();
+let db = buildDatabase();
 const run = (sql: string, params: unknown[] = []) => db.prepare(sql).all(...(params as never[]));
-const oneLine = (sql: string) => sql.replace(/\s+/g, ' ').trim();
 const ids = (rows: Row[]) => rows.map((r) => String(r.id)).sort();
-
-// ── The SQL as it stood before the move, word for word ─────────────────────────────────────
-
-const OLD_PRIORITY_ORDER = (p: string) => `
-        CASE ${p}priority
-          WHEN 'Urgent' THEN 1
-          WHEN 'High' THEN 2
-          WHEN 'Medium' THEN 3
-          WHEN 'Low' THEN 4
-          ELSE 5
-        END,
-        ${p}created_at DESC`;
-
-interface ListFilters {
-  status?: string;
-  priority?: string;
-  specialty?: string;
-  hospital?: string;
-  missionIds?: string[];
-  search?: string;
-}
-
-/** hooks/usePatients.ts, usePatients: the list of whole chart rows. */
-function oldUsePatients(filters: ListFilters, limit: number, offset: number) {
-  const conditions: string[] = [];
-  const queryParams: unknown[] = [];
-  if (filters.status) {
-    conditions.push('status = ?');
-    queryParams.push(filters.status);
-  }
-  if (filters.priority) {
-    conditions.push('priority = ?');
-    queryParams.push(filters.priority);
-  }
-  if (filters.specialty) {
-    conditions.push('specialties LIKE ?');
-    queryParams.push(`%"${filters.specialty}"%`);
-  }
-  if (filters.hospital) {
-    conditions.push('hospital = ?');
-    queryParams.push(filters.hospital);
-  }
-  if (filters.missionIds && filters.missionIds.length > 0) {
-    const placeholders = filters.missionIds.map(() => '?').join(', ');
-    conditions.push(`mission_id IN (${placeholders})`);
-    queryParams.push(...filters.missionIds);
-  }
-  if (filters.search && filters.search.trim()) {
-    const searchTerm = `%${filters.search.trim()}%`;
-    conditions.push('(first_name LIKE ? OR last_name LIKE ? OR email LIKE ? OR telegram_chat_id LIKE ?)');
-    queryParams.push(searchTerm, searchTerm, searchTerm, searchTerm);
-  }
-  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-  const sql = `
-      SELECT * FROM patients
-      ${whereClause}
-      ORDER BY${OLD_PRIORITY_ORDER('')}
-      LIMIT ${limit}
-      OFFSET ${offset}
-    `;
-  return { sql, params: queryParams };
-}
-
-/** hooks/usePatients.ts, usePatients: its count. */
-function oldUsePatientsCount(filters: ListFilters) {
-  const conditions: string[] = [];
-  const queryParams: unknown[] = [];
-  if (filters.status) {
-    conditions.push('status = ?');
-    queryParams.push(filters.status);
-  }
-  if (filters.priority) {
-    conditions.push('priority = ?');
-    queryParams.push(filters.priority);
-  }
-  if (filters.specialty) {
-    conditions.push('specialties LIKE ?');
-    queryParams.push(`%"${filters.specialty}"%`);
-  }
-  if (filters.search && filters.search.trim()) {
-    const searchTerm = `%${filters.search.trim()}%`;
-    conditions.push('(first_name LIKE ? OR last_name LIKE ? OR email LIKE ? OR telegram_chat_id LIKE ?)');
-    queryParams.push(searchTerm, searchTerm, searchTerm, searchTerm);
-  }
-  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-  return { sql: `SELECT COUNT(*) as count FROM patients ${whereClause}`, params: queryParams };
-}
-
-/** hooks/usePatients.ts, usePatientsWithMessages: the dashboard's list. */
-function oldUsePatientsWithMessages(filters: ListFilters, limit: number, offset: number) {
-  const conditions: string[] = [];
-  const queryParams: unknown[] = [];
-  if (filters.status) {
-    conditions.push('p.status = ?');
-    queryParams.push(filters.status);
-  }
-  if (filters.priority) {
-    conditions.push('p.priority = ?');
-    queryParams.push(filters.priority);
-  }
-  if (filters.specialty) {
-    conditions.push('p.specialties LIKE ?');
-    queryParams.push(`%"${filters.specialty}"%`);
-  }
-  if (filters.hospital) {
-    conditions.push('p.hospital = ?');
-    queryParams.push(filters.hospital);
-  }
-  if (filters.missionIds && filters.missionIds.length > 0) {
-    const placeholders = filters.missionIds.map(() => '?').join(', ');
-    conditions.push(`p.mission_id IN (${placeholders})`);
-    queryParams.push(...filters.missionIds);
-  }
-  if (filters.search && filters.search.trim()) {
-    const searchTerm = `%${filters.search.trim()}%`;
-    conditions.push('(p.first_name LIKE ? OR p.last_name LIKE ?)');
-    queryParams.push(searchTerm, searchTerm);
-  }
-  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-  const sql = `
-      SELECT
-        ${patientListSelectSql('p')},
-        CASE WHEN tt.chat_id IS NULL OR tt.chat_id = '' THEN 0 ELSE 1 END AS has_thread,
-        COALESCE(tt.unread_count, 0) as unread_messages
-      FROM ${patientListRowsSql()} p
-      LEFT JOIN telegram_threads tt ON p.id = tt.patient_id
-      ${whereClause}
-      ORDER BY${OLD_PRIORITY_ORDER('p.')}
-      LIMIT ${limit}
-      OFFSET ${offset}
-    `;
-  return { sql, params: queryParams };
-}
-
-interface SearchFilters {
-  source?: 'telegram' | 'manual';
-  specialty?: string;
-  status?: string;
-  priority?: string;
-  city?: string;
-  country?: string;
-  telegramMessage?: string;
-  dateFrom?: string;
-  dateTo?: string;
-}
-
-/** hooks/useMessagePatientSearch.ts: the patient search in Messages, and its count. */
-function oldMessageSearch(term: string, filters: SearchFilters, searchLimit: number) {
-  const conditions: string[] = [];
-  const queryParams: unknown[] = [];
-  if (term && term.trim().length >= 2) {
-    const like = `%${term.trim()}%`;
-    conditions.push('(p.first_name LIKE ? OR p.last_name LIKE ?)');
-    queryParams.push(like, like);
-  }
-  if (filters.source === 'telegram') {
-    conditions.push('p.has_telegram = 1');
-  } else if (filters.source === 'manual') {
-    conditions.push('p.has_telegram = 0');
-  }
-  if (filters.specialty) {
-    conditions.push('p.specialties LIKE ?');
-    // The backslashes stood there (they change nothing in a template).
-    // eslint-disable-next-line no-useless-escape
-    queryParams.push(`%\"${filters.specialty}\"%`);
-  }
-  if (filters.status) {
-    conditions.push('p.status = ?');
-    queryParams.push(filters.status);
-  }
-  if (filters.priority) {
-    conditions.push('p.priority = ?');
-    queryParams.push(filters.priority);
-  }
-  if (filters.city && filters.city.trim()) {
-    conditions.push('p.city LIKE ?');
-    queryParams.push(`%${filters.city.trim()}%`);
-  }
-  if (filters.country && filters.country.trim()) {
-    conditions.push('p.country LIKE ?');
-    queryParams.push(`%${filters.country.trim()}%`);
-  }
-  if (filters.telegramMessage && filters.telegramMessage.trim().length >= 2) {
-    conditions.push(`EXISTS (
-        SELECT 1 FROM telegram_threads tt
-        INNER JOIN telegram_messages tm ON tm.thread_id = tt.id
-        WHERE tt.patient_id = p.id
-          AND tm.text LIKE ?
-      )`);
-    queryParams.push(`%${filters.telegramMessage.trim()}%`);
-  }
-  if (filters.dateFrom) {
-    conditions.push('p.created_at >= ?');
-    queryParams.push(filters.dateFrom);
-  }
-  if (filters.dateTo) {
-    conditions.push('p.created_at <= ?');
-    queryParams.push(filters.dateTo);
-  }
-  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-  return {
-    sql: `
-        SELECT ${patientListSelectSql('p')}
-        FROM ${patientListRowsSql()} p
-        ${whereClause}
-        ORDER BY p.created_at DESC
-        LIMIT ${searchLimit}
-      `,
-    countSql: `
-        SELECT COUNT(*) as count
-        FROM ${patientListRowsSql()} p
-        ${whereClause}
-      `,
-    params: queryParams,
-  };
-}
-
-/**
- * The queries whose text does not depend on what the person chose: the file, the SQL as it
- * stood there, and parameters to run it with.
- */
-const OLD_FIXED: Array<{
-  file: string;
-  what: string;
-  was: string;
-  /**
-   * The text the file builds today, where a later phase changed it on purpose. The rows are
-   * still compared with `was` on this fixture, whose staff hold today's stored words.
-   */
-  now?: string;
-  params: unknown[][];
-}> = [
-  {
-    file: 'viewModels/admin/useDeniedUsersViewModel.ts',
-    what: "the admin's denied accounts",
-    was: 'SELECT * FROM users WHERE authorized = 0 AND denial_date IS NOT NULL ORDER BY denial_date DESC LIMIT ?',
-    params: [[50], [1]],
-  },
-  {
-    file: 'viewModels/admin/useNewSignupsViewModel.ts',
-    what: "the admin's new sign-ups",
-    // Accounts still waiting only (admin API fixes P4): denied accounts (authorized = 0) left
-    // New Signups on purpose, so the text it held is not compared any more.
-    was: 'SELECT * FROM users WHERE authorized IS NULL ORDER BY created_at DESC LIMIT ?',
-    params: [[50], [2]],
-  },
-  {
-    file: 'viewModels/admin/useExistingUsersViewModel.ts',
-    what: "the admin's staff list",
-    was: 'SELECT * FROM users WHERE authorized = 1 ORDER BY approval_date DESC NULLS LAST',
-    params: [[]],
-  },
-  {
-    file: 'viewModels/admin/useStatisticsViewModel.ts',
-    what: "statistics: people's specialties",
-    was: "SELECT doctor_specialty FROM users WHERE authorized = 1 AND doctor_specialty IS NOT NULL AND doctor_specialty != '' AND doctor_specialty != '[]'",
-    params: [[]],
-  },
-  {
-    file: 'viewModels/admin/useStatisticsViewModel.ts',
-    what: "statistics: patients' specialties",
-    was: "SELECT specialties FROM patients WHERE specialties IS NOT NULL AND specialties != '' AND specialties != '[]'",
-    params: [[]],
-  },
-  {
-    file: 'components/calls/useStaffDirectory.ts',
-    what: 'the staff directory',
-    was: `SELECT id, first_name, last_name, email, account_type,
-            doctor_specialty, image
-       FROM users
-      WHERE authorized = 1 AND id != ?
-      ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE`,
-    params: [['me'], ['nobody']],
-  },
-  {
-    file: 'components/patient-chart/RecipientPicker.tsx',
-    what: 'who a patient can be sent to',
-    // `missions` left the column list in PRG9 (the memberships come from team_members now);
-    // the rest is the query as it stood before the move.
-    was: `SELECT id, email, first_name, last_name, account_type, doctor_specialty, image
-       FROM users
-      WHERE authorized = 1 AND id != ?
-      ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE`,
-    params: [['me'], ['u02']],
-  },
-  {
-    file: 'hooks/useAvailableSpecialties.ts',
-    what: 'the specialties approved clinicians hold',
-    was: `SELECT doctor_specialty FROM users WHERE account_type = '${D}' AND authorized = 1`,
-    // Phase G7: the condition comes from db/accountTypeSql.ts and accepts the word a clinician
-    // is stored under after the cutover too (accountTypeSql.rows.test.ts holds that side).
-    now: `SELECT doctor_specialty FROM users WHERE account_type IN (${CLINICIAN_WORDS.map((w) => `'${w}'`).join(', ')}) AND authorized = 1`,
-    params: [[]],
-  },
-  {
-    file: 'hooks/usePatients.ts',
-    what: 'one chart',
-    was: 'SELECT * FROM patients WHERE id = ? LIMIT 1',
-    params: [['h02'], ['h04'], ['s01'], ['nobody']],
-  },
-  {
-    file: 'components/messages/PatientDetailBottomSheet.tsx',
-    what: "the patient card's sheet: the chart row",
-    was: 'SELECT * FROM patients WHERE id = ? LIMIT 1',
-    params: [['h11'], ['s02']],
-  },
-  {
-    file: 'components/messages/PatientDetailBottomSheet.tsx',
-    what: "the patient card's sheet: the row the chart rule reads",
-    was: `SELECT first_name, last_name, specialties, care_team FROM ${patientListRowsSql()} p WHERE p.id = ? LIMIT 1`,
-    params: [['h02'], ['h03'], ['h11'], ['s02'], ['s03'], ['nobody']],
-  },
-  {
-    file: 'components/messages/PatientCardMessage.tsx',
-    what: 'a patient card in staff chat: the row the chart rule reads',
-    was: `SELECT specialties, care_team FROM ${patientListRowsSql()} p WHERE p.id = ? LIMIT 1`,
-    params: [['h02'], ['h04'], ['h12'], ['s07'], ['nobody']],
-  },
-  {
-    file: 'components/patient-chart/ChartLookBanner.tsx',
-    what: 'the 24-hour look banner: the row the chart rule reads',
-    was: `SELECT specialties, care_team FROM ${patientListRowsSql()} p WHERE p.id = ? LIMIT 1`,
-    params: [['h06'], ['h15'], ['s05']],
-  },
-  {
-    file: 'components/messages/PatientSearchModal.tsx',
-    what: 'patient search: the cities of one country',
-    was: `SELECT DISTINCT city
-         FROM ${patientListRowsSql()} p
-         WHERE city IS NOT NULL
-           AND TRIM(city) != ''
-           AND country = ?
-         ORDER BY city ASC`,
-    params: [['Jordan'], ['Lebanon'], ['Nowhere']],
-  },
-  {
-    file: 'components/messages/PatientSearchModal.tsx',
-    what: 'patient search: every city',
-    was: `SELECT DISTINCT city
-         FROM ${patientListRowsSql()} p
-         WHERE city IS NOT NULL
-           AND TRIM(city) != ''
-         ORDER BY city ASC`,
-    params: [[]],
-  },
-];
+/** What a row's specialties column says: the names, or [] for NULL. */
+const namesIn = (value: unknown): string[] => (value == null ? [] : (JSON.parse(String(value)) as string[]));
+const namesOfPatient = (id: string) => PATIENTS.find((p) => p[0] === id)![1];
+/** The patients that hold exactly this name, as the filter compares names. */
+const holders = (name: string, among = PATIENTS) => {
+  const same = (a: string, b: string) => a.replace(/[A-Z]/g, (c) => c.toLowerCase()) === b.replace(/[A-Z]/g, (c) => c.toLowerCase());
+  return among.filter(([, names]) => names.some((n) => same(n, name))).map(([id]) => id).sort();
+};
 
 const SRC = path.join(__dirname, '..', '..');
 /** The SQL a file builds now, read from its source with the module's calls filled in. */
@@ -578,11 +224,11 @@ function asked(): Array<{ sql: string; params: unknown[] }> {
 }
 
 beforeEach(() => {
+  db = buildDatabase();
   mockQuery.mockReset();
   mockQuery.mockReturnValue({ data: [], isLoading: false, error: null, refetch: jest.fn() });
 });
 
-// Every name of the fixture, some that match nothing, and the filter left off.
 const FILTER_NAMES = [
   FOOT,
   'foot & ankle',
@@ -598,297 +244,275 @@ const FILTER_NAMES = [
   ACCENT,
   ACCENT_CAPITALS,
   'Spine',
-  'Only on the list row',
   'Nobody has this',
   '%',
   '_',
   "'; DROP TABLE patients; --",
 ];
 
-describe('the local database of these tests', () => {
-  it('holds what the phone holds: charts, a list row for every patient, staff of every state', () => {
-    expect(run('SELECT COUNT(*) AS n FROM patients')[0].n).toBe(HELD.length);
-    expect(run('SELECT COUNT(*) AS n FROM patient_list')[0].n).toBe(HELD.length + LIST_ONLY.length);
-    expect(run(`SELECT COUNT(*) AS n FROM ${patientListRowsSql()} p`)[0].n).toBe(HELD.length + LIST_ONLY.length);
-    expect(run('SELECT COUNT(*) AS n FROM users')[0].n).toBe(STAFF.length);
-    // The awkward texts are stored as JSON writes them.
-    expect(run("SELECT specialties FROM patients WHERE id = 'h11'")[0].specialties).toBe('["Quote \\"x\\" unit"]');
-    expect(run("SELECT specialties FROM patients WHERE id = 'h12'")[0].specialties).toBe('["Back\\\\slash"]');
-    expect(run("SELECT specialties FROM patients WHERE id = 'h04'")[0].specialties).toBeNull();
-    expect(run("SELECT specialties FROM patients WHERE id = 'h05'")[0].specialties).toBe('');
+describe('a person\'s specialties, from the rows', () => {
+  it('one result column under the key the screens read: the names in the person\'s order, NULL for none', () => {
+    const rows = run(`SELECT id, ${specialtySql.userSpecialtiesColumn()} FROM users`);
+    expect(rows).toHaveLength(STAFF.length);
+    for (const [id, , , , names] of STAFF) {
+      const row = rows.find((r) => r.id === id)!;
+      expect(Object.keys(row)).toEqual(['id', specialtySql.USER_SPECIALTIES_KEY]);
+      expect(`${id}: ${row.doctor_specialty}`).toBe(`${id}: ${names.length ? json(names) : null}`);
+    }
+    // Under an alias of the table too.
+    expect(run(`SELECT u.id, ${specialtySql.userSpecialtiesColumn('u')} FROM users u WHERE u.id = 'u02'`)).toEqual([
+      { id: 'u02', doctor_specialty: json([HAND, FOOT]) },
+    ]);
+  });
+
+  it('whole rows carry it once, beside every column of the row', () => {
+    const [row] = run(`SELECT ${specialtySql.userRowsSelect()} FROM users WHERE id = 'u11'`);
+    expect(row).toMatchObject({ id: 'u11', account_type: D, authorized: 1, doctor_specialty: json([QUOTE, BACKSLASH, ACCENT]) });
+    expect(Object.keys(row).filter((k) => k === 'doctor_specialty')).toHaveLength(1);
+  });
+
+  it('"has at least one specialty" is true for exactly the people with a row', () => {
+    const having = ids(run(`SELECT id FROM users WHERE ${specialtySql.userHasSpecialties()}`));
+    expect(having).toEqual(STAFF.filter((s) => s[4].length > 0).map((s) => s[0]).sort());
+  });
+
+  it('the files that list staff run on these tables and give every person their names', () => {
+    const files = [
+      'viewModels/admin/useDeniedUsersViewModel.ts',
+      'viewModels/admin/useNewSignupsViewModel.ts',
+      'viewModels/admin/useExistingUsersViewModel.ts',
+      'viewModels/admin/useStatisticsViewModel.ts',
+      'components/calls/useStaffDirectory.ts',
+      'components/patient-chart/RecipientPicker.tsx',
+      'hooks/useAvailableSpecialties.ts',
+      'utils/anesthesia/settingsPage.ts',
+    ];
+    let compared = 0;
+    for (const file of files) {
+      const texts = sqlNow(file).filter((sql) => /\bFROM users\b/.test(sql) && sql.includes('user_specialties'));
+      expect(`${file}: ${texts.length > 0}`).toBe(`${file}: true`);
+      for (const sql of texts) {
+        // Every placeholder of these queries takes a number (a limit) or an id nobody has.
+        const rows = run(sql, Array.from({ length: (sql.match(/\?/g) ?? []).length }, () => 50));
+        for (const row of rows.filter((r) => 'id' in r)) {
+          expect(`${file} ${row.id}: ${json(namesIn(row.doctor_specialty))}`).toBe(
+            `${file} ${row.id}: ${json(STAFF.find((s) => s[0] === row.id)![4])}`,
+          );
+          compared++;
+        }
+      }
+    }
+    expect(compared).toBeGreaterThan(30);
   });
 });
 
-describe('queries whose text is fixed: the same SQL, the same rows', () => {
-  it.each(OLD_FIXED.map((q) => [q.what, q] as const))('%s', (_what, q) => {
-    const now = sqlNow(q.file);
-    // The file still builds exactly the SQL it held (or the text a later phase gave it).
-    const text = oneLine(q.now ?? q.was);
-    expect(now).toContain(text);
-    const same = now.find((sql) => sql === text)!;
-    for (const params of q.params) {
-      expect(run(same, params)).toEqual(run(q.was, params));
+describe('a patient\'s specialties, from the rows', () => {
+  it('a chart row and a list row give the names in the patient\'s order, NULL for none', () => {
+    for (const [id, names] of HELD) {
+      const [chart] = run(`SELECT id, ${specialtySql.patientSpecialtiesColumn()} FROM patients WHERE id = ?`, [id]);
+      expect(chart).toEqual({ id, specialties: names.length ? json(names) : null });
+    }
+    for (const [id, names] of PATIENTS) {
+      const [slim] = run(`SELECT id, ${specialtySql.patientListTableSpecialtiesColumn()} FROM patient_list WHERE id = ?`, [id]);
+      expect(slim).toEqual({ id, specialties: names.length ? json(names) : null });
     }
   });
 
-  it('the fixed queries find something to compare (rows with and without specialties)', () => {
-    const specialtiesOf = (rows: Row[], key: string) => rows.map((r) => r[key]);
-    const staff = run(OLD_FIXED[2].was);
-    expect(specialtiesOf(staff, 'doctor_specialty')).toEqual(
-      expect.arrayContaining([json([FOOT, HAND]), '[]', null, '', 'Spine', json([QUOTE, BACKSLASH, ACCENT])]),
-    );
-    expect(run(OLD_FIXED[0].was, [50]).map((r) => r.id)).toEqual(['u12', 'u09']);
-    // New sign-ups: only u08 is still waiting; u07, u09 and u12 have authorized = 0.
-    expect(ids(run(OLD_FIXED[1].was, [50]))).toEqual(['u08']);
-    // Statistics leave out NULL, the empty text and the empty list, and keep a bare name.
-    expect(specialtiesOf(run(OLD_FIXED[3].was), 'doctor_specialty')).toEqual([
-      json([FOOT]),
-      json([FOOT]),
-      json([FOOT, HAND]),
-      json([HAND]),
-      'Spine',
-      json([QUOTE, BACKSLASH, ACCENT]),
+  it('whole chart rows carry them under the key, beside every column of the row', () => {
+    const [row] = run(`SELECT ${specialtySql.patientRowsSelect()} FROM patients WHERE id = 'h02'`);
+    expect(row).toMatchObject({ id: 'h02', email: 'h02@example.org', specialties: json([FOOT, HAND]) });
+    expect(Object.keys(row).filter((k) => k === 'specialties')).toHaveLength(1);
+  });
+
+  it('"has at least one specialty" is true for exactly the charts with a name', () => {
+    const having = ids(run(`SELECT id FROM patients WHERE ${specialtySql.patientHasSpecialties()}`));
+    expect(having).toEqual(HELD.filter((p) => p[1].length > 0).map((p) => p[0]).sort());
+  });
+
+  it('the patient list has one row per patient, each with their names', () => {
+    const rows = run(`SELECT ${specialtySql.patientListSelect('p')} FROM ${specialtySql.patientListRows()} p`);
+    expect(ids(rows)).toEqual(PATIENTS.map((p) => p[0]).sort());
+    for (const row of rows) {
+      expect(`${row.id}: ${json(namesIn(row.specialties))}`).toBe(`${row.id}: ${json(namesOfPatient(String(row.id)))}`);
+    }
+  });
+
+  it('the row the chart rule reads: the names and the care team, for a held chart and for any other', () => {
+    expect(run(specialtySql.patientChartRuleRowSql(), ['h02'])).toEqual([{ specialties: json([FOOT, HAND]), care_team: null }]);
+    expect(run(specialtySql.patientChartRuleRowSql(), ['h03'])).toEqual([{ specialties: null, care_team: '[]' }]);
+    expect(run(specialtySql.patientChartRuleRowSql(['first_name']), ['s02'])).toEqual([
+      { first_name: 'Firsts02', specialties: json([HAND, FOOT]), care_team: '[]' },
     ]);
-    expect(run(OLD_FIXED[4].was)).toHaveLength(HELD.length - 3);
-    // The chart rule reads the chart row of a held chart, and the list row of any other.
-    expect(run(OLD_FIXED[11].was, ['h03'])).toEqual([{ specialties: '[]', care_team: '[]' }]);
-    expect(run(OLD_FIXED[11].was, ['s02'])).toEqual([{ specialties: json([HAND, FOOT]), care_team: '[]' }]);
-    expect(run(OLD_FIXED[13].was, ['Jordan']).map((r) => r.city)).toEqual(['Amman', 'Irbid', 'Zarqa']);
+    expect(run(specialtySql.patientChartRuleRowSql(), ['nobody'])).toEqual([]);
+    for (const file of [
+      'components/messages/PatientCardMessage.tsx',
+      'components/patient-chart/ChartLookBanner.tsx',
+      'components/messages/PatientDetailBottomSheet.tsx',
+    ]) {
+      expect(`${file}: ${sqlNow(file).some((sql) => sql.includes('specialties, care_team FROM'))}`).toBe(`${file}: true`);
+    }
   });
 });
 
-describe('queries built from what the person chose: the same SQL, the same rows', () => {
-  const OTHER: ListFilters[] = [
-    {},
-    { status: 'Pre-Op / Cleared' },
-    { priority: 'Low', hospital: 'North' },
-    { missionIds: ['m1', 'm2'], search: 'Barakat' },
-    { status: 'Post-Op / Discharged', priority: 'Low', hospital: 'South', missionIds: ['m2'], search: 'h' },
-  ];
-  const cases: Array<[string, ListFilters]> = [];
-  for (const other of OTHER) {
-    cases.push([`no specialty, ${JSON.stringify(other)}`, other]);
-  }
-  for (const name of FILTER_NAMES) {
-    cases.push([`specialty ${JSON.stringify(name)}`, { specialty: name }]);
-    cases.push([`specialty ${JSON.stringify(name)} with other filters`, { ...OTHER[1], specialty: name, search: 'a' }]);
-  }
-
-  it.each(cases)('the dashboard list (usePatientsWithMessages): %s', (_label, filters) => {
-    renderHook(() => usePatientsWithMessages({ filters: filters as never, limit: 200 }));
-    const now = asked()[0];
-    const old = oldUsePatientsWithMessages(filters, 200, 0);
-    expect(oneLine(now.sql)).toBe(oneLine(old.sql));
-    expect(now.params).toEqual(old.params);
-    expect(run(now.sql, now.params)).toEqual(run(old.sql, old.params));
+describe('a pick made on this phone and not sent yet', () => {
+  it('a new patient\'s row carries it in the pick column, or NULL for none; a draft keeps its own column', () => {
+    expect(specialtySql.newPatientSpecialtyColumns([FOOT])).toEqual({ specialties_pick: json([FOOT]) });
+    expect(specialtySql.newPatientSpecialtyColumns([])).toEqual({ specialties_pick: null });
+    expect(specialtySql.patientSpecialtyPickColumns([])).toEqual({ specialties_pick: '[]' });
+    const hook = fs.readFileSync(path.join(SRC, 'hooks/usePatientDraftViewModel.ts'), 'utf8');
+    expect(hook).toContain('buildPatientData(newPatientSpecialtyColumns(form.specialty ? [form.specialty] : []))');
   });
 
-  it.each(cases)('whole chart rows and their count (usePatients): %s', (_label, filters) => {
-    renderHook(() => usePatients({ filters: filters as never, limit: 7, offset: 1 }));
-    const [list, count] = asked();
-    const oldList = oldUsePatients(filters, 7, 1);
-    const oldCount = oldUsePatientsCount(filters);
-    expect(oneLine(list.sql)).toBe(oneLine(oldList.sql));
-    expect(list.params).toEqual(oldList.params);
-    expect(run(list.sql, list.params)).toEqual(run(oldList.sql, oldList.params));
-    expect(oneLine(count.sql)).toBe(oneLine(oldCount.sql));
-    expect(count.params).toEqual(oldCount.params);
-    expect(run(count.sql, count.params)).toEqual(run(oldCount.sql, oldCount.params));
+  it('is what every read says until the server\'s row replaces it: a new patient with no rows yet', () => {
+    db.prepare(`INSERT INTO patients (id, first_name, status, priority, ${PATIENT_SPECIALTIES_PICK_COLUMN}) VALUES (?, ?, ?, ?, ?)`).run(
+      'new1',
+      'Made-up',
+      'Pre-Op / Not Cleared',
+      'Not Selected',
+      specialtySql.newPatientSpecialtyColumns([QUOTE])[PATIENT_SPECIALTIES_PICK_COLUMN],
+    );
+    expect(run(`SELECT ${specialtySql.patientRowsSelect()} FROM patients WHERE id = 'new1'`)[0].specialties).toBe(json([QUOTE]));
+    expect(run(specialtySql.patientChartRuleRowSql(), ['new1'])[0].specialties).toBe(json([QUOTE]));
+    const found = specialtySql.patientSpecialtyFilter(QUOTE);
+    expect(ids(run(`SELECT id FROM patients WHERE ${found.condition}`, [found.param]))).toEqual(['h11', 'new1']);
   });
 
-  const SEARCH_OTHER: SearchFilters[] = [
-    {},
-    { source: 'telegram', status: 'Pre-Op / Not Cleared' },
-    { source: 'manual', priority: 'Low', city: 'Am', country: 'Jordan' },
-    { telegramMessage: 'knee', dateFrom: '2026-12-01', dateTo: '2026-12-31' },
-  ];
-  const searchCases: Array<[string, string, SearchFilters]> = [];
-  for (const other of SEARCH_OTHER) searchCases.push([`no specialty, ${JSON.stringify(other)}`, '', other]);
-  for (const name of FILTER_NAMES) {
-    searchCases.push([`specialty ${JSON.stringify(name)}`, '', { specialty: name }]);
-    searchCases.push([`specialty ${JSON.stringify(name)}, a name and other filters`, 'Fam', { ...SEARCH_OTHER[2], specialty: name }]);
-  }
-
-  it.each(searchCases)('the patient search in Messages and its count: %s', (_label, term, filters) => {
-    renderHook(() => useMessagePatientSearch(term, filters, { limit: 30 }));
-    const old = oldMessageSearch(term, filters, 30);
-    const calls = asked();
-    const list = calls.find((c) => !/COUNT\(\*\)/.test(c.sql))!;
-    const count = calls.find((c) => /COUNT\(\*\)/.test(c.sql))!;
-    expect(oneLine(list.sql)).toBe(oneLine(old.sql));
-    expect(list.params).toEqual(old.params);
-    expect(run(list.sql, list.params)).toEqual(run(old.sql, old.params));
-    expect(oneLine(count.sql)).toBe(oneLine(old.countSql));
-    expect(count.params).toEqual(old.params);
-    expect(run(count.sql, count.params)).toEqual(run(old.countSql, old.params));
+  it('wins over the rows, on the row it was written to; an empty pick says none; an empty text is no pick', () => {
+    const pick = (table: string, id: string, value: string | null) =>
+      db.prepare(`UPDATE ${table} SET ${PATIENT_SPECIALTIES_PICK_COLUMN} = ? WHERE id = ?`).run(value, id);
+    const listed = (id: string) =>
+      run(`SELECT p.specialties FROM ${specialtySql.patientListRows()} p WHERE p.id = ?`, [id])[0].specialties;
+    pick('patients', 'h01', json([HAND]));
+    expect(listed('h01')).toBe(json([HAND]));
+    pick('patients', 'h01', '[]');
+    expect(listed('h01')).toBe('[]');
+    expect(ids(run(`SELECT id FROM patients WHERE ${specialtySql.patientHasSpecialties()}`))).not.toContain('h01');
+    pick('patients', 'h01', '');
+    expect(listed('h01')).toBe(json([FOOT]));
+    pick('patients', 'h01', null);
+    expect(listed('h01')).toBe(json([FOOT]));
+    // A chart this phone does not hold: the pick is on its list row.
+    pick('patient_list', 's01', json(['Spine']));
+    expect(listed('s01')).toBe(json(['Spine']));
+    // A held chart's row wins over its list row, as for every other column.
+    pick('patient_list', 'h02', json(['Spine']));
+    expect(listed('h02')).toBe(json([FOOT, HAND]));
   });
 
-  it('one chart (usePatient) asks for the chart row as before', () => {
-    renderHook(() => usePatient('h02'));
-    const now = asked()[0];
-    expect(oneLine(now.sql)).toBe('SELECT * FROM patients WHERE id = ? LIMIT 1');
-    expect(now.params).toEqual(['h02']);
-    expect(run(now.sql, now.params)[0].specialties).toBe(json([FOOT, HAND]));
+  it('goes out as the request field `specialties`, a list of names', () => {
+    expect(toApiPayload('patients', specialtySql.patientSpecialtyPickColumns([FOOT, HAND]))).toEqual({ specialties: [FOOT, HAND] });
+    expect(toApiPayload('patient_list', specialtySql.patientSpecialtyPickColumns([]))).toEqual({ specialties: [] });
   });
 });
 
-describe('how the specialty filter matches today (what the cutover replaces with a join)', () => {
-  /** The patients the filter finds, over the list every screen reads. */
-  const found = (name: string) => {
-    const filter = specialtySql.patientSpecialtyFilter(name, 'p');
-    return ids(run(`SELECT p.id FROM ${specialtySql.patientListRows()} p WHERE ${filter.condition}`, [filter.param]));
-  };
-  /** The same over the chart rows alone (`patients`), without an alias. */
-  const foundHeld = (name: string) => {
+describe('how the specialty filter matches since the cutover', () => {
+  const over = (name: string) => {
     const filter = specialtySql.patientSpecialtyFilter(name);
     return ids(run(`SELECT id FROM patients WHERE ${filter.condition}`, [filter.param]));
   };
+  const overList = (name: string) => {
+    const filter = specialtySql.patientSpecialtyFilter(name, 'p');
+    return ids(run(`SELECT p.id FROM ${specialtySql.patientListRows()} p WHERE ${filter.condition}`, [filter.param]));
+  };
 
-  it('is LIKE on the JSON text, with the name between double quotes', () => {
-    expect(specialtySql.patientSpecialtyFilter(FOOT)).toEqual({ condition: 'specialties LIKE ?', param: '%"Foot & Ankle"%' });
-    expect(specialtySql.patientSpecialtyFilter(QUOTE, 'p')).toEqual({
-      condition: 'p.specialties LIKE ?',
-      param: '%"Quote "x" unit"%',
-    });
+  it('takes the name itself as its one parameter', () => {
+    expect(specialtySql.patientSpecialtyFilter(FOOT).param).toBe(FOOT);
+    expect(specialtySql.patientSpecialtyFilter(FOOT).condition.match(/\?/g)).toHaveLength(1);
+    expect(specialtySql.patientSpecialtyFilter(FOOT, 'p').condition).toContain('p.specialties');
   });
 
-  it('finds a patient by any of their names, whole names only, `&` and an apostrophe as they are', () => {
-    // h17 holds the name in lower case: LIKE ignores the case of ASCII letters.
-    expect(found(FOOT)).toEqual(['h01', 'h02', 'h17', 's01', 's02']);
-    expect(found(HAND)).toEqual(['h02', 's02']);
-    // `Hand` is not `Hand & Upper Extremity`: the quotes close the name.
-    expect(found('Hand')).toEqual(['h16']);
-    expect(found(APOSTROPHE)).toEqual(['h06', 's05']);
-    expect(found(PERCENT_VICTIM)).toEqual(['h08']);
-    expect(found(UNDERSCORE_VICTIM)).toEqual(['h10']);
-    expect(found('Nobody has this')).toEqual([]);
-    // A name written to break out of the query is a parameter, and finds nothing.
-    expect(found("'; DROP TABLE patients; --")).toEqual([]);
+  it.each(FILTER_NAMES)('%s: the patients who hold that name, whole; ASCII case is not told apart', (name) => {
+    expect(over(name)).toEqual(holders(name, HELD));
+    expect(overList(name)).toEqual(holders(name));
+  });
+
+  it('whole names only, any of a patient\'s names, `&` and an apostrophe as they are', () => {
+    expect(over(FOOT)).toEqual(['h01', 'h02']);
+    expect(over('foot & ankle')).toEqual(['h01', 'h02']);
+    expect(over(HAND)).toEqual(['h02']);
+    expect(over('Hand')).toEqual(['h16']);
+    expect(over(APOSTROPHE)).toEqual(['h06']);
+    expect(over(ACCENT)).toEqual(['h13']);
+    expect(over(ACCENT_CAPITALS)).toEqual(['h14']);
+  });
+
+  it('changed from the LIKE on JSON text: `%` and `_` are plain, and a quote or a backslash finds its patient', () => {
+    // Before: `100% Ortho` also found `100 beds, Ortho`, `A_B` also found `A-B`, the name `%`
+    // found every patient with a name, and a name with a quote or a backslash found nobody.
+    expect(over(PERCENT)).toEqual(['h07']);
+    expect(over(UNDERSCORE)).toEqual(['h09']);
+    expect(over('%')).toEqual([]);
+    expect(over('_')).toEqual([]);
+    expect(over(QUOTE)).toEqual(['h11']);
+    expect(over(BACKSLASH)).toEqual(['h12']);
+    expect(overList(QUOTE)).toEqual(['h11', 's07']);
+  });
+
+  it('a name is data: text that would end a statement finds nothing and breaks nothing', () => {
+    expect(over("'; DROP TABLE patients; --")).toEqual([]);
     expect(run('SELECT COUNT(*) AS n FROM patients')[0].n).toBe(HELD.length);
   });
-
-  it('ignores the case of ASCII letters, and of no others', () => {
-    expect(found('FOOT & ANKLE')).toEqual(found(FOOT));
-    expect(found('foot & ankle')).toEqual(found(FOOT));
-    expect(found(ACCENT)).toEqual(['h13']);
-    expect(found(ACCENT_CAPITALS)).toEqual(['h14']);
-  });
-
-  it('treats `%` and `_` in the name as wildcards', () => {
-    // `100% Ortho` also finds `100 beds, Ortho`; `A_B` also finds `A-B`.
-    expect(found(PERCENT)).toEqual(['h07', 'h08', 's06']);
-    expect(found(UNDERSCORE)).toEqual(['h09', 'h10']);
-    // `%` alone finds every patient whose text holds a quoted name.
-    const withAName = [...HELD, ...LIST_ONLY]
-      .filter(([, specialties]) => typeof specialties === 'string' && specialties.includes('"'))
-      .map(([id]) => id)
-      .sort();
-    expect(found('%')).toEqual(withAName);
-    // `_` alone finds every patient with two names: the comma between them sits between two
-    // quotes (`","`), which is "one character in quotes". It would find a one-letter name too.
-    expect(found('_')).toEqual(['h02', 's02']);
-  });
-
-  it('never finds a name that holds a double quote or a backslash', () => {
-    // The JSON text writes them as \" and \\, which the name as typed does not equal.
-    expect(found(QUOTE)).toEqual([]);
-    expect(found(BACKSLASH)).toEqual([]);
-  });
-
-  it('finds nothing in NULL, an empty text, an empty list or a text that is not JSON', () => {
-    const all = FILTER_NAMES.flatMap((name) => found(name));
-    for (const id of ['h03', 'h04', 'h05', 's03', 's04']) expect(all).not.toContain(id);
-    // h15 holds the bare text `Spine`, with no quotes round it; s08 holds ["Spine"].
-    expect(found('Spine')).toEqual(['s08']);
-  });
-
-  it('reads the chart row of a held chart, never its list row', () => {
-    // Every held chart's list row says "Only on the list row"; no screen sees that.
-    expect(found('Only on the list row')).toEqual([]);
-    expect(foundHeld(FOOT)).toEqual(['h01', 'h02', 'h17']);
-    expect(ids(run("SELECT id FROM patient_list WHERE specialties LIKE '%\"Only on the list row\"%'"))).toEqual(
-      HELD.map(([id]) => id).sort(),
-    );
-  });
 });
 
-describe('the pieces of the module', () => {
-  it('name the columns as the queries did, with or without an alias', () => {
-    expect(specialtySql.userSpecialtiesColumn()).toBe('doctor_specialty');
-    expect(specialtySql.userSpecialtiesColumn('u')).toBe('u.doctor_specialty');
-    expect(specialtySql.patientSpecialtiesColumn()).toBe('specialties');
-    expect(specialtySql.patientSpecialtiesColumn('p')).toBe('p.specialties');
-    expect(specialtySql.userRowsSelect()).toBe('*');
-    expect(specialtySql.userRowsSelect('u')).toBe('u.*');
-    expect(specialtySql.patientRowsSelect()).toBe('*');
-    expect(specialtySql.patientRowsSelect('p')).toBe('p.*');
-    expect(specialtySql.userHasSpecialties()).toBe(
-      "doctor_specialty IS NOT NULL AND doctor_specialty != '' AND doctor_specialty != '[]'",
-    );
-    expect(specialtySql.patientHasSpecialties('p')).toBe(
-      "p.specialties IS NOT NULL AND p.specialties != '' AND p.specialties != '[]'",
-    );
-    expect(specialtySql.patientListRows()).toBe(patientListRowsSql());
-    expect(specialtySql.patientListSelect('p')).toBe(patientListSelectSql('p'));
-    expect(specialtySql.patientListSelect()).toBe(patientListSelectSql());
+describe('the lists built from what the person chose run on these tables', () => {
+  const cases = [undefined, ...FILTER_NAMES];
+
+  it.each(cases)('the dashboard list (usePatientsWithMessages), specialty %s', (name) => {
+    renderHook(() => usePatientsWithMessages({ filters: (name ? { specialty: name } : {}) as never, limit: 200 }));
+    const now = asked()[0];
+    const rows = run(now.sql, now.params);
+    expect(ids(rows)).toEqual(name ? holders(name) : PATIENTS.map((p) => p[0]).sort());
+    for (const row of rows) expect(namesIn(row.specialties)).toEqual(namesOfPatient(String(row.id)));
   });
 
-  it('a row built here carries the specialties under the key the callers read', () => {
-    const person = run(`SELECT id, ${specialtySql.userSpecialtiesColumn('u')} FROM users u WHERE u.id = 'u02'`)[0];
-    expect(person[specialtySql.USER_SPECIALTIES_KEY]).toBe(json([FOOT, HAND]));
-    const whole = run(`SELECT ${specialtySql.userRowsSelect()} FROM users WHERE id = 'u02'`)[0];
-    expect(whole[specialtySql.USER_SPECIALTIES_KEY]).toBe(json([FOOT, HAND]));
-    const chart = run(`SELECT ${specialtySql.patientRowsSelect('p')} FROM patients p WHERE p.id = 'h02'`)[0];
-    expect(chart[specialtySql.PATIENT_SPECIALTIES_KEY]).toBe(json([FOOT, HAND]));
-    const listRow = run(`SELECT ${specialtySql.patientListSelect('p')} FROM ${specialtySql.patientListRows()} p WHERE p.id = 's02'`)[0];
-    expect(listRow[specialtySql.PATIENT_SPECIALTIES_KEY]).toBe(json([HAND, FOOT]));
-    const rule = run(specialtySql.patientChartRuleRowSql(['first_name']), ['s02'])[0];
-    expect(Object.keys(rule)).toEqual(['first_name', 'specialties', 'care_team']);
+  it.each(cases)('whole chart rows and their count (usePatients), specialty %s', (name) => {
+    renderHook(() => usePatients({ filters: (name ? { specialty: name } : {}) as never, limit: 200, offset: 0 }));
+    const [list, count] = asked();
+    const want = name ? holders(name, HELD) : HELD.map((p) => p[0]).sort();
+    const rows = run(list.sql, list.params);
+    expect(ids(rows)).toEqual(want);
+    for (const row of rows) expect(namesIn(row.specialties)).toEqual(namesOfPatient(String(row.id)));
+    expect(run(count.sql, count.params)[0].count).toBe(want.length);
   });
-});
 
-describe('the one local write of a specialty column: a new patient', () => {
-  // Before the move, in hooks/usePatientDraftViewModel.ts:
-  //   specialties: form.specialty ? JSON.stringify([form.specialty]) : null,
-  const was = (specialty: string) => ({ specialties: specialty ? JSON.stringify([specialty]) : null });
-  const now = (specialty: string) => specialtySql.newPatientSpecialtyColumns(specialty ? [specialty] : []);
+  it.each(cases)('the patient search in Messages and its count, specialty %s', (name) => {
+    renderHook(() => useMessagePatientSearch('', name ? { specialty: name } : {}, { limit: 200 }));
+    const calls = asked();
+    const list = calls.find((c) => !/COUNT\(\*\)/.test(c.sql))!;
+    const count = calls.find((c) => /COUNT\(\*\)/.test(c.sql))!;
+    const want = name ? holders(name) : PATIENTS.map((p) => p[0]).sort();
+    expect(ids(run(list.sql, list.params))).toEqual(want);
+    expect(run(count.sql, count.params)[0].count).toBe(want.length);
+  });
 
-  it('writes the same column with the same text, or NULL for none', () => {
-    for (const name of ['', FOOT, APOSTROPHE, PERCENT, QUOTE, BACKSLASH, ACCENT]) {
-      expect(now(name)).toEqual(was(name));
+  it('other filters still apply beside the specialty', () => {
+    renderHook(() => usePatientsWithMessages({ filters: { specialty: FOOT, status: 'Pre-Op / Cleared' } as never, limit: 200 }));
+    const now = asked()[0];
+    expect(ids(run(now.sql, now.params))).toEqual(['h02', 's02']);
+  });
+
+  it('one chart (usePatient) gives the chart row with its names', () => {
+    renderHook(() => usePatient('h02'));
+    const now = asked()[0];
+    expect(now.params).toEqual(['h02']);
+    expect(run(now.sql, now.params)).toHaveLength(1);
+    expect(run(now.sql, now.params)[0]).toMatchObject({ id: 'h02', specialties: json([FOOT, HAND]), dob: '1990-01-01' });
+  });
+
+  it('My cases and the patient search\'s city lists run too', () => {
+    // My cases reads the slim list row of the patients on the case list (and of one status).
+    const mine = sqlNow('hooks/useMyCases.ts').filter((sql) => /\bFROM patient_list\b/.test(sql));
+    expect(mine).toHaveLength(1);
+    const rows = run(mine[0], ['Post-Op / Discharged']);
+    expect(ids(rows)).toEqual(['h09', 'h10', 's02', 's08']);
+    for (const row of rows) expect(namesIn(row.specialties)).toEqual(namesOfPatient(String(row.id)));
+    const staff = sqlNow('hooks/useMyCases.ts').filter((sql) => /\bFROM users\b/.test(sql));
+    expect(staff).toHaveLength(1);
+    expect(namesIn(run(staff[0]).find((r) => r.id === 'u02')!.doctor_specialty)).toEqual([HAND, FOOT]);
+    const cities = sqlNow('components/messages/PatientSearchModal.tsx').filter((sql) => /DISTINCT city/.test(sql));
+    expect(cities.length).toBe(2);
+    for (const sql of cities) {
+      expect(run(sql, Array.from({ length: (sql.match(/\?/g) ?? []).length }, () => 'Jordan')).length).toBeGreaterThan(0);
     }
-    expect(now('')).toEqual({ specialties: null });
-    expect(now(QUOTE)).toEqual({ specialties: '["Quote \\"x\\" unit"]' });
-  });
-
-  it('a row written with it reads back as the same list, and the filter finds it as before', () => {
-    const scratch = openDatabase();
-    scratch.exec('CREATE TABLE patients (id, first_name, specialties, mission_id)');
-    const write = (id: string, columns: Record<string, string | null>) => {
-      const data: Record<string, string | null> = { first_name: 'New', ...columns, mission_id: null };
-      scratch
-        .prepare(`INSERT INTO patients (id, ${Object.keys(data).join(', ')}) VALUES (?, ${Object.keys(data).map(() => '?').join(', ')})`)
-        .run(id, ...(Object.values(data) as never[]));
-    };
-    write('old', was(FOOT));
-    write('new', now(FOOT));
-    write('none', now(''));
-    const rows = scratch.prepare('SELECT id, specialties FROM patients ORDER BY id').all();
-    expect(rows).toEqual([
-      { id: 'new', specialties: '["Foot & Ankle"]' },
-      { id: 'none', specialties: null },
-      { id: 'old', specialties: '["Foot & Ankle"]' },
-    ]);
-  });
-
-  it('sits where the column sat in the new patient row, and the draft keeps its own column', () => {
-    const source = fs.readFileSync(path.join(SRC, 'hooks/usePatientDraftViewModel.ts'), 'utf8');
-    // Between the phone and the mission, as before: the INSERT lists its columns in this order.
-    expect(source).toMatch(/phone: form\.phoneNumber[\s\S]{0,220}: null,\n\s+\.\.\.specialtyColumns,\n\s+mission_id:/);
-    expect(source).toContain('buildPatientData(newPatientSpecialtyColumns(form.specialty ? [form.specialty] : []))');
-    // The draft (patient_drafts, local only) writes its own column, with the text it wrote.
-    expect(source).toContain(
-      'buildPatientData({ specialties: form.specialty ? JSON.stringify([form.specialty]) : null })',
-    );
   });
 });

@@ -27,6 +27,7 @@ import {
   SPECIALTY_NEEDS_PRIORITY,
 } from '@firstline/shared/patient-dashboard';
 import { isTriage } from '@firstline/shared/user';
+import { patientSpecialtyPickColumns } from '../db/specialtySql';
 
 /** Surgical set: the phone's own sentences, as before Phase 5. */
 export const PRIORITY_NEEDS_STATUS_MESSAGE =
@@ -79,17 +80,18 @@ export function dashboardActionRules({
 
 /**
  * The columns a specialty pick writes on this phone when the server can't be reached: the
- * names (JSON text, as the local tables hold them) and, in the telehealth set, In care for a
- * patient who is New (D6). They upload as PATCH /api/patient/{id}, which accepts both.
+ * pick (JSON text of the names, in the row's pick column; db/specialtySql.ts) and, in the
+ * telehealth set, In care for a patient who is New (D6). They upload as
+ * PATCH /api/patient/{id}, which accepts both (the pick as its field `specialties`).
  */
 export function specialtyPickFields(
   set: StatusSet,
   storedStatus: string | null | undefined,
   specialties: readonly string[],
-): { specialties: string; status?: string } {
+): Record<string, string> {
   const moved = statusAfterSpecialtyPick(set, storedStatus, specialties);
   return {
-    specialties: JSON.stringify(specialties),
+    ...patientSpecialtyPickColumns(specialties),
     ...(moved ? { status: moved } : {}),
   };
 }

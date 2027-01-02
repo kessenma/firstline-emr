@@ -145,28 +145,33 @@ describe('stored and sent values stay as they were', () => {
     );
   });
 
-  it('the local schema keeps its column names', () => {
+  it('the local schema names the columns as the database does since the cutover', () => {
     const schema = read('db/powerSyncSchema.ts');
     for (const column of [
       'account_type: column.text',
-      'doctor_specialty: column.text',
       'editor_account_type: column.text',
       'last_editor_account_type: column.text',
-      'has_specialty_without_doctors: column.integer',
+      'has_specialty_without_clinicians: column.integer',
+      'prescriber_name: column.text',
+      'prescriber_specialty: column.text',
       'notify_doctors: column.integer',
     ]) {
       expect(schema).toContain(column);
     }
-    // No column, table or index took the new word.
-    expect(schema).not.toMatch(/clinicians?_|_clinicians?\b|Clinician/);
+    // The names the cutover took away are in no column.
+    for (const gone of ['doctor_specialty: column', 'has_specialty_without_doctors', 'prescribing_dr']) {
+      expect(`${gone}: ${schema.includes(gone)}`).toBe(`${gone}: false`);
+    }
   });
 
-  it('the sync rules keep the stored names and no rule knows the word', () => {
+  it('the sync rules name the stored columns, and no rule asks an account type', () => {
     const rules = fs.readFileSync(path.join(ROOT, 'apps/powersync-server/config/sync-rules.yaml'), 'utf8');
-    expect(rules).toContain('account_type');
-    expect(rules).toContain('doctor_specialty');
     const withoutComments = rules.replace(/#.*$/gm, '');
-    expect(withoutComments).not.toMatch(/clinician/i);
+    expect(withoutComments).toContain('account_type');
+    expect(withoutComments).not.toMatch(/doctor_specialty|prescribing_dr|has_specialty_without_doctors/);
+    // The word is in one column's name and nowhere else: no rule compares with a stored word.
+    expect(withoutComments.replace(/has_specialty_without_clinicians/g, '')).not.toMatch(/clinician|doctor/i);
+    expect(withoutComments).not.toMatch(/account_type\s*(=|!=|<>|\bIN\b)/i);
   });
 
   it('screens and tabs keep their names', () => {

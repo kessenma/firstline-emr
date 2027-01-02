@@ -52,6 +52,12 @@ export const UPLOAD_ROUTES = {
   // those fields from every staff member. The phone never creates or deletes list rows.
   patient_list: { kind: 'route', endpoint: '/patient' },
   users: { kind: 'route', endpoint: '/user' },
+  // Specialties (db/specialtySql.ts): the phone reads the rows.
+  // A pick of a patient's specialties made here travels on the patient's own row.
+  specialty_fields: readOnly('the catalogue is changed by admins on the web'),
+  specialties: readOnly('the catalogue is changed by admins on the web'),
+  user_specialties: readOnly('a person\'s specialties change through the profile and request routes'),
+  patient_specialties: readOnly('a patient\'s specialties are sent with the patient row (POST and PATCH /patient); the server writes the rows'),
 
   // Own handlers
   // After visits (Q110): a note can point at a visit made offline, and the server links it only

@@ -2,6 +2,15 @@
   "about": "Which phone and server releases share a data shape, newest first. Read by code and checked by compat.test.ts (docs/features/versions-and-whats-new/plan.md, D5).",
   "rows": [
     {
+      "dataShape": 2,
+      "oldestPhoneShape": 2,
+      "oldestServerShape": 2,
+      "firstServerVersion": null,
+      "firstPhoneVersion": null,
+      "date": "2027-01-02",
+      "note": "The cutover: specialties are rows of four tables, the stored account word is Clinician, five synced columns have new names. A clean break: no build of shape 1 can use a server of shape 2, and no build of shape 2 a server of shape 1. The date is the day it was built; the day it is released and the versions are filled in then."
+    },
+    {
       "dataShape": 1,
       "oldestPhoneShape": 1,
       "oldestServerShape": 1,

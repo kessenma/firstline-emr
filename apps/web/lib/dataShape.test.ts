@@ -24,16 +24,18 @@ const NOT_A_NUMBER: unknown[] = [...NOT_A_DATA_SHAPE, undefined, Number.POSITIVE
 afterEach(() => forceServerDataShapeForTests(null));
 
 describe("the server's data shape number", () => {
-  test("is 1: nothing released so far is refused", () => {
-    expect(DATA_SHAPE).toBe(1);
-    expect(serverDataShape()).toBe(1);
+  test("is 2 since the cutover: every build of shape 1 is refused", () => {
+    expect(DATA_SHAPE).toBe(2);
+    expect(serverDataShape()).toBe(2);
+    for (const sent of [...NOT_A_NUMBER, 1]) expect(appIsTooOld(sent)).toBe(true);
+    expect(appIsTooOld(2)).toBe(false);
   });
 
   test("a test can stand in another number, and take it away again", () => {
-    forceServerDataShapeForTests(2);
-    expect(serverDataShape()).toBe(2);
+    forceServerDataShapeForTests(3);
+    expect(serverDataShape()).toBe(3);
     forceServerDataShapeForTests(null);
-    expect(serverDataShape()).toBe(1);
+    expect(serverDataShape()).toBe(DATA_SHAPE);
   });
 
   test("that stand-in refuses to run in a production process", () => {
@@ -42,7 +44,7 @@ describe("the server's data shape number", () => {
     try {
       expect(() => forceServerDataShapeForTests(2)).toThrow("tests only");
       expect(() => forceServerDataShapeForTests(null)).toThrow("tests only");
-      expect(serverDataShape()).toBe(1);
+      expect(serverDataShape()).toBe(DATA_SHAPE);
     } finally {
       if (before === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = before;
@@ -60,6 +62,7 @@ describe("what an app states at sign-in", () => {
   });
 
   test("while the server's number is 1 no app is too old, whatever it sends", () => {
+    forceServerDataShapeForTests(1);
     for (const sent of [...NOT_A_NUMBER, 1, 2, 3, Number.MAX_SAFE_INTEGER]) {
       expect(appIsTooOld(sent)).toBe(false);
     }
@@ -102,7 +105,7 @@ describe("nothing else can change the server's number", () => {
 
   test("the number is a constant: no environment variable, setting or request is read for it", () => {
     const shared = readFileSync(join(ROOT, "packages/shared/src/user/dataShape.ts"), "utf8");
-    expect(shared).toMatch(/^export const DATA_SHAPE = 1;$/m);
+    expect(shared).toMatch(/^export const DATA_SHAPE = 2;$/m);
     expect(shared).not.toContain("process.env");
     const own = files.find((f) => f.file === "lib/dataShape.ts")!.text;
     // The one environment read is the refusal to stand in a number in production.

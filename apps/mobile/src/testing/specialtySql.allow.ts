@@ -6,8 +6,8 @@
 //
 // `text` is the finding's text, or a part of it that is enough to tell it apart in the file.
 // `kind` is the scanner's (src/testing/specialtySqlScan.ts). The cutover (plan
-// docs/features/specialties-and-demo-entry, phase C2) goes through this list: every entry
-// marked CUTOVER changes that day; the others stay.
+// docs/features/specialties-and-demo-entry, phase C2) took the entries for the three columns
+// out: the local schema no longer has them.
 
 import type { SpecialtySqlKind } from './specialtySqlScan';
 
@@ -26,14 +26,13 @@ const UNUSED_BUILDER =
 
 export const ALLOWED_SPECIALTY_SQL: readonly AllowedSpecialtySql[] = [
   // The local schema's own definitions.
-  { file: SCHEMA, kind: 'name', text: 'users.doctor_specialty', why: 'CUTOVER. The column\'s definition in the local schema. Only the cutover changes the local schema.' },
-  { file: SCHEMA, kind: 'name', text: 'patients.specialties', why: 'CUTOVER. The column\'s definition in the local schema.' },
-  { file: SCHEMA, kind: 'name', text: 'patient_list.specialties', why: 'CUTOVER. The column\'s definition in the local schema.' },
-  { file: SCHEMA, kind: 'name', text: 'rx_orders.doctor_specialty', why: 'Another table: the specialty printed on a prescription, a record of what was printed. Not one of the three columns: the cutover renames it with the other prescriber columns and moves nothing to the tables.' },
-  { file: SCHEMA, kind: 'name', text: 'patient_drafts.specialties', why: 'Another table, local only: a draft is unchecked input. The cutover keeps it.' },
-  // The upload path sends a row as it is.
-  { file: UPLOAD, kind: 'name', text: 'patients: specialties', why: 'CUTOVER. The upload path sends a `patients` row as it is; this list says which of its text columns hold JSON (the specialties go out as an array).' },
-  { file: UPLOAD, kind: 'name', text: 'patient_list: specialties', why: 'CUTOVER. The same for a `patient_list` row (a dashboard edit of a chart this phone does not hold).' },
+  { file: SCHEMA, kind: 'name', text: 'patient_drafts.specialties', why: 'Another table, local only: a draft is unchecked input. The cutover kept it.' },
+  // The upload path: a pick made on this phone goes out under the request's field name.
+  { file: UPLOAD, kind: 'name', text: 'camelKey: specialties', why: 'The request field a pick of specialties made on this phone is sent as (POST and PATCH /api/patient have always taken `specialties`, a list of names). Not a column.' },
+  // The tests' own copy of the four tables (no app code imports it).
+  { file: 'apps/mobile/src/testing/specialtyTables.ts', kind: 'column', text: 'SELECT id FROM specialties WHERE name = ?', why: 'A helper for tests that run the local SQL in SQLite: it fills the catalogue table of a test database. Names the table `specialties`, not a column.' },
+  { file: 'apps/mobile/src/testing/specialtyTables.ts', kind: 'column', text: 'SELECT count(*) AS n FROM specialties', why: 'The same helper, the same table.' },
+  { file: 'apps/mobile/src/testing/specialtyTables.ts', kind: 'column', text: 'INSERT INTO specialties (id, key, name, on_patients, sort) VALUES (?, ?, ?, 1, ?)', why: 'The same helper, the same table.' },
   // Whole rows whose specialties nobody reads.
   { file: 'apps/mobile/src/screens/admin/PowerSyncTestScreen.tsx', kind: 'star', text: 'SELECT * FROM users WHERE authorized = 0 ORDER BY created_at DESC LIMIT 5', why: 'The admin\'s sync test screen lists five pending sign-ups by name, e-mail and account type. It reads no specialties.' },
   { file: HELPERS, kind: 'star', text: 'SELECT * FROM patients WHERE id = ?', why: UNUSED_BUILDER },

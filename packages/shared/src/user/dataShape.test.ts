@@ -5,8 +5,8 @@ import { APP_TOO_OLD_MESSAGE, DATA_SHAPE } from './dataShape';
 import { APP_TOO_OLD_CODE, SESSION_END_CODES, sessionEndReasonFromCode } from './sessionEnd';
 
 describe('the data shape number', () => {
-  test('is 1 for everything released so far', () => {
-    expect(DATA_SHAPE).toBe(1);
+  test('is 2 since the cutover (1 for everything released before it)', () => {
+    expect(DATA_SHAPE).toBe(2);
   });
 
   test('the sentence and the code a server answers with', () => {

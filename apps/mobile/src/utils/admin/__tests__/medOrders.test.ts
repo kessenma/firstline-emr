@@ -28,7 +28,7 @@ describe('medOrdersCsv', () => {
   const order = medOrderFromRow({
     id: ID,
     patient_id: 'p',
-    prescribing_dr: '=HYPERLINK("x")',
+    prescriber_name: '=HYPERLINK("x")',
     order_date: '2026-12-13T23:30:00Z',
     medications: null,
     patient_first_name: 'Rania',

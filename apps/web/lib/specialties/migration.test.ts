@@ -284,22 +284,76 @@ describe("the built-in fields and specialties", () => {
   });
 });
 
-describe("the specialty tables stay on the server and unread", () => {
-  test("no sync rule names them", () => {
-    const rules = readFileSync(join(ROOT, "apps", "powersync-server", "config", "sync-rules.yaml"), "utf8");
-    const statements = rules
-      .split("\n")
-      .filter((line) => !line.trimStart().startsWith("#"))
-      .join("\n");
-    for (const table of TABLES) {
-      expect(statements).not.toMatch(new RegExp(`\\b(from|join)\\s+"?${table}\\b`, "i"));
+describe("the specialty tables reach phones since the cutover, and decide nothing there", () => {
+  const rules = readFileSync(join(ROOT, "apps", "powersync-server", "config", "sync-rules.yaml"), "utf8");
+  const statements = rules
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("#"))
+    .join("\n");
+  /** Each bucket's text, split into its parameter queries and its data queries. */
+  const buckets = statements
+    .split(/^  (?=[a-z_0-9]+:\s*$)/m)
+    .slice(1)
+    .map((text) => {
+      const name = text.slice(0, text.indexOf(":"));
+      const data = text.indexOf("\n    data:");
+      return { name, parameters: text.slice(0, data), data: text.slice(data) };
+    });
+
+  test("the sync rules send them in these buckets, as data; no parameter query names one", () => {
+    expect(buckets.length).toBe(25);
+    const sent: string[] = [];
+    for (const bucket of buckets) {
+      for (const table of TABLES) {
+        // A parameter query decides which buckets an account gets: none reads these tables.
+        expect(`${bucket.name} parameters name ${table}: ${new RegExp(`\\b${table}\\b`).test(bucket.parameters)}`).toBe(
+          `${bucket.name} parameters name ${table}: false`,
+        );
+        if (new RegExp(`\\bFROM ${table}\\b`).test(bucket.data)) sent.push(`${bucket.name}/${table}`);
+      }
     }
+    expect(sent.sort()).toEqual(
+      [
+        "user_data/user_specialties",
+        "global/user_specialties",
+        "staff_directory/user_specialties",
+        "org_reference/patient_specialties",
+        "org_reference/specialty_fields",
+        "org_reference/specialties",
+        "demo_space/patient_specialties",
+        "demo_space/user_specialties",
+        "demo_admin/user_specialties",
+        "demo_org/specialty_fields",
+        "demo_org/specialties",
+      ].sort(),
+    );
+    // No condition of any query names one either: they are sent, never asked.
+    expect(statements).not.toMatch(/\bWHERE\b[^\n]*\b(specialty_fields|specialties|user_specialties|patient_specialties)\b/);
+    expect(statements).not.toMatch(/\bJOIN\b/i);
   });
 
-  test("the phone's schema does not have them", () => {
+  test("rows of people and patients are sent with their space's rule, like the rows they belong to", () => {
+    const where = (bucket: string, table: string) => {
+      const text = buckets.find((b) => b.name === bucket)!.data;
+      const from = text.indexOf(`FROM ${table}\n`);
+      return text.slice(from, text.indexOf("\n\n", from) === -1 ? undefined : text.indexOf("\n\n", from)).split("WHERE ")[1].trim();
+    };
+    expect(where("user_data", "user_specialties")).toBe("user_id = bucket.user_id");
+    expect(where("global", "user_specialties")).toBe("bucket.global_id = 'global' AND demo_space IS NULL");
+    expect(where("staff_directory", "user_specialties")).toBe("bucket.dir_id = 'staff' AND demo_space IS NULL");
+    expect(where("demo_admin", "user_specialties")).toBe("bucket.admin_id = 'admin' AND demo_space IS NULL");
+    expect(where("demo_space", "user_specialties")).toBe("demo_space = bucket.space");
+    expect(where("org_reference", "patient_specialties")).toBe("bucket.org_id = 'org' AND demo_space IS NULL");
+    expect(where("demo_space", "patient_specialties")).toBe("demo_space = bucket.space");
+  });
+
+  test("the phone's schema has the four, and no list column on a person or a patient", () => {
     const schema = readFileSync(join(ROOT, "apps", "mobile", "src", "db", "powerSyncSchema.ts"), "utf8");
-    for (const table of TABLES) expect(schema).not.toMatch(new RegExp(`const ${table} = new Table`));
+    for (const table of TABLES) expect(schema).toMatch(new RegExp(`const ${table} = new Table`));
     expect(schema).toMatch(/const patients = new Table/);
+    expect(schema).not.toMatch(/^\s+doctor_specialty: column/m);
+    // `specialties` is a column of the local drafts table only.
+    expect(schema.match(/^\s+specialties: column\.text/gm)?.length).toBe(1);
   });
 
   test("on the server the chart rule alone reads them: the two tables of rows, never the catalogue; the demo's spaces name none", () => {

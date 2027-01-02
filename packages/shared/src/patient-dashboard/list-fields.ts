@@ -48,7 +48,12 @@ export const PATIENT_LIST_KEYS: readonly (PatientListField | PatientListComputed
   ...PATIENT_LIST_COMPUTED_FIELDS,
 ];
 
-/** The database column of each list field (phone SQL and sync rules use these names). */
+/**
+ * The column of each list field, as the phone's local queries name it. They are the
+ * database's columns and the sync rules' too, but for `specialties`: since the cutover a
+ * patient's specialties are rows (`patient_specialties`), and the phone's queries give
+ * the names under this key by a local join (patientSpecialtiesLocalSql below).
+ */
 export const PATIENT_LIST_COLUMNS: Readonly<Record<PatientListField, string>> = {
   id: 'id',
   firstName: 'first_name',
@@ -62,7 +67,7 @@ export const PATIENT_LIST_COLUMNS: Readonly<Record<PatientListField, string>> = 
   dashboardNotes: 'dashboard_notes',
   chiefComplaint: 'chief_complaint',
   triagedBy: 'triaged_by',
-  hasSpecialtyWithoutDoctors: 'has_specialty_without_doctors',
+  hasSpecialtyWithoutDoctors: 'has_specialty_without_clinicians',
   coordinatorId: 'coordinator_id',
   city: 'city',
   country: 'country',
@@ -71,6 +76,28 @@ export const PATIENT_LIST_COLUMNS: Readonly<Record<PatientListField, string>> = 
   createdAt: 'created_at',
   updatedAt: 'updated_at',
 };
+
+/**
+ * The phone's local column that holds a pick of specialties made on that phone until it
+ * is sent (JSON array text of names). The server never sends it: the row as the server
+ * holds it replaces the phone's once the pick has been sent, and the column is empty
+ * again. It is sent as the request field `specialties`.
+ */
+export const PATIENT_SPECIALTIES_PICK_COLUMN = 'specialties_pick';
+
+/**
+ * On the phone: a patient's specialties as JSON array text of names, or NULL for none,
+ * for a row of `table` (`patients` or `patient_list`). A pick made on this phone and not
+ * sent yet wins; else the names of the patient's rows, in their order.
+ */
+export function patientSpecialtiesLocalSql(table: 'patients' | 'patient_list'): string {
+  return (
+    `COALESCE(NULLIF(${table}.${PATIENT_SPECIALTIES_PICK_COLUMN}, ''), ` +
+    `(SELECT CASE WHEN count(*) = 0 THEN NULL ELSE json_group_array(held.name) END FROM (` +
+    `SELECT s.name AS name FROM patient_specialties h JOIN specialties s ON s.id = h.specialty_id ` +
+    `WHERE h.patient_id = ${table}.id ORDER BY h.position, s.name) held))`
+  );
+}
 
 /**
  * A SQL select list of the list columns, each prefixed with `alias.` when given, plus
@@ -92,13 +119,18 @@ export function patientListSelectSql(alias?: string): string {
  * row wins: it carries edits made on this phone that haven't come back from the server yet.
  */
 export function patientListRowsSql(): string {
-  const columns = PATIENT_LIST_FIELDS.map((field) => PATIENT_LIST_COLUMNS[field]).join(', ');
+  const columns = (table: 'patients' | 'patient_list') =>
+    PATIENT_LIST_FIELDS.map((field) =>
+      field === 'specialties'
+        ? `${patientSpecialtiesLocalSql(table)} AS ${PATIENT_LIST_COLUMNS[field]}`
+        : PATIENT_LIST_COLUMNS[field],
+    ).join(', ');
   return (
-    `(SELECT ${columns}, ` +
+    `(SELECT ${columns('patients')}, ` +
     `CASE WHEN telegram_chat_id IS NULL OR telegram_chat_id = '' THEN 0 ELSE 1 END AS has_telegram ` +
     `FROM patients ` +
     `UNION ALL ` +
-    `SELECT ${columns}, has_telegram FROM patient_list ` +
+    `SELECT ${columns('patient_list')}, has_telegram FROM patient_list ` +
     `WHERE id NOT IN (SELECT id FROM patients))`
   );
 }

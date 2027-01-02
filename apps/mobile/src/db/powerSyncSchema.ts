@@ -21,8 +21,7 @@ const users = new Table(
     email: column.text,
     first_name: column.text,
     last_name: column.text,
-    account_type: column.text, // 'Doctor' | 'Triage'
-    doctor_specialty: column.text, // JSON array as text
+    account_type: column.text, // 'Clinician' | 'Triage'
     countries: column.text, // JSON array as text
     // The old copy of mission membership: synced for installed builds that read it; this build
     // reads team_members instead (PRG9, utils/__tests__/missionMembership.guard.test.ts).
@@ -65,7 +64,9 @@ const patients = new Table(
     icd10: column.text,
     hospital: column.text, // hospital name from mission hospitals
     priority: column.text, // 'Not Selected' | 'Routine' | 'Moderate' | 'Urgent' | 'Emergency'
-    specialties: column.text, // JSON array as text
+    // Not synced: a pick of specialties made on this phone, until it is sent (JSON array
+    // as text). The patient's specialties are rows of patient_specialties (db/specialtySql.ts).
+    specialties_pick: column.text,
     status: column.text, // 'Pre-Op / Not Cleared' | 'Pre-Op / Cleared' | 'Peri-Op / In Surgery' | 'Post-Op / In-Patient' | 'Post-Op / Discharged'
     baseline_ambu: column.text,
     smoke_count: column.text,
@@ -82,7 +83,7 @@ const patients = new Table(
     surgery_date: column.text, // ISO timestamp
     dashboard_notes: column.text,
     has_submitted_info: column.integer, // boolean as 0/1
-    has_specialty_without_doctors: column.integer, // boolean as 0/1
+    has_specialty_without_clinicians: column.integer, // boolean as 0/1
     created_by_id: column.text, // UUID foreign key to users.id — audit: who created this record
     mission_id: column.text, // UUID foreign key to missions.id
     mrn: column.integer, // Record number (server-assigned; shown formatted, e.g. 000042)
@@ -110,6 +111,50 @@ const patients = new Table(
   },
 );
 
+// Specialties (docs/features/specialties-and-demo-entry, "The end state"): the catalogue
+// (fields and their specialties) and what each person and each patient holds, as one row
+// per specialty. The phone only reads them: db/specialtySql.ts gives each query its list of
+// names by a join. Exactly the columns the sync rules send.
+const specialty_fields = new Table({
+  key: column.text,
+  name: column.text,
+  beta: column.integer, // boolean as 0/1
+  in_use: column.integer, // boolean as 0/1
+  sort: column.integer,
+  created_at: column.text,
+});
+
+const specialties = new Table(
+  {
+    field_id: column.text, // UUID foreign key to specialty_fields.id
+    key: column.text,
+    name: column.text,
+    on_patients: column.integer, // boolean as 0/1
+    sort: column.integer,
+    retired_at: column.text,
+    created_at: column.text,
+  },
+  { indexes: { field_id_idx: ['field_id'] } },
+);
+
+const user_specialties = new Table(
+  {
+    user_id: column.text, // UUID foreign key to users.id
+    specialty_id: column.text, // UUID foreign key to specialties.id
+    position: column.integer, // order within the person's specialties, 0 first
+  },
+  { indexes: { user_id_idx: ['user_id'] } },
+);
+
+const patient_specialties = new Table(
+  {
+    patient_id: column.text, // UUID foreign key to patients.id
+    specialty_id: column.text, // UUID foreign key to specialties.id
+    position: column.integer, // order within the patient's specialties, 0 first
+  },
+  { indexes: { patient_id_idx: ['patient_id'] } },
+);
+
 // The patient list (sync rule `org_reference`, `FROM patients AS patient_list`): the list
 // columns of EVERY patient, for every approved account, so the dashboard, search and patient
 // cards work offline. The chart itself (every column) is in `patients`, which holds only the
@@ -117,7 +162,8 @@ const patients = new Table(
 // both through patientListRowsSql() (@firstline/shared/patient-dashboard): the `patients` row
 // when the phone holds the chart (it carries local edits), else this one. Dashboard edits of a
 // patient whose chart isn't on the phone are written here and uploaded like a patient update
-// (uploadRoutes.ts). Columns: PATIENT_LIST_COLUMNS plus has_telegram.
+// (uploadRoutes.ts). Columns: PATIENT_LIST_COLUMNS plus has_telegram, but for `specialties`:
+// the names come from patient_specialties, and a pick made here waits in specialties_pick.
 const patient_list = new Table(
   {
     id: column.text,
@@ -126,13 +172,14 @@ const patient_list = new Table(
     status: column.text,
     priority: column.text,
     hospital: column.text,
-    specialties: column.text, // JSON array as text
+    // Not synced: a pick of specialties made on this phone, until it is sent (see `patients`).
+    specialties_pick: column.text,
     mission_id: column.text,
     care_team: column.text, // JSON array as text
     dashboard_notes: column.text,
     chief_complaint: column.text,
     triaged_by: column.text, // JSON object as text
-    has_specialty_without_doctors: column.integer,
+    has_specialty_without_clinicians: column.integer,
     coordinator_id: column.text,
     city: column.text,
     country: column.text,
@@ -403,7 +450,7 @@ const med_orders = new Table(
   {
     id: column.text, // UUID primary key
     patient_id: column.text, // UUID foreign key to patients.id
-    prescribing_dr: column.text,
+    prescriber_name: column.text,
     order_date: column.text, // ISO timestamp
     medications: column.text, // JSON array as text
   },
@@ -421,8 +468,8 @@ const rx_orders = new Table(
     id: column.text, // UUID primary key
     patient_id: column.text, // UUID foreign key to patients.id
     rx_order_id: column.text,
-    doctor_specialty: column.text,
-    prescribing_dr: column.text,
+    prescriber_specialty: column.text,
+    prescriber_name: column.text,
     dr_email: column.text,
     dr_id: column.text, // UUID or string
     prescribed_date: column.text, // ISO timestamp
@@ -1199,6 +1246,10 @@ export const powerSyncSchema = new Schema({
   users,
   patients,
   patient_list,
+  specialty_fields,
+  specialties,
+  user_specialties,
+  patient_specialties,
   notes,
   internal_message_threads,
   internal_message_thread_participants,

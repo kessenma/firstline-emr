@@ -3,7 +3,7 @@
 // Admin → Medical Orders: requests for unavailable medications (`med_orders`), read from the
 // phone's local database. An admin's phone receives them through the `medication_orders`
 // bucket (apps/powersync-server/config/sync-rules.yaml), which sends five columns only:
-// id, patient_id, prescribing_dr, order_date and medications (JSON text). The patient's name
+// id, patient_id, prescriber_name, order_date and medications (JSON text). The patient's name
 // comes from `patients` (reference_data). There is no status, priority or order type on an
 // order anywhere (client schema, sync rules or the server table), so none is shown.
 //
@@ -18,7 +18,7 @@ import type { PdfReport } from './pdfReport';
 
 /** The local query: only columns the client schema has and the sync rules send an admin. */
 export const MED_ORDERS_SQL = `
-  SELECT mo.id, mo.patient_id, mo.prescribing_dr, mo.order_date, mo.medications,
+  SELECT mo.id, mo.patient_id, mo.prescriber_name, mo.order_date, mo.medications,
          p.first_name AS patient_first_name, p.last_name AS patient_last_name
   FROM med_orders mo
   LEFT JOIN patients p ON p.id = mo.patient_id
@@ -28,7 +28,7 @@ export const MED_ORDERS_SQL = `
 export interface MedOrderRow {
   id: string;
   patient_id: string | null;
-  prescribing_dr: string | null;
+  prescriber_name: string | null;
   order_date: string | null;
   medications: string | null;
   patient_first_name: string | null;
@@ -77,7 +77,7 @@ export function medOrderFromRow(row: MedOrderRow): AdminMedOrder {
     id: row.id,
     patientId: row.patient_id ?? '',
     patientName: [text(row.patient_first_name), text(row.patient_last_name)].filter(Boolean).join(' '),
-    prescribingDr: text(row.prescribing_dr),
+    prescribingDr: text(row.prescriber_name),
     orderDate: syncTimestamp(row.order_date),
     medications: parseMedications(row.medications),
   };

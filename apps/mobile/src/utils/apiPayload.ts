@@ -1,6 +1,7 @@
 // Turn a local PowerSync row (snake_case columns, JSON stored as text) into the body the web
 // API expects (camelCase keys, JSON values as real objects/arrays).
 
+import { PATIENT_SPECIALTIES_PICK_COLUMN } from '@firstline/shared/patient-dashboard';
 import { decodeJsonText } from '@firstline/shared/patient-utils';
 
 /**
@@ -9,8 +10,8 @@ import { decodeJsonText } from '@firstline/shared/patient-utils';
  * that string, so readers then show raw JSON.
  */
 export const JSON_TEXT_COLUMNS: Record<string, readonly string[]> = {
-  patients: ['phone', 'specialties', 'care_team', 'triaged_by'],
-  patient_list: ['specialties', 'care_team', 'triaged_by'],
+  patients: ['phone', PATIENT_SPECIALTIES_PICK_COLUMN, 'care_team', 'triaged_by'],
+  patient_list: [PATIENT_SPECIALTIES_PICK_COLUMN, 'care_team', 'triaged_by'],
   notes: ['content'],
 };
 
@@ -23,8 +24,12 @@ export function toApiPayload(table: string, data: any): any {
     // Skip internal fields
     if (key === 'id' || key.startsWith('_')) continue;
 
-    // Convert snake_case to camelCase
-    const camelKey = key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+    // A pick of specialties made on this phone is the request's `specialties` (the field
+    // the routes have always taken: a list of names). Else snake_case to camelCase.
+    const camelKey =
+      key === PATIENT_SPECIALTIES_PICK_COLUMN && (table === 'patients' || table === 'patient_list')
+        ? 'specialties'
+        : key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
 
     converted[camelKey] =
       jsonColumns.includes(key) && typeof value === 'string'

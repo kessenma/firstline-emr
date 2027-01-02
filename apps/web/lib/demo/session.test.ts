@@ -65,6 +65,12 @@ afterEach(() => {
   setDemoMarkerLookupForTests(null);
 });
 
+// These tests were written while the code's own data shape number was 1, and show the check
+// with a server at 1 and at 2. The cutover raised the code's number to 2, so every test here
+// starts with a server at 1 stood in; the tests of a server at 2 stand that in themselves.
+beforeEach(async () => (await import("@/lib/dataShape")).forceServerDataShapeForTests(1));
+afterEach(async () => (await import("@/lib/dataShape")).forceServerDataShapeForTests(null));
+
 describe("the demo field of the public profile", () => {
   test("on a demo: the roles and the notice", async () => {
     server("true", true);

@@ -79,6 +79,12 @@ afterEach(() => {
 const withBearer = (token: string) =>
   new Request("http://localhost/api/admin/GET/stats", { headers: { authorization: `Bearer ${token}` } });
 
+// These tests were written while the code's own data shape number was 1, and show the check
+// with a server at 1 and at 2. The cutover raised the code's number to 2, so every test here
+// starts with a server at 1 stood in; the tests of a server at 2 stand that in themselves.
+beforeEach(async () => (await import("./dataShape")).forceServerDataShapeForTests(1));
+afterEach(async () => (await import("./dataShape")).forceServerDataShapeForTests(null));
+
 describe("Bearer session tokens on API routes", () => {
   test("a current session token is accepted; admin comes from the database", async () => {
     const token = signSessionToken({ id: account.id, email: "nour@example.test", isAdmin: false, sessionId: sid() }, 0);

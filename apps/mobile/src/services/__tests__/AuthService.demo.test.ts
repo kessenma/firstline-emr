@@ -284,7 +284,8 @@ describe('AuthService.demoSession for the entry wizard', () => {
   it('the data shape number goes along only to a server whose profile states one, as before', async () => {
     let fetchMock = answer(200, signedIn);
     await service.demoSession({ role: 'triage', adminRights: true }, { dataShape: 1 } as never);
-    expect(sent(fetchMock)).toEqual({ role: 'triage', adminRights: true, dataShape: 1 });
+    // The app's own number: 2 since the cutover.
+    expect(sent(fetchMock)).toEqual({ role: 'triage', adminRights: true, dataShape: 2 });
     fetchMock = answer(200, signedIn);
     await service.demoSession({ role: 'triage', adminRights: true }, {} as never);
     expect(sent(fetchMock)).toEqual({ role: 'triage', adminRights: true });

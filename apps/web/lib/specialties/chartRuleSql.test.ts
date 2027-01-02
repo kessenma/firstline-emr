@@ -85,7 +85,8 @@ describe("the migration that puts the chart rule on the specialty tables", () =>
     expect(migration).not.toMatch(/publication|replica\s+identity/i);
     const rules = readFileSync(join(WEB, "..", "powersync-server", "config", "sync-rules.yaml"), "utf8");
     const statements = rules.split("\n").filter((line) => !line.trimStart().startsWith("#")).join("\n");
-    for (const name of ["user_specialties", "patient_specialties", "account_is_clinician", "account_gets_every_chart"]) {
+    // (The cutover put the two tables of rows in the rules, as data: migration.test.ts.)
+    for (const name of ["account_is_clinician", "account_gets_every_chart"]) {
       expect(`${name}: ${statements.includes(name)}`).toBe(`${name}: false`);
     }
   });

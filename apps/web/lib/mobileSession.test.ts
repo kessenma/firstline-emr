@@ -108,7 +108,8 @@ describe("mobileSessionBody", () => {
       "iat",
       "exp",
     ]);
-    expect(claims.ds).toBe(1);
+    // 2 since the cutover.
+    expect(claims.ds).toBe(2);
     expect(claims.purpose).toBe("api_session");
     expect(claims.tv).toBe(3);
     expect(claims.id).toBe("00000000-0000-4000-8000-000000000001");
