@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/for-local-staff/
 // app/mission-drugs/[id]/page.tsx
 //
 // The page for local staff (docs/features/anesthesia/drugs-on-a-mission, phase DR5). Outside

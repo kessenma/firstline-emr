@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/drugs-on-a-mission/
 // app/api/anesthesia/drug-reports/route.ts
 // Reports from the clinic, for the people who keep a mission's drugs sheet
 // (docs/features/anesthesia/drugs-on-a-mission, phase DR5).

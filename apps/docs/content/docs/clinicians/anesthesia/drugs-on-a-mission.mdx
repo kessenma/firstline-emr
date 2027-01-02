@@ -13,6 +13,9 @@ keyFiles:
   - apps/web/app/api/anesthesia/drug-names/route.ts
   - apps/web/lib/anesthesia/drugSheet.ts
   - packages/shared/src/anesthesia/drugSheet.ts
+  - apps/web/components/anesthesia-drugs/DrugReportsPanel.tsx
+  - apps/web/app/api/anesthesia/drug-reports/route.ts
+  - apps/web/lib/anesthesia/drugReports.ts
   - apps/mobile/src/screens/anesthesia/MissionDrugsScreen.tsx
   - apps/mobile/src/components/anesthesia-drugs/MissionDrugSheetView.tsx
   - apps/mobile/src/components/anesthesia-drugs/DrugsRow.tsx
@@ -38,6 +41,15 @@ code:
   - apps/web/lib/anesthesia/drugNames.db.test.ts
   - packages/shared/src/csv/write.ts
   - docs/features/anesthesia/drugs-on-a-mission/phases/DR4-needed.md
+  - apps/web/components/anesthesia-drugs/drugReportsApi.ts
+  - apps/web/components/anesthesia-drugs/LocalReportView.tsx
+  - apps/web/lib/anesthesia/drugReportSend.ts
+  - apps/web/lib/anesthesia/drugReportProof.ts
+  - apps/web/lib/anesthesia/drugReportHttp.ts
+  - apps/web/db/schema/missionDrugReports.ts
+  - apps/web/lib/anesthesia/drugReports.db.test.ts
+  - apps/web/lib/anesthesia/drugReports.guard.test.ts
+  - docs/features/anesthesia/drugs-on-a-mission/phases/DR5-local-staff-page.md
   - docs/features/anesthesia/drugs-on-a-mission/phases/DR2-sheet-web.md
   - apps/web/components/anesthesia-drugs/MissionDrugsButton.tsx
   - apps/web/lib/anesthesia/missionDrugsShape.ts
@@ -60,6 +72,8 @@ bring, to order or to give, and no number on the page is a suggestion.
 - The second part is [the sheet](#the-sheet) the team fills in (on site, needed). It is on the web
   and [in the phone app](#the-sheet-on-the-phone), for everyone on the mission.
 - From the sheet you can [pick needed drugs from lists and print the list](#needed) to pack from.
+- The people who keep the sheet can [ask the clinic](#ask-the-clinic) which drugs are on site, with
+  a link for someone who has no account.
 
 ## Open it
 <Tags of="web-only anesthesia" />
@@ -198,6 +212,44 @@ Then:
 
 The list adds nothing up: it has no total and no count of rows. It names no patient, no case and
 no author of a record. A name beside a value is the account that typed that value on the sheet.
+
+## Ask the clinic
+<Tags of="web-only anesthesia" />
+
+Someone at the clinic often knows best what is on the shelf. A link lets one named person there say
+which of the sheet's drugs are on site, without an account. Only the people who
+[keep the sheet](#who-reads-and-who-keeps-the-sheet) see this part, under **Reports from the
+clinic**, on the web.
+
+1. Select **Ask the clinic**.
+2. Type the **Name of the person at the clinic**, their role if you like, and choose how long the
+   link works: 3, 7 or 14 days.
+3. Select **Make the link**. The link and a six-digit code are shown once. Copy both, and pass the
+   code on another way than the link if you can.
+4. Select **Done, I have both**.
+
+What the person sees and does is on [For local staff](/patients/for-local-staff/). They see the
+mission's name, who asks, and each row's name, strength and count unit. They see no number and no
+note of the sheet, and nothing about patients or staff.
+
+When they send, the report shows beside the sheet as "Reported by (name), (time), not checked".
+
+- **Take** puts one line on the sheet. **Take all** takes every line.
+- A taken line sets the row's **On site** answer, its number and its note. A taken number takes the
+  place of the row's number. It is never added to it. The row then says "reported by (name)".
+- Until you take a line, nothing of the report is on the sheet, in a filter or in a "short by" line.
+- **Set aside** leaves the sheet as it is. The link stays open, and a later report shows again.
+- **End the link** stops it at once.
+- A name the sender added becomes a new row with On site: Yes when you take it.
+- If the row's count unit changed after the link was made, type the number again in the row's unit
+  to take that line.
+
+A link also ends on its last day, when every line is taken, and when the mission is completed.
+After too many wrong codes it is locked: make a new one. A mission has at most five open links, and
+a link takes at most ten reports; a later report takes the place of the earlier one, which you can
+still read under **Earlier reports from this link**.
+
+The report is what the person typed. The app checks none of it and works nothing out of it.
 
 ## Who reads and who keeps the sheet
 <Tags of="partly anesthesia" />

@@ -1,3 +1,4 @@
+- 2027-01-02: The page for local staff: what someone with a link and a code sees, and what is stored about a report of a clinic's drugs.
 - 2026-12-22: A clinician's phone holds only the charts that clinician may open. (93cdefc9)
 - 2026-12-21: Push notices about a patient follow their own detail setting in Privacy Settings. (1ddcf6fd)
 - 2026-12-21: Admins can block screenshots on phones and choose how much push notices say, in Privacy Settings. (56217623)

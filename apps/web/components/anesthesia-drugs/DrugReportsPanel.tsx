@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/drugs-on-a-mission/
 // apps/web/components/anesthesia-drugs/DrugReportsPanel.tsx
 //
 // "Ask the clinic" on a mission's drugs sheet page (docs/features/anesthesia/drugs-on-a-mission,

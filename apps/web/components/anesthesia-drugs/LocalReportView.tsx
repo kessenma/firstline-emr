@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/for-local-staff/
 // apps/web/components/anesthesia-drugs/LocalReportView.tsx
 //
 // The page for local staff (docs/features/anesthesia/drugs-on-a-mission, phase DR5, D8): what

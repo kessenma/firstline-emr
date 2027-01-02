@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/for-local-staff/
 // app/api/mission-drug-report/[id]/unlock/route.ts
 //
 // The check in front of the page for local staff (docs/features/anesthesia/drugs-on-a-mission,

@@ -1,3 +1,4 @@
+- 2027-01-02: The people who keep the sheet can ask the clinic: a link and a six-digit code for one person there, who reports which drugs are on site without an account. A report is on the sheet only after a keeper takes it.
 - 2027-01-02: The sheet is in the phone app too: read with no connection, changed by a keeper with no connection and sent later, with what the server refused kept beside the row.
 - 2027-01-02: Needed drugs can be ticked from three lists (the drug list, the drug buttons of templates, drugs used on earlier missions, names only), and the needed rows can be printed or saved as a CSV file. Nothing is ticked or filled in by the app.
 - 2027-01-02: The sheet is on the web: what is on site and what is needed, as the team typed it, who keeps it, and a history under each row.
