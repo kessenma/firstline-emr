@@ -7,3 +7,4 @@ export * from './admin';
 export * from './triageSpecialty';
 export * from './lookFirst';
 export * from './pause';
+// Visit notes have their own entry point, @firstline/shared/medgemma/visit-notes.

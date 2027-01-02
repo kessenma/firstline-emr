@@ -240,16 +240,44 @@ Video call ends ─► transcript job (exists) ─► Patient Call note
 
 ## Phases
 
-### Phase 0: shared contract, no behaviour change (safe to start now)
+### Phase 0: shared contract, no behaviour change (done, 2 Jan 2027, branch `visit-notes-p0`)
 
-- [ ] `packages/shared/src/medgemma/visit-notes/`: the instructions, the answer shape, the
-  checks of V6 and V7 and the transcript fingerprint (plain-JS sha-256) as plain functions with tests
-- [ ] The made-up transcripts and expectations move from the spike into the package's tests; a
-  script runs them against any llama.cpp server (Kyle's Mac) so prompt changes can be compared
-- [ ] `drafted` block on `SubjectiveNoteContent` (optional; old notes unchanged)
-- [ ] Docs page stays "planned"
+- [x] `packages/shared/src/medgemma/visit-notes/` (entry point `@firstline/shared/medgemma/visit-notes`):
+  `prompt.ts` (both requests, schemas, `VISIT_NOTE_PROMPT_VERSION`), `answer.ts` (line numbers
+  split off, out-of-range ones dropped and counted), `checks.ts` (sides, ICD-10 against a code
+  list), `draft.ts` (`buildVisitNoteDraft`, `transcriptFingerprint`), `sha256.ts`, with tests
+- [x] The four transcripts and expectations copied into `fixtures/` (the spike folder stays as its
+  record), with the spike's recorded MedGemma answers in `fixtures/answers/`; a test scores them
+  as the spike did. `pnpm --filter @firstline/shared eval:visit-notes --url …` runs the fixtures
+  against any llama.cpp server
+- [x] `drafted` block on `SubjectiveNoteContent` (`DraftedNoteInfo`, optional; old notes unchanged)
+- [x] Docs page stays "planned"; its frontmatter lists the contract
 
 **Done when:** the package's tests pass, and the script gives the spike's results on the Mac.
+*Met:* 20 new tests, 3,147 in the package, all pass; four deliberate breaks each caught. On the
+Mac (MedGemma 2 E4B Q4_K_M, Metal, 2 Jan 2027) the note scores as the spike's short-format run:
+T1 8/9, T2 12/12, T3 4/5, T4 6/6, nothing wrong, same output length (518, 945, 272, 451 tokens).
+
+What Phase 0 measured and decided on the way:
+
+- **The second request works** (V6): it recovered "antibiotics not started until the photo" (T1,
+  so 9/9 with the list) and "draining the knee not done today" (T4), both missed in every spike
+  run. About 2 s on the Mac (44–96 tokens). On the Pixel 9a GPU about 15–25 s by the spike's rates
+  (the transcript is read again at ~230 tokens/s, then 7 tokens/s; estimate, not run on the phone).
+- **It repeats itself on the long visit** (T2: one insulin line up to five times). Telling it
+  "each thing once" made that worse, so code drops word-for-word repeats instead; two near-repeats
+  of "insulin not started" stay. T3's item ("surgery not needed") is not a postponed action; the
+  clinician deletes it.
+- **"Not started" items end the plan text** as `Not started: …` lines, so the published note
+  carries them even before Phase 1's list view; `drafted.notStarted` keeps them with their lines.
+- **The side check** flags T3's recorded and fresh drafts (wrist side left out, `side_missing`).
+  It reads English side words next to a body part, "on/than the left", and keeps the side after a
+  spoken correction ("the right wrist, sorry, no, the left"). Arabic side words aren't read.
+- **ICD-10**: T2 kept `L97.419` and `E11.9` (on the list, official titles) and dropped `M54.5`;
+  T4 dropped `M25.51`. `L97.419` is heel and midfoot, not the big toe: on the list but wrong,
+  which is why nothing is preselected.
+- **One prompt line added** to the spike's: "Write the note in English, whatever language the
+  patient speaks" (the spike put that in T4's setting line). Same T4 result.
 
 ### Phase 1: iPhone, draft from a video call transcript (needs an app release)
 
@@ -311,7 +339,7 @@ Board **visit-notes** (https://questions.testing.firstline.care/b/visit-notes): 
 | --- | --- |
 | Spike | Done (30 Dec 2026) |
 | Round 1 answers | Folded in (1 Jan 2027) |
-| 0 | Not started; safe to start now |
+| 0 | Done on `visit-notes-p0` (2 Jan 2027), not merged |
 | 1 | Waits for D1 on main |
 
-Next task: Phase 0.
+Next task: merge Phase 0; Phase 1 once D1 is on main.

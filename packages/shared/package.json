@@ -43,6 +43,7 @@
     "./api-scan": "./src/api-scan/index.ts",
     "./patient-portal": "./src/patient-portal/index.ts",
     "./medgemma": "./src/medgemma/index.ts",
+    "./medgemma/visit-notes": "./src/medgemma/visit-notes/index.ts",
     "./my-cases": "./src/my-cases/index.ts",
     "./notifications": "./src/notifications/index.ts",
     "./version": "./src/version/index.ts",
@@ -77,6 +78,7 @@
     "generate:css": "tsx scripts/generate-theme-css.ts",
     "sync:fonts": "~/.bun/bin/bun scripts/sync-fonts.ts",
     "docs:notices": "~/.bun/bin/bun scripts/notice-kinds-doc.ts",
+    "eval:visit-notes": "~/.bun/bin/bun scripts/visit-notes-eval.ts",
     "test": "~/.bun/bin/bun test src && TZ=America/New_York ~/.bun/bin/bun test src/patient-utils/dob.test.ts && TZ=Asia/Amman ~/.bun/bin/bun test src/patient-utils/dob.test.ts"
   }
 }

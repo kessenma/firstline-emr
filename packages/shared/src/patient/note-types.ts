@@ -22,6 +22,43 @@ export interface SubjectiveNoteContent {
   plan: string;
   icd10Codes?: Array<{ code: string; description: string }>;
   cptCodes?: Array<{ code: string; description: string }>;
+  /** Present only on a note MedGemma drafted from a visit transcript (visit notes, V4). The
+   *  section texts above are what the clinician edits and publishes; this keeps where each
+   *  sentence came from. Absent on every note typed by a person. */
+  drafted?: DraftedNoteInfo;
+}
+
+export type DraftedSection = 'subjective' | 'objective' | 'assessment' | 'plan';
+
+/** Where a drafted SOAP note came from (docs/features/medgemma/visit-notes.md, V4, V6, V7). */
+export interface DraftedNoteInfo {
+  by: 'medgemma';
+  /** Model file name, e.g. "medgemma-2-e4b-it.litertlm". */
+  model: string;
+  /** sha-256 of the model file, when the phone checked it. */
+  modelSha256: string | null;
+  runsOn: 'phone';
+  /** The Patient Call note the transcript came from. */
+  patientCallNoteId: string;
+  /** sha-256 of the transcript segments (transcriptFingerprint); the same on the draft's record. */
+  transcriptFingerprint: string;
+  /** VISIT_NOTE_PROMPT_VERSION when it was drafted. */
+  promptVersion: number;
+  madeAt: string;
+  /** Milliseconds from the first request to the checked draft. */
+  durationMs: number | null;
+  /** Each drafted sentence with the 1-based transcript lines it cites. */
+  sentences: Array<{ section: DraftedSection; text: string; lines: number[] }>;
+  /** Discussed but not started (the second request), shown above the plan. */
+  notStarted: Array<{ text: string; lines: number[] }>;
+  /** Checked against the code list, none selected: the clinician picks (V7). */
+  icd10Suggestions: Array<{ code: string; title: string }>;
+  /** Codes the model gave that weren't on the list. */
+  icd10Dropped: string[];
+  flags: Array<
+    | { kind: 'side_missing'; transcriptSides: Array<'left' | 'right'> }
+    | { kind: 'side_not_in_transcript'; side: 'left' | 'right'; transcriptSides: Array<'left' | 'right'> }
+  >;
 }
 
 export interface BlankNoteContent {
