@@ -43,6 +43,7 @@ import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
 import { orgModuleRowId } from "@/lib/orgModuleRowId";
 import { anesthesiaListHistorySample } from "./anesthesiaListHistorySample";
+import { drugSheetSample } from "./drugSheetSample";
 import { anesthesiaRequestSample } from "./anesthesiaRequestSample";
 import { anesthesiaRunningSample, anesthesiaSampleAssessment, anesthesiaSampleCase, anesthesiaSampleShortCase } from "./anesthesiaSample";
 import { MY_CASES_SAMPLE_TIME_ZONE, myCasesSample } from "./myCasesSample";
@@ -114,7 +115,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-31.2";
+export const SEED_VERSION = "2027-01-02.2";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -1504,6 +1505,11 @@ export async function seedDemo(
             missionId: mission.id,
           }),
         );
+        // Six made-up rows of Amman's drugs sheet (lib/demo/drugSheetSample.ts): names of the
+        // built-in list, what is on site and what is needed as the same person typed it.
+        const sheet = drugSheetSample({ id, now: new Date(), lead: person(DEMO_ANESTHESIA_KEY), missionId: mission.id });
+        await db.insert(t.missionDrugSheetRows).values(sheet.rows);
+        await db.insert(t.missionDrugSheetChanges).values(sheet.changes);
       }
     }
 

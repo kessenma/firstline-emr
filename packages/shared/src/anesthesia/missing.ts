@@ -7,6 +7,7 @@ import type { I18n } from '../i18n';
 import { MONITORS, STEP_LABELS, type CaseTemplate, type DrugMark } from './catalog';
 import { MINUTE_MS, formatClock, formatMinutes, isoAt, toMs } from './clock';
 import { active, byHappened } from './entries';
+import { dripNoStopLine, runningInfusions, type CaseInfusionStep } from './infusions';
 import { antibioticCharted, roundsExpected } from './reminders';
 import { asksRespondsToVoice } from './rounds';
 import { isPause, stepTimes, tourniquetIsUp } from './steps';
@@ -84,12 +85,34 @@ export function shortMissingList(input: { shortKind: ShortCaseKind | null; recor
   return out;
 }
 
+/** A case is over once its end is charted or its record is signed. Nothing about care: only what the record holds. */
+export function caseIsOver(input: { record: CaseRecord; signed?: boolean }): boolean {
+  return input.signed === true || stepTimes(input.record).anesthesia_end !== undefined;
+}
+
+/**
+ * The drips of a case that is over and have no stop that counts, each by name with the time it
+ * was started. A gap like a tourniquet up with no time down: listed, never filled in, and it
+ * holds nothing back. While the case runs a drip with no stop is no gap, so nothing is listed.
+ */
+export function dripsWithNoStop(
+  input: { record: CaseRecord; infusionSteps: readonly CaseInfusionStep[]; signed?: boolean },
+  i18n: I18n = RECORD_ENGLISH,
+): MissingItem[] {
+  if (!caseIsOver(input)) return [];
+  return runningInfusions(input.infusionSteps).map((drip) => ({ key: `drip_no_stop:${drip.infusionId}`, text: dripNoStopLine(drip, i18n) }));
+}
+
 export function missingList(input: {
   /** Round 2: a short case gets the short list (shortMissingList). Left out: an operation. */
   kind?: CaseKind;
   shortKind?: ShortCaseKind | null;
   /** A short case with a drip entry that counts. */
   hasDrip?: boolean;
+  /** Round 2: the case's drip entries. Once the case is over, a drip with no stop is listed (both kinds). */
+  infusionSteps?: readonly CaseInfusionStep[];
+  /** The record is signed: the case is over even with no end charted. */
+  signed?: boolean;
   anesCase: Pick<AnesCase, 'staffingMode' | 'monitors'>;
   template: Pick<CaseTemplate, 'steps' | 'reminders'>;
   record: CaseRecord;
@@ -101,7 +124,8 @@ export function missingList(input: {
 }, i18n: I18n = RECORD_ENGLISH): MissingItem[] {
   const { anesCase, template, record, drugs, weightKg, nowMs } = input;
   const { t, plural, word } = i18nFor(i18n);
-  if (input.kind === 'short') return shortMissingList({ shortKind: input.shortKind ?? null, record, hasDrip: input.hasDrip });
+  const drips = dripsWithNoStop({ record, infusionSteps: input.infusionSteps ?? [], signed: input.signed }, i18n);
+  if (input.kind === 'short') return [...shortMissingList({ shortKind: input.shortKind ?? null, record, hasDrip: input.hasDrip }), ...drips];
   const out: MissingItem[] = [];
   const steps = stepTimes(record);
   const mode = anesCase.staffingMode;
@@ -182,5 +206,6 @@ export function missingList(input: {
     out.push({ key: 'tourniquet', text: t('Tourniquet up with no time down') });
   }
 
+  out.push(...drips);
   return out;
 }

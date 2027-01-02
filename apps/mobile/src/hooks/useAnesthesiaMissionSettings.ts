@@ -103,6 +103,11 @@ export interface MissionSettingsOnPhone {
   canEdit: boolean;
   /** There is something to send. */
   canSave: boolean;
+  /**
+   * This person set something here that is not what is in force, and it is not saved. Leaving
+   * the screen then asks first (the screen does that); leaving never saves it.
+   */
+  unsaved: boolean;
   save: SaveState;
   team: TeamPersonOnPhone[];
   /** The server's team answer is in: the level lines show. */
@@ -185,6 +190,9 @@ export function useAnesthesiaMissionSettings(missionId: string | null): MissionS
   const read = useMemo(() => readSettingsDraft(draft, inForce.settings, confirmList), [draft, inForce, confirmList]);
   // A draft that cannot be sent yet still offers Save, so the sentence saying why is shown.
   const canSave = canEdit && (read.ok ? read.changed : true);
+  // Only what this person set counts: a switch put back as it was is no change, and a page
+  // nobody touched has nothing to lose.
+  const unsaved = touched !== null && (read.ok ? read.changed : true);
 
   const edit = useCallback(
     (change: (now: SettingsDraft) => SettingsDraft) => {
@@ -271,6 +279,7 @@ export function useAnesthesiaMissionSettings(missionId: string | null): MissionS
     ask,
     canEdit,
     canSave,
+    unsaved,
     save,
     team,
     levelsKnown: levels !== null,

@@ -20,6 +20,8 @@ How to add a line:
 - [staff] [phone] Start here names the short case, drips, paper pages and a mission's anesthesia settings.
 - [staff] [phone] A short anesthesia record for work outside an operation.
 - [admins] [web] A mission's Drugs page shows what the anesthesia records say was used and what was asked for.
+- [staff] [web] Drugs on this mission: a sheet the mission's anesthesia team keeps (on site, needed, notes), with a history under each row.
+- [staff] [web] Drugs on this mission: a number or a note for what is on site and what is needed, and which rows are short.
 - [staff] [phone] A mission's anesthesia settings can be set on the phone.
 - [staff] [phone] The assessment before anesthesia can be written on the phone, also without a connection.
 - [admins] [web] An admin can let anesthesia leads change the drug list and the case templates; every change is kept with who and when (beta).
@@ -73,6 +75,10 @@ How to add a line:
 
 ### Fixed
 
+- [staff] [phone, web] A drip that was never stopped no longer reads as running on a finished or signed anesthesia record; the Missing list names it.
+- [staff] [phone] Starting a short case, the Where field stays above the keyboard while you type.
+- [staff] [phone] Leaving a mission's Anesthesia settings with a change that is not saved asks first.
+- [staff] [phone] On the anesthesia Page tab, a drug name is no longer broken inside the word at the largest text.
 - [staff] [phone, web] The notice to a newly marked head of anesthesia no longer says that the settings are on the web only.
 - [admins] [phone] In Edit Mission, the Anesthesia settings row no longer stands under the label "On the web admin".
 - [staff] [phone, web] On the anesthesia page, two rates of one drip set close together are no longer printed over each other.

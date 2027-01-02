@@ -92,5 +92,5 @@ export const SETTINGS_SENTENCES: readonly MessageDescriptor[] = [
   msg('Case templates are edited on the web, where there is room for them. Their history is on the web too.'),
   msg('An admin picks the limit table in the admin dashboard, on the web or in this app.'),
   msg('Drugs on this mission'),
-  msg('The drugs sheet of a mission is not built yet. It will be reached from here.'),
+  msg('The drugs sheet of a mission is on the web. The phone has none yet.'),
 ];

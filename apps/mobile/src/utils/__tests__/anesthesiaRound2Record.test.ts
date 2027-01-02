@@ -10,6 +10,7 @@ import { join } from 'path';
 import {
   DRUG_LIST,
   LOAD_CALC_TABLE,
+  missingList,
   templateByKey,
   validateHandoffFields,
   validateInfusionStepFields,
@@ -234,11 +235,18 @@ describe('after anesthesia end, with drips and the handoff', () => {
   const runningDrip = [infusionStep('start', 'Test drug', '14:10', { id: 'd1', rate: 12, rateUnit: 'ml/h' })];
   const stopped = [...runningDrip, infusionStep('stop', 'Test drug', '14:40', { infusionId: 'd1', total: 6, totalUnit: 'ml', totalSource: 'typed' })];
 
-  test('a drip running at "Anesthesia end" is said on the Missing list; a stop ends that', () => {
-    expect(afterMissing(ended, [], { infusionSteps: runningDrip }).map((m) => m.text)).toContain('1 drip still running');
-    expect(afterMissing(ended, [], { infusionSteps: stopped }).map((m) => m.key)).not.toContain('drips_running');
-    // While the case runs the After part has no Missing lines at all.
-    expect(afterMissing(record({ events: [event('anesthesia_start', '14:00')] }), [], { infusionSteps: runningDrip, handoffs: [] })).toEqual([]);
+  test('a drip with no stop at "Anesthesia end" is named on the Missing list; a stop ends that', () => {
+    // The shared list says it (for a short case and an operation, on the phone and the web), so
+    // the After part's own lines do not say it a second time. It never reads "running".
+    const listed = (infusionSteps: typeof runningDrip, rec = ended) =>
+      missingList({ anesCase: anesCase(), template: templateByKey('spinal')!, record: rec, drugs: DRUG_LIST, weightKg: 60, nowMs: at('15:10'), infusionSteps }).map((m) => m.text);
+    expect(listed(runningDrip)).toContain('Test drug drip: no stop charted, started 14:10');
+    expect(listed(stopped).some((line) => /drip/i.test(line))).toBe(false);
+    expect(afterMissing(ended, [], {}).some((m) => /drip|running/i.test(m.text))).toBe(false);
+    // While the case runs a drip with no stop is no gap, and the After part has no Missing lines at all.
+    const running = record({ events: [event('anesthesia_start', '14:00')] });
+    expect(listed(runningDrip, running).some((line) => /drip/i.test(line))).toBe(false);
+    expect(afterMissing(running, [], { handoffs: [] })).toEqual([]);
   });
 
   test('no handoff that counts is a Missing line; one that is struck does not count', () => {
@@ -250,16 +258,23 @@ describe('after anesthesia end, with drips and the handoff', () => {
     expect(afterMissing(ended, []).map((m) => m.key)).toEqual(['recovery_note']);
   });
 
-  test('the handover summary carries a running drip with its rate and time, a stopped one with its total, and the handoff', () => {
-    const summary = handoverSummary({
+  test('the handover summary carries a drip with no stop, a stopped one with its total, and the handoff', () => {
+    const input = {
       operation: 'Made-up operation',
       technique: 'General',
       record: ended,
       infusionSteps: [...stopped, infusionStep('start', 'Other test drug', '14:20', { id: 'd2', rate: 3, rateUnit: 'mcg/kg/min' })],
       handoffs: [handoff('Ward', '15:00', { status: 'entered_in_error' }), handoff('Recovery area', '15:05', { receiverName: 'Nurse Made-up', receiverRole: 'recovery nurse' })],
       nowMs: at('15:10'),
-    });
-    expect(summary).toContain('Drip still running: Other test drug · 3 mcg/kg/min · running 50 min');
+    };
+    const summary = handoverSummary(input);
+    // After the end nobody here knows that it runs: no "running", and no minutes that count on.
+    expect(summary).toContain('Other test drug drip: no stop charted, started 14:20');
+    expect(summary.some((line) => /running/.test(line))).toBe(false);
+    expect(handoverSummary({ ...input, nowMs: at('23:10') })).toEqual(summary);
+    // While the case runs it is read as running, with its rate and how long.
+    const during = handoverSummary({ ...input, record: record({ events: [event('anesthesia_start', '14:00')] }) });
+    expect(during).toContain('Drip still running: Other test drug · 3 mcg/kg/min · running 50 min');
     expect(summary).toContain('Test drug (drip): 6 ml (typed)');
     expect(summary[summary.length - 1]).toBe('Went to Recovery area. Taken over by Nurse Made-up, recovery nurse.');
     // Without drips and a handoff it reads as before.
@@ -291,6 +306,19 @@ describe('what is running, for the person taking over', () => {
     expect(running.now).toContain('Drip: Test drug · 12 ml/h · running 42 min');
     expect(running.now.some((l) => l.includes('Other test drug'))).toBe(false);
     expect(running.totals).toEqual(['Other test drug (drip) 2 mg (typed)']);
+  });
+
+  test('after the end a drip with no stop is not read as running, and no minutes count', () => {
+    const input = {
+      anesCase: anesCase({ technique: 'Spinal' }),
+      template: templateByKey('spinal')!,
+      record: record({ events: [event('anesthesia_start', '14:00'), event('anesthesia_end', '14:50')] }),
+      drugs: DRUG_LIST,
+      infusionSteps: [infusionStep('start', 'Test drug', '14:10', { id: 'd1', rate: 12, rateUnit: 'ml/h' })],
+    };
+    const lines = runningNow({ ...input, nowMs: at('14:52') }).now.filter((l) => /drip/i.test(l));
+    expect(lines).toEqual(['Test drug drip: no stop charted, started 14:10']);
+    expect(runningNow({ ...input, nowMs: at('19:52') }).now.filter((l) => /drip/i.test(l))).toEqual(lines);
   });
 });
 

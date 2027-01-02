@@ -321,6 +321,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
         lists={lists}
         figureShown={panel.figureShown}
         noTemplate={short}
+        caseOver={signed || ended}
         nowMs={nowMs}
         onClose={close}
         onSave={async (value, at) => {

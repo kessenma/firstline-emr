@@ -57,6 +57,7 @@ const DOCS_PAGES: Record<string, number> = {
   "apps/docs/content/docs/clinicians/anesthesia/after.mdx": 2,
   "apps/docs/content/docs/clinicians/anesthesia/asking-for-anesthesia.mdx": 10,
   "apps/docs/content/docs/clinicians/anesthesia/drips.mdx": 1,
+  "apps/docs/content/docs/clinicians/anesthesia/drugs-on-a-mission.mdx": 2,
   "apps/docs/content/docs/clinicians/anesthesia/index.mdx": 2,
   "apps/docs/content/docs/clinicians/mobile-app/index.mdx": 3,
   "apps/docs/content/docs/clinicians/my-cases.mdx": 2,

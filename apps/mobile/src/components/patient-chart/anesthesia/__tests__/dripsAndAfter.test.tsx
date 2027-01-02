@@ -304,9 +304,28 @@ describe('the lines of running drips', () => {
     expect(render(<RunningDrips steps={[]} nowMs={now} canChart onNewRate={jest.fn()} onStop={jest.fn()} />).toJSON()).toBeNull();
   });
 
-  it('after anesthesia end the title says how many are still running', () => {
+  it('with the count line the title says how many are still running', () => {
     const view = render(<RunningDrips steps={steps} nowMs={now} canChart countLine onNewRate={jest.fn()} onStop={jest.fn()} testID="x" />);
     expect(view.getByTestId('x-title').props.children).toBe('2 drips still running');
+  });
+
+  it('once the case is over nothing reads "running" and no minutes count; the stop is still a person\'s to chart', () => {
+    const onStop = jest.fn();
+    const over = (nowMs: number) => render(<RunningDrips steps={steps} nowMs={nowMs} canChart caseOver countLine onNewRate={jest.fn()} onStop={onStop} testID="x" />);
+    const view = over(now);
+    expect(view.getByTestId('x-title').props.children).toBe('Drips');
+    expect(view.getByTestId('anesthesia-drip-line-d1').props.children).toBe('Test drug drip: no stop charted, started 14:40');
+    expect(view.getByTestId('anesthesia-drip-line-d2').props.children).toBe('Other test drug drip: no stop charted, started 15:00');
+    expect(JSON.stringify(view.toJSON())).not.toMatch(/running|\d+ min/);
+    // A stopped drip is not listed, and nothing was stopped by opening the screen.
+    expect(view.queryByTestId('anesthesia-drip-line-d3')).toBeNull();
+    expect(onStop).not.toHaveBeenCalled();
+    fireEvent.press(view.getByTestId('anesthesia-drip-stop-d1'));
+    expect(onStop).toHaveBeenCalledWith('d1');
+    view.unmount();
+    // Hours later the lines are the same: nothing counts on.
+    const later = over(now + 5 * 3_600_000);
+    expect(later.getByTestId('anesthesia-drip-line-d1').props.children).toBe('Test drug drip: no stop charted, started 14:40');
   });
 });
 
@@ -469,11 +488,13 @@ describe('the After tab', () => {
     expect(onHandoff).toHaveBeenCalledWith(null);
   });
 
-  it('says a drip is still running after anesthesia end, with the way to stop it, and reads it in the handover', () => {
+  it('says a drip has no stop after anesthesia end, with the way to stop it, and reads it in the handover', () => {
     const onDripStop = jest.fn();
     const view = open({ infusionSteps: [started(12, 'ml/h')], onDripRate: jest.fn(), onDripStop });
-    expect(view.getByTestId('anesthesia-after-drips-title').props.children).toBe('1 drip still running');
-    expect(view.getByText('Drip still running: Test drug · 12 ml/h · running 30 min')).toBeTruthy();
+    // The case is over: the drip is not read as running and no minutes count (twice: the handover line and the block).
+    expect(view.getByTestId('anesthesia-after-drips-title').props.children).toBe('Drips');
+    expect(view.getAllByText('Test drug drip: no stop charted, started 14:40')).toHaveLength(2);
+    expect(view.queryByText(/running/)).toBeNull();
     fireEvent.press(view.getByTestId('anesthesia-drip-stop-d1'));
     expect(onDripStop).toHaveBeenCalledWith('d1');
   });
