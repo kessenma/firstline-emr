@@ -139,6 +139,9 @@ const mockGoBack = jest.fn();
 type RemoveEvent = { preventDefault: () => void; data: { action: { type: string } } };
 let mockBeforeRemove: ((e: RemoveEvent) => void)[] = [];
 const mockDispatch = jest.fn();
+const mockSetOptions = jest.fn();
+/** Whether the iPhone's swipe back is on, as the screen last set it. */
+const mockSwipeOn = () => mockSetOptions.mock.calls[mockSetOptions.mock.calls.length - 1]?.[0]?.gestureEnabled;
 const mockRemove = (type = 'GO_BACK') => {
   const e = { preventDefault: jest.fn(), data: { action: { type } } };
   [...mockBeforeRemove].forEach((heard) => heard(e));
@@ -152,6 +155,7 @@ jest.mock('@react-navigation/native', () => ({
     navigate: jest.fn(),
     getParent: () => undefined,
     dispatch: mockDispatch,
+    setOptions: mockSetOptions,
     addListener: (name: string, heard: (e: RemoveEvent) => void) => {
       if (name !== 'beforeRemove') return () => undefined;
       mockBeforeRemove.push(heard);
@@ -251,6 +255,7 @@ beforeEach(() => {
   mockPut.mockClear();
   mockGoBack.mockClear();
   mockDispatch.mockClear();
+  mockSetOptions.mockClear();
   mockBeforeRemove = [];
 });
 
@@ -630,7 +635,7 @@ describe('Back', () => {
       expect(asked()).toHaveLength(2);
     });
 
-    it("Android's Back and the iPhone's swipe are held, ask once, and go on only on the answer", async () => {
+    it("Android's Back is held, asks once, and goes on only on the answer", async () => {
       const view = await open();
       await flip(view, 'dripFigure', true);
       const held = mockRemove('POP');
@@ -638,10 +643,32 @@ describe('Back', () => {
       expect(asked()).toHaveLength(1);
       expect(asked()[0].title).toBe(LEAVE_FORM_TITLE);
       expect(mockDispatch).not.toHaveBeenCalled();
+      // A second Back while the question is open is held too, and asks nothing more (seen on a
+      // simulator: two questions, one over the other).
+      expect(mockRemove('POP').preventDefault).toHaveBeenCalledTimes(1);
+      fireEvent.press(view.getByTestId('anesthesia-settings-back'));
+      expect(asked()).toHaveLength(1);
+      // "Keep editing" closes the question; the next Back asks again, once.
+      await answer(LEAVE_FORM_STAY);
+      mockRemove('POP');
+      expect(asked()).toHaveLength(2);
+      expect(mockDispatch).not.toHaveBeenCalled();
       await answer(LEAVE_FORM_LEAVE);
       expect(mockDispatch).toHaveBeenCalledWith({ type: 'POP' });
       expect(mockPut).not.toHaveBeenCalled();
       expect(view.getByTestId('anesthesia-settings-page')).toBeTruthy();
+    });
+
+    it("the iPhone's swipe back is off while a change is not saved, and on again once there is none", async () => {
+      const view = await open();
+      expect(mockSwipeOn()).toBe(true);
+      await flip(view, 'dripFigure', true);
+      expect(mockSwipeOn()).toBe(false);
+      await flip(view, 'dripFigure', false);
+      expect(mockSwipeOn()).toBe(true);
+      await flip(view, 'dripFigure', true);
+      await save(view);
+      expect(mockSwipeOn()).toBe(true);
     });
 
     it('a switch put back as it was, or a change that is saved, is nothing to ask about', async () => {

@@ -12,9 +12,11 @@
 // queries and its requests are never mounted.
 //
 // Leaving with a setting changed and not saved asks once, "Close this form?" (the question every
-// form of the record asks), whichever way the screen is left: the arrow in the header, Android's
-// Back or the iPhone's swipe. "Keep editing" stays, with what was set still set. Leaving saves
-// nothing, and with nothing changed Back leaves at once.
+// form of the record asks): the arrow in the header and Android's Back both ask. "Keep editing"
+// stays, with what was set still set. Leaving saves nothing, and with nothing changed Back
+// leaves at once. The iPhone's swipe back is switched off while a change is not saved: a swipe
+// that is held half-way leaves the screen slid away (seen on a simulator), so the swipe does
+// nothing then and the arrow asks.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
@@ -82,11 +84,22 @@ export default function MissionAnesthesiaSettingsScreen() {
   // The way out the person chose, taken once "Close without saving" has been drawn as answered
   // (so the return to Notifications above is in place again before the screen goes).
   const wayOut = useRef<(() => void) | null>(null);
+  // One question at a time: a second Back while it is open asks nothing more.
+  const asking = useRef(false);
   const askThen = useCallback((leave: () => void) => {
-    askBeforeLeaving(LEAVE_FORM_TITLE, () => {
-      wayOut.current = leave;
-      setLeaving(true);
-    });
+    if (asking.current) return;
+    asking.current = true;
+    askBeforeLeaving(
+      LEAVE_FORM_TITLE,
+      () => {
+        asking.current = false;
+        wayOut.current = leave;
+        setLeaving(true);
+      },
+      () => {
+        asking.current = false;
+      },
+    );
   }, []);
   useEffect(() => {
     if (!leaving) return;
@@ -95,8 +108,13 @@ export default function MissionAnesthesiaSettingsScreen() {
     leave?.();
   }, [leaving]);
 
-  // Android's Back and the iPhone's swipe remove the screen without the header's arrow: they
-  // are held here, and go on only after the answer.
+  // The iPhone's swipe back: off while a change is not saved (see the top of this file).
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: !asks });
+  }, [navigation, asks]);
+
+  // Android's Back removes the screen without the header's arrow: it is held here, and goes on
+  // only after the answer.
   useEffect(
     () =>
       navigation.addListener('beforeRemove', (e) => {
