@@ -345,6 +345,14 @@ with `inUse`), `createdAt` and `deviceId` are needed. `encounterId`, `missionId`
   charting user, on `deviceId`, since `createdAt`.
 - A visit or mission the server doesn't have is left out, not refused. A visit of another
   patient is refused.
+- A case started from a patient's chart is sent with the mission its start form settled on
+  (`missionChoiceForNewCase`, `packages/shared/src/anesthesia/caseMission.ts`): the mission the
+  patient is planned on, or with none or several the person's pick. The mission is set at the
+  start; the anesthesia routes have no way to change it afterwards.
+- A `missionId` is stored only when the patient has a case on that mission (in any state) or
+  the caller is on that mission now (`missionAcceptedForNewCase` of the same file; the route
+  asks it in `apps/web/lib/anesthesia/caseMission.ts`). Otherwise it is left out, not refused:
+  the case is kept with no mission.
 - The same `id` again answers the stored case unchanged, whatever the body says.
 
 `SurgicalCasePatch` may carry only: `skippedSteps`, `status`, `signedAt`, `signedByName`,
