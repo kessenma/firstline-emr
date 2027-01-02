@@ -137,9 +137,22 @@ dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
 
+    // Google's LiteRT-LM runtime for on-phone language models (OnDeviceLlmModule.kt): the
+    // dictation's note model (Gemma 4 E2B), and later MedGemma. Apache 2.0. Needs API 26; the
+    // manifest's overrideLibrary keeps the app installable from API 24 and the module reports
+    // itself unsupported there.
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
+
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
     } else {
         implementation jscFlavor
     }
+}
+
+// LiteRT-LM 0.21.0 is compiled with Kotlin 2.4 and the app uses Kotlin 2.1.20, which refuses
+// metadata that new. Skipping the check lets OnDeviceLlmModule.kt call its API without moving the
+// whole app to a newer Kotlin (the MedGemma spike did the same and ran on the Pixel 9a).
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    compilerOptions.freeCompilerArgs.add("-Xskip-metadata-version-check")
 }

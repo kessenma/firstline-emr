@@ -41,3 +41,12 @@ them from huggingface.co/TelegramMessenger/TinyASR at a pinned revision
 (packages/shared/src/media/speechModels.ts). They are Apache 2.0, trained mostly
 on YODAS v3 (ESPnet, CC BY 3.0), and come with Silero VAD (Silero Team, MIT).
 None of these authors endorse Firstline.
+
+Note sorting (the dictation's Smart tab): the phone app links in LiteRT-LM by
+Google (github.com/google-ai-edge/LiteRT-LM, Apache License 2.0): on Android from
+Maven (com.google.ai.edge.litertlm:litertlm-android), on iPhone fetched by
+apps/mobile/ios/OnDeviceLlm/fetch.sh. The note model, Gemma 4 E2B by Google
+(Apache License 2.0), is not in this repository: phones download it from
+huggingface.co/litert-community/gemma-4-E2B-it-litert-lm at a pinned revision
+(apps/mobile/src/utils/onDeviceLlm/catalog.ts). The app shows both with the
+Apache 2.0 text. Google does not endorse Firstline.

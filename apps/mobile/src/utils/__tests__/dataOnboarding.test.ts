@@ -33,4 +33,11 @@ describe('pending voice model downloads', () => {
     setPendingVoiceModelDownloads([]);
     expect(memory.has('pending_voice_model_downloads')).toBe(false);
   });
+
+  it('keeps the note model under its own name; an old Llama entry never becomes it', () => {
+    setPendingVoiceModelDownloads(['stt', 'note-model']);
+    expect(getPendingVoiceModelDownloads()).toEqual(['stt', 'note-model']);
+    memory.set('pending_voice_model_downloads', JSON.stringify(['llm']));
+    expect(getPendingVoiceModelDownloads()).toEqual([]);
+  });
 });

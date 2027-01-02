@@ -28,6 +28,11 @@ target 'FajrEMR' do
   # Offline dictation engine (tinyasr static lib; scripts/build-tinyasr.sh)
   pod 'TinyAsr', :path => './TinyAsr'
 
+  # On-phone language models through LiteRT-LM (the dictation's note model). Google's framework is
+  # too big to commit: fetch.sh downloads and checks it into OnDeviceLlm/vendor (once).
+  system(File.join(__dir__, 'OnDeviceLlm', 'fetch.sh')) || abort('OnDeviceLlm/fetch.sh failed')
+  pod 'OnDeviceLlm', :path => './OnDeviceLlm'
+
   use_react_native!(
     :path => config[:reactNativePath],
     # An absolute path to your application root.

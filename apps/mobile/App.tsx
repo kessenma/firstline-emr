@@ -24,6 +24,7 @@ import DeviceInfo from 'react-native-device-info';
 import { initExecutorch } from 'react-native-executorch';
 import { BareResourceFetcher } from 'react-native-executorch-bare-resource-fetcher';
 import { removeLlamaLeftoversOnce } from './src/services/llamaCleanup';
+import { checkInterruptedLoadAtStart, onDeviceLlmEngine } from './src/services/onDeviceLlm';
 
 import { DatabaseProvider } from './src/contexts/DatabaseContext';
 import { ThemeProvider } from './src/contexts/ThemeContext';
@@ -182,6 +183,14 @@ export default function App() {
   // Once per install: delete the removed on-phone Llama model's files (services/llamaCleanup).
   useEffect(() => {
     void removeLlamaLeftoversOnce();
+  }, []);
+
+  // Once per start, before anything loads an on-phone model: did the app close while one was
+  // loading last time? (services/onDeviceLlm/markerStore.ts, board voice-tinyasr Q20.) And free
+  // the model whenever the app goes to the background.
+  useEffect(() => {
+    checkInterruptedLoadAtStart();
+    return onDeviceLlmEngine.watchAppState();
   }, []);
 
   // Telegram notice links (firstline://go/<id>). Listening starts before sign-in

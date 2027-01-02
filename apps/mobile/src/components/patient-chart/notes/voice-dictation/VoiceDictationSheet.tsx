@@ -1,6 +1,8 @@
 // Docs: https://docs.firstline.care/clinicians/mobile-app/notifications-calls-dictation/
-// Voice Dictation bottom sheet — tab container with 2 modes.
-// Guided | Hands-Free. Both give the transcript only: nothing rewrites or splits it afterwards.
+// Voice Dictation bottom sheet — tab container.
+// Guided | Hands-Free give the transcript only. Smart (only when the note model "Note sorting" is
+// on the phone and usable; board voice-tinyasr Q13) sorts one dictation into the note's fields on
+// the phone, for the clinician to check. Proofreading stays off.
 
 import React, { useState } from 'react';
 import {
@@ -17,6 +19,9 @@ import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius } from '../../../../utils/theme';
 import { GuidedDictationView } from './GuidedDictationView';
 import { HandsFreeDictationView } from './HandsFreeDictationView';
+import { SmartDictationView } from './SmartDictationView';
+import { useNoteModel } from '../../../../hooks/useNoteModel';
+import { SMART_TEXT } from '../../../../utils/onDeviceLlm/noteModelText';
 import type { DictationResult } from './useVoiceDictation';
 import { dictationPrivacyTip } from './dictationPrivacy';
 import { useDictationEngineId } from './useSpeechToTextEngine';
@@ -35,7 +40,7 @@ const ModelDownloadsSheetLazy: React.FC<{ visible: boolean; onClose: () => void 
   return <ModelDownloadsSheet {...props} />;
 };
 
-type TabKey = 'guided' | 'handsfree';
+type TabKey = 'guided' | 'handsfree' | 'smart';
 
 interface Tab {
   key: TabKey;
@@ -79,9 +84,13 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
     speech.state.status !== 'ready' &&
     speech.state.status !== 'unknown';
 
+  const noteModel = useNoteModel();
+  const smartReady = !!noteModel.advice?.usable;
+
   const tabs: Tab[] = [
     { key: 'guided', label: 'Guided', available: true },
     { key: 'handsfree', label: 'Hands-Free', available: true },
+    ...(smartReady ? [{ key: 'smart' as TabKey, label: SMART_TEXT.tab, available: true }] : []),
   ];
 
   const [activeTab, setActiveTab] = useState<TabKey>('guided');
@@ -196,6 +205,15 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
                 gloves on. Uses the phone's speech recognition.
               </Text>
             </AccordionItem>
+            {smartReady && (
+              <AccordionItem
+                title={SMART_TEXT.infoTitle}
+                headerStyle={styles.infoHeader}
+                contentStyle={styles.infoContent}
+              >
+                <Text style={[styles.infoText, { color: colors.textSecondary }]}>{SMART_TEXT.info}</Text>
+              </AccordionItem>
+            )}
             <AccordionItem
               title="Voice Commands"
               headerStyle={styles.infoHeader}
@@ -259,6 +277,13 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
           )}
           {!needsPack && activeTab === 'handsfree' && (
             <HandsFreeDictationView onFieldsReady={handleFieldsReady} />
+          )}
+          {!needsPack && activeTab === 'smart' && smartReady && noteModel.advice && (
+            <SmartDictationView
+              onFieldsReady={handleFieldsReady}
+              autoLoad={noteModel.advice.autoLoad}
+              stoppedOnce={noteModel.advice.stops === 1}
+            />
           )}
         </View>
         {engine === 'tinyasr' && <TinyAsrCreditLine centered />}

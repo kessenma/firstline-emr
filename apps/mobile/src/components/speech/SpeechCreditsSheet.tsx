@@ -2,9 +2,11 @@
 // Docs: https://docs.firstline.care/about/sources-and-credits/
 // Credits for TinyASR, shown from the credit line under dictation and on the speech pack: who
 // made the engine, its models and Silero VAD, their licences and the full Apache 2.0 and MIT
-// texts (both ask that their text goes with copies we hand out; the app is one). A plain RN
+// texts (both ask that their text goes with copies we hand out; the app is one). Next to them,
+// the note model's credits (Gemma 4 E2B and LiteRT-LM, Google, Apache 2.0), also opened from the
+// Note sorting row in Model downloads. A plain RN
 // Modal, so it opens from inside a bottom sheet without nesting sheets. Strings:
-// utils/speech/tinyAsrCredits.ts.
+// utils/speech/tinyAsrCredits.ts, utils/onDeviceLlm/noteModelCredits.ts.
 
 import React from 'react';
 import { Linking, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -21,6 +23,11 @@ import {
   TINYASR_CREDITS,
   TINYASR_CREDITS_SHEET,
 } from '../../utils/speech/tinyAsrCredits';
+import {
+  NOTE_MODEL_CREDITS,
+  NOTE_MODEL_CREDITS_HEADING,
+  NOTE_MODEL_CREDITS_INTRO,
+} from '../../utils/onDeviceLlm/noteModelCredits';
 
 interface Props {
   visible: boolean;
@@ -68,6 +75,21 @@ export const SpeechCreditsSheet: React.FC<Props> = ({ visible, onClose }) => {
             <Text style={[styles.caption, { color: colors.textSecondary }]}>
               {TINYASR_CREDITS_SHEET.noEndorsement} {TINYASR_CREDITS_SHEET.linksNote}
             </Text>
+            <Text style={[styles.heading, { color: colors.text }]}>{NOTE_MODEL_CREDITS_HEADING}</Text>
+            <Text style={[styles.body, { color: colors.text }]}>{NOTE_MODEL_CREDITS_INTRO}</Text>
+            {NOTE_MODEL_CREDITS.map((row) => (
+              <View
+                key={row.part}
+                style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              >
+                <Text style={[styles.part, { color: colors.text }]}>{row.part}</Text>
+                <Text style={[styles.caption, { color: colors.textSecondary }]}>{row.whose}</Text>
+                <Text style={[styles.caption, { color: colors.textSecondary }]}>Licence: {row.licence}</Text>
+                <TouchableOpacity onPress={() => openLink(row.siteUrl)} accessibilityRole="link">
+                  <Text style={[styles.link, { color: colors.primary }]}>{row.siteLabel}</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
             <Text style={[styles.heading, { color: colors.text }]}>{TINYASR_CREDITS_SHEET.licenceHeading}</Text>
             <Text style={[styles.caption, { color: colors.textSecondary }]}>{CC_BY_NOTE}</Text>
             <Text style={[styles.licence, { color: colors.textSecondary, borderColor: colors.border }]}>

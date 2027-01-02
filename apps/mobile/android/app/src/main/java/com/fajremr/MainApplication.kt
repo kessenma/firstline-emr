@@ -19,6 +19,7 @@ class MainApplication : Application(), ReactApplication {
           add(SecureScreenPackage())
           add(SensitiveClipboardPackage())
           add(TinyAsrPackage())
+          add(OnDeviceLlmPackage())
         },
     )
   }
