@@ -41,6 +41,8 @@ export * from './requestViews';
 export * from './missionSettings';
 // Drugs on a mission, phases DR2 and DR2A: the sheet's row, its save and who keeps it.
 export * from './drugSheet';
+// Drugs on a mission, phase DR4: the names a person can tick as needed, and where each came from.
+export * from './drugNames';
 export * from './listChanges';
 // Round 2, Phase 6C: the History of the two lists and the admin's switch, as a person reads them.
 export * from './listHistory';

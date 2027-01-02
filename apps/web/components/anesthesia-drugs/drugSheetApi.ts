@@ -4,7 +4,9 @@
 // the caller may do (`may`) and never works that out itself. A refusal throws SheetApiError
 // with the server's sentence, its status and its code.
 import {
+  DRUG_NAMES_PATH,
   DRUG_SHEET_PATH,
+  type DrugNamesResponse,
   type DrugSheetHistoryResponse,
   type DrugSheetResponse,
   type DrugSheetSaveInput,
@@ -66,4 +68,9 @@ export function saveRow(missionId: string | null, body: SheetSaveBody): Promise<
 
 export function addFromList(missionId: string | null): Promise<{ added: number; sheet: DrugSheetResponse }> {
   return call(DRUG_SHEET_PATH, { method: "POST", body: JSON.stringify({ missionId: named(missionId), fromDrugList: true }) });
+}
+
+/** The three lists of names to tick (phase DR4). A read: a name goes onto the sheet only through `saveRow`. */
+export function loadDrugNames(missionId: string | null): Promise<DrugNamesResponse> {
+  return call(`${DRUG_NAMES_PATH}?missionId=${encodeURIComponent(named(missionId))}`);
 }
