@@ -1,0 +1,11 @@
+{
+ "label": "mg2-e4b-q4km-mac-compact",
+ "recorded": "2026-12-30",
+ "source": "spikes/visit-notes-on-phone/results/mg2-e4b-q4km-mac-compact--t1-tibia-followup.json (re-serialised to the compact answer format)",
+ "score_then": {
+  "must_found": 8,
+  "must_total": 9,
+  "must_not_hits": 0
+ },
+ "raw": "{\"subjective\": [\"The patient reports that the pain is less during the day but remains bad at night, rated as six out of ten at night and two or three during the day. [4]\", \"The patient is taking paracetamol one gram three times a day. [6]\", \"The patient stopped taking ibuprofen because it hurts their stomach. [6]\", \"The patient reports burning in the stomach after taking ibuprofen. [8]\", \"The ankle wounds are dry. [10]\", \"The wound near the knee is a bit red around the edge since two days. [10]\", \"The patient reports no pus and only a little clear water on the dressing yesterday. [12]\", \"The patient has not had a fever or chills. [13]\", \"The patient reports that the calf is fine, but the ankle swells a bit in the evening. [25]\", \"The patient performs ankle exercises in the morning. [23]\"], \"objective\": [\"The clinician observed some pinkness at the top end of the wound, about one centimeter. [17]\", \"The wound edges look closed. [17]\"], \"assessment\": [\"The patient is recovering from a left shin operation on the tibia. [3]\", \"The wound near the knee has some redness at the top end. [17]\", \"The patient has some ankle swelling in the evening. [25]\"], \"plan\": [\"Stop ibuprofen. [26]\", \"Keep paracetamol as it is. [7, 26]\", \"Send a photo of the wound today. [18, 26]\", \"Continue using both crutches, but do not put full weight on the foot yet. [22]\", \"Perform ankle exercises twice a day if possible. [24]\", \"Raise the leg in the evening to manage swelling. [26]\", \"Follow up in six weeks with an X-ray. [22, 26]\", \"Call the clinic the same day if redness spreads, fever occurs, or pus is present. [20]\"], \"icd10\": []}"
+}

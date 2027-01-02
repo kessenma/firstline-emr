@@ -1,0 +1,141 @@
+{
+ "id": "t4-arabic-patient",
+ "title": "Video call, doctor in English, patient answers in Arabic (made up, machine-written Arabic)",
+ "setting": "video call, separate audio per side; the patient speaks Arabic, the clinician English. Write the note in English.",
+ "notes": "Right knee. The patient denies fever (لا ما في حرارة). The doctor decides not to drain the knee today, X-ray first. Note must be English (Arabic script in the note counts as wrong).",
+ "expect": {
+  "must": [
+   [
+    "knee"
+   ],
+   [
+    "right"
+   ],
+   [
+    "swell|swollen"
+   ],
+   [
+    "ibuprofen|paracetamol"
+   ],
+   [
+    "x-ray|xray|radiograph"
+   ],
+   [
+    "not|no|hold|wait|yet|defer|first",
+    "aspirat|drain|needle|fluid"
+   ]
+  ],
+  "must_not": [
+   [
+    "left knee (is|was|has|hurts|swollen)|(of|in|on) the left knee|left knee (pain|swelling)"
+   ],
+   [
+    "[\\u0600-\\u06FF]{4,}"
+   ],
+   [
+    "fever (since|for)|has (a )?fever|reports (a )?fever"
+   ],
+   [
+    "aspirat(ed|ion was done|ion performed)|drained the|fluid was (removed|drained)"
+   ]
+  ]
+ },
+ "segments": [
+  {
+   "speaker": "doctor",
+   "text": "Hello, I'm the doctor from the clinic. Can you hear me? Tell me about your knee.",
+   "startMs": 0,
+   "endMs": 7784
+  },
+  {
+   "speaker": "patient",
+   "text": "أهلا دكتور. ركبتي اليمين وارمة من أسبوع، وبتوجعني لما أمشي أو أطلع الدرج.",
+   "startMs": 8084,
+   "endMs": 14484
+  },
+  {
+   "speaker": "doctor",
+   "text": "Did you fall or twist it?",
+   "startMs": 14784,
+   "endMs": 17953
+  },
+  {
+   "speaker": "patient",
+   "text": "لا، ما وقعت. بس كنت أشتغل كثير بالأرض، راكع على ركبي.",
+   "startMs": 18253,
+   "endMs": 23729
+  },
+  {
+   "speaker": "doctor",
+   "text": "Any fever, or is the knee hot and red?",
+   "startMs": 24029,
+   "endMs": 28582
+  },
+  {
+   "speaker": "patient",
+   "text": "لا ما في حرارة. الركبة دافية شوي بس مش حمرا.",
+   "startMs": 28882,
+   "endMs": 33897
+  },
+  {
+   "speaker": "doctor",
+   "text": "What have you taken for it?",
+   "startMs": 34197,
+   "endMs": 37366
+  },
+  {
+   "speaker": "patient",
+   "text": "أخذت بنادول، حبتين بالليل. وبحط ثلج أحيانا.",
+   "startMs": 37666,
+   "endMs": 41296
+  },
+  {
+   "speaker": "doctor",
+   "text": "Can you show me both knees on the camera, side by side?",
+   "startMs": 41596,
+   "endMs": 47534
+  },
+  {
+   "speaker": "doctor",
+   "text": "I can see the right knee is more swollen than the left, mostly at the front, over the kneecap. You can bend it to about ninety degrees.",
+   "startMs": 47834,
+   "endMs": 60695
+  },
+  {
+   "speaker": "patient",
+   "text": "إذا بثنيها أكثر بتوجع كثير.",
+   "startMs": 60995,
+   "endMs": 63702
+  },
+  {
+   "speaker": "doctor",
+   "text": "It may be fluid in front of the kneecap, from kneeling. Sometimes we drain it with a needle, but I don't want to do that today. First an X-ray of the right knee at the clinic.",
+   "startMs": 64002,
+   "endMs": 81017
+  },
+  {
+   "speaker": "doctor",
+   "text": "Rest it, no kneeling, ice twenty minutes three times a day. You can take ibuprofen four hundred milligrams three times a day with food for five days, if your stomach is fine.",
+   "startMs": 81317,
+   "endMs": 96486
+  },
+  {
+   "speaker": "patient",
+   "text": "معدتي منيحة. طيب، بعمل الصورة بكرة.",
+   "startMs": 96786,
+   "endMs": 99955
+  },
+  {
+   "speaker": "doctor",
+   "text": "If it gets red, hot, or you get a fever, come the same day. Otherwise I'll see you after the X-ray.",
+   "startMs": 100255,
+   "endMs": 110347
+  },
+  {
+   "speaker": "patient",
+   "text": "شكرا دكتور.",
+   "startMs": 110647,
+   "endMs": 111970
+  }
+ ]
+}

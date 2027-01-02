@@ -1,0 +1,11 @@
+{
+ "label": "mg2-e4b-q4km-mac-compact",
+ "recorded": "2026-12-30",
+ "source": "spikes/visit-notes-on-phone/results/mg2-e4b-q4km-mac-compact--t3-correction-short.json (re-serialised to the compact answer format)",
+ "score_then": {
+  "must_found": 4,
+  "must_total": 5,
+  "must_not_hits": 0
+ },
+ "raw": "{\"subjective\": [\"The patient's son is doing okay with the cast.\", \"The son complains the cast is tight.\", \"The son's fingers look a bit swollen and puffy.\", \"The son's fingers are pink and warm.\", \"The son says his fingers tingle a little when he lies down.\"], \"objective\": [\"The son moves his fingers.\", \"The son's fingers are pink and warm.\"], \"assessment\": [\"The X-ray last week showed the break lined up well.\", \"There is no need for surgery.\"], \"plan\": [\"Keep the arm raised on two pillows above the heart.\", \"Have the son move his fingers often.\", \"Give paracetamol 500 milligrams up to four times a day for pain.\", \"Go to the emergency department if the fingers go white or blue, or the tingling gets worse, or the pain is much worse even with the arm raised.\", \"Come to the clinic tomorrow morning to look at the cast.\"], \"icd10\": []}"
+}

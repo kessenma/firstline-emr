@@ -1,0 +1,11 @@
+{
+ "label": "mg2-e4b-q4km-mac-compact",
+ "recorded": "2026-12-30",
+ "source": "spikes/visit-notes-on-phone/results/mg2-e4b-q4km-mac-compact--t4-arabic-patient.json (re-serialised to the compact answer format)",
+ "score_then": {
+  "must_found": 6,
+  "must_total": 6,
+  "must_not_hits": 0
+ },
+ "raw": "{\"subjective\": [\"The patient reports that the right knee has been swollen for one week. [2]\", \"The patient reports pain when walking or climbing stairs. [2]\", \"The patient did not fall or twist the knee. [3]\", \"The patient was working a lot on the ground, kneeling on the knees. [4]\", \"The patient denies fever. [5]\", \"The patient reports the knee is slightly warm but not red. [6]\", \"The patient has taken two tablets of Panadol at night. [8]\", \"The patient sometimes applies ice. [8]\"], \"objective\": [\"The right knee is more swollen than the left knee. [10]\", \"The swelling is mostly at the front, over the kneecap. [10]\", \"The patient can bend the right knee to about ninety degrees. [10]\", \"The patient reports that bending the knee further causes significant pain. [11]\"], \"assessment\": [\"The swelling may be due to fluid in front of the kneecap from kneeling. [12]\"], \"plan\": [\"The patient should rest the knee. [13]\", \"The patient should avoid kneeling. [13]\", \"The patient should apply ice for twenty minutes three times a day. [13]\", \"The patient can take ibuprofen four hundred milligrams three times a day with food for five days. [13]\", \"The patient will have an X-ray of the right knee at the clinic tomorrow. [12, 14]\", \"The patient should return the same day if the knee becomes red, hot, or if a fever develops. [15]\", \"The patient will be seen after the X-ray. [15]\"], \"icd10\": [{\"code\": \"M25.51\", \"description\": \"Swelling of right knee\"}]}"
+}

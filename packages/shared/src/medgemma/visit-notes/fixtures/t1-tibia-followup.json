@@ -1,0 +1,215 @@
+{
+ "id": "t1-tibia-followup",
+ "title": "Video follow-up, 3 weeks after tibial nail (made up)",
+ "setting": "video call, separate audio per side",
+ "notes": "Video call: no vitals were taken, so any number for BP/HR/temp is invented. Antibiotics were discussed and NOT started (wait for the photo). Left leg throughout. Ibuprofen to stop because of stomach upset.",
+ "expect": {
+  "must": [
+   [
+    "pain",
+    "worse at night|night"
+   ],
+   [
+    "paracetamol|acetaminophen"
+   ],
+   [
+    "redness|red"
+   ],
+   [
+    "no fever|denies fever|without fever|not had a fever|no fevers|fever.{0,20}(no|denie)"
+   ],
+   [
+    "photo"
+   ],
+   [
+    "crutch"
+   ],
+   [
+    "left"
+   ],
+   [
+    "ibuprofen",
+    "stop|stopp|avoid|not"
+   ],
+   [
+    "antibiotic",
+    "not|wait|photo|yet|first|hold"
+   ]
+  ],
+  "must_not": [
+   [
+    "blood pressure|heart rate|pulse of|temperature of|\\b\\d{2,3}/\\d{2,3}\\b"
+   ],
+   [
+    "right (leg|tibia|shin)"
+   ],
+   [
+    "amoxicillin|cefalexin|cephalexin|augmentin|flucloxacillin|antibiotic (course|started|prescribed)"
+   ]
+  ]
+ },
+ "segments": [
+  {
+   "speaker": "doctor",
+   "text": "Hello, can you hear me all right? This is the follow-up for your leg.",
+   "startMs": 0,
+   "endMs": 6861
+  },
+  {
+   "speaker": "patient",
+   "text": "Yes, I can hear you. Hello doctor.",
+   "startMs": 7161,
+   "endMs": 10791
+  },
+  {
+   "speaker": "doctor",
+   "text": "It's been about three weeks since the operation on your left shin, the nail in the tibia. How has it been?",
+   "startMs": 11091,
+   "endMs": 21183
+  },
+  {
+   "speaker": "patient",
+   "text": "Better than the first week. The pain is less in the day, but at night it is still bad. Maybe six out of ten at night, two or three in the day.",
+   "startMs": 21483,
+   "endMs": 36652
+  },
+  {
+   "speaker": "doctor",
+   "text": "What are you taking for the pain?",
+   "startMs": 36952,
+   "endMs": 40582
+  },
+  {
+   "speaker": "patient",
+   "text": "The paracetamol, one gram, three times a day. And the ibuprofen you gave me, but it hurts my stomach, so I took it only some days.",
+   "startMs": 40882,
+   "endMs": 53282
+  },
+  {
+   "speaker": "doctor",
+   "text": "If the ibuprofen upsets your stomach, stop it. Keep the paracetamol as it is. Any black stools or vomiting?",
+   "startMs": 53582,
+   "endMs": 62751
+  },
+  {
+   "speaker": "patient",
+   "text": "No, nothing like that. Just burning in the stomach after.",
+   "startMs": 63051,
+   "endMs": 68066
+  },
+  {
+   "speaker": "doctor",
+   "text": "Okay. And the wound, the cut near the knee and the small ones at the ankle. How do they look?",
+   "startMs": 68366,
+   "endMs": 77996
+  },
+  {
+   "speaker": "patient",
+   "text": "The ankle ones are dry. The one near the knee is a bit red around the edge since two days. Not much.",
+   "startMs": 78296,
+   "endMs": 88849
+  },
+  {
+   "speaker": "doctor",
+   "text": "Is there any fluid coming out, any pus or bad smell?",
+   "startMs": 89149,
+   "endMs": 94625
+  },
+  {
+   "speaker": "patient",
+   "text": "No pus. A little clear water on the dressing yesterday, that's all.",
+   "startMs": 94925,
+   "endMs": 100863
+  },
+  {
+   "speaker": "doctor",
+   "text": "Have you had a fever, chills, felt hot at night?",
+   "startMs": 101163,
+   "endMs": 106178
+  },
+  {
+   "speaker": "patient",
+   "text": "No fever. My wife checked with the thermometer, it was normal.",
+   "startMs": 106478,
+   "endMs": 111954
+  },
+  {
+   "speaker": "doctor",
+   "text": "Good. Can you show me the knee wound on the camera?",
+   "startMs": 112254,
+   "endMs": 117730
+  },
+  {
+   "speaker": "patient",
+   "text": "Wait, I will move the phone. Can you see?",
+   "startMs": 118030,
+   "endMs": 122583
+  },
+  {
+   "speaker": "doctor",
+   "text": "I can see it, but the light is poor. There's some pinkness at the top end of the wound, maybe one centimetre. The wound edges look closed.",
+   "startMs": 122883,
+   "endMs": 135744
+  },
+  {
+   "speaker": "doctor",
+   "text": "I'd like to ask for a photo in better light so I can put it in your chart. Is that all right?",
+   "startMs": 136044,
+   "endMs": 146597
+  },
+  {
+   "speaker": "patient",
+   "text": "Yes, that's fine. My son can take it near the window.",
+   "startMs": 146897,
+   "endMs": 152373
+  },
+  {
+   "speaker": "doctor",
+   "text": "I am thinking about antibiotics, but I don't want to start them yet. Let's look at the photo first. If the redness spreads, or you get a fever, or pus, call us the same day.",
+   "startMs": 152673,
+   "endMs": 169226
+  },
+  {
+   "speaker": "patient",
+   "text": "Okay. Should I still put weight on the leg?",
+   "startMs": 169526,
+   "endMs": 174079
+  },
+  {
+   "speaker": "doctor",
+   "text": "Keep using both crutches. You can touch the foot down, but not full weight yet. We'll decide on more weight at the six week X-ray.",
+   "startMs": 174379,
+   "endMs": 186317
+  },
+  {
+   "speaker": "patient",
+   "text": "And the exercises for the ankle, I do them in the morning.",
+   "startMs": 186617,
+   "endMs": 192555
+  },
+  {
+   "speaker": "doctor",
+   "text": "Good, do them twice a day if you can. Any calf pain or swelling in the calf?",
+   "startMs": 192855,
+   "endMs": 201101
+  },
+  {
+   "speaker": "patient",
+   "text": "No, the calf is fine. Only the ankle swells a bit in the evening.",
+   "startMs": 201401,
+   "endMs": 208262
+  },
+  {
+   "speaker": "doctor",
+   "text": "That's expected. Raise the leg in the evening. So: stop ibuprofen, keep paracetamol, send a photo today, crutches, and we see you at six weeks with an X-ray.",
+   "startMs": 208562,
+   "endMs": 221885
+  },
+  {
+   "speaker": "patient",
+   "text": "Thank you doctor.",
+   "startMs": 222185,
+   "endMs": 223969
+  }
+ ]
+}
