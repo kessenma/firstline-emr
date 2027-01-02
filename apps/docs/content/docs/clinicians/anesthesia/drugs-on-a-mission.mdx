@@ -104,8 +104,8 @@ on this mission, with how many requests name each.
 
 <Shot id="anesdrugs-01-asked-for" where="web" alt="The Asked for part of a mission's Drugs page: four medicine names, each with 1 request, and under them the button Open this mission's requests in Medical Orders">
   Local stack with the demo seed, signed in as an admin, the anesthesia record switched on.
-  Theatre list → Drugs on this mission, scrolled to Asked for at the bottom of the page. The
-  four names are the demo's seeded orders. The Used part above it is left out of the picture.
+  Drugs on this mission, scrolled to Asked for at the bottom of the page. The four names are the
+  demo's seeded orders. The Used part above it is left out of the picture.
 </Shot>
 
 ## What the page never shows
@@ -123,17 +123,18 @@ For admins. The Admin dashboard's **Medical Orders** can be narrowed to one miss
 
 - **Mission** lists only the orders of that mission's patients. **Drugs on this mission** beside
   it leads back to the sheet.
-- Under a medicine, a line says what the sheet holds for a row of exactly that name: "On this
-  mission's sheet: on site", "not on site" or "not known". A drug kept in two strengths gets a
-  line for each, with the strength as typed.
-- The name must be the same letter for letter, capitals included. Another spelling shows no line.
-  No line says nothing about the drug: it may be on the sheet under another name.
-- The line never shows a number of the sheet, and nothing is set against the order's quantity.
+- A column, **On this mission's sheet**, says for each medicine what the sheet holds for a row
+  of exactly that name: On site, Not on site or Not known. A drug kept in two strengths shows
+  both, each with its strength as typed.
+- The name must be the same letter for letter, capitals included. Another spelling leaves the
+  column empty. An empty place says nothing about the drug: it may be on the sheet under another
+  name.
+- The column never shows a number of the sheet, and nothing is set against the order's quantity.
   Nothing is coloured.
-- An order is not fulfilled, validated or closed from the Drugs page or from the line.
+- An order is not fulfilled, validated or closed from the Drugs page or from this column.
 
-On the public demo no seeded order names a drug of Amman's sheet, so no line shows there until
-you add a row of the same name to the sheet.
+On the public demo no seeded order names a drug of Amman's sheet, so the column is empty there
+until you add a row of the same name to the sheet.
 
 ## The sheet
 <Tags of="web-only anesthesia" />
@@ -145,8 +146,8 @@ record never reads it.
 
 <Shot id="anesdrugs-02-sheet" where="web" alt="Drugs on this mission for Amman Orthopedic Mission: the In review badge, the line that the anesthesia record never reads the sheet, the filters, and the demo's made-up rows with On site, Needed and a short by line on one row">
   Local stack with the demo seed, signed in as an admin, the anesthesia record switched on.
-  Theatre list → Drugs on this mission. The rows are the demo's six made-up rows; the counts
-  are counts of vials and ampoules.
+  Admin Dashboard → Medical Orders → Mission: Amman Orthopedic Mission → Drugs on this mission.
+  The rows are the demo's six made-up rows; the counts are counts of vials and ampoules.
 </Shot>
 
 Open it in one of these ways:
@@ -198,9 +199,10 @@ Three lists open, and every box starts empty:
 3. **Used on earlier missions**: the drugs the anesthesia records of completed missions name, each
    with the number of those missions. No amounts are shown.
 
-<Shot id="anesdrugs-03-add-names" where="web" alt="Add names under the drugs sheet: the three lists, the organization's drug list open with every box empty, and the button Save the ticked names">
+<Shot id="anesdrugs-03-add-names" where="web" alt="Add names under the drugs sheet: the organization's drug list and the templates with every box empty, two names that read Already needed on the sheet, the third list with nothing in it yet, and the button Save the ticked names">
   Local stack with the demo seed, signed in as an admin. Drugs on this mission → Add names.
-  Nothing is ticked. Names only: the lists show no amount.
+  Nothing is ticked. Names only: the lists show no amount. The seed has no completed mission,
+  so the third list says it is empty.
 </Shot>
 
 Tick the names the mission needs, then select **Save the ticked names**.
