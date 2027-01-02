@@ -30,7 +30,11 @@ function native(): KeepAwakeNative | null {
   const found = module && typeof module.setActive === 'function' ? module : null;
   if (!logged) {
     logged = true;
-    console.log(`[keepAwake] native module ${found ? 'loaded' : 'missing (screen may lock)'}`);
+    // A missing module is a warning (kept in release builds); found is a progress line.
+    if (found) console.log('[keepAwake] native module loaded');
+    else if (Platform.OS === 'ios' || Platform.OS === 'android') {
+      console.warn('[keepAwake] native module missing: the screen may lock while dictating');
+    }
   }
   return found;
 }

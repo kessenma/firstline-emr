@@ -4,7 +4,8 @@
 // can't run, the button draws nothing.
 //
 // Looks like the mic in the message composer (messages/MessageInput.tsx): a round button with a
-// mic, red with a stop square while it listens.
+// mic, red with a stop square while it listens. The mic takes `primaryText` (the brand colour
+// with a contrast floor): `primary` in a teal brand's dark theme was 3.2:1 on the button.
 
 import React, { createContext, useCallback, useContext, useEffect, useRef } from 'react';
 import { Alert, StyleSheet, TouchableOpacity } from 'react-native';
@@ -91,7 +92,7 @@ export function FieldMicButton<K extends string>({ field, label, value, onChange
       {listening ? (
         <Square size={10} color={colors.textInverse} fill={colors.textInverse} />
       ) : (
-        <Mic size={14} color={colors.primary} />
+        <Mic size={14} color={colors.primaryText} />
       )}
     </TouchableOpacity>
   );
@@ -100,7 +101,7 @@ export function FieldMicButton<K extends string>({ field, label, value, onChange
 const styles = StyleSheet.create({
   button: {
     position: 'absolute',
-    top: 0,
+    top: -3,
     right: 0,
     width: 24,
     height: 24,

@@ -34,9 +34,9 @@
 		CAP000260000000000000001 /* CallLiveTranscription.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAP000160000000000000001 /* CallLiveTranscription.swift */; };
 		CC8FC49F6C8C05F33B81FC62 /* GeistMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B48DC3538D7C7E5D9233F886 /* GeistMono-Regular.ttf */; };
 		CE34B84A90542CD4785E8FD7 /* SecureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 179C87541769055F28452571 /* SecureScreen.swift */; };
+		FF57C1E3CFF186E4024F8970 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		KAWK00210000000000000001 /* KeepAwake.swift in Sources */ = {isa = PBXBuildFile; fileRef = KAWK00110000000000000001 /* KeepAwake.swift */; };
 		KAWK00220000000000000001 /* KeepAwake.m in Sources */ = {isa = PBXBuildFile; fileRef = KAWK00120000000000000001 /* KeepAwake.m */; };
-		FF57C1E3CFF186E4024F8970 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */

@@ -76,6 +76,7 @@ describe('keepAwake', () => {
   });
 
   it('without the native module (old build, jest) or on another platform it is a no-op', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     for (const [os, withModule] of [['ios', false], ['android', false], ['web', true]] as const) {
       const { holdKeepAwake, keepAwakeHolds, setActive } = load(os, withModule);
       const release = holdKeepAwake();
@@ -84,14 +85,24 @@ describe('keepAwake', () => {
       expect(keepAwakeHolds()).toBe(0);
       expect(setActive).not.toHaveBeenCalled();
     }
+    warn.mockRestore();
   });
 
-  it('says once in the log whether the native module loaded', () => {
+  it('says once in the log whether the native module loaded (missing is a warning)', () => {
     const { holdKeepAwake } = load('ios');
     holdKeepAwake()();
     holdKeepAwake()();
     const lines = log.mock.calls.map((c) => String(c[0])).filter((l) => l.startsWith('[keepAwake]'));
     expect(lines).toEqual(['[keepAwake] native module loaded']);
+
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const old = load('android', false);
+    old.holdKeepAwake()();
+    old.holdKeepAwake()();
+    expect(warn.mock.calls.map((c) => String(c[0]))).toEqual([
+      '[keepAwake] native module missing: the screen may lock while dictating',
+    ]);
+    warn.mockRestore();
   });
 
   it('keepAwakeWanted: held and in front', () => {
