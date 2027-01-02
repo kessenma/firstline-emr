@@ -13,7 +13,9 @@
 //
 // A drip (round 2) is a row of its own, as on the web's page: a line from its start to its
 // stop, or to now while it runs, with the rate written as typed where it was set and the total
-// a person entered at the right. The line is the same whatever the rate: nothing is worked out
+// a person entered at the right. A drip's rates are written one under the other, each on a
+// line of its own, so two set a minute apart can both be read; the row is one line taller for
+// each further rate (utils/anesthesia/pageDrips.ts). The line is the same whatever the rate: nothing is worked out
 // from it, and no colour follows it. A record without a drip draws what it drew before.
 import React, { useMemo, useRef, useState } from 'react';
 import { keepsLtr, scrollsUpright } from '../../../i18n/neverMirrors';
@@ -24,7 +26,7 @@ import { borderRadius, spacing, typography } from '../../../utils/theme';
 import { COLUMN_MIN, GRAPH_LINES, MINUTE_MS, buildPage, type PageDripRow, type PageRow } from '@firstline/shared/anesthesia';
 import type { CaseInfusionStep, CaseRecord } from '@firstline/shared/anesthesia';
 import { t } from '@firstline/shared/i18n';
-import { RATE_GAP, dripBar } from '../../../utils/anesthesia/pageDrips';
+import { RATE_GAP, dripBar, dripRowHeight, rateTop, type DripBar } from '../../../utils/anesthesia/pageDrips';
 import { screenReader } from '../../../utils/anesthesia/reader';
 import { VitalsMarks, yFor } from './VitalsMarks';
 
@@ -74,7 +76,7 @@ type RowKind =
   | { kind: 'header' }
   | { kind: 'section'; title: string }
   | { kind: 'row'; row: PageRow }
-  | { kind: 'drip'; row: PageDripRow }
+  | { kind: 'drip'; row: PageDripRow; bar: DripBar }
   | { kind: 'graph' }
   | { kind: 'events' };
 
@@ -83,6 +85,8 @@ const NO_STEPS: readonly CaseInfusionStep[] = [];
 /** Text rows grow with the (capped) text size so two lines of a label still fit; the graph doesn't. */
 const rowHeight = (r: RowKind, scale: number) => {
   if (r.kind === 'graph') return GRAPH_HEIGHT;
+  // A drip's row holds one line per rate, so that no rate is written over another.
+  if (r.kind === 'drip') return dripRowHeight(r.bar.marks.length, ROW_HEIGHT, scale);
   const base = r.kind === 'header' ? HEADER_HEIGHT : r.kind === 'events' ? EVENT_ROW_HEIGHT : r.kind === 'section' ? 22 : ROW_HEIGHT;
   return Math.round(base * scale);
 };
@@ -116,7 +120,10 @@ export const PageView: React.FC<{
   page.drugRows.forEach((row) => rows.push({ kind: 'row', row }));
   if (dripRows.length > 0) {
     rows.push({ kind: 'section', title: t('Drips') });
-    dripRows.forEach((row) => rows.push({ kind: 'drip', row }));
+    // A line from the start to the stop, or to now while the drip runs. Its place, weight
+    // and colour are the same whatever the rate.
+    const grid = { columnWidth, columns: count, nowMinute: (nowMs - page.columns[0].startMs) / MINUTE_MS };
+    dripRows.forEach((row) => rows.push({ kind: 'drip', row, bar: dripBar(row, grid) }));
   }
   if (page.fluidRows.length > 0) {
     rows.push({ kind: 'section', title: t('Fluids and losses') });
@@ -187,9 +194,7 @@ export const PageView: React.FC<{
               const h = heightOf(r);
               if (r.kind === 'section') return <View key={i} style={{ height: h }} />;
               if (r.kind === 'drip') {
-                // A line from the start to the stop, or to now while the drip runs. Its place,
-                // weight and colour are the same whatever the rate.
-                const bar = dripBar(r.row, { columnWidth, columns: count, nowMinute: (nowMs - page.columns[0].startMs) / MINUTE_MS });
+                const bar = r.bar;
                 const ink = { backgroundColor: colors.text };
                 return (
                   <View key={i} style={[styles.rowLine, line, { height: h, width: gridWidth }]} testID={`anesthesia-page-drip-${r.row.id}`}>
@@ -203,7 +208,8 @@ export const PageView: React.FC<{
                     {bar.marks.map((m, n) => (
                       <Text
                         key={n}
-                        style={[styles.dripRate, { color: colors.text }, m.endsAtEdge ? styles.dripRateAtEdge : { left: m.left + RATE_GAP }]}
+                        // Each rate on a line of its own, at the time it was set: none is written over another.
+                        style={[styles.dripRate, { color: colors.text, top: rateTop(m.line, textScale) }, m.endsAtEdge ? styles.dripRateAtEdge : { left: m.left + RATE_GAP }]}
                         maxFontSizeMultiplier={GRID_FONT_SCALE}
                         numberOfLines={1}
                       >
@@ -410,7 +416,6 @@ const styles = StyleSheet.create({
   },
   dripRate: {
     position: 'absolute',
-    top: 3,
     fontSize: typography.fontSize.xs,
     fontWeight: typography.fontWeight.medium,
     fontVariant: ['tabular-nums'],
