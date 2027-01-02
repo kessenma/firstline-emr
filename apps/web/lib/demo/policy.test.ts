@@ -328,6 +328,7 @@ describe("the anesthesia record on a demo", () => {
       `${A}/limit-table`,
       `${A}/list-changes`,
       `${A}/list-facts`,
+      `${A}/mission-drugs`,
       `${A}/mission-settings`,
       `${A}/requests`,
       `${A}/requests/[id]`,
@@ -403,6 +404,18 @@ describe("the anesthesia record on a demo", () => {
     expect(demoDecision("GET", `${A}/list-facts?missionId=${id}&from=2026-03-03&to=2026-03-03`)).toBe("allow");
     expect(ruleByRoute.get(`${A}/list-facts`)?.read).toBe("allow");
     expect(anesthesiaRoutes.find((r) => r.route === `${A}/list-facts`)?.methods).toEqual(["GET"]);
+  });
+
+  test("a mission's drugs are read for real, in the visitor's own space, and the route answers nothing but a read", () => {
+    expect(demoDecision("GET", `${A}/mission-drugs?missionId=${id}`)).toBe("allow");
+    expect(ruleByRoute.get(`${A}/mission-drugs`)?.read).toBe("allow");
+    expect(ruleByRoute.get(`${A}/mission-drugs`)?.write).toBeUndefined();
+    expect(anesthesiaRoutes.find((r) => r.route === `${A}/mission-drugs`)?.methods).toEqual(["GET"]);
+    // The visitor's own space: both reads behind the route filter on the session's space.
+    for (const file of ["missionUse.ts", "missionAskedFor.ts"]) {
+      const source = readFileSync(join(import.meta.dir, "..", "anesthesia", file), "utf8");
+      expect(`${file}: ${source.includes("demoSpaceFilter(")}`).toBe(`${file}: true`);
+    }
   });
 
   test("the lists' history is read for real, and the route answers nothing but a read; neither list can be saved", () => {

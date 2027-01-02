@@ -1,0 +1,79 @@
+---
+title: Drugs on a mission (in review)
+description: What a mission's Drugs page reads from the anesthesia records and from the requests for unavailable medicines, and what it is not.
+modules:
+  - anesthesia_record
+keyFiles:
+  - apps/web/components/anesthesia-drugs/MissionDrugsView.tsx
+  - apps/web/app/api/anesthesia/mission-drugs/route.ts
+  - apps/web/lib/anesthesia/missionUse.ts
+  - apps/web/lib/anesthesia/missionAskedFor.ts
+code:
+  - apps/web/components/anesthesia-drugs/MissionDrugsButton.tsx
+  - apps/web/lib/anesthesia/missionDrugsShape.ts
+  - apps/web/lib/anesthesia/missionDrugs.db.test.ts
+  - apps/web/components/anesthesia-drugs/MissionDrugsView.test.ts
+  - docs/features/anesthesia/drugs-on-a-mission/README.md
+  - docs/features/anesthesia/drugs-on-a-mission/phases/DR1-used-and-asked-for.md
+---
+
+<BetaNote />
+
+A mission's **Drugs** page shows two things the app already holds: what the mission's anesthesia
+records say was used, and which medicines were asked for. In the page's words: "Read from the
+records and the requests. Nothing here is a count of what is in the store room."
+
+It is not a stock list. The app does not know what is on a shelf. It proposes no quantity to
+bring, to order or to give, and no number on the page is a suggestion.
+
+- This is the first part. It is on the web, for admins, and it can only be read.
+- A sheet the team fills in (on site, needed) is planned and not built.
+
+## Open it
+<Tags of="web-only anesthesia" />
+
+1. Open the **Admin dashboard**, then **Missions**.
+2. In the mission's row, select **Drugs** (the pill button beside **Cases**).
+
+The button shows only while the anesthesia record is switched on. Only admins get an answer. No
+mark on a mission opens this page yet.
+
+## Used
+<Tags of="web-only anesthesia" />
+
+One line per drug and unit: the doses on the mission's anesthesia records added up, and the number
+of cases that hold one.
+
+- A struck dose is left out.
+- The unit is the one that was typed. The same drug in mg and in ml is two lines. Nothing is
+  converted, and two units are never added together.
+- A dose picked from the drug list is counted under that drug. A dose typed by hand is counted
+  under its name exactly as typed, so two spellings are two lines.
+- Nothing is rounded.
+- The lines are in the order of their names, never of a number.
+
+## Drip totals
+<Tags of="web-only anesthesia" />
+
+When a [drip](/clinicians/anesthesia/drips/) is stopped, a person can fill in its total. Each such
+total is listed here by itself, one line per drip, as it was filled in. Drip totals are not added
+to each other and are not part of the doses under **Used**. A drip stopped without a total has no
+line.
+
+## Asked for
+<Tags of="web-only anesthesia" />
+
+The medicines named in the requests for unavailable medicines (medication orders) of the patients
+on this mission, with how many requests name each.
+
+- A name is counted as typed: spaces at the ends are dropped and capitals do not matter. Nothing
+  is matched to a drug list, so two spellings are two lines.
+- A request that names a medicine twice counts once for it.
+- The dosage and the quantity of a request are not shown or added up.
+
+## What the page never shows
+<Tags of="web-only anesthesia" />
+
+- No patient, no case and no member of staff.
+- No comparison of what was used with what was asked for.
+- No colour, mark or order that says a number is high or low.
