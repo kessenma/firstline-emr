@@ -8,6 +8,7 @@ import { t } from '@firstline/shared/i18n';
 import { useThemeColors } from '../contexts/ThemeContext';
 import ProfileScreen from '../screens/ProfileScreen';
 import TryDictationScreen from '../screens/user-profile/TryDictationScreen';
+import VoiceCommandsScreen from '../screens/user-profile/VoiceCommandsScreen';
 import { typeStyles } from '../theme/typography';
 
 export type ProfileStackParamList = {
@@ -18,6 +19,8 @@ export type ProfileStackParamList = {
   ProfileMain: { open?: 'twoFactor' | 'missions'; at?: number } | undefined;
   /** Try note dictation without a patient (Profile > AI model downloads > Voice Dictation). */
   TryDictation: undefined;
+  /** The person's voice command words (same place, Voice commands). */
+  VoiceCommands: undefined;
 };
 
 /** The settings screens a sheet of the profile can open (ModelDownloadsSheet). */
@@ -53,6 +56,11 @@ export function ProfileStackNavigator() {
         name="TryDictation"
         component={TryDictationScreen}
         options={{ title: t('Try note dictation') }}
+      />
+      <Stack.Screen
+        name="VoiceCommands"
+        component={VoiceCommandsScreen}
+        options={{ title: t('Voice commands') }}
       />
     </Stack.Navigator>
   );

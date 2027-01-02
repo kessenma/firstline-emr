@@ -156,6 +156,7 @@ export const ModelDownloadsSheet: React.FC<ModelDownloadsSheetProps> = ({
         >
           <VoiceDictationSection
             onTryDictation={onOpenScreen ? () => requestScreen('TryDictation') : undefined}
+            onVoiceCommands={onOpenScreen ? () => requestScreen('VoiceCommands') : undefined}
           />
         </View>
       )}

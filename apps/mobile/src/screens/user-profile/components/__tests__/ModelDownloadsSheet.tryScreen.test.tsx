@@ -1,4 +1,5 @@
-// AI model downloads > Voice Dictation > Test opens the try screen (ModelDownloadsSheet.tsx).
+// AI model downloads > Voice Dictation > Test (and Voice commands) open their screens
+// (ModelDownloadsSheet.tsx).
 // Held here:
 // - Test closes the downloads sheet first; the screen opens only once the sheet has gone
 //   (BottomSheet's onDismissed), never while it is still on screen;
@@ -26,10 +27,15 @@ jest.mock('../TranslationModelSection', () => ({ TranslationModelSection: () => 
 jest.mock('../VoiceDictationSection', () => {
   const { TouchableOpacity: T, Text: X } = require('react-native');
   return {
-    VoiceDictationSection: ({ onTryDictation }: { onTryDictation?: () => void }) => (
-      <T testID="try" onPress={onTryDictation} disabled={!onTryDictation}>
-        <X>Test</X>
-      </T>
+    VoiceDictationSection: ({ onTryDictation, onVoiceCommands }: { onTryDictation?: () => void; onVoiceCommands?: () => void }) => (
+      <>
+        <T testID="try" onPress={onTryDictation} disabled={!onTryDictation}>
+          <X>Test</X>
+        </T>
+        <T testID="commands" onPress={onVoiceCommands} disabled={!onVoiceCommands}>
+          <X>Voice commands</X>
+        </T>
+      </>
     ),
   };
 });
@@ -92,6 +98,15 @@ describe('ModelDownloadsSheet: the try screen', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     act(() => mockSheet.onDismissed?.());
     expect(onOpenScreen).toHaveBeenCalledTimes(1);
+  });
+
+  it('Voice commands opens its screen the same way', () => {
+    const { getByTestId, onClose, onOpenScreen } = setup();
+    fireEvent.press(getByTestId('commands'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onOpenScreen).not.toHaveBeenCalled();
+    act(() => mockSheet.onDismissed?.());
+    expect(onOpenScreen).toHaveBeenCalledWith('VoiceCommands');
   });
 
   it('a plain close opens nothing', () => {

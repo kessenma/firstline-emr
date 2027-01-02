@@ -22,6 +22,8 @@ import {
   Brain,
   Volume2,
   FlaskConical,
+  MessageSquareText,
+  ChevronRight,
 } from 'lucide-react-native';
 import { NetworkModeSwitch } from '../../../components/ui/NetworkModeSwitch';
 import { useThemeColors } from '../../../contexts/ThemeContext';
@@ -52,9 +54,11 @@ function formatProgress(progress: number): string {
 interface VoiceDictationSectionProps {
   /** Open the try screen (navigation/ProfileStackNavigator.tsx); the sheet closes first. */
   onTryDictation?: () => void;
+  /** Open the Voice commands screen (same stack); the sheet closes first. */
+  onVoiceCommands?: () => void;
 }
 
-export const VoiceDictationSection: React.FC<VoiceDictationSectionProps> = ({ onTryDictation }) => {
+export const VoiceDictationSection: React.FC<VoiceDictationSectionProps> = ({ onTryDictation, onVoiceCommands }) => {
   const colors = useThemeColors();
   const {
     llmModel,
@@ -344,6 +348,29 @@ export const VoiceDictationSection: React.FC<VoiceDictationSectionProps> = ({ on
             {SENSITIVITY_DESCRIPTIONS[sensitivity]}
           </Text>
         </View>
+
+        {/* Voice commands — the person's own words (screens/user-profile/VoiceCommandsScreen.tsx) */}
+        <TouchableOpacity
+          style={[
+            styles.tryItCard,
+            { backgroundColor: colors.surface, borderColor: colors.border, marginBottom: spacing.md },
+          ]}
+          onPress={onVoiceCommands}
+          disabled={!onVoiceCommands}
+          accessibilityRole="button"
+          testID="voice-commands-row"
+        >
+          <MessageSquareText size={20} color={colors.primary} />
+          <View style={styles.tryItTextContainer}>
+            <Text style={[styles.tryItTitle, { color: colors.text }]}>
+              {t('Voice commands')}
+            </Text>
+            <Text style={[styles.tryItDesc, { color: colors.textSecondary }]}>
+              {t('Choose the words that move to the next field, go back, pause, redo and save.')}
+            </Text>
+          </View>
+          <ChevronRight size={20} color={colors.textSecondary} />
+        </TouchableOpacity>
 
         {/* Storage summary */}
         {totalStorageUsed > 0 && (
