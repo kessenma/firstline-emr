@@ -12,6 +12,11 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  SHEET_NEEDED_NUMBER_MESSAGE,
+  SHEET_NUMBER_MESSAGE,
+  SHEET_NUMBER_NEEDS_UNIT_MESSAGE,
+  SHEET_ON_SITE_NUMBER_MESSAGE,
+  readSheetNumber,
   samePartValues,
   type DrugSheetResponse,
   type DrugSheetRowView,
@@ -48,43 +53,61 @@ const draftOf = (row: DrugSheetRowView): SheetDraft => ({
   rowId: row.id,
   name: row.name,
   strength: row.strength ?? "",
+  amountUnit: row.amountUnit ?? "",
   onSite: row.onSite,
+  amount: numberText(row.amount),
   amountNote: row.amountNote ?? "",
   needed: row.needed,
+  neededAmount: numberText(row.neededAmount),
   neededNote: row.neededNote ?? "",
   note: row.note ?? "",
 });
 
-const EMPTY_DRAFT: SheetDraft = { rowId: null, name: "", strength: "", onSite: "not_known", amountNote: "", needed: false, neededNote: "", note: "" };
+const EMPTY_DRAFT: SheetDraft = { rowId: null, name: "", strength: "", amountUnit: "", onSite: "not_known", amount: "", amountNote: "", needed: false, neededAmount: "", neededNote: "", note: "" };
 
 const orNull = (text: string) => (text.trim() === "" ? null : text.trim());
+/** A stored number as the field shows it: its own digits. */
+const numberText = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n));
 
-/** The three parts as the form holds them. */
-function partsOfDraft(draft: SheetDraft, row: DrugSheetRowView | null) {
+/** What the form cannot send yet, in the server's own sentences. Empty when it can be sent. */
+export function draftProblems(draft: SheetDraft): string[] {
+  const problems: string[] = [];
+  const amount = readSheetNumber(draft.amount);
+  const neededAmount = readSheetNumber(draft.neededAmount);
+  if (amount === undefined || neededAmount === undefined) problems.push(SHEET_NUMBER_MESSAGE);
+  if ((amount || neededAmount) && draft.amountUnit.trim() === "") problems.push(SHEET_NUMBER_NEEDS_UNIT_MESSAGE);
+  if (amount && draft.onSite !== "yes") problems.push(SHEET_ON_SITE_NUMBER_MESSAGE);
+  if (neededAmount && !draft.needed) problems.push(SHEET_NEEDED_NUMBER_MESSAGE);
+  return problems;
+}
+
+/** The three parts as the form holds them. A number is sent as the digits that were typed. */
+function partsOfDraft(draft: SheetDraft) {
   return {
-    on_site: { onSite: draft.onSite, amount: row?.amount ?? null, amountNote: orNull(draft.amountNote) },
-    needed: { needed: draft.needed, neededAmount: row?.neededAmount ?? null, neededNote: orNull(draft.neededNote) },
-    row: { amountUnit: row?.amountUnit ?? null, note: orNull(draft.note) },
+    on_site: { onSite: draft.onSite, amount: readSheetNumber(draft.amount) ?? null, amountNote: orNull(draft.amountNote) },
+    needed: { needed: draft.needed, neededAmount: readSheetNumber(draft.neededAmount) ?? null, neededNote: orNull(draft.neededNote) },
+    row: { amountUnit: orNull(draft.amountUnit), note: orNull(draft.note) },
   };
 }
 
 /** The body of a save: only the parts that differ from the row the form was opened on. */
 export function saveBodyOf(draft: SheetDraft, row: DrugSheetRowView | null, typedAt: string): SheetSaveBody | null {
-  const parts = partsOfDraft(draft, row);
+  const parts = partsOfDraft(draft);
+  const unit = parts.row.amountUnit;
   const body: SheetSaveBody = row ? { rowId: row.id, add: null } : { rowId: null, add: { drugKey: null, name: draft.name.trim(), strength: orNull(draft.strength) } };
   let changed = !row;
   const blank = { onSite: "not_known", amount: null, amountNote: null, needed: false, neededAmount: null, neededNote: null, amountUnit: null, note: null };
   const before = row ?? blank;
   if (!samePartValues("on_site", parts.on_site, before)) {
-    body.onSite = { onSite: parts.on_site.onSite, amountNote: parts.on_site.amountNote, typedAt, seen: row ? { onSite: row.onSite, amountNote: row.amountNote } : null };
+    body.onSite = { ...parts.on_site, unit, typedAt, seen: row ? { onSite: row.onSite, amount: row.amount, amountNote: row.amountNote } : null };
     changed = true;
   }
   if (!samePartValues("needed", parts.needed, before)) {
-    body.needed = { needed: parts.needed.needed, neededNote: parts.needed.neededNote, typedAt, seen: row ? { needed: row.needed, neededNote: row.neededNote } : null };
+    body.needed = { ...parts.needed, unit, typedAt, seen: row ? { needed: row.needed, neededAmount: row.neededAmount, neededNote: row.neededNote } : null };
     changed = true;
   }
   if (!samePartValues("row", parts.row, before)) {
-    body.rest = { note: parts.row.note, typedAt, seen: row ? { note: row.note } : null };
+    body.rest = { ...parts.row, typedAt, seen: row ? { amountUnit: row.amountUnit, note: row.note } : null };
     changed = true;
   }
   return changed ? body : null;
@@ -103,6 +126,12 @@ export function outcomeLines(outcomes: SheetPartOutcome[], formatWhenFn: (iso: s
           value: partValueWords(part, o.stands.values),
           when: o.stands.at ? formatWhenFn(o.stands.at) : "",
         }),
+      );
+    } else if (o.outcome === "unit_changed") {
+      lines.push(
+        o.unit
+          ? t("{part}: the unit of this row is now {unit}. Your number was not stored. Type it again in that unit. What you typed is in the history.", { part: partWord(part), unit: o.unit })
+          : t("{part}: this row has no unit any more. Your number was not stored. What you typed is in the history.", { part: partWord(part) }),
       );
     } else if (o.outcome === "saved" && o.replaced) {
       lines.push(
@@ -200,6 +229,11 @@ export function MissionDrugSheetPage({ mission, isAdmin }: MissionDrugSheetPageP
     if (!sheet || !draft || busy) return;
     const row = draft.rowId ? (sheet.rows.find((r) => r.id === draft.rowId) ?? null) : null;
     if (draft.rowId && !row) return;
+    const problems = draftProblems(draft);
+    if (problems.length > 0) {
+      setNotice({ rowId: draft.rowId, problem: true, lines: problems });
+      return;
+    }
     const body = saveBodyOf(draft, row, new Date().toISOString());
     if (!body) {
       setDraft(null);
@@ -296,7 +330,29 @@ export function MissionDrugSheetPage({ mission, isAdmin }: MissionDrugSheetPageP
           setDraft(EMPTY_DRAFT);
           setNotice(null);
         },
-        change: (patch) => setDraft((was) => (was ? { ...was, ...patch } : was)),
+        change: (patch) => {
+          if (!draft) return;
+          const next = { ...draft, ...patch };
+          // The unit of a row with numbers: both numbers were counted in the old unit.
+          if (patch.amountUnit !== undefined && patch.amountUnit.trim() !== draft.amountUnit.trim() && (draft.amount.trim() !== "" || draft.neededAmount.trim() !== "")) {
+            if (!window.confirm(t("Changing the unit clears both numbers of this row. The history keeps them. Change the unit?"))) return;
+            next.amount = "";
+            next.neededAmount = "";
+          }
+          // On site away from Yes while it has a number: the number goes with Yes only.
+          if (patch.onSite !== undefined && patch.onSite !== "yes" && draft.amount.trim() !== "") {
+            if (!window.confirm(t("A number on site goes with Yes only. Clear the number?"))) return;
+            next.amount = "";
+          }
+          // A needed number is typed for a drug that is needed: the tick goes on, where the person sees it.
+          if (patch.neededAmount !== undefined && patch.neededAmount.trim() !== "") next.needed = true;
+          // Taking the tick off a row with a needed number: the number goes with the tick.
+          if (patch.needed === false && draft.neededAmount.trim() !== "") {
+            if (!window.confirm(t("A needed number goes with the Needed tick. Clear the number?"))) return;
+            next.neededAmount = "";
+          }
+          setDraft(next);
+        },
         cancel: () => setDraft(null),
         save: () => void onSave(),
         history: onHistory,

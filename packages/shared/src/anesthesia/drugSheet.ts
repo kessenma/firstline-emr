@@ -14,6 +14,7 @@
 // only the parts the person changed, each whole, with the time it was typed.
 import { camelKeys, isUuid, type ValidationResult } from './api';
 import { bool, has, listed, oneOf, text, type Body } from './bodyRead';
+import { DRAFT_LABEL } from './catalog';
 import { LEAD_IN_SENTENCE, leadsMission, mayChangeMissionAnesthesia, maySeeMissionAnesthesia, type MissionStanding } from './leadRights';
 import type { SheetKeepers } from './missionSettings';
 
@@ -149,6 +150,38 @@ export function partStamp(row: DrugSheetRow, part: SheetPart): { byName: string 
   return { byName: row.updatedByName, at: row.updatedAt };
 }
 
+// ── Numbers (phase DR2A; the plan's "What the app does with a number") ─────────────────────
+//
+// A number is what a person typed, in the row's one count unit. The app stores it and shows it
+// with who typed it and when. It works nothing out of it: no sum, no difference between two
+// numbers, no comparison, no order, no conversion, no rounding. A number that is not a whole
+// number in range is refused, never changed into one.
+
+/** DRAFT, NOT YET CHECKED BY A CLINICIAN: the units a row's count can be in. A typed word is taken too. */
+export const SHEET_UNITS = ['ampoules', 'vials', 'bottles', 'bags', 'tablets', 'tubes', 'boxes'] as const;
+export const SHEET_UNITS_NOTE = DRAFT_LABEL;
+
+/** Whole, from 1 to 999999 (a draft): one to six digits, the first not a zero. */
+const SHEET_NUMBER = /^[1-9][0-9]{0,5}$/;
+
+export const SHEET_NUMBER_MESSAGE = 'A number is a whole number from 1 to 999999, typed in digits. Anything else goes in the note.';
+export const SHEET_NUMBER_NEEDS_UNIT_MESSAGE = "A number needs the row's count unit. Choose the unit first.";
+export const SHEET_ON_SITE_NUMBER_MESSAGE = 'A number on site goes with Yes only.';
+export const SHEET_NEEDED_NUMBER_MESSAGE = 'A needed number goes with the Needed tick.';
+
+/**
+ * Reads a typed number: the number itself, null for nothing typed, undefined for anything that
+ * is not a whole number from 1 to 999999 written in digits ("0", "20.5", "-3", "1000000",
+ * "020", "2e1", "twenty"). It is read by its digits and never rounded or cut to fit.
+ */
+export function readSheetNumber(v: unknown): number | null | undefined {
+  if (v === null || v === undefined) return null;
+  if (typeof v !== 'string' && typeof v !== 'number') return undefined;
+  const typed = String(v).trim();
+  if (typed === '') return null;
+  return SHEET_NUMBER.test(typed) ? Number(typed) : undefined;
+}
+
 // ── Who may read and who may keep the sheet (D7) ───────────────────────────────────────────
 
 /** One account's standing on the sheet's mission. */
@@ -227,6 +260,11 @@ export interface SheetPartInput<P extends SheetPart> {
   typedAt: string;
   /** The part as the sender last saw it. Left out: the sender says nothing about it. */
   seen: SheetPartValues[P] | null;
+  /**
+   * With a number: the row's count unit as the sender saw it. When the row's unit is another by
+   * the time the save arrives, the number is not stored and the sender is told (D11).
+   */
+  unit: string | null;
 }
 
 /** What PUT /api/anesthesia/drug-sheet takes: one row, new or stored, and the parts that changed. */
@@ -246,7 +284,9 @@ export type SheetPartOutcome =
   /** Stored. `replaced` is set when it took the place of a value the sender had not seen. */
   | { part: SheetPart; outcome: 'saved'; replaced: SheetPartStamp | null }
   /** Someone typed this part later than the sender did: theirs stands, the sender's is in the history. */
-  | { part: SheetPart; outcome: 'not_kept'; stands: SheetPartStamp };
+  | { part: SheetPart; outcome: 'not_kept'; stands: SheetPartStamp }
+  /** The number was typed in a unit the row no longer has: not stored; it is in the history. `unit` is the row's now. */
+  | { part: SheetPart; outcome: 'unit_changed'; unit: string | null };
 
 /** A part's values with who typed them and when. */
 export interface SheetPartStamp {
@@ -284,7 +324,10 @@ function readOnSite(b: Body, errors: string[], where: string): OnSiteValues | nu
   if (onSite === null) errors.push(`${where}.onSite must be ${listed(ON_SITE_VALUES)}.`);
   const amountNote = text(b.amountNote, DRUG_SHEET_LIMITS.amountNote);
   if (amountNote === undefined) errors.push(`${where}.amountNote is text of at most ${DRUG_SHEET_LIMITS.amountNote} characters.`);
-  return onSite === null || amountNote === undefined ? null : { onSite, amount: null, amountNote };
+  const amount = readSheetNumber(b.amount);
+  if (amount === undefined) errors.push(`${where}.amount: ${SHEET_NUMBER_MESSAGE}`);
+  else if (amount !== null && onSite !== null && onSite !== 'yes') errors.push(`${where}.amount: ${SHEET_ON_SITE_NUMBER_MESSAGE}`);
+  return onSite === null || amountNote === undefined || amount === undefined || errors.length > 0 ? null : { onSite, amount, amountNote };
 }
 
 function readNeeded(b: Body, errors: string[], where: string): NeededValues | null {
@@ -292,21 +335,27 @@ function readNeeded(b: Body, errors: string[], where: string): NeededValues | nu
   if (needed === null) errors.push(`${where}.needed must be true or false.`);
   const neededNote = text(b.neededNote, DRUG_SHEET_LIMITS.neededNote);
   if (neededNote === undefined) errors.push(`${where}.neededNote is text of at most ${DRUG_SHEET_LIMITS.neededNote} characters.`);
-  return needed === null || neededNote === undefined ? null : { needed, neededAmount: null, neededNote };
+  const neededAmount = readSheetNumber(b.neededAmount);
+  if (neededAmount === undefined) errors.push(`${where}.neededAmount: ${SHEET_NUMBER_MESSAGE}`);
+  // The form ticks Needed when a number is typed, where the person sees it. Nothing is ticked here.
+  else if (neededAmount !== null && needed === false) errors.push(`${where}.neededAmount: ${SHEET_NEEDED_NUMBER_MESSAGE}`);
+  return needed === null || neededNote === undefined || neededAmount === undefined || errors.length > 0 ? null : { needed, neededAmount, neededNote };
 }
 
 function readRest(b: Body, errors: string[], where: string): RestValues | null {
   const note = text(b.note, DRUG_SHEET_LIMITS.note);
   if (note === undefined) errors.push(`${where}.note is text of at most ${DRUG_SHEET_LIMITS.note} characters.`);
-  return note === undefined ? null : { amountUnit: null, note };
+  const amountUnit = text(b.amountUnit, DRUG_SHEET_LIMITS.amountUnit);
+  if (amountUnit === undefined) errors.push(`${where}.amountUnit is a word of at most ${DRUG_SHEET_LIMITS.amountUnit} characters.`);
+  return note === undefined || amountUnit === undefined ? null : { amountUnit, note };
 }
 
 const READERS = { on_site: readOnSite, needed: readNeeded, row: readRest } as const;
 /** The keys a part's body may hold: its fields that can be typed, and the two about the save. */
 const PART_BODY_KEYS: Record<SheetPart, readonly string[]> = {
-  on_site: ['onSite', 'amountNote', 'typedAt', 'seen'],
-  needed: ['needed', 'neededNote', 'typedAt', 'seen'],
-  row: ['note', 'typedAt', 'seen'],
+  on_site: ['onSite', 'amount', 'amountNote', 'unit', 'typedAt', 'seen'],
+  needed: ['needed', 'neededAmount', 'neededNote', 'unit', 'typedAt', 'seen'],
+  row: ['amountUnit', 'note', 'typedAt', 'seen'],
 };
 
 function readPart<P extends SheetPart>(part: P, raw: unknown, errors: string[]): SheetPartInput<P> | null {
@@ -320,6 +369,7 @@ function readPart<P extends SheetPart>(part: P, raw: unknown, errors: string[]):
     if (!PART_BODY_KEYS[part].includes(key)) errors.push(`${where}.${key} is not a field of this part of a row.`);
   }
   const read = READERS[part] as (b: Body, errors: string[], where: string) => SheetPartValues[P] | null;
+  const before = errors.length;
   const values = read(b, errors, where);
   if (!isIsoTime(b.typedAt)) errors.push(`${where}.typedAt must be the time it was typed (ISO).`);
   let seen: SheetPartValues[P] | null = null;
@@ -328,8 +378,13 @@ function readPart<P extends SheetPart>(part: P, raw: unknown, errors: string[]):
     if (!s) errors.push(`${where}.seen must be an object.`);
     else seen = read(s, errors, `${where}.seen`);
   }
-  if (values === null || !isIsoTime(b.typedAt)) return null;
-  return { values, typedAt: b.typedAt, seen };
+  // A number is sent with the unit the sender saw beside it.
+  const unit = part === 'row' ? null : text(b.unit, DRUG_SHEET_LIMITS.amountUnit);
+  if (unit === undefined) errors.push(`${where}.unit is a word of at most ${DRUG_SHEET_LIMITS.amountUnit} characters.`);
+  const numbered = values !== null && ((values as Partial<OnSiteValues>).amount ?? (values as Partial<NeededValues>).neededAmount ?? null) !== null;
+  if (numbered && !unit) errors.push(`${where}: ${SHEET_NUMBER_NEEDS_UNIT_MESSAGE}`);
+  if (values === null || errors.length > before) return null;
+  return { values, typedAt: b.typedAt as string, seen, unit: unit ?? null };
 }
 
 /** Reads the body of a save. Any field that is not the sheet's is refused. */

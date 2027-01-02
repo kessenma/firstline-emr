@@ -528,6 +528,151 @@ describe.skipIf(!url)("a mission's drugs sheet on a scratch database", () => {
     }
   });
 
+  // ── Numbers (phase DR2A). Every number here is plainly a test value: a count of made-up containers. ──
+
+  const rowOf = async (m: { id: string }, rowId: string) => (await sheetOf(people.lead, m)).rows.find((r) => r.id === rowId)!;
+  const linesOf = async (m: { id: string }, rowId: string) => (await get(people.lead, `?missionId=${m.id}&rowId=${rowId}`)).body.changes as { part: string; before: any; after: any; kept: boolean; byName: string }[];
+
+  test("a number is stored as it was typed, in the row's unit, with who typed it and when; anything else is refused and nothing is stored", async () => {
+    const row = await addRow(people.lead, A, "Testdrug Numbers");
+    const typedAt = at(9);
+    // A row with no unit takes no number, and nothing of that save is stored: not its note either.
+    const lines = await historyCount(row.id);
+    const noUnit = await send(people.lead, "PUT", { missionId: A.id, rowId: row.id, rest: { note: "made-up, must not stay", typedAt }, onSite: { onSite: "yes", amount: 20, unit: "testboxes", typedAt } });
+    expect({ status: noUnit.status, code: noUnit.body?.code, details: noUnit.body?.details }).toEqual({ status: 400, code: "invalid", details: ["A number needs the row's count unit. Choose the unit first."] });
+    expect(await rowOf(A, row.id)).toMatchObject({ onSite: "not_known", amount: null, amountUnit: null, note: null });
+    expect(await historyCount(row.id)).toBe(lines);
+    // The unit and both numbers in one save.
+    const saved = await send(people.lead, "PUT", {
+      missionId: A.id,
+      rowId: row.id,
+      rest: { amountUnit: "testboxes", typedAt },
+      onSite: { onSite: "yes", amount: 20, unit: "testboxes", typedAt },
+      needed: { needed: true, neededAmount: "40", unit: "testboxes", typedAt },
+    });
+    expect(saved.status).toBe(200);
+    expect((saved.body as DrugSheetSaveResponse).row).toMatchObject({ amountUnit: "testboxes", onSite: "yes", amount: 20, onSiteByName: "Made-up lead", onSiteAt: typedAt, needed: true, neededAmount: 40, neededByName: "Made-up lead", neededAt: typedAt });
+    // A member who only reads is shown the same digits, and the answer holds nothing worked out of them.
+    const read = (await sheetOf(people.surgeon, A)).rows.find((r) => r.id === row.id)!;
+    expect(read).toMatchObject({ amount: 20, neededAmount: 40, amountUnit: "testboxes" });
+    expect(Object.keys(read).filter((k) => /short|enough|total|sum|diff|left|remaining/i.test(k))).toEqual([]);
+    // The history has each number with the unit it was typed in.
+    const history = await linesOf(A, row.id);
+    expect(history.find((l) => l.part === "on_site")?.after).toMatchObject({ onSite: "yes", amount: 20, unit: "testboxes" });
+    expect(history.find((l) => l.part === "needed")?.after).toMatchObject({ needed: true, neededAmount: 40, unit: "testboxes" });
+    // What is not a whole number from 1 to 999999 is refused, never rounded or cut; so is a number that does not go with its part.
+    const before = await historyCount(row.id);
+    const t2 = at(1);
+    const bad: unknown[] = [
+      ...[0, 20.5, -1, 1000000, "lots", "020", "2e1"].flatMap((n) => [
+        { missionId: A.id, rowId: row.id, onSite: { onSite: "yes", amount: n, unit: "testboxes", typedAt: t2 } },
+        { missionId: A.id, rowId: row.id, needed: { needed: true, neededAmount: n, unit: "testboxes", typedAt: t2 } },
+      ]),
+      { missionId: A.id, rowId: row.id, onSite: { onSite: "no", amount: 7, unit: "testboxes", typedAt: t2 } },
+      { missionId: A.id, rowId: row.id, onSite: { onSite: "not_known", amount: 7, unit: "testboxes", typedAt: t2 } },
+      { missionId: A.id, rowId: row.id, needed: { needed: false, neededAmount: 7, unit: "testboxes", typedAt: t2 } },
+      { missionId: A.id, rowId: row.id, onSite: { onSite: "yes", amount: 7, typedAt: t2 } },
+      { missionId: A.id, rowId: row.id, rest: { amountUnit: "x".repeat(17), typedAt: t2 } },
+    ];
+    for (const body of bad) {
+      const r = await send(people.lead, "PUT", body);
+      expect({ body, status: r.status, code: r.body?.code }).toEqual({ body, status: 400, code: "invalid" });
+    }
+    expect(await historyCount(row.id)).toBe(before);
+    expect(await rowOf(A, row.id)).toMatchObject({ amount: 20, neededAmount: 40, amountUnit: "testboxes" });
+    // The ends of the range come back digit for digit.
+    const ends = await send(people.lead, "PUT", { missionId: A.id, rowId: row.id, onSite: { onSite: "yes", amount: 999999, unit: "testboxes", typedAt: t2 }, needed: { needed: true, neededAmount: 1, unit: "testboxes", typedAt: t2 } });
+    expect((ends.body as DrugSheetSaveResponse).row).toMatchObject({ amount: 999999, neededAmount: 1 });
+    // A number is cleared by sending none; the history keeps the one that was there.
+    const cleared = await send(people.lead, "PUT", { missionId: A.id, rowId: row.id, onSite: { onSite: "yes", amount: null, typedAt: at(0) } });
+    expect((cleared.body as DrugSheetSaveResponse).row).toMatchObject({ onSite: "yes", amount: null, neededAmount: 1 });
+    expect((await linesOf(A, row.id))[0]).toMatchObject({ part: "on_site", kept: true, before: { amount: 999999, unit: "testboxes" }, after: { amount: null } });
+    // Someone who reads and does not keep stores no number.
+    expect((await send(people.surgeon, "PUT", { missionId: A.id, rowId: row.id, onSite: { onSite: "yes", amount: 3, unit: "testboxes", typedAt: at(0) } })).status).toBe(403);
+    expect((await rowOf(A, row.id)).amount).toBeNull();
+  });
+
+  test("a change of the unit clears both numbers of the row in the same save, and the history has them", async () => {
+    const row = await addRow(people.lead, A, "Testdrug Unit Change");
+    const typedAt = at(20);
+    // A first unit on a row without numbers clears nothing and leaves one line.
+    const first = await historyCount(row.id);
+    await send(people.lead, "PUT", { missionId: A.id, rowId: row.id, rest: { amountUnit: "testboxes", typedAt } });
+    expect(await historyCount(row.id)).toBe(first + 1);
+    await send(people.lead, "PUT", { missionId: A.id, rowId: row.id, onSite: { onSite: "yes", amount: 20, unit: "testboxes", typedAt }, needed: { needed: true, neededAmount: 40, neededNote: "made-up", unit: "testboxes", typedAt } });
+    const lines = await historyCount(row.id);
+    const changed = await send(people.admin, "PUT", { missionId: A.id, rowId: row.id, rest: { amountUnit: "testbags", typedAt: at(2), seen: { amountUnit: "testboxes", note: null } } });
+    expect(changed.status).toBe(200);
+    // Both numbers are gone; the rest of each part, and who typed it and when, is as it was.
+    expect((changed.body as DrugSheetSaveResponse).row).toMatchObject({
+      amountUnit: "testbags", onSite: "yes", amount: null, onSiteByName: "Made-up lead", onSiteAt: typedAt, needed: true, neededAmount: null, neededNote: "made-up", neededByName: "Made-up lead", neededAt: typedAt, updatedByName: "Made-up admin",
+    });
+    // Three lines: the unit, and one per number that was cleared, each with the number and the unit it was in.
+    expect(await historyCount(row.id)).toBe(lines + 3);
+    const history = await linesOf(A, row.id);
+    const onSite = history.find((l) => l.part === "on_site" && l.after.unitChangedTo)!;
+    const needed = history.find((l) => l.part === "needed" && l.after.unitChangedTo)!;
+    expect(onSite).toMatchObject({ kept: true, byName: "Made-up admin", before: { onSite: "yes", amount: 20, unit: "testboxes", byName: "Made-up lead" }, after: { onSite: "yes", amount: null, unitChangedTo: "testbags" } });
+    expect(needed).toMatchObject({ kept: true, byName: "Made-up admin", before: { needed: true, neededAmount: 40, unit: "testboxes" }, after: { needed: true, neededAmount: null, unitChangedTo: "testbags" } });
+    // A new unit with new numbers in one save: the numbers typed for the new unit are the ones stored.
+    const again = await send(people.lead, "PUT", {
+      missionId: A.id,
+      rowId: row.id,
+      rest: { amountUnit: "testtubes", typedAt: at(1), seen: { amountUnit: "testbags", note: null } },
+      onSite: { onSite: "yes", amount: 7, unit: "testtubes", typedAt: at(1), seen: { onSite: "yes", amount: null, amountNote: null } },
+    });
+    expect((again.body as DrugSheetSaveResponse).row).toMatchObject({ amountUnit: "testtubes", amount: 7, neededAmount: null });
+    // Taking the unit off clears the number too.
+    const off = await send(people.lead, "PUT", { missionId: A.id, rowId: row.id, rest: { amountUnit: null, typedAt: at(0) } });
+    expect((off.body as DrugSheetSaveResponse).row).toMatchObject({ amountUnit: null, amount: null, neededAmount: null, onSite: "yes" });
+    expect((await linesOf(A, row.id)).find((l) => l.part === "on_site" && l.before.amount === 7)).toMatchObject({ before: { unit: "testtubes" }, after: { amount: null, unitChangedTo: null } });
+  });
+
+  test("a number typed in a unit the row no longer has is not stored: the saver is told, and the history keeps what was typed", async () => {
+    const row = await addRow(people.lead, A, "Testdrug Old Unit");
+    await send(people.lead, "PUT", { missionId: A.id, rowId: row.id, rest: { amountUnit: "testbags", typedAt: at(30) } });
+    await send(people.lead, "PUT", { missionId: A.id, rowId: row.id, onSite: { onSite: "yes", amount: 5, unit: "testbags", typedAt: at(30) } });
+    const lines = await historyCount(row.id);
+    // The admin's form was opened while the row still counted in testboxes.
+    const late = await send(people.admin, "PUT", { missionId: A.id, rowId: row.id, onSite: { onSite: "yes", amount: 12, unit: "testboxes", typedAt: at(1) }, needed: { needed: true, neededAmount: 30, unit: "testboxes", typedAt: at(1) } });
+    expect(late.status).toBe(200);
+    expect((late.body as DrugSheetSaveResponse).outcomes).toEqual([
+      { part: "on_site", outcome: "unit_changed", unit: "testbags" },
+      { part: "needed", outcome: "unit_changed", unit: "testbags" },
+    ]);
+    // Nothing of it is on the row: 12 testboxes is not 12 testbags, and the tick that came with the number is not set.
+    expect((late.body as DrugSheetSaveResponse).row).toMatchObject({ amountUnit: "testbags", amount: 5, onSiteByName: "Made-up lead", needed: false, neededAmount: null });
+    expect(await historyCount(row.id)).toBe(lines + 2);
+    const [a, b] = await linesOf(A, row.id);
+    expect([a, b].map((l) => l.kept)).toEqual([false, false]);
+    expect([a, b].find((l) => l.part === "on_site")).toMatchObject({ byName: "Made-up admin", after: { onSite: "yes", amount: 12, unit: "testboxes" }, before: { amount: 5, unit: "testbags" } });
+    expect([a, b].find((l) => l.part === "needed")).toMatchObject({ after: { needed: true, neededAmount: 30, unit: "testboxes" } });
+    // A part without a number is not held back by the unit: a note goes through.
+    const note = await send(people.admin, "PUT", { missionId: A.id, rowId: row.id, needed: { needed: true, neededNote: "made-up", typedAt: at(0) } });
+    expect((note.body as DrugSheetSaveResponse).outcomes).toEqual([{ part: "needed", outcome: "saved", replaced: null }]);
+  });
+
+  test("the numbers order nothing and filter nothing: rows come by name whichever number is larger", async () => {
+    const m = { id: "", name: `Made-up Sheet Numbers ${tag}` };
+    await mission(m);
+    try {
+      // The first by name has the largest number on site and the smallest needed; the last the other way round.
+      const typed: [string, number, number][] = [["Testdrug Order A", 900, 2], ["Testdrug Order B", 30, 30], ["Testdrug Order C", 5, 700]];
+      for (const [name, amount, neededAmount] of [typed[2], typed[0], typed[1]]) {
+        const row = await addRow(people.admin, m, name);
+        const typedAt = at(3);
+        const r = await send(people.admin, "PUT", { missionId: m.id, rowId: row.id, rest: { amountUnit: "testboxes", typedAt }, onSite: { onSite: "yes", amount, unit: "testboxes", typedAt }, needed: { needed: true, neededAmount, unit: "testboxes", typedAt } });
+        expect(r.status).toBe(200);
+      }
+      const sheet = await sheetOf(people.admin, m);
+      expect(sheet.rows.map((r) => [r.name, r.amount, r.neededAmount])).toEqual(typed);
+      // The answer says nothing about the numbers beside the rows: no count, no total, no list of rows picked by a number.
+      expect(Object.keys(sheet).filter((k) => /short|enough|total|sum|count|low/i.test(k))).toEqual([]);
+    } finally {
+      await q(`delete from missions where id = $1`, [m.id]);
+    }
+  });
+
   test("a demo visitor keeps a sheet of their own: their rows stay in their space, and nobody else's are theirs", async () => {
     const shared = await addRow(people.lead, A, "Testdrug Shared Clinic");
     const before = await sheetOf(people.visitor, A);

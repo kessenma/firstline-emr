@@ -5,6 +5,13 @@ import { describe, expect, test } from 'bun:test';
 import {
   DRUG_SHEET_LIMITS,
   SHEET_FILTERS,
+  SHEET_NEEDED_NUMBER_MESSAGE,
+  SHEET_NUMBER_MESSAGE,
+  SHEET_NUMBER_NEEDS_UNIT_MESSAGE,
+  SHEET_ON_SITE_NUMBER_MESSAGE,
+  SHEET_UNITS,
+  SHEET_UNITS_NOTE,
+  readSheetNumber,
   SHEET_KEEPERS_WORDS,
   SHEET_PART_FIELDS,
   allowedSheetMoves,
@@ -84,9 +91,9 @@ describe('the body of a save', () => {
       value: {
         rowId,
         add: null,
-        onSite: { values: { onSite: 'yes', amount: null, amountNote: 'made-up note' }, typedAt, seen: { onSite: 'not_known', amount: null, amountNote: null } },
-        needed: { values: { needed: true, neededAmount: null, neededNote: null }, typedAt, seen: null },
-        rest: { values: { amountUnit: null, note: null }, typedAt, seen: null },
+        onSite: { values: { onSite: 'yes', amount: null, amountNote: 'made-up note' }, typedAt, seen: { onSite: 'not_known', amount: null, amountNote: null }, unit: null },
+        needed: { values: { needed: true, neededAmount: null, neededNote: null }, typedAt, seen: null, unit: null },
+        rest: { values: { amountUnit: null, note: null }, typedAt, seen: null, unit: null },
       },
     });
   });
@@ -216,5 +223,110 @@ describe('the filters and the clash rule', () => {
   test('the page has one address per mission, and one for an organization without missions', () => {
     expect(drugSheetPagePath('abc')).toBe('/anesthesia-drugs/abc');
     expect(drugSheetPagePath(null)).toBe('/anesthesia-drugs/org');
+  });
+});
+
+describe('a number on the sheet (phase DR2A)', () => {
+  const typedAt = '2027-01-02T10:00:00.000Z';
+  const rowId = '11111111-2222-4333-8444-555555555555';
+
+  // Plainly test values: counts of containers, never a dose.
+  const taken: [unknown, number | null][] = [
+    [1, 1],
+    [20, 20],
+    [999999, 999999],
+    ['1', 1],
+    ['40', 40],
+    [' 40 ', 40],
+    ['999999', 999999],
+    [null, null],
+    [undefined, null],
+    ['', null],
+    ['   ', null],
+  ];
+  test.each(taken)('taken as typed: %p', (typed, want) => {
+    expect(readSheetNumber(typed)).toBe(want);
+  });
+
+  const refusedNumbers: unknown[] = [0, '0', -3, '-3', 20.5, '20.5', '20,5', '20.0', 1000000, '1000000', 1e21, '2e1', '020', '+20', '20 ampoules', 'twenty', '٢٠', NaN, Infinity, true, {}, [20]];
+  test.each(refusedNumbers.map((v) => [v]))('refused, never rounded or cut to fit: %p', (typed) => {
+    expect(readSheetNumber(typed)).toBeUndefined();
+  });
+
+  test('what is stored is the number that was typed: no digit is added, dropped or changed', () => {
+    for (const typed of ['1', '7', '19', '20', '21', '99', '100', '101', '999', '1000', '54321', '999998', '999999']) {
+      expect(String(readSheetNumber(typed))).toBe(typed);
+    }
+  });
+
+  test('a number comes with the unit the sender saw, on site and needed alike', () => {
+    const read = validateDrugSheetSave({
+      rowId,
+      rest: { amountUnit: ' ampoules ', note: null, typedAt },
+      onSite: { onSite: 'yes', amount: '20', unit: 'ampoules', typedAt },
+      needed: { needed: true, neededAmount: 40, neededNote: 'made-up', unit: 'ampoules', typedAt },
+    });
+    expect(read.ok && read.value.rest).toEqual({ values: { amountUnit: 'ampoules', note: null }, typedAt, seen: null, unit: null });
+    expect(read.ok && read.value.onSite).toEqual({ values: { onSite: 'yes', amount: 20, amountNote: null }, typedAt, seen: null, unit: 'ampoules' });
+    expect(read.ok && read.value.needed).toEqual({ values: { needed: true, neededAmount: 40, neededNote: 'made-up' }, typedAt, seen: null, unit: 'ampoules' });
+  });
+
+  test('a note instead of a number, both, or neither: each is a row the sheet takes', () => {
+    for (const onSite of [
+      { onSite: 'yes', amountNote: 'a few, made-up', typedAt },
+      { onSite: 'yes', amount: 20, amountNote: 'made-up', unit: 'vials', typedAt },
+      { onSite: 'yes', typedAt },
+      { onSite: 'no', amountNote: 'made-up', typedAt },
+    ]) {
+      expect({ onSite, ok: validateDrugSheetSave({ rowId, onSite }).ok }).toEqual({ onSite, ok: true });
+    }
+  });
+
+  const errorsOf = (body: unknown) => {
+    const read = validateDrugSheetSave(body);
+    return read.ok ? [] : read.errors;
+  };
+
+  test('a number without the unit the sender saw is refused, with the sentence that says what to do', () => {
+    expect(errorsOf({ rowId, onSite: { onSite: 'yes', amount: 20, typedAt } })).toEqual([`onSite: ${SHEET_NUMBER_NEEDS_UNIT_MESSAGE}`]);
+    expect(errorsOf({ rowId, needed: { needed: true, neededAmount: 40, unit: '', typedAt } })).toEqual([`needed: ${SHEET_NUMBER_NEEDS_UNIT_MESSAGE}`]);
+  });
+
+  test('an on-site number goes with Yes only: No and Not known are not read as a number', () => {
+    for (const onSite of ['no', 'not_known']) {
+      expect(errorsOf({ rowId, onSite: { onSite, amount: 20, unit: 'ampoules', typedAt } })).toEqual([`onSite.amount: ${SHEET_ON_SITE_NUMBER_MESSAGE}`]);
+    }
+  });
+
+  test('a needed number goes with the tick: the reader ticks nothing by itself', () => {
+    expect(errorsOf({ rowId, needed: { needed: false, neededAmount: 40, unit: 'ampoules', typedAt } })).toEqual([`needed.neededAmount: ${SHEET_NEEDED_NUMBER_MESSAGE}`]);
+    const ticked = validateDrugSheetSave({ rowId, needed: { needed: true, neededAmount: 40, unit: 'ampoules', typedAt } });
+    expect(ticked.ok && ticked.value.needed?.values.needed).toBe(true);
+  });
+
+  test('a number that is not whole and in range is refused in either part, with the one sentence', () => {
+    for (const bad of [0, 20.5, -1, 1000000, 'lots']) {
+      expect(errorsOf({ rowId, onSite: { onSite: 'yes', amount: bad, unit: 'ampoules', typedAt } })).toEqual([`onSite.amount: ${SHEET_NUMBER_MESSAGE}`]);
+      expect(errorsOf({ rowId, needed: { needed: true, neededAmount: bad, unit: 'ampoules', typedAt } })).toEqual([`needed.neededAmount: ${SHEET_NUMBER_MESSAGE}`]);
+    }
+  });
+
+  test('the unit is one word of the draft list or a typed one, at most as long as the column', () => {
+    expect([...SHEET_UNITS]).toEqual(['ampoules', 'vials', 'bottles', 'bags', 'tablets', 'tubes', 'boxes']);
+    expect(SHEET_UNITS_NOTE).toBe('Draft, not yet checked by a clinician');
+    for (const unit of SHEET_UNITS) expect(unit.length).toBeLessThanOrEqual(DRUG_SHEET_LIMITS.amountUnit);
+    expect(validateDrugSheetSave({ rowId, rest: { amountUnit: 'made-up word', typedAt } }).ok).toBe(true);
+    expect(validateDrugSheetSave({ rowId, rest: { amountUnit: 'x'.repeat(17), typedAt } }).ok).toBe(false);
+    // No unit of a dose is on the list.
+    expect(SHEET_UNITS.join(' ')).not.toMatch(/\b(mg|mcg|ml|g|kg|units?|iu)\b/i);
+  });
+
+  test('a number changes nothing about what the filters show or what a person may do', () => {
+    const plain = { needed: true, onSite: 'yes' } as const;
+    for (const numbers of [{ amount: 1, neededAmount: 999999 }, { amount: 999999, neededAmount: 1 }, { amount: 30, neededAmount: 30 }, { amount: null, neededAmount: 40 }]) {
+      expect(SHEET_FILTERS.map((f) => sheetRowPasses(f, { ...plain, ...numbers }))).toEqual(SHEET_FILTERS.map((f) => sheetRowPasses(f, plain)));
+    }
+    // No filter is about numbers: no "short", no "enough".
+    expect(SHEET_FILTERS.join(' ')).not.toMatch(/short|enough|low|more|less/);
   });
 });

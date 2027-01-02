@@ -14,12 +14,16 @@
 // The sheet is what people typed. Nothing here adds, subtracts, compares or sorts by a stored
 // number, converts a unit or rounds. Rows are listed by name. Nothing is deleted: a changed
 // part leaves a line in the history, and the side of a clash that was not kept leaves one too.
+// A number is stored only in the row's own count unit: sent without a unit on the row it is
+// refused, sent in a unit the row no longer has it is kept in the history and not stored, and
+// a change of the unit clears both numbers of the row (the history keeps them).
 // A row names no patient, no case and no author of a record; "by" is the account that typed
 // the sheet's value.
 import { and, asc, desc, eq, gt, inArray, or, sql } from "drizzle-orm";
 import {
   DRUG_LIST,
   DRUG_SHEET_LIMITS,
+  SHEET_NUMBER_NEEDS_UNIT_MESSAGE,
   SHEET_PART_FIELDS,
   allowedSheetMoves,
   mayReadDrugSheet,
@@ -55,6 +59,7 @@ import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { ANESTHESIA_RECORD_MODULE, isModuleEnabled } from "@/lib/modules";
 import type { DbOrTx, MissionScope, MyCasesTx } from "@/lib/my-cases/scope";
 import { requestStandingOf, seenMission, type Caller } from "./leadStanding";
+import { AnesthesiaError } from "./service";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
@@ -232,9 +237,17 @@ export type SheetSave =
   | { ok: true; response: DrugSheetSaveResponse }
   | { ok: false; why: "not_found" | "not_allowed" | "exists" | "full" };
 
+/** A part's number, when it has one. Read to say whether there is one: never added, compared or sorted. */
+const numberOf = (part: SheetPart, values: object): number | null =>
+  part === "on_site" ? ((values as { amount?: number | null }).amount ?? null) : part === "needed" ? ((values as { neededAmount?: number | null }).neededAmount ?? null) : null;
+
+/** A part's values as the history keeps them: with the unit beside a number, so a line reads whole. */
+const withUnit = (part: SheetPart, values: object, unit: string | null): Record<string, unknown> =>
+  numberOf(part, values) === null ? { ...values } : { ...values, unit };
+
 const STAMP: Record<SheetPart, (row: MissionDrugSheetRowDb, standsAt: Date | null) => SheetPartStamp> = {
-  on_site: (row) => ({ values: partValuesOf(row, "on_site") as unknown as Record<string, unknown>, byName: row.onSiteByName, at: iso(row.onSiteAt) }),
-  needed: (row) => ({ values: partValuesOf(row, "needed") as unknown as Record<string, unknown>, byName: row.neededByName, at: iso(row.neededAt) }),
+  on_site: (row) => ({ values: withUnit("on_site", partValuesOf(row, "on_site"), row.amountUnit), byName: row.onSiteByName, at: iso(row.onSiteAt) }),
+  needed: (row) => ({ values: withUnit("needed", partValuesOf(row, "needed"), row.amountUnit), byName: row.neededByName, at: iso(row.neededAt) }),
   row: (row, standsAt) => ({ values: partValuesOf(row, "row") as unknown as Record<string, unknown>, byName: row.updatedByName, at: iso(standsAt) }),
 };
 
@@ -274,7 +287,7 @@ async function applyPart(
     rowId: row.id,
     missionId: row.missionId,
     part,
-    after: input.values as unknown as Record<string, unknown>,
+    after: withUnit(part, input.values, input.unit),
     byId: who.id,
     byName: who.name,
     typedAt: ahead ? null : typed,
@@ -286,6 +299,15 @@ async function applyPart(
     return { row, outcome: { part, outcome: "not_kept", stands: stamp } };
   }
   if (samePartValues(part, stamp.values, input.values)) return { row, outcome: { part, outcome: "unchanged" } };
+  if (numberOf(part, input.values) !== null) {
+    // No unit on the row: nothing of this save is stored (the transaction is undone).
+    if (row.amountUnit === null) throw new AnesthesiaError("invalid", "Invalid request", [SHEET_NUMBER_NEEDS_UNIT_MESSAGE]);
+    // Typed in a unit the row no longer has: the number is not stored; the history keeps what was typed.
+    if (input.unit !== row.amountUnit) {
+      await tx.insert(missionDrugSheetChanges).values({ ...line, before: { ...stamp.values, byName: stamp.byName, at: stamp.at }, kept: false });
+      return { row, outcome: { part, outcome: "unit_changed", unit: row.amountUnit } };
+    }
+  }
   const unseen = input.seen !== null && !samePartValues(part, input.seen, stamp.values);
   const values: Record<string, unknown> = {};
   for (const field of SHEET_PART_FIELDS[part]) values[field] = (input.values as unknown as Record<string, unknown>)[field] ?? null;
@@ -304,7 +326,44 @@ async function applyPart(
   await tx
     .insert(missionDrugSheetChanges)
     .values({ ...line, before: { ...stamp.values, byName: stamp.byName, at: stamp.at, ...(unseen ? { unseen: true } : {}) }, kept: true });
-  return { row: saved, outcome: { part, outcome: "saved", replaced: unseen ? stamp : null } };
+  const after = part === "row" && saved.amountUnit !== row.amountUnit ? await clearNumbers(tx, row, saved, who, typed, now) : saved;
+  return { row: after, outcome: { part, outcome: "saved", replaced: unseen ? stamp : null } };
+}
+
+/**
+ * The row's unit was changed: both of its numbers were in the old unit, so both are cleared in
+ * the same save, and each leaves a history line with the number and the unit it was in. Who
+ * typed the on-site value and the tick, and when, stays as it was: they are still theirs.
+ */
+async function clearNumbers(
+  tx: MyCasesTx,
+  before: MissionDrugSheetRowDb,
+  row: MissionDrugSheetRowDb,
+  who: { id: string; name: string },
+  typed: Date,
+  now: Date,
+): Promise<MissionDrugSheetRowDb> {
+  const parts = (["on_site", "needed"] as const).filter((part) => numberOf(part, partValuesOf(before, part)) !== null);
+  if (parts.length === 0) return row;
+  const [cleared] = await tx.update(missionDrugSheetRows).set({ amount: null, neededAmount: null }).where(eq(missionDrugSheetRows.id, row.id)).returning();
+  for (const part of parts) {
+    const stamp = STAMP[part](before, null);
+    await tx.insert(missionDrugSheetChanges).values({
+      demoSpace: row.demoSpace,
+      rowId: row.id,
+      missionId: row.missionId,
+      part,
+      before: { ...stamp.values, byName: stamp.byName, at: stamp.at },
+      after: { ...partValuesOf(cleared, part), unitChangedTo: row.amountUnit },
+      byId: who.id,
+      byName: who.name,
+      typedAt: typed,
+      at: now,
+      via: "web",
+      kept: true,
+    });
+  }
+  return cleared;
 }
 
 async function rowCount(tx: MyCasesTx, scope: MissionScope, session: Pick<Caller, "demoSpace">): Promise<number> {
@@ -386,8 +445,12 @@ export async function saveDrugSheetRow(
       if (!row) return { ok: false, why: "not_found" } as const;
     }
     const outcomes: SheetPartOutcome[] = [];
+    const unitBefore = row.amountUnit;
     for (const { part, input: partInput } of partsOfSave(input)) {
-      const applied = await applyPart(tx, row, part, partInput, who, now);
+      // The rest of the row is stored first. When this very save changed the unit, it cleared the
+      // numbers itself: what the sender saw of them before is no sign of someone else's change.
+      const own = row.amountUnit !== unitBefore && part !== "row" ? { ...partInput, seen: null } : partInput;
+      const applied = await applyPart(tx, row, part, own, who, now);
       row = applied.row;
       outcomes.push(applied.outcome);
     }

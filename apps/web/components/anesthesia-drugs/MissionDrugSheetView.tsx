@@ -7,7 +7,8 @@
 //
 // The page shows what people typed and works nothing out of it: nothing is added, compared,
 // converted or rounded, rows keep the order the server sent (by name), and nothing is coloured
-// or marked by a value or by its age. An age is text, in the same type for a value typed a
+// or marked by a value or by its age. A number is drawn as its own digits with the row's unit
+// beside it, and two numbers of a row are never set against each other. An age is text, in the same type for a value typed a
 // minute ago and one typed a year ago. No line says what to bring or how much is enough.
 // It names no patient, no case and no author of a record: a name beside a value is the account
 // that typed that value on this sheet.
@@ -25,6 +26,8 @@ import {
   SHEET_KEEPERS,
   SHEET_KEEPERS_WORDS,
   SHEET_READ_ONLY,
+  SHEET_UNITS,
+  SHEET_UNITS_NOTE,
   agoWords,
   anesthesiaSettingsPath,
   partStamp,
@@ -57,9 +60,14 @@ export interface SheetDraft {
   rowId: string | null;
   name: string;
   strength: string;
+  /** The row's one count unit, as typed. Both numbers are in it. */
+  amountUnit: string;
   onSite: OnSite;
+  /** As typed: a form field holds text. */
+  amount: string;
   amountNote: string;
   needed: boolean;
+  neededAmount: string;
   neededNote: string;
   note: string;
 }
@@ -148,6 +156,8 @@ export function partValueWords(part: SheetPart, values: Record<string, unknown> 
     if ("amountUnit" in v) pieces.push(said(v.amountUnit) ? t("unit: {unit}", { unit: String(v.amountUnit) }) : t("no unit"));
     if ("note" in v) pieces.push(said(v.note) ?? t("no note"));
   }
+  // A number taken off the row because its unit was changed: the line says so, in words.
+  if ("unitChangedTo" in v) pieces.push(said(v.unitChangedTo) ? t("number cleared: the unit is now {unit}", { unit: String(v.unitChangedTo) }) : t("number cleared: the row has no unit now"));
   return pieces.filter((p): p is string => !!p).join(" · ");
 }
 
@@ -238,6 +248,31 @@ function RowForm({ draft, busy, on }: { draft: SheetDraft; busy: boolean; on: Sh
           </div>
         </div>
       )}
+      <div className="flex flex-col gap-1">
+        <Label htmlFor={`sheet-unit-${id}`}>{t("Count unit of this row, for a number")}</Label>
+        <div className="max-w-xs">
+          <Input
+            id={`sheet-unit-${id}`}
+            value={draft.amountUnit}
+            maxLength={DRUG_SHEET_LIMITS.amountUnit}
+            list={`sheet-units-${id}`}
+            autoComplete="off"
+            onChange={(e) => on.change({ amountUnit: e.target.value })}
+            data-row-unit
+          />
+        </div>
+        <datalist id={`sheet-units-${id}`}>
+          {SHEET_UNITS.map((unit) => (
+            <option key={unit} value={unit} />
+          ))}
+        </datalist>
+        <Text role="caption" tone="muted">
+          {t("Pick one or type a word of your own. Both numbers of the row are in this unit. Leave it empty for a row without numbers.")}
+        </Text>
+        <Text role="caption" tone="muted" data-units-draft>
+          {t("The list of units: {note}.", { note: SHEET_UNITS_NOTE })}
+        </Text>
+      </div>
       <fieldset className="flex flex-col gap-2">
         <legend className="text-sm font-medium">{t("On site")}</legend>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("On site")}>
@@ -257,6 +292,12 @@ function RowForm({ draft, busy, on }: { draft: SheetDraft; busy: boolean; on: Sh
           ))}
         </div>
         <div className="flex flex-col gap-1">
+          <Label htmlFor={`sheet-on-site-number-${id}`}>{t("How many are on site, as a whole number (leave empty for none)")}</Label>
+          <div className="max-w-xs">
+            <Input id={`sheet-on-site-number-${id}`} value={draft.amount} inputMode="numeric" autoComplete="off" onChange={(e) => on.change({ amount: e.target.value })} data-row-amount />
+          </div>
+        </div>
+        <div className="flex flex-col gap-1">
           <Label htmlFor={`sheet-on-site-note-${id}`}>{t("A short note on what is on site")}</Label>
           <Input id={`sheet-on-site-note-${id}`} value={draft.amountNote} maxLength={DRUG_SHEET_LIMITS.amountNote} onChange={(e) => on.change({ amountNote: e.target.value })} />
         </div>
@@ -266,6 +307,12 @@ function RowForm({ draft, busy, on }: { draft: SheetDraft; busy: boolean; on: Sh
         <div className="flex items-center gap-2">
           <Checkbox id={`sheet-needed-${id}`} checked={draft.needed} onCheckedChange={(checked) => on.change({ needed: checked === true })} />
           <Label htmlFor={`sheet-needed-${id}`}>{t("Needed on this mission")}</Label>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor={`sheet-needed-number-${id}`}>{t("How many are needed, as a whole number (leave empty for none)")}</Label>
+          <div className="max-w-xs">
+            <Input id={`sheet-needed-number-${id}`} value={draft.neededAmount} inputMode="numeric" autoComplete="off" onChange={(e) => on.change({ neededAmount: e.target.value })} data-row-needed-amount />
+          </div>
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor={`sheet-needed-note-${id}`}>{t("A short note on what is needed")}</Label>

@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { SHEET_KEEPERS_WORDS, SHEET_READ_ONLY, type DrugSheetChange, type DrugSheetResponse, type DrugSheetRowView, type SheetMove } from "@firstline/shared/anesthesia";
 import { ANESTHESIA_BADGE_LABEL, ANESTHESIA_BETA_NOTE, ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { DEFAULT_ORG_PROFILE, OrgProvider } from "@/components/org/OrgProvider";
-import { outcomeLines, saveBodyOf } from "./MissionDrugSheetPage";
+import { draftProblems, outcomeLines, saveBodyOf } from "./MissionDrugSheetPage";
 import { MissionDrugSheetView, type MissionDrugSheetViewProps, type SheetDraft } from "./MissionDrugSheetView";
 
 const text = (html: string) =>
@@ -209,14 +209,14 @@ describe("what the caller may do is drawn from the server's answer and nothing e
   });
 
   test("a draft handed to a reader by mistake still draws no form: the answer decides, not the draft", () => {
-    const draft: SheetDraft = { rowId: ROWS[0].id, name: "Testdrug Alpha", strength: "", onSite: "no", amountNote: "", needed: false, neededNote: "", note: "" };
+    const draft: SheetDraft = { rowId: ROWS[0].id, name: "Testdrug Alpha", strength: "", amountUnit: "", onSite: "no", amount: "", amountNote: "", needed: false, neededAmount: "", neededNote: "", note: "" };
     const html = draw({ load: { phase: "ready", sheet: sheet([]) }, draft });
     expect(count(html, "data-row-form")).toBe(0);
   });
 });
 
 describe("changing a row, its history, and two people on one part", () => {
-  const draft: SheetDraft = { rowId: ROWS[1].id, name: "Testdrug Mid", strength: "test strength 9%", onSite: "yes", amountNote: "made-up on-site note", needed: true, neededNote: "made-up needed note", note: "made-up row note" };
+  const draft: SheetDraft = { rowId: ROWS[1].id, name: "Testdrug Mid", strength: "test strength 9%", amountUnit: "", onSite: "yes", amount: "", amountNote: "made-up on-site note", needed: true, neededAmount: "", neededNote: "made-up needed note", note: "made-up row note" };
 
   test("the form of a stored row holds its three parts and no name field; a new row asks for a name and a strength", () => {
     const html = draw({ draft });
@@ -226,7 +226,7 @@ describe("changing a row, its history, and two people on one part", () => {
     expect(html).toContain('value="made-up needed note"');
     expect(html).toContain('value="made-up row note"');
     expect(html).not.toContain("sheet-name-");
-    const fresh = draw({ draft: { rowId: null, name: "", strength: "", onSite: "not_known", amountNote: "", needed: false, neededNote: "", note: "" } });
+    const fresh = draw({ draft: { rowId: null, name: "", strength: "", amountUnit: "", onSite: "not_known", amount: "", amountNote: "", needed: false, neededAmount: "", neededNote: "", note: "" } });
     expect(fresh).toContain("sheet-name-new");
     expect(fresh).toContain("sheet-strength-new");
     expect(text(fresh)).toContain("Strength, as written on the pack");
@@ -241,17 +241,17 @@ describe("changing a row, its history, and two people on one part", () => {
     expect(saveBodyOf({ ...draft, neededNote: " changed " }, ROWS[1], typedAt)).toEqual({
       rowId: ROWS[1].id,
       add: null,
-      needed: { needed: true, neededNote: "changed", typedAt, seen: { needed: true, neededNote: "made-up needed note" } },
+      needed: { needed: true, neededAmount: null, neededNote: "changed", unit: null, typedAt, seen: { needed: true, neededAmount: null, neededNote: "made-up needed note" } },
     });
     const all = saveBodyOf({ ...draft, onSite: "no", amountNote: "", needed: false, note: "" }, ROWS[1], typedAt)!;
     expect(Object.keys(all).sort()).toEqual(["add", "needed", "onSite", "rest", "rowId"]);
-    expect(all.onSite).toEqual({ onSite: "no", amountNote: null, typedAt, seen: { onSite: "yes", amountNote: "made-up on-site note" } });
-    expect(all.rest).toEqual({ note: null, typedAt, seen: { note: "made-up row note" } });
+    expect(all.onSite).toEqual({ onSite: "no", amount: null, amountNote: null, unit: null, typedAt, seen: { onSite: "yes", amount: null, amountNote: "made-up on-site note" } });
+    expect(all.rest).toEqual({ amountUnit: null, note: null, typedAt, seen: { amountUnit: null, note: "made-up row note" } });
     // A new typed name: the name and strength as typed, and only the parts that say something.
-    expect(saveBodyOf({ rowId: null, name: " Testdrug New ", strength: "", onSite: "not_known", amountNote: "", needed: true, neededNote: "", note: "" }, null, typedAt)).toEqual({
+    expect(saveBodyOf({ rowId: null, name: " Testdrug New ", strength: "", amountUnit: "", onSite: "not_known", amount: "", amountNote: "", needed: true, neededAmount: "", neededNote: "", note: "" }, null, typedAt)).toEqual({
       rowId: null,
       add: { drugKey: null, name: "Testdrug New", strength: null },
-      needed: { needed: true, neededNote: null, typedAt, seen: null },
+      needed: { needed: true, neededAmount: null, neededNote: null, unit: null, typedAt, seen: null },
     });
   });
 
@@ -319,6 +319,142 @@ describe("changing a row, its history, and two people on one part", () => {
     expect(count(html, "data-sheet-notice")).toBe(1);
     const first = html.slice(html.indexOf('data-sheet-row="00000000-0000-4000-8000-000000000001"'), html.indexOf('data-sheet-row="00000000-0000-4000-8000-000000000002"'));
     expect(text(first)).toContain("Made-up refusal sentence.");
+  });
+});
+
+describe("numbers on the sheet (phase DR2A)", () => {
+  // Plainly test values: counts of containers. The two rows differ in how old their numbers are and in nothing else.
+  const numbered = (id: string, name: string, minutes: number, amount: number, neededAmount: number): DrugSheetRowView =>
+    row({ id, name, amountUnit: "testboxes", onSite: "yes", amount, onSiteByName: "Made-up Keeper", onSiteAt: ago(minutes), needed: true, neededAmount, neededByName: "Made-up Keeper", neededAt: ago(minutes) });
+  const TODAY = numbered("00000000-0000-4000-8000-000000000001", "Testdrug Today", 3, 20, 40);
+  const LAST_YEAR = numbered("00000000-0000-4000-8000-000000000002", "Testdrug Last Year", 400 * DAY, 20, 40);
+  const NOTE_ONLY = row({ id: "00000000-0000-4000-8000-000000000003", name: "Testdrug Note", onSite: "yes", amountNote: "a few, made-up", onSiteByName: "Made-up Keeper", onSiteAt: ago(90) });
+  const html = draw({ load: { phase: "ready", sheet: sheet(["keep"], [TODAY, LAST_YEAR, NOTE_ONLY]) } });
+  const cut = (n: number) => html.slice(html.indexOf(`data-sheet-row="00000000-0000-4000-8000-00000000000${n}"`), n < 3 ? html.indexOf(`data-sheet-row="00000000-0000-4000-8000-00000000000${n + 1}"`) : undefined);
+
+  test("a number is drawn as its own digits with the row's unit, beside who typed it and how long ago", () => {
+    const words = text(cut(1));
+    expect(words).toContain("Yes · 20 testboxes");
+    expect(words).toContain("Needed · 40 testboxes");
+    expect(words).toContain("Made-up Keeper · 3 min ago");
+    // A row with a note and no number sits beside them, drawn the same way.
+    expect(text(cut(3))).toContain("Yes · a few, made-up");
+    // Large and small numbers come out digit for digit: no grouping, no rounding, no unit of another kind.
+    const big = draw({ load: { phase: "ready", sheet: sheet(["keep"], [numbered("00000000-0000-4000-8000-000000000001", "Testdrug Big", 3, 999999, 1)]) } });
+    expect(text(big)).toContain("Yes · 999999 testboxes");
+    expect(text(big)).toContain("Needed · 1 testboxes");
+  });
+
+  test("a number typed today and one typed over a year ago are in the same markup: no class, colour or word depends on the age", () => {
+    const shape = (h: string) =>
+      h
+        .replace(/00000000-0000-4000-8000-00000000000\d/g, "ID")
+        .replace(/Testdrug (Today|Last Year)/g, "NAME")
+        .replace(/dateTime="[^"]*"/gi, 'dateTime=""')
+        .replace(/title="[^"]*"/g, 'title=""')
+        .replace(/>[^<>]*<\/time>/g, "></time>");
+    expect(shape(cut(2))).toBe(shape(cut(1)));
+    expect(text(cut(2))).toContain("Made-up Keeper · 400 days ago");
+  });
+
+  test("the page works nothing out of two numbers: no difference, no sum, no verdict, whichever is larger", () => {
+    const rows = [numbered("00000000-0000-4000-8000-000000000001", "Testdrug More Needed", 5, 20, 47), numbered("00000000-0000-4000-8000-000000000002", "Testdrug Equal", 5, 30, 30), numbered("00000000-0000-4000-8000-000000000003", "Testdrug More On Site", 5, 61, 9)];
+    const drawn = draw({ load: { phase: "ready", sheet: sheet(["keep"], rows) } });
+    const words = text(drawn);
+    // The numbers on the page are the ones that were typed, and no other: not 27 (47 less 20), not 67, not 52, not 70, not 201.
+    const figures = (words.match(/\b\d+\b/g) ?? []).filter((n) => n !== "5");
+    expect([...new Set(figures)].sort()).toEqual(["20", "30", "47", "61", "9"].sort());
+    expect(words).not.toMatch(/\b(short|shortfall|missing|enough|too few|too many|surplus|spare|left|remaining|total|sum|difference|more than|less than|low|plenty|forecast|suggest|recommend|should|order more|bring)\b/i);
+    // The three rows are drawn alike: the same markup whichever number is the larger.
+    const shape = (n: number) =>
+      drawn
+        .slice(drawn.indexOf(`data-sheet-row="00000000-0000-4000-8000-00000000000${n}"`), n < 3 ? drawn.indexOf(`data-sheet-row="00000000-0000-4000-8000-00000000000${n + 1}"`) : drawn.indexOf("data-sheet-add"))
+        .replace(/00000000-0000-4000-8000-00000000000\d/g, "ID")
+        .replace(/Testdrug [A-Za-z ]+?(?=<|")/g, "NAME")
+        .replace(/\b\d+ testboxes/g, "N testboxes");
+    expect(shape(2)).toBe(shape(1));
+    // Rows stay in the order the server sent: not by a number.
+    expect([...drawn.matchAll(/data-sheet-row="[^"]*(\d)"/g)].map((m) => m[1])).toEqual(["1", "2", "3"]);
+    expect([...draw({ load: { phase: "ready", sheet: sheet(["keep"], [...rows].reverse()) } }).matchAll(/data-sheet-row="[^"]*(\d)"/g)].map((m) => m[1])).toEqual(["3", "2", "1"]);
+    // The filters are the same three: none is about a number.
+    expect(count(drawn, "data-sheet-filter=")).toBe(3);
+  });
+
+  const form: SheetDraft = { rowId: TODAY.id, name: TODAY.name, strength: "", amountUnit: "testboxes", onSite: "yes", amount: "20", amountNote: "", needed: true, neededAmount: "40", neededNote: "", note: "" };
+
+  test("the form: the unit with its draft list, the two number fields, and the fields filled with what is stored", () => {
+    const drawn = draw({ load: { phase: "ready", sheet: sheet(["keep"], [TODAY]) }, draft: form });
+    expect(count(drawn, "data-row-unit")).toBe(1);
+    expect(count(drawn, "data-row-amount")).toBe(1);
+    expect(count(drawn, "data-row-needed-amount")).toBe(1);
+    expect(drawn).toContain('value="testboxes"');
+    expect(drawn).toContain('value="20"');
+    expect(drawn).toContain('value="40"');
+    for (const unit of ["ampoules", "vials", "bottles", "bags", "tablets", "tubes", "boxes"]) expect(drawn).toContain(`<option value="${unit}"`);
+    expect(text(drawn)).toContain("The list of units: Draft, not yet checked by a clinician.");
+    // No number is offered: the fields of a row without numbers are empty, with no placeholder and no default.
+    const empty = draw({ load: { phase: "ready", sheet: sheet(["keep"], [NOTE_ONLY]) }, draft: { ...form, rowId: NOTE_ONLY.id, amountUnit: "", amount: "", neededAmount: "" } });
+    expect(empty).not.toMatch(/data-row-(amount|needed-amount)[^>]*placeholder=/);
+    expect(empty).not.toMatch(/placeholder="[^"]*\d/);
+    expect(empty.match(/id="sheet-(on-site|needed)-number-[^"]*"[^>]*value="([^"]*)"/g)?.every((m) => m.endsWith('value=""'))).toBe(true);
+  });
+
+  test("a save sends the digits that were typed, with the unit beside them; a number changed or cleared is sent as such", () => {
+    const typedAt = "2027-01-02T12:00:00.000Z";
+    expect(saveBodyOf(form, TODAY, typedAt)).toBeNull();
+    expect(saveBodyOf({ ...form, amount: "12" }, TODAY, typedAt)).toEqual({
+      rowId: TODAY.id,
+      add: null,
+      onSite: { onSite: "yes", amount: 12, amountNote: null, unit: "testboxes", typedAt, seen: { onSite: "yes", amount: 20, amountNote: null } },
+    });
+    expect(saveBodyOf({ ...form, neededAmount: "" }, TODAY, typedAt)).toEqual({
+      rowId: TODAY.id,
+      add: null,
+      needed: { needed: true, neededAmount: null, neededNote: null, unit: "testboxes", typedAt, seen: { needed: true, neededAmount: 40, neededNote: null } },
+    });
+    // A new unit: the rest of the row goes with it, and both numbers as the form now holds them.
+    const newUnit = saveBodyOf({ ...form, amountUnit: "testbags", amount: "", neededAmount: "" }, TODAY, typedAt)!;
+    expect(newUnit.rest).toEqual({ amountUnit: "testbags", note: null, typedAt, seen: { amountUnit: "testboxes", note: null } });
+    expect(newUnit.onSite).toMatchObject({ amount: null, unit: "testbags" });
+    expect(newUnit.needed).toMatchObject({ neededAmount: null, unit: "testbags" });
+  });
+
+  test("what cannot be sent is said before anything is sent, in the server's own sentences", () => {
+    expect(draftProblems(form)).toEqual([]);
+    expect(draftProblems({ ...form, amountUnit: "", amount: "", neededAmount: "" })).toEqual([]);
+    expect(draftProblems({ ...form, amountUnit: " " })).toEqual(["A number needs the row's count unit. Choose the unit first."]);
+    for (const bad of ["0", "20.5", "-3", "1000000", "twenty", "020"]) {
+      expect(draftProblems({ ...form, amount: bad })).toEqual(["A number is a whole number from 1 to 999999, typed in digits. Anything else goes in the note."]);
+    }
+    expect(draftProblems({ ...form, onSite: "no" })).toEqual(["A number on site goes with Yes only."]);
+    expect(draftProblems({ ...form, needed: false })).toEqual(["A needed number goes with the Needed tick."]);
+  });
+
+  test("a number typed in a unit the row no longer has: the person is told, and told where it is kept", () => {
+    const when = (iso: string) => `when(${iso})`;
+    expect(outcomeLines([{ part: "on_site", outcome: "unit_changed", unit: "testbags" }], when)).toEqual([
+      "On site: the unit of this row is now testbags. Your number was not stored. Type it again in that unit. What you typed is in the history.",
+    ]);
+    expect(outcomeLines([{ part: "needed", outcome: "unit_changed", unit: null }], when)).toEqual(["Needed: this row has no unit any more. Your number was not stored. What you typed is in the history."]);
+  });
+
+  test("the history keeps a number that was cleared by a change of unit, with the unit it was in", () => {
+    const cleared: DrugSheetChange = {
+      id: "00000000-0000-4000-8000-0000000000d1",
+      rowId: TODAY.id,
+      part: "on_site",
+      before: { onSite: "yes", amount: 20, amountNote: null, unit: "testboxes", byName: "Made-up Other", at: ago(60) },
+      after: { onSite: "yes", amount: null, amountNote: null, unitChangedTo: "testbags" },
+      byName: "Made-up Keeper",
+      typedAt: ago(2),
+      at: ago(2),
+      via: "web",
+      kept: true,
+    };
+    const drawn = draw({ load: { phase: "ready", sheet: sheet(["keep"], [TODAY]) }, history: { rowId: TODAY.id, load: { changes: [cleared], capped: false } } });
+    const list = text(drawn.slice(drawn.indexOf("data-row-history-list")));
+    expect(list).toContain("On site : Yes · number cleared: the unit is now testbags");
+    expect(list).toContain("Before: Yes · 20 testboxes · Made-up Other");
   });
 });
 
