@@ -77,6 +77,8 @@ type RowKind =
   | { kind: 'section'; title: string }
   | { kind: 'row'; row: PageRow }
   | { kind: 'drip'; row: PageDripRow; bar: DripBar }
+  /** The Drugs part has no row: it says so. */
+  | { kind: 'none' }
   | { kind: 'graph' }
   | { kind: 'events' };
 
@@ -118,6 +120,8 @@ export const PageView: React.FC<{
   const rows: RowKind[] = [{ kind: 'header' }];
   rows.push({ kind: 'section', title: t('Drugs') });
   page.drugRows.forEach((row) => rows.push({ kind: 'row', row }));
+  // Said under Drugs, where it is true: a page can have a drip and still no dose.
+  if (page.drugRows.length === 0) rows.push({ kind: 'none' });
   if (dripRows.length > 0) {
     rows.push({ kind: 'section', title: t('Drips') });
     // A line from the start to the stop, or to now while the drip runs. Its place, weight
@@ -151,7 +155,7 @@ export const PageView: React.FC<{
         <View style={[styles.side, styles.sideLeft, { width: LABEL_WIDTH }]}>
           {rows.map((r, i) => (
             // A section's title runs on over the grid, so its row has no edge on the right.
-            <View key={i} style={[styles.sideCell, { height: heightOf(r) }, r.kind !== 'section' && styles.labelCell, line]}>
+            <View key={i} style={[styles.sideCell, { height: heightOf(r) }, r.kind !== 'section' && r.kind !== 'none' && styles.labelCell, line]}>
               {r.kind === 'header' ? (
                 <Text style={[styles.sideText, { color: colors.textSecondary }]} maxFontSizeMultiplier={GRID_FONT_SCALE}>Time</Text>
               ) : r.kind === 'section' ? (
@@ -161,6 +165,11 @@ export const PageView: React.FC<{
                 </Text>
               ) : r.kind === 'row' || r.kind === 'drip' ? (
                 <RowLabel label={r.row.label} color={colors.text} />
+              ) : r.kind === 'none' ? (
+                // The row is empty across the grid, so the sentence may run on over it, as a section's title does.
+                <Text style={[styles.noneText, { color: colors.textSecondary }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2} testID="anesthesia-page-no-dose">
+                  No dose charted yet.
+                </Text>
               ) : r.kind === 'graph' ? (
                 <View style={styles.axis}>
                   {GRAPH_LINES.filter((v) => v % 40 === 0).map((v) => (
@@ -193,6 +202,7 @@ export const PageView: React.FC<{
             {rows.map((r, i) => {
               const h = heightOf(r);
               if (r.kind === 'section') return <View key={i} style={{ height: h }} />;
+              if (r.kind === 'none') return <View key={i} style={{ height: h }} />;
               if (r.kind === 'drip') {
                 const bar = r.bar;
                 const ink = { backgroundColor: colors.text };
@@ -279,7 +289,7 @@ export const PageView: React.FC<{
         {/* Fixed right column: totals, as on the paper form. */}
         <View style={[styles.side, { width: TOTAL_WIDTH, borderLeftWidth: 1 }, line]}>
           {rows.map((r, i) => (
-            <View key={i} style={[styles.sideCell, { height: heightOf(r) }, r.kind !== 'section' && styles.rowLine, line]}>
+            <View key={i} style={[styles.sideCell, { height: heightOf(r) }, r.kind !== 'section' && r.kind !== 'none' && styles.rowLine, line]}>
               {r.kind === 'header' ? (
                 <Text style={[styles.sideText, { color: colors.textSecondary }]} maxFontSizeMultiplier={GRID_FONT_SCALE}>Totals</Text>
               ) : r.kind === 'row' || r.kind === 'drip' ? (
@@ -295,9 +305,6 @@ export const PageView: React.FC<{
       <Text style={[styles.legend, { color: colors.textSecondary }]}>
         ∨ systolic · ∧ diastolic · ● pulse · scale 20 to 200 · one column is 5 minutes
       </Text>
-      {page.drugRows.length === 0 ? (
-        <Text style={[styles.legend, { color: colors.textSecondary }]}>No dose charted yet.</Text>
-      ) : null}
 
       <View style={[styles.events, { borderColor: colors.border }]} testID="anesthesia-page-events">
         <Text style={[styles.eventsTitle, { color: colors.text }]}>Events</Text>
@@ -351,6 +358,12 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.xs,
     fontWeight: typography.fontWeight.bold,
     textTransform: 'uppercase',
+  },
+  noneText: {
+    position: 'absolute',
+    left: 6,
+    width: 240,
+    fontSize: typography.fontSize.sm,
   },
   labelParts: {
     flexDirection: 'row',

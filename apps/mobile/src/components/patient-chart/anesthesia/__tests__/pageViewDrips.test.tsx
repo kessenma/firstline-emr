@@ -299,6 +299,33 @@ describe('the page view with rates of one drip close together', () => {
   });
 });
 
+describe('what the page says of doses', () => {
+  const noDose = () => record({ events: [event('anesthesia_start', '14:00')], readings: [reading('14:00')] });
+  const SAYS = 'No dose charted yet.';
+
+  it('says it under Drugs when no dose is charted, once', () => {
+    const view = render(<PageView record={noDose()} nowMs={at('14:10')} />);
+    const words = wordsOf(view.toJSON());
+    expect(words.filter((w) => w === SAYS)).toHaveLength(1);
+    expect(words.indexOf(SAYS)).toBe(words.indexOf('Drugs') + 1);
+  });
+
+  it('on a page with a drip and no dose it stays with Drugs, above Drips: it is not said of the drip', () => {
+    const view = render(<PageView record={noDose()} nowMs={at('14:27')} infusionSteps={twoDrips()} />);
+    const words = wordsOf(view.toJSON());
+    expect(words.filter((w) => w === SAYS)).toHaveLength(1);
+    expect(words.indexOf(SAYS)).toBe(words.indexOf('Drugs') + 1);
+    expect(words.indexOf('Drips')).toBe(words.indexOf(SAYS) + 1);
+    // Nothing under the page speaks of doses any more.
+    expect(words.slice(words.findIndex((w) => w.startsWith('∨ systolic')))).not.toContain(SAYS);
+  });
+
+  it('is not said once a dose is charted, with or without a drip', () => {
+    expect(wordsOf(render(<PageView record={running()} nowMs={at('14:27')} />).toJSON())).not.toContain(SAYS);
+    expect(wordsOf(render(<PageView record={running()} nowMs={at('14:27')} infusionSteps={twoDrips()} />).toJSON())).not.toContain(SAYS);
+  });
+});
+
 describe('the page view with drips in another language', () => {
   const started = I18nManager.isRTL;
   afterEach(() => {
