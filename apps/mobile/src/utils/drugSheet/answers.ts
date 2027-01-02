@@ -1,4 +1,4 @@
-// Docs: https://docs.firstline.care/developers/offline-sync/
+// Docs: https://docs.firstline.care/clinicians/anesthesia/drugs-on-a-mission/
 // apps/mobile/src/utils/drugSheet/answers.ts
 // What this phone keeps of the server's answers about a mission's drugs sheet
 // (docs/features/anesthesia/drugs-on-a-mission, phase DR3; D11). Pure: the statements are run
