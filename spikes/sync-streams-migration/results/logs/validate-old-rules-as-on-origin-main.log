@@ -1,0 +1,33 @@
+{"level":"info","message":"Successfully registered Module Core.","timestamp":"2027-01-02T17:23:04.546Z"}
+{"edition":"Open Edition","level":"info","message":"Booting PowerSync Service v1.32.4, Unified Container, Open Edition","runner":"Unified Container","timestamp":"2027-01-02T17:23:04.549Z","version":"1.32.4"}
+{"level":"info","message":"Collecting PowerSync configuration from File: /config/config.yaml","timestamp":"2027-01-02T17:23:04.551Z"}
+{"level":"info","message":"Configured logger with level \"info\" and format \"json\"","timestamp":"2027-01-02T17:23:04.563Z"}
+{"level":"info","message":"Loading dynamic modules...","timestamp":"2027-01-02T17:23:04.563Z"}
+{"level":"info","message":"Successfully registered Module Postgres.","timestamp":"2027-01-02T17:23:04.892Z"}
+{"level":"info","message":"Successfully registered Module Postgres Bucket Storage.","timestamp":"2027-01-02T17:23:04.892Z"}
+{"level":"info","message":"Successfully loaded dynamic modules.","timestamp":"2027-01-02T17:23:04.892Z"}
+{"level":"info","message":"Initializing modules...","timestamp":"2027-01-02T17:23:04.892Z"}
+{"level":"info","message":"Successfully registered Replicator postgresql-fl_app with ReplicationEngine","timestamp":"2027-01-02T17:23:04.900Z"}
+{"level":"info","message":"Successfully Initialized modules.","timestamp":"2027-01-02T17:23:04.902Z"}
+{"level":"info","message":"Running migrations up","timestamp":"2027-01-02T17:23:04.908Z"}
+{"level":"info","message":"Starting service...","timestamp":"2027-01-02T17:23:04.919Z"}
+{"level":"info","message":"Starting Storage Engine...","timestamp":"2027-01-02T17:23:04.920Z"}
+{"level":"info","message":"Successfully activated storage: postgresql.","timestamp":"2027-01-02T17:23:04.920Z"}
+{"level":"info","message":"Successfully started Storage Engine.","timestamp":"2027-01-02T17:23:04.920Z"}
+{"level":"info","message":"Starting Replication Engine...","timestamp":"2027-01-02T17:23:04.920Z"}
+{"level":"info","message":"Starting Replicator: postgresql-fl_app","timestamp":"2027-01-02T17:23:04.920Z"}
+{"level":"info","message":"Successfully set up connection metrics recorder for Postgres replication.","name":"Replicator:postgresql-fl_app","timestamp":"2027-01-02T17:23:04.920Z"}
+{"level":"info","message":"Successfully started Replication Engine.","timestamp":"2027-01-02T17:23:04.921Z"}
+{"level":"warn","message":"Sync config warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.","name":"Replicator:postgresql-fl_app","timestamp":"2027-01-02T17:23:05.090Z"}
+{"level":"info","message":"Attention:\nPowerSync collects completely anonymous telemetry regarding usage.\nThis information is used to shape our roadmap to better serve our customers.\nYou can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:\nhttps://docs.powersync.com/self-hosting/lifecycle-maintenance/telemetry","timestamp":"2027-01-02T17:23:05.092Z"}
+{"level":"info","message":"Anonymous telemetry is currently: disabled","timestamp":"2027-01-02T17:23:05.092Z"}
+{"level":"info","message":"Successfully started Metrics Engine.","timestamp":"2027-01-02T17:23:05.092Z"}
+{"level":"info","message":"Starting Router Engine...","timestamp":"2027-01-02T17:23:05.092Z"}
+{"level":"info","message":"Running on port 6061","timestamp":"2027-01-02T17:23:05.119Z"}
+{"level":"info","message":"Successfully started Router Engine.","timestamp":"2027-01-02T17:23:05.119Z"}
+{"level":"info","message":"Service started","timestamp":"2027-01-02T17:23:05.120Z"}
+{"level":"info","message":"Sync config unchanged","timestamp":"2027-01-02T17:23:05.128Z"}
+{"duration_ms":2,"level":"info","message":"GET /probes/liveness","method":"GET","path":"/probes/liveness","rid":"h/01a2d76d-29a2-730f-9aa9-b768a57e4316","route":"/probes/liveness","status":200,"timestamp":"2027-01-02T17:23:05.252Z"}
+{"level":"info","message":"[powersync_1_3424] Initial replication already done","timestamp":"2027-01-02T17:23:05.259Z"}
+{"level":"info","message":"[powersync_1_3424] Replicating op 0 00000000/04688770","timestamp":"2027-01-02T17:23:05.369Z"}
+{"duration_ms":126,"level":"info","message":"POST /api/admin/v1/diagnostics","method":"POST","path":"/api/admin/v1/diagnostics","rid":"h/01a2d76d-29a6-77c5-9146-5c470fb3a321","route":"/api/admin/v1/diagnostics","status":200,"timestamp":"2027-01-02T17:23:05.380Z"}

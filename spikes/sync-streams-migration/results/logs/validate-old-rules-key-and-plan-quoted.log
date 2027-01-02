@@ -1,0 +1,274 @@
+{"level":"info","message":"Successfully registered Module Core.","timestamp":"2027-01-02T17:23:06.144Z"}
+{"edition":"Open Edition","level":"info","message":"Booting PowerSync Service v1.32.4, Unified Container, Open Edition","runner":"Unified Container","timestamp":"2027-01-02T17:23:06.146Z","version":"1.32.4"}
+{"level":"info","message":"Collecting PowerSync configuration from File: /config/config.yaml","timestamp":"2027-01-02T17:23:06.147Z"}
+{"level":"info","message":"Configured logger with level \"info\" and format \"json\"","timestamp":"2027-01-02T17:23:06.157Z"}
+{"level":"info","message":"Loading dynamic modules...","timestamp":"2027-01-02T17:23:06.157Z"}
+{"level":"info","message":"Successfully registered Module Postgres.","timestamp":"2027-01-02T17:23:06.535Z"}
+{"level":"info","message":"Successfully registered Module Postgres Bucket Storage.","timestamp":"2027-01-02T17:23:06.535Z"}
+{"level":"info","message":"Successfully loaded dynamic modules.","timestamp":"2027-01-02T17:23:06.535Z"}
+{"level":"info","message":"Initializing modules...","timestamp":"2027-01-02T17:23:06.535Z"}
+{"level":"info","message":"Successfully registered Replicator postgresql-fl_app with ReplicationEngine","timestamp":"2027-01-02T17:23:06.545Z"}
+{"level":"info","message":"Successfully Initialized modules.","timestamp":"2027-01-02T17:23:06.547Z"}
+{"level":"info","message":"Running migrations up","timestamp":"2027-01-02T17:23:06.554Z"}
+{"level":"info","message":"Starting service...","timestamp":"2027-01-02T17:23:06.565Z"}
+{"level":"info","message":"Starting Storage Engine...","timestamp":"2027-01-02T17:23:06.565Z"}
+{"level":"info","message":"Successfully activated storage: postgresql.","timestamp":"2027-01-02T17:23:06.566Z"}
+{"level":"info","message":"Successfully started Storage Engine.","timestamp":"2027-01-02T17:23:06.566Z"}
+{"level":"info","message":"Starting Replication Engine...","timestamp":"2027-01-02T17:23:06.566Z"}
+{"level":"info","message":"Starting Replicator: postgresql-fl_app","timestamp":"2027-01-02T17:23:06.566Z"}
+{"level":"info","message":"Successfully set up connection metrics recorder for Postgres replication.","name":"Replicator:postgresql-fl_app","timestamp":"2027-01-02T17:23:06.566Z"}
+{"level":"info","message":"Successfully started Replication Engine.","timestamp":"2027-01-02T17:23:06.567Z"}
+{"level":"warn","message":"Sync config warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.","name":"Replicator:postgresql-fl_app","timestamp":"2027-01-02T17:23:06.691Z"}
+{"level":"info","message":"Attention:\nPowerSync collects completely anonymous telemetry regarding usage.\nThis information is used to shape our roadmap to better serve our customers.\nYou can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:\nhttps://docs.powersync.com/self-hosting/lifecycle-maintenance/telemetry","timestamp":"2027-01-02T17:23:06.695Z"}
+{"level":"info","message":"Anonymous telemetry is currently: disabled","timestamp":"2027-01-02T17:23:06.695Z"}
+{"level":"info","message":"Successfully started Metrics Engine.","timestamp":"2027-01-02T17:23:06.695Z"}
+{"level":"info","message":"Starting Router Engine...","timestamp":"2027-01-02T17:23:06.695Z"}
+{"level":"info","message":"Running on port 6061","timestamp":"2027-01-02T17:23:06.720Z"}
+{"level":"info","message":"Successfully started Router Engine.","timestamp":"2027-01-02T17:23:06.720Z"}
+{"level":"info","message":"Service started","timestamp":"2027-01-02T17:23:06.720Z"}
+{"level":"info","message":"Sync config updated","timestamp":"2027-01-02T17:23:06.729Z"}
+{"duration_ms":1,"level":"info","message":"GET /probes/liveness","method":"GET","path":"/probes/liveness","rid":"h/01a2d76d-2fd5-7317-9e0c-fa469a9cf071","route":"/probes/liveness","status":200,"timestamp":"2027-01-02T17:23:06.838Z"}
+{"level":"info","message":"[powersync_1_3424] Initial replication already done","timestamp":"2027-01-02T17:23:06.845Z"}
+{"level":"info","message":"[powersync_1_3424] Replicating op 0 00000000/04688CB8","timestamp":"2027-01-02T17:23:06.961Z"}
+{"errorData":{"code":"PSYNC_S4001","description":"Could not determine replication lag for slot powersync_2_b61d","name":"ServiceError","status":500},"is_service_error":true,"level":"warn","message":"Unable to get replication lag [PSYNC_S4001] Could not determine replication lag for slot powersync_2_b61d","name":"ServiceError","stack":"ServiceError: [PSYNC_S4001] Could not determine replication lag for slot powersync_2_b61d\n    at PostgresRouteAPIAdapter.getReplicationLagBytes (file:///app/modules/module-postgres/dist/api/PostgresRouteAPIAdapter.js:163:15)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async Module.getSyncRulesStatus (file:///app/packages/service-core/dist/api/diagnostics.js:96:41)\n    at async Object.handler (file:///app/packages/service-core/dist/routes/endpoints/admin.js:77:19)\n    at async Object.handler (file:///app/packages/service-core/dist/routes/route-register.js:38:50)","timestamp":"2027-01-02T17:23:07.085Z"}
+{"duration_ms":247,"level":"info","message":"POST /api/admin/v1/diagnostics","method":"POST","path":"/api/admin/v1/diagnostics","rid":"h/01a2d76d-2fd8-7501-878f-405598e01abd","route":"/api/admin/v1/diagnostics","status":200,"timestamp":"2027-01-02T17:23:07.087Z"}
+{"level":"info","message":"[powersync_2_b61d] Created replication slot powersync_2_b61d","timestamp":"2027-01-02T17:23:07.357Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"users\" 0/?","timestamp":"2027-01-02T17:23:07.365Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"user_messages\" 0/?","timestamp":"2027-01-02T17:23:07.368Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"user_settings\" 0/?","timestamp":"2027-01-02T17:23:07.370Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"patient_care_team\" 0/?","timestamp":"2027-01-02T17:23:07.373Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"telegram_link_codes\" 0/?","timestamp":"2027-01-02T17:23:07.376Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"care_team_conflicts\" 0/?","timestamp":"2027-01-02T17:23:07.379Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"admins\" 0/?","timestamp":"2027-01-02T17:23:07.382Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"admin_notifications\" 0/?","timestamp":"2027-01-02T17:23:07.385Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"user_profile_logs\" 0/?","timestamp":"2027-01-02T17:23:07.388Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"user_profile_update_requests\" 0/?","timestamp":"2027-01-02T17:23:07.391Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"missions\" 0/?","timestamp":"2027-01-02T17:23:07.394Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"patients\" 0/?","timestamp":"2027-01-02T17:23:07.397Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"notes\" 0/?","timestamp":"2027-01-02T17:23:07.400Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"note_edits\" 0/?","timestamp":"2027-01-02T17:23:07.403Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"internal_message_threads\" 0/?","timestamp":"2027-01-02T17:23:07.406Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"internal_message_thread_participants\" 0/?","timestamp":"2027-01-02T17:23:07.408Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"internal_messages\" 0/?","timestamp":"2027-01-02T17:23:07.410Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"telegram_threads\" 0/?","timestamp":"2027-01-02T17:23:07.414Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"telegram_messages\" 0/?","timestamp":"2027-01-02T17:23:07.416Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"telegram_thread_participants\" 0/?","timestamp":"2027-01-02T17:23:07.419Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"patient_follow_ups\" 0/?","timestamp":"2027-01-02T17:23:07.421Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"mission_attachments\" 0/?","timestamp":"2027-01-02T17:23:07.423Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"user_feedback\" 0/?","timestamp":"2027-01-02T17:23:07.425Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"legal_documents\" 0/?","timestamp":"2027-01-02T17:23:07.427Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"legal_document_versions\" 0/?","timestamp":"2027-01-02T17:23:07.429Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"user_agreements\" 0/?","timestamp":"2027-01-02T17:23:07.432Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"patient_consents\" 0/?","timestamp":"2027-01-02T17:23:07.435Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"mission_requests\" 0/?","timestamp":"2027-01-02T17:23:07.437Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"video_call_sessions\" 0/?","timestamp":"2027-01-02T17:23:07.440Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"med_orders\" 0/?","timestamp":"2027-01-02T17:23:07.442Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"rx_orders\" 0/?","timestamp":"2027-01-02T17:23:07.445Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"rx_order_items\" 0/?","timestamp":"2027-01-02T17:23:07.448Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"team_members\" 0/?","timestamp":"2027-01-02T17:23:07.450Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"patient_media\" 0/?","timestamp":"2027-01-02T17:23:07.452Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"patient_list_items\" 0/?","timestamp":"2027-01-02T17:23:07.454Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"patient_encounters\" 0/?","timestamp":"2027-01-02T17:23:07.457Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"patient_observations\" 0/?","timestamp":"2027-01-02T17:23:07.460Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"surgical_cases\" 0/?","timestamp":"2027-01-02T17:23:07.465Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_staff\" 0/?","timestamp":"2027-01-02T17:23:07.467Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_events\" 0/?","timestamp":"2027-01-02T17:23:07.469Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_doses\" 0/?","timestamp":"2027-01-02T17:23:07.471Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_fluids\" 0/?","timestamp":"2027-01-02T17:23:07.473Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_readings\" 0/?","timestamp":"2027-01-02T17:23:07.475Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_checklist\" 0/?","timestamp":"2027-01-02T17:23:07.477Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_controlled_drugs\" 0/?","timestamp":"2027-01-02T17:23:07.478Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"anesthesia_assessments\" 0/?","timestamp":"2027-01-02T17:23:07.480Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_infusion_steps\" 0/?","timestamp":"2027-01-02T17:23:07.482Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_handoffs\" 0/?","timestamp":"2027-01-02T17:23:07.484Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_templates\" 0/?","timestamp":"2027-01-02T17:23:07.486Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"drug_list\" 0/?","timestamp":"2027-01-02T17:23:07.488Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"la_limit_tables\" 0/?","timestamp":"2027-01-02T17:23:07.490Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"mission_anesthesia_settings\" 0/?","timestamp":"2027-01-02T17:23:07.492Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"anesthesia_requests\" 0/?","timestamp":"2027-01-02T17:23:07.495Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"mission_drug_sheet_rows\" 0/?","timestamp":"2027-01-02T17:23:07.497Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_assignments\" 0/?","timestamp":"2027-01-02T17:23:07.499Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_calls\" 0/?","timestamp":"2027-01-02T17:23:07.501Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"mission_case_settings\" 0/?","timestamp":"2027-01-02T17:23:07.503Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"mission_roles\" 0/?","timestamp":"2027-01-02T17:23:07.505Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"mission_local_staff\" 0/?","timestamp":"2027-01-02T17:23:07.507Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_room_teams\" 0/?","timestamp":"2027-01-02T17:23:07.509Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"case_list_drafts\" 0/?","timestamp":"2027-01-02T17:23:07.512Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"sync_scope\" 0/?","timestamp":"2027-01-02T17:23:07.513Z"}
+{"level":"info","message":"[powersync_2_b61d] To replicate: \"public\".\"patient_access\" 0/?","timestamp":"2027-01-02T17:23:07.516Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"users\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.516Z"}
+{"level":"info","message":"powersync_2 Flushed 46 + 48 + 13 updates, 67kb.","timestamp":"2027-01-02T17:23:07.525Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"users\" 13/?","timestamp":"2027-01-02T17:23:07.528Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"user_messages\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.529Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"user_messages\" 0/?","timestamp":"2027-01-02T17:23:07.530Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"user_settings\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.531Z"}
+{"level":"info","message":"powersync_2 Flushed 37 + 0 + 13 updates, 50kb.","timestamp":"2027-01-02T17:23:07.534Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"user_settings\" 13/?","timestamp":"2027-01-02T17:23:07.536Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_care_team\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.537Z"}
+{"level":"info","message":"powersync_2 Flushed 143 + 71 + 72 updates, 159kb.","timestamp":"2027-01-02T17:23:07.544Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_care_team\" 72/?","timestamp":"2027-01-02T17:23:07.547Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"telegram_link_codes\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.548Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"telegram_link_codes\" 0/?","timestamp":"2027-01-02T17:23:07.549Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"care_team_conflicts\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.549Z"}
+{"level":"info","message":"powersync_2 Flushed 6 + 0 + 3 updates, 5kb.","timestamp":"2027-01-02T17:23:07.551Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"care_team_conflicts\" 3/?","timestamp":"2027-01-02T17:23:07.552Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"admins\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.552Z"}
+{"level":"info","message":"powersync_2 Flushed 5 + 10 + 3 updates, 8kb.","timestamp":"2027-01-02T17:23:07.553Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"admins\" 3/?","timestamp":"2027-01-02T17:23:07.555Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"admin_notifications\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.556Z"}
+{"level":"info","message":"powersync_2 Flushed 2 + 0 + 1 updates, 1kb.","timestamp":"2027-01-02T17:23:07.556Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"admin_notifications\" 1/?","timestamp":"2027-01-02T17:23:07.557Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"user_profile_logs\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.558Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"user_profile_logs\" 0/?","timestamp":"2027-01-02T17:23:07.558Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"user_profile_update_requests\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.559Z"}
+{"level":"info","message":"powersync_2 Flushed 2 + 0 + 1 updates, 2kb.","timestamp":"2027-01-02T17:23:07.560Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"user_profile_update_requests\" 1/?","timestamp":"2027-01-02T17:23:07.561Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"missions\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.562Z"}
+{"level":"info","message":"powersync_2 Flushed 8 + 0 + 2 updates, 8kb.","timestamp":"2027-01-02T17:23:07.563Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"missions\" 2/?","timestamp":"2027-01-02T17:23:07.564Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patients\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.565Z"}
+{"level":"info","message":"powersync_2 Flushed 2000 + 0 + 504 updates, 2605kb.","timestamp":"2027-01-02T17:23:07.636Z"}
+{"level":"info","message":"powersync_2 Flushed 2000 + 0 + 509 updates, 2633kb.","timestamp":"2027-01-02T17:23:07.715Z"}
+{"level":"info","message":"powersync_2 Flushed 532 + 0 + 136 updates, 701kb.","timestamp":"2027-01-02T17:23:07.760Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patients\" 1149/?","timestamp":"2027-01-02T17:23:07.771Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"notes\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.772Z"}
+{"level":"info","message":"powersync_2 Flushed 30 + 0 + 18 updates, 57kb.","timestamp":"2027-01-02T17:23:07.774Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"notes\" 18/?","timestamp":"2027-01-02T17:23:07.777Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"note_edits\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.778Z"}
+{"level":"info","message":"powersync_2 Flushed 55 + 0 + 33 updates, 78kb.","timestamp":"2027-01-02T17:23:07.780Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"note_edits\" 33/?","timestamp":"2027-01-02T17:23:07.783Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"internal_message_threads\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.784Z"}
+{"level":"info","message":"powersync_2 Flushed 4 + 0 + 2 updates, 4kb.","timestamp":"2027-01-02T17:23:07.785Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"internal_message_threads\" 2/?","timestamp":"2027-01-02T17:23:07.787Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"internal_message_thread_participants\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.788Z"}
+{"level":"info","message":"powersync_2 Flushed 8 + 4 + 4 updates, 7kb.","timestamp":"2027-01-02T17:23:07.789Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"internal_message_thread_participants\" 4/?","timestamp":"2027-01-02T17:23:07.791Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"internal_messages\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.792Z"}
+{"level":"info","message":"powersync_2 Flushed 4 + 0 + 2 updates, 3kb.","timestamp":"2027-01-02T17:23:07.793Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"internal_messages\" 2/?","timestamp":"2027-01-02T17:23:07.794Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"telegram_threads\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.796Z"}
+{"level":"info","message":"powersync_2 Flushed 66 + 0 + 33 updates, 56kb.","timestamp":"2027-01-02T17:23:07.799Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"telegram_threads\" 33/?","timestamp":"2027-01-02T17:23:07.802Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"telegram_messages\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.803Z"}
+{"level":"info","message":"powersync_2 Flushed 78 + 0 + 39 updates, 76kb.","timestamp":"2027-01-02T17:23:07.806Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"telegram_messages\" 39/?","timestamp":"2027-01-02T17:23:07.809Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"telegram_thread_participants\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.810Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"telegram_thread_participants\" 0/?","timestamp":"2027-01-02T17:23:07.810Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_follow_ups\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.811Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_follow_ups\" 0/?","timestamp":"2027-01-02T17:23:07.812Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_attachments\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.813Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_attachments\" 0/?","timestamp":"2027-01-02T17:23:07.814Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"user_feedback\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.815Z"}
+{"level":"info","message":"powersync_2 Flushed 4 + 0 + 2 updates, 4kb.","timestamp":"2027-01-02T17:23:07.817Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"user_feedback\" 2/?","timestamp":"2027-01-02T17:23:07.819Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"legal_documents\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.819Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"legal_documents\" 0/?","timestamp":"2027-01-02T17:23:07.820Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"legal_document_versions\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.821Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"legal_document_versions\" 0/?","timestamp":"2027-01-02T17:23:07.821Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"user_agreements\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.822Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"user_agreements\" 0/?","timestamp":"2027-01-02T17:23:07.823Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_consents\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.824Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_consents\" 0/?","timestamp":"2027-01-02T17:23:07.824Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_requests\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.825Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_requests\" 0/?","timestamp":"2027-01-02T17:23:07.825Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"video_call_sessions\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.826Z"}
+{"level":"info","message":"powersync_2 Flushed 8 + 0 + 6 updates, 11kb.","timestamp":"2027-01-02T17:23:07.828Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"video_call_sessions\" 6/?","timestamp":"2027-01-02T17:23:07.829Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"med_orders\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.831Z"}
+{"level":"info","message":"powersync_2 Flushed 12 + 0 + 9 updates, 15kb.","timestamp":"2027-01-02T17:23:07.832Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"med_orders\" 9/?","timestamp":"2027-01-02T17:23:07.834Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"rx_orders\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.834Z"}
+{"level":"info","message":"powersync_2 Flushed 12 + 0 + 9 updates, 29kb.","timestamp":"2027-01-02T17:23:07.836Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"rx_orders\" 9/?","timestamp":"2027-01-02T17:23:07.842Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"rx_order_items\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.844Z"}
+{"level":"info","message":"powersync_2 Flushed 28 + 0 + 21 updates, 29kb.","timestamp":"2027-01-02T17:23:07.846Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"rx_order_items\" 21/?","timestamp":"2027-01-02T17:23:07.847Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"team_members\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.848Z"}
+{"level":"info","message":"powersync_2 Flushed 28 + 22 + 16 updates, 34kb.","timestamp":"2027-01-02T17:23:07.851Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"team_members\" 16/?","timestamp":"2027-01-02T17:23:07.853Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_media\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.854Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_media\" 0/?","timestamp":"2027-01-02T17:23:07.854Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_list_items\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.855Z"}
+{"level":"info","message":"powersync_2 Flushed 116 + 0 + 87 updates, 141kb.","timestamp":"2027-01-02T17:23:07.860Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_list_items\" 87/?","timestamp":"2027-01-02T17:23:07.863Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_encounters\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.864Z"}
+{"level":"info","message":"powersync_2 Flushed 16 + 0 + 12 updates, 20kb.","timestamp":"2027-01-02T17:23:07.866Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_encounters\" 12/?","timestamp":"2027-01-02T17:23:07.867Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_observations\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.868Z"}
+{"level":"info","message":"powersync_2 Flushed 68 + 0 + 51 updates, 104kb.","timestamp":"2027-01-02T17:23:07.871Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_observations\" 51/?","timestamp":"2027-01-02T17:23:07.874Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"surgical_cases\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.875Z"}
+{"level":"info","message":"powersync_2 Flushed 104 + 0 + 39 updates, 174kb.","timestamp":"2027-01-02T17:23:07.879Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"surgical_cases\" 39/?","timestamp":"2027-01-02T17:23:07.882Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_staff\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.882Z"}
+{"level":"info","message":"powersync_2 Flushed 20 + 0 + 15 updates, 29kb.","timestamp":"2027-01-02T17:23:07.884Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_staff\" 15/?","timestamp":"2027-01-02T17:23:07.885Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_events\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.886Z"}
+{"level":"info","message":"powersync_2 Flushed 40 + 0 + 30 updates, 54kb.","timestamp":"2027-01-02T17:23:07.888Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_events\" 30/?","timestamp":"2027-01-02T17:23:07.890Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_doses\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.891Z"}
+{"level":"info","message":"powersync_2 Flushed 4 + 0 + 3 updates, 6kb.","timestamp":"2027-01-02T17:23:07.892Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_doses\" 3/?","timestamp":"2027-01-02T17:23:07.893Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_fluids\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.894Z"}
+{"level":"info","message":"powersync_2 Flushed 8 + 0 + 6 updates, 12kb.","timestamp":"2027-01-02T17:23:07.895Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_fluids\" 6/?","timestamp":"2027-01-02T17:23:07.896Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_readings\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.897Z"}
+{"level":"info","message":"powersync_2 Flushed 64 + 0 + 48 updates, 97kb.","timestamp":"2027-01-02T17:23:07.900Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_readings\" 48/?","timestamp":"2027-01-02T17:23:07.909Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_checklist\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.910Z"}
+{"level":"info","message":"powersync_2 Flushed 8 + 0 + 6 updates, 13kb.","timestamp":"2027-01-02T17:23:07.912Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_checklist\" 6/?","timestamp":"2027-01-02T17:23:07.913Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_controlled_drugs\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.913Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_controlled_drugs\" 0/?","timestamp":"2027-01-02T17:23:07.914Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"anesthesia_assessments\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.915Z"}
+{"level":"info","message":"powersync_2 Flushed 4 + 0 + 3 updates, 7kb.","timestamp":"2027-01-02T17:23:07.916Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"anesthesia_assessments\" 3/?","timestamp":"2027-01-02T17:23:07.917Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_infusion_steps\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.918Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_infusion_steps\" 0/?","timestamp":"2027-01-02T17:23:07.919Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_handoffs\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.919Z"}
+{"level":"info","message":"powersync_2 Flushed 4 + 0 + 3 updates, 6kb.","timestamp":"2027-01-02T17:23:07.921Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_handoffs\" 3/?","timestamp":"2027-01-02T17:23:07.922Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_templates\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.922Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_templates\" 0/?","timestamp":"2027-01-02T17:23:07.923Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"drug_list\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.924Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"drug_list\" 0/?","timestamp":"2027-01-02T17:23:07.924Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"la_limit_tables\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.925Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"la_limit_tables\" 0/?","timestamp":"2027-01-02T17:23:07.925Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_anesthesia_settings\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.926Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_anesthesia_settings\" 0/?","timestamp":"2027-01-02T17:23:07.926Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"anesthesia_requests\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.927Z"}
+{"level":"info","message":"powersync_2 Flushed 4 + 0 + 3 updates, 6kb.","timestamp":"2027-01-02T17:23:07.929Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"anesthesia_requests\" 3/?","timestamp":"2027-01-02T17:23:07.930Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_drug_sheet_rows\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.931Z"}
+{"level":"info","message":"powersync_2 Flushed 24 + 0 + 18 updates, 35kb.","timestamp":"2027-01-02T17:23:07.932Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_drug_sheet_rows\" 18/?","timestamp":"2027-01-02T17:23:07.934Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_assignments\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.935Z"}
+{"level":"info","message":"powersync_2 Flushed 68 + 0 + 51 updates, 99kb.","timestamp":"2027-01-02T17:23:07.938Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_assignments\" 51/?","timestamp":"2027-01-02T17:23:07.942Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_calls\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.943Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_calls\" 0/?","timestamp":"2027-01-02T17:23:07.943Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_case_settings\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.944Z"}
+{"level":"info","message":"powersync_2 Flushed 6 + 0 + 6 updates, 14kb.","timestamp":"2027-01-02T17:23:07.946Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_case_settings\" 6/?","timestamp":"2027-01-02T17:23:07.947Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_roles\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.948Z"}
+{"level":"info","message":"powersync_2 Flushed 12 + 6 + 12 updates, 15kb.","timestamp":"2027-01-02T17:23:07.949Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_roles\" 12/?","timestamp":"2027-01-02T17:23:07.950Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_local_staff\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.951Z"}
+{"level":"info","message":"powersync_2 Flushed 6 + 0 + 6 updates, 6kb.","timestamp":"2027-01-02T17:23:07.952Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"mission_local_staff\" 6/?","timestamp":"2027-01-02T17:23:07.953Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_room_teams\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.954Z"}
+{"level":"info","message":"powersync_2 Flushed 20 + 0 + 15 updates, 24kb.","timestamp":"2027-01-02T17:23:07.955Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_room_teams\" 15/?","timestamp":"2027-01-02T17:23:07.956Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_list_drafts\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.957Z"}
+{"level":"info","message":"powersync_2 Flushed 4 + 0 + 3 updates, 22kb.","timestamp":"2027-01-02T17:23:07.958Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"case_list_drafts\" 3/?","timestamp":"2027-01-02T17:23:07.966Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"sync_scope\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.968Z"}
+{"level":"info","message":"powersync_2 Flushed 0 + 20 + 11 updates, 11kb.","timestamp":"2027-01-02T17:23:07.970Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"sync_scope\" 11/?","timestamp":"2027-01-02T17:23:07.975Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_access\" 0/? - resumable","timestamp":"2027-01-02T17:23:07.976Z"}
+{"level":"info","message":"powersync_2 Flushed 0 + 1139 + 1139 updates, 904kb.","timestamp":"2027-01-02T17:23:08.002Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating \"public\".\"patient_access\" 1139/?","timestamp":"2027-01-02T17:23:08.027Z"}
+{"level":"info","message":"[powersync_2_b61d] Waiting before creating checkpoint, currently at 00000000/00000000. Last op: null. Current state: {\"snapshot_done\":true,\"last_checkpoint_lsn\":null,\"no_checkpoint_before\":\"00000000/0521A4D0\"}","timestamp":"2027-01-02T17:23:08.030Z"}
+{"level":"info","message":"[powersync_2_b61d] Replicating op 0 00000000/0521A770","timestamp":"2027-01-02T17:23:08.207Z"}
+{"level":"info","message":"[powersync_2_b61d] Activated new replication stream at 00000000/0521A770","timestamp":"2027-01-02T17:23:08.218Z"}
+{"duration_ms":163,"level":"info","message":"POST /api/admin/v1/diagnostics","method":"POST","path":"/api/admin/v1/diagnostics","rid":"h/01a2d76d-36b0-7351-9a8e-4098458b7bfb","route":"/api/admin/v1/diagnostics","status":200,"timestamp":"2027-01-02T17:23:08.755Z"}

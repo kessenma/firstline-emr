@@ -1,0 +1,6637 @@
+{
+  "validate": {
+    "rules as on origin/main": {
+      "http": 200,
+      "errors": [
+        "warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams."
+      ]
+    },
+    "rules with key and plan quoted": {
+      "http": 200,
+      "errors": [
+        "warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams."
+      ]
+    },
+    "tool draft as written (edition 3, fixes on)": {
+      "http": 200,
+      "errors": [
+        "4x warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS \"case_list\"`) to keep the rename and silence this warning.",
+        "2x warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS \"patient_list\"`) to keep the rename and silence this warning."
+      ]
+    },
+    "tool draft, edition 2 fixes off": {
+      "http": 200,
+      "errors": [
+        "4x warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS \"case_list\"`) to keep the rename and silence this warning.",
+        "2x warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS \"patient_list\"`) to keep the rename and silence this warning."
+      ]
+    },
+    "tool draft, fixes off, brackets put back": {
+      "http": 200,
+      "errors": [
+        "4x warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS \"case_list\"`) to keep the rename and silence this warning.",
+        "2x warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS \"patient_list\"`) to keep the rename and silence this warning."
+      ]
+    },
+    "candidate: fixes off, brackets, aliases quoted": {
+      "http": 200,
+      "errors": []
+    },
+    "tool draft + versioned_bucket_ids: false": {
+      "http": 200,
+      "errors": [
+        "4x warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS \"case_list\"`) to keep the rename and silence this warning.",
+        "2x warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS \"patient_list\"`) to keep the rename and silence this warning."
+      ]
+    },
+    "tool draft + storage_version: 4": {
+      "http": 200,
+      "errors": [
+        "4x warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS \"case_list\"`) to keep the rename and silence this warning.",
+        "2x warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS \"patient_list\"`) to keep the rename and silence this warning."
+      ]
+    }
+  },
+  "started": {
+    "old: rules as on origin/main": {
+      "active_errors": [
+        "warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams."
+      ],
+      "log_warnings_and_errors": [
+        "warn: Sync config warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams."
+      ]
+    },
+    "old: rules, key and plan quoted": {
+      "active_errors": [
+        "warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams."
+      ],
+      "log_warnings_and_errors": [
+        "warn: Sync config warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.",
+        "warn: Unable to get replication lag [PSYNC_S4001] Could not determine replication lag for slot powersync_2_b61d"
+      ]
+    },
+    "new: tool draft, fixes off (sync_config:)": {
+      "active_errors": [
+        "4x warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS \"case_list\"`) to keep the rename and silence this warning.",
+        "2x warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS \"patient_list\"`) to keep the rename and silence this warning."
+      ],
+      "log_warnings_and_errors": [
+        "4x warn: Sync config warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS \"case_list\"`) to keep the rename and silence this warning.",
+        "2x warn: Sync config warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS \"patient_list\"`) to keep the rename and silence this warning."
+      ]
+    },
+    "new: candidate (sync_config:)": {
+      "active_errors": [],
+      "log_warnings_and_errors": []
+    },
+    "new: candidate under the deprecated sync_rules: key": {
+      "active_errors": [],
+      "log_warnings_and_errors": []
+    }
+  },
+  "storage_version_4_on_postgres": [
+    "error: Fatal replication error [PSYNC_S1005] Unsupported storage version 4 for PostgreSQL storage"
+  ],
+  "equivalence_rules_vs_tool_draft_fixes_off": {
+    "rows": [
+      {
+        "who": "admin (amira, triage + admin)",
+        "tables": 44,
+        "rows_rules": 2517,
+        "rows_draft": 2517,
+        "ops_rules": 3718,
+        "ops_draft": 3683,
+        "buckets_rules": 17,
+        "buckets_draft": 15,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 5,
+          "3": 11
+        },
+        "buckets_by_priority_draft": {
+          "1": 1,
+          "2": 3,
+          "3": 11
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_draft": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 166,
+        "ms_draft": 75,
+        "differences": []
+      },
+      {
+        "who": "admin (omar, doctor + admin)",
+        "tables": 44,
+        "rows_rules": 2535,
+        "rows_draft": 2535,
+        "ops_rules": 3753,
+        "ops_draft": 3718,
+        "buckets_rules": 43,
+        "buckets_draft": 41,
+        "buckets_by_priority_rules": {
+          "1": 25,
+          "2": 7,
+          "3": 11
+        },
+        "buckets_by_priority_draft": {
+          "1": 25,
+          "2": 5,
+          "3": 11
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_draft": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 55,
+        "ms_draft": 56,
+        "differences": []
+      },
+      {
+        "who": "triage (karim)",
+        "tables": 27,
+        "rows_rules": 2399,
+        "rows_draft": 2399,
+        "ops_rules": 2412,
+        "ops_draft": 2412,
+        "buckets_rules": 9,
+        "buckets_draft": 9,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 2,
+          "3": 6
+        },
+        "buckets_by_priority_draft": {
+          "1": 1,
+          "2": 2,
+          "3": 6
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_draft": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 41,
+        "ms_draft": 43,
+        "differences": []
+      },
+      {
+        "who": "triage + planner (huda)",
+        "tables": 30,
+        "rows_rules": 2416,
+        "rows_draft": 2402,
+        "ops_rules": 2429,
+        "ops_draft": 2415,
+        "buckets_rules": 14,
+        "buckets_draft": 13,
+        "buckets_by_priority_rules": {
+          "1": 4,
+          "2": 3,
+          "3": 7
+        },
+        "buckets_by_priority_draft": {
+          "1": 4,
+          "2": 2,
+          "3": 7
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_draft": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 41,
+        "ms_draft": 42,
+        "differences": [
+          {
+            "table": "case_assignments",
+            "only_rules": 9,
+            "only_draft": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_list",
+            "only_rules": 5,
+            "only_draft": 0,
+            "data_differs": 0
+          }
+        ]
+      },
+      {
+        "who": "clinician on care teams (sara, planner, left one team)",
+        "tables": 33,
+        "rows_rules": 1284,
+        "rows_draft": 1354,
+        "ops_rules": 1297,
+        "ops_draft": 1388,
+        "buckets_rules": 20,
+        "buckets_draft": 21,
+        "buckets_by_priority_rules": {
+          "1": 8,
+          "2": 4,
+          "3": 8
+        },
+        "buckets_by_priority_draft": {
+          "1": 8,
+          "2": 5,
+          "3": 8
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_draft": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 28,
+        "ms_draft": 31,
+        "differences": [
+          {
+            "table": "case_assignments",
+            "only_rules": 0,
+            "only_draft": 34,
+            "data_differs": 0
+          },
+          {
+            "table": "case_list",
+            "only_rules": 0,
+            "only_draft": 26,
+            "data_differs": 0
+          },
+          {
+            "table": "case_room_teams",
+            "only_rules": 0,
+            "only_draft": 10,
+            "data_differs": 0
+          }
+        ]
+      },
+      {
+        "who": "clinician, team + specialty, mission member (james)",
+        "tables": 28,
+        "rows_rules": 1267,
+        "rows_draft": 1232,
+        "ops_rules": 1280,
+        "ops_draft": 1245,
+        "buckets_rules": 33,
+        "buckets_draft": 31,
+        "buckets_by_priority_rules": {
+          "1": 19,
+          "2": 4,
+          "3": 10
+        },
+        "buckets_by_priority_draft": {
+          "1": 19,
+          "2": 2,
+          "3": 10
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_draft": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 27,
+        "ms_draft": 29,
+        "differences": [
+          {
+            "table": "case_assignments",
+            "only_rules": 17,
+            "only_draft": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_list",
+            "only_rules": 13,
+            "only_draft": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_room_teams",
+            "only_rules": 5,
+            "only_draft": 0,
+            "data_differs": 0
+          }
+        ]
+      },
+      {
+        "who": "clinician off the care team, left a mission (lina)",
+        "tables": 17,
+        "rows_rules": 1186,
+        "rows_draft": 1165,
+        "ops_rules": 1199,
+        "ops_draft": 1178,
+        "buckets_rules": 11,
+        "buckets_draft": 10,
+        "buckets_by_priority_rules": {
+          "1": 4,
+          "2": 3,
+          "3": 4
+        },
+        "buckets_by_priority_draft": {
+          "1": 4,
+          "2": 2,
+          "3": 4
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_draft": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 26,
+        "ms_draft": 27,
+        "differences": [
+          {
+            "table": "case_assignments",
+            "only_rules": 8,
+            "only_draft": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_list",
+            "only_rules": 8,
+            "only_draft": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_room_teams",
+            "only_rules": 5,
+            "only_draft": 0,
+            "data_differs": 0
+          }
+        ]
+      },
+      {
+        "who": "heaviest clinician (youssef, 1,100+ charts)",
+        "tables": 20,
+        "rows_rules": 2296,
+        "rows_draft": 2275,
+        "ops_rules": 2309,
+        "ops_draft": 2288,
+        "buckets_rules": 1116,
+        "buckets_draft": 1115,
+        "buckets_by_priority_rules": {
+          "1": 7,
+          "2": 3,
+          "3": 1106
+        },
+        "buckets_by_priority_draft": {
+          "1": 7,
+          "2": 2,
+          "3": 1106
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_draft": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 127,
+        "ms_draft": 114,
+        "differences": [
+          {
+            "table": "case_assignments",
+            "only_rules": 8,
+            "only_draft": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_list",
+            "only_rules": 8,
+            "only_draft": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_room_teams",
+            "only_rules": 5,
+            "only_draft": 0,
+            "data_differs": 0
+          }
+        ]
+      },
+      {
+        "who": "anesthesia lead (rana)",
+        "tables": 33,
+        "rows_rules": 1261,
+        "rows_draft": 1303,
+        "ops_rules": 1274,
+        "ops_draft": 1337,
+        "buckets_rules": 15,
+        "buckets_draft": 16,
+        "buckets_by_priority_rules": {
+          "1": 7,
+          "2": 3,
+          "3": 5
+        },
+        "buckets_by_priority_draft": {
+          "1": 7,
+          "2": 4,
+          "3": 5
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_draft": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 26,
+        "ms_draft": 28,
+        "differences": [
+          {
+            "table": "case_assignments",
+            "only_rules": 0,
+            "only_draft": 16,
+            "data_differs": 0
+          },
+          {
+            "table": "case_list",
+            "only_rules": 0,
+            "only_draft": 16,
+            "data_differs": 0
+          },
+          {
+            "table": "case_room_teams",
+            "only_rules": 0,
+            "only_draft": 10,
+            "data_differs": 0
+          }
+        ]
+      },
+      {
+        "who": "pending approval (nadia)",
+        "tables": 2,
+        "rows_rules": 2,
+        "rows_draft": 2,
+        "ops_rules": 2,
+        "ops_draft": 2,
+        "buckets_rules": 1,
+        "buckets_draft": 1,
+        "buckets_by_priority_rules": {
+          "1": 1
+        },
+        "buckets_by_priority_draft": {
+          "1": 1
+        },
+        "order_rules": "checkpoint > data > complete",
+        "order_draft": "checkpoint > data > complete",
+        "ms_rules": 11,
+        "ms_draft": 13,
+        "differences": []
+      },
+      {
+        "who": "denied (tom)",
+        "tables": 2,
+        "rows_rules": 2,
+        "rows_draft": 2,
+        "ops_rules": 2,
+        "ops_draft": 2,
+        "buckets_rules": 1,
+        "buckets_draft": 1,
+        "buckets_by_priority_rules": {
+          "1": 1
+        },
+        "buckets_by_priority_draft": {
+          "1": 1
+        },
+        "order_rules": "checkpoint > data > complete",
+        "order_draft": "checkpoint > data > complete",
+        "ms_rules": 10,
+        "ms_draft": 12,
+        "differences": []
+      },
+      {
+        "who": "demo visitor A (doctor, own space)",
+        "tables": 36,
+        "rows_rules": 187,
+        "rows_draft": 187,
+        "ops_rules": 188,
+        "ops_draft": 188,
+        "buckets_rules": 14,
+        "buckets_draft": 13,
+        "buckets_by_priority_rules": {
+          "1": 5,
+          "2": 2,
+          "3": 7
+        },
+        "buckets_by_priority_draft": {
+          "1": 5,
+          "2": 2,
+          "3": 6
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_draft": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 13,
+        "ms_draft": 17,
+        "differences": []
+      },
+      {
+        "who": "demo visitor B (admin rights, own space)",
+        "tables": 44,
+        "rows_rules": 316,
+        "rows_draft": 316,
+        "ops_rules": 329,
+        "ops_draft": 329,
+        "buckets_rules": 24,
+        "buckets_draft": 23,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 2,
+          "3": 21
+        },
+        "buckets_by_priority_draft": {
+          "1": 1,
+          "2": 2,
+          "3": 20
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_draft": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 16,
+        "ms_draft": 19,
+        "differences": []
+      },
+      {
+        "who": "no such account",
+        "tables": 0,
+        "rows_rules": 0,
+        "rows_draft": 0,
+        "ops_rules": 0,
+        "ops_draft": 0,
+        "buckets_rules": 0,
+        "buckets_draft": 0,
+        "buckets_by_priority_rules": {},
+        "buckets_by_priority_draft": {},
+        "order_rules": "checkpoint > complete",
+        "order_draft": "checkpoint > complete",
+        "ms_rules": 10,
+        "ms_draft": 12,
+        "differences": []
+      }
+    ],
+    "samples": {
+      "case_assignments (only draft)": {
+        "id": "2f5d35fd-e4d5-51cb-8edf-ece200d9a887",
+        "row": "{\"id\":\"2f5d35fd-e4d5-51cb-8edf-ece200d9a887\",\"case_id\":\"ca0c9d21-1618-54e8-8d18-51c535a28183\",\"patient_id\":\"e3079a38-bbb6-5db4-8379-8063fc8e7303\",\"mission_id\":\"a32d710e-c862-5c13-b497-dbe73850fcbb\",\"scope_key\":\"a32d710e-c862-5c13-b497-dbe73850fcbb\",\"user_id\":\"215b0ac1-2778-5076-9cdf-084f218276f0\",\"name\":\"Omar Khalil\",\"local_staff_id\":null,\"role\":\"surgeon\",\"state\":\"on\",\"via\":\"planner\",\"added_by_id\":\"1665d1e6-9f84-55d0-8c75-90fba885ca2a\",\"added_by_name\":\"Huda Saleh\",\"published_at\":\"2027-01-01 15:22:59.545Z\",\"removed_at\":null,\"removed_by_id\":null,\"removed_by_name\":null,\"created_at\":\"2027-01-01 15:22:59.545Z\",\"updated_at\":\"2027-01-01 15:22:59.545Z\"}"
+      },
+      "case_list (only draft)": {
+        "id": "29f30221-5379-5cd1-8cb0-a84db2c06f5b",
+        "row": "{\"id\":\"29f30221-5379-5cd1-8cb0-a84db2c06f5b\",\"patient_id\":\"f04ba5b5-0d77-5cb8-8ff0-576304bdd48d\",\"mission_id\":\"a32d710e-c862-5c13-b497-dbe73850fcbb\",\"operation\":\"Removal of external fixator\",\"hospital\":null,\"status\":\"planned\",\"planned_on\":\"2027-02-02\",\"room\":\"Clinic room\",\"list_position\":1,\"planned_minutes\":45,\"standby\":0,\"confirmed_at\":null,\"confirmed_by_name\":null,\"cancelled_at\":null,\"cancelled_by_name\":null,\"cancel_reason\":null,\"created_by_id\":\"1665d1e6-9f84-55d0-8c75-90fba885ca2a\",\"created_at\":\"2027-01-01 15:22:59.545Z\",\"updated_at\":\"2027-01-01 15:22:59.545Z\",\"started_at\":null,\"ended_at\":null,\"kind\":\"operation\",\"short_kind\":null}"
+      },
+      "case_room_teams (only draft)": {
+        "id": "2b8d5a87-5249-55d5-89d8-221e53bdf97e",
+        "row": "{\"id\":\"2b8d5a87-5249-55d5-89d8-221e53bdf97e\",\"mission_id\":\"a7c43f81-496d-5c26-ae53-97faf1ac3d5d\",\"scope_key\":\"a7c43f81-496d-5c26-ae53-97faf1ac3d5d\",\"day\":\"2027-01-03\",\"room\":\"OR 1\",\"role\":\"anesthesia\",\"user_id\":null,\"local_staff_id\":\"ada27876-51ef-51b8-87cb-409b2b18e16c\",\"name\":\"Salma Qasem\",\"published_at\":\"2027-01-01 15:22:59.545Z\",\"published_by_id\":\"997b40d9-47e3-4652-b40d-24593b402ba5\",\"published_by_name\":\"Sara Nasser\",\"created_at\":\"2027-01-01 15:22:59.545Z\",\"updated_at\":\"2027-01-01 15:22:59.545Z\"}"
+      }
+    }
+  },
+  "equivalence_rules_vs_draft_bracketed": {
+    "rows": [
+      {
+        "who": "admin (amira, triage + admin)",
+        "tables": 44,
+        "rows_rules": 2517,
+        "rows_bracketed": 2517,
+        "ops_rules": 3718,
+        "ops_bracketed": 3683,
+        "buckets_rules": 17,
+        "buckets_bracketed": 15,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 5,
+          "3": 11
+        },
+        "buckets_by_priority_bracketed": {
+          "1": 1,
+          "2": 3,
+          "3": 11
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_bracketed": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 54,
+        "ms_bracketed": 76,
+        "differences": []
+      },
+      {
+        "who": "admin (omar, doctor + admin)",
+        "tables": 44,
+        "rows_rules": 2535,
+        "rows_bracketed": 2535,
+        "ops_rules": 3753,
+        "ops_bracketed": 3718,
+        "buckets_rules": 43,
+        "buckets_bracketed": 41,
+        "buckets_by_priority_rules": {
+          "1": 25,
+          "2": 7,
+          "3": 11
+        },
+        "buckets_by_priority_bracketed": {
+          "1": 25,
+          "2": 5,
+          "3": 11
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_bracketed": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 50,
+        "ms_bracketed": 58,
+        "differences": []
+      },
+      {
+        "who": "triage (karim)",
+        "tables": 27,
+        "rows_rules": 2399,
+        "rows_bracketed": 2399,
+        "ops_rules": 2412,
+        "ops_bracketed": 2412,
+        "buckets_rules": 9,
+        "buckets_bracketed": 9,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 2,
+          "3": 6
+        },
+        "buckets_by_priority_bracketed": {
+          "1": 1,
+          "2": 2,
+          "3": 6
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_bracketed": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 39,
+        "ms_bracketed": 43,
+        "differences": []
+      },
+      {
+        "who": "triage + planner (huda)",
+        "tables": 30,
+        "rows_rules": 2416,
+        "rows_bracketed": 2402,
+        "ops_rules": 2429,
+        "ops_bracketed": 2415,
+        "buckets_rules": 14,
+        "buckets_bracketed": 13,
+        "buckets_by_priority_rules": {
+          "1": 4,
+          "2": 3,
+          "3": 7
+        },
+        "buckets_by_priority_bracketed": {
+          "1": 4,
+          "2": 2,
+          "3": 7
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_bracketed": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 38,
+        "ms_bracketed": 42,
+        "differences": [
+          {
+            "table": "case_assignments",
+            "only_rules": 9,
+            "only_bracketed": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_list",
+            "only_rules": 5,
+            "only_bracketed": 0,
+            "data_differs": 0
+          }
+        ]
+      },
+      {
+        "who": "clinician on care teams (sara, planner, left one team)",
+        "tables": 33,
+        "rows_rules": 1284,
+        "rows_bracketed": 1284,
+        "ops_rules": 1297,
+        "ops_bracketed": 1297,
+        "buckets_rules": 20,
+        "buckets_bracketed": 20,
+        "buckets_by_priority_rules": {
+          "1": 8,
+          "2": 4,
+          "3": 8
+        },
+        "buckets_by_priority_bracketed": {
+          "1": 8,
+          "2": 4,
+          "3": 8
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_bracketed": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 26,
+        "ms_bracketed": 32,
+        "differences": []
+      },
+      {
+        "who": "clinician, team + specialty, mission member (james)",
+        "tables": 28,
+        "rows_rules": 1267,
+        "rows_bracketed": 1232,
+        "ops_rules": 1280,
+        "ops_bracketed": 1245,
+        "buckets_rules": 33,
+        "buckets_bracketed": 31,
+        "buckets_by_priority_rules": {
+          "1": 19,
+          "2": 4,
+          "3": 10
+        },
+        "buckets_by_priority_bracketed": {
+          "1": 19,
+          "2": 2,
+          "3": 10
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_bracketed": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 26,
+        "ms_bracketed": 32,
+        "differences": [
+          {
+            "table": "case_assignments",
+            "only_rules": 17,
+            "only_bracketed": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_list",
+            "only_rules": 13,
+            "only_bracketed": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_room_teams",
+            "only_rules": 5,
+            "only_bracketed": 0,
+            "data_differs": 0
+          }
+        ]
+      },
+      {
+        "who": "clinician off the care team, left a mission (lina)",
+        "tables": 17,
+        "rows_rules": 1186,
+        "rows_bracketed": 1165,
+        "ops_rules": 1199,
+        "ops_bracketed": 1178,
+        "buckets_rules": 11,
+        "buckets_bracketed": 10,
+        "buckets_by_priority_rules": {
+          "1": 4,
+          "2": 3,
+          "3": 4
+        },
+        "buckets_by_priority_bracketed": {
+          "1": 4,
+          "2": 2,
+          "3": 4
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_bracketed": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 25,
+        "ms_bracketed": 27,
+        "differences": [
+          {
+            "table": "case_assignments",
+            "only_rules": 8,
+            "only_bracketed": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_list",
+            "only_rules": 8,
+            "only_bracketed": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_room_teams",
+            "only_rules": 5,
+            "only_bracketed": 0,
+            "data_differs": 0
+          }
+        ]
+      },
+      {
+        "who": "heaviest clinician (youssef, 1,100+ charts)",
+        "tables": 20,
+        "rows_rules": 2296,
+        "rows_bracketed": 2275,
+        "ops_rules": 2309,
+        "ops_bracketed": 2288,
+        "buckets_rules": 1116,
+        "buckets_bracketed": 1115,
+        "buckets_by_priority_rules": {
+          "1": 7,
+          "2": 3,
+          "3": 1106
+        },
+        "buckets_by_priority_bracketed": {
+          "1": 7,
+          "2": 2,
+          "3": 1106
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_bracketed": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 102,
+        "ms_bracketed": 115,
+        "differences": [
+          {
+            "table": "case_assignments",
+            "only_rules": 8,
+            "only_bracketed": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_list",
+            "only_rules": 8,
+            "only_bracketed": 0,
+            "data_differs": 0
+          },
+          {
+            "table": "case_room_teams",
+            "only_rules": 5,
+            "only_bracketed": 0,
+            "data_differs": 0
+          }
+        ]
+      },
+      {
+        "who": "anesthesia lead (rana)",
+        "tables": 33,
+        "rows_rules": 1261,
+        "rows_bracketed": 1261,
+        "ops_rules": 1274,
+        "ops_bracketed": 1274,
+        "buckets_rules": 15,
+        "buckets_bracketed": 15,
+        "buckets_by_priority_rules": {
+          "1": 7,
+          "2": 3,
+          "3": 5
+        },
+        "buckets_by_priority_bracketed": {
+          "1": 7,
+          "2": 3,
+          "3": 5
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_bracketed": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 26,
+        "ms_bracketed": 28,
+        "differences": []
+      },
+      {
+        "who": "pending approval (nadia)",
+        "tables": 2,
+        "rows_rules": 2,
+        "rows_bracketed": 2,
+        "ops_rules": 2,
+        "ops_bracketed": 2,
+        "buckets_rules": 1,
+        "buckets_bracketed": 1,
+        "buckets_by_priority_rules": {
+          "1": 1
+        },
+        "buckets_by_priority_bracketed": {
+          "1": 1
+        },
+        "order_rules": "checkpoint > data > complete",
+        "order_bracketed": "checkpoint > data > complete",
+        "ms_rules": 11,
+        "ms_bracketed": 14,
+        "differences": []
+      },
+      {
+        "who": "denied (tom)",
+        "tables": 2,
+        "rows_rules": 2,
+        "rows_bracketed": 2,
+        "ops_rules": 2,
+        "ops_bracketed": 2,
+        "buckets_rules": 1,
+        "buckets_bracketed": 1,
+        "buckets_by_priority_rules": {
+          "1": 1
+        },
+        "buckets_by_priority_bracketed": {
+          "1": 1
+        },
+        "order_rules": "checkpoint > data > complete",
+        "order_bracketed": "checkpoint > data > complete",
+        "ms_rules": 10,
+        "ms_bracketed": 13,
+        "differences": []
+      },
+      {
+        "who": "demo visitor A (doctor, own space)",
+        "tables": 36,
+        "rows_rules": 187,
+        "rows_bracketed": 187,
+        "ops_rules": 188,
+        "ops_bracketed": 188,
+        "buckets_rules": 14,
+        "buckets_bracketed": 13,
+        "buckets_by_priority_rules": {
+          "1": 5,
+          "2": 2,
+          "3": 7
+        },
+        "buckets_by_priority_bracketed": {
+          "1": 5,
+          "2": 2,
+          "3": 6
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_bracketed": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 12,
+        "ms_bracketed": 18,
+        "differences": []
+      },
+      {
+        "who": "demo visitor B (admin rights, own space)",
+        "tables": 44,
+        "rows_rules": 316,
+        "rows_bracketed": 316,
+        "ops_rules": 329,
+        "ops_bracketed": 329,
+        "buckets_rules": 24,
+        "buckets_bracketed": 23,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 2,
+          "3": 21
+        },
+        "buckets_by_priority_bracketed": {
+          "1": 1,
+          "2": 2,
+          "3": 20
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_bracketed": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 15,
+        "ms_bracketed": 18,
+        "differences": []
+      },
+      {
+        "who": "no such account",
+        "tables": 0,
+        "rows_rules": 0,
+        "rows_bracketed": 0,
+        "ops_rules": 0,
+        "ops_bracketed": 0,
+        "buckets_rules": 0,
+        "buckets_bracketed": 0,
+        "buckets_by_priority_rules": {},
+        "buckets_by_priority_bracketed": {},
+        "order_rules": "checkpoint > complete",
+        "order_bracketed": "checkpoint > complete",
+        "ms_rules": 9,
+        "ms_bracketed": 13,
+        "differences": []
+      }
+    ],
+    "samples": {}
+  },
+  "equivalence_rules_vs_candidate": {
+    "rows": [
+      {
+        "who": "admin (amira, triage + admin)",
+        "tables": 44,
+        "rows_rules": 2517,
+        "rows_candidate": 2517,
+        "ops_rules": 3718,
+        "ops_candidate": 3718,
+        "buckets_rules": 17,
+        "buckets_candidate": 17,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 5,
+          "3": 11
+        },
+        "buckets_by_priority_candidate": {
+          "1": 1,
+          "2": 5,
+          "3": 11
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_candidate": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 60,
+        "ms_candidate": 93,
+        "differences": []
+      },
+      {
+        "who": "admin (omar, doctor + admin)",
+        "tables": 44,
+        "rows_rules": 2535,
+        "rows_candidate": 2535,
+        "ops_rules": 3753,
+        "ops_candidate": 3753,
+        "buckets_rules": 43,
+        "buckets_candidate": 43,
+        "buckets_by_priority_rules": {
+          "1": 25,
+          "2": 7,
+          "3": 11
+        },
+        "buckets_by_priority_candidate": {
+          "1": 25,
+          "2": 7,
+          "3": 11
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_candidate": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 60,
+        "ms_candidate": 66,
+        "differences": []
+      },
+      {
+        "who": "triage (karim)",
+        "tables": 27,
+        "rows_rules": 2399,
+        "rows_candidate": 2399,
+        "ops_rules": 2412,
+        "ops_candidate": 2412,
+        "buckets_rules": 9,
+        "buckets_candidate": 9,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 2,
+          "3": 6
+        },
+        "buckets_by_priority_candidate": {
+          "1": 1,
+          "2": 2,
+          "3": 6
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_candidate": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 40,
+        "ms_candidate": 48,
+        "differences": []
+      },
+      {
+        "who": "triage + planner (huda)",
+        "tables": 30,
+        "rows_rules": 2416,
+        "rows_candidate": 2416,
+        "ops_rules": 2429,
+        "ops_candidate": 2429,
+        "buckets_rules": 14,
+        "buckets_candidate": 14,
+        "buckets_by_priority_rules": {
+          "1": 4,
+          "2": 3,
+          "3": 7
+        },
+        "buckets_by_priority_candidate": {
+          "1": 4,
+          "2": 3,
+          "3": 7
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_candidate": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 37,
+        "ms_candidate": 44,
+        "differences": []
+      },
+      {
+        "who": "clinician on care teams (sara, planner, left one team)",
+        "tables": 33,
+        "rows_rules": 1284,
+        "rows_candidate": 1284,
+        "ops_rules": 1297,
+        "ops_candidate": 1297,
+        "buckets_rules": 20,
+        "buckets_candidate": 20,
+        "buckets_by_priority_rules": {
+          "1": 8,
+          "2": 4,
+          "3": 8
+        },
+        "buckets_by_priority_candidate": {
+          "1": 8,
+          "2": 4,
+          "3": 8
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_candidate": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 25,
+        "ms_candidate": 29,
+        "differences": []
+      },
+      {
+        "who": "clinician, team + specialty, mission member (james)",
+        "tables": 28,
+        "rows_rules": 1267,
+        "rows_candidate": 1267,
+        "ops_rules": 1280,
+        "ops_candidate": 1280,
+        "buckets_rules": 33,
+        "buckets_candidate": 33,
+        "buckets_by_priority_rules": {
+          "1": 19,
+          "2": 4,
+          "3": 10
+        },
+        "buckets_by_priority_candidate": {
+          "1": 19,
+          "2": 4,
+          "3": 10
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_candidate": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 24,
+        "ms_candidate": 30,
+        "differences": []
+      },
+      {
+        "who": "clinician off the care team, left a mission (lina)",
+        "tables": 17,
+        "rows_rules": 1186,
+        "rows_candidate": 1186,
+        "ops_rules": 1199,
+        "ops_candidate": 1199,
+        "buckets_rules": 11,
+        "buckets_candidate": 11,
+        "buckets_by_priority_rules": {
+          "1": 4,
+          "2": 3,
+          "3": 4
+        },
+        "buckets_by_priority_candidate": {
+          "1": 4,
+          "2": 3,
+          "3": 4
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_candidate": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 26,
+        "ms_candidate": 28,
+        "differences": []
+      },
+      {
+        "who": "heaviest clinician (youssef, 1,100+ charts)",
+        "tables": 20,
+        "rows_rules": 2296,
+        "rows_candidate": 2296,
+        "ops_rules": 2309,
+        "ops_candidate": 2309,
+        "buckets_rules": 1116,
+        "buckets_candidate": 1116,
+        "buckets_by_priority_rules": {
+          "1": 7,
+          "2": 3,
+          "3": 1106
+        },
+        "buckets_by_priority_candidate": {
+          "1": 7,
+          "2": 3,
+          "3": 1106
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_candidate": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 97,
+        "ms_candidate": 114,
+        "differences": []
+      },
+      {
+        "who": "anesthesia lead (rana)",
+        "tables": 33,
+        "rows_rules": 1261,
+        "rows_candidate": 1261,
+        "ops_rules": 1274,
+        "ops_candidate": 1274,
+        "buckets_rules": 15,
+        "buckets_candidate": 15,
+        "buckets_by_priority_rules": {
+          "1": 7,
+          "2": 3,
+          "3": 5
+        },
+        "buckets_by_priority_candidate": {
+          "1": 7,
+          "2": 3,
+          "3": 5
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_candidate": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 24,
+        "ms_candidate": 27,
+        "differences": []
+      },
+      {
+        "who": "pending approval (nadia)",
+        "tables": 2,
+        "rows_rules": 2,
+        "rows_candidate": 2,
+        "ops_rules": 2,
+        "ops_candidate": 2,
+        "buckets_rules": 1,
+        "buckets_candidate": 1,
+        "buckets_by_priority_rules": {
+          "1": 1
+        },
+        "buckets_by_priority_candidate": {
+          "1": 1
+        },
+        "order_rules": "checkpoint > data > complete",
+        "order_candidate": "checkpoint > data > complete",
+        "ms_rules": 10,
+        "ms_candidate": 14,
+        "differences": []
+      },
+      {
+        "who": "denied (tom)",
+        "tables": 2,
+        "rows_rules": 2,
+        "rows_candidate": 2,
+        "ops_rules": 2,
+        "ops_candidate": 2,
+        "buckets_rules": 1,
+        "buckets_candidate": 1,
+        "buckets_by_priority_rules": {
+          "1": 1
+        },
+        "buckets_by_priority_candidate": {
+          "1": 1
+        },
+        "order_rules": "checkpoint > data > complete",
+        "order_candidate": "checkpoint > data > complete",
+        "ms_rules": 10,
+        "ms_candidate": 12,
+        "differences": []
+      },
+      {
+        "who": "demo visitor A (doctor, own space)",
+        "tables": 36,
+        "rows_rules": 187,
+        "rows_candidate": 187,
+        "ops_rules": 188,
+        "ops_candidate": 188,
+        "buckets_rules": 14,
+        "buckets_candidate": 13,
+        "buckets_by_priority_rules": {
+          "1": 5,
+          "2": 2,
+          "3": 7
+        },
+        "buckets_by_priority_candidate": {
+          "1": 5,
+          "2": 2,
+          "3": 6
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_candidate": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 12,
+        "ms_candidate": 16,
+        "differences": []
+      },
+      {
+        "who": "demo visitor B (admin rights, own space)",
+        "tables": 44,
+        "rows_rules": 316,
+        "rows_candidate": 316,
+        "ops_rules": 329,
+        "ops_candidate": 329,
+        "buckets_rules": 24,
+        "buckets_candidate": 23,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 2,
+          "3": 21
+        },
+        "buckets_by_priority_candidate": {
+          "1": 1,
+          "2": 2,
+          "3": 20
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_candidate": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 16,
+        "ms_candidate": 21,
+        "differences": []
+      },
+      {
+        "who": "no such account",
+        "tables": 0,
+        "rows_rules": 0,
+        "rows_candidate": 0,
+        "ops_rules": 0,
+        "ops_candidate": 0,
+        "buckets_rules": 0,
+        "buckets_candidate": 0,
+        "buckets_by_priority_rules": {},
+        "buckets_by_priority_candidate": {},
+        "order_rules": "checkpoint > complete",
+        "order_candidate": "checkpoint > complete",
+        "ms_rules": 10,
+        "ms_candidate": 11,
+        "differences": []
+      }
+    ],
+    "samples": {}
+  },
+  "equivalence_rules_vs_quoted_rules": {
+    "rows": [
+      {
+        "who": "admin (amira, triage + admin)",
+        "tables": 44,
+        "rows_rules": 2517,
+        "rows_quoted": 2517,
+        "ops_rules": 3718,
+        "ops_quoted": 3718,
+        "buckets_rules": 17,
+        "buckets_quoted": 17,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 5,
+          "3": 11
+        },
+        "buckets_by_priority_quoted": {
+          "1": 1,
+          "2": 5,
+          "3": 11
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_quoted": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 170,
+        "ms_quoted": 164,
+        "differences": []
+      },
+      {
+        "who": "admin (omar, doctor + admin)",
+        "tables": 44,
+        "rows_rules": 2535,
+        "rows_quoted": 2535,
+        "ops_rules": 3753,
+        "ops_quoted": 3753,
+        "buckets_rules": 43,
+        "buckets_quoted": 43,
+        "buckets_by_priority_rules": {
+          "1": 25,
+          "2": 7,
+          "3": 11
+        },
+        "buckets_by_priority_quoted": {
+          "1": 25,
+          "2": 7,
+          "3": 11
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_quoted": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 58,
+        "ms_quoted": 60,
+        "differences": []
+      },
+      {
+        "who": "triage (karim)",
+        "tables": 27,
+        "rows_rules": 2399,
+        "rows_quoted": 2399,
+        "ops_rules": 2412,
+        "ops_quoted": 2412,
+        "buckets_rules": 9,
+        "buckets_quoted": 9,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 2,
+          "3": 6
+        },
+        "buckets_by_priority_quoted": {
+          "1": 1,
+          "2": 2,
+          "3": 6
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_quoted": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 40,
+        "ms_quoted": 42,
+        "differences": []
+      },
+      {
+        "who": "triage + planner (huda)",
+        "tables": 30,
+        "rows_rules": 2416,
+        "rows_quoted": 2416,
+        "ops_rules": 2429,
+        "ops_quoted": 2429,
+        "buckets_rules": 14,
+        "buckets_quoted": 14,
+        "buckets_by_priority_rules": {
+          "1": 4,
+          "2": 3,
+          "3": 7
+        },
+        "buckets_by_priority_quoted": {
+          "1": 4,
+          "2": 3,
+          "3": 7
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_quoted": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 45,
+        "ms_quoted": 44,
+        "differences": []
+      },
+      {
+        "who": "clinician on care teams (sara, planner, left one team)",
+        "tables": 33,
+        "rows_rules": 1284,
+        "rows_quoted": 1284,
+        "ops_rules": 1297,
+        "ops_quoted": 1297,
+        "buckets_rules": 20,
+        "buckets_quoted": 20,
+        "buckets_by_priority_rules": {
+          "1": 8,
+          "2": 4,
+          "3": 8
+        },
+        "buckets_by_priority_quoted": {
+          "1": 8,
+          "2": 4,
+          "3": 8
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_quoted": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 28,
+        "ms_quoted": 29,
+        "differences": []
+      },
+      {
+        "who": "clinician, team + specialty, mission member (james)",
+        "tables": 28,
+        "rows_rules": 1267,
+        "rows_quoted": 1267,
+        "ops_rules": 1280,
+        "ops_quoted": 1280,
+        "buckets_rules": 33,
+        "buckets_quoted": 33,
+        "buckets_by_priority_rules": {
+          "1": 19,
+          "2": 4,
+          "3": 10
+        },
+        "buckets_by_priority_quoted": {
+          "1": 19,
+          "2": 4,
+          "3": 10
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_quoted": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 29,
+        "ms_quoted": 30,
+        "differences": []
+      },
+      {
+        "who": "clinician off the care team, left a mission (lina)",
+        "tables": 17,
+        "rows_rules": 1186,
+        "rows_quoted": 1186,
+        "ops_rules": 1199,
+        "ops_quoted": 1199,
+        "buckets_rules": 11,
+        "buckets_quoted": 11,
+        "buckets_by_priority_rules": {
+          "1": 4,
+          "2": 3,
+          "3": 4
+        },
+        "buckets_by_priority_quoted": {
+          "1": 4,
+          "2": 3,
+          "3": 4
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_quoted": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 27,
+        "ms_quoted": 29,
+        "differences": []
+      },
+      {
+        "who": "heaviest clinician (youssef, 1,100+ charts)",
+        "tables": 20,
+        "rows_rules": 2296,
+        "rows_quoted": 2296,
+        "ops_rules": 2309,
+        "ops_quoted": 2309,
+        "buckets_rules": 1116,
+        "buckets_quoted": 1116,
+        "buckets_by_priority_rules": {
+          "1": 7,
+          "2": 3,
+          "3": 1106
+        },
+        "buckets_by_priority_quoted": {
+          "1": 7,
+          "2": 3,
+          "3": 1106
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_quoted": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 111,
+        "ms_quoted": 115,
+        "differences": []
+      },
+      {
+        "who": "anesthesia lead (rana)",
+        "tables": 33,
+        "rows_rules": 1261,
+        "rows_quoted": 1261,
+        "ops_rules": 1274,
+        "ops_quoted": 1274,
+        "buckets_rules": 15,
+        "buckets_quoted": 15,
+        "buckets_by_priority_rules": {
+          "1": 7,
+          "2": 3,
+          "3": 5
+        },
+        "buckets_by_priority_quoted": {
+          "1": 7,
+          "2": 3,
+          "3": 5
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_quoted": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 25,
+        "ms_quoted": 28,
+        "differences": []
+      },
+      {
+        "who": "pending approval (nadia)",
+        "tables": 2,
+        "rows_rules": 2,
+        "rows_quoted": 2,
+        "ops_rules": 2,
+        "ops_quoted": 2,
+        "buckets_rules": 1,
+        "buckets_quoted": 1,
+        "buckets_by_priority_rules": {
+          "1": 1
+        },
+        "buckets_by_priority_quoted": {
+          "1": 1
+        },
+        "order_rules": "checkpoint > data > complete",
+        "order_quoted": "checkpoint > data > complete",
+        "ms_rules": 12,
+        "ms_quoted": 14,
+        "differences": []
+      },
+      {
+        "who": "denied (tom)",
+        "tables": 2,
+        "rows_rules": 2,
+        "rows_quoted": 2,
+        "ops_rules": 2,
+        "ops_quoted": 2,
+        "buckets_rules": 1,
+        "buckets_quoted": 1,
+        "buckets_by_priority_rules": {
+          "1": 1
+        },
+        "buckets_by_priority_quoted": {
+          "1": 1
+        },
+        "order_rules": "checkpoint > data > complete",
+        "order_quoted": "checkpoint > data > complete",
+        "ms_rules": 10,
+        "ms_quoted": 12,
+        "differences": []
+      },
+      {
+        "who": "demo visitor A (doctor, own space)",
+        "tables": 36,
+        "rows_rules": 187,
+        "rows_quoted": 187,
+        "ops_rules": 188,
+        "ops_quoted": 188,
+        "buckets_rules": 14,
+        "buckets_quoted": 14,
+        "buckets_by_priority_rules": {
+          "1": 5,
+          "2": 2,
+          "3": 7
+        },
+        "buckets_by_priority_quoted": {
+          "1": 5,
+          "2": 2,
+          "3": 7
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_quoted": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 13,
+        "ms_quoted": 16,
+        "differences": []
+      },
+      {
+        "who": "demo visitor B (admin rights, own space)",
+        "tables": 44,
+        "rows_rules": 316,
+        "rows_quoted": 316,
+        "ops_rules": 329,
+        "ops_quoted": 329,
+        "buckets_rules": 24,
+        "buckets_quoted": 24,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 2,
+          "3": 21
+        },
+        "buckets_by_priority_quoted": {
+          "1": 1,
+          "2": 2,
+          "3": 21
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_quoted": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 15,
+        "ms_quoted": 20,
+        "differences": []
+      },
+      {
+        "who": "no such account",
+        "tables": 0,
+        "rows_rules": 0,
+        "rows_quoted": 0,
+        "ops_rules": 0,
+        "ops_quoted": 0,
+        "buckets_rules": 0,
+        "buckets_quoted": 0,
+        "buckets_by_priority_rules": {},
+        "buckets_by_priority_quoted": {},
+        "order_rules": "checkpoint > complete",
+        "order_quoted": "checkpoint > complete",
+        "ms_rules": 10,
+        "ms_quoted": 11,
+        "differences": []
+      }
+    ],
+    "samples": {}
+  },
+  "equivalence_rules_vs_named_streams": {
+    "validate": [],
+    "rows": [
+      {
+        "who": "admin (amira, triage + admin)",
+        "tables": 44,
+        "rows_rules": 2517,
+        "rows_named": 2517,
+        "ops_rules": 3718,
+        "ops_named": 3718,
+        "buckets_rules": 17,
+        "buckets_named": 17,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 5,
+          "3": 11
+        },
+        "buckets_by_priority_named": {
+          "1": 1,
+          "2": 5,
+          "3": 11
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_named": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 168,
+        "ms_named": 79,
+        "differences": []
+      },
+      {
+        "who": "admin (omar, doctor + admin)",
+        "tables": 44,
+        "rows_rules": 2535,
+        "rows_named": 2535,
+        "ops_rules": 3753,
+        "ops_named": 3753,
+        "buckets_rules": 43,
+        "buckets_named": 43,
+        "buckets_by_priority_rules": {
+          "1": 25,
+          "2": 7,
+          "3": 11
+        },
+        "buckets_by_priority_named": {
+          "1": 25,
+          "2": 7,
+          "3": 11
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_named": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 60,
+        "ms_named": 61,
+        "differences": []
+      },
+      {
+        "who": "triage (karim)",
+        "tables": 27,
+        "rows_rules": 2399,
+        "rows_named": 2399,
+        "ops_rules": 2412,
+        "ops_named": 2412,
+        "buckets_rules": 9,
+        "buckets_named": 9,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 2,
+          "3": 6
+        },
+        "buckets_by_priority_named": {
+          "1": 1,
+          "2": 2,
+          "3": 6
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_named": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 39,
+        "ms_named": 44,
+        "differences": []
+      },
+      {
+        "who": "triage + planner (huda)",
+        "tables": 30,
+        "rows_rules": 2416,
+        "rows_named": 2416,
+        "ops_rules": 2429,
+        "ops_named": 2429,
+        "buckets_rules": 14,
+        "buckets_named": 14,
+        "buckets_by_priority_rules": {
+          "1": 4,
+          "2": 3,
+          "3": 7
+        },
+        "buckets_by_priority_named": {
+          "1": 4,
+          "2": 3,
+          "3": 7
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_named": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 55,
+        "ms_named": 46,
+        "differences": []
+      },
+      {
+        "who": "clinician on care teams (sara, planner, left one team)",
+        "tables": 33,
+        "rows_rules": 1284,
+        "rows_named": 1284,
+        "ops_rules": 1297,
+        "ops_named": 1297,
+        "buckets_rules": 20,
+        "buckets_named": 20,
+        "buckets_by_priority_rules": {
+          "1": 8,
+          "2": 4,
+          "3": 8
+        },
+        "buckets_by_priority_named": {
+          "1": 8,
+          "2": 4,
+          "3": 8
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_named": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 28,
+        "ms_named": 31,
+        "differences": []
+      },
+      {
+        "who": "clinician, team + specialty, mission member (james)",
+        "tables": 28,
+        "rows_rules": 1267,
+        "rows_named": 1267,
+        "ops_rules": 1280,
+        "ops_named": 1280,
+        "buckets_rules": 33,
+        "buckets_named": 33,
+        "buckets_by_priority_rules": {
+          "1": 19,
+          "2": 4,
+          "3": 10
+        },
+        "buckets_by_priority_named": {
+          "1": 19,
+          "2": 4,
+          "3": 10
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_named": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 28,
+        "ms_named": 32,
+        "differences": []
+      },
+      {
+        "who": "clinician off the care team, left a mission (lina)",
+        "tables": 17,
+        "rows_rules": 1186,
+        "rows_named": 1186,
+        "ops_rules": 1199,
+        "ops_named": 1199,
+        "buckets_rules": 11,
+        "buckets_named": 11,
+        "buckets_by_priority_rules": {
+          "1": 4,
+          "2": 3,
+          "3": 4
+        },
+        "buckets_by_priority_named": {
+          "1": 4,
+          "2": 3,
+          "3": 4
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_named": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 27,
+        "ms_named": 34,
+        "differences": []
+      },
+      {
+        "who": "heaviest clinician (youssef, 1,100+ charts)",
+        "tables": 20,
+        "rows_rules": 2296,
+        "rows_named": 2296,
+        "ops_rules": 2309,
+        "ops_named": 2309,
+        "buckets_rules": 1116,
+        "buckets_named": 1116,
+        "buckets_by_priority_rules": {
+          "1": 7,
+          "2": 3,
+          "3": 1106
+        },
+        "buckets_by_priority_named": {
+          "1": 7,
+          "2": 3,
+          "3": 1106
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_named": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 124,
+        "ms_named": 114,
+        "differences": []
+      },
+      {
+        "who": "anesthesia lead (rana)",
+        "tables": 33,
+        "rows_rules": 1261,
+        "rows_named": 1261,
+        "ops_rules": 1274,
+        "ops_named": 1274,
+        "buckets_rules": 15,
+        "buckets_named": 15,
+        "buckets_by_priority_rules": {
+          "1": 7,
+          "2": 3,
+          "3": 5
+        },
+        "buckets_by_priority_named": {
+          "1": 7,
+          "2": 3,
+          "3": 5
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_named": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 24,
+        "ms_named": 30,
+        "differences": []
+      },
+      {
+        "who": "pending approval (nadia)",
+        "tables": 2,
+        "rows_rules": 2,
+        "rows_named": 2,
+        "ops_rules": 2,
+        "ops_named": 2,
+        "buckets_rules": 1,
+        "buckets_named": 1,
+        "buckets_by_priority_rules": {
+          "1": 1
+        },
+        "buckets_by_priority_named": {
+          "1": 1
+        },
+        "order_rules": "checkpoint > data > complete",
+        "order_named": "checkpoint > data > complete",
+        "ms_rules": 11,
+        "ms_named": 15,
+        "differences": []
+      },
+      {
+        "who": "denied (tom)",
+        "tables": 2,
+        "rows_rules": 2,
+        "rows_named": 2,
+        "ops_rules": 2,
+        "ops_named": 2,
+        "buckets_rules": 1,
+        "buckets_named": 1,
+        "buckets_by_priority_rules": {
+          "1": 1
+        },
+        "buckets_by_priority_named": {
+          "1": 1
+        },
+        "order_rules": "checkpoint > data > complete",
+        "order_named": "checkpoint > data > complete",
+        "ms_rules": 10,
+        "ms_named": 14,
+        "differences": []
+      },
+      {
+        "who": "demo visitor A (doctor, own space)",
+        "tables": 36,
+        "rows_rules": 187,
+        "rows_named": 187,
+        "ops_rules": 188,
+        "ops_named": 188,
+        "buckets_rules": 14,
+        "buckets_named": 14,
+        "buckets_by_priority_rules": {
+          "1": 5,
+          "2": 2,
+          "3": 7
+        },
+        "buckets_by_priority_named": {
+          "1": 5,
+          "2": 2,
+          "3": 7
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_named": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 12,
+        "ms_named": 17,
+        "differences": []
+      },
+      {
+        "who": "demo visitor B (admin rights, own space)",
+        "tables": 44,
+        "rows_rules": 316,
+        "rows_named": 316,
+        "ops_rules": 329,
+        "ops_named": 329,
+        "buckets_rules": 24,
+        "buckets_named": 24,
+        "buckets_by_priority_rules": {
+          "1": 1,
+          "2": 2,
+          "3": 21
+        },
+        "buckets_by_priority_named": {
+          "1": 1,
+          "2": 2,
+          "3": 21
+        },
+        "order_rules": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "order_named": "checkpoint > data > partial(p1) > data > partial(p2) > data > complete",
+        "ms_rules": 17,
+        "ms_named": 20,
+        "differences": []
+      },
+      {
+        "who": "no such account",
+        "tables": 0,
+        "rows_rules": 0,
+        "rows_named": 0,
+        "ops_rules": 0,
+        "ops_named": 0,
+        "buckets_rules": 0,
+        "buckets_named": 0,
+        "buckets_by_priority_rules": {},
+        "buckets_by_priority_named": {},
+        "order_rules": "checkpoint > complete",
+        "order_named": "checkpoint > complete",
+        "ms_rules": 9,
+        "ms_named": 12,
+        "differences": []
+      }
+    ],
+    "samples": {}
+  },
+  "values": {
+    "summary": {
+      "admin_notifications": {
+        "rows": 1,
+        "byte_equal_fixes_off": 1,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 1,
+        "columns_changed_fixes_on": [
+          "created_at"
+        ]
+      },
+      "admins": {
+        "rows": 2,
+        "byte_equal_fixes_off": 2,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 2,
+        "columns_changed_fixes_on": [
+          "created_at"
+        ]
+      },
+      "anesthesia_assessments": {
+        "rows": 1,
+        "byte_equal_fixes_off": 1,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 1,
+        "columns_changed_fixes_on": [
+          "happened_at",
+          "entered_at",
+          "received_at",
+          "updated_at"
+        ]
+      },
+      "anesthesia_requests": {
+        "rows": 1,
+        "byte_equal_fixes_off": 1,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 1,
+        "columns_changed_fixes_on": [
+          "asked_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "care_team_conflicts": {
+        "rows": 1,
+        "byte_equal_fixes_off": 1,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 1,
+        "columns_changed_fixes_on": [
+          "created_at"
+        ]
+      },
+      "case_assignments": {
+        "rows": 17,
+        "byte_equal_fixes_off": 17,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 17,
+        "columns_changed_fixes_on": [
+          "published_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "case_checklist": {
+        "rows": 2,
+        "byte_equal_fixes_off": 2,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 2,
+        "columns_changed_fixes_on": [
+          "happened_at",
+          "entered_at",
+          "received_at",
+          "updated_at"
+        ]
+      },
+      "case_doses": {
+        "rows": 1,
+        "byte_equal_fixes_off": 1,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 1,
+        "columns_changed_fixes_on": [
+          "happened_at",
+          "entered_at",
+          "received_at",
+          "updated_at"
+        ]
+      },
+      "case_events": {
+        "rows": 10,
+        "byte_equal_fixes_off": 10,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 10,
+        "columns_changed_fixes_on": [
+          "happened_at",
+          "entered_at",
+          "received_at",
+          "updated_at"
+        ]
+      },
+      "case_fluids": {
+        "rows": 2,
+        "byte_equal_fixes_off": 2,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 2,
+        "columns_changed_fixes_on": [
+          "happened_at",
+          "entered_at",
+          "received_at",
+          "struck_at",
+          "updated_at"
+        ]
+      },
+      "case_handoffs": {
+        "rows": 1,
+        "byte_equal_fixes_off": 1,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 1,
+        "columns_changed_fixes_on": [
+          "happened_at",
+          "entered_at",
+          "received_at",
+          "updated_at"
+        ]
+      },
+      "case_list": {
+        "rows": 13,
+        "byte_equal_fixes_off": 13,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 13,
+        "columns_changed_fixes_on": [
+          "created_at",
+          "updated_at",
+          "confirmed_at",
+          "started_at",
+          "ended_at"
+        ]
+      },
+      "case_list_drafts": {
+        "rows": 1,
+        "byte_equal_fixes_off": 1,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 1,
+        "columns_changed_fixes_on": [
+          "edited_at",
+          "reminded_at",
+          "created_at"
+        ]
+      },
+      "case_readings": {
+        "rows": 16,
+        "byte_equal_fixes_off": 16,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 16,
+        "columns_changed_fixes_on": [
+          "happened_at",
+          "entered_at",
+          "received_at",
+          "updated_at"
+        ]
+      },
+      "case_room_teams": {
+        "rows": 5,
+        "byte_equal_fixes_off": 5,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 5,
+        "columns_changed_fixes_on": [
+          "published_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "case_staff": {
+        "rows": 5,
+        "byte_equal_fixes_off": 5,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 5,
+        "columns_changed_fixes_on": [
+          "from_at",
+          "created_at",
+          "received_at",
+          "updated_at",
+          "until_at"
+        ]
+      },
+      "internal_message_thread_participants": {
+        "rows": 4,
+        "byte_equal_fixes_off": 4,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 4,
+        "columns_changed_fixes_on": [
+          "joined_at"
+        ]
+      },
+      "internal_message_threads": {
+        "rows": 2,
+        "byte_equal_fixes_off": 2,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 2,
+        "columns_changed_fixes_on": [
+          "last_activity",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "internal_messages": {
+        "rows": 2,
+        "byte_equal_fixes_off": 2,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 2,
+        "columns_changed_fixes_on": [
+          "timestamp",
+          "created_at"
+        ]
+      },
+      "med_orders": {
+        "rows": 3,
+        "byte_equal_fixes_off": 3,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 3,
+        "columns_changed_fixes_on": [
+          "order_date"
+        ]
+      },
+      "mission_case_settings": {
+        "rows": 2,
+        "byte_equal_fixes_off": 2,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 2,
+        "columns_changed_fixes_on": [
+          "updated_at",
+          "created_at"
+        ]
+      },
+      "mission_drug_sheet_rows": {
+        "rows": 6,
+        "byte_equal_fixes_off": 6,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 6,
+        "columns_changed_fixes_on": [
+          "updated_at",
+          "created_at",
+          "on_site_at",
+          "needed_at"
+        ]
+      },
+      "mission_local_staff": {
+        "rows": 2,
+        "byte_equal_fixes_off": 2,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 2,
+        "columns_changed_fixes_on": [
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "mission_roles": {
+        "rows": 4,
+        "byte_equal_fixes_off": 4,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 4,
+        "columns_changed_fixes_on": [
+          "created_at"
+        ]
+      },
+      "missions": {
+        "rows": 2,
+        "byte_equal_fixes_off": 2,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 2,
+        "columns_changed_fixes_on": [
+          "start_date",
+          "end_date",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "note_edits": {
+        "rows": 11,
+        "byte_equal_fixes_off": 11,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 11,
+        "columns_changed_fixes_on": [
+          "created_at"
+        ]
+      },
+      "notes": {
+        "rows": 6,
+        "byte_equal_fixes_off": 6,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 6,
+        "columns_changed_fixes_on": [
+          "date",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "patient_care_team": {
+        "rows": 24,
+        "byte_equal_fixes_off": 24,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 24,
+        "columns_changed_fixes_on": [
+          "assigned_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "patient_encounters": {
+        "rows": 4,
+        "byte_equal_fixes_off": 4,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 4,
+        "columns_changed_fixes_on": [
+          "start_at",
+          "end_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "patient_list": {
+        "rows": 1117,
+        "byte_equal_fixes_off": 1117,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 1117,
+        "columns_changed_fixes_on": [
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "patient_list_items": {
+        "rows": 29,
+        "byte_equal_fixes_off": 29,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 29,
+        "columns_changed_fixes_on": [
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "patient_observations": {
+        "rows": 17,
+        "byte_equal_fixes_off": 17,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 17,
+        "columns_changed_fixes_on": [
+          "effective_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "patients": {
+        "rows": 1117,
+        "byte_equal_fixes_off": 1117,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 1117,
+        "columns_changed_fixes_on": [
+          "created_at",
+          "updated_at",
+          "dob"
+        ]
+      },
+      "rx_order_items": {
+        "rows": 7,
+        "byte_equal_fixes_off": 7,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 7,
+        "columns_changed_fixes_on": [
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "rx_orders": {
+        "rows": 3,
+        "byte_equal_fixes_off": 3,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 3,
+        "columns_changed_fixes_on": [
+          "prescribed_date",
+          "valid_till"
+        ]
+      },
+      "surgical_cases": {
+        "rows": 13,
+        "byte_equal_fixes_off": 13,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 13,
+        "columns_changed_fixes_on": [
+          "charting_since",
+          "created_at",
+          "signed_at",
+          "received_at",
+          "updated_at",
+          "plan_changed_at",
+          "confirmed_at",
+          "started_at",
+          "ended_at"
+        ]
+      },
+      "team_members": {
+        "rows": 12,
+        "byte_equal_fixes_off": 12,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 12,
+        "columns_changed_fixes_on": [
+          "joined_at",
+          "created_at",
+          "updated_at",
+          "left_at"
+        ]
+      },
+      "telegram_messages": {
+        "rows": 13,
+        "byte_equal_fixes_off": 13,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 13,
+        "columns_changed_fixes_on": [
+          "timestamp",
+          "created_at"
+        ]
+      },
+      "telegram_threads": {
+        "rows": 11,
+        "byte_equal_fixes_off": 11,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 11,
+        "columns_changed_fixes_on": [
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "user_feedback": {
+        "rows": 2,
+        "byte_equal_fixes_off": 2,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 2,
+        "columns_changed_fixes_on": [
+          "created_at",
+          "updated_at",
+          "reviewed_at"
+        ]
+      },
+      "user_profile_update_requests": {
+        "rows": 1,
+        "byte_equal_fixes_off": 1,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 1,
+        "columns_changed_fixes_on": [
+          "requested_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "user_settings": {
+        "rows": 11,
+        "byte_equal_fixes_off": 11,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 11,
+        "columns_changed_fixes_on": [
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "users": {
+        "rows": 11,
+        "byte_equal_fixes_off": 11,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 11,
+        "columns_changed_fixes_on": [
+          "approval_date",
+          "created_at",
+          "updated_at",
+          "denial_date"
+        ]
+      },
+      "video_call_sessions": {
+        "rows": 2,
+        "byte_equal_fixes_off": 2,
+        "differ_fixes_off": 0,
+        "differ_fixes_on": 2,
+        "columns_changed_fixes_on": [
+          "started_at",
+          "created_at",
+          "updated_at",
+          "patient_joined_at",
+          "ended_at"
+        ]
+      }
+    },
+    "samples": {
+      "admin_notifications.created_at": {
+        "rules": "2027-01-02 09:22:59.583Z",
+        "edition3_fixes_on": "2027-01-02T09:22:59.583000Z",
+        "edition3_fixes_off": "2027-01-02 09:22:59.583Z"
+      },
+      "admins.created_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "anesthesia_assessments.happened_at": {
+        "rules": "2026-12-30 06:00:00Z",
+        "edition3_fixes_on": "2026-12-30T06:00:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 06:00:00Z"
+      },
+      "anesthesia_assessments.entered_at": {
+        "rules": "2026-12-30 06:00:00Z",
+        "edition3_fixes_on": "2026-12-30T06:00:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 06:00:00Z"
+      },
+      "anesthesia_assessments.received_at": {
+        "rules": "2026-12-30 06:00:00Z",
+        "edition3_fixes_on": "2026-12-30T06:00:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 06:00:00Z"
+      },
+      "anesthesia_assessments.updated_at": {
+        "rules": "2026-12-30 06:00:00Z",
+        "edition3_fixes_on": "2026-12-30T06:00:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 06:00:00Z"
+      },
+      "anesthesia_requests.asked_at": {
+        "rules": "2027-01-02 15:22:59.544Z",
+        "edition3_fixes_on": "2027-01-02T15:22:59.544000Z",
+        "edition3_fixes_off": "2027-01-02 15:22:59.544Z"
+      },
+      "anesthesia_requests.created_at": {
+        "rules": "2027-01-02 15:22:59.544Z",
+        "edition3_fixes_on": "2027-01-02T15:22:59.544000Z",
+        "edition3_fixes_off": "2027-01-02 15:22:59.544Z"
+      },
+      "anesthesia_requests.updated_at": {
+        "rules": "2027-01-02 15:22:59.544Z",
+        "edition3_fixes_on": "2027-01-02T15:22:59.544000Z",
+        "edition3_fixes_off": "2027-01-02 15:22:59.544Z"
+      },
+      "care_team_conflicts.created_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "case_assignments.published_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "case_assignments.created_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "case_assignments.updated_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "case_checklist.happened_at": {
+        "rules": "2026-12-30 07:02:00Z",
+        "edition3_fixes_on": "2026-12-30T07:02:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:02:00Z"
+      },
+      "case_checklist.entered_at": {
+        "rules": "2026-12-30 07:02:00Z",
+        "edition3_fixes_on": "2026-12-30T07:02:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:02:00Z"
+      },
+      "case_checklist.received_at": {
+        "rules": "2026-12-30 07:02:00Z",
+        "edition3_fixes_on": "2026-12-30T07:02:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:02:00Z"
+      },
+      "case_checklist.updated_at": {
+        "rules": "2026-12-30 07:02:00Z",
+        "edition3_fixes_on": "2026-12-30T07:02:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:02:00Z"
+      },
+      "case_doses.happened_at": {
+        "rules": "2026-12-30 07:07:00Z",
+        "edition3_fixes_on": "2026-12-30T07:07:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:07:00Z"
+      },
+      "case_doses.entered_at": {
+        "rules": "2026-12-30 07:07:00Z",
+        "edition3_fixes_on": "2026-12-30T07:07:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:07:00Z"
+      },
+      "case_doses.received_at": {
+        "rules": "2026-12-30 07:07:00Z",
+        "edition3_fixes_on": "2026-12-30T07:07:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:07:00Z"
+      },
+      "case_doses.updated_at": {
+        "rules": "2026-12-30 07:07:00Z",
+        "edition3_fixes_on": "2026-12-30T07:07:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:07:00Z"
+      },
+      "case_events.happened_at": {
+        "rules": "2026-12-30 06:29:00Z",
+        "edition3_fixes_on": "2026-12-30T06:29:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 06:29:00Z"
+      },
+      "case_events.entered_at": {
+        "rules": "2026-12-30 06:29:00Z",
+        "edition3_fixes_on": "2026-12-30T06:29:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 06:29:00Z"
+      },
+      "case_events.received_at": {
+        "rules": "2026-12-30 06:29:00Z",
+        "edition3_fixes_on": "2026-12-30T06:29:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 06:29:00Z"
+      },
+      "case_events.updated_at": {
+        "rules": "2026-12-30 06:29:00Z",
+        "edition3_fixes_on": "2026-12-30T06:29:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 06:29:00Z"
+      },
+      "case_fluids.happened_at": {
+        "rules": "2026-12-30 07:08:00Z",
+        "edition3_fixes_on": "2026-12-30T07:08:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:08:00Z"
+      },
+      "case_fluids.entered_at": {
+        "rules": "2026-12-30 07:08:00Z",
+        "edition3_fixes_on": "2026-12-30T07:08:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:08:00Z"
+      },
+      "case_fluids.received_at": {
+        "rules": "2026-12-30 07:08:00Z",
+        "edition3_fixes_on": "2026-12-30T07:08:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:08:00Z"
+      },
+      "case_fluids.struck_at": {
+        "rules": "2026-12-30 07:09:00Z",
+        "edition3_fixes_on": "2026-12-30T07:09:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:09:00Z"
+      },
+      "case_fluids.updated_at": {
+        "rules": "2026-12-30 07:09:00Z",
+        "edition3_fixes_on": "2026-12-30T07:09:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:09:00Z"
+      },
+      "case_handoffs.happened_at": {
+        "rules": "2026-12-30 07:46:00Z",
+        "edition3_fixes_on": "2026-12-30T07:46:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:46:00Z"
+      },
+      "case_handoffs.entered_at": {
+        "rules": "2026-12-30 07:46:00Z",
+        "edition3_fixes_on": "2026-12-30T07:46:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:46:00Z"
+      },
+      "case_handoffs.received_at": {
+        "rules": "2026-12-30 07:46:00Z",
+        "edition3_fixes_on": "2026-12-30T07:46:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:46:00Z"
+      },
+      "case_handoffs.updated_at": {
+        "rules": "2026-12-30 07:46:00Z",
+        "edition3_fixes_on": "2026-12-30T07:46:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:46:00Z"
+      },
+      "case_list.created_at": {
+        "rules": "2026-12-30 07:00:00Z",
+        "edition3_fixes_on": "2026-12-30T07:00:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:00:00Z"
+      },
+      "case_list.updated_at": {
+        "rules": "2026-12-30 08:00:00Z",
+        "edition3_fixes_on": "2026-12-30T08:00:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 08:00:00Z"
+      },
+      "case_list.confirmed_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "case_list.started_at": {
+        "rules": "2027-01-02 16:35:59.562Z",
+        "edition3_fixes_on": "2027-01-02T16:35:59.562000Z",
+        "edition3_fixes_off": "2027-01-02 16:35:59.562Z"
+      },
+      "case_list.ended_at": {
+        "rules": "2026-12-30 06:34:00Z",
+        "edition3_fixes_on": "2026-12-30T06:34:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 06:34:00Z"
+      },
+      "case_list_drafts.edited_at": {
+        "rules": "2027-01-02 16:22:59.545Z",
+        "edition3_fixes_on": "2027-01-02T16:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-02 16:22:59.545Z"
+      },
+      "case_list_drafts.reminded_at": {
+        "rules": "2027-01-02 16:22:59.545Z",
+        "edition3_fixes_on": "2027-01-02T16:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-02 16:22:59.545Z"
+      },
+      "case_list_drafts.created_at": {
+        "rules": "2027-01-02 16:22:59.545Z",
+        "edition3_fixes_on": "2027-01-02T16:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-02 16:22:59.545Z"
+      },
+      "case_readings.happened_at": {
+        "rules": "2027-01-02 16:43:59.562Z",
+        "edition3_fixes_on": "2027-01-02T16:43:59.562000Z",
+        "edition3_fixes_off": "2027-01-02 16:43:59.562Z"
+      },
+      "case_readings.entered_at": {
+        "rules": "2027-01-02 16:43:59.562Z",
+        "edition3_fixes_on": "2027-01-02T16:43:59.562000Z",
+        "edition3_fixes_off": "2027-01-02 16:43:59.562Z"
+      },
+      "case_readings.received_at": {
+        "rules": "2027-01-02 16:43:59.562Z",
+        "edition3_fixes_on": "2027-01-02T16:43:59.562000Z",
+        "edition3_fixes_off": "2027-01-02 16:43:59.562Z"
+      },
+      "case_readings.updated_at": {
+        "rules": "2027-01-02 16:43:59.562Z",
+        "edition3_fixes_on": "2027-01-02T16:43:59.562000Z",
+        "edition3_fixes_off": "2027-01-02 16:43:59.562Z"
+      },
+      "case_room_teams.published_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "case_room_teams.created_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "case_room_teams.updated_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "case_staff.from_at": {
+        "rules": "2027-01-02 16:35:59.562Z",
+        "edition3_fixes_on": "2027-01-02T16:35:59.562000Z",
+        "edition3_fixes_off": "2027-01-02 16:35:59.562Z"
+      },
+      "case_staff.created_at": {
+        "rules": "2027-01-02 16:35:59.562Z",
+        "edition3_fixes_on": "2027-01-02T16:35:59.562000Z",
+        "edition3_fixes_off": "2027-01-02 16:35:59.562Z"
+      },
+      "case_staff.received_at": {
+        "rules": "2027-01-02 16:35:59.562Z",
+        "edition3_fixes_on": "2027-01-02T16:35:59.562000Z",
+        "edition3_fixes_off": "2027-01-02 16:35:59.562Z"
+      },
+      "case_staff.updated_at": {
+        "rules": "2027-01-02 16:35:59.562Z",
+        "edition3_fixes_on": "2027-01-02T16:35:59.562000Z",
+        "edition3_fixes_off": "2027-01-02 16:35:59.562Z"
+      },
+      "case_staff.until_at": {
+        "rules": "2026-12-30 07:45:00Z",
+        "edition3_fixes_on": "2026-12-30T07:45:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:45:00Z"
+      },
+      "internal_message_thread_participants.joined_at": {
+        "rules": "2027-01-02 16:52:59.719Z",
+        "edition3_fixes_on": "2027-01-02T16:52:59.719000Z",
+        "edition3_fixes_off": "2027-01-02 16:52:59.719Z"
+      },
+      "internal_message_threads.last_activity": {
+        "rules": "2027-01-02 16:52:59.783Z",
+        "edition3_fixes_on": "2027-01-02T16:52:59.783000Z",
+        "edition3_fixes_off": "2027-01-02 16:52:59.783Z"
+      },
+      "internal_message_threads.created_at": {
+        "rules": "2027-01-02 16:52:59.783Z",
+        "edition3_fixes_on": "2027-01-02T16:52:59.783000Z",
+        "edition3_fixes_off": "2027-01-02 16:52:59.783Z"
+      },
+      "internal_message_threads.updated_at": {
+        "rules": "2027-01-02 16:52:59.783Z",
+        "edition3_fixes_on": "2027-01-02T16:52:59.783000Z",
+        "edition3_fixes_off": "2027-01-02 16:52:59.783Z"
+      },
+      "internal_messages.timestamp": {
+        "rules": "2027-01-02 16:52:59.783Z",
+        "edition3_fixes_on": "2027-01-02T16:52:59.783000Z",
+        "edition3_fixes_off": "2027-01-02 16:52:59.783Z"
+      },
+      "internal_messages.created_at": {
+        "rules": "2027-01-02 16:52:59.783Z",
+        "edition3_fixes_on": "2027-01-02T16:52:59.783000Z",
+        "edition3_fixes_off": "2027-01-02 16:52:59.783Z"
+      },
+      "med_orders.order_date": {
+        "rules": "2027-01-01 17:22:59.566Z",
+        "edition3_fixes_on": "2027-01-01T17:22:59.566000Z",
+        "edition3_fixes_off": "2027-01-01 17:22:59.566Z"
+      },
+      "mission_case_settings.updated_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "mission_case_settings.created_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "mission_drug_sheet_rows.updated_at": {
+        "rules": "2026-12-26 17:22:59.564Z",
+        "edition3_fixes_on": "2026-12-26T17:22:59.564000Z",
+        "edition3_fixes_off": "2026-12-26 17:22:59.564Z"
+      },
+      "mission_drug_sheet_rows.created_at": {
+        "rules": "2026-12-26 17:22:59.564Z",
+        "edition3_fixes_on": "2026-12-26T17:22:59.564000Z",
+        "edition3_fixes_off": "2026-12-26 17:22:59.564Z"
+      },
+      "mission_drug_sheet_rows.on_site_at": {
+        "rules": "2026-12-27 17:22:59.564Z",
+        "edition3_fixes_on": "2026-12-27T17:22:59.564000Z",
+        "edition3_fixes_off": "2026-12-27 17:22:59.564Z"
+      },
+      "mission_drug_sheet_rows.needed_at": {
+        "rules": "2027-01-01 17:22:59.564Z",
+        "edition3_fixes_on": "2027-01-01T17:22:59.564000Z",
+        "edition3_fixes_off": "2027-01-01 17:22:59.564Z"
+      },
+      "mission_local_staff.created_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "mission_local_staff.updated_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "mission_roles.created_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "missions.start_date": {
+        "rules": "2027-02-01 17:22:59.505Z",
+        "edition3_fixes_on": "2027-02-01T17:22:59.505000Z",
+        "edition3_fixes_off": "2027-02-01 17:22:59.505Z"
+      },
+      "missions.end_date": {
+        "rules": "2027-02-08 17:22:59.505Z",
+        "edition3_fixes_on": "2027-02-08T17:22:59.505000Z",
+        "edition3_fixes_off": "2027-02-08 17:22:59.505Z"
+      },
+      "missions.created_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "missions.updated_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "note_edits.created_at": {
+        "rules": "2026-12-27 17:22:59.528Z",
+        "edition3_fixes_on": "2026-12-27T17:22:59.528000Z",
+        "edition3_fixes_off": "2026-12-27 17:22:59.528Z"
+      },
+      "notes.date": {
+        "rules": "2027-01-02 14:22:59.528Z",
+        "edition3_fixes_on": "2027-01-02T14:22:59.528000Z",
+        "edition3_fixes_off": "2027-01-02 14:22:59.528Z"
+      },
+      "notes.created_at": {
+        "rules": "2027-01-02 14:22:59.528Z",
+        "edition3_fixes_on": "2027-01-02T14:22:59.528000Z",
+        "edition3_fixes_off": "2027-01-02 14:22:59.528Z"
+      },
+      "notes.updated_at": {
+        "rules": "2027-01-02 14:22:59.528Z",
+        "edition3_fixes_on": "2027-01-02T14:22:59.528000Z",
+        "edition3_fixes_off": "2027-01-02 14:22:59.528Z"
+      },
+      "patient_care_team.assigned_at": {
+        "rules": "2026-12-28 17:22:59.521Z",
+        "edition3_fixes_on": "2026-12-28T17:22:59.521000Z",
+        "edition3_fixes_off": "2026-12-28 17:22:59.521Z"
+      },
+      "patient_care_team.created_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "patient_care_team.updated_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "patient_encounters.start_at": {
+        "rules": "2027-01-01 14:22:59.535Z",
+        "edition3_fixes_on": "2027-01-01T14:22:59.535000Z",
+        "edition3_fixes_off": "2027-01-01 14:22:59.535Z"
+      },
+      "patient_encounters.end_at": {
+        "rules": "2027-01-01 15:07:59.535Z",
+        "edition3_fixes_on": "2027-01-01T15:07:59.535000Z",
+        "edition3_fixes_off": "2027-01-01 15:07:59.535Z"
+      },
+      "patient_encounters.created_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "patient_encounters.updated_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "patient_list.created_at": {
+        "rules": "2027-01-02 03:23:59.781624Z",
+        "edition3_fixes_on": "2027-01-02T03:23:59.781624Z",
+        "edition3_fixes_off": "2027-01-02 03:23:59.781624Z"
+      },
+      "patient_list.updated_at": {
+        "rules": "2027-01-02 17:22:59.781624Z",
+        "edition3_fixes_on": "2027-01-02T17:22:59.781624Z",
+        "edition3_fixes_off": "2027-01-02 17:22:59.781624Z"
+      },
+      "patient_list_items.created_at": {
+        "rules": "2026-12-27 09:22:59.518Z",
+        "edition3_fixes_on": "2026-12-27T09:22:59.518000Z",
+        "edition3_fixes_off": "2026-12-27 09:22:59.518Z"
+      },
+      "patient_list_items.updated_at": {
+        "rules": "2026-12-27 09:22:59.518Z",
+        "edition3_fixes_on": "2026-12-27T09:22:59.518000Z",
+        "edition3_fixes_off": "2026-12-27 09:22:59.518Z"
+      },
+      "patient_observations.effective_at": {
+        "rules": "2027-01-01 14:32:59.535Z",
+        "edition3_fixes_on": "2027-01-01T14:32:59.535000Z",
+        "edition3_fixes_off": "2027-01-01 14:32:59.535Z"
+      },
+      "patient_observations.created_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "patient_observations.updated_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "patients.created_at": {
+        "rules": "2027-01-02 03:23:59.781624Z",
+        "edition3_fixes_on": "2027-01-02T03:23:59.781624Z",
+        "edition3_fixes_off": "2027-01-02 03:23:59.781624Z"
+      },
+      "patients.updated_at": {
+        "rules": "2027-01-02 17:22:59.781624Z",
+        "edition3_fixes_on": "2027-01-02T17:22:59.781624Z",
+        "edition3_fixes_off": "2027-01-02 17:22:59.781624Z"
+      },
+      "patients.dob": {
+        "rules": "1990-01-01 21:34:05.123456Z",
+        "edition3_fixes_on": "1990-01-01T21:34:05.123456Z",
+        "edition3_fixes_off": "1990-01-01 21:34:05.123456Z"
+      },
+      "rx_order_items.created_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "rx_order_items.updated_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "rx_orders.prescribed_date": {
+        "rules": "2026-12-27 17:22:59.566Z",
+        "edition3_fixes_on": "2026-12-27T17:22:59.566000Z",
+        "edition3_fixes_off": "2026-12-27 17:22:59.566Z"
+      },
+      "rx_orders.valid_till": {
+        "rules": "2027-01-26 17:22:59.566Z",
+        "edition3_fixes_on": "2027-01-26T17:22:59.566000Z",
+        "edition3_fixes_off": "2027-01-26 17:22:59.566Z"
+      },
+      "surgical_cases.charting_since": {
+        "rules": "2026-12-30 07:00:00Z",
+        "edition3_fixes_on": "2026-12-30T07:00:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:00:00Z"
+      },
+      "surgical_cases.created_at": {
+        "rules": "2026-12-30 07:00:00Z",
+        "edition3_fixes_on": "2026-12-30T07:00:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:00:00Z"
+      },
+      "surgical_cases.signed_at": {
+        "rules": "2026-12-30 08:00:00Z",
+        "edition3_fixes_on": "2026-12-30T08:00:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 08:00:00Z"
+      },
+      "surgical_cases.received_at": {
+        "rules": "2026-12-30 07:00:00Z",
+        "edition3_fixes_on": "2026-12-30T07:00:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 07:00:00Z"
+      },
+      "surgical_cases.updated_at": {
+        "rules": "2026-12-30 08:00:00Z",
+        "edition3_fixes_on": "2026-12-30T08:00:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 08:00:00Z"
+      },
+      "surgical_cases.plan_changed_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "surgical_cases.confirmed_at": {
+        "rules": "2027-01-01 15:22:59.545Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.545000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.545Z"
+      },
+      "surgical_cases.started_at": {
+        "rules": "2027-01-02 16:35:59.562Z",
+        "edition3_fixes_on": "2027-01-02T16:35:59.562000Z",
+        "edition3_fixes_off": "2027-01-02 16:35:59.562Z"
+      },
+      "surgical_cases.ended_at": {
+        "rules": "2026-12-30 06:34:00Z",
+        "edition3_fixes_on": "2026-12-30T06:34:00.000000Z",
+        "edition3_fixes_off": "2026-12-30 06:34:00Z"
+      },
+      "team_members.joined_at": {
+        "rules": "2026-12-26 17:23:10.557Z",
+        "edition3_fixes_on": "2026-12-26T17:23:10.557000Z",
+        "edition3_fixes_off": "2026-12-26 17:23:10.557Z"
+      },
+      "team_members.created_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "team_members.updated_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "team_members.left_at": {
+        "rules": "2027-01-02 16:23:00.230494Z",
+        "edition3_fixes_on": "2027-01-02T16:23:00.230494Z",
+        "edition3_fixes_off": "2027-01-02 16:23:00.230494Z"
+      },
+      "telegram_messages.timestamp": {
+        "rules": "2026-12-31 17:22:59.571Z",
+        "edition3_fixes_on": "2026-12-31T17:22:59.571000Z",
+        "edition3_fixes_off": "2026-12-31 17:22:59.571Z"
+      },
+      "telegram_messages.created_at": {
+        "rules": "2026-12-31 17:22:59.571Z",
+        "edition3_fixes_on": "2026-12-31T17:22:59.571000Z",
+        "edition3_fixes_off": "2026-12-31 17:22:59.571Z"
+      },
+      "telegram_threads.created_at": {
+        "rules": "2026-12-24 12:22:59.515Z",
+        "edition3_fixes_on": "2026-12-24T12:22:59.515000Z",
+        "edition3_fixes_off": "2026-12-24 12:22:59.515Z"
+      },
+      "telegram_threads.updated_at": {
+        "rules": "2026-12-24 12:22:59.515Z",
+        "edition3_fixes_on": "2026-12-24T12:22:59.515000Z",
+        "edition3_fixes_off": "2026-12-24 12:22:59.515Z"
+      },
+      "user_feedback.created_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "user_feedback.updated_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "user_feedback.reviewed_at": {
+        "rules": "2027-01-01 17:22:59.584Z",
+        "edition3_fixes_on": "2027-01-01T17:22:59.584000Z",
+        "edition3_fixes_off": "2027-01-01 17:22:59.584Z"
+      },
+      "user_profile_update_requests.requested_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "user_profile_update_requests.created_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "user_profile_update_requests.updated_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "user_settings.created_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "user_settings.updated_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "users.approval_date": {
+        "rules": "2026-09-04 17:22:59.04Z",
+        "edition3_fixes_on": "2026-09-04T17:22:59.040000Z",
+        "edition3_fixes_off": "2026-09-04 17:22:59.04Z"
+      },
+      "users.created_at": {
+        "rules": "2026-09-03 17:22:59.04Z",
+        "edition3_fixes_on": "2026-09-03T17:22:59.040000Z",
+        "edition3_fixes_off": "2026-09-03 17:22:59.04Z"
+      },
+      "users.updated_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "users.denial_date": {
+        "rules": "2026-12-30 17:22:59.503Z",
+        "edition3_fixes_on": "2026-12-30T17:22:59.503000Z",
+        "edition3_fixes_off": "2026-12-30 17:22:59.503Z"
+      },
+      "video_call_sessions.started_at": {
+        "rules": "2027-01-01 15:22:59.579Z",
+        "edition3_fixes_on": "2027-01-01T15:22:59.579000Z",
+        "edition3_fixes_off": "2027-01-01 15:22:59.579Z"
+      },
+      "video_call_sessions.created_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "video_call_sessions.updated_at": {
+        "rules": "2027-01-02 17:22:58.878434Z",
+        "edition3_fixes_on": "2027-01-02T17:22:58.878434Z",
+        "edition3_fixes_off": "2027-01-02 17:22:58.878434Z"
+      },
+      "video_call_sessions.patient_joined_at": {
+        "rules": "2026-12-31 16:22:59.579Z",
+        "edition3_fixes_on": "2026-12-31T16:22:59.579000Z",
+        "edition3_fixes_off": "2026-12-31 16:22:59.579Z"
+      },
+      "video_call_sessions.ended_at": {
+        "rules": "2026-12-31 16:34:59.579Z",
+        "edition3_fixes_on": "2026-12-31T16:34:59.579000Z",
+        "edition3_fixes_off": "2026-12-31 16:34:59.579Z"
+      }
+    },
+    "zoe_rules": {
+      "id": "04b357a5-aaae-46a8-8e49-e8cf68dd3bfc",
+      "first_name": "Zoë",
+      "last_name": "Értékes ✓",
+      "mrn": 1165,
+      "phone": "{\"mobile\":\"+962700000000\",\"whatsapp\":true}",
+      "email": null,
+      "telegram_chat_id": null,
+      "bmi": null,
+      "height_value": null,
+      "height_unit": null,
+      "weight_value": null,
+      "weight_unit": null,
+      "dob": "1990-01-01 21:34:05.123456Z",
+      "gender": null,
+      "country": null,
+      "city": null,
+      "language": null,
+      "occupation": null,
+      "chief_complaint": null,
+      "diagnosis": null,
+      "diagnosis_cat": null,
+      "icd10": null,
+      "hospital": null,
+      "priority": "Not Selected",
+      "specialties": "[\"Spine\"]",
+      "status": "Pre-Op / Not Cleared",
+      "baseline_ambu": null,
+      "smoke_count": null,
+      "drink_count": null,
+      "other_drugs": null,
+      "coordinator_id": null,
+      "triaged_by": null,
+      "care_team": "[]",
+      "is_patient": 0,
+      "patient_relation": null,
+      "gender_preference": null,
+      "previously_registered": null,
+      "scheduled_vid_chat": null,
+      "surgery_date": null,
+      "mission_id": null,
+      "dashboard_notes": "line 1\nline 2 \"quoted\"",
+      "has_submitted_info": 0,
+      "has_specialty_without_doctors": 0,
+      "created_by_id": null,
+      "created_at": "2026-12-31 23:59:59.999999Z",
+      "updated_at": "2027-01-01 00:00:00Z"
+    },
+    "zoe_fixes_on": {
+      "id": "04b357a5-aaae-46a8-8e49-e8cf68dd3bfc",
+      "first_name": "Zoë",
+      "last_name": "Értékes ✓",
+      "mrn": 1165,
+      "phone": "{\"mobile\":\"+962700000000\",\"whatsapp\":true}",
+      "email": null,
+      "telegram_chat_id": null,
+      "bmi": null,
+      "height_value": null,
+      "height_unit": null,
+      "weight_value": null,
+      "weight_unit": null,
+      "dob": "1990-01-01T21:34:05.123456Z",
+      "gender": null,
+      "country": null,
+      "city": null,
+      "language": null,
+      "occupation": null,
+      "chief_complaint": null,
+      "diagnosis": null,
+      "diagnosis_cat": null,
+      "icd10": null,
+      "hospital": null,
+      "priority": "Not Selected",
+      "specialties": "[\"Spine\"]",
+      "status": "Pre-Op / Not Cleared",
+      "baseline_ambu": null,
+      "smoke_count": null,
+      "drink_count": null,
+      "other_drugs": null,
+      "coordinator_id": null,
+      "triaged_by": null,
+      "care_team": "[]",
+      "is_patient": 0,
+      "patient_relation": null,
+      "gender_preference": null,
+      "previously_registered": null,
+      "scheduled_vid_chat": null,
+      "surgery_date": null,
+      "mission_id": null,
+      "dashboard_notes": "line 1\nline 2 \"quoted\"",
+      "has_submitted_info": 0,
+      "has_specialty_without_doctors": 0,
+      "created_by_id": null,
+      "created_at": "2026-12-31T23:59:59.999999Z",
+      "updated_at": "2027-01-01T00:00:00.000000Z"
+    }
+  },
+  "shape_column_lists": {
+    "one stream, two queries each (pss_probe narrow first, pss_probe2 wide first)": {
+      "validate": [],
+      "raw_ops": [
+        "s|0[] pss_probe subkey=94b3f730-f621-4462-b7df-b22fae6336a0/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\"}",
+        "s|0[] pss_probe subkey=94b3f730-f621-4462-b7df-b22fae6336a0/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}",
+        "s|0[] pss_probe2 subkey=164babdd-ba14-4768-9c97-913ec75e664d/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}",
+        "s|0[] pss_probe2 subkey=164babdd-ba14-4768-9c97-913ec75e664d/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\"}"
+      ],
+      "client_rows_first_sync": [
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "a": "a1",
+          "b": "b1",
+          "c": "c1"
+        },
+        {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "a": "a1",
+          "b": null,
+          "c": null
+        }
+      ],
+      "client_rows_after_an_update": [
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "a": "a2",
+          "b": "b1",
+          "c": "c1"
+        },
+        {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "a": "a2",
+          "b": null,
+          "c": null
+        }
+      ]
+    },
+    "two streams each (narrow stream first for pss_probe, wide first for pss_probe2)": {
+      "validate": [],
+      "raw_ops": [
+        "n1|0[] pss_probe subkey=c94de425-3e95-4efa-b37c-6137a63a5837/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\"}",
+        "n2|0[] pss_probe2 subkey=a658f67a-312e-4055-b2cd-d32bcc756456/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\"}",
+        "w1|0[] pss_probe subkey=c94de425-3e95-4efa-b37c-6137a63a5837/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}",
+        "w2|0[] pss_probe2 subkey=a658f67a-312e-4055-b2cd-d32bcc756456/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}"
+      ],
+      "client_rows_first_sync": [
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "a": "a1",
+          "b": "b1",
+          "c": "c1"
+        },
+        {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "a": "a1",
+          "b": null,
+          "c": null
+        }
+      ],
+      "client_rows_after_an_update": [
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "a": "a2",
+          "b": "b1",
+          "c": "c1"
+        },
+        {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "a": "a2",
+          "b": null,
+          "c": null
+        }
+      ]
+    },
+    "the same as Sync Rules, two bucket definitions (for comparison)": {
+      "validate": [
+        "warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams."
+      ],
+      "raw_ops": [
+        "n1[] pss_probe subkey=efc0528b-e946-41b9-98ce-5db91674ee73/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\"}",
+        "n1[] pss_probe2 subkey=cc6f3abb-83fd-4c93-a550-8e6c8964640e/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}",
+        "w1[] pss_probe subkey=efc0528b-e946-41b9-98ce-5db91674ee73/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}",
+        "w1[] pss_probe2 subkey=cc6f3abb-83fd-4c93-a550-8e6c8964640e/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\"}"
+      ],
+      "client_rows_first_sync": [
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "a": "a1",
+          "b": "b1",
+          "c": "c1"
+        },
+        {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "a": "a1",
+          "b": null,
+          "c": null
+        }
+      ],
+      "client_rows_after_an_update": [
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "a": "a2",
+          "b": "b1",
+          "c": "c1"
+        },
+        {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "a": "a2",
+          "b": null,
+          "c": null
+        }
+      ]
+    }
+  },
+  "queued_write_across_switch": {
+    "wrote": {
+      "queued": 1,
+      "oplog_before": 1,
+      "buckets": [
+        {
+          "name": "4#probe[]"
+        }
+      ]
+    },
+    "resumed": {
+      "local_before_connect": [
+        {
+          "id": "33333333-3333-4333-8333-333333333333",
+          "a": "written offline",
+          "b": "b",
+          "c": "c"
+        }
+      ],
+      "local_after": [
+        {
+          "id": "33333333-3333-4333-8333-333333333333",
+          "a": "written offline",
+          "b": "b",
+          "c": "c"
+        }
+      ],
+      "queue_after": 0,
+      "uploaded": [
+        "PUT pss_probe 33333333-3333-4333-8333-333333333333"
+      ],
+      "server_has": "written offline",
+      "buckets": [
+        {
+          "name": "5#probe|0[]",
+          "last_op": 50
+        }
+      ]
+    }
+  },
+  "buckets_per_stream_limit": {
+    "100 differently-parametered queries in one stream": [],
+    "101 differently-parametered queries in one stream": [
+      "fatal: This stream defines too many buckets (101, at most 100 are allowed). Try splitting queries into separate streams or move inner OR operators in filters to separate queries."
+    ],
+    "migrated_to_streams_prio_1: bucket shapes in the candidate (101 - probes needed to be refused)": 2,
+    "migrated_to_streams_prio_2: bucket shapes in the candidate (101 - probes needed to be refused)": 8,
+    "migrated_to_streams_prio_3: bucket shapes in the candidate (101 - probes needed to be refused)": 17
+  },
+  "per_connection_limits": {
+    "rules, limits unset (service default 1000)": {
+      "heavy": "500 {\"error\":{\"code\":\"PSYNC_S2305\",\"description\":\"Too many parameter query results (limit of 1000)\",\"name\":\"ServiceError\"}}",
+      "admin": "200, 17 buckets",
+      "log": [
+        "info: [powersync_11_bcef] To replicate: \"public\".\"la_limit_tables\" 0/?",
+        "info: [powersync_11_bcef] Replicating \"public\".\"la_limit_tables\" 0/? - resumable",
+        "info: [powersync_11_bcef] Replicating \"public\".\"la_limit_tables\" 0/?",
+        "error: [PSYNC_S2305] Too many parameter query results (limit of 1000)\nInvoked parameter queries by definition:\n  Legacy Bucket Definition user_care_team: 6 results.\n  Legacy Bucket Definition user_data: 1 results.\n  Legacy Bucket Definition staff_directory: 1 results.\n  Legacy Bucket Definition org_reference: 1 results.\n  Legacy Bucket Definition global: 0 results.\n  Legacy Bucket Definition reference_data: 0 results.\n  Legacy Bucket Definition medication_orders: 0 results.\n  Legacy Bucket Definition user_internal_messaging: 0 results.\n  Legacy Bucket Definition user_telegram_messaging: 0 results.\n ... and 4 more invocations\n Legacy Bucket Definition chart exceeded the remaining limit of 991 available results."
+      ]
+    },
+    "rules, limits 5000": {
+      "heavy": "200, 1116 buckets",
+      "admin": "200, 17 buckets",
+      "log": []
+    },
+    "candidate, limits unset (service default 1000)": {
+      "heavy": "500 {\"error\":{\"code\":\"PSYNC_S2305\",\"description\":\"Too many parameter query results (limit of 1000)\",\"name\":\"ServiceError\"}}",
+      "admin": "200, 17 buckets",
+      "log": [
+        "info: [powersync_12_f8a8] To replicate: \"public\".\"la_limit_tables\" 0/?",
+        "info: [powersync_12_f8a8] Replicating \"public\".\"la_limit_tables\" 0/? - resumable",
+        "info: [powersync_12_f8a8] Replicating \"public\".\"la_limit_tables\" 0/?",
+        "error: [PSYNC_S2305] Too many parameter query results (limit of 1000)\nInvoked parameter queries by definition:\n  Stream migrated_to_streams_prio_1 evaluating parameter on patient_care_team: 6 results.\n  Stream migrated_to_streams_prio_1 evaluating parameter on users: 1 results.\n  Stream migrated_to_streams_prio_2 evaluating parameter on users: 1 results.\n  Stream migrated_to_streams_prio_2 evaluating parameter on users: 1 results.\n  Stream migrated_to_streams_prio_2 evaluating parameter on team_members: 1 results.\n  Stream migrated_to_streams_prio_3 evaluating parameter on users: 1 results.\n  Stream migrated_to_streams_prio_2 evaluating parameter on internal_message_thread_participants: 0 results.\n  Stream migrated_to_streams_prio_2 evaluating parameter on telegram_thread_participants: 0 results.\n  Stream migrated_to_streams_prio_2 evaluating parameter on mission_roles: 0 results.\n ... and 9 more invocations\n Stream migrated_to_streams_prio_3 evaluating parameter on patient_access exceeded the remaining limit of 989 available results."
+      ]
+    },
+    "candidate, limits 5000": {
+      "heavy": "200, 1116 buckets",
+      "admin": "200, 17 buckets",
+      "log": []
+    }
+  },
+  "storage": {
+    "postgres_storage_rows": [
+      "1\tACTIVE\t2"
+    ],
+    "postgres_default": "PostgresBucketStorageFactory: storageVersion ?? default_storage_version ?? STORAGE_VERSION_2; >= 4 throws PSYNC_S1005",
+    "mongo_files_at_start": "ulimit 64000, files 49, collections 18, indexes 20",
+    "mongo, storage v4, JavaScript evaluator": {
+      "ready_after_s": 3.735,
+      "active_errors": [],
+      "admin_ops": 3718,
+      "heavy_buckets": 1116,
+      "same_rows_as_postgres_storage": [
+        "admin (amira, triage + admin): equal",
+        "clinician on care teams (sara, planner, left one team): equal",
+        "clinician, team + specialty, mission member (james): equal",
+        "heaviest clinician (youssef, 1,100+ charts): equal",
+        "demo visitor A (doctor, own space): equal"
+      ],
+      "memory": [
+        "pss-rust 360.8MiB / 5.773GiB",
+        "pss-mongo 200.9MiB / 5.773GiB",
+        "pss-new 137.4MiB / 5.773GiB",
+        "pss-pg 153.1MiB / 5.773GiB"
+      ],
+      "log": [
+        "info: Dropped unused v1/v2 storage collection: current_data",
+        "info: Dropped unused v1/v2 storage collection: bucket_data",
+        "info: Dropped unused v1/v2 storage collection: bucket_parameters",
+        "info: Dropped unused v1/v2 storage collection: bucket_state",
+        "info: Dropped unused v1/v2 storage collection: source_tables",
+        "info: Starting Storage Engine...",
+        "info: Successfully activated storage: mongodb.",
+        "info: Successfully started Storage Engine."
+      ],
+      "after_a_write": [
+        "info: Successfully registered Module Rust.",
+        "info: Initializing Rust module for PowerSync Open Edition"
+      ],
+      "mongo_sync_rules": "[{\"_id\":1,\"storage_version\":4,\"state\":\"ACTIVE\"}]"
+    },
+    "mongo, storage v4, Rust evaluator forced (fresh storage)": {
+      "error": "Error: pss-rust: config never became active: {\"data\":{\"connections\":[{\"id\":\"default\",\"postgres_uri\":\"postgresql://pss-pg:5432/fl_app\",\"connected\":true,\"errors\":[]}],\"deploying_sync_rules\":{\"version_label\":null,\"connections\":[{\"id\":\"default\",\"tag\":\"default\",\"slot_name\":\"powersync_1_05d1\",\"initial_replication_done\":false,\"last_keepalive_ts\":\"2027-01-02T17:28:15.647Z\",\"replication_lag_bytes\":1027560,\"wal_status\":\"reserved\",\"tables\":[{\"schema\":\"public\",\"name\":\"users\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":true,\"errors\":[]},{\"schema\":\"public\",\"name\":\"user_messages\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"user_settings\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"patient_care_team\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":true,\"errors\":[]},{\"schema\":\"public\",\"name\":\"telegram_link_codes\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"care_team_conflicts\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"internal_message_threads\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"internal_message_thread_participants\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":true,\"errors\":[]},{\"schema\":\"public\",\"name\":\"",
+      "log": [
+        "info: Collecting PowerSync configuration from File: /config/config.yaml",
+        "info: Successfully activated storage: mongodb.",
+        "info: Sync config updated",
+        "4x error: [powersync_1_05d1] Replication error [PSYNC_S1006] Received decoded row from source database that should be evaluated in Rust."
+      ]
+    },
+    "streams change on storage v4 (one stream added)": {
+      "ready_after_s": 4.749,
+      "ops_full_sync_before": 3721,
+      "ops_for_a_resumed_client_after": 3719,
+      "buckets_before_sample": [
+        "migrated_to_streams_prio_1|0.1.1[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]",
+        "migrated_to_streams_prio_2|7.1.5[]"
+      ],
+      "buckets_after_sample": [
+        "pss_extra|0.2.19[]",
+        "migrated_to_streams_prio_1|0.2.1[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]"
+      ],
+      "log": [
+        "info: Successfully activated storage: mongodb.",
+        "info: [powersync_2_508d] Activated new replication stream at 00000000/047CF1F8"
+      ],
+      "mongo_files": "ulimit 64000, files 1011, collections 361, indexes 639"
+    },
+    "streams change on Postgres storage v2 (one stream added)": {
+      "ready_after_s": 3.064,
+      "ops_full_sync_before": 3721,
+      "ops_for_a_resumed_client_after": 3719,
+      "buckets_after_sample": [
+        "2#pss_extra|0[]",
+        "2#migrated_to_streams_prio_1|0[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]"
+      ]
+    },
+    "rust addon loaded, Postgres storage": {
+      "log": [
+        "info: Successfully registered Module Rust.",
+        "info: Initializing Rust module for PowerSync Open Edition"
+      ],
+      "memory": [
+        "pss-rust 331.8MiB / 5.773GiB",
+        "pss-new 339.9MiB / 5.773GiB"
+      ]
+    }
+  },
+  "switch": {
+    "patient_observations_rows": "51",
+    "switched": true,
+    "rolledBack": true,
+    "versions": {
+      "before": "1",
+      "after_switch": "2",
+      "after_rollback": "3"
+    },
+    "timeline": [
+      {
+        "s": -17.4,
+        "who": "deploy",
+        "kind": "deploy rules begins"
+      },
+      {
+        "s": -17.3,
+        "who": "deploy",
+        "kind": "container rules started"
+      },
+      {
+        "s": -16.2,
+        "who": "deploy",
+        "kind": "liveness rules"
+      },
+      {
+        "s": -15,
+        "who": "admin",
+        "kind": "connected"
+      },
+      {
+        "s": -15,
+        "who": "admin",
+        "kind": "version",
+        "from": null,
+        "to": "1",
+        "buckets": 17,
+        "sample": "1#user_data[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]"
+      },
+      {
+        "s": -15,
+        "who": "heavy",
+        "kind": "connected"
+      },
+      {
+        "s": -15,
+        "who": "heavy",
+        "kind": "version",
+        "from": null,
+        "to": "1",
+        "buckets": 1116,
+        "sample": "1#staff_directory[\"staff\"]"
+      },
+      {
+        "s": -14.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3718,
+        "version": "1"
+      },
+      {
+        "s": -14.8,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 2309,
+        "version": "1"
+      },
+      {
+        "s": -13.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -13.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -12.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -12.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -11.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -11.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -10.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -10.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -9.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -9.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -8.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -8.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -7.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -7.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -6.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -6.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -5.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -5.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -4.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -4.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -3.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -3.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -2.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -2.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -1.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -1.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -0.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -0.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 0,
+        "who": "deploy",
+        "kind": "deploy streams begins"
+      },
+      {
+        "s": 0.4,
+        "who": "deploy",
+        "kind": "container streams started"
+      },
+      {
+        "s": 0.4,
+        "who": "heavy",
+        "kind": "error",
+        "msg": "terminated"
+      },
+      {
+        "s": 0.4,
+        "who": "admin",
+        "kind": "error",
+        "msg": "terminated"
+      },
+      {
+        "s": 0.4,
+        "who": "heavy",
+        "kind": "error",
+        "msg": "fetch failed"
+      },
+      {
+        "s": 0.4,
+        "who": "admin",
+        "kind": "error",
+        "msg": "fetch failed"
+      },
+      {
+        "s": 1.6,
+        "who": "deploy",
+        "kind": "liveness streams"
+      },
+      {
+        "s": 1.6,
+        "who": "admin",
+        "kind": "connected"
+      },
+      {
+        "s": 1.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 0,
+        "version": "1"
+      },
+      {
+        "s": 1.6,
+        "who": "heavy",
+        "kind": "connected"
+      },
+      {
+        "s": 1.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 0,
+        "version": "1"
+      },
+      {
+        "s": 1.7,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 2,
+        "version": "1"
+      },
+      {
+        "s": 1.7,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 6,
+        "version": "1"
+      },
+      {
+        "s": 2.4,
+        "who": "admin",
+        "kind": "error",
+        "msg": "stream ended"
+      },
+      {
+        "s": 2.4,
+        "who": "heavy",
+        "kind": "error",
+        "msg": "stream ended"
+      },
+      {
+        "s": 2.4,
+        "who": "admin",
+        "kind": "connected"
+      },
+      {
+        "s": 2.4,
+        "who": "admin",
+        "kind": "version",
+        "from": "1",
+        "to": "2",
+        "buckets": 17,
+        "sample": "2#migrated_to_streams_prio_1|0[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]"
+      },
+      {
+        "s": 2.5,
+        "who": "heavy",
+        "kind": "connected"
+      },
+      {
+        "s": 2.5,
+        "who": "heavy",
+        "kind": "version",
+        "from": "1",
+        "to": "2",
+        "buckets": 1116,
+        "sample": "2#migrated_to_streams_prio_2|7[]"
+      },
+      {
+        "s": 2.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3721,
+        "version": "2"
+      },
+      {
+        "s": 2.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 2310,
+        "version": "2"
+      },
+      {
+        "s": 3.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 3.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 4.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 4.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 5.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 5.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 6.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 6.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 7.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 7.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 8.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 8.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 9.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 9.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 10.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 10.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 11.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 11.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 12.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 12.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 13.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 13.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 14.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 14.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 15.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 15.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 16.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 16.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 17.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 17.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 17.6,
+        "who": "deploy",
+        "kind": "deploy rules begins"
+      },
+      {
+        "s": 18.1,
+        "who": "deploy",
+        "kind": "container rules started"
+      },
+      {
+        "s": 18.1,
+        "who": "heavy",
+        "kind": "error",
+        "msg": "terminated"
+      },
+      {
+        "s": 18.1,
+        "who": "admin",
+        "kind": "error",
+        "msg": "terminated"
+      },
+      {
+        "s": 18.1,
+        "who": "heavy",
+        "kind": "error",
+        "msg": "fetch failed"
+      },
+      {
+        "s": 18.1,
+        "who": "admin",
+        "kind": "error",
+        "msg": "fetch failed"
+      },
+      {
+        "s": 19.1,
+        "who": "deploy",
+        "kind": "liveness rules"
+      },
+      {
+        "s": 19.2,
+        "who": "admin",
+        "kind": "connected"
+      },
+      {
+        "s": 19.2,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 19.2,
+        "who": "heavy",
+        "kind": "connected"
+      },
+      {
+        "s": 19.2,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 19.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 19.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 20.4,
+        "who": "heavy",
+        "kind": "error",
+        "msg": "stream ended"
+      },
+      {
+        "s": 20.4,
+        "who": "admin",
+        "kind": "error",
+        "msg": "stream ended"
+      },
+      {
+        "s": 20.5,
+        "who": "admin",
+        "kind": "connected"
+      },
+      {
+        "s": 20.5,
+        "who": "admin",
+        "kind": "version",
+        "from": "2",
+        "to": "3",
+        "buckets": 17,
+        "sample": "3#user_data[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]"
+      },
+      {
+        "s": 20.6,
+        "who": "heavy",
+        "kind": "connected"
+      },
+      {
+        "s": 20.6,
+        "who": "heavy",
+        "kind": "version",
+        "from": "2",
+        "to": "3",
+        "buckets": 1116,
+        "sample": "3#staff_directory[\"staff\"]"
+      },
+      {
+        "s": 20.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3718,
+        "version": "3"
+      },
+      {
+        "s": 20.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 20.7,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 2310,
+        "version": "3"
+      },
+      {
+        "s": 21.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 21.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 22.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 22.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 23.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 23.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 24.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 24.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 25.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 25.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 26.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 26.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 27.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 27.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 28.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 28.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 29.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 29.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 30.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 30.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 31.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 31.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 32.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 32.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 33.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 33.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 34.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 34.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 35.5,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 35.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      }
+    ],
+    "write_latency": [
+      {
+        "s": -14,
+        "stamp": 1,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -13,
+        "stamp": 2,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -12,
+        "stamp": 3,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -11,
+        "stamp": 4,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -10,
+        "stamp": 5,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -9,
+        "stamp": 6,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -8,
+        "stamp": 7,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -7,
+        "stamp": 8,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -6,
+        "stamp": 9,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -5,
+        "stamp": 10,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -4,
+        "stamp": 11,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -3,
+        "stamp": 12,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -2,
+        "stamp": 13,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -1,
+        "stamp": 14,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 0.4,
+        "stamp": 15,
+        "delivered_after_s": 1.3
+      },
+      {
+        "s": 1.4,
+        "stamp": 16,
+        "delivered_after_s": 0.3
+      },
+      {
+        "s": 2.4,
+        "stamp": 17,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 3.4,
+        "stamp": 18,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 4.4,
+        "stamp": 19,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 5.4,
+        "stamp": 20,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 6.4,
+        "stamp": 21,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 7.4,
+        "stamp": 22,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 8.4,
+        "stamp": 23,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 9.4,
+        "stamp": 24,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 10.4,
+        "stamp": 25,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 11.4,
+        "stamp": 26,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 12.4,
+        "stamp": 27,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 13.4,
+        "stamp": 28,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 14.4,
+        "stamp": 29,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 15.4,
+        "stamp": 30,
+        "delivered_after_s": 0
+      },
+      {
+        "s": 16.4,
+        "stamp": 31,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 17.4,
+        "stamp": 32,
+        "delivered_after_s": 0
+      },
+      {
+        "s": 18.4,
+        "stamp": 33,
+        "delivered_after_s": 0.8
+      },
+      {
+        "s": 19.4,
+        "stamp": 34,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 20.4,
+        "stamp": 35,
+        "delivered_after_s": 0.2
+      },
+      {
+        "s": 21.4,
+        "stamp": 36,
+        "delivered_after_s": 0
+      },
+      {
+        "s": 22.4,
+        "stamp": 37,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 23.4,
+        "stamp": 38,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 24.4,
+        "stamp": 39,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 25.4,
+        "stamp": 40,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 26.4,
+        "stamp": 41,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 27.4,
+        "stamp": 42,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 28.4,
+        "stamp": 43,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 29.4,
+        "stamp": 44,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 30.4,
+        "stamp": 45,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 31.4,
+        "stamp": 46,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 32.4,
+        "stamp": 47,
+        "delivered_after_s": 0
+      },
+      {
+        "s": 33.4,
+        "stamp": 48,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 34.4,
+        "stamp": 49,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 35.4,
+        "stamp": 50,
+        "delivered_after_s": 0.1
+      }
+    ],
+    "prod_log_tail": [
+      "info: [powersync_3_5439] Replicating \"public\".\"case_infusion_steps\" 0/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"case_handoffs\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"case_handoffs\" 3/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"case_templates\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"case_templates\" 0/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"drug_list\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"drug_list\" 0/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"la_limit_tables\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"la_limit_tables\" 0/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"mission_anesthesia_settings\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"mission_anesthesia_settings\" 0/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"anesthesia_requests\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"anesthesia_requests\" 3/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"mission_drug_sheet_rows\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"mission_drug_sheet_rows\" 18/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"case_assignments\" 0/~51 - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"case_assignments\" 51/~51",
+      "info: [powersync_3_5439] Replicating \"public\".\"case_calls\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"case_calls\" 0/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"mission_case_settings\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"mission_case_settings\" 6/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"mission_roles\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"mission_roles\" 12/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"mission_local_staff\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"mission_local_staff\" 6/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"case_room_teams\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"case_room_teams\" 15/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"case_list_drafts\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"case_list_drafts\" 3/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"sync_scope\" 0/? - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"sync_scope\" 11/?",
+      "info: [powersync_3_5439] Replicating \"public\".\"patient_access\" 0/~1139 - resumable",
+      "info: [powersync_3_5439] Replicating \"public\".\"patient_access\" 1139/~1139",
+      "info: [powersync_3_5439] Waiting before creating checkpoint, currently at 00000000/00000000. Last op: null. Current state: {\"snapshot_done\":true,\"last_checkpoint_lsn\":null,\"no_checkpoint_before\":\"00000000/08B331C8\"}",
+      "info: [powersync_3_5439] Replicating op 0 00000000/08B33468",
+      "info: [powersync_3_5439] Activated new replication stream at 00000000/08B33468",
+      "info: [powersync_2_4c9d] Stopping replication job",
+      "info: [powersync_2_4c9d] Terminating replication stream...",
+      "info: Cleaning up Postgres replication slot: powersync_2_4c9d...",
+      "info: [powersync_2_4c9d] Successfully terminated replication stream"
+    ]
+  },
+  "switch_bulk": {
+    "patient_observations_rows": "150051",
+    "switched": true,
+    "rolledBack": true,
+    "versions": {
+      "before": "1",
+      "after_switch": "2",
+      "after_rollback": "3"
+    },
+    "timeline": [
+      {
+        "s": -34.5,
+        "who": "deploy",
+        "kind": "deploy rules begins"
+      },
+      {
+        "s": -34.4,
+        "who": "deploy",
+        "kind": "container rules started"
+      },
+      {
+        "s": -32.8,
+        "who": "deploy",
+        "kind": "liveness rules"
+      },
+      {
+        "s": -15,
+        "who": "admin",
+        "kind": "connected"
+      },
+      {
+        "s": -15,
+        "who": "admin",
+        "kind": "version",
+        "from": null,
+        "to": "1",
+        "buckets": 17,
+        "sample": "1#user_data[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]"
+      },
+      {
+        "s": -14.6,
+        "who": "heavy",
+        "kind": "connected"
+      },
+      {
+        "s": -14.6,
+        "who": "heavy",
+        "kind": "version",
+        "from": null,
+        "to": "1",
+        "buckets": 1116,
+        "sample": "1#staff_directory[\"staff\"]"
+      },
+      {
+        "s": -13.2,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 153721,
+        "version": "1"
+      },
+      {
+        "s": -12.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -12.7,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 152311,
+        "version": "1"
+      },
+      {
+        "s": -11.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -11.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -10.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -10.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -9.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -9.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -8.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -8.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -7.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -7.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -6.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -6.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -5.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -5.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -4.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -4.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -3.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -3.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -2.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -2.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -1.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -1.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": -0.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": -0.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 0,
+        "who": "deploy",
+        "kind": "deploy streams begins"
+      },
+      {
+        "s": 0.5,
+        "who": "deploy",
+        "kind": "container streams started"
+      },
+      {
+        "s": 0.5,
+        "who": "heavy",
+        "kind": "error",
+        "msg": "terminated"
+      },
+      {
+        "s": 0.5,
+        "who": "admin",
+        "kind": "error",
+        "msg": "terminated"
+      },
+      {
+        "s": 0.5,
+        "who": "heavy",
+        "kind": "error",
+        "msg": "fetch failed"
+      },
+      {
+        "s": 0.5,
+        "who": "admin",
+        "kind": "error",
+        "msg": "fetch failed"
+      },
+      {
+        "s": 1.7,
+        "who": "deploy",
+        "kind": "liveness streams"
+      },
+      {
+        "s": 1.8,
+        "who": "admin",
+        "kind": "connected"
+      },
+      {
+        "s": 1.8,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 0,
+        "version": "1"
+      },
+      {
+        "s": 1.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 6,
+        "version": "1"
+      },
+      {
+        "s": 2,
+        "who": "heavy",
+        "kind": "connected"
+      },
+      {
+        "s": 2,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 0,
+        "version": "1"
+      },
+      {
+        "s": 2,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 2,
+        "version": "1"
+      },
+      {
+        "s": 2.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 2.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 3.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 3.7,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 4.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 4.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 5.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 5.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 6.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 6.7,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 7.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 7.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 8.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 8.7,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 9.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 9.7,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 10.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 10.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 11.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 11.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 12.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 12.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 13.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 13.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 14.7,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 14.7,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 15.7,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 15.7,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 16.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 16.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 17.6,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 17.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 18.7,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "1"
+      },
+      {
+        "s": 18.8,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "1"
+      },
+      {
+        "s": 18.8,
+        "who": "admin",
+        "kind": "error",
+        "msg": "stream ended"
+      },
+      {
+        "s": 18.8,
+        "who": "heavy",
+        "kind": "error",
+        "msg": "stream ended"
+      },
+      {
+        "s": 19.3,
+        "who": "admin",
+        "kind": "connected"
+      },
+      {
+        "s": 19.3,
+        "who": "admin",
+        "kind": "version",
+        "from": "1",
+        "to": "2",
+        "buckets": 17,
+        "sample": "2#migrated_to_streams_prio_1|0[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]"
+      },
+      {
+        "s": 19.5,
+        "who": "heavy",
+        "kind": "connected"
+      },
+      {
+        "s": 19.5,
+        "who": "heavy",
+        "kind": "version",
+        "from": "1",
+        "to": "2",
+        "buckets": 1116,
+        "sample": "2#migrated_to_streams_prio_2|7[]"
+      },
+      {
+        "s": 21.8,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 153775,
+        "version": "2"
+      },
+      {
+        "s": 22.5,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 22.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 152329,
+        "version": "2"
+      },
+      {
+        "s": 23.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 23.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 24.2,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 24.2,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 25.2,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 25.2,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 26.2,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 26.2,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 27.2,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 27.2,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 28.2,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 28.2,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 29.3,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 29.3,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 30.2,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 30.2,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 31.2,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 31.2,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 32.3,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 32.3,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 33.3,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 33.3,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 34.2,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 34.2,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 34.8,
+        "who": "deploy",
+        "kind": "deploy rules begins"
+      },
+      {
+        "s": 35.5,
+        "who": "deploy",
+        "kind": "container rules started"
+      },
+      {
+        "s": 35.5,
+        "who": "heavy",
+        "kind": "error",
+        "msg": "terminated"
+      },
+      {
+        "s": 35.5,
+        "who": "admin",
+        "kind": "error",
+        "msg": "terminated"
+      },
+      {
+        "s": 35.6,
+        "who": "admin",
+        "kind": "error",
+        "msg": "fetch failed"
+      },
+      {
+        "s": 35.6,
+        "who": "heavy",
+        "kind": "error",
+        "msg": "fetch failed"
+      },
+      {
+        "s": 36.6,
+        "who": "heavy",
+        "kind": "error",
+        "msg": "fetch failed"
+      },
+      {
+        "s": 36.6,
+        "who": "admin",
+        "kind": "error",
+        "msg": "fetch failed"
+      },
+      {
+        "s": 37.1,
+        "who": "deploy",
+        "kind": "liveness rules"
+      },
+      {
+        "s": 38.1,
+        "who": "admin",
+        "kind": "connected"
+      },
+      {
+        "s": 38.1,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 38.3,
+        "who": "heavy",
+        "kind": "connected"
+      },
+      {
+        "s": 38.3,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 38.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 6,
+        "version": "2"
+      },
+      {
+        "s": 38.7,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 38.8,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 39.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 39.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 40.2,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 40.3,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 41.3,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 41.3,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 42.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 42.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 43.3,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 43.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 44.3,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 44.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 45.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 45.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 46.3,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 46.3,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 47.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 47.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 48.3,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 48.3,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 49.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 49.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 50.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 50.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 51.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 51.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 52.4,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 52.4,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 53,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 53.1,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 54,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 54,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 55,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 55,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 56,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 56,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 57,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "2"
+      },
+      {
+        "s": 57,
+        "who": "admin",
+        "kind": "error",
+        "msg": "stream ended"
+      },
+      {
+        "s": 57.1,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "2"
+      },
+      {
+        "s": 57.1,
+        "who": "heavy",
+        "kind": "error",
+        "msg": "stream ended"
+      },
+      {
+        "s": 57.3,
+        "who": "admin",
+        "kind": "connected"
+      },
+      {
+        "s": 57.3,
+        "who": "admin",
+        "kind": "version",
+        "from": "2",
+        "to": "3",
+        "buckets": 17,
+        "sample": "3#user_data[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]"
+      },
+      {
+        "s": 57.8,
+        "who": "heavy",
+        "kind": "connected"
+      },
+      {
+        "s": 57.8,
+        "who": "heavy",
+        "kind": "version",
+        "from": "2",
+        "to": "3",
+        "buckets": 1116,
+        "sample": "3#staff_directory[\"staff\"]"
+      },
+      {
+        "s": 60,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 153781,
+        "version": "3"
+      },
+      {
+        "s": 60.1,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 60.6,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 152331,
+        "version": "3"
+      },
+      {
+        "s": 60.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 60.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 61.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 61.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 62.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 62.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 63.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 64,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 64.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 64.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 65.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 65.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 66.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 66.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 67.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 67.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 69,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 69,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 69.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 69.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 70.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 70.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 71.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 71.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      },
+      {
+        "s": 72.9,
+        "who": "admin",
+        "kind": "complete",
+        "ops": 3,
+        "version": "3"
+      },
+      {
+        "s": 72.9,
+        "who": "heavy",
+        "kind": "complete",
+        "ops": 1,
+        "version": "3"
+      }
+    ],
+    "write_latency": [
+      {
+        "s": -14,
+        "stamp": 1,
+        "delivered_after_s": 0.7
+      },
+      {
+        "s": -13,
+        "stamp": 2,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -12,
+        "stamp": 3,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -11,
+        "stamp": 4,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -10,
+        "stamp": 5,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -9,
+        "stamp": 6,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -8,
+        "stamp": 7,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -7,
+        "stamp": 8,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -6,
+        "stamp": 9,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -5,
+        "stamp": 10,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -4,
+        "stamp": 11,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -3,
+        "stamp": 12,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -2,
+        "stamp": 13,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": -1,
+        "stamp": 14,
+        "delivered_after_s": 0
+      },
+      {
+        "s": 0.5,
+        "stamp": 15,
+        "delivered_after_s": 1.4
+      },
+      {
+        "s": 1.5,
+        "stamp": 16,
+        "delivered_after_s": 0.3
+      },
+      {
+        "s": 2.5,
+        "stamp": 17,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 3.5,
+        "stamp": 18,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 4.5,
+        "stamp": 19,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 5.5,
+        "stamp": 20,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 6.5,
+        "stamp": 21,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 7.5,
+        "stamp": 22,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 8.5,
+        "stamp": 23,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 9.5,
+        "stamp": 24,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 10.5,
+        "stamp": 25,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 11.5,
+        "stamp": 26,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 12.5,
+        "stamp": 27,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 13.5,
+        "stamp": 28,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 14.5,
+        "stamp": 29,
+        "delivered_after_s": 0.2
+      },
+      {
+        "s": 15.5,
+        "stamp": 30,
+        "delivered_after_s": 0.2
+      },
+      {
+        "s": 16.5,
+        "stamp": 31,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 17.5,
+        "stamp": 32,
+        "delivered_after_s": 0.1
+      },
+      {
+        "s": 18.5,
+        "stamp": 33,
+        "delivered_after_s": 0.2
+      },
+      {
+        "s": 19.5,
+        "stamp": 34,
+        "delivered_after_s": 1.1
+      },
+      {
+        "s": 20.5,
+        "stamp": 35,
+        "delivered_after_s": 0.9
+      },
+      {
+        "s": 21.5,
+        "stamp": 36,
+        "delivered_after_s": 1
+      },
+      {
+        "s": 22.5,
+        "stamp": 37,
+        "delivered_after_s": 0.9
+      },
+      {
+        "s": 23.5,
+        "stamp": 38,
+        "delivered_after_s": 0.6
+      },
+      {
+        "s": 24.5,
+        "stamp": 39,
+        "delivered_after_s": 0.6
+      },
+      {
+        "s": 25.5,
+        "stamp": 40,
+        "delivered_after_s": 0.7
+      },
+      {
+        "s": 26.5,
+        "stamp": 41,
+        "delivered_after_s": 0.6
+      },
+      {
+        "s": 27.5,
+        "stamp": 42,
+        "delivered_after_s": 0.7
+      },
+      {
+        "s": 28.5,
+        "stamp": 43,
+        "delivered_after_s": 0.7
+      },
+      {
+        "s": 29.5,
+        "stamp": 44,
+        "delivered_after_s": 0.7
+      },
+      {
+        "s": 30.5,
+        "stamp": 45,
+        "delivered_after_s": 0.7
+      },
+      {
+        "s": 31.5,
+        "stamp": 46,
+        "delivered_after_s": 0.8
+      },
+      {
+        "s": 32.5,
+        "stamp": 47,
+        "delivered_after_s": 0.7
+      },
+      {
+        "s": 33.5,
+        "stamp": 48,
+        "delivered_after_s": 0.7
+      },
+      {
+        "s": 34.5,
+        "stamp": 49,
+        "delivered_after_s": 3.5
+      },
+      {
+        "s": 35.5,
+        "stamp": 50,
+        "delivered_after_s": -48.8
+      },
+      {
+        "s": 36.5,
+        "stamp": 51,
+        "delivered_after_s": 1.8
+      },
+      {
+        "s": 37.5,
+        "stamp": 52,
+        "delivered_after_s": 1.2
+      },
+      {
+        "s": 38.6,
+        "stamp": 53,
+        "delivered_after_s": 0.8
+      },
+      {
+        "s": 39.6,
+        "stamp": 54,
+        "delivered_after_s": 0.7
+      },
+      {
+        "s": 40.6,
+        "stamp": 55,
+        "delivered_after_s": 0.8
+      },
+      {
+        "s": 41.6,
+        "stamp": 56,
+        "delivered_after_s": 0.8
+      },
+      {
+        "s": 42.6,
+        "stamp": 57,
+        "delivered_after_s": 0.8
+      },
+      {
+        "s": 43.6,
+        "stamp": 58,
+        "delivered_after_s": 0.8
+      },
+      {
+        "s": 44.6,
+        "stamp": 59,
+        "delivered_after_s": 0.8
+      },
+      {
+        "s": 45.6,
+        "stamp": 60,
+        "delivered_after_s": 0.7
+      },
+      {
+        "s": 46.6,
+        "stamp": 61,
+        "delivered_after_s": 0.9
+      },
+      {
+        "s": 47.6,
+        "stamp": 62,
+        "delivered_after_s": 0.8
+      },
+      {
+        "s": 48.6,
+        "stamp": 63,
+        "delivered_after_s": 0.8
+      },
+      {
+        "s": 49.6,
+        "stamp": 64,
+        "delivered_after_s": 0.8
+      },
+      {
+        "s": 50.6,
+        "stamp": 65,
+        "delivered_after_s": 0.8
+      },
+      {
+        "s": 51.6,
+        "stamp": 66,
+        "delivered_after_s": 0.8
+      },
+      {
+        "s": 52.6,
+        "stamp": 67,
+        "delivered_after_s": 0.5
+      },
+      {
+        "s": 53.6,
+        "stamp": 68,
+        "delivered_after_s": 0.4
+      },
+      {
+        "s": 54.6,
+        "stamp": 69,
+        "delivered_after_s": 0.4
+      },
+      {
+        "s": 55.6,
+        "stamp": 70,
+        "delivered_after_s": 0.4
+      },
+      {
+        "s": 56.6,
+        "stamp": 71,
+        "delivered_after_s": 0.4
+      },
+      {
+        "s": 57.6,
+        "stamp": 72,
+        "delivered_after_s": 2.4
+      },
+      {
+        "s": 58.6,
+        "stamp": 73,
+        "delivered_after_s": 1.4
+      },
+      {
+        "s": 59.6,
+        "stamp": 74,
+        "delivered_after_s": 0.5
+      },
+      {
+        "s": 60.6,
+        "stamp": 75,
+        "delivered_after_s": 0.3
+      },
+      {
+        "s": 61.6,
+        "stamp": 76,
+        "delivered_after_s": 0.3
+      },
+      {
+        "s": 62.6,
+        "stamp": 77,
+        "delivered_after_s": 0.3
+      },
+      {
+        "s": 63.6,
+        "stamp": 78,
+        "delivered_after_s": 0.4
+      },
+      {
+        "s": 64.6,
+        "stamp": 79,
+        "delivered_after_s": 0.3
+      },
+      {
+        "s": 65.6,
+        "stamp": 80,
+        "delivered_after_s": 0.3
+      },
+      {
+        "s": 66.6,
+        "stamp": 81,
+        "delivered_after_s": 0.3
+      },
+      {
+        "s": 67.6,
+        "stamp": 82,
+        "delivered_after_s": 0.3
+      },
+      {
+        "s": 68.6,
+        "stamp": 83,
+        "delivered_after_s": 0.4
+      },
+      {
+        "s": 69.6,
+        "stamp": 84,
+        "delivered_after_s": 0.3
+      },
+      {
+        "s": 70.6,
+        "stamp": 85,
+        "delivered_after_s": 0.3
+      },
+      {
+        "s": 71.6,
+        "stamp": 86,
+        "delivered_after_s": 0.3
+      },
+      {
+        "s": 72.6,
+        "stamp": 87,
+        "delivered_after_s": 0.3
+      }
+    ],
+    "prod_log_tail": [
+      "info: [powersync_3_09ea] Replicating \"public\".\"mission_anesthesia_settings\" 0/? - resumable",
+      "info: [powersync_3_09ea] Replicating \"public\".\"mission_anesthesia_settings\" 0/?",
+      "info: [powersync_3_09ea] Replicating \"public\".\"anesthesia_requests\" 0/? - resumable",
+      "info: [powersync_3_09ea] Replicating \"public\".\"anesthesia_requests\" 3/?",
+      "info: [powersync_3_09ea] Replicating \"public\".\"mission_drug_sheet_rows\" 0/? - resumable",
+      "info: [powersync_3_09ea] Replicating \"public\".\"mission_drug_sheet_rows\" 18/?",
+      "info: [powersync_3_09ea] Replicating \"public\".\"case_assignments\" 0/~51 - resumable",
+      "info: [powersync_3_09ea] Replicating \"public\".\"case_assignments\" 51/~51",
+      "info: [powersync_3_09ea] Replicating \"public\".\"case_calls\" 0/? - resumable",
+      "info: [powersync_3_09ea] Replicating \"public\".\"case_calls\" 0/?",
+      "info: [powersync_3_09ea] Replicating \"public\".\"mission_case_settings\" 0/? - resumable",
+      "info: [powersync_3_09ea] Replicating \"public\".\"mission_case_settings\" 6/?",
+      "info: [powersync_3_09ea] Replicating \"public\".\"mission_roles\" 0/? - resumable",
+      "info: [powersync_3_09ea] Replicating \"public\".\"mission_roles\" 12/?",
+      "info: [powersync_3_09ea] Replicating \"public\".\"mission_local_staff\" 0/? - resumable",
+      "info: [powersync_3_09ea] Replicating \"public\".\"mission_local_staff\" 6/?",
+      "info: [powersync_3_09ea] Replicating \"public\".\"case_room_teams\" 0/? - resumable",
+      "info: [powersync_3_09ea] Replicating \"public\".\"case_room_teams\" 15/?",
+      "info: [powersync_3_09ea] Replicating \"public\".\"case_list_drafts\" 0/? - resumable",
+      "info: [powersync_3_09ea] Replicating \"public\".\"case_list_drafts\" 3/?",
+      "info: [powersync_3_09ea] Replicating \"public\".\"sync_scope\" 0/? - resumable",
+      "info: [powersync_3_09ea] Replicating \"public\".\"sync_scope\" 11/?",
+      "info: [powersync_3_09ea] Replicating \"public\".\"patient_access\" 0/~1139 - resumable",
+      "info: [powersync_3_09ea] Replicating \"public\".\"patient_access\" 1139/~1139",
+      "info: [powersync_3_09ea] Waiting before creating checkpoint, currently at 00000000/00000000. Last op: null. Current state: {\"snapshot_done\":true,\"last_checkpoint_lsn\":null,\"no_checkpoint_before\":\"00000000/AB8701C0\"}",
+      "info: [powersync_3_09ea] Replicating op 0 null",
+      "info: [powersync_3_09ea] Waiting before creating checkpoint, currently at 00000000/8C4DEAC8. Last op: 921426. Current state: {\"snapshot_done\":true,\"last_checkpoint_lsn\":null,\"no_checkpoint_before\":\"00000000/AB8701C0\"}",
+      "info: [powersync_3_09ea] Activated new replication stream at 00000000/AB8AC258",
+      "info: [powersync_2_b680] Stopping replication job",
+      "info: [powersync_2_b680] Terminating replication stream...",
+      "info: Cleaning up Postgres replication slot: powersync_2_b680...",
+      "info: checkpoint_invalidated: 921506",
+      "info: checkpoint_invalidated: 921510",
+      "info: checkpoint_invalidated: 921510",
+      "info: checkpoint_invalidated: 921514",
+      "info: checkpoint_invalidated: 921514",
+      "info: [powersync_2_b680] Successfully terminated replication stream",
+      "info: checkpoint_complete: 921518",
+      "info: checkpoint_invalidated: 921518",
+      "info: checkpoint_complete: 921522"
+    ]
+  }
+}

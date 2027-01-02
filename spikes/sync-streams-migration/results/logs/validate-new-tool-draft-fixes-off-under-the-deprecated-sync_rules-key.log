@@ -1,0 +1,38 @@
+{"level":"info","message":"Successfully registered Module Core.","timestamp":"2027-01-02T16:42:38.362Z"}
+{"edition":"Open Edition","level":"info","message":"Booting PowerSync Service v1.32.4, Unified Container, Open Edition","runner":"Unified Container","timestamp":"2027-01-02T16:42:38.364Z","version":"1.32.4"}
+{"level":"info","message":"Collecting PowerSync configuration from File: /config/config.yaml","timestamp":"2027-01-02T16:42:38.365Z"}
+{"level":"info","message":"Configured logger with level \"info\" and format \"json\"","timestamp":"2027-01-02T16:42:38.378Z"}
+{"level":"info","message":"Loading dynamic modules...","timestamp":"2027-01-02T16:42:38.379Z"}
+{"level":"info","message":"Successfully registered Module Postgres.","timestamp":"2027-01-02T16:42:38.903Z"}
+{"level":"info","message":"Successfully registered Module Postgres Bucket Storage.","timestamp":"2027-01-02T16:42:38.903Z"}
+{"level":"info","message":"Successfully loaded dynamic modules.","timestamp":"2027-01-02T16:42:38.903Z"}
+{"level":"info","message":"Initializing modules...","timestamp":"2027-01-02T16:42:38.903Z"}
+{"level":"info","message":"Successfully registered Replicator postgresql-fl_app with ReplicationEngine","timestamp":"2027-01-02T16:42:38.914Z"}
+{"level":"info","message":"Successfully Initialized modules.","timestamp":"2027-01-02T16:42:38.915Z"}
+{"level":"info","message":"Running migrations up","timestamp":"2027-01-02T16:42:38.924Z"}
+{"level":"info","message":"Starting service...","timestamp":"2027-01-02T16:42:38.938Z"}
+{"level":"info","message":"Starting Storage Engine...","timestamp":"2027-01-02T16:42:38.939Z"}
+{"level":"info","message":"Successfully activated storage: postgresql.","timestamp":"2027-01-02T16:42:38.939Z"}
+{"level":"info","message":"Successfully started Storage Engine.","timestamp":"2027-01-02T16:42:38.939Z"}
+{"level":"info","message":"Starting Replication Engine...","timestamp":"2027-01-02T16:42:38.939Z"}
+{"level":"info","message":"Starting Replicator: postgresql-fl_app","timestamp":"2027-01-02T16:42:38.939Z"}
+{"level":"info","message":"Successfully set up connection metrics recorder for Postgres replication.","name":"Replicator:postgresql-fl_app","timestamp":"2027-01-02T16:42:38.939Z"}
+{"level":"info","message":"Successfully started Replication Engine.","timestamp":"2027-01-02T16:42:38.939Z"}
+{"level":"warn","message":"Sync config warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS \"case_list\"`) to keep the rename and silence this warning.","name":"Replicator:postgresql-fl_app","timestamp":"2027-01-02T16:42:39.163Z"}
+{"level":"warn","message":"Sync config warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS \"case_list\"`) to keep the rename and silence this warning.","name":"Replicator:postgresql-fl_app","timestamp":"2027-01-02T16:42:39.163Z"}
+{"level":"warn","message":"Sync config warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS \"case_list\"`) to keep the rename and silence this warning.","name":"Replicator:postgresql-fl_app","timestamp":"2027-01-02T16:42:39.163Z"}
+{"level":"warn","message":"Sync config warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS \"patient_list\"`) to keep the rename and silence this warning.","name":"Replicator:postgresql-fl_app","timestamp":"2027-01-02T16:42:39.163Z"}
+{"level":"warn","message":"Sync config warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS \"case_list\"`) to keep the rename and silence this warning.","name":"Replicator:postgresql-fl_app","timestamp":"2027-01-02T16:42:39.163Z"}
+{"level":"warn","message":"Sync config warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS \"patient_list\"`) to keep the rename and silence this warning.","name":"Replicator:postgresql-fl_app","timestamp":"2027-01-02T16:42:39.163Z"}
+{"level":"info","message":"Attention:\nPowerSync collects completely anonymous telemetry regarding usage.\nThis information is used to shape our roadmap to better serve our customers.\nYou can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:\nhttps://docs.powersync.com/self-hosting/lifecycle-maintenance/telemetry","timestamp":"2027-01-02T16:42:39.172Z"}
+{"level":"info","message":"Anonymous telemetry is currently: disabled","timestamp":"2027-01-02T16:42:39.172Z"}
+{"level":"info","message":"Successfully started Metrics Engine.","timestamp":"2027-01-02T16:42:39.172Z"}
+{"level":"info","message":"Starting Router Engine...","timestamp":"2027-01-02T16:42:39.172Z"}
+{"level":"info","message":"Running on port 6061","timestamp":"2027-01-02T16:42:39.204Z"}
+{"level":"info","message":"Successfully started Router Engine.","timestamp":"2027-01-02T16:42:39.204Z"}
+{"level":"info","message":"Service started","timestamp":"2027-01-02T16:42:39.204Z"}
+{"level":"info","message":"Sync config unchanged","timestamp":"2027-01-02T16:42:39.220Z"}
+{"level":"info","message":"[powersync_1_45e8] Initial replication already done","timestamp":"2027-01-02T16:42:39.236Z"}
+{"level":"info","message":"[powersync_1_45e8] Replicating op 0 00000000/0823CAD8","timestamp":"2027-01-02T16:42:39.254Z"}
+{"duration_ms":5,"level":"info","message":"GET /probes/liveness","method":"GET","path":"/probes/liveness","rid":"h/01a2d748-267c-71c5-8c74-866958f31bbf","route":"/probes/liveness","status":200,"timestamp":"2027-01-02T16:42:39.618Z"}
+{"duration_ms":51,"level":"info","message":"POST /api/admin/v1/diagnostics","method":"POST","path":"/api/admin/v1/diagnostics","rid":"h/01a2d748-2685-7634-8f02-4f840d8d014a","route":"/api/admin/v1/diagnostics","status":200,"timestamp":"2027-01-02T16:42:39.672Z"}

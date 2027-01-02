@@ -1,0 +1,290 @@
+== powersync powersync/0.10.7 darwin-arm64 node-v26.12.1
+== 1. the file as it is on origin/main
+ ›   Error: Failed to migrate sync rules: Expected an expression here, but got 
+ ›   a reserved keyword. Did you mean to use it as a column? Try wrapping it in
+ ›    double quotes ("plan"). at line 34751, column 4
+ ›   Expected an expression here, but got a reserved keyword. Did you mean to 
+ ›   use it as a column? Try wrapping it in double quotes ("key"). at line 
+ ›   38008, column 3
+ ›   Expected an expression here, but got a reserved keyword. Did you mean to 
+ ›   use it as a column? Try wrapping it in double quotes ("key"). at line 
+ ›   38310, column 3
+ ›   Expected an expression here, but got a reserved keyword. Did you mean to 
+ ›   use it as a column? Try wrapping it in double quotes ("plan"). at line 
+ ›   48797, column 4
+ ›   Expected an expression here, but got a reserved keyword. Did you mean to 
+ ›   use it as a column? Try wrapping it in double quotes ("key"). at line 
+ ›   74430, column 3
+ ›   Expected an expression here, but got a reserved keyword. Did you mean to 
+ ›   use it as a column? Try wrapping it in double quotes ("key"). at line 
+ ›   74656, column 3
+exit 1
+== 2. the same file with the column names key and plan in double quotes
+lines changed: 6
+Wrote /Users/ke/ws/firstline-emr-sync-streams-plan/spikes/sync-streams-migration/cli/../generated/sync-streams.tool-draft.yaml with migrated sync streams.
+exit 0
+== files the tool wrote in the empty HOME: none expected
+NOTICE:  database "fl_app" does not exist, skipping
+NOTICE:  database "pss_st_old" does not exist, skipping
+NOTICE:  database "pss_st_new" does not exist, skipping
+NOTICE:  database "pss_st_alt" does not exist, skipping
+NOTICE:  database "pss_st_rust" does not exist, skipping
+NOTICE:  database "pss_st_prod" does not exist, skipping
+migrations ...
+seed ...
+{"visitors":{"visitorA":"997b40d9-47e3-4652-b40d-24593b402ba5","visitorB":"c9bc45d7-8f2e-4b80-81bc-a3375071d227"},"rows":[{"id":"c9bc45d7-8f2e-4b80-81bc-a3375071d227","email":"admin-9537cdf83c144bbe@visitor.demo.firstline.local","demo_space":"cd6e8715-068f-4529-85f6-ac57f7f6886a"},{"id":"997b40d9-47e3-4652-b40d-24593b402ba5","email":"doctor-9d767178f90b48a0@visitor.demo.firstline.local","demo_space":"d869d995-f253-473a-9746-f4f2c8ce7315"}],"heavy":1100}
+accounts: done
+rows: users 13, patients 1149, patient_access 1139
+== phase candidate
+wrote generated/sync-streams.candidate.yaml and sync-streams.named.yaml
+== phase validate
+validate [rules as on origin/main]: 200 warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.
+validate [rules with key and plan quoted]: 200 warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.
+validate [tool draft as written (edition 3, fixes on)]: 200 4x warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS "case_list"`) to keep the rename and silence this warning. | 2x warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS "patient_list"`) to keep the rename and silence this warning.
+validate [tool draft, edition 2 fixes off]: 200 4x warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS "case_list"`) to keep the rename and silence this warning. | 2x warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS "patient_list"`) to keep the rename and silence this warning.
+validate [tool draft, fixes off, brackets put back]: 200 4x warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS "case_list"`) to keep the rename and silence this warning. | 2x warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS "patient_list"`) to keep the rename and silence this warning.
+validate [candidate: fixes off, brackets, aliases quoted]: 200 no errors or warnings
+validate [tool draft + versioned_bucket_ids: false]: 200 4x warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS "case_list"`) to keep the rename and silence this warning. | 2x warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS "patient_list"`) to keep the rename and silence this warning.
+validate [tool draft + storage_version: 4]: 200 4x warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS "case_list"`) to keep the rename and silence this warning. | 2x warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS "patient_list"`) to keep the rename and silence this warning.
+started [old: rules as on origin/main]: {"active_errors":["warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams."],"log_warnings_and_errors":["warn: Sync config warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams."]}
+started [old: rules, key and plan quoted]: {"active_errors":["warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams."],"log_warnings_and_errors":["warn: Sync config warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams.","warn: Unable to get replication lag [PSYNC_S4001] Could not determine replication lag for slot powersync_2_b61d"]}
+started [new: tool draft, fixes off (sync_config:)]: {"active_errors":["4x warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS \"case_list\"`) to keep the rename and silence this warning.","2x warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS \"patient_list\"`) to keep the rename and silence this warning."],"log_warnings_and_errors":["4x warn: Sync config warning: The source row is synced under its alias 'case_list' instead of 'surgical_cases'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'surgical_cases' will see zero rows. Drop the alias on the source table, or quote it (`AS \"case_list\"`) to keep the rename and silence this warning.","2x warn: Sync config warning: The source row is synced under its alias 'patient_list' instead of 'patients'. When joining, an alias is often added only to make the ON clause easier to write; if that is the case here, the rename is likely unintentional and clients querying 'patients' will see zero rows. Drop the alias on the source table, or quote it (`AS \"patient_list\"`) to keep the rename and silence this warning."]}
+started [new: candidate (sync_config:)]: {"active_errors":[],"log_warnings_and_errors":[]}
+started [new: candidate under the deprecated sync_rules: key]: {"active_errors":[],"log_warnings_and_errors":[]}
+storage_version 4 on Postgres storage: ["error: Fatal replication error [PSYNC_S1005] Unsupported storage version 4 for PostgreSQL storage"]
+== phase equiv
+admin (amira, triage + admin): 2517 vs 2517 rows, buckets 17 vs 15, equal
+admin (omar, doctor + admin): 2535 vs 2535 rows, buckets 43 vs 41, equal
+triage (karim): 2399 vs 2399 rows, buckets 9 vs 9, equal
+triage + planner (huda): 2416 vs 2402 rows, buckets 14 vs 13, DIFF [{"table":"case_assignments","only_rules":9,"only_draft":0,"data_differs":0},{"table":"case_list","only_rules":5,"only_draft":0,"data_differs":0}]
+clinician on care teams (sara, planner, left one team): 1284 vs 1354 rows, buckets 20 vs 21, DIFF [{"table":"case_assignments","only_rules":0,"only_draft":34,"data_differs":0},{"table":"case_list","only_rules":0,"only_draft":26,"data_differs":0},{"table":"case_room_teams","only_rules":0,"only_draft":10,"data_differs":0}]
+clinician, team + specialty, mission member (james): 1267 vs 1232 rows, buckets 33 vs 31, DIFF [{"table":"case_assignments","only_rules":17,"only_draft":0,"data_differs":0},{"table":"case_list","only_rules":13,"only_draft":0,"data_differs":0},{"table":"case_room_teams","only_rules":5,"only_draft":0,"data_differs":0}]
+clinician off the care team, left a mission (lina): 1186 vs 1165 rows, buckets 11 vs 10, DIFF [{"table":"case_assignments","only_rules":8,"only_draft":0,"data_differs":0},{"table":"case_list","only_rules":8,"only_draft":0,"data_differs":0},{"table":"case_room_teams","only_rules":5,"only_draft":0,"data_differs":0}]
+heaviest clinician (youssef, 1,100+ charts): 2296 vs 2275 rows, buckets 1116 vs 1115, DIFF [{"table":"case_assignments","only_rules":8,"only_draft":0,"data_differs":0},{"table":"case_list","only_rules":8,"only_draft":0,"data_differs":0},{"table":"case_room_teams","only_rules":5,"only_draft":0,"data_differs":0}]
+anesthesia lead (rana): 1261 vs 1303 rows, buckets 15 vs 16, DIFF [{"table":"case_assignments","only_rules":0,"only_draft":16,"data_differs":0},{"table":"case_list","only_rules":0,"only_draft":16,"data_differs":0},{"table":"case_room_teams","only_rules":0,"only_draft":10,"data_differs":0}]
+pending approval (nadia): 2 vs 2 rows, buckets 1 vs 1, equal
+denied (tom): 2 vs 2 rows, buckets 1 vs 1, equal
+demo visitor A (doctor, own space): 187 vs 187 rows, buckets 14 vs 13, equal
+demo visitor B (admin rights, own space): 316 vs 316 rows, buckets 24 vs 23, equal
+no such account: 0 vs 0 rows, buckets 0 vs 0, equal
+admin (amira, triage + admin): 2517 vs 2517 rows, buckets 17 vs 15, equal
+admin (omar, doctor + admin): 2535 vs 2535 rows, buckets 43 vs 41, equal
+triage (karim): 2399 vs 2399 rows, buckets 9 vs 9, equal
+triage + planner (huda): 2416 vs 2402 rows, buckets 14 vs 13, DIFF [{"table":"case_assignments","only_rules":9,"only_bracketed":0,"data_differs":0},{"table":"case_list","only_rules":5,"only_bracketed":0,"data_differs":0}]
+clinician on care teams (sara, planner, left one team): 1284 vs 1284 rows, buckets 20 vs 20, equal
+clinician, team + specialty, mission member (james): 1267 vs 1232 rows, buckets 33 vs 31, DIFF [{"table":"case_assignments","only_rules":17,"only_bracketed":0,"data_differs":0},{"table":"case_list","only_rules":13,"only_bracketed":0,"data_differs":0},{"table":"case_room_teams","only_rules":5,"only_bracketed":0,"data_differs":0}]
+clinician off the care team, left a mission (lina): 1186 vs 1165 rows, buckets 11 vs 10, DIFF [{"table":"case_assignments","only_rules":8,"only_bracketed":0,"data_differs":0},{"table":"case_list","only_rules":8,"only_bracketed":0,"data_differs":0},{"table":"case_room_teams","only_rules":5,"only_bracketed":0,"data_differs":0}]
+heaviest clinician (youssef, 1,100+ charts): 2296 vs 2275 rows, buckets 1116 vs 1115, DIFF [{"table":"case_assignments","only_rules":8,"only_bracketed":0,"data_differs":0},{"table":"case_list","only_rules":8,"only_bracketed":0,"data_differs":0},{"table":"case_room_teams","only_rules":5,"only_bracketed":0,"data_differs":0}]
+anesthesia lead (rana): 1261 vs 1261 rows, buckets 15 vs 15, equal
+pending approval (nadia): 2 vs 2 rows, buckets 1 vs 1, equal
+denied (tom): 2 vs 2 rows, buckets 1 vs 1, equal
+demo visitor A (doctor, own space): 187 vs 187 rows, buckets 14 vs 13, equal
+demo visitor B (admin rights, own space): 316 vs 316 rows, buckets 24 vs 23, equal
+no such account: 0 vs 0 rows, buckets 0 vs 0, equal
+admin (amira, triage + admin): 2517 vs 2517 rows, buckets 17 vs 17, equal
+admin (omar, doctor + admin): 2535 vs 2535 rows, buckets 43 vs 43, equal
+triage (karim): 2399 vs 2399 rows, buckets 9 vs 9, equal
+triage + planner (huda): 2416 vs 2416 rows, buckets 14 vs 14, equal
+clinician on care teams (sara, planner, left one team): 1284 vs 1284 rows, buckets 20 vs 20, equal
+clinician, team + specialty, mission member (james): 1267 vs 1267 rows, buckets 33 vs 33, equal
+clinician off the care team, left a mission (lina): 1186 vs 1186 rows, buckets 11 vs 11, equal
+heaviest clinician (youssef, 1,100+ charts): 2296 vs 2296 rows, buckets 1116 vs 1116, equal
+anesthesia lead (rana): 1261 vs 1261 rows, buckets 15 vs 15, equal
+pending approval (nadia): 2 vs 2 rows, buckets 1 vs 1, equal
+denied (tom): 2 vs 2 rows, buckets 1 vs 1, equal
+demo visitor A (doctor, own space): 187 vs 187 rows, buckets 14 vs 13, equal
+demo visitor B (admin rights, own space): 316 vs 316 rows, buckets 24 vs 23, equal
+no such account: 0 vs 0 rows, buckets 0 vs 0, equal
+== phase quoted
+admin (amira, triage + admin): 2517 vs 2517 rows, buckets 17 vs 17, equal
+admin (omar, doctor + admin): 2535 vs 2535 rows, buckets 43 vs 43, equal
+triage (karim): 2399 vs 2399 rows, buckets 9 vs 9, equal
+triage + planner (huda): 2416 vs 2416 rows, buckets 14 vs 14, equal
+clinician on care teams (sara, planner, left one team): 1284 vs 1284 rows, buckets 20 vs 20, equal
+clinician, team + specialty, mission member (james): 1267 vs 1267 rows, buckets 33 vs 33, equal
+clinician off the care team, left a mission (lina): 1186 vs 1186 rows, buckets 11 vs 11, equal
+heaviest clinician (youssef, 1,100+ charts): 2296 vs 2296 rows, buckets 1116 vs 1116, equal
+anesthesia lead (rana): 1261 vs 1261 rows, buckets 15 vs 15, equal
+pending approval (nadia): 2 vs 2 rows, buckets 1 vs 1, equal
+denied (tom): 2 vs 2 rows, buckets 1 vs 1, equal
+demo visitor A (doctor, own space): 187 vs 187 rows, buckets 14 vs 14, equal
+demo visitor B (admin rights, own space): 316 vs 316 rows, buckets 24 vs 24, equal
+no such account: 0 vs 0 rows, buckets 0 vs 0, equal
+== phase named
+validate [named streams]: 200 no errors or warnings
+admin (amira, triage + admin): 2517 vs 2517 rows, buckets 17 vs 17, equal
+admin (omar, doctor + admin): 2535 vs 2535 rows, buckets 43 vs 43, equal
+triage (karim): 2399 vs 2399 rows, buckets 9 vs 9, equal
+triage + planner (huda): 2416 vs 2416 rows, buckets 14 vs 14, equal
+clinician on care teams (sara, planner, left one team): 1284 vs 1284 rows, buckets 20 vs 20, equal
+clinician, team + specialty, mission member (james): 1267 vs 1267 rows, buckets 33 vs 33, equal
+clinician off the care team, left a mission (lina): 1186 vs 1186 rows, buckets 11 vs 11, equal
+heaviest clinician (youssef, 1,100+ charts): 2296 vs 2296 rows, buckets 1116 vs 1116, equal
+anesthesia lead (rana): 1261 vs 1261 rows, buckets 15 vs 15, equal
+pending approval (nadia): 2 vs 2 rows, buckets 1 vs 1, equal
+denied (tom): 2 vs 2 rows, buckets 1 vs 1, equal
+demo visitor A (doctor, own space): 187 vs 187 rows, buckets 14 vs 14, equal
+demo visitor B (admin rights, own space): 316 vs 316 rows, buckets 24 vs 24, equal
+no such account: 0 vs 0 rows, buckets 0 vs 0, equal
+== phase values
+values: {"admin_notifications":{"rows":1,"byte_equal_fixes_off":1,"differ_fixes_off":0,"differ_fixes_on":1,"columns_changed_fixes_on":["created_at"]},"admins":{"rows":2,"byte_equal_fixes_off":2,"differ_fixes_off":0,"differ_fixes_on":2,"columns_changed_fixes_on":["created_at"]},"anesthesia_assessments":{"rows":1,"byte_equal_fixes_off":1,"differ_fixes_off":0,"differ_fixes_on":1,"columns_changed_fixes_on":["happened_at","entered_at","received_at","updated_at"]},"anesthesia_requests":{"rows":1,"byte_equal_fixes_off":1,"differ_fixes_off":0,"differ_fixes_on":1,"columns_changed_fixes_on":["asked_at","created_at","updated_at"]},"care_team_conflicts":{"rows":1,"byte_equal_fixes_off":1,"differ_fixes_off":0,"differ_fixes_on":1,"columns_changed_fixes_on":["created_at"]},"case_assignments":{"rows":17,"byte_equal_fixes_off":17,"differ_fixes_off":0,"differ_fixes_on":17,"columns_changed_fixes_on":["published_at","created_at","updated_at"]},"case_checklist":{"rows":2,"byte_equal_fixes_off":2,"differ_fixes_off":0,"differ_fixes_on":2,"columns_changed_fixes_on":["happened_at","entered_at","received_at","updated_at"]},"case_doses":{"rows":1,"byte_equal_fixes_off":1,"differ_fixes_off":0,"differ_fixes_on":1,"columns_changed_fixes_on":["happened_at","entered_at","received_at","updated_at"]},"case_events":{"rows":10,"byte_equal_fixes_off":10,"differ_fixes_off":0,"differ_fixes_on":10,"columns_changed_fixes_on":["happened_at","entered_at","received_at","updated_at"]},"case_fluids":{"rows":2,"byte_equal_fixes_o
+== phase shapes
+shape [one stream, two queries each (pss_probe narrow first, pss_probe2 wide first)]: {"validate":[],"raw_ops":["s|0[] pss_probe subkey=3f4f839b-1e49-44b5-a077-5895e8c92cbb/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\"}","s|0[] pss_probe subkey=3f4f839b-1e49-44b5-a077-5895e8c92cbb/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}","s|0[] pss_probe2 subkey=b353a290-c35a-485c-b912-84e443bd8c7b/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}","s|0[] pss_probe2 subkey=b353a290-c35a-485c-b912-84e443bd8c7b/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\"}"],"client_rows_first_sync":[{"id":"11111111-1111-4111-8111-111111111111","a":"a1","b":"b1","c":"c1"},{"id":"22222222-2222-4222-8222-222222222222","a":"a1","b":null,"c":null}],"client_rows_after_an_update":[{"id":"11111111-1111-4111-8111-111111111111","a":"a2","b":"b1","c":"c1"},{"id":"22222222-2222-4222-8222-222222222222","a":"a2","b":null,"c":null}]}
+shape [two streams each (narrow stream first for pss_probe, wide first for pss_probe2)]: {"validate":[],"raw_ops":["n1|0[] pss_probe subkey=1b4b7936-8c27-4f76-8464-804e6051557c/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\"}","n2|0[] pss_probe2 subkey=d2266455-41e6-4cf1-9381-5d91c648cb66/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\"}","w1|0[] pss_probe subkey=1b4b7936-8c27-4f76-8464-804e6051557c/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}","w2|0[] pss_probe2 subkey=d2266455-41e6-4cf1-9381-5d91c648cb66/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}"],"client_rows_first_sync":[{"id":"11111111-1111-4111-8111-111111111111","a":"a1","b":"b1","c":"c1"},{"id":"22222222-2222-4222-8222-222222222222","a":"a1","b":null,"c":null}],"client_rows_after_an_update":[{"id":"11111111-1111-4111-8111-111111111111","a":"a2","b":"b1","c":"c1"},{"id":"22222222-2222-4222-8222-222222222222","a":"a2","b":null,"c":null}]}
+shape [the same as Sync Rules, two bucket definitions (for comparison)]: {"validate":["warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams."],"raw_ops":["n1[] pss_probe subkey=c4547d7f-d41f-45ec-abd6-a7ebb7347d7a/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\"}","n1[] pss_probe2 subkey=84ca5b5e-0a8f-4e13-a2da-7d736b01080e/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}","w1[] pss_probe subkey=c4547d7f-d41f-45ec-abd6-a7ebb7347d7a/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}","w1[] pss_probe2 subkey=84ca5b5e-0a8f-4e13-a2da-7d736b01080e/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\"}"],"client_rows_first_sync":[{"id":"11111111-1111-4111-8111-111111111111","a":"a1","b":"b1","c":"c1"},{"id":"22222222-2222-4222-8222-222222222222","a":"a1","b":null,"c":null}],"client_rows_after_an_update":[{"id":"11111111-1111-4111-8111-111111111111","a":"a2","b":"b1","c":"c1"},{"id":"22222222-2222-4222-8222-222222222222","a":"a2","b":null,"c":null}]}
+queued write across the switch: {"wrote":{"error":"lan/spikes/sync-streams-migration/client/node_modules/@powersync/node/lib/db/RemoteConnection.js:27:15)\n    at RemoteConnection.execute (file:///Users/ke/ws/firstline-emr-sync-streams-plan/spikes/sync-streams-migration/client/node_modules/@powersync/node/lib/db/RemoteConnection.js:52:21)\n    at file:///Users/ke/ws/firstline-emr-sync-streams-plan/spikes/sync-streams-migration/client/node_modules/@powersync/shared-internals/lib/client/BasePowerSyncDatabase.js:444:42\n    at WorkerConnectionPool.writeLock (file:///Users/ke/ws/firstline-emr-sync-streams-plan/spikes/sync-streams-migration/client/node_modules/@powersync/node/lib/db/WorkerConnectionPool.js:135:30)\n    at async file:///Users/ke/ws/firstline-emr-sync-streams-plan/spikes/sync-streams-migration/client/check.mjs:66:3\n\nNode.js v26.12.1\n"},"resumed":{"local_before_connect":[{"id":"33333333-3333-4333-8333-333333333333","a":"written offline","b":"b","c":"c"}],"local_after":[],"queue_after":0,"uploaded":[],"server_has":"","buckets":[{"name":"10#probe|0[]","last_op":35089}]}}
+100-bucket limit: {"100 differently-parametered queries in one stream":[],"101 differently-parametered queries in one stream":["fatal: This stream defines too many buckets (101, at most 100 are allowed). Try splitting queries into separate streams or move inner OR operators in filters to separate queries."],"migrated_to_streams_prio_1: bucket shapes in the candidate (101 - probes needed to be refused)":2,"migrated_to_streams_prio_2: bucket shapes in the candidate (101 - probes needed to be refused)":8,"migrated_to_streams_prio_3: bucket shapes in the candidate (101 - probes needed to be refused)":17}
+== phase limits
+limits [rules, limits unset (service default 1000)]: {"heavy":"500 {\"error\":{\"code\":\"PSYNC_S2305\",\"description\":\"Too many parameter query results (limit of 1000)\",\"name\":\"ServiceError\"}}","admin":"200, 17 buckets","log":["info: [powersync_11_bcef] To replicate: \"public\".\"la_limit_tables\" 0/?","info: [powersync_11_bcef] Replicating \"public\".\"la_limit_tables\" 0/? - resumable","info: [powersync_11_bcef] Replicating \"public\".\"la_limit_tables\" 0/?","error: [PSYNC_S2305] Too many parameter query results (limit of 1000)\nInvoked parameter queries by definition:\n  Legacy Bucket Definition user_care_team: 6 results.\n  Legacy Bucket Definition user_data: 1 results.\n  Legacy Bucket Definition staff_directory: 1 results.\n  Legacy Bucket Definition org_reference: 1 results.\n  Legacy Bucket Definition global: 0 results.\n  Legacy Bucket Definition reference_data: 0 results.\n  Legacy Bucket Definition medication_orders: 0 results.\n  Legacy Bucket Definition user_internal_messaging: 0 results.\n  Legacy Bucket Definition user_telegram_messaging: 0 results.\n ... and 4 more invocations\n Legacy Bucket Definition chart exceeded the remaining limit of 991 available results."]}
+limits [rules, limits 5000]: {"heavy":"200, 1116 buckets","admin":"200, 17 buckets","log":[]}
+limits [candidate, limits unset (service default 1000)]: {"heavy":"500 {\"error\":{\"code\":\"PSYNC_S2305\",\"description\":\"Too many parameter query results (limit of 1000)\",\"name\":\"ServiceError\"}}","admin":"200, 17 buckets","log":["info: [powersync_12_f8a8] To replicate: \"public\".\"la_limit_tables\" 0/?","info: [powersync_12_f8a8] Replicating \"public\".\"la_limit_tables\" 0/? - resumable","info: [powersync_12_f8a8] Replicating \"public\".\"la_limit_tables\" 0/?","error: [PSYNC_S2305] Too many parameter query results (limit of 1000)\nInvoked parameter queries by definition:\n  Stream migrated_to_streams_prio_1 evaluating parameter on patient_care_team: 6 results.\n  Stream migrated_to_streams_prio_1 evaluating parameter on users: 1 results.\n  Stream migrated_to_streams_prio_2 evaluating parameter on users: 1 results.\n  Stream migrated_to_streams_prio_2 evaluating parameter on users: 1 results.\n  Stream migrated_to_streams_prio_2 evaluating parameter on team_members: 1 results.\n  Stream migrated_to_streams_prio_3 evaluating parameter on users: 1 results.\n  Stream migrated_to_streams_prio_2 evaluating parameter on internal_message_thread_participants: 0 results.\n  Stream migrated_to_streams_prio_2 evaluating parameter on telegram_thread_participants: 0 results.\n  Stream migrated_to_streams_prio_2 evaluating parameter on mission_roles: 0 results.\n ... and 9 more invocations\n Stream migrated_to_streams_prio_3 evaluating parameter on patient_access exceeded the remaining limit of 989 available results."]}
+limits [candidate, limits 5000]: {"heavy":"200, 1116 buckets","admin":"200, 17 buckets","log":[]}
+== phase storage
+file:///Users/ke/ws/firstline-emr-sync-streams-plan/spikes/sync-streams-migration/run.mjs:115
+  throw new Error(`pss-${name} did not come up:\n${logs(name).slice(-3000)}`);
+        ^
+
+Error: pss-rust did not come up:
+e,"heartbeatFrequencyMS":10000,"localThresholdMS":15,"logicalSessionTimeoutMinutes":null,"maxElectionId":null,"maxSetVersion":null,"servers":{"pss-mongo:27017":{"$clusterTime":null,"address":"pss-mongo:27017","arbiters":[],"electionId":null,"error":null,"hosts":[],"iscryptd":false,"lastUpdateTime":21338,"lastWriteDate":0,"logicalSessionTimeoutMinutes":30,"maxBsonObjectSize":16777216,"maxMessageSizeBytes":48000000,"maxWireVersion":25,"maxWriteBatchSize":100000,"me":null,"minRoundTripTime":2,"minWireVersion":0,"passives":[],"primary":null,"roundTripTime":2.6666666666666665,"setName":null,"setVersion":null,"tags":{},"topologyVersion":{"counter":0,"processId":{"$oid":"6b3932e5629ef666cf3594db"}},"type":"RSGhost"}},"setName":null,"stale":false,"type":"Unknown"},"stack":"MongoServerSelectionError: Server selection timed out after 30000 ms\n    at Topology.selectServer (/app/node_modules/.pnpm/mongodb@7.10.0_patch_hash=4dae0184c07b6d4426c15646a7ee3b973a927736d33e8e77b5e9c8f888687636_snappy@7.3.3/node_modules/mongodb/lib/sdam/topology.js:350:38)\n    at async Topology._connect (/app/node_modules/.pnpm/mongodb@7.10.0_patch_hash=4dae0184c07b6d4426c15646a7ee3b973a927736d33e8e77b5e9c8f888687636_snappy@7.3.3/node_modules/mongodb/lib/sdam/topology.js:222:28)\n    at async Topology.connect (/app/node_modules/.pnpm/mongodb@7.10.0_patch_hash=4dae0184c07b6d4426c15646a7ee3b973a927736d33e8e77b5e9c8f888687636_snappy@7.3.3/node_modules/mongodb/lib/sdam/topology.js:173:13)\n    at async topologyConnect (/app/node_modules/.pnpm/mongodb@7.10.0_patch_hash=4dae0184c07b6d4426c15646a7ee3b973a927736d33e8e77b5e9c8f888687636_snappy@7.3.3/node_modules/mongodb/lib/mongo_client.js:259:17)\n    at async MongoClient._connect (/app/node_modules/.pnpm/mongodb@7.10.0_patch_hash=4dae0184c07b6d4426c15646a7ee3b973a927736d33e8e77b5e9c8f888687636_snappy@7.3.3/node_modules/mongodb/lib/mongo_client.js:272:13)\n    at async MongoClient.connect (/app/node_modules/.pnpm/mongodb@7.10.0_patch_hash=4dae0184c07b6d4426c15646a7ee3b973a927736d33e8e77b5e9c8f888687636_snappy@7.3.3/node_modules/mongodb/lib/mongo_client.js:197:13)\n    at async autoConnect (/app/node_modules/.pnpm/mongodb@7.10.0_patch_hash=4dae0184c07b6d4426c15646a7ee3b973a927736d33e8e77b5e9c8f888687636_snappy@7.3.3/node_modules/mongodb/lib/operations/execute_operation.js:109:13)\n    at async abortable (/app/node_modules/.pnpm/mongodb@7.10.0_patch_hash=4dae0184c07b6d4426c15646a7ee3b973a927736d33e8e77b5e9c8f888687636_snappy@7.3.3/node_modules/mongodb/lib/utils.js:1244:16)\n    at async executeOperation (/app/node_modules/.pnpm/mongodb@7.10.0_patch_hash=4dae0184c07b6d4426c15646a7ee3b973a927736d33e8e77b5e9c8f888687636_snappy@7.3.3/node_modules/mongodb/lib/operations/execute_operation.js:46:11)\n    at async Collection.updateOne (/app/node_modules/.pnpm/mongodb@7.10.0_patch_hash=4dae0184c07b6d4426c15646a7ee3b973a927736d33e8e77b5e9c8f888687636_snappy@7.3.3/node_modules/mongodb/lib/collection.js:239:16)","timestamp":"2027-01-02T17:25:29.914Z"}
+
+    at startService (file:///Users/ke/ws/firstline-emr-sync-streams-plan/spikes/sync-streams-migration/run.mjs:115:9)
+    at async phases.storage (file:///Users/ke/ws/firstline-emr-sync-streams-plan/spikes/sync-streams-migration/run.mjs:937:5)
+    at async file:///Users/ke/ws/firstline-emr-sync-streams-plan/spikes/sync-streams-migration/run.mjs:1017:3
+
+Node.js v26.12.1
+left over (should be empty):
+EXIT 1
+NOTICE:  database "fl_app" does not exist, skipping
+NOTICE:  database "pss_st_old" does not exist, skipping
+NOTICE:  database "pss_st_new" does not exist, skipping
+NOTICE:  database "pss_st_alt" does not exist, skipping
+NOTICE:  database "pss_st_rust" does not exist, skipping
+NOTICE:  database "pss_st_prod" does not exist, skipping
+migrations ...
+seed ...
+{"visitors":{"visitorA":"ab6ff6a4-f6cc-477b-b3bb-bc2e64d2eea9","visitorB":"b8a96a54-12ac-43c3-ad17-c5a65f28a1bd"},"rows":[{"id":"b8a96a54-12ac-43c3-ad17-c5a65f28a1bd","email":"admin-c1d6b884e0ca4f2a@visitor.demo.firstline.local","demo_space":"098f3b79-505f-47a5-a396-951d1201133a"},{"id":"ab6ff6a4-f6cc-477b-b3bb-bc2e64d2eea9","email":"doctor-a33f2b9b1cf64509@visitor.demo.firstline.local","demo_space":"5bd1d37b-dbf2-4173-ade2-eefad5c5fdf6"}],"heavy":1100}
+accounts: done
+rows: users 13, patients 1149, patient_access 1139
+== phase storage
+admin (amira, triage + admin): 2517 vs 2517 rows, buckets 17 vs 17, equal
+clinician on care teams (sara, planner, left one team): 1284 vs 1284 rows, buckets 20 vs 20, equal
+clinician, team + specialty, mission member (james): 1267 vs 1267 rows, buckets 33 vs 33, equal
+heaviest clinician (youssef, 1,100+ charts): 2296 vs 2296 rows, buckets 1116 vs 1116, equal
+demo visitor A (doctor, own space): 187 vs 187 rows, buckets 13 vs 13, equal
+mongo, storage v4, JavaScript evaluator: {"ready_after_s":3.735,"active_errors":[],"admin_ops":3718,"heavy_buckets":1116,"same_rows_as_postgres_storage":["admin (amira, triage + admin): equal","clinician on care teams (sara, planner, left one team): equal","clinician, team + specialty, mission member (james): equal","heaviest clinician (youssef, 1,100+ charts): equal","demo visitor A (doctor, own space): equal"],"memory":["pss-rust 360.8MiB / 5.773GiB","pss-mongo 200.9MiB / 5.773GiB","pss-new 137.4MiB / 5.773GiB","pss-pg 153.1MiB / 5.773GiB"],"log":["info: Dropped unused v1/v2 storage collection: current_data","info: Dropped unused v1/v2 storage collection: bucket_data","info: Dropped unused v1/v2 storage collection: bucket_parameters","info: Dropped unused v1/v2 storage collection: bucket_state","info: Dropped unused v1/v2 storage collection: source_tables","info: Starting Storage Engine...","info: Successfully activated storage: mongodb.","info: Successfully started Storage Engine."],"after_a_write":["info: Successfully registered Module Rust.","info: Initializing Rust module for PowerSync Open Edition"],"mongo_sync_rules":"[{\"_id\":1,\"storage_version\":4,\"state\":\"ACTIVE\"}]"}
+mongo, storage v4, Rust evaluator forced (fresh storage): {"error":"Error: pss-rust: config never became active: {\"data\":{\"connections\":[{\"id\":\"default\",\"postgres_uri\":\"postgresql://pss-pg:5432/fl_app\",\"connected\":true,\"errors\":[]}],\"deploying_sync_rules\":{\"version_label\":null,\"connections\":[{\"id\":\"default\",\"tag\":\"default\",\"slot_name\":\"powersync_1_05d1\",\"initial_replication_done\":false,\"last_keepalive_ts\":\"2027-01-02T17:28:15.647Z\",\"replication_lag_bytes\":1027560,\"wal_status\":\"reserved\",\"tables\":[{\"schema\":\"public\",\"name\":\"users\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":true,\"errors\":[]},{\"schema\":\"public\",\"name\":\"user_messages\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"user_settings\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"patient_care_team\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":true,\"errors\":[]},{\"schema\":\"public\",\"name\":\"telegram_link_codes\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"care_team_conflicts\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"internal_message_threads\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"internal_message_thread_participants\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":true,\"errors\":[]},{\"schema\":\"public\",\"name\":\"","log":["info: Collecting PowerSync configuration from File: /config/config.yaml","info: Successfully activated storage: mongodb.","info: Sync config updated","4x error: [powersync_1_05d1] Replication error [PSYNC_S1006] Received decoded row from source database that should be evaluated in Rust."]}
+v4 change: {"ready_after_s":4.749,"ops_full_sync_before":3721,"ops_for_a_resumed_client_after":3719,"buckets_before_sample":["migrated_to_streams_prio_1|0.1.1[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]","migrated_to_streams_prio_2|7.1.5[]"],"buckets_after_sample":["pss_extra|0.2.19[]","migrated_to_streams_prio_1|0.2.1[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]"],"log":["info: Successfully activated storage: mongodb.","info: [powersync_2_508d] Activated new replication stream at 00000000/047CF1F8"],"mongo_files":"ulimit 64000, files 1011, collections 361, indexes 639"}
+pg change: {"ready_after_s":3.064,"ops_full_sync_before":3721,"ops_for_a_resumed_client_after":3719,"buckets_after_sample":["2#pss_extra|0[]","2#migrated_to_streams_prio_1|0[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]"]}
+== phase switch
+switch: {"switched":true,"rolledBack":true,"v1":"1","v2":"2","back":"3"}
+  -17.4s deploy deploy rules begins    
+  -17.3s deploy container rules started    
+  -16.2s deploy liveness rules    
+  -15s admin connected    
+  -15s admin version  ->1 17 
+  -15s heavy connected    
+  -15s heavy version  ->1 1116 
+  -14.9s admin complete 3718   
+  -14.8s heavy complete 2309   
+  0s deploy deploy streams begins    
+  0.4s deploy container streams started    
+  0.4s heavy error    terminated
+  0.4s admin error    terminated
+  0.4s heavy error    fetch failed
+  0.4s admin error    fetch failed
+  1.6s deploy liveness streams    
+  1.6s admin connected    
+  1.6s heavy connected    
+  2.4s admin error    stream ended
+  2.4s heavy error    stream ended
+  2.4s admin connected    
+  2.4s admin version  1->2 17 
+  2.5s heavy connected    
+  2.5s heavy version  1->2 1116 
+  2.5s admin complete 3721   
+  2.6s heavy complete 2310   
+  17.6s deploy deploy rules begins    
+  18.1s deploy container rules started    
+  18.1s heavy error    terminated
+  18.1s admin error    terminated
+  18.1s heavy error    fetch failed
+  18.1s admin error    fetch failed
+  19.1s deploy liveness rules    
+  19.2s admin connected    
+  19.2s heavy connected    
+  20.4s heavy error    stream ended
+  20.4s admin error    stream ended
+  20.5s admin connected    
+  20.5s admin version  2->3 17 
+  20.6s heavy connected    
+  20.6s heavy version  2->3 1116 
+  20.6s admin complete 3718   
+  20.7s heavy complete 2310   
+== phase switch
+switch: {"switched":true,"rolledBack":true,"v1":"1","v2":"2","back":"3"}
+  -34.5s deploy deploy rules begins    
+  -34.4s deploy container rules started    
+  -32.8s deploy liveness rules    
+  -15s admin connected    
+  -15s admin version  ->1 17 
+  -14.6s heavy connected    
+  -14.6s heavy version  ->1 1116 
+  -13.2s admin complete 153721   
+  -12.7s heavy complete 152311   
+  0s deploy deploy streams begins    
+  0.5s deploy container streams started    
+  0.5s heavy error    terminated
+  0.5s admin error    terminated
+  0.5s heavy error    fetch failed
+  0.5s admin error    fetch failed
+  1.7s deploy liveness streams    
+  1.8s admin connected    
+  2s heavy connected    
+  18.8s admin error    stream ended
+  18.8s heavy error    stream ended
+  19.3s admin connected    
+  19.3s admin version  1->2 17 
+  19.5s heavy connected    
+  19.5s heavy version  1->2 1116 
+  21.8s admin complete 153775   
+  22.6s heavy complete 152329   
+  34.8s deploy deploy rules begins    
+  35.5s deploy container rules started    
+  35.5s heavy error    terminated
+  35.5s admin error    terminated
+  35.6s admin error    fetch failed
+  35.6s heavy error    fetch failed
+  36.6s heavy error    fetch failed
+  36.6s admin error    fetch failed
+  37.1s deploy liveness rules    
+  38.1s admin connected    
+  38.3s heavy connected    
+  57s admin error    stream ended
+  57.1s heavy error    stream ended
+  57.3s admin connected    
+  57.3s admin version  2->3 17 
+  57.8s heavy connected    
+  57.8s heavy version  2->3 1116 
+  60s admin complete 153781   
+  60.6s heavy complete 152331   
+EXIT 0
+left over (should be empty):
+NOTICE:  database "fl_app" does not exist, skipping
+NOTICE:  database "pss_st_old" does not exist, skipping
+NOTICE:  database "pss_st_new" does not exist, skipping
+NOTICE:  database "pss_st_alt" does not exist, skipping
+NOTICE:  database "pss_st_rust" does not exist, skipping
+NOTICE:  database "pss_st_prod" does not exist, skipping
+migrations ...
+seed ...
+{"visitors":{"visitorA":"4614171a-2ec3-4614-a64c-d787d568dd39","visitorB":"fdc932ba-a877-4ce1-b531-9174cf70ea81"},"rows":[{"id":"fdc932ba-a877-4ce1-b531-9174cf70ea81","email":"admin-326025f319b64212@visitor.demo.firstline.local","demo_space":"7240c833-a614-472c-b89e-2e39cce53ba6"},{"id":"4614171a-2ec3-4614-a64c-d787d568dd39","email":"doctor-b018ba262fbb43a7@visitor.demo.firstline.local","demo_space":"749d53e5-d285-49ad-a597-c017de8dd9cd"}],"heavy":1100}
+accounts: done
+rows: users 13, patients 1149, patient_access 1139
+== phase shapes
+shape [one stream, two queries each (pss_probe narrow first, pss_probe2 wide first)]: {"validate":[],"raw_ops":["s|0[] pss_probe subkey=94b3f730-f621-4462-b7df-b22fae6336a0/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\"}","s|0[] pss_probe subkey=94b3f730-f621-4462-b7df-b22fae6336a0/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}","s|0[] pss_probe2 subkey=164babdd-ba14-4768-9c97-913ec75e664d/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}","s|0[] pss_probe2 subkey=164babdd-ba14-4768-9c97-913ec75e664d/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\"}"],"client_rows_first_sync":[{"id":"11111111-1111-4111-8111-111111111111","a":"a1","b":"b1","c":"c1"},{"id":"22222222-2222-4222-8222-222222222222","a":"a1","b":null,"c":null}],"client_rows_after_an_update":[{"id":"11111111-1111-4111-8111-111111111111","a":"a2","b":"b1","c":"c1"},{"id":"22222222-2222-4222-8222-222222222222","a":"a2","b":null,"c":null}]}
+shape [two streams each (narrow stream first for pss_probe, wide first for pss_probe2)]: {"validate":[],"raw_ops":["n1|0[] pss_probe subkey=c94de425-3e95-4efa-b37c-6137a63a5837/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\"}","n2|0[] pss_probe2 subkey=a658f67a-312e-4055-b2cd-d32bcc756456/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\"}","w1|0[] pss_probe subkey=c94de425-3e95-4efa-b37c-6137a63a5837/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}","w2|0[] pss_probe2 subkey=a658f67a-312e-4055-b2cd-d32bcc756456/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}"],"client_rows_first_sync":[{"id":"11111111-1111-4111-8111-111111111111","a":"a1","b":"b1","c":"c1"},{"id":"22222222-2222-4222-8222-222222222222","a":"a1","b":null,"c":null}],"client_rows_after_an_update":[{"id":"11111111-1111-4111-8111-111111111111","a":"a2","b":"b1","c":"c1"},{"id":"22222222-2222-4222-8222-222222222222","a":"a2","b":null,"c":null}]}
+shape [the same as Sync Rules, two bucket definitions (for comparison)]: {"validate":["warning: Sync Rules (`bucket_definitions`) are deprecated and will be removed in the next major version of the PowerSync Service. Migrate to Sync Streams: https://docs.powersync.com/sync/rules/migrate-to-sync-streams."],"raw_ops":["n1[] pss_probe subkey=efc0528b-e946-41b9-98ce-5db91674ee73/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\"}","n1[] pss_probe2 subkey=cc6f3abb-83fd-4c93-a550-8e6c8964640e/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}","w1[] pss_probe subkey=efc0528b-e946-41b9-98ce-5db91674ee73/96ad75dc-34e1-54bd-9b74-30856fda8d68 {\"id\":\"11111111-1111-4111-8111-111111111111\",\"a\":\"a1\",\"b\":\"b1\",\"c\":\"c1\"}","w1[] pss_probe2 subkey=cc6f3abb-83fd-4c93-a550-8e6c8964640e/0013d297-2744-5489-bf07-4fdceb5d4556 {\"id\":\"22222222-2222-4222-8222-222222222222\",\"a\":\"a1\"}"],"client_rows_first_sync":[{"id":"11111111-1111-4111-8111-111111111111","a":"a1","b":"b1","c":"c1"},{"id":"22222222-2222-4222-8222-222222222222","a":"a1","b":null,"c":null}],"client_rows_after_an_update":[{"id":"11111111-1111-4111-8111-111111111111","a":"a2","b":"b1","c":"c1"},{"id":"22222222-2222-4222-8222-222222222222","a":"a2","b":null,"c":null}]}
+queued write across the switch: {"wrote":{"queued":1,"oplog_before":1,"buckets":[{"name":"4#probe[]"}]},"resumed":{"local_before_connect":[{"id":"33333333-3333-4333-8333-333333333333","a":"written offline","b":"b","c":"c"}],"local_after":[{"id":"33333333-3333-4333-8333-333333333333","a":"written offline","b":"b","c":"c"}],"queue_after":0,"uploaded":["PUT pss_probe 33333333-3333-4333-8333-333333333333"],"server_has":"written offline","buckets":[{"name":"5#probe|0[]","last_op":50}]}}
+100-bucket limit: {"100 differently-parametered queries in one stream":[],"101 differently-parametered queries in one stream":["fatal: This stream defines too many buckets (101, at most 100 are allowed). Try splitting queries into separate streams or move inner OR operators in filters to separate queries."],"migrated_to_streams_prio_1: bucket shapes in the candidate (101 - probes needed to be refused)":2,"migrated_to_streams_prio_2: bucket shapes in the candidate (101 - probes needed to be refused)":8,"migrated_to_streams_prio_3: bucket shapes in the candidate (101 - probes needed to be refused)":17}
+EXIT 0
+left over (should be empty):

@@ -1,0 +1,42 @@
+== phase quoted
+admin (amira, triage + admin): 152517 vs 152517 rows, buckets 17 vs 17, equal
+admin (omar, doctor + admin): 152535 vs 152535 rows, buckets 43 vs 43, equal
+triage (karim): 152399 vs 152399 rows, buckets 9 vs 9, equal
+triage + planner (huda): 152416 vs 152416 rows, buckets 14 vs 14, equal
+clinician on care teams (sara, planner, left one team): 1284 vs 1284 rows, buckets 20 vs 20, equal
+clinician, team + specialty, mission member (james): 1267 vs 1267 rows, buckets 33 vs 33, equal
+clinician off the care team, left a mission (lina): 1186 vs 1186 rows, buckets 11 vs 11, equal
+heaviest clinician (youssef, 1,100+ charts): 152296 vs 152296 rows, buckets 1116 vs 1116, equal
+anesthesia lead (rana): 1261 vs 1261 rows, buckets 15 vs 15, equal
+pending approval (nadia): 2 vs 2 rows, buckets 1 vs 1, equal
+denied (tom): 2 vs 2 rows, buckets 1 vs 1, equal
+demo visitor A (doctor, own space): 187 vs 187 rows, buckets 14 vs 14, equal
+demo visitor B (admin rights, own space): 316 vs 316 rows, buckets 24 vs 24, equal
+no such account: 0 vs 0 rows, buckets 0 vs 0, equal
+== phase named
+validate [named streams]: 200 no errors or warnings
+admin (amira, triage + admin): 152517 vs 152517 rows, buckets 17 vs 17, equal
+admin (omar, doctor + admin): 152535 vs 152535 rows, buckets 43 vs 43, equal
+triage (karim): 152399 vs 152399 rows, buckets 9 vs 9, equal
+triage + planner (huda): 152416 vs 152416 rows, buckets 14 vs 14, equal
+clinician on care teams (sara, planner, left one team): 1284 vs 1284 rows, buckets 20 vs 20, equal
+clinician, team + specialty, mission member (james): 1267 vs 1267 rows, buckets 33 vs 33, equal
+clinician off the care team, left a mission (lina): 1186 vs 1186 rows, buckets 11 vs 11, equal
+heaviest clinician (youssef, 1,100+ charts): 152296 vs 152296 rows, buckets 1116 vs 1116, equal
+anesthesia lead (rana): 1261 vs 1261 rows, buckets 15 vs 15, equal
+pending approval (nadia): 2 vs 2 rows, buckets 1 vs 1, equal
+denied (tom): 2 vs 2 rows, buckets 1 vs 1, equal
+demo visitor A (doctor, own space): 187 vs 187 rows, buckets 14 vs 14, equal
+demo visitor B (admin rights, own space): 316 vs 316 rows, buckets 24 vs 24, equal
+no such account: 0 vs 0 rows, buckets 0 vs 0, equal
+== phase storage
+admin (amira, triage + admin): 152517 vs 152517 rows, buckets 17 vs 17, equal
+clinician on care teams (sara, planner, left one team): 1284 vs 1284 rows, buckets 20 vs 20, equal
+clinician, team + specialty, mission member (james): 1267 vs 1267 rows, buckets 33 vs 33, equal
+heaviest clinician (youssef, 1,100+ charts): 152296 vs 152296 rows, buckets 1116 vs 1116, equal
+demo visitor A (doctor, own space): 187 vs 187 rows, buckets 13 vs 13, equal
+mongo, storage v4, JavaScript evaluator: {"ready_after_s":16.751,"active_errors":[],"admin_ops":153718,"heavy_buckets":1116,"same_rows_as_postgres_storage":["admin (amira, triage + admin): equal","clinician on care teams (sara, planner, left one team): equal","clinician, team + specialty, mission member (james): equal","heaviest clinician (youssef, 1,100+ charts): equal","demo visitor A (doctor, own space): equal"],"memory":["pss-rust 544.7MiB / 5.773GiB","pss-mongo 1.712GiB / 5.773GiB","pss-new 239MiB / 5.773GiB","pss-pg 415.8MiB / 5.773GiB"],"log":["info: Dropped unused v1/v2 storage collection: current_data","info: Dropped unused v1/v2 storage collection: bucket_data","info: Dropped unused v1/v2 storage collection: bucket_parameters","info: Dropped unused v1/v2 storage collection: bucket_state","info: Dropped unused v1/v2 storage collection: source_tables","info: Starting Storage Engine...","info: Successfully activated storage: mongodb.","info: Successfully started Storage Engine."],"after_a_write":["info: Successfully registered Module Rust.","info: Initializing Rust module for PowerSync Open Edition"],"mongo_sync_rules":"[{\"_id\":1,\"storage_version\":4,\"state\":\"ACTIVE\"}]"}
+mongo, storage v4, Rust evaluator forced (fresh storage): {"error":"Error: pss-rust: config never became active: {\"data\":{\"connections\":[{\"id\":\"default\",\"postgres_uri\":\"postgresql://pss-pg:5432/fl_app\",\"connected\":true,\"errors\":[]}],\"deploying_sync_rules\":{\"version_label\":null,\"connections\":[{\"id\":\"default\",\"tag\":\"default\",\"slot_name\":\"powersync_1_8cf4\",\"initial_replication_done\":false,\"last_keepalive_ts\":\"2027-01-02T17:19:24.769Z\",\"replication_lag_bytes\":12299552,\"wal_status\":\"reserved\",\"tables\":[{\"schema\":\"public\",\"name\":\"users\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":true,\"errors\":[]},{\"schema\":\"public\",\"name\":\"user_messages\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"user_settings\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"patient_care_team\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":true,\"errors\":[]},{\"schema\":\"public\",\"name\":\"telegram_link_codes\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"care_team_conflicts\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"internal_message_threads\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":false,\"errors\":[]},{\"schema\":\"public\",\"name\":\"internal_message_thread_participants\",\"replication_id\":[\"id\"],\"data_queries\":true,\"parameter_queries\":true,\"errors\":[]},{\"schema\":\"public\",\"name\":","log":["info: Collecting PowerSync configuration from File: /config/config.yaml","info: Successfully activated storage: mongodb.","info: Sync config updated","4x error: [powersync_1_8cf4] Replication error [PSYNC_S1006] Received decoded row from source database that should be evaluated in Rust."]}
+v4 change: {"ready_after_s":18.505,"ops_full_sync_before":153721,"ops_for_a_resumed_client_after":153721,"buckets_before_sample":["migrated_to_streams_prio_1|0.1.1[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]","migrated_to_streams_prio_2|7.1.5[]"],"buckets_after_sample":["pss_extra|0.2.19[]","migrated_to_streams_prio_1|0.2.1[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]"],"log":["info: Successfully activated storage: mongodb.","info: [powersync_2_5cd2] Activated new replication stream at 00000001/5E634C78"],"mongo_files":"ulimit 64000, files 2601, collections 928, indexes 1662"}
+pg change: {"ready_after_s":20.294,"ops_full_sync_before":154000,"ops_for_a_resumed_client_after":153721,"buckets_after_sample":["7#pss_extra|0[]","7#migrated_to_streams_prio_1|0[\"654763f9-4e54-522b-b1a5-7264d39ff999\"]"]}
+EXIT 0
