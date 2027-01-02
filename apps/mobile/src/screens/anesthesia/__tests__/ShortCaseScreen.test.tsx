@@ -447,6 +447,12 @@ describe('the screen that starts a short case', () => {
     expect(mockWrites.addDose).not.toHaveBeenCalled();
   });
 
+  it('the header above the form stops growing at the largest standard text size', async () => {
+    const view = await openStart();
+    expect(view.getByTestId('anesthesia-short-start-title').props.maxFontSizeMultiplier).toBe(1.35);
+    expect(view.getByTestId('anesthesia-short-start-badge').props.maxFontSizeMultiplier).toBe(1.35);
+  });
+
   it('a patient planned on one mission: one line names it, and the case goes on it', async () => {
     mockMissionRows = [{ id: 'mission-1', name: 'Test Mission North', status: 'active' }];
     mockListedRows = [{ mission_id: 'mission-1', status: 'planned', cancelled_at: null }];

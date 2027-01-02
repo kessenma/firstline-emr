@@ -45,6 +45,7 @@ import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { startShortCase } from '../../services/anesthesiaCases';
 import { weightLine } from '../../utils/anesthesia/chartFacts';
 import { said, screenReader } from '../../utils/anesthesia/reader';
+import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
 import type { PhoneCase } from '../../utils/anesthesia/rows';
 import {
   SHORT_CASE_ABOUT,
@@ -201,8 +202,16 @@ const StartBody: React.FC<{ patientId: string }> = ({ patientId }) => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
           <Turned><ChevronLeft size={28} color={colors.text} /></Turned>
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">{said(SHORT_CASE_TITLE)}</Text>
-        <BetaBadge testID="anesthesia-short-start-badge" />
+        {/* Fixed above the form: it follows the standard text sizes and stops there (textScale.ts). */}
+        <Text
+          style={[styles.title, { color: colors.text }]}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+          testID="anesthesia-short-start-title"
+        >
+          {said(SHORT_CASE_TITLE)}
+        </Text>
+        <BetaBadge testID="anesthesia-short-start-badge" maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE} />
       </View>
       <ScrollView
         // Right to left, a mirrored scroll view loses its content after a redraw (i18n/neverMirrors.ts).
