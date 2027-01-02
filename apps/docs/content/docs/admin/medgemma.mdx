@@ -133,9 +133,20 @@ Google's [model card](https://developers.google.com/health-ai-developer-foundati
 calls MedGemma a starting point that has to be checked for each use; what that means for your
 organization is for you and your advisers.
 
+## MedGemma and the phone's note model [#phones]
+
+MedGemma runs here, on your machine or this server; phones ask Firstline for its answers and
+don't run it. The dictation's optional note sorting on phones is a different, smaller model,
+Gemma 4 E2B, that runs on the phone itself so it works without signal
+([Sorting a dictation into the note](/clinicians/mobile-app/notifications-calls-dictation/#smart-sorting)).
+It needs no setup here and sends nothing to this server.
+[Why MedGemma runs on the server and Gemma 4 E2B on the phone](https://research.firstline.care/why-medgemma-server-gemma-phone/)
+gives the reasons and the numbers.
+
 ## Related
 
 - [How MedGemma was tested on Arabic intake](https://research.firstline.care/medgemma-vs-falcon-arabic/) (Firstline Research)
+- [Why MedGemma runs on the server and Gemma 4 E2B on the phone](https://research.firstline.care/why-medgemma-server-gemma-phone/) (Firstline Research)
 - [Requirements](/self-hosting/requirements/)
 - [Triage](/clinicians/triage/)
 - [Planner tools](/clinicians/planner-tools/)
