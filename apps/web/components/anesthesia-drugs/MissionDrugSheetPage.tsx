@@ -81,6 +81,35 @@ export function draftProblems(draft: SheetDraft): string[] {
   return problems;
 }
 
+/**
+ * The form after one change by the person. Where a change would take a typed number away, the
+ * person is asked first (`ask`); a "no" leaves the form as it was (null).
+ */
+export function draftAfter(draft: SheetDraft, patch: Partial<SheetDraft>, ask: (question: string) => boolean): SheetDraft | null {
+  const next = { ...draft, ...patch };
+  const numbered = draft.amount.trim() !== "" || draft.neededAmount.trim() !== "";
+  // Another unit on a row that has a unit and numbers: both numbers were counted in the old unit.
+  // A first unit on a row without one clears nothing: a number typed before its unit stays.
+  if (patch.amountUnit !== undefined && draft.amountUnit.trim() !== "" && patch.amountUnit.trim() !== draft.amountUnit.trim() && numbered) {
+    if (!ask(t("Changing the unit clears both numbers of this row. The history keeps them. Change the unit?"))) return null;
+    next.amount = "";
+    next.neededAmount = "";
+  }
+  // On site away from Yes while it has a number: the number goes with Yes only.
+  if (patch.onSite !== undefined && patch.onSite !== "yes" && draft.amount.trim() !== "") {
+    if (!ask(t("A number on site goes with Yes only. Clear the number?"))) return null;
+    next.amount = "";
+  }
+  // A needed number is typed for a drug that is needed: the tick goes on, where the person sees it.
+  if (patch.neededAmount !== undefined && patch.neededAmount.trim() !== "") next.needed = true;
+  // Taking the tick off a row with a needed number: the number goes with the tick.
+  if (patch.needed === false && draft.neededAmount.trim() !== "") {
+    if (!ask(t("A needed number goes with the Needed tick. Clear the number?"))) return null;
+    next.neededAmount = "";
+  }
+  return next;
+}
+
 /** The three parts as the form holds them. A number is sent as the digits that were typed. */
 function partsOfDraft(draft: SheetDraft) {
   return {
@@ -332,26 +361,8 @@ export function MissionDrugSheetPage({ mission, isAdmin }: MissionDrugSheetPageP
         },
         change: (patch) => {
           if (!draft) return;
-          const next = { ...draft, ...patch };
-          // The unit of a row with numbers: both numbers were counted in the old unit.
-          if (patch.amountUnit !== undefined && patch.amountUnit.trim() !== draft.amountUnit.trim() && (draft.amount.trim() !== "" || draft.neededAmount.trim() !== "")) {
-            if (!window.confirm(t("Changing the unit clears both numbers of this row. The history keeps them. Change the unit?"))) return;
-            next.amount = "";
-            next.neededAmount = "";
-          }
-          // On site away from Yes while it has a number: the number goes with Yes only.
-          if (patch.onSite !== undefined && patch.onSite !== "yes" && draft.amount.trim() !== "") {
-            if (!window.confirm(t("A number on site goes with Yes only. Clear the number?"))) return;
-            next.amount = "";
-          }
-          // A needed number is typed for a drug that is needed: the tick goes on, where the person sees it.
-          if (patch.neededAmount !== undefined && patch.neededAmount.trim() !== "") next.needed = true;
-          // Taking the tick off a row with a needed number: the number goes with the tick.
-          if (patch.needed === false && draft.neededAmount.trim() !== "") {
-            if (!window.confirm(t("A needed number goes with the Needed tick. Clear the number?"))) return;
-            next.neededAmount = "";
-          }
-          setDraft(next);
+          const next = draftAfter(draft, patch, (question) => window.confirm(question));
+          if (next) setDraft(next);
         },
         cancel: () => setDraft(null),
         save: () => void onSave(),

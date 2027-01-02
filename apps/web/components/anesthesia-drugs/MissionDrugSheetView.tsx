@@ -116,7 +116,10 @@ export interface MissionDrugSheetViewProps {
 }
 
 const BLOCK = "rounded-lg border border-border bg-card p-4 sm:p-6";
-const ROW = "grid grid-cols-1 gap-x-4 gap-y-2 border-b border-border py-3 last:border-b-0 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]";
+// The last track has a width of its own, not `auto`: the head has nothing in it and a row has its
+// buttons, so an `auto` track made the head's columns wider than the rows' and the titles stood
+// beside their values.
+const ROW = "grid grid-cols-1 gap-x-4 gap-y-2 border-b border-border py-3 last:border-b-0 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_11rem]";
 
 // ── Words ──────────────────────────────────────────────────────────────────────────────────
 

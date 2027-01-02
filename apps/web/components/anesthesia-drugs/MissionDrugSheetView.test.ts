@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { SHEET_KEEPERS_WORDS, SHEET_READ_ONLY, type DrugSheetChange, type DrugSheetResponse, type DrugSheetRowView, type SheetMove } from "@firstline/shared/anesthesia";
 import { ANESTHESIA_BADGE_LABEL, ANESTHESIA_BETA_NOTE, ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { DEFAULT_ORG_PROFILE, OrgProvider } from "@/components/org/OrgProvider";
-import { draftProblems, outcomeLines, saveBodyOf } from "./MissionDrugSheetPage";
+import { draftAfter, draftProblems, outcomeLines, saveBodyOf } from "./MissionDrugSheetPage";
 import { MissionDrugSheetView, type MissionDrugSheetViewProps, type SheetDraft } from "./MissionDrugSheetView";
 
 const text = (html: string) =>
@@ -153,6 +153,14 @@ describe("the page", () => {
     // No word and no mark judges an age or a value.
     expect(shown).not.toMatch(/\b(old|stale|out of date|outdated|expired|overdue|recent|fresh|warning|low|enough|short by|shortfall|missing|forecast|suggest|recommend|should|order more|bring)\b/i);
     expect(html).not.toMatch(/text-(destructive|warning|success)|bg-(destructive|warning|success)|text-red|text-amber|text-green|bg-red|bg-amber|bg-green/);
+  });
+
+  test("the titles stand over their columns: the head and every row share one grid with no track sized by its content", () => {
+    const grids = [...html.matchAll(/class="([^"]*md:grid-cols-\[[^\]]*\][^"]*)"/g)].map((m) => m[1].match(/md:grid-cols-\[[^\]]*\]/)![0]);
+    // The head and the three rows.
+    expect(grids.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(grids).size).toBe(1);
+    expect(grids[0]).not.toMatch(/auto|max-content|min-content|fit-content/);
   });
 
   test("the filters are the person's question: they hide rows and say nothing about them", () => {
@@ -479,6 +487,40 @@ describe("numbers on the sheet (phase DR2A)", () => {
     expect(newUnit.rest).toEqual({ amountUnit: "testbags", note: null, typedAt, seen: { amountUnit: "testboxes", note: null } });
     expect(newUnit.onSite).toMatchObject({ amount: null, unit: "testbags" });
     expect(newUnit.needed).toMatchObject({ neededAmount: null, unit: "testbags" });
+  });
+
+  test("the form asks before it takes a typed number away, and a number typed before its unit stays", () => {
+    const asked: string[] = [];
+    const yes = (q: string) => (asked.push(q), true);
+    const no = (q: string) => (asked.push(q), false);
+    // Seen on the look: a number typed on a row with no unit, then the unit chosen. Nothing is asked and the number stays.
+    const noUnitYet: SheetDraft = { ...form, amountUnit: "", amount: "12", neededAmount: "" };
+    expect(draftAfter(noUnitYet, { amountUnit: "testboxes" }, yes)).toEqual({ ...noUnitYet, amountUnit: "testboxes" });
+    expect(asked).toEqual([]);
+    // Another unit on a row with a unit and numbers: asked once, then both numbers are cleared.
+    expect(draftAfter(form, { amountUnit: "testbags" }, yes)).toEqual({ ...form, amountUnit: "testbags", amount: "", neededAmount: "" });
+    expect(asked).toEqual(["Changing the unit clears both numbers of this row. The history keeps them. Change the unit?"]);
+    // "No": the form is as it was.
+    expect(draftAfter(form, { amountUnit: "testbags" }, no)).toBeNull();
+    // The same unit again, or a unit on a row without numbers: nothing is asked.
+    asked.length = 0;
+    expect(draftAfter(form, { amountUnit: " testboxes " }, no)).toEqual({ ...form, amountUnit: " testboxes " });
+    expect(draftAfter({ ...form, amount: "", neededAmount: "" }, { amountUnit: "testbags" }, no)?.amountUnit).toBe("testbags");
+    expect(asked).toEqual([]);
+    // On site away from Yes with a number: asked, then the number is cleared; the needed number stays.
+    expect(draftAfter(form, { onSite: "no" }, yes)).toEqual({ ...form, onSite: "no", amount: "" });
+    expect(draftAfter(form, { onSite: "not_known" }, no)).toBeNull();
+    expect(asked).toEqual(["A number on site goes with Yes only. Clear the number?", "A number on site goes with Yes only. Clear the number?"]);
+    // A needed number typed on a row that is not ticked: the tick goes on. Taking the tick off asks first.
+    asked.length = 0;
+    expect(draftAfter({ ...form, needed: false, neededAmount: "" }, { neededAmount: "7" }, no)).toMatchObject({ needed: true, neededAmount: "7" });
+    expect(asked).toEqual([]);
+    expect(draftAfter(form, { needed: false }, yes)).toEqual({ ...form, needed: false, neededAmount: "" });
+    expect(asked).toEqual(["A needed number goes with the Needed tick. Clear the number?"]);
+    // The page hands its own question to this, and decides nothing itself.
+    const page = readFileSync(join(import.meta.dir, "MissionDrugSheetPage.tsx"), "utf8");
+    expect(page.match(/window\.confirm\(/g)?.length).toBe(1);
+    expect(page).toContain("draftAfter(draft, patch, (question) => window.confirm(question))");
   });
 
   test("what cannot be sent is said before anything is sent, in the server's own sentences", () => {
