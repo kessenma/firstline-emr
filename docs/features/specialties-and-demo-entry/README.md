@@ -2342,7 +2342,7 @@ yet put to him; `feat/cutover` takes the defaults and its pull request says so:
 | G5 the writers | On `main` (`feat/specialty-module-writers`, 22 Dec): one module writes a list, catalogue names only, a name already held may stay; every writing route through it with its rights where they were; two scripts give the same files before and after |
 | K1 the kinds of care provider on the server | On `main` (`feat/provider-kinds`, 22 Dec): the catalogue with six built-in kinds, the columns, the routes that accept and check a kind and a stage, the profile log, backup, restore and demo lists, the seed, a guard that a kind is never a right, one additive migration |
 | B3 the demo's entry wizard on the phone | On `main` (`feat/demo-wizard-phone`, 22 Dec): two questions, the sheet for field and specialty, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; words held against the web's by a test; no server change |
-| C1, C2 | Built on `feat/cutover` (2 Jan 2027), not rehearsed on a database yet ([what was built](#what-was-built-on-featcutover-2-jan-2027)): one branch for server, sync rules, web and phone, a draft pull request that stays parked. Kyle merges it on a day he picks, after `feat/languages` and `feat/known-languages` have landed (both change the sync rules and the phone's local schema, so the branch is merged with `main` and rehearsed again then) and after the phone build of that day is uploaded |
+| C1, C2 | Built on `feat/cutover` (2 Jan 2027) and rehearsed on a database, not yet with the sync service or a phone ([what was built](#what-was-built-on-featcutover-2-jan-2027)): one branch for server, sync rules, web and phone, a draft pull request that stays parked. Kyle merges it on a day he picks, after `feat/languages` and `feat/known-languages` have landed (both change the sync rules and the phone's local schema, so the branch is merged with `main` and rehearsed again then) and after the phone build of that day is uploaded |
 | T2 | Partly built by the organization-modules thread ([The catalogue and the pickers](#the-catalogue-and-the-pickers-t)) |
 | K2, K3 | Not built. Q53 and Q54 are answered; K2 adds Q54's two kinds |
 | B2 the demo's entry wizard on the web | On `main` (`feat/demo-wizard-web`, 22 Dec): two questions, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; drawn only from what the server offers; S3 waits for B6 |
@@ -2378,9 +2378,9 @@ yet put to him; `feat/cutover` takes the defaults and its pull request says so:
   built, and K2 to K5 not started. Kyle: build the whole switch on its own branch as a parked
   pull request. `feat/cutover` opened.
 
-Next task: rehearse `feat/cutover` on a local stack with the sync service (the list under
-[Rehearsal](#rehearsal-local-stack-twice-once-when-featcutover-is-first-complete-once-on-the-day);
-the migration and the way back have not met a database yet), convert the database test
+Next task: finish the rehearsal of `feat/cutover` (the list under
+[Rehearsal](#rehearsal-local-stack-twice-once-when-featcutover-is-first-complete-once-on-the-day):
+the sync service, a simulator, the old build), convert the sync rig and the database test
 groups that still write the two list columns, and leave it as a draft pull request. On the
 day Kyle picks: merge `main` into it, generate its migration again if the number was taken,
 rehearse again, upload the phone build, merge, redeploy the sync service.
@@ -2421,9 +2421,24 @@ Where it differs from the plan above, and why:
 5. **Three scripts are gone** (`specialty-report.ts`, `specialty-writes.ts`,
    `fix-malformed-patient-data.ts`): they compared or repaired the two list columns.
 
-Not done: the rehearsal (nothing here has been applied to a database); the database test
-groups (`*.db.test.ts`, which run only with a scratch database) that still write the two
-list columns by hand; the update of `CLAUDE.md`'s list of notice types.
+Rehearsed on 2 Jan 2027, on a local Postgres with made-up demo data only:
+
+| Step | Seen |
+| --- | --- |
+| A database built and seeded by `main` (11 accounts, 16 patients), with a made-up name that matches no specialty, an open and a decided profile request | The rows equal the lists before (nothing out of step) |
+| The migration applied by the deploy check | Applied on the first run; the check then reads "up to date" |
+| Counts before and after | Equal: accounts, patients, admins, notes; 10 rows of people and 19 of patients, the sums of the list lengths before |
+| Access before and after (`access-snapshot.ts`, 25 buckets, 26 parameter queries, 209 compared lines) | **Equal**: `main`'s script before, the branch's after, the same digest |
+| What the migration rewrote | The word on 8 accounts; the made-up name is one retired `unsorted` specialty held by its patient; the open request asks for `Clinician`, the decided one reads as written |
+| The way back, on a copy | `main`'s deploy check reads "up to date"; `main`'s snapshot equals the first file; titles, notice type, open request and the copy's triggers are back. With one specialty edited in between, only that patient's lines differ |
+| A fresh install of the branch, seeded | 20 built-in specialties, `unsorted` empty, 6 kinds, no list column; its access equals the upgraded database's |
+| The sync rules against both databases | Every column the data queries name exists |
+
+Not done: the sync service was not started with the new rules, and no phone, simulator
+or old build was run against them; the sync rig (`scripts/sync-rig`) still makes accounts
+the old way; the database test groups (`*.db.test.ts`, which run only with a scratch
+database) still write the two list columns by hand; two demo visitors and a restore of an
+old backup were not part of the rehearsal; `CLAUDE.md`'s list of notice types.
 
 ## What 2 Jan 2027 changed
 
