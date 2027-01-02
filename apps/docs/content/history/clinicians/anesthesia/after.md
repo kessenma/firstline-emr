@@ -1,3 +1,4 @@
+- 2027-01-02: Sign record lists everything that can still be added to a signed record: a late note, a late entry for where the patient went, a paper page.
 - 2027-01-01: A short case is started and charted on the phone; the web reads and prints it.
 - 2027-01-01: A mission's marks are now called Head of anesthesia and Head of surgery, and the anesthesia record is marked "In review" in place of "Beta".
 - 2027-01-01: A photo of the paper record can be added to a case from the phone's Summary, offline too, and the case's paper pages show there.

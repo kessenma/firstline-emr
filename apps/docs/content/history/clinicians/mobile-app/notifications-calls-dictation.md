@@ -1,3 +1,4 @@
+- 2027-01-02: A mission's anesthesia settings are no longer named as a page that a notice opens on the web: the notice opens them in the app.
 - 2026-12-30: Tapping a push on the lock screen opens what it is about, also when the app was closed. (fcf973b2)
 - 2026-12-30: Tapping a notice in the iPhone app opens the screen or quick sheet it is about, and Back returns to Notifications. (9843d95f)
 - 2026-12-21: Signing out stops pushes to that phone. (53a09a0c)

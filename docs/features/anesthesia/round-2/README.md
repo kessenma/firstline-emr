@@ -833,34 +833,40 @@ layout questions wait for the review stops, with screenshots.
 
 ## Tracking
 
+As of 2 Jan 2027, read from `origin/main` (2ccb74bb) and its history. TestFlight 1.0.154 (155)
+was cut from `main` on 1 Jan 2027, after Phase 13: the rows dated later than that are not in it.
+
 | Phase | Status |
 | --- | --- |
-| Plan | Third pass written 28 Dec 2026 on `anesthesia-gaps-plan`; additions late that night (D30 to D35), with `main` at bd01a0b2 merged in. Q56 to Q73 answered; no question is open. The rows below are as of about midnight, 28 to 29 Dec 2026 |
+| Plan | Third pass written 28 Dec 2026, additions that night (D30 to D35). Questions Q56 to Q89 are answered |
 | 0 Groundwork | **On `main`** since 28 Dec 2026, with Phase 1 |
-| 14 Leads visible, web | **Built** on `feat/mission-leads-visible` and read by the lead. Waits for Phase 5 to be live on the sync service, then goes alone (D31). A change to the demo's seed (an anesthesia clinician as the seeded anesthesia lead) is being made on top |
-| 14B Honing: the words | Not started. After Kyle's answer at the review stop |
-| 15 Leads visible, phone | Not started. After 14B |
-| 2A Emergency manual row | **Built** on `feat/anes2-manual-row`. Waits for its turn in the phone lane |
-| 1 Web read-only | **On `main`** since 28 Dec 2026. Kyle's notes on its screens are still open (1B) |
-| 1B Honing of 1 | Not started. After Kyle's notes |
-| 2 Phone read-only | Not started. After 1B |
-| 3 List facts, web | **Being built**: given out on 28 Dec 2026 to the worker of Phase 14, after its seed change |
-| 3B Honing of 3 | Not started. After Kyle's notes |
-| 4 List facts, phone | Not started. After 3B |
-| 5 Migration, sync, contract | **Built** on `feat/anes2-server`, with the drugs sheet's columns (Q72), the markers named in the rules (D30) and the two columns in the slim lists (D33). `main` gained two migrations of other plans that evening, so this one was generated again each time, last, on top of `main` (809fbe2f). Then the lead's check, then `main` alone, then the sync service (D31) |
-| 5B Routes and rights | **Built** on `feat/anes2-routes` and read by the lead line by line (D32). One change came out of that read and is made: taking a request needs a clinician account. Goes alone, after 5 and 14 |
-| 6 Settings page, web | Given out late on 28 Dec 2026, after two small fixes to 5B. After 5B and 14 |
-| 6C Switch and editors | Not started. After 6 |
-| 6B Honing of 6 and 6C | Not started. After Kyle's notes |
-| 13 Settings page, phone | Not started. After 6B |
-| 8 Web record | Not started. After 5B |
-| 8B Honing of 8 | Not started. After Kyle's notes |
-| 7 Phone drips and After | Not started. After 5B |
-| 9 Web request and list | Not started. After 5B |
-| 9B Honing of 9 | Not started. After Kyle's notes |
-| 10 Phone short case | Not started. After 7 and 9B |
-| 11 Docs pass | Not started. Last |
-| 12 Voice experiment | Not started. After 10 |
+| 1 Web read-only | **On `main`** since 28 Dec 2026 |
+| 5 Migration, sync, contract | **On `main`** since 28 Dec 2026 |
+| 14 Leads visible, web | **On `main`** since 29 Dec 2026 |
+| 5B Routes and rights | **On `main`** since 29 Dec 2026 |
+| 6 Settings page, web | **On `main`** since 29 Dec 2026 |
+| 3 List facts, web | **On `main`** since 29 Dec 2026 |
+| 2A Emergency manual row | **On `main`** since 29 Dec 2026 |
+| 2 Phone read-only | **On `main`** since 29 Dec 2026 |
+| 15 Leads visible, phone | **On `main`** since 29 Dec 2026 |
+| 8 Web record | **On `main`** since 29 Dec 2026 |
+| 4 List facts, phone | **On `main`** since 29 Dec 2026 |
+| 9 Web request and list | **On `main`** since 29 Dec 2026 |
+| 6C Switch and editors | **On `main`** since 29 Dec 2026 |
+| 7 Phone drips and After | **On `main`** since 1 Jan 2027 |
+| 10 Phone: requests | **On `main`** since 1 Jan 2027 |
+| 10 Phone: photo of a paper record | **On `main`** since 1 Jan 2027 |
+| 14B Honing: the words | **On `main`** since 1 Jan 2027: the badge reads "In review", and a mission's marks read "Head of anesthesia" and "Head of surgery" (Q81, Q82). Where a file of this plan says "(beta)", "the Beta line" or "anesthesia lead", it means these words |
+| The assessment on the phone | **On `main`** since 1 Jan 2027. Not a phase of this plan as it was written; added on 1 Jan 2027. Its date and time wheels and the triage mark on the phone followed on 2 Jan 2027 |
+| 13 Settings page, phone | **On `main`** since 1 Jan 2027 |
+| The mission of a case started from a chart | **On `main`** since 1 Jan 2027; a short case asks the same since 2 Jan 2027. Not a phase of this plan as it was written: a case started from a chart had no mission, so no mission's settings reached it |
+| 10 Phone: short case | **On `main`** since 2 Jan 2027 |
+| 1B, 3B, 6B, 8B, 9B Honing | Not run as phases of their own |
+| 11 Docs pass | **Written** on `feat/anes2-docs`, 2 Jan 2027: the docs pages, these tables, and three sentences in the app. Not on `main` until the lead merges it. Pictures that still showed the Beta badge and had no picture of today's screens to replace them are taken out and owed |
+| 12 Voice experiment | Not built. Not started |
 
-Next task: the lead's check of Phase 5 once its migration is generated again; then 5 alone, the
-sync service, 14 alone, 5B alone (D31).
+Beside this round: [Drugs on a mission](../drugs-on-a-mission/README.md), whose first phase
+(DR1) is on `main` since 1 Jan 2027.
+
+Next task: none is given out. Phase 12 is an experiment and waits for Kyle's word. The
+pictures owed by Phase 11 need a local stack and a simulator.
