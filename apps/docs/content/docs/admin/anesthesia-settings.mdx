@@ -42,7 +42,7 @@ clearances and the switch for heads of anesthesia; the drug list and the templat
 Pick which of the chart's two marks, **Triage: cleared** and **Anesthesia: ready**, a patient
 needs before the status can be set to **Pre-Op / Cleared**. It's saved as soon as you pick.
 
-<Shot id="anesset-01-clearances" where="web" alt="The Clearances needed before surgery card with its three choices: Triage only, Anesthesia only and Both">
+<Shot id="anesset-01-clearances" where="web" alt="The heading Anesthesia record: settings with its In review badge, and under it the Clearances needed before surgery card with its three choices: Triage only, Anesthesia only and Both">
   Local stack, signed in as an admin, the anesthesia record switched on. Admin Dashboard → Beta
   Features, the heading "Anesthesia record: settings" with its In review badge and the clearances
   card under it, Triage only picked.
@@ -84,9 +84,8 @@ One switch for the whole organization: **Heads of anesthesia can change the drug
 It is off until an admin switches it on.
 
 <Shot id="anesset-05-leads-switch" where="web" alt="The card for letting heads of anesthesia change the drug list and the case templates: the switch, off, and under it what a head of anesthesia can then change, what stays with admins, and that every change is kept">
-  Local demo, entered with admin rights. Admin Dashboard → Beta Features, the card above the
-  drug list. The switch is off, as it is until an admin turns it on. The demo's card ends with a
-  note that it cannot be switched there; on your own server the switch moves.
+  Local stack, signed in as an admin. Admin Dashboard → Beta Features, the card above the drug
+  list. The switch is off, as it is until an admin turns it on.
 </Shot>
 
 - A head of anesthesia is a person an admin has marked for one mission, in that mission's
@@ -97,7 +96,8 @@ It is off until an admin switches it on.
   mission's [Anesthesia settings page](/admin/mission-anesthesia-settings/#the-drug-list-and-the-templates),
   with the same two cards as here.
 - The two lists are shared: a change made by a head of anesthesia is a change for every mission.
-- The limit table, the clearances and the Beta switch stay with admins, whatever the switch says.
+- The limit table, the clearances and the record's own switch stay with admins, whatever this
+  switch says.
 - In the iPhone app the same switch is in **Beta Features**, under the anesthesia record.
 - Switching it off takes effect with that person's next save. That save is refused, and what they
   typed stays on their screen so they can copy it.
@@ -155,6 +155,8 @@ reminders apply. It holds no dose and charts nothing by itself.
 
 - [A mission's anesthesia settings](/admin/mission-anesthesia-settings/): what each mission's
   head of anesthesia sets for that mission, and where they change the two lists.
+- [Drugs on a mission](/clinicians/anesthesia/drugs-on-a-mission/): what a mission's records
+  say was used.
 - [Beta features](/admin/beta-features/)
 - [Anesthesia record](/clinicians/anesthesia/)
 - Code: <Source path="apps/web/components/adminDashboard/sections/beta-features/anesthesia/" />,

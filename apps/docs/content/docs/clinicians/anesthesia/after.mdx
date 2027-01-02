@@ -65,8 +65,7 @@ The **After** tab appears once **Anesthesia end** is charted.
   your mission's list (a draft list until the mission has its own), add a note if you like,
   and say who took over: someone from the staff directory, a typed name, or nobody. Their
   role is kept as you type it. A head of anesthesia or of surgery on the mission carries that
-  label after the name. It is
-  one entry of the record and works without a connection.
+  label after the name. It is one entry of the record and works without a connection.
 - A wrong entry: **Strike and chart the right one**. Both stay on the record. On a signed
   record nothing is struck; **Add a late entry** adds the right one, marked as entered after
   the signature.
@@ -75,9 +74,10 @@ The **After** tab appears once **Anesthesia end** is charted.
   nothing sounds.
 - **Note after the case**, with **Any complication?** Yes or No.
 
-<Shot id="anesafter-01-after-tab" where="ios-sim" alt="The After tab: the handover to recovery summary, rounds in recovery with the next round due, and the note after the case">
+<Shot id="anesafter-01-after-tab" where="ios-sim" alt="The After tab with the In review line at the top: the handover to recovery summary with where the patient went, After the case with its entry and Strike and chart the right one, and rounds in recovery with the next round due">
   iOS app in the simulator, local stack, signed in as a clinician. A made-up case after Anesthesia
-  end, on the After tab: Handover to recovery, Rounds in recovery and Note after the case.
+  end and after Where did the patient go?, on the After tab: Handover to recovery, After the
+  case and Rounds in recovery.
 </Shot>
 
 ## Summary and Missing
@@ -109,8 +109,8 @@ The **After** tab appears once **Anesthesia end** is charted.
 question says how many. Signing closes the record under your name:
 
 - Nothing on it can be struck any more.
-- **Add a late note** is the only way to add, and the note is marked as entered after the
-  signature.
+- What is added afterwards is marked as entered after the signature: **Add a late note**, a
+  late entry for where the patient went, or a [paper page](#paper-pages).
 
 <Shots>
   <Shot id="anesafter-03-sign" where="ios-sim" alt="The Sign record question: how many things are missing, what signing does, and the buttons Not yet and Sign">
@@ -139,25 +139,26 @@ assessment that isn't struck:
 It lists what was recorded, in the form's own words, and judges nothing. The printed sheet
 carries the same line.
 
-<Shot id="anesafter-05-web-case" where="web" alt="A signed case on the web chart: the operation with its In review badge and the sentence under it, the line Key facts from the assessment, the header facts, who was on it and the monitors, with the buttons All cases and Print">
-  Local demo, entered as a clinician. Mahmoud Qasem's chart → Anesthesia → the signed case: the
-  top of the case with All cases, Print, the In review badge and its sentence, the key facts line and the
-  header.
+<Shot id="anesafter-05-web-case" where="web" alt="A running case on the web chart: the Anesthesia section with its In review badge, the buttons All cases and Print, the operation with its In review badge and the sentence under it, the line Key facts from the assessment, the header facts, who was on it and the monitors">
+  Local stack with made-up patients, signed in as an admin. A chart → Anesthesia → a running
+  surgeon-led case without an assessment: the top of the case with All cases, Print, the In
+  review badge and its sentence, the key facts line and the header.
 </Shot>
 
 <Shot id="anesafter-07-web-page" where="web" alt="The page of a case on the web: time across in 5-minute columns, drugs and fluids with totals, the pressure and pulse graph, SpO2 and the events">
-  Same case, scrolled to The page: the whole grid with its key line and the list of events
-  under it.
+  Local demo, a signed case, scrolled to The page: the whole grid with its key line and the
+  list of events under it.
 </Shot>
 
 **Print** makes one sheet in that layout, in English, for the host hospital to file. Its last
 line reads "Recorded with Firstline's anesthesia record (in review)." The chart's **Export PDF**
 doesn't include the anesthesia record.
 
-<Shot id="anesafter-06-print" where="web" alt="The printed sheet of a case: the key facts line under the title, header facts, the page with drugs, fluids and the pressure and pulse graph, events, totals, Missing and the signature, ending with the in review line">
-  Same case: the sheet that Print hands to the printer (A4 on its side), whole, with made-up
-  names only, the key facts line under the title and the last line Recorded with Firstline's
-  anesthesia record (in review).
+<Shot id="anesafter-06-print" where="web" alt="The printed sheet of a running case: the key facts line under the title, header facts, the page with the pressure and pulse graph and SpO2, events, totals, checklist pauses, Missing and the signature box, ending with the in review line">
+  The same running case as above: the sheet that Print hands to the printer (A4 on its side),
+  whole, with made-up names only, the key facts line under the title and the last line Recorded
+  with Firstline's anesthesia record (in review). Nothing is charted but rounds, so Drugs and
+  Totals are empty and the box says Not signed.
 </Shot>
 
 ## Drips and after the case, on the web
@@ -226,4 +227,8 @@ kind is a nerve block or a sedation.
 ## Related
 
 - [During surgery, on the phone](/clinicians/anesthesia/during/)
+- [Drips, on the phone](/clinicians/anesthesia/drips/)
+- [Short cases, on the phone](/clinicians/anesthesia/short-cases/)
+- [Drugs on a mission](/clinicians/anesthesia/drugs-on-a-mission/): for admins, what a
+  mission's records say was used.
 - [Exporting a chart](/clinicians/exporting/)

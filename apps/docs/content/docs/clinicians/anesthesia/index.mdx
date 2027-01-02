@@ -1,6 +1,6 @@
 ---
 title: "Anesthesia record: overview (in review)"
-description: What the anesthesia record is, who it is for, what it does not do, and where each part is explained.
+description: What the anesthesia record is, who it is for, what is on the web and what is in the iPhone app, what it does not do, and where each part is explained.
 modules:
   - anesthesia_record
 code:
@@ -13,21 +13,24 @@ code:
   - apps/web/lib/betaFeatures.ts
   - apps/mobile/src/screens/anesthesia/
   - apps/mobile/src/components/patient-chart/anesthesia/
+  - apps/mobile/src/components/start-here/startHereContent.ts
   - apps/mobile/src/utils/anesthesia/
   - apps/mobile/src/hooks/useAnesthesiaFeature.ts
   - packages/shared/src/anesthesia/
   - packages/shared/src/beta-features/
   - docs/features/anesthesia/README.md
   - docs/features/anesthesia/contract.md
+  - docs/features/anesthesia/round-2/README.md
   - docs/features/anesthesia/research/
 ---
 
 <BetaNote />
 
 The anesthesia record keeps the record of the anesthetic of one operation: who was on the case,
-readings, doses, fluids and steps, then a signature. A case is charted in the iPhone app, also
-without a connection, and read and printed on the web chart. It records what a person taps;
-nothing is filled in for you.
+readings, doses, drips, fluids and steps, where the patient went, then a signature. A case is
+charted in the iPhone app, also without a connection. The web chart reads and prints it. The
+assessment before surgery and a request for anesthesia are in both. It records what a person
+taps; nothing is filled in for you.
 
 In the app, the record carries an **In review** badge and the line "Built from research. Not yet
 reviewed by an anesthesiologist." The mark is about review, not about
@@ -52,35 +55,55 @@ asks for and how it shows it.
 - An anesthesia provider working beside the surgeon.
 - A surgeon who leads the anesthetic while someone else watches the patient.
 - A surgeon giving local anesthetic only.
+- Anyone of them doing anesthesia work outside an operation, such as a block on the ward: a
+  [short case](/clinicians/anesthesia/short-cases/).
 
 Starting a case and charting need a **Clinician** account, so an anesthesia provider signs in with
 one. Other accounts can read the record.
 
+## On the web and in the iPhone app [#web-and-phone]
+<Tags of="partly anesthesia" />
+
+| | iPhone app | Web |
+| --- | --- | --- |
+| [Ask for anesthesia](/clinicians/anesthesia/asking-for-anesthesia/), take a request | Yes, with a connection | Yes |
+| [Assessment before surgery](/clinicians/anesthesia/before/) | Yes, also without a connection | Yes |
+| Start and chart a [case](/clinicians/anesthesia/during/) or a [short case](/clinicians/anesthesia/short-cases/) | Yes, also without a connection | No. The web reads and prints them |
+| [Drips](/clinicians/anesthesia/drips/), and where the patient went | Charted here | Read |
+| [Paper pages](/clinicians/anesthesia/after/#paper-pages) | Adds photos | Adds photos and PDFs |
+| [A mission's Anesthesia settings](/admin/mission-anesthesia-settings/) | Yes; a change needs a connection | Yes |
+| [The organization's settings](/admin/anesthesia-settings/) | The switch, the limit table, the clearances, and the switch for heads of anesthesia | All of them, with the drug list and the templates |
+| [Drugs on a mission](/clinicians/anesthesia/drugs-on-a-mission/) | No | Admins |
+| [Emergency manual](/clinicians/anesthesia/during/#emergency-manual) | Yes, without a connection | No |
+
 ## What it does not do
 <Tags of="syncs-later anesthesia" />
 
-- **No dose suggestions.** The dose field always starts empty.
+- **No dose, rate or total is suggested.** Every number field starts empty.
 - **No alarms and no sound.** A reading outside the usual range gets a "Check this value" note
   when it is typed, and still saves.
 - **Not a monitor.** It reads nothing from a monitor, and it doesn't replace the monitor's own
   alarm or a person watching the patient.
+- **Not a stock list.** It does not know what is on a shelf.
 - **One check only**: local anesthetic given against a limit table your organization picks.
   See the [limit check](/clinicians/anesthesia/limit-check/).
+- **Nothing is deleted.** A wrong entry is struck through and stays on the record.
 
-The templates, the drug list and the wording of the assessment are drafts, not yet checked by
-a clinician. The screens say so.
+The templates, the drug list, the lists of reasons and places and the wording of the assessment
+are drafts, not yet checked by a clinician. The screens say so.
 
 ## Start here, on the phone [#start-here]
 <Tags of="offline anesthesia account" />
 
 While the anesthesia record is on, **Clinician** accounts have **Start here** at the top of the
 iPhone app's **Settings** (**Profile**, then the gear). It says where the record's parts are in
-the app, in six short steps, and opens the **Emergency manual** without a patient's chart. It
+the app, in nine short steps, and opens the **Emergency manual** without a patient's chart. It
 works without a connection, and reading it charts nothing.
 
 <Shot id="anes-02-start-here" where="ios-sim" alt="Start here in the iPhone app's Settings: the way back to Settings, Anesthesia record with its In review badge and its sentence, and the first of the numbered steps, with the button Open the Patient Dashboard">
-  iOS app in the simulator, local demo, entered as a clinician. Profile, the gear, then Start here
-  at the top of Settings. Show the sheet as it opens, from its title down to the first steps.
+  iOS app in the simulator, local stack with made-up patients, signed in as a clinician. Profile,
+  the gear, then Start here at the top of Settings. The sheet as it opens, from its title down to
+  the first steps.
 </Shot>
 
 **Settings**, at the top of the page, leads back to the list of settings. A step with a button
@@ -88,15 +111,16 @@ closes Settings and opens that part of the app.
 
 On the web, **Start here** is in **Profile**, for triage and clinician accounts. It is closed
 until you open it, and it says where things are for your kind of account: the Patient Dashboard,
-a chart, notes, and with admin rights the Admin Dashboard. The steps for the anesthesia record
-are in the iPhone app, and the Emergency manual opens there only.
+a chart, notes, and with admin rights the Admin Dashboard. A clinician who holds the Anesthesia
+specialty gets the record's steps there while the record is on. The Emergency manual opens in
+the iPhone app only.
 
 ## Emergency manual
 <Tags of="offline anesthesia" />
 
 The iPhone app also opens the **Stanford Emergency Manual** without a connection, from the top
-of a patient chart's **Info** tab, from the top of an open case and from **Start here** in
-**Settings**. It is
+of a patient chart's **Info** tab, from the top of an open case or short case and from
+**Start here** in **Settings**. It is
 Stanford's own PDF, unchanged, and not part of the record:
 [Emergency manual](/clinicians/anesthesia/during/#emergency-manual).
 
@@ -107,10 +131,13 @@ Stanford's own PDF, unchanged, and not part of the record:
     Ask from a chart, now or later, and take or hand on a request from the Theatre list.
   </Card>
   <Card title="Before surgery" href="/clinicians/anesthesia/before/">
-    The assessment on the web, Ready, and the two clearance marks.
+    The assessment, on the web or on the phone, Ready, and the two clearance marks.
   </Card>
   <Card title="During surgery, on the phone" href="/clinicians/anesthesia/during/">
     Start a case, rounds, doses, steps, corrections, handover, the emergency manual and offline.
+  </Card>
+  <Card title="Drips, on the phone" href="/clinicians/anesthesia/drips/">
+    Start a drip, change its rate, stop it and type its total.
   </Card>
   <Card title="Short cases, on the phone" href="/clinicians/anesthesia/short-cases/">
     A sedation, a block or a line outside an operation, on one screen.
@@ -119,7 +146,8 @@ Stanford's own PDF, unchanged, and not part of the record:
     Who is watching, the watcher's screen and read-back.
   </Card>
   <Card title="After surgery" href="/clinicians/anesthesia/after/">
-    Recovery, Missing, Sign record, and the record on the web and on paper.
+    Recovery, where the patient went, Missing, Sign record, paper pages, and the record on the
+    web and on paper.
   </Card>
   <Card title="Local anesthetic limit check" href="/clinicians/anesthesia/limit-check/">
     What the one check shows, and what it does not do.
@@ -130,4 +158,5 @@ Stanford's own PDF, unchanged, and not part of the record:
 </Cards>
 
 Admins: [Beta features](/admin/beta-features/) and
-[Anesthesia record settings](/admin/anesthesia-settings/).
+[Anesthesia record settings](/admin/anesthesia-settings/). A mission's head of anesthesia and
+admins: [A mission's anesthesia settings](/admin/mission-anesthesia-settings/).

@@ -1,6 +1,6 @@
 ---
 title: Before surgery (in review)
-description: Write the anesthesia assessment on the web chart or in the phone app, mark the patient Ready, and read the two clearance marks.
+description: Write the anesthesia assessment on the web chart or in the iPhone app, mark the patient Ready, and read the two clearance marks.
 modules:
   - anesthesia_record
 keyFiles:
@@ -41,7 +41,7 @@ code:
 <BetaNote />
 
 The assessment before surgery is written on the web chart, in the **Anesthesia** section, or
-in the phone app, from the **Anesthesia record** bar of a chart. It is the same form and the
+in the iPhone app, from the **Anesthesia record** bar of a chart. It is the same form and the
 same record in both places.
 
 <Shot id="anesbefore-01-marks-and-assessment" where="web" alt="The Anesthesia section of a chart: Clearances before surgery with Triage: cleared and Anesthesia: ready, and the newest assessment marked Ready">
@@ -59,7 +59,7 @@ On the web:
 2. Select **New assessment**. Clinician accounts only; others can read it.
 3. Fill in what you assessed, then **Save the assessment**.
 
-In the phone app:
+In the iPhone app:
 
 1. Open the patient's chart and tap **Assessment** on the **Anesthesia record** bar.
 2. Tap **New assessment**. Clinician accounts only; others can read it.
@@ -91,10 +91,11 @@ On the phone:
 - It saves without a connection. The assessment then says **Waiting to sync** until the phone
   has sent it; the web shows it after that.
 - A fasting time is picked, not typed. **Pick a date and time** opens the phone's own date and
-  time wheels on an iPhone, and a date dialog and then a time dialog on Android.
+  time wheels. (An Android build, which is not distributed yet, shows a date dialog and then a
+  time dialog.)
 - A fasting time stays empty until you pick one and confirm it. The wheels open at the phone's
   time only as a place to start: **Done** keeps nothing until you turn a wheel, and **Cancel**
-  keeps nothing. On Android only **OK** in both dialogs keeps a time.
+  keeps nothing. In the Android dialogs only **OK** in both keeps a time.
 - The form reads back the day and time it will keep. **Clear** empties the field again.
 - A time later than now can be picked; the form refuses it when you save, as on the web.
 - With neither **Ready** nor **Not ready** picked, the assessment is kept as **Not ready**.
@@ -147,7 +148,16 @@ what it has just read from the server.
 - The server decides who may give the mark. If it refuses, the phone shows the server's
   sentence.
 
+<Shot id="anesbefore-03-phone-marks" where="ios-sim" alt="Assessment in the iPhone app, with the In review line at the top: Clearances before surgery with Triage: cleared and Anesthesia: ready, each with who and when, the button Take back the triage mark, and the newest assessment marked Ready under it">
+  iOS app in the simulator, local stack with made-up patients, signed in as triage staff, in an
+  organization that asks for both marks. A chart → Assessment on the Anesthesia record bar,
+  after Mark triage cleared.
+</Shot>
+
 ## Related
 
+- [Asking for anesthesia](/clinicians/anesthesia/asking-for-anesthesia/)
 - [During surgery, on the phone](/clinicians/anesthesia/during/)
+- [Anesthesia record settings](/admin/anesthesia-settings/#clearances-needed-before-surgery):
+  which marks a patient needs.
 - [Getting started: triage](/clinicians/triage/)
