@@ -76,6 +76,9 @@ export interface JoinCallResponse {
   transcriptionOffered?: boolean;
   /** Their answer on a previous load of this same call, if any. */
   transcriptionConsent?: 'granted' | 'declined' | 'withdrawn' | null;
+  /** The organization has visit notes on (visit-notes.md V11): the notes question also says
+   *  the doctor's phone may draft a note from them. Only with `transcriptionOffered`. */
+  draftNoteOffered?: boolean;
   photoConsentGranted: boolean;
 }
 
@@ -95,4 +98,25 @@ export interface CallHistorySummary {
   completedCalls: number;
   missedCalls: number;
   lastCallAt: string | null;
+}
+
+/**
+ * The wording versions of the question about notes from a call, stored with each answer
+ * (`video_call_sessions.transcription_consent_prompt_version`). The second adds the sentence
+ * about a drafted note (visit-notes.md V11); only an answer to that wording allows a draft.
+ */
+export const TRANSCRIPTION_CONSENT_PROMPT_VERSION = 'v1-2026-08';
+export const TRANSCRIPTION_CONSENT_PROMPT_VERSION_WITH_DRAFT = 'v2-2027-01-draft';
+
+/**
+ * What the patient's page sends the clinician's phone over the call's data channel when they
+ * answer (and again when someone joins). `draftNote` is true only when the question they
+ * answered said a note may be drafted from the notes (visit-notes.md V11).
+ */
+export interface TranscriptionConsentMessage {
+  t: 'consent';
+  v: 1;
+  transcription: 'granted' | 'declined';
+  draftNote?: boolean;
+  at: string;
 }

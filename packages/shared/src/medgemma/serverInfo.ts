@@ -33,6 +33,12 @@ export interface MedGemmaServerInfo {
   suggestNow: boolean;
   /** When the next batch is due (ISO), or null. */
   nextRunAt: string | null;
+  /**
+   * Visit notes (docs/features/medgemma/visit-notes.md, V12): the admin switched drafting a SOAP
+   * note from a call transcript on for this organization. Runs on the phone, so it doesn't need
+   * `available`; `hidden` still hides it. Absent on older servers: off.
+   */
+  visitNotes?: boolean;
 }
 
 /** What a server that says nothing about MedGemma means: nothing connected. */
@@ -75,6 +81,8 @@ export interface MedGemmaSettingsPatch {
   triageSpecialtyOn?: boolean;
   /** The "look first" flag (Beta, telehealth.md (d)). On by default once a model is connected. */
   lookFirstOn?: boolean;
+  /** Visit notes on phones (Beta, visit-notes.md V12). Off by default. */
+  visitNotesOn?: boolean;
   hideButtons?: boolean;
 }
 
@@ -85,7 +93,7 @@ export function readMedGemmaSettingsPatch(
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, error: 'Send the settings as an object' };
   const b = body as Record<string, unknown>;
   const out: MedGemmaSettingsPatch = {};
-  const known = new Set(['runsOn', 'scheduleHours', 'suggestNowFast', 'triageSpecialtyOn', 'lookFirstOn', 'hideButtons']);
+  const known = new Set(['runsOn', 'scheduleHours', 'suggestNowFast', 'triageSpecialtyOn', 'lookFirstOn', 'visitNotesOn', 'hideButtons']);
   for (const k of Object.keys(b)) if (!known.has(k)) return { ok: false, error: `Unknown setting: ${k}` };
   if (b.runsOn !== undefined) {
     if (!MEDGEMMA_RUNS_ON.includes(b.runsOn as MedGemmaRunsOn)) return { ok: false, error: 'Where it runs: own machine or this server' };
@@ -97,7 +105,7 @@ export function readMedGemmaSettingsPatch(
     }
     out.scheduleHours = b.scheduleHours as MedGemmaScheduleHours;
   }
-  for (const k of ['suggestNowFast', 'triageSpecialtyOn', 'lookFirstOn', 'hideButtons'] as const) {
+  for (const k of ['suggestNowFast', 'triageSpecialtyOn', 'lookFirstOn', 'visitNotesOn', 'hideButtons'] as const) {
     if (b[k] === undefined) continue;
     if (typeof b[k] !== 'boolean') return { ok: false, error: `${k} is on or off` };
     out[k] = b[k] as boolean;

@@ -106,6 +106,9 @@ export interface PatientCallNoteContent {
   segments: TranscriptSegment[];
   /** Clinician's own summary, added on review. */
   summary?: string;
+  /** The patient agreed to notes with the sentence about a drafted note (visit-notes.md V11).
+   *  A draft is offered only on a call note where this is true. */
+  draftNoteConsent?: boolean;
 }
 
 export type NoteContent =
