@@ -6,6 +6,7 @@ modules:
 keyFiles:
   - apps/web/components/patient-chart/anesthesia/AssessmentForm.tsx
   - apps/mobile/src/components/patient-chart/anesthesia/assessment/AssessmentFormView.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/assessment/FastingTimeField.tsx
   - apps/web/lib/anesthesia/clearance.ts
   - apps/web/app/api/anesthesia/clearance/route.ts
 code:
@@ -89,8 +90,13 @@ On the phone:
   back. Every item can be left empty.
 - It saves without a connection. The assessment then says **Waiting to sync** until the phone
   has sent it; the web shows it after that.
-- A fasting time is typed: the date as year-month-day, the time in 24 hours. **Today** and
-  **Yesterday** fill in the date. The form reads back the day and time it will keep.
+- A fasting time is picked, not typed. **Pick a date and time** opens the phone's own date and
+  time wheels on an iPhone, and a date dialog and then a time dialog on Android.
+- A fasting time stays empty until you pick one and confirm it. The wheels open at the phone's
+  time only as a place to start: **Done** keeps nothing until you turn a wheel, and **Cancel**
+  keeps nothing. On Android only **OK** in both dialogs keeps a time.
+- The form reads back the day and time it will keep. **Clear** empties the field again.
+- A time later than now can be picked; the form refuses it when you save, as on the web.
 - With neither **Ready** nor **Not ready** picked, the assessment is kept as **Not ready**.
   The form says so.
 
@@ -126,7 +132,7 @@ triage only, and the status works as it always did.
 
 - When a mark is missing, the web refuses the status change and says which one.
 - When both are asked for, triage staff give theirs with **Mark triage cleared** in the same
-  strip, and can **Take back the triage mark**. That is on the web only.
+  strip, and can **Take back the triage mark**. The button is on the web and on the phone.
 
 On the phone the marks need a connection: the server works them out, and the phone shows only
 what it has just read from the server.
@@ -135,6 +141,11 @@ what it has just read from the server.
 - While an assessment saved on the phone is still **Waiting to sync**, it shows no mark either:
   the server does not know that assessment yet.
 - The marks are words about the record. They lock and unlock nothing on the phone.
+- **Mark triage cleared** and **Take back the triage mark** need a connection. Without one the
+  phone says that nothing was sent, and it keeps nothing to send later: tap again once the
+  phone is online. After a save the phone reads both marks from the server again.
+- The server decides who may give the mark. If it refuses, the phone shows the server's
+  sentence.
 
 ## Related
 
