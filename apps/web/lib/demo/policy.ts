@@ -83,6 +83,10 @@ const WHY = {
     "A mission's Drugs page (admins): what the records of the visitor's own copies say was used and what was asked for. A read, nothing is stored",
   drugSheet:
     "A mission's drugs sheet (on site, needed, notes): real, in the visitor's own space; the reset puts the seed's rows back",
+  drugReports:
+    "Ask the clinic, for the people who keep a mission's drugs sheet: links, their reports, taking lines, in the visitor's own space; the reset removes them",
+  localReport:
+    "The page for local staff, outside sign-in: a link a visitor made opens with its code, and a report lands in that visitor's own space with the same caps as anywhere; the reset removes it",
   drugNames:
     "Names to tick for a mission's drugs sheet, for the people who keep it: the drug list, the templates' drug buttons, and the names the records of the visitor's own copies of completed missions hold. A read, nothing is stored",
   myCases:
@@ -406,6 +410,9 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/anesthesia/mission-drugs", "allow", WHY.missionDrugs),
   both("/api/anesthesia/drug-sheet", "allow", "allow", WHY.drugSheet),
   read("/api/anesthesia/drug-names", "allow", WHY.drugNames),
+  both("/api/anesthesia/drug-reports", "allow", "allow", WHY.drugReports),
+  both("/api/mission-drug-report/[id]", "allow", "allow", WHY.localReport),
+  write("/api/mission-drug-report/[id]/unlock", "allow", WHY.localReport),
   both("/api/anesthesia/limit-table", "allow", "allow", WHY.anesthesiaLimitTable),
   // Reading these three stays open (the phone and the chart need the lists); a rule that
   // names only the write is what adminSections.test.ts asks of a part shown without controls.

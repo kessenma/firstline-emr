@@ -166,6 +166,10 @@ export const WIPE_TABLES = [
   "anesthesia_list_changes",
   "mission_drug_sheet_rows",
   "mission_drug_sheet_changes",
+  // The page for local staff (drugs on a mission, phase DR5): the links visitors made and the
+  // reports sent through them, with their record of use. The seed writes none; all of them go.
+  "mission_drug_reports",
+  "mission_drug_report_attempts",
   // My cases (docs/features/my-cases/contract.md): the seed writes its two sample missions'
   // settings, markers, cases, assignments and draft again; what visitors planned goes. Rows of
   // visitors' spaces still in use are set aside and put back (lib/demo/spaces.ts).

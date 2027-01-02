@@ -51,6 +51,7 @@ export * from "./demoVisitors";
 export * from "./demoPatientPool";
 export * from "./anesthesia";
 export * from "./anesthesiaRound2";
+export * from "./missionDrugReports";
 export * from "./myCases";
 export * from "./specialties";
 export * from "./providerKinds";

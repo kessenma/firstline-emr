@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0119_display_formats_and_draft_languages
+-- covers-journal-through: 0120_mission_drug_reports
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -2251,6 +2251,46 @@ CREATE TABLE "mission_drug_sheet_rows" (
 	CONSTRAINT "mission_drug_sheet_rows_drug_space" UNIQUE NULLS NOT DISTINCT("scope_key","name","strength","demo_space")
 );
 
+CREATE TABLE "mission_drug_report_attempts" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"report_id" uuid NOT NULL,
+	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"ip_hash" text,
+	"what" varchar(16) NOT NULL,
+	"earlier" jsonb
+);
+
+CREATE TABLE "mission_drug_reports" (
+	"demo_space" uuid,
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"mission_id" uuid,
+	"scope_key" varchar(40) NOT NULL,
+	"link_hash" text NOT NULL,
+	"code_hash" text NOT NULL,
+	"code_salt" text NOT NULL,
+	"for_name" varchar(120) NOT NULL,
+	"for_role" varchar(80),
+	"made_by_id" uuid,
+	"made_by_name" text,
+	"made_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"ended_at" timestamp with time zone,
+	"consecutive_failures" integer DEFAULT 0 NOT NULL,
+	"lifetime_failures" integer DEFAULT 0 NOT NULL,
+	"retry_after" timestamp with time zone,
+	"lines" jsonb,
+	"sender_name" varchar(120),
+	"sender_role" varchar(80),
+	"sent_at" timestamp with time zone,
+	"send_count" integer DEFAULT 0 NOT NULL,
+	"taken" jsonb,
+	"state" varchar(16) DEFAULT 'open' NOT NULL,
+	"reviewed_by_id" uuid,
+	"reviewed_by_name" text,
+	"reviewed_at" timestamp with time zone,
+	CONSTRAINT "mission_drug_reports_link" UNIQUE("link_hash")
+);
+
 CREATE TABLE "case_assignments" (
 	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -2840,6 +2880,10 @@ ALTER TABLE "mission_drug_sheet_changes" ADD CONSTRAINT "mission_drug_sheet_chan
 ALTER TABLE "mission_drug_sheet_changes" ADD CONSTRAINT "mission_drug_sheet_changes_by_id_users_id_fk" FOREIGN KEY ("by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "mission_drug_sheet_rows" ADD CONSTRAINT "mission_drug_sheet_rows_mission_id_missions_id_fk" FOREIGN KEY ("mission_id") REFERENCES "public"."missions"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "mission_drug_sheet_rows" ADD CONSTRAINT "mission_drug_sheet_rows_updated_by_id_users_id_fk" FOREIGN KEY ("updated_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "mission_drug_report_attempts" ADD CONSTRAINT "mission_drug_report_attempts_report_id_mission_drug_reports_id_fk" FOREIGN KEY ("report_id") REFERENCES "public"."mission_drug_reports"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "mission_drug_reports" ADD CONSTRAINT "mission_drug_reports_mission_id_missions_id_fk" FOREIGN KEY ("mission_id") REFERENCES "public"."missions"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "mission_drug_reports" ADD CONSTRAINT "mission_drug_reports_made_by_id_users_id_fk" FOREIGN KEY ("made_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "mission_drug_reports" ADD CONSTRAINT "mission_drug_reports_reviewed_by_id_users_id_fk" FOREIGN KEY ("reviewed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "case_assignments" ADD CONSTRAINT "case_assignments_case_id_surgical_cases_id_fk" FOREIGN KEY ("case_id") REFERENCES "public"."surgical_cases"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "case_assignments" ADD CONSTRAINT "case_assignments_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "case_assignments" ADD CONSTRAINT "case_assignments_mission_id_missions_id_fk" FOREIGN KEY ("mission_id") REFERENCES "public"."missions"("id") ON DELETE set null ON UPDATE no action;
@@ -3175,6 +3219,9 @@ CREATE INDEX "case_infusion_steps_case_happened_idx" ON "case_infusion_steps" US
 CREATE UNIQUE INDEX "case_infusion_steps_replaces_idx" ON "case_infusion_steps" USING btree ("replaces") WHERE "case_infusion_steps"."replaces" IS NOT NULL;
 CREATE INDEX "case_infusion_steps_infusion_idx" ON "case_infusion_steps" USING btree ("infusion_id");
 CREATE INDEX "mission_drug_sheet_changes_row_idx" ON "mission_drug_sheet_changes" USING btree ("row_id","at");
+CREATE INDEX "mission_drug_report_attempts_report_idx" ON "mission_drug_report_attempts" USING btree ("report_id","at");
+CREATE INDEX "mission_drug_report_attempts_ip_idx" ON "mission_drug_report_attempts" USING btree ("ip_hash","at");
+CREATE INDEX "mission_drug_reports_scope_idx" ON "mission_drug_reports" USING btree ("scope_key","made_at");
 CREATE INDEX "case_assignments_case_idx" ON "case_assignments" USING btree ("case_id");
 CREATE INDEX "case_assignments_user_idx" ON "case_assignments" USING btree ("user_id","removed_at");
 CREATE UNIQUE INDEX "case_assignments_case_user_live_idx" ON "case_assignments" USING btree ("case_id","user_id") WHERE "case_assignments"."removed_at" is null and "case_assignments"."user_id" is not null;

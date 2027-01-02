@@ -36,6 +36,7 @@ import { formatWhen } from "@/components/anesthesia-settings/MissionAnesthesiaSe
 import { saveSettings } from "@/components/anesthesia-settings/settingsApi";
 import { ANESTHESIA_RECORD_MODULE, useModule } from "@/components/modules/useModule";
 import { tickedAfter, tickedNameSave, type Ticked } from "./addNames";
+import { DrugReportsPanel } from "./DrugReportsPanel";
 import { AddNamesView, type NamesLoad } from "./AddNamesView";
 import { SheetApiError, addFromList, loadDrugNames, loadRowHistory, loadSheet, saveRow, type SheetSaveBody } from "./drugSheetApi";
 import { loadMissionDrugs } from "./MissionDrugsButton";
@@ -471,6 +472,20 @@ export function MissionDrugSheetPage({ mission, isAdmin, printFontClass }: Missi
             />
           ) : null,
       }}
+      // "Ask the clinic": only for someone who keeps the sheet. A taken line changed the sheet, so it is read again.
+      reports={
+        !canKeep ? undefined : (
+          <DrugReportsPanel
+            mission={mission}
+            formatWhen={formatWhen}
+            onSheetChanged={() => {
+              loadSheet(mission.id)
+                .then((fresh) => put(() => fresh))
+                .catch(() => undefined);
+            }}
+          />
+        )
+      }
       packing={{
         open: () => setListAt((was) => (was ? null : new Date())),
         list: listAt && sheet ? <NeededListPanel mission={mission} rows={sheet.rows} now={listAt} formatWhen={formatWhen} fontClass={printFontClass} onClose={() => setListAt(null)} /> : null,
