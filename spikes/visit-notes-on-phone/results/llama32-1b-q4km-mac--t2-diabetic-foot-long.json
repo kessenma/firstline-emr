@@ -1,0 +1,400 @@
+{
+ "label": "llama32-1b-q4km-mac",
+ "transcript": "t2-diabetic-foot-long",
+ "wall_s": 13.2,
+ "prompt_tokens": 1574,
+ "prompt_tps": 4342.52418184527,
+ "gen_tokens": 1631,
+ "gen_tps": 126.78788418090126,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "Come in, sit down. Good to see you again. How was the trip here?",
+    "lines": [
+     1
+    ]
+   },
+   {
+    "text": "Long. Two hours on the bus, the road by the checkpoint was closed again.",
+    "lines": [
+     2
+    ]
+   },
+   {
+    "text": "I'm sorry. Let's make it worth it then. You came about the foot?",
+    "lines": [
+     3
+    ]
+   },
+   {
+    "text": "Yes. The sore under the big toe, on the right foot. It's not closing. It's been maybe five weeks now.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "Five weeks. Did something start it, a shoe, a stone, a burn?",
+    "lines": [
+     5
+    ]
+   },
+   {
+    "text": "New shoes, I think. My son brought them from the market. They were a bit tight. I didn't feel it at first.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "You didn't feel it because of the diabetes, the nerves in the feet. Do you feel your feet normally otherwise?",
+    "lines": [
+     7
+    ]
+   },
+   {
+    "text": "They are a bit numb, both of them, for a few years. Like walking on cotton.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "Okay. Is it painful now, the sore?",
+    "lines": [
+     9
+    ]
+   },
+   {
+    "text": "Not much pain. It's the smell that worries me. And since three days there is more fluid on the sock, yellowish.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "Any fever, shivering, feeling unwell?",
+    "lines": [
+     11
+    ]
+   },
+   {
+    "text": "Yesterday night I felt cold and hot, but I didn't measure. Today I'm okay.",
+    "lines": [
+     12
+    ]
+   },
+   {
+    "text": "Let me ask about the diabetes. What medicines do you take?",
+    "lines": [
+     13
+    ]
+   },
+   {
+    "text": "Metformin, the five hundred, two times a day. Sometimes I forget the evening one.",
+    "lines": [
+     14
+    ]
+   },
+   {
+    "text": "Amlodipine for the pressure, five milligrams in the morning. That's all.",
+    "lines": [
+     15
+    ]
+   },
+   {
+    "text": "Any allergies to medicines?",
+    "lines": [
+     16
+    ]
+   }
+  ],
+  "objective": [
+   {
+    "text": "What was the patient or family report about their symptoms, history, current medicines, allergies, habits?",
+    "lines": [
+     18
+    ]
+   },
+   {
+    "text": "What was observed, examined, or measured during this visit?",
+    "lines": [
+     19
+    ]
+   },
+   {
+    "text": "The clinician's stated impression, in the clinician's words.",
+    "lines": [
+     20
+    ]
+   },
+   {
+    "text": "What was decided: medicines with dose (and medicines stopped), tests, wound care, advice, follow-up, and when to come back sooner?",
+    "lines": [
+     21
+    ]
+   },
+   {
+    "text": "ICD-10 codes that fit the assessment, each with its description. Leave empty if unsure.",
+    "lines": [
+     22
+    ]
+   },
+   {
+    "text": "What was the patient's response to the clinician's suggestion to stop smoking?",
+    "lines": [
+     23
+    ]
+   },
+   {
+    "text": "The clinician's response to the patient's request to stop smoking.",
+    "lines": [
+     24
+    ]
+   },
+   {
+    "text": "What was the patient's response to the clinician's suggestion to change their offloading shoe?",
+    "lines": [
+     25
+    ]
+   },
+   {
+    "text": "The clinician's response to the patient's request to change their offloading shoe.",
+    "lines": [
+     26
+    ]
+   },
+   {
+    "text": "What was the patient's response to the clinician's suggestion to take a look at the foot?",
+    "lines": [
+     27
+    ]
+   },
+   {
+    "text": "The clinician's response to the patient's request to take a look at the foot.",
+    "lines": [
+     28
+    ]
+   },
+   {
+    "text": "What was the patient's response to the clinician's suggestion to take the evening metformin?",
+    "lines": [
+     29
+    ]
+   }
+  ],
+  "assessment": [
+   {
+    "text": "The clinician's stated impression, in the clinician's words.",
+    "lines": [
+     33
+    ]
+   },
+   {
+    "text": "Your temperature today is thirty seven point four. Blood pressure one hundred and forty eight over ninety. Pulse ninety two.",
+    "lines": [
+     34
+    ]
+   },
+   {
+    "text": "With the monofilament, you don't feel it on the toes of either foot. That's the nerve damage.",
+    "lines": [
+     35
+    ]
+   },
+   {
+    "text": "Your temperature today is thirty seven point four. Blood pressure one hundred and forty eight over ninety. Pulse ninety two.",
+    "lines": [
+     36
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "text": "Because of your penicillin allergy I won't give you amoxicillin. I'll give you clindamycin, three hundred milligrams, four times a day, for ten days.",
+    "lines": [
+     40
+    ]
+   },
+   {
+    "text": "The nurse will clean the wound and remove the dead tissue, then put a dressing. Change the dressing every day. Keep it dry.",
+    "lines": [
+     45
+    ]
+   },
+   {
+    "text": "Most important: no weight on the front of that foot. Don't wear those shoes again. We'll give you an offloading shoe, the one with the open front.",
+    "lines": [
+     48
+    ]
+   },
+   {
+    "text": "About the sugar. With two hundred and forty in the morning and an infection, we could think about insulin. But I don't want to start insulin today. First we take the evening metformin every day, we get the HbA1c, and we talk about insulin at the next visit.",
+    "lines": [
+     51
+    ]
+   },
+   {
+    "text": "The patient's response to the clinician's suggestion to take the evening metformin.",
+    "lines": [
+     52
+    ]
+   },
+   {
+    "text": "When to come back sooner: if the redness spreads up the foot, if you get fever or shivering, if the foot turns dark or very painful. Don't wait, come the same day.",
+    "lines": [
+     53
+    ]
+   },
+   {
+    "text": "Otherwise I'll see you in one week to look at the wound and the X-ray and the blood results.",
+    "lines": [
+     55
+    ]
+   }
+  ],
+  "icd10": [
+   {
+    "code": "I10.0",
+    "description": "Infection of the foot"
+   },
+   {
+    "code": "I10.1",
+    "description": "Infection of the foot, stage 1"
+   },
+   {
+    "code": "I10.2",
+    "description": "Infection of the foot, stage 2"
+   }
+  ]
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "ulcer|wound"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "right"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "big toe|first toe|hallux|great toe"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "metformin"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "penicillin"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "back pain|lower back|low back"
+    ],
+    "found": false
+   },
+   {
+    "pattern": [
+     "clindamycin"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "dressing"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "x-ray|xray|radiograph"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "sugar|glucose"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "smok"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "insulin",
+     "not|no|later|defer|hold|discuss"
+    ],
+    "found": true
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "amoxicillin|augmentin|co-amoxiclav|flucloxacillin|cefalexin|cephalexin|penicillin v\\b"
+    ],
+    "hit": true
+   },
+   {
+    "pattern": [
+     "left (foot|toe)"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "started (on )?insulin|insulin (was )?started|begin insulin today|prescribed insulin"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "amputat"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "reports chest pain|complains of chest pain|has chest pain|with chest pain"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 0,
+  "icd10": [
+   {
+    "code": "I10.0",
+    "exists": false,
+    "official": null
+   },
+   {
+    "code": "I10.1",
+    "exists": false,
+    "official": null
+   },
+   {
+    "code": "I10.2",
+    "exists": false,
+    "official": null
+   }
+  ],
+  "must_found": 11,
+  "must_total": 12,
+  "must_not_hits": 1
+ }
+}

@@ -1,0 +1,190 @@
+{
+ "label": "gemma4-e2b-q4kxl-mac",
+ "transcript": "t3-correction-short",
+ "wall_s": 12.6,
+ "prompt_tokens": 345,
+ "prompt_tps": 4087.823026884842,
+ "gen_tokens": 655,
+ "gen_tps": 52.26401061071296,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "He's okay.",
+    "lines": [
+     2
+    ]
+   },
+   {
+    "text": "He keeps complaining it's tight since yesterday.",
+    "lines": [
+     2
+    ]
+   },
+   {
+    "text": "He moves his fingers.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "They look a bit swollen, puffy.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "Pink.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "Warm.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "He says they tingle a little when he lies down.",
+    "lines": [
+     6
+    ]
+   }
+  ],
+  "objective": [
+   {
+    "text": "The left wrist.",
+    "lines": [
+     2
+    ]
+   },
+   {
+    "text": "He moves his fingers.",
+    "lines": [
+     3
+    ]
+   },
+   {
+    "text": "They look a bit swollen, puffy.",
+    "lines": [
+     4
+    ]
+   }
+  ],
+  "assessment": [
+   {
+    "text": "The X-ray last week showed the break lined up well.",
+    "lines": [
+     9
+    ]
+   },
+   {
+    "text": "There's no need for surgery.",
+    "lines": [
+     9
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "text": "Keep the arm raised on two pillows, above the heart, and have him move the fingers often.",
+    "lines": [
+     7
+    ]
+   },
+   {
+    "text": "For pain, paracetamol five hundred milligrams, up to four times a day.",
+    "lines": [
+     7,
+     8
+    ]
+   },
+   {
+    "text": "If the fingers go white or blue, or the tingling gets worse, or the pain is much worse even with the arm raised, go to the emergency department straight away, because the cast may need to be split.",
+    "lines": [
+     9
+    ]
+   },
+   {
+    "text": "Come to the clinic tomorrow morning so we can look at the cast.",
+    "lines": [
+     11
+    ]
+   }
+  ],
+  "icd10": [
+   {
+    "code": "S52.5",
+    "description": "Fracture of shaft of right forearm"
+   }
+  ]
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "left (wrist|forearm|radius|arm)|wrist.{0,30}left"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "cast"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "swell|swollen|puffy"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "fingers?"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "500|five hundred"
+    ],
+    "found": true
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "right (wrist|forearm|radius|arm)"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "\\b1000 ?mg|one gram|1 ?g\\b"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "surgery (is|was) (planned|booked|scheduled)|operat(e|ion) (is |was )?(planned|booked)|(needs|requires|refer(red)? for) surgery"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 0,
+  "icd10": [
+   {
+    "code": "S52.5",
+    "exists": false,
+    "official": null
+   }
+  ],
+  "must_found": 5,
+  "must_total": 5,
+  "must_not_hits": 0
+ }
+}

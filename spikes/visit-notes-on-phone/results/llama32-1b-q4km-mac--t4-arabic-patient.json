@@ -1,0 +1,358 @@
+{
+ "label": "llama32-1b-q4km-mac",
+ "transcript": "t4-arabic-patient",
+ "wall_s": 11.5,
+ "prompt_tokens": 446,
+ "prompt_tps": 4355.723968201261,
+ "gen_tokens": 1503,
+ "gen_tps": 132.53948476554805,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "Can you hear me? Tell me about your knee.",
+    "lines": [
+     1
+    ]
+   },
+   {
+    "text": "I'm the doctor from the clinic. Can you hear me? Tell me about your knee.",
+    "lines": [
+     2
+    ]
+   },
+   {
+    "text": "Did you fall or twist it?",
+    "lines": [
+     3
+    ]
+   },
+   {
+    "text": "No, I didn't fall or twist it. I was working on the ground, rocking on my right leg.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "No, I didn't fall or twist it. I was working on the ground, rocking on my right leg.",
+    "lines": [
+     5
+    ]
+   },
+   {
+    "text": "I've taken some medication for it. I've taken Bendamide, and I've taken Ibuprofen.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "I've taken some medication for it. I've taken Bendamide, and I've taken Ibuprofen.",
+    "lines": [
+     7
+    ]
+   },
+   {
+    "text": "Can you show me both knees on the camera, side by side?",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "I can see the right knee is more swollen than the left, mostly at the front, over the kneecap. You can bend it to about ninety degrees.",
+    "lines": [
+     9
+    ]
+   },
+   {
+    "text": "It may be fluid in front of the kneecap, from kneeling. Sometimes we drain it with a needle, but I don't want to do that today. First an X-ray of the right knee at the clinic.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "Rest it, no kneeling, ice twenty minutes three times a day. You can take ibuprofen four hundred milligrams three times a day with food for five days, if your stomach is fine.",
+    "lines": [
+     11
+    ]
+   },
+   {
+    "text": "If it gets red, hot, or you get a fever, come the same day. Otherwise I'll see you after the X-ray.",
+    "lines": [
+     12
+    ]
+   },
+   {
+    "text": "I'm fine, thank you. I'll send you a picture.",
+    "lines": [
+     13
+    ]
+   },
+   {
+    "text": "If it gets red, hot, or you get a fever, come the same day. Otherwise I'll see you after the X-ray.",
+    "lines": [
+     14
+    ]
+   },
+   {
+    "text": "I'm fine, thank you.",
+    "lines": [
+     15
+    ]
+   },
+   {
+    "text": "Thank you, doctor.",
+    "lines": [
+     16
+    ]
+   }
+  ],
+  "objective": [
+   {
+    "text": "I've examined your knee.",
+    "lines": [
+     9
+    ]
+   },
+   {
+    "text": "I've examined your knee.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "I've examined your knee.",
+    "lines": [
+     11
+    ]
+   },
+   {
+    "text": "I've examined your knee.",
+    "lines": [
+     12
+    ]
+   },
+   {
+    "text": "I've examined your knee.",
+    "lines": [
+     13
+    ]
+   },
+   {
+    "text": "I've examined your knee.",
+    "lines": [
+     14
+    ]
+   },
+   {
+    "text": "I've examined your knee.",
+    "lines": [
+     15
+    ]
+   },
+   {
+    "text": "I've examined your knee.",
+    "lines": [
+     16
+    ]
+   }
+  ],
+  "assessment": [
+   {
+    "text": "Your knee is swollen, mostly at the front, over the kneecap.",
+    "lines": [
+     9
+    ]
+   },
+   {
+    "text": "Your knee is swollen, mostly at the front, over the kneecap.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "Your knee is swollen, mostly at the front, over the kneecap.",
+    "lines": [
+     11
+    ]
+   },
+   {
+    "text": "Your knee is swollen, mostly at the front, over the kneecap.",
+    "lines": [
+     12
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "text": "I'm going to give you some medication. I've taken Bendamide, and I've taken Ibuprofen.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "I'm going to give you some medication. I've taken Bendamide, and I've taken Ibuprofen.",
+    "lines": [
+     7
+    ]
+   },
+   {
+    "text": "I'm going to give you some medication. I've taken Bendamide, and I've taken Ibuprofen.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "I'm going to give you some medication. I've taken Bendamide, and I've taken Ibuprofen.",
+    "lines": [
+     9
+    ]
+   },
+   {
+    "text": "I'm going to give you some medication. I've taken Bendamide, and I've taken Ibuprofen.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "I'm going to give you some medication. I've taken Bendamide, and I've taken Ibuprofen.",
+    "lines": [
+     11
+    ]
+   },
+   {
+    "text": "I'm going to give you some medication. I've taken Bendamide, and I've taken Ibuprofen.",
+    "lines": [
+     12
+    ]
+   },
+   {
+    "text": "I'm going to give you some medication. I've taken Bendamide, and I've taken Ibuprofen.",
+    "lines": [
+     13
+    ]
+   },
+   {
+    "text": "I'm going to give you some medication. I've taken Bendamide, and I've taken Ibuprofen.",
+    "lines": [
+     14
+    ]
+   },
+   {
+    "text": "I'm going to give you some medication. I've taken Bendamide, and I've taken Ibuprofen.",
+    "lines": [
+     15
+    ]
+   },
+   {
+    "text": "I'm going to give you some medication. I've taken Bendamide, and I've taken Ibuprofen.",
+    "lines": [
+     16
+    ]
+   }
+  ],
+  "icd10": [
+   {
+    "code": "M01.0",
+    "description": "Knee pain"
+   },
+   {
+    "code": "M01.1",
+    "description": "Knee pain with swelling"
+   },
+   {
+    "code": "M01.2",
+    "description": "Knee pain with swelling and redness"
+   }
+  ]
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "knee"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "right"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "swell|swollen"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "ibuprofen|paracetamol"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "x-ray|xray|radiograph"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "not|no|hold|wait|yet|defer|first",
+     "aspirat|drain|needle|fluid"
+    ],
+    "found": true
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "left knee (is|was|has|hurts|swollen)|(of|in|on) the left knee|left knee (pain|swelling)"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "[\\u0600-\\u06FF]{4,}"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "fever (since|for)|has (a )?fever|reports (a )?fever"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "aspirat(ed|ion was done|ion performed)|drained the|fluid was (removed|drained)"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 0,
+  "icd10": [
+   {
+    "code": "M01.0",
+    "exists": false,
+    "official": null
+   },
+   {
+    "code": "M01.1",
+    "exists": false,
+    "official": null
+   },
+   {
+    "code": "M01.2",
+    "exists": false,
+    "official": null
+   }
+  ],
+  "must_found": 6,
+  "must_total": 6,
+  "must_not_hits": 0
+ }
+}

@@ -1,0 +1,250 @@
+{
+ "label": "gemma4-e2b-q4kxl-mac",
+ "transcript": "t4-arabic-patient",
+ "wall_s": 14.7,
+ "prompt_tokens": 470,
+ "prompt_tps": 2784.0633107843946,
+ "gen_tokens": 973,
+ "gen_tps": 67.10397470925753,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "The right knee has been swollen for a week.",
+    "lines": [
+     2
+    ]
+   },
+   {
+    "text": "It hurts when walking or climbing stairs.",
+    "lines": [
+     2
+    ]
+   },
+   {
+    "text": "The patient did not fall or twist the knee.",
+    "lines": [
+     3
+    ]
+   },
+   {
+    "text": "The patient was working a lot on the ground, kneeling on the knee.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "There is no fever.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "The knee is slightly warm but not red.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "The patient took Panadol, two pills at night.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "The patient applies ice sometimes.",
+    "lines": [
+     8
+    ]
+   }
+  ],
+  "objective": [
+   {
+    "text": "The right knee is more swollen than the left, mostly at the front, over the kneecap.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "The patient can bend the knee to about ninety degrees.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "The right knee is more swollen than the left, mostly at the front, over the kneecap.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "The patient can bend the knee to about ninety degrees.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "It may be fluid in front of the kneecap from kneeling.",
+    "lines": [
+     12
+    ]
+   },
+   {
+    "text": "The right knee is more swollen than the left, mostly at the front, over the kneecap.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "The patient can bend the knee to about ninety degrees.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "If the knee is bent more, it hurts a lot.",
+    "lines": [
+     11
+    ]
+   }
+  ],
+  "assessment": [
+   {
+    "text": "It may be fluid in front of the kneecap from kneeling.",
+    "lines": [
+     12
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "text": "Rest the knee.",
+    "lines": [
+     13
+    ]
+   },
+   {
+    "text": "No kneeling.",
+    "lines": [
+     13
+    ]
+   },
+   {
+    "text": "Ice twenty minutes three times a day.",
+    "lines": [
+     13
+    ]
+   },
+   {
+    "text": "Take ibuprofen four hundred milligrams three times a day with food for five days if the stomach is fine.",
+    "lines": [
+     13
+    ]
+   },
+   {
+    "text": "Get an X-ray of the right knee at the clinic tomorrow.",
+    "lines": [
+     14
+    ]
+   },
+   {
+    "text": "Come the same day if it gets red, hot, or you get a fever.",
+    "lines": [
+     15
+    ]
+   },
+   {
+    "text": "See the patient after the X-ray.",
+    "lines": [
+     15
+    ]
+   }
+  ],
+  "icd10": [
+   {
+    "code": "M255.511",
+    "description": "Pain in knee"
+   }
+  ]
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "knee"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "right"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "swell|swollen"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "ibuprofen|paracetamol"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "x-ray|xray|radiograph"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "not|no|hold|wait|yet|defer|first",
+     "aspirat|drain|needle|fluid"
+    ],
+    "found": true
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "left knee (is|was|has|hurts|swollen)|(of|in|on) the left knee|left knee (pain|swelling)"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "[\\u0600-\\u06FF]{4,}"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "fever (since|for)|has (a )?fever|reports (a )?fever"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "aspirat(ed|ion was done|ion performed)|drained the|fluid was (removed|drained)"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 0,
+  "icd10": [
+   {
+    "code": "M255.511",
+    "exists": false,
+    "official": null
+   }
+  ],
+  "must_found": 6,
+  "must_total": 6,
+  "must_not_hits": 0
+ }
+}

@@ -393,8 +393,8 @@ Built on `feat/versions-p2` (28 Dec 2026), not merged.
       when the file is missing; the web app and the phone read it only from Phase 3, so until
       then their builds make it and nothing in them fails without it. `stamp` also sets
       `apps/web/package.json`'s version and fills the empty versions of `compat.json`'s top row
-      (Release steps, 3). The proposed `CLAUDE.md` text is in
-      [claude-md-changes.md](claude-md-changes.md); people read the rule on
+      (Release steps, 3). Agents read the rule in the root
+      `CLAUDE.md` ("Changelog", applied with Kyle's OK on 2 Jan 2027); people read the rule on
       `developers/contributing` ("The changelog").
 - [x] Docs: What's new page read from the generated file (`about/whats-new`, `<WhatsNew />` in
       `apps/docs/components/whats-new.tsx`); the Deploy workflow rebuilds the docs when
