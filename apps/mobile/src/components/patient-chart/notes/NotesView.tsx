@@ -1,7 +1,7 @@
 // apps/mobile/src/components/patient-chart/notes/NotesView.tsx
 // Notes section for patient chart - matches web CombinedNotesView
 
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -26,7 +26,6 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { useAuth } from '../../../contexts/AuthContext';
 import { usePatientChart } from '../PatientChartContext';
 import { useNoteFormViewModel } from './useNoteFormViewModel';
-import { useNoteMutations } from '../../../hooks/useNotes';
 import { usePowerSync } from '../../../hooks/powersync';
 import { PATIENT_ENCOUNTERS_SQL } from '../../../hooks/usePatientEncounters';
 import { dictationVisitId } from '../visits/dictationVisit';
@@ -36,6 +35,7 @@ import { NoteContributors } from './NoteContributors';
 import { EditHistoryAccordion } from './EditHistoryAccordion';
 import { DraftedNoteCard } from './DraftedNoteCard';
 import { VoiceDictationSheet } from './voice-dictation/VoiceDictationSheet';
+import { useDictationSheetActions } from './voice-dictation/useDictationSheetActions';
 import { FeatureFlags } from '../../../config/featureFlags';
 import { NOTE_TYPE_LABELS, formatDate, getNotePreview } from './noteUtils';
 import type { Note } from '../../../types/notes';
@@ -96,7 +96,6 @@ export const NotesView: React.FC = () => {
   const { handleDeleteNote, handlePublishNote } =
     useNoteFormViewModel(patientId);
   const { user } = useAuth();
-  const { createNote, updateNote } = useNoteMutations();
   const { service } = usePowerSync();
 
   // A note dictation saves without the note form gets the form's default visit: today's open
@@ -187,183 +186,71 @@ export const NotesView: React.FC = () => {
     setShowNoteCreation(true);
   }, []);
 
-  const handleVoiceDictationResult = useCallback((fields: DictationResult) => {
-    // Open the note creation sheet pre-filled with dictation results
-    setEditingNote(undefined);
-    setFocusField(undefined);
-    setShowVoiceDictation(false);
-    setShowNoteCreation(true);
-    // Store fields to pass to the creation sheet
-    pendingDictationRef.current = fields;
+  // Open the note form once the dictation sheet has fully gone (its onDismissed), not in the same
+  // tick: two sheets moving at once left a blank form half-drawn behind the dictation sheet.
+  // `formPrepRef` settles once the form's note and text are set (the dictated draft is written).
+  const openFormAfterVoiceRef = useRef(false);
+  const openFormTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const formPrepRef = useRef<Promise<void>>(Promise.resolve());
+  const openPendingForm = useCallback(() => {
+    if (openFormTimerRef.current) {
+      clearTimeout(openFormTimerRef.current);
+      openFormTimerRef.current = null;
+    }
+    if (!openFormAfterVoiceRef.current) return;
+    openFormAfterVoiceRef.current = false;
+    void formPrepRef.current.then(() => setShowNoteCreation(true));
   }, []);
-
-  const handleVoiceSaveDraft = useCallback(async (fields: DictationResult) => {
-    if (!patientId || !user?.email) return;
-    const authorName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
-    const authorId = user._id || user.id || '';
-    try {
-      const content = {
-        attendingPhysician: authorName,
-        procedureName: fields.procedureName || '',
-        diagnosis: fields.diagnosis || '',
-        cptCodes: [],
-        icd10Codes: [],
-        notes: fields.notes || '',
-        plan: fields.plan || '',
-      };
-      const noteId = await createNote({
-        patientId,
-        noteType: 'procedure',
-        content,
-        authorId,
-        authorName,
-        email: user.email,
-        draft: true,
-        encounterId: await visitForDictatedNote(),
-      });
-      setShowVoiceDictation(false);
-      if (noteId) {
-        setSelectedTab('drafts');
-        setHighlightNoteId(noteId);
-      }
-    } catch (err) {
-      console.error('[NotesView] voice save draft failed:', err);
-    }
-  }, [patientId, user, createNote, visitForDictatedNote]);
-
-  // Direct publish from voice dictation (no NoteCreationSheet intermediate step)
-  const handleVoicePublish = useCallback(async (fields: DictationResult) => {
-    if (!patientId || !user?.email) return;
-    const authorName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
-    const authorId = user._id || user.id || '';
-    try {
-      const content = {
-        attendingPhysician: authorName,
-        procedureName: fields.procedureName || '',
-        diagnosis: fields.diagnosis || '',
-        cptCodes: [],
-        icd10Codes: [],
-        notes: fields.notes || '',
-        plan: fields.plan || '',
-      };
-      const noteId = await createNote({
-        patientId,
-        noteType: 'procedure',
-        content,
-        authorId,
-        authorName,
-        email: user.email,
-        draft: false,
-        encounterId: await visitForDictatedNote(),
-      });
-      setShowVoiceDictation(false);
-      setSelectedTab('published');
-      if (noteId) setHighlightNoteId(noteId);
-    } catch (err) {
-      console.error('[NotesView] voice publish failed:', err);
-    }
-  }, [patientId, user, createNote, visitForDictatedNote]);
-
-  // Direct publish from voice dictation when editing an existing draft — publish the draft
-  const handleDraftVoicePublish = useCallback(async (fields: DictationResult) => {
-    const draft = voiceDictateNoteRef.current;
-    if (!draft) {
-      await handleVoicePublish(fields);
-      return;
-    }
-    const existing = (draft.content ?? {}) as Record<string, any>;
-    const mergedContent = { ...existing };
-    for (const key of ['procedureName', 'diagnosis', 'notes', 'plan'] as const) {
-      const prev = (existing[key] || '').trim();
-      const next = (fields[key] || '').trim();
-      if (prev && next) mergedContent[key] = `${prev} ${next}`;
-      else if (next) mergedContent[key] = next;
-    }
-    try {
-      const authorId = user?._id || user?.id || '';
-      const authorName = user ? (`${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || '') : '';
-      await updateNote(draft.id, {
-        content: mergedContent as any,
-        draft: false,
-        editorId: authorId,
-        editorName: authorName,
-      });
-      setShowVoiceDictation(false);
-      setSelectedTab('published');
-      setHighlightNoteId(draft.id);
-    } catch (err) {
-      console.error('[NotesView] voice draft publish failed:', err);
-    }
-    voiceDictateNoteRef.current = null;
-  }, [handleVoicePublish, user, updateNote]);
+  const openFormAfterVoice = useCallback((prep?: Promise<void>) => {
+    formPrepRef.current = prep ?? Promise.resolve();
+    openFormAfterVoiceRef.current = true;
+    setShowVoiceDictation(false);
+    // Safety net: open anyway if the sheet never reports that it has gone.
+    if (openFormTimerRef.current) clearTimeout(openFormTimerRef.current);
+    openFormTimerRef.current = setTimeout(openPendingForm, 900);
+  }, [openPendingForm]);
+  useEffect(() => () => {
+    if (openFormTimerRef.current) clearTimeout(openFormTimerRef.current);
+  }, []);
 
   const pendingDictationRef = useRef<DictationResult | null>(null);
-  const voiceDictateNoteRef = useRef<Note | null>(null);
 
-  // Open voice dictation for an existing draft note
-  const handleVoiceDictateForDraft = useCallback((note: Note) => {
-    voiceDictateNoteRef.current = note;
+  // Dictation keeps its text in ONE draft note while it runs (crash safety); Save draft, Publish
+  // and "Open in the note form" all use that draft (voice-dictation/useDictationSheetActions.ts).
+  const dictationAuthor = useMemo(() => {
+    if (!user?.email) return null;
+    const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
+    return { id: user._id || user.id || '', name, email: user.email };
+  }, [user]);
+  const dictation = useDictationSheetActions({
+    patientId,
+    author: dictationAuthor,
+    visitForNewNote: visitForDictatedNote,
+    closeSheet: () => setShowVoiceDictation(false),
+    showSaved: (noteId, published) => {
+      setSelectedTab(published ? 'published' : 'drafts');
+      setHighlightNoteId(noteId);
+    },
+    openForm: start => {
+      setFocusField(undefined);
+      openFormAfterVoice(
+        start.then(({ note, fields }) => {
+          setEditingNote(note ?? undefined);
+          pendingDictationRef.current = fields;
+        }),
+      );
+    },
+  });
+
+  // Dictate a new note, or more text into an existing draft (the draft card's Dictate)
+  const openVoiceDictation = useCallback((draft: Note | null) => {
+    dictation.begin(draft);
     setShowVoiceDictation(true);
-  }, []);
-
-  // "Fill Note" from voice dictation when editing an existing draft — merge into draft & open editor
-  const handleDraftVoiceFillNote = useCallback((fields: DictationResult) => {
-    const draft = voiceDictateNoteRef.current;
-    if (!draft) {
-      // No draft context — fall back to new note flow
-      handleVoiceDictationResult(fields);
-      return;
-    }
-    // Merge: append dictated text to existing content
-    const existing = (draft.content ?? {}) as Record<string, any>;
-    const merged: DictationResult = {};
-    for (const key of ['procedureName', 'diagnosis', 'notes', 'plan'] as const) {
-      const prev = (existing[key] || '').trim();
-      const next = (fields[key] || '').trim();
-      if (prev && next) merged[key] = `${prev} ${next}`;
-      else if (next) merged[key] = next;
-      else if (prev) merged[key] = prev;
-    }
-    // Open NoteCreationSheet with the draft + merged dictation
-    setEditingNote(draft);
-    setFocusField(undefined);
-    setShowVoiceDictation(false);
-    pendingDictationRef.current = merged;
-    setShowNoteCreation(true);
-    voiceDictateNoteRef.current = null;
-  }, [handleVoiceDictationResult]);
-
-  // "Save Draft" from voice dictation when editing an existing draft — update directly
-  const handleDraftVoiceSaveDraft = useCallback(async (fields: DictationResult) => {
-    const draft = voiceDictateNoteRef.current;
-    if (!draft) {
-      // No draft context — fall back to new draft flow
-      await handleVoiceSaveDraft(fields);
-      return;
-    }
-    const existing = (draft.content ?? {}) as Record<string, any>;
-    const mergedContent = { ...existing };
-    for (const key of ['procedureName', 'diagnosis', 'notes', 'plan'] as const) {
-      const prev = (existing[key] || '').trim();
-      const next = (fields[key] || '').trim();
-      if (prev && next) mergedContent[key] = `${prev} ${next}`;
-      else if (next) mergedContent[key] = next;
-    }
-    try {
-      const authorId = user?._id || user?.id || '';
-      const authorName = user ? (`${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || '') : '';
-      await updateNote(draft.id, {
-        content: mergedContent as any,
-        editorId: authorId,
-        editorName: authorName,
-      });
-      setShowVoiceDictation(false);
-      setHighlightNoteId(draft.id);
-    } catch (err) {
-      console.error('[NotesView] voice update draft failed:', err);
-    }
-    voiceDictateNoteRef.current = null;
-  }, [handleVoiceSaveDraft, user, updateNote]);
+  }, [dictation]);
+  const handleVoiceDictateForDraft = useCallback(
+    (note: Note) => openVoiceDictation(note),
+    [openVoiceDictation],
+  );
 
   const renderNote = ({ item }: { item: Note }) => {
     const isExpanded = expandedNotes.has(item.id);
@@ -497,7 +384,7 @@ export const NotesView: React.FC = () => {
             <Button
               size="icon"
               icon={Mic}
-              onPress={() => setShowVoiceDictation(true)}
+              onPress={() => openVoiceDictation(null)}
               accessibilityLabel="Dictate a note"
             />
           )}
@@ -606,9 +493,10 @@ export const NotesView: React.FC = () => {
         />
       )}
 
-      {/* Note Creation Sheet — only mount when needed to avoid nested BottomSheetModal conflicts */}
-      {showNoteCreation && (
-        <NoteCreationSheet
+      {/* Note Creation Sheet: stays mounted and is opened with `visible`. Mounting it already
+          visible races the modal's own registration (see BottomSheet's `visible` docs): the
+          sheet opened half-drawn or closed again at once. */}
+      <NoteCreationSheet
           visible={showNoteCreation}
           onClose={(savedDraftId?: string) => {
             setShowNoteCreation(false);
@@ -625,28 +513,23 @@ export const NotesView: React.FC = () => {
           focusField={focusField}
           initialDictationResult={pendingDictationRef.current ?? undefined}
         />
-      )}
 
-      {/* Voice Dictation Sheet */}
-      {showVoiceDictation && (
+      {/* Voice Dictation Sheet: stays mounted too (same reason) */}
+      {FeatureFlags.VOICE_DICTATION && (
         <VoiceDictationSheet
           visible={showVoiceDictation}
           onClose={() => {
             setShowVoiceDictation(false);
-            voiceDictateNoteRef.current = null;
+            if (!openFormAfterVoiceRef.current) dictation.sheetClosed();
           }}
-          onFieldsReady={voiceDictateNoteRef.current ? handleDraftVoiceFillNote : handleVoiceDictationResult}
-          onSaveDraft={voiceDictateNoteRef.current ? handleDraftVoiceSaveDraft : handleVoiceSaveDraft}
-          onPublish={voiceDictateNoteRef.current ? handleDraftVoicePublish : handleVoicePublish}
-          initialContent={voiceDictateNoteRef.current ? (() => {
-            const c = (voiceDictateNoteRef.current!.content ?? {}) as Record<string, any>;
-            const result: DictationResult = {};
-            if (c.procedureName) result.procedureName = c.procedureName;
-            if (c.diagnosis) result.diagnosis = c.diagnosis;
-            if (c.notes) result.notes = c.notes;
-            if (c.plan) result.plan = c.plan;
-            return result;
-          })() : undefined}
+          onDismissed={openPendingForm}
+          onFieldsReady={dictation.openInForm}
+          onSaveDraft={dictation.saveDraft}
+          onPublish={dictation.publish}
+          initialContent={dictation.initialContent()}
+          onDictationChange={dictation.report}
+          onHandsFreeCancel={dictation.handsFreeCancel}
+          currentText={dictation.currentText}
         />
       )}
     </View>

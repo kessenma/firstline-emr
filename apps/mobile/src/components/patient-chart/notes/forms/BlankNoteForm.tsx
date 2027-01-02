@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { TextAreaField } from '../../../form/TextAreaField';
+import { FieldMicButton } from '../voice-dictation/FieldMicButton';
 import type { BlankNoteContent } from '../../../../types/notes';
 
 interface BlankNoteFormProps {
@@ -39,6 +40,7 @@ export const BlankNoteForm: React.FC<BlankNoteFormProps> = React.memo(({
           containerStyle={styles.field}
           autoFocus={focusField === 'noteField'}
         />
+        <FieldMicButton field="noteField" label="Note" value={note.noteField} onChange={onChange} />
       </View>
     </View>
   );
