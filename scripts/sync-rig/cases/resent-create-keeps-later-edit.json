@@ -1,8 +1,7 @@
 {
   "v": 1,
   "name": "resent-create-keeps-later-edit",
-  "note": "A doctor makes a patient on the phone. The server takes the create, but its answer is lost and the phone has no connection for a while. Meanwhile the admin corrects the first name and sets status and priority on the web. Back online, the phone sends the create again. The admin's edit must still be there, and triage must have been told once that the patient is new. F9: today the old values come back.",
-  "expect": ["2 nothing-vanished"],
+  "note": "A doctor makes a patient on the phone. The server takes the create, but its answer is lost and the phone has no connection for a while. Meanwhile the admin corrects the first name and sets status and priority on the web. Back online, the phone sends the create again. The admin's edit must still be there, and triage must have been told once that the patient is new. F9: before the fix the old values came back.",
   "phones": ["doctorA"],
   "web": ["admin"],
   "steps": [

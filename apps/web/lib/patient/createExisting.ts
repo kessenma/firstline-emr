@@ -3,40 +3,57 @@
 // A create request whose id is already a patient's.
 //
 // A client may choose the id of the patient it creates: the phone creates patients offline
-// and uploads them later, and sends the same request again when the answer got lost. So a
-// create can arrive for an id that exists. Both create routes (POST /api/patient and
-// POST /api/patient/drafts/publish) answer it with the helpers here:
+// and uploads them later, and sends the same request again when the answer got lost, possibly
+// much later. So a create can arrive for an id that exists. Both create routes
+// (POST /api/patient and POST /api/patient/drafts/publish) answer it with the helpers here:
 //
 // - It writes nothing. Changing a patient goes through the edit route
 //   (PATCH /api/patient/{id}) and its checks.
 // - The chart rule comes first, as on the edit route: someone who can't open the chart gets
 //   the edit route's 404, the same as for a patient that isn't there.
-// - The person who created the patient, sending the same create again, gets the create's own
-//   answer, so a retry is idempotent.
+// - The person who created the patient gets the create's own answer, with the patient as it
+//   is now, so a retry is idempotent. That holds whatever the request holds: a repeat is not
+//   an edit. When someone changed the patient since (a web edit), the stored patient no longer
+//   matches the create, and a 409 there would make the phone send the old fields to the edit
+//   route, undoing the later change. Nobody is told again and the creation time stays.
 // - Anyone else who can open the chart gets 409. The phone's upload answers a 409 by sending
 //   the change to the edit route.
 //
 // No rule of its own: who may open a chart is lib/patient/chartAccess.ts, through
-// checkChartAccess, answered with denyUnlessChartAccess's 404. Nothing is written to the
-// record of chart access here: the request writes nothing, and the creator's own retry gets
-// back only what it sent.
+// checkChartAccess, answered with denyUnlessChartAccess's 404. A refused request and a 409
+// write nothing to the record of chart access: they read nothing of the chart. The creator's
+// answer carries the patient as it is now, so it is recorded as an open
+// (chartAccessRecord.ts), from the web or the phone by how the request signed in.
 
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
-import { specialtiesDiffer } from "@firstline/shared/care-team";
+import { chartUseOfMethod } from "@firstline/shared/care-team";
 import type { UserSession } from "@/lib/dal";
-import { specialtyNamesOfPatient } from "@/lib/specialties/read";
+import { patientRowWithSpecialties } from "@/lib/specialties/read";
 import { checkChartAccess, PATIENT_NOT_FOUND } from "./chartAccessDb";
+import { recordChartAccess, requestSource } from "./chartAccessRecord";
 
 export const PATIENT_EXISTS_MESSAGE =
   "A patient with this id already exists. Send changes to the patient's own address.";
+
+/** What a create answers; its creator's repeat answers the same. */
+export const PATIENT_CREATED_MESSAGE = "Patient created successfully!";
 
 /** 409: the id is taken, and this request is not its creator's retry. */
 export function patientExistsResponse(): NextResponse {
   return NextResponse.json({ error: PATIENT_EXISTS_MESSAGE, code: "patient_exists" }, { status: 409 });
 }
+
+/**
+ * The drafts route's answer when a new draft's id is another draft's. Only the web form saves
+ * drafts: it shows `error` and follows no status with another request.
+ */
+export const DRAFT_ID_TAKEN = {
+  error: "This id is already in use. Nothing was saved.",
+  code: "draft_id_taken",
+} as const;
 
 export type StoredPatient = typeof patients.$inferSelect;
 
@@ -47,9 +64,8 @@ export async function storedPatient(patientId: string): Promise<StoredPatient | 
 }
 
 /**
- * The refusal for a create of a patient that exists, or null when the request may still be
- * its creator's retry (isRepeatOfCreate decides that, once the route knows what it would
- * have written).
+ * The refusal for a create of a patient that exists, or null when the caller created that
+ * patient (answered with creatorsCreateAnswer).
  */
 export async function denyCreateOfExisting(
   session: UserSession,
@@ -62,58 +78,24 @@ export async function denyCreateOfExisting(
   return stored.createdById === session.userId ? null : patientExistsResponse();
 }
 
-// Set by the server on every create, whatever the request holds.
-const NOT_COMPARED: ReadonlySet<string> = new Set(["id", "createdById", "createdAt", "updatedAt"]);
-
-function sortedKeys(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortedKeys);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>)
-        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-        .map(([k, v]) => [k, sortedKeys(v)]),
-    );
-  }
-  return value;
-}
-
-function sameValue(stored: unknown, written: unknown): boolean {
-  if (stored === null || stored === undefined || written === null || written === undefined) {
-    return (stored ?? null) === (written ?? null);
-  }
-  if (stored instanceof Date || written instanceof Date) {
-    const a = new Date(stored as Date | string).getTime();
-    const b = new Date(written as Date | string).getTime();
-    return !Number.isNaN(a) && a === b;
-  }
-  if (typeof stored === "object" || typeof written === "object") {
-    return JSON.stringify(sortedKeys(stored)) === JSON.stringify(sortedKeys(written));
-  }
-  // Text columns hand a number or a yes/no back as text.
-  return String(stored) === String(written);
-}
-
 /**
- * True when every field the create would write is what the patient already holds. A field
- * the request leaves out (undefined) is not written and not compared.
+ * POST /api/patient, the creator's create for a patient that exists (denyCreateOfExisting let
+ * it through): the answer a create gives, with the patient as it is now, recorded as an open
+ * of the chart. Writes nothing else.
  */
-export function holdsSameFields(stored: Record<string, unknown>, written: Record<string, unknown>): boolean {
-  return Object.entries(written).every(
-    ([key, value]) => value === undefined || NOT_COMPARED.has(key) || sameValue(stored[key], value),
-  );
-}
-
-/**
- * True when the create is the same one that made this patient: the same fields and, when
- * the request names specialties, the same list. `specialties` is the checked list the route
- * would write (undefined: none sent).
- */
-export async function isRepeatOfCreate(
+export async function creatorsCreateAnswer(
+  session: UserSession,
   stored: StoredPatient,
-  written: Record<string, unknown>,
-  specialties: readonly string[] | null | undefined,
-): Promise<boolean> {
-  if (!holdsSameFields(stored, written)) return false;
-  if (specialties === undefined) return true;
-  return !specialtiesDiffer(await specialtyNamesOfPatient(db, stored.id), specialties);
+  request: Request,
+): Promise<NextResponse> {
+  await recordChartAccess({
+    userId: session.userId,
+    patientId: stored.id,
+    action: chartUseOfMethod("GET"),
+    source: requestSource(request),
+  });
+  return NextResponse.json(
+    { message: PATIENT_CREATED_MESSAGE, patient: await patientRowWithSpecialties(db, stored) },
+    { status: 201 },
+  );
 }

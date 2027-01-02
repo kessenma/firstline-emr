@@ -58,10 +58,6 @@ const NOT_RECORDING: { file: string; why: string }[] = [
     why: "the text of an access snapshot for a script that compares databases; reads no chart",
   },
   {
-    file: "lib/patient/createExisting.ts",
-    why: "a create whose id is taken writes nothing; the creator's own retry gets back only what it sent",
-  },
-  {
     file: "app/api/patient/care-team/route.ts",
     why: "POST joins or leaves a care team, open to every staff member; it only checks the patient exists",
   },

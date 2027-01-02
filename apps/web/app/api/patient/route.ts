@@ -27,11 +27,10 @@ import { isClinician, TRIAGE } from "@firstline/shared/user";
 import { patientRowWithSpecialties } from "@/lib/specialties/read";
 import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
 import {
+  creatorsCreateAnswer,
   denyCreateOfExisting,
-  isRepeatOfCreate,
-  patientExistsResponse,
+  PATIENT_CREATED_MESSAGE,
   storedPatient,
-  type StoredPatient,
 } from "@/lib/patient/createExisting";
 
 // Phone app builds before the upload fix sent phone and specialties as JSON text
@@ -128,14 +127,14 @@ export async function POST(request: NextRequest) {
       dashboardNotes,
     } = payload;
 
-    // An id that is already a patient's: this request changes nothing. It is either the
-    // creator's own create arriving again, answered further down, or it is refused here the
-    // way the edit route refuses (lib/patient/createExisting.ts).
+    // An id that is already a patient's: this request changes nothing. It is refused the way
+    // the edit route refuses, or it is the creator's own create arriving again, answered with
+    // the patient as it is now before the rest of the body is looked at
+    // (lib/patient/createExisting.ts).
     const sentId = typeof id === "string" && UUID_REGEX.test(id) ? id : null;
     const existing = sentId ? await storedPatient(sentId) : null;
     if (existing) {
-      const refused = await denyCreateOfExisting(session, existing);
-      if (refused) return refused;
+      return (await denyCreateOfExisting(session, existing)) ?? creatorsCreateAnswer(session, existing, request);
     }
 
     // Gender (Q90): required when the web form or web CSV asks for it; older phone builds and
@@ -269,24 +268,6 @@ export async function POST(request: NextRequest) {
     const legacyFields = oldAppLegacyFields(pickLegacyFields(payload));
     const recorder = listItemUser(session);
 
-    // The creator's create arriving again (a phone sends it again when the answer got lost):
-    // the same answer as the first time, with nothing written, notified or added. Anything
-    // else for an id that exists is a change, and changes go through the edit route.
-    const answerForExisting = async (stored: StoredPatient) => {
-      if (!(await isRepeatOfCreate(stored, patientData, held?.ok ? held.value : undefined))) {
-        return patientExistsResponse();
-      }
-      return NextResponse.json(
-        {
-          message: "Patient created successfully!",
-          patient: await patientRowWithSpecialties(db, stored),
-          ...cleared.extra,
-        },
-        { status: 201 },
-      );
-    };
-    if (existing) return answerForExisting(existing);
-
     // Create the patient. The history columns are never set from the request: rows are
     // created for new lines and the columns rewritten from the rows, in the same transaction.
     // An id taken while this request ran (two tries close together) writes nothing here.
@@ -326,9 +307,10 @@ export async function POST(request: NextRequest) {
     });
 
     if (!newPatient) {
+      // The id was taken while this request was under way: nothing was written here.
       const taken = sentId ? await storedPatient(sentId) : null;
       if (!taken) throw new Error("patient insert wrote no row");
-      return (await denyCreateOfExisting(session, taken)) ?? answerForExisting(taken);
+      return (await denyCreateOfExisting(session, taken)) ?? creatorsCreateAnswer(session, taken, request);
     }
 
 
@@ -352,7 +334,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       {
-        message: "Patient created successfully!",
+        message: PATIENT_CREATED_MESSAGE,
         patient: await patientRowWithSpecialties(db, newPatient[0]),
         ...cleared.extra,
       },

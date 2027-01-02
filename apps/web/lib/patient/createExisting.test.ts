@@ -4,7 +4,9 @@
 // doctor on the care team, a nurse (Triage), an admin and a doctor outside the specialty and
 // the team. For an id that is already a patient's, nobody's create writes anything: the
 // creator's same create gets the create's answer again, a caller the edit route would refuse
-// gets that refusal, everyone else is told the patient exists. A new id creates as before.
+// gets that refusal, everyone else is told the patient exists. The creator's create with
+// other fields (the patient was changed since) gets the same answer, with the patient as it
+// is now. A new id creates as before.
 //
 // No database: "@/db" is replaced by a recorder, "@/lib/dal" by a fixed session. The same
 // cases on real rows: createExisting.db.test.ts.
@@ -14,7 +16,7 @@ import { dalStandIn } from "@/lib/testing/dalStandIn";
 import { routeDb, type RecordedWrite } from "@/lib/testing/routeDb";
 import * as schemaModule from "@/db/schema";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
-import { holdsSameFields, PATIENT_EXISTS_MESSAGE } from "./createExisting";
+import { PATIENT_EXISTS_MESSAGE } from "./createExisting";
 import { PATIENT_NOT_FOUND } from "./chartAccessDb";
 
 const EXISTING = "11111111-1111-4111-8111-111111111111";
@@ -156,35 +158,6 @@ afterAll(async () => {
   dal.handOver();
 });
 
-describe("the same fields", () => {
-  const stored = storedRow();
-
-  test("what a create would write, compared with what the patient holds", () => {
-    expect(holdsSameFields(stored, { firstName: "Made-up", lastName: "Person" })).toBe(true);
-    expect(holdsSameFields(stored, { firstName: "Made-up", lastName: "Someone" })).toBe(false);
-    expect(holdsSameFields(stored, { hospital: "Made-up Hospital" })).toBe(false);
-    expect(holdsSameFields(stored, { allergies: null })).toBe(false);
-  });
-
-  test("a field the request leaves out is not compared, and neither is what the server sets", () => {
-    expect(holdsSameFields(stored, { firstName: "Made-up", email: undefined })).toBe(true);
-    expect(
-      holdsSameFields(stored, { id: UNUSED, createdById: UNUSED, createdAt: new Date(), updatedAt: new Date() }),
-    ).toBe(true);
-  });
-
-  test("dates by their moment, objects whatever their key order, text columns as text", () => {
-    expect(holdsSameFields(stored, { dob: new Date("1990-01-02") })).toBe(true);
-    expect(holdsSameFields(stored, { dob: new Date("1990-01-03") })).toBe(false);
-    expect(holdsSameFields(stored, { dob: new Date("not a date") })).toBe(false);
-    expect(holdsSameFields(stored, { phone: { phoneNumber: "5550100", countryCode: "+1" } })).toBe(true);
-    expect(holdsSameFields(stored, { phone: { phoneNumber: "5550101", countryCode: "+1" } })).toBe(false);
-    expect(holdsSameFields({ bmi: "22.5", isPatient: true }, { bmi: 22.5, isPatient: true })).toBe(true);
-    expect(holdsSameFields({ bmi: "22.5" }, { bmi: 23 })).toBe(false);
-    expect(holdsSameFields({ hospital: null }, { hospital: null })).toBe(true);
-  });
-});
-
 describe("POST /api/patient with an id that exists", () => {
   test("signed out: 401", async () => {
     currentUser = null;
@@ -204,11 +177,14 @@ describe("POST /api/patient with an id that exists", () => {
     expect(written()).toEqual([]);
   });
 
-  test("the creator with other fields: told the patient exists, nothing written", async () => {
+  test("the creator with other fields: the create's answer with the patient as stored, nothing written", async () => {
     currentUser = users.creator;
-    const r = await post("/api/patient", { ...sameCreate, lastName: "Someone" });
-    expect(r.status).toBe(409);
-    expect(r.body).toEqual({ error: PATIENT_EXISTS_MESSAGE, code: "patient_exists" });
+    for (const body of [{ ...sameCreate, lastName: "Someone" }, { ...sameCreate, gender: "not a gender", requireGender: true }]) {
+      const r = await post("/api/patient", body);
+      expect(r.status).toBe(201);
+      expect(r.body.message).toBe("Patient created successfully!");
+      expect(`${r.body.patient.id} ${r.body.patient.lastName}`).toBe(`${EXISTING} Person`);
+    }
     expect(written()).toEqual([]);
   });
 

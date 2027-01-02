@@ -214,11 +214,13 @@ describe.skipIf(!url)("a create with an id that exists, on a scratch database", 
       }
     });
 
-    test("its creator sends another create for the id: told the patient exists, nothing changed", async () => {
+    test("its creator sends another create for the id: the create's answer with the patient as it is, nothing changed", async () => {
       const before = await everything();
-      await leftAlone(create(creatorToken, somethingElse), before, 409, EXISTS);
-      await leftAlone(create(creatorToken, { ...theCreate, lastName: "Else" }), before, 409, EXISTS);
-      await leftAlone(create(creatorToken, { ...theCreate, specialties: [SPINE, HAND] }), before, 409, EXISTS);
+      for (const body of [somethingElse, { ...theCreate, lastName: "Else" }, { ...theCreate, specialties: [SPINE, HAND] }]) {
+        const again = await leftAlone(create(creatorToken, body), before, 201);
+        expect(`${again.body.patient.firstName} ${again.body.patient.lastName}`).toBe("Made-up Create rule");
+        expect(again.body.patient.specialties).toEqual([SPINE]);
+      }
     });
 
     test("another account that can't open the chart: the edit route's answer, nothing changed, not on the team", async () => {
@@ -257,18 +259,17 @@ describe.skipIf(!url)("a create with an id that exists, on a scratch database", 
       expect(await onTeam(id)).toEqual([creator]);
     });
 
-    test("a change goes through the edit route; the first create is then no longer a repeat", async () => {
+    test("a change goes through the edit route; the first create sent again then keeps that change", async () => {
       const triage = await tokenFor(await person(null, { type: TRIAGE }));
       const edited = await edit(triage, id, { city: "Another made-up town" });
       expect(edited.status).toBe(200);
       const before = await everything();
-      await leftAlone(create(creatorToken, theCreate), before, 409, EXISTS);
-      // What a phone does with that answer: the same fields to the edit route, under its rules
-      // (which take the specialties as a list, as current builds send them).
-      const fallback = await edit(creatorToken, id, { ...theCreate, specialties: [SPINE] });
-      expect(fallback.status).toBe(200);
+      // The phone's create arriving again after the edit: answered as made, with the patient as
+      // it is now, so the phone has no reason to send the old fields to the edit route.
+      const again = await leftAlone(create(creatorToken, theCreate), before, 201);
+      expect(again.body.patient.city).toBe("Another made-up town");
       const [row] = await q<{ city: string; created_by_id: string }>("select city, created_by_id from patients where id = $1", [id]);
-      expect(row).toEqual({ city: "Made-up town", created_by_id: creator });
+      expect(row).toEqual({ city: "Another made-up town", created_by_id: creator });
     });
 
     test("its creator, taken off the care team: the edit route's answer", async () => {

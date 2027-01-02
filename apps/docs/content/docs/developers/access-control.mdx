@@ -94,8 +94,10 @@ the same create again when the answer got lost. So `POST /api/patient` and
 changes nothing (<Source path="apps/web/lib/patient/createExisting.ts" />):
 
 - the chart rule comes first, with the same 404 as on the edit route;
-- the person who created the patient, sending the same create again, gets the create's answer, so
-  a retry is safe;
+- on `POST /api/patient`, the person who created the patient, sending its create again, gets the
+  create's answer with the patient as it is now, and nothing is written. That holds also when
+  the patient was changed since (a web edit), so a retry never undoes a later change. The answer
+  carries the chart, so it is recorded as an open of the chart;
 - anyone else who can open the chart gets 409. The phone answers a 409 by sending the change to
   `PATCH /api/patient/{id}`, where the edit route's checks apply.
 
