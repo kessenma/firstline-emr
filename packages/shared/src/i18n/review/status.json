@@ -1,30 +1,30 @@
 {
   "source": {
-    "texts": 7259,
-    "toTranslate": 7213,
+    "texts": 7329,
+    "toTranslate": 7283,
     "nothingToTranslate": 46,
-    "safety": 2201,
+    "safety": 2275,
     "audience": {
       "patient": 249,
-      "clinical": 4684,
+      "clinical": 4755,
       "admin": 1547,
-      "it": 733
+      "it": 732
     }
   },
   "languages": {
     "ar": {
       "draft": true,
-      "rows": 7648,
-      "unreadPatientOrSafety": 2446,
+      "rows": 7718,
+      "unreadPatientOrSafety": 2520,
       "all": {
-        "new": 826,
+        "new": 896,
         "machine": 6822,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
-        "new": 103,
-        "machine": 2228,
+        "new": 175,
+        "machine": 2230,
         "reviewed": 0,
         "question": 0
       },
@@ -36,7 +36,7 @@
           "question": 0
         },
         "clinical": {
-          "new": 162,
+          "new": 233,
           "machine": 4937,
           "reviewed": 0,
           "question": 0
@@ -48,7 +48,7 @@
           "question": 0
         },
         "it": {
-          "new": 664,
+          "new": 663,
           "machine": 69,
           "reviewed": 0,
           "question": 0
@@ -57,17 +57,17 @@
     },
     "de": {
       "draft": true,
-      "rows": 7300,
-      "unreadPatientOrSafety": 2342,
+      "rows": 7370,
+      "unreadPatientOrSafety": 2416,
       "all": {
-        "new": 822,
+        "new": 892,
         "machine": 6478,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
-        "new": 99,
-        "machine": 2128,
+        "new": 171,
+        "machine": 2130,
         "reviewed": 0,
         "question": 0
       },
@@ -79,7 +79,7 @@
           "question": 0
         },
         "clinical": {
-          "new": 158,
+          "new": 229,
           "machine": 4609,
           "reviewed": 0,
           "question": 0
@@ -91,7 +91,7 @@
           "question": 0
         },
         "it": {
-          "new": 664,
+          "new": 663,
           "machine": 69,
           "reviewed": 0,
           "question": 0
