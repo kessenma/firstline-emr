@@ -22,8 +22,8 @@ import {
   useHandsFreeDictation,
   FIELD_ORDER,
   FIELD_LABELS,
-  TRIGGER_WORDS,
 } from './useHandsFreeDictation';
+import { useVoiceCommandWords } from '../../../../hooks/useVoiceCommandWords';
 import { LLM_MODEL } from './constants';
 import { useProofreadingSuggestions } from './useProofreadingSuggestions';
 import { ProofreadingSuggestionCard } from './ProofreadingSuggestionCard';
@@ -49,6 +49,8 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
 }) => {
   const colors = useThemeColors();
   const hf = useHandsFreeDictation();
+  // The person's command words, for the hint while listening.
+  const { words: commandWords } = useVoiceCommandWords();
   const pulseAnim = React.useRef(new Animated.Value(1)).current;
 
   // LLM proofreading — only active in review state
@@ -317,12 +319,19 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
           <View style={[styles.triggerHint, { backgroundColor: colors.surfaceSecondary }]}>
             <Text style={[styles.triggerHintText, { color: colors.textSecondary }]}>
               Say{' '}
-              {TRIGGER_WORDS.slice(0, 3).map((w, i) => (
+              {commandWords.next.slice(0, 3).map((w, i) => (
                 <Text key={w} style={[styles.command, { color: colors.text }]}>
                   {i > 0 ? ', ' : ''}"{w}"
                 </Text>
               ))}
               {' '}to advance  —  or pause to auto-advance
+              {commandWords.back.length > 0 && (
+                <Text>
+                  {'  ·  '}
+                  <Text style={[styles.command, { color: colors.text }]}>"{commandWords.back[0]}"</Text>
+                  {' '}goes back
+                </Text>
+              )}
             </Text>
           </View>
         )}

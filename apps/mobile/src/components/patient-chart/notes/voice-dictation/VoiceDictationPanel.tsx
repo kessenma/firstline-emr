@@ -23,6 +23,8 @@ import { SmartDictationView } from './SmartDictationView';
 import type { DictationResult } from './useVoiceDictation';
 import { DICTATION_PRIVACY_TIP } from './dictationPrivacy';
 import { typeStyles, fontForWeight } from '../../../../theme/typography';
+import { useVoiceCommandWords } from '../../../../hooks/useVoiceCommandWords';
+import { quotedWords } from '../../../../utils/voiceCommandWords';
 
 type TabKey = 'guided' | 'handsfree' | 'smart';
 
@@ -52,6 +54,8 @@ export const VoiceDictationPanel: React.FC<VoiceDictationPanelProps> = ({
 }) => {
   const colors = useThemeColors();
   const [showInfo, setShowInfo] = useState(false);
+  // The person's command words (Settings > Voice commands), shown in the help.
+  const { words: commandWords } = useVoiceCommandWords();
 
   // Native STT is always available (no model download needed)
   const llmReady =
@@ -176,14 +180,17 @@ export const VoiceDictationPanel: React.FC<VoiceDictationPanelProps> = ({
           >
             <Text style={[styles.infoText, { color: colors.textSecondary }]}>
               While recording, say these commands:{'\n\n'}
-              <Text style={[styles.infoCommand, { color: colors.text }]}>"next" "done" "continue"</Text>
+              <Text style={[styles.infoCommand, { color: colors.text }]}>{quotedWords(commandWords.next)}</Text>
               {' '}— save current field and move to the next one{'\n\n'}
-              <Text style={[styles.infoCommand, { color: colors.text }]}>"stop" "cancel"</Text>
-              {' '}— pause recording on the current field{'\n\n'}
-              <Text style={[styles.infoCommand, { color: colors.text }]}>"redo" "restart" "start over"</Text>
-              {' '}— clear the current field and start recording again{'\n\n'}
-              <Text style={[styles.infoCommand, { color: colors.text }]}>"save draft" "save note"</Text>
-              {' '}— save all fields as a draft and exit
+              <Text style={[styles.infoCommand, { color: colors.text }]}>{quotedWords(commandWords.back)}</Text>
+              {' '}— go back to the field before and keep its text{'\n\n'}
+              <Text style={[styles.infoCommand, { color: colors.text }]}>{quotedWords(commandWords.stop)}</Text>
+              {' '}— pause recording on the current field (Guided){'\n\n'}
+              <Text style={[styles.infoCommand, { color: colors.text }]}>{quotedWords(commandWords.redo)}</Text>
+              {' '}— clear the current field and start recording again (Guided){'\n\n'}
+              <Text style={[styles.infoCommand, { color: colors.text }]}>{quotedWords(commandWords.save)}</Text>
+              {' '}— save all fields as a draft and exit (Guided){'\n\n'}
+              Change these words in Profile › AI Model Downloads › Voice Dictation › Voice commands.
             </Text>
           </AccordionItem>
           <AccordionItem

@@ -27,6 +27,7 @@ import { LLM_MODEL } from './constants';
 import { useProofreadingSuggestions } from './useProofreadingSuggestions';
 import { ProofreadingSuggestionCard } from './ProofreadingSuggestionCard';
 import { TriggerWordIndicator } from './TriggerWordIndicator';
+import { useVoiceCommandWords } from '../../../../hooks/useVoiceCommandWords';
 import type { DictationResult } from './useVoiceDictation';
 import { typeStyles, fontForWeight } from '../../../../theme/typography';
 
@@ -49,6 +50,8 @@ export const GuidedDictationView: React.FC<GuidedDictationViewProps> = ({
 }) => {
   const colors = useThemeColors();
   const fd = useFieldDictation({ initialValues: initialContent });
+  // The person's command words, for the hint while recording (first word of each).
+  const { words: commandWords } = useVoiceCommandWords();
 
   // LLM proofreading — reuses the same model as Smart Note Extraction
   const llmAvailable = isVoiceLLMModelDownloaded();
@@ -333,10 +336,17 @@ export const GuidedDictationView: React.FC<GuidedDictationViewProps> = ({
       {fd.isListening && (
         <View style={[styles.triggerHint, { backgroundColor: colors.surfaceSecondary }]}>
           <Text style={[styles.triggerHintText, { color: colors.textSecondary }]}>
-            <Text style={[styles.command, { color: colors.text }]}>"next"</Text> advance{'  '}
-            <Text style={[styles.command, { color: colors.text }]}>"stop"</Text> pause{'  '}
-            <Text style={[styles.command, { color: colors.text }]}>"redo"</Text> restart field{'  '}
-            <Text style={[styles.command, { color: colors.text }]}>"save draft"</Text> save
+            {([
+              ['next', 'advance'],
+              ['back', 'previous field'],
+              ['stop', 'pause'],
+              ['redo', 'restart field'],
+              ['save', 'save'],
+            ] as const).filter(([command]) => commandWords[command].length > 0).map(([command, what]) => (
+              <Text key={command}>
+                <Text style={[styles.command, { color: colors.text }]}>"{commandWords[command][0]}"</Text> {what}{'  '}
+              </Text>
+            ))}
           </Text>
         </View>
       )}

@@ -5,7 +5,8 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useSpeechToTextEngine, type SessionEndReason } from './useSpeechToTextEngine';
-import { TRIGGER_WORDS, STOP_TRIGGERS, REDO_TRIGGERS, SAVE_DRAFT_TRIGGERS } from './useHandsFreeDictation';
+import { useVoiceCommandWords } from '../../../../hooks/useVoiceCommandWords';
+import { findCommandAtEnd, type CommandRegexes, type VoiceCommand } from '../../../../utils/voiceCommandWords';
 import type { DictationResult } from './useVoiceDictation';
 
 export type DictationField = 'procedureName' | 'diagnosis' | 'notes' | 'plan';
@@ -17,44 +18,26 @@ export const DICTATION_FIELDS: { key: DictationField; label: string }[] = [
   { key: 'plan', label: 'Plan' },
 ];
 
-// Advance to next field triggers
-const TRIGGER_REGEX = new RegExp(
-  `\\b(?:${TRIGGER_WORDS.join('|')})[.,!?]*\\s*$`,
-  'i',
-);
+export type CommandTrigger = 'advance' | 'back' | 'stop' | 'redo' | 'save_draft';
 
-// Stop recording on current field (no text saved from trigger phrase)
-const STOP_REGEX = new RegExp(
-  `\\b(?:${STOP_TRIGGERS.join('|')})[.,!?]*\\s*$`,
-  'i',
-);
+const TRIGGER_OF: Record<VoiceCommand, CommandTrigger> = {
+  next: 'advance',
+  back: 'back',
+  stop: 'stop',
+  redo: 'redo',
+  save: 'save_draft',
+};
 
-// Redo current field — clear text and restart recording
-const REDO_REGEX = new RegExp(
-  `\\b(?:${REDO_TRIGGERS.join('|')})[.,!?]*\\s*$`,
-  'i',
-);
-
-// Save draft — save all fields and signal to parent
-const SAVE_DRAFT_REGEX = new RegExp(
-  `\\b(?:${SAVE_DRAFT_TRIGGERS.join('|')})[.,!?]*\\s*$`,
-  'i',
-);
-
-export type CommandTrigger = 'advance' | 'stop' | 'redo' | 'save_draft';
-
-/** Check partial text for any command trigger and return the match info */
-function detectCommand(text: string): { command: CommandTrigger; match: RegExpMatchArray } | null {
-  // Check in priority order: save_draft first (multi-word), then others
-  const saveDraftMatch = text.match(SAVE_DRAFT_REGEX);
-  if (saveDraftMatch) return { command: 'save_draft', match: saveDraftMatch };
-  const redoMatch = text.match(REDO_REGEX);
-  if (redoMatch) return { command: 'redo', match: redoMatch };
-  const stopMatch = text.match(STOP_REGEX);
-  if (stopMatch) return { command: 'stop', match: stopMatch };
-  const advanceMatch = text.match(TRIGGER_REGEX);
-  if (advanceMatch) return { command: 'advance', match: advanceMatch };
-  return null;
+/**
+ * The command the text ends with, in the person's words (Settings > Voice commands): the
+ * longer match wins, then save, redo, stop, back, next (utils/voiceCommandWords.ts).
+ */
+function detectCommand(
+  text: string,
+  regexes: CommandRegexes,
+): { command: CommandTrigger; word: string; before: string } | null {
+  const heard = findCommandAtEnd(text, regexes);
+  return heard ? { command: TRIGGER_OF[heard.command], word: heard.word, before: heard.before } : null;
 }
 
 export type DictationMode = 'clear' | 'append' | 'prepend';
@@ -133,6 +116,11 @@ export function useFieldDictation(options?: UseFieldDictationOptions): UseFieldD
   const [saveDraftRequested, setSaveDraftRequested] = useState(false);
   const [dictationMode, setDictationMode] = useState<DictationMode>(hasInitialContent ? 'append' : 'clear');
 
+  // The person's command words; a ref, as the session callbacks below are made once.
+  const { regexes: commandRegexes } = useVoiceCommandWords();
+  const commandRegexesRef = useRef(commandRegexes);
+  commandRegexesRef.current = commandRegexes;
+
   const currentFieldIndexRef = useRef(currentFieldIndex);
   currentFieldIndexRef.current = currentFieldIndex;
   const dictationModeRef = useRef(dictationMode);
@@ -183,11 +171,10 @@ export function useFieldDictation(options?: UseFieldDictationOptions): UseFieldD
     if (!field) return;
 
     let cleanText = text.trim();
-    const cmd = detectCommand(cleanText);
-    if (cmd && cmd.match.index != null) {
-      const triggerWord = cmd.match[0].replace(/[.,!?\s]+$/, '');
-      cleanText = cleanText.slice(0, cmd.match.index).trim();
-      setDetectedTriggerWords(prev => ({ ...prev, [field]: triggerWord }));
+    const cmd = detectCommand(cleanText, commandRegexesRef.current);
+    if (cmd) {
+      cleanText = cmd.before.trim();
+      setDetectedTriggerWords(prev => ({ ...prev, [field]: cmd.word }));
     }
 
     if (cleanText.length > 0) {
@@ -260,15 +247,14 @@ export function useFieldDictation(options?: UseFieldDictationOptions): UseFieldD
     if (!stt.isListening || !stt.partialResult) return;
     if (triggerDetectedRef.current) return;
 
-    const detected = detectCommand(stt.partialResult);
+    const detected = detectCommand(stt.partialResult, commandRegexesRef.current);
     if (!detected) return;
 
     triggerDetectedRef.current = true;
     const field = DICTATION_FIELDS[currentFieldIndexRef.current]?.key;
     if (!field) return;
 
-    const { command, match } = detected;
-    const triggerWord = match[0].replace(/[.,!?\s]+$/, '');
+    const { command, word: triggerWord } = detected;
 
     // iOS SFSpeechRecognizer can revise partials — e.g. "Testing procedure note"
     // gets replaced with just "Next". The bestPartialRef captured the longer text
@@ -276,15 +262,15 @@ export function useFieldDictation(options?: UseFieldDictationOptions): UseFieldD
     // itself end with a trigger word (meaning the recognizer replaced, not appended).
     let cleanText: string;
     if (bestPartialRef.current.length > stt.partialResult.length) {
-      const bestCmd = detectCommand(bestPartialRef.current);
+      const bestCmd = detectCommand(bestPartialRef.current, commandRegexesRef.current);
       cleanText = bestCmd
-        ? bestPartialRef.current.slice(0, bestCmd.match.index).trim()
+        ? bestCmd.before.trim()
         : bestPartialRef.current.trim(); // no trigger in best → use it as-is
     } else {
-      cleanText = stt.partialResult.slice(0, match.index).trim();
+      cleanText = detected.before.trim();
     }
 
-    console.log(`[FieldDictation] TRIGGER: command=${command}, field=${field}, matchIndex=${match.index}, clean characters=${cleanText.length}, partial characters=${stt.partialResult.length}, best partial characters=${bestPartialRef.current.length}`);
+    console.log(`[FieldDictation] TRIGGER: command=${command}, field=${field}, matchIndex=${detected.before.length}, clean characters=${cleanText.length}, partial characters=${stt.partialResult.length}, best partial characters=${bestPartialRef.current.length}`);
 
     setDetectedTriggerWords(prev => ({ ...prev, [field]: triggerWord }));
 
@@ -310,6 +296,20 @@ export function useFieldDictation(options?: UseFieldDictationOptions): UseFieldD
           // Only NOW reset trigger flag — after new session is active
           triggerDetectedRef.current = false;
         }
+      });
+    } else if (command === 'back') {
+      // The field before (the first field stays), listening there; its text is kept and new
+      // speech is added to it.
+      saveTextToField(field, cleanText);
+      void stopAndClearTimer().then(async () => {
+        const prevIdx = Math.max(0, currentFieldIndexRef.current - 1);
+        setCurrentFieldIndex(prevIdx);
+        currentFieldIndexRef.current = prevIdx;
+        committedRef.current = false;
+        lastPartialRef.current = '';
+        bestPartialRef.current = '';
+        try { await startAndTimer(); } catch { /* user can manually toggle */ }
+        triggerDetectedRef.current = false;
       });
     } else if (command === 'stop') {
       saveTextToField(field, cleanText);
