@@ -11,12 +11,14 @@ import StepItem from "./StepItem";
 import { newPatientTranslations, TranslationContent } from "./NewPatientTranslations";
 import AnimatedLogo from "@/components/telegram-patient/aboutPage/AnimatedLogo";
 import { useLanguageStore } from "@/stores/useLanguageStore";
+import { isPatientLanguageSwitchedOn } from "@firstline/shared/constants/patientDraftLanguages";
 import { withOrg } from "@firstline/shared/org";
 import { useOrg } from "@/components/org/OrgProvider";
+import { patientDirection } from "@/components/telegram-patient/patientDirection";
 
 
 interface NewPatientWithTimelineProps {
-    initialLanguage?: 'english' | 'arabic' | 'pashto' | 'farsi';
+    initialLanguage?: 'english' | 'arabic' | 'pashto' | 'farsi' | 'german';
 }
 
 export default function NewPatientTimeline({ initialLanguage = 'english' }: NewPatientWithTimelineProps) {
@@ -32,11 +34,15 @@ export default function NewPatientTimeline({ initialLanguage = 'english' }: NewP
 
     // Map global language to local format
     const mapGlobalToLocalLanguage = (globalLang: any) => {
+        // A language an admin switched off (D23) is read as English.
+        if (typeof globalLang === 'string' && !isPatientLanguageSwitchedOn(globalLang)) return 'english';
         switch (globalLang) {
             case 'English': return 'english';
             case 'Arabic': return 'arabic';
             case 'Pashto': return 'pashto';
             case 'Farsi': return 'farsi';
+            // A draft language: English unless the server has switched it on.
+            case 'German': return isPatientLanguageSwitchedOn('German') ? 'german' : 'english';
             default: return 'english';
         }
     };
@@ -48,6 +54,7 @@ export default function NewPatientTimeline({ initialLanguage = 'english' }: NewP
             case 'arabic': return 'Arabic';
             case 'pashto': return 'Pashto';
             case 'farsi': return 'Farsi';
+            case 'german': return 'German';
             default: return 'English';
         }
     };
@@ -90,7 +97,9 @@ export default function NewPatientTimeline({ initialLanguage = 'english' }: NewP
         }
     }, [isStepsInView, controls]);
 
-    const isRTL = language !== 'english';
+    const isRTL = language !== 'english' && language !== 'german';
+    // The page carries its language and direction: the document's are the staff language's.
+    const { dir, lang } = patientDirection(mapLocalToGlobalLanguage(language));
 
     const renderedSteps = useMemo(() => {
         return content.steps.map((step, index) => (
@@ -99,7 +108,7 @@ export default function NewPatientTimeline({ initialLanguage = 'english' }: NewP
     }, [content.steps, controls, isRTL]);
 
     return (
-        <div ref={containerRef} className={`relative max-w-5xl mx-auto p-6 ${isRTL ? 'rtl' : 'ltr'}`}>
+        <div ref={containerRef} className={`relative max-w-5xl mx-auto p-6 ${isRTL ? 'rtl' : 'ltr'}`} dir={dir} lang={lang}>
 
             
             {/* Timeline Content Container */}
@@ -122,9 +131,10 @@ export default function NewPatientTimeline({ initialLanguage = 'english' }: NewP
                 <AnimatedLogo/>
             </div>
 
-            {/* Title */}
+            {/* Title. The wider box (negative margins) only from md up: on a phone a long
+                German word ran into the clipped margin. */}
             <motion.h1
-                className="relative z-10 pb-24 -mr-10 mb-4 -ml-10 text-2xl font-bold text-center text-primary"
+                className="relative z-10 pb-24 md:-mr-10 mb-4 md:-ml-10 text-2xl font-bold text-center text-primary"
                 initial={{opacity: 0, y: -20}}
                 animate={{opacity: 1, y: 0}}
                 transition={{duration: 0.8, ease: "easeOut"}}

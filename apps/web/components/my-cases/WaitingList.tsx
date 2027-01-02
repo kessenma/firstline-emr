@@ -12,6 +12,7 @@ import { Plus } from "lucide-react";
 import type { WaitingPatient } from "@firstline/shared/my-cases";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { t } from "@firstline/shared/i18n";
 
 export const DRAG_PATIENT = "application/x-firstline-patient";
 
@@ -85,7 +86,7 @@ export function WaitingList({
           {slots?.itemExtra?.(w)}
         </div>
       ))}
-      {max && waiting.length > max && <p className="px-1 text-caption text-muted-foreground">{`${waiting.length - max} more in the Week view.`}</p>}
+      {max && waiting.length > max && <p className="px-1 text-caption text-muted-foreground">{t("{count} more in the Week view.", { count: waiting.length - max })}</p>}
     </div>
   );
 }

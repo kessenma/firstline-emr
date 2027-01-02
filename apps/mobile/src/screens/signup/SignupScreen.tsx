@@ -1,4 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
+import { Turned } from '../../i18n/Turned';
 import {
   View,
   Text,
@@ -301,7 +302,7 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
                   hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                   accessibilityRole="button"
                 >
-                  <ChevronLeft size={20} color="rgba(255,255,255,0.6)" />
+                  <Turned><ChevronLeft size={20} color="rgba(255,255,255,0.6)" /></Turned>
                   <Text style={styles.backToLoginText}>Sign In</Text>
                 </TouchableOpacity>
                 <View style={styles.logoRow}>

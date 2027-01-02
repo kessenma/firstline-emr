@@ -15,9 +15,12 @@
 "use client";
 
 import React from "react";
+import { isRtl, t } from "@firstline/shared/i18n";
+import { Clinical, T } from "@firstline/shared/i18n/react";
 import { CHECKLIST_CREDIT, SHORT_CASE_MISSING_NOTE, type CaseView, type EntryLine } from "@firstline/shared/anesthesia";
+import { RecordText } from "@/components/i18n/RecordText";
 import { AssessmentCard } from "./AssessmentCard";
-import { AnesthesiaPageGrid, PAGE_KEY_LINE } from "./AnesthesiaPageGrid";
+import { AnesthesiaPageGrid, PAGE_KEY_TEXT } from "./AnesthesiaPageGrid";
 import { BetaBadge, BetaNoteLine } from "./BetaBadge";
 import { InfusionLines } from "./InfusionLines";
 import { KeyFacts } from "./KeyFacts";
@@ -27,16 +30,24 @@ const card = "flex flex-col gap-3 rounded-lg border border-border bg-card p-4 te
 const heading = "text-lg font-semibold text-foreground";
 const label = "text-xs text-muted-foreground";
 
-function Fact({ name, value }: { name: string; value: string }) {
+function Fact({ title, value }: { title: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <span className={label}>{name}</span>
+      <span className={label}>{title}</span>
       <span className="text-sm text-foreground">{value}</span>
     </div>
   );
 }
 
+/** "7 of 7 ticked at 02:02, Dr. Omar Khalil": one sentence for each shape, so a translator can order it. */
+function pauseDoneLine(p: CaseView["pauses"][number]): string {
+  const values = { summary: p.summary ?? "", time: p.time ?? "", name: p.by ?? "" };
+  if (p.by) return p.struck ? t("{summary} at {time}, {name} (struck through)", values) : t("{summary} at {time}, {name}", values);
+  return p.struck ? t("{summary} at {time} (struck through)", values) : t("{summary} at {time}", values);
+}
+
 function Entry({ line }: { line: EntryLine }) {
+  const replacedText = line.replacedBy ? `${line.replacedBy.time} ${line.replacedBy.text}` : "";
   return (
     <li
       className={`grid grid-cols-1 gap-x-4 gap-y-1 border-b border-border py-2 last:border-b-0 ${line.struck ? "md:grid-cols-2" : ""}`}
@@ -44,10 +55,15 @@ function Entry({ line }: { line: EntryLine }) {
       data-entry-struck={line.struck ? "yes" : "no"}
     >
       <div className="flex min-w-0 gap-3">
-        <span className="w-28 shrink-0 text-sm font-medium tabular-nums text-foreground">{line.time}</span>
+        <span className="w-28 shrink-0 text-sm font-medium tabular-nums text-foreground">
+          <Clinical>{line.time}</Clinical>
+        </span>
         <div className="flex min-w-0 flex-col">
-          <span className={`text-sm ${line.struck ? "text-muted-foreground line-through" : "text-foreground"}`}>{line.text}</span>
-          <span className={label}>
+          <span className={`text-sm ${line.struck ? "text-muted-foreground line-through" : "text-foreground"}`}>
+            <RecordText>{line.text}</RecordText>
+          </span>
+          {/* It starts with a person's name: on a right-to-left screen the line says its direction. */}
+          <span className={label} dir={isRtl() ? "rtl" : undefined}>
             {line.by}
             {line.addendum ? " · added after the record was signed" : ""}
             {line.corrects ? ` · corrects: ${line.corrects}` : ""}
@@ -58,7 +74,9 @@ function Entry({ line }: { line: EntryLine }) {
         <div className="flex min-w-0 flex-col rounded-md border border-border bg-muted/50 px-3 py-2" data-entry-replacement>
           <span className={label}>{line.struckNote ?? "Struck through"}</span>
           {line.replacedBy ? (
-            <span className="text-sm text-foreground">{`Replaced by: ${line.replacedBy.time} ${line.replacedBy.text} (${line.replacedBy.by})`}</span>
+            <span className="text-sm text-foreground">
+              <T>Replaced by: <RecordText>{replacedText}</RecordText> <bdi>({line.replacedBy.by})</bdi></T>
+            </span>
           ) : (
             <span className="text-sm text-foreground">Not replaced.</span>
           )}
@@ -93,25 +111,25 @@ export function CaseRecordView({ view, weightLine, allergyLine, paperPages }: Ca
         <KeyFacts assessment={view.assessment} />
         {short ? (
           <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4" data-short-case>
-            <Fact name="Short case" value={short.kind} />
-            <Fact name="Date" value={header.day} />
-            <Fact name="Where" value={short.where ?? "not recorded"} />
-            <Fact name="Started" value={short.started ?? "not charted"} />
-            <Fact name="Ended" value={short.ended ?? "not charted"} />
-            <Fact name="Weight (from the chart)" value={weightLine} />
-            <Fact name="Allergies (from the chart)" value={allergyLine} />
-            <Fact name="Charted by" value={header.chartedBy} />
+            <Fact title={t("Short case")} value={short.kind} />
+            <Fact title={t("Date")} value={header.day} />
+            <Fact title={t("Where")} value={short.where ?? "not recorded"} />
+            <Fact title={t("Started")} value={short.started ?? "not charted"} />
+            <Fact title={t("Ended")} value={short.ended ?? "not charted"} />
+            <Fact title={t("Weight (from the chart)")} value={weightLine} />
+            <Fact title={t("Allergies (from the chart)")} value={allergyLine} />
+            <Fact title={t("Charted by")} value={header.chartedBy} />
           </div>
         ) : (
         <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
-          <Fact name="Date" value={header.day} />
-          <Fact name="Technique" value={header.technique} />
-          <Fact name="Staffing" value={header.mode} />
-          <Fact name="Template" value={header.template} />
-          <Fact name="Weight (from the chart)" value={weightLine} />
-          <Fact name="Allergies (from the chart)" value={allergyLine} />
-          <Fact name="Charted by" value={header.chartedBy} />
-          {header.hospital && <Fact name="Hospital" value={header.hospital} />}
+          <Fact title={t("Date")} value={header.day} />
+          <Fact title={t("Technique")} value={header.technique} />
+          <Fact title={t("Staffing")} value={header.mode} />
+          <Fact title={t("Template")} value={header.template} />
+          <Fact title={t("Weight (from the chart)")} value={weightLine} />
+          <Fact title={t("Allergies (from the chart)")} value={allergyLine} />
+          <Fact title={t("Charted by")} value={header.chartedBy} />
+          {header.hospital && <Fact title={t("Hospital")} value={header.hospital} />}
         </div>
         )}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -134,7 +152,11 @@ export function CaseRecordView({ view, weightLine, allergyLine, paperPages }: Ca
             <span className="text-sm font-semibold text-foreground">Monitors</span>
             {header.monitors.map((m) => (
               <span key={m.key} className="text-sm text-foreground">
-                {m.inUse ? `${m.label}: in use` : `${m.label}: not in use (${m.reason || "no reason given"})`}
+                {m.inUse
+                  ? t("{monitor}: in use", { monitor: m.label })
+                  : m.reason
+                    ? t("{monitor}: not in use ({reason})", { monitor: m.label, reason: m.reason })
+                    : t("{monitor}: not in use (no reason given)", { monitor: m.label })}
               </span>
             ))}
           </div>
@@ -157,12 +179,15 @@ export function CaseRecordView({ view, weightLine, allergyLine, paperPages }: Ca
       <section className={card} data-case-page>
         <h4 className={heading}>The page</h4>
         <AnesthesiaPageGrid page={view.page} columnWidth={44} fit />
-        <p className={label}>{PAGE_KEY_LINE}</p>
+        <p className={label}>{t(PAGE_KEY_TEXT)}</p>
         {view.page.events.length > 0 && (
           <ul className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3" data-case-page-events>
             {view.page.events.map((e, i) => (
               <li key={i} className="text-sm text-foreground">
-                <span className="font-medium tabular-nums">{`${e.time}  ${e.mark}  `}</span>
+                <span className="font-medium tabular-nums">
+                  <Clinical>{isRtl() ? `${e.time}  ${e.mark}` : `${e.time}  ${e.mark}  `}</Clinical>
+                </span>
+                {isRtl() ? " " : null}
                 <span>{e.label}</span>
               </li>
             ))}
@@ -202,7 +227,9 @@ export function CaseRecordView({ view, weightLine, allergyLine, paperPages }: Ca
               {view.totals.drugs.map((t) => (
                 <li key={t.id} className="flex justify-between gap-4 text-sm text-foreground">
                   <span>{`${t.label}${t.routes.length > 0 ? ` (${t.routes.join(", ")})` : ""}`}</span>
-                  <span className="font-semibold tabular-nums">{t.total}</span>
+                  <span className="font-semibold tabular-nums">
+                    <Clinical>{t.total}</Clinical>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -212,7 +239,9 @@ export function CaseRecordView({ view, weightLine, allergyLine, paperPages }: Ca
               {view.totals.fluids.map((t) => (
                 <li key={t.id} className="flex justify-between gap-4 text-sm text-foreground">
                   <span>{t.label}</span>
-                  <span className="font-semibold tabular-nums">{t.total}</span>
+                  <span className="font-semibold tabular-nums">
+                    <Clinical>{t.total}</Clinical>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -241,7 +270,7 @@ export function CaseRecordView({ view, weightLine, allergyLine, paperPages }: Ca
               <span className="text-sm font-semibold text-foreground">{p.title}</span>
               <span className={label}>{p.when}</span>
               <span className="text-sm text-foreground">
-                {p.time === null ? "Not done." : `${p.summary} at ${p.time}${p.by ? `, ${p.by}` : ""}${p.struck ? " (struck through)" : ""}`}
+                {p.time === null ? t("Not done.") : pauseDoneLine(p)}
               </span>
               {p.time !== null && (
                 <ul className="flex flex-col gap-1 pt-1">
@@ -281,11 +310,27 @@ export function CaseRecordView({ view, weightLine, allergyLine, paperPages }: Ca
               <tbody>
                 {view.controlledDrugs.map((c) => (
                   <tr key={c.id} className={`border-b border-border last:border-b-0 ${c.struck ? "text-muted-foreground line-through" : ""}`}>
-                    <td className="py-1 pr-3 tabular-nums">{c.time}</td>
-                    <td className="py-1 pr-3">{c.drug}</td>
-                    <td className="py-1 pr-3">{c.drawnUp || "not recorded"}</td>
-                    <td className="py-1 pr-3">{c.drip ? `${c.given || "no dose charted"} · drip: ${c.drip}` : c.given || "none charted"}</td>
-                    <td className="py-1 pr-3">{c.wasted || "not recorded"}</td>
+                    <td className="py-1 pr-3 tabular-nums">
+                      <Clinical>{c.time}</Clinical>
+                    </td>
+                    <td className="py-1 pr-3">
+                      <Clinical>{c.drug}</Clinical>
+                    </td>
+                    <td className="py-1 pr-3">{c.drawnUp ? <Clinical>{c.drawnUp}</Clinical> : "not recorded"}</td>
+                    <td className="py-1 pr-3">
+                      {c.drip ? (
+                        <>
+                          {c.given ? <Clinical>{c.given}</Clinical> : "no dose charted"}
+                          {" · drip: "}
+                          <Clinical>{c.drip}</Clinical>
+                        </>
+                      ) : c.given ? (
+                        <Clinical>{c.given}</Clinical>
+                      ) : (
+                        "none charted"
+                      )}
+                    </td>
+                    <td className="py-1 pr-3">{c.wasted ? <Clinical>{c.wasted}</Clinical> : "not recorded"}</td>
                     <td className="py-1 pr-3">{c.witness || "not recorded"}</td>
                     <td className="py-1">{c.by}</td>
                   </tr>
@@ -310,7 +355,7 @@ export function CaseRecordView({ view, weightLine, allergyLine, paperPages }: Ca
           </ul>
         )}
         <p className={label}>Gaps in the record. Nothing here judges a value.</p>
-        {short && <p className={label}>{`The short case's list: ${SHORT_CASE_MISSING_NOTE.toLowerCase()}.`}</p>}
+        {short && <p className={label}>{t("The short case's list: {note}.", { note: SHORT_CASE_MISSING_NOTE.toLowerCase() })}</p>}
       </section>
 
       {view.after && (
@@ -323,7 +368,7 @@ export function CaseRecordView({ view, weightLine, allergyLine, paperPages }: Ca
               <span className="w-28 shrink-0 text-sm font-medium tabular-nums text-foreground">{h.time}</span>
               <div className="flex min-w-0 flex-col">
                 <span className="text-sm text-foreground">{h.text}</span>
-                <span className={label}>{`${h.by}${view.after && view.after.all.length > 1 && h.id === view.after.current?.id ? " · the latest" : ""}`}</span>
+                <span className={label}>{view.after && view.after.all.length >= 2 && h.id === view.after.current?.id ? t("{by} · the latest", { by: h.by }) : h.by}</span>
               </div>
             </div>
           ))}

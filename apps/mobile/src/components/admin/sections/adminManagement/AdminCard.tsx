@@ -2,6 +2,7 @@
 // Card component for displaying individual admin information
 
 import React from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -28,11 +29,11 @@ export function AdminCard({ admin, onRemove, isRemoving = false }: AdminCardProp
 
     try {
       const dateObj = typeof date === 'string' ? new Date(date) : date;
-      return dateObj.toLocaleDateString('en-US', {
+      return clinicalDateOr(dateObj.toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
-      });
+      }), dateObj);
     } catch {
       return 'N/A';
     }

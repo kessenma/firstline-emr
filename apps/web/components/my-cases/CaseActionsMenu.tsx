@@ -24,6 +24,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { GAP_WORDS, ROLE_WORDS, askedAssignments, liveAssignments, myAsk, myRoles } from "./caseListView";
 import type { CaseActions } from "./useCaseActions";
+import { t } from "@firstline/shared/i18n";
+import { shown } from "@/lib/i18n/labels";
 
 export interface RowDialogs {
   edit: (c: CaseListItem) => void;
@@ -52,9 +54,9 @@ export function CaseActionsMenu({
   const asked = myAsk(c, viewerId);
   const onIt = mine.length > 0 || !!asked;
   const style = settings?.settings.style ?? "pick_own";
-  const askWord = style === "picks_need_ok" ? "Ask to be on it as" : "Put me on as";
+  const askWord = style === "picks_need_ok" ? t("Ask to be on it as") : t("Put me on as");
   const draftNote = (action: Parameters<CaseActions["viaDraft"]>[0], role?: AssignmentRole) =>
-    actions.viaDraft(action, c, role ? { role } : {}) ? " (draft)" : "";
+    actions.viaDraft(action, c, role ? { role } : {}) ? ` ${t("(draft)")}` : "";
   const items: React.ReactNode[] = [];
 
   if (planned && !onIt && actions.can("put_me_on", c)) {
@@ -80,7 +82,7 @@ export function CaseActionsMenu({
     if (planned && !onIt && needed.length && actions.can("answer_call", c, { gap: call.gap })) {
       items.push(
         <DropdownMenuItem key={`answer-${call.id}`} onSelect={() => void actions.answer(call)}>
-          {`I can take it (${GAP_WORDS[call.gap]})`}
+          {t("I can take it ({gap})", { gap: shown(GAP_WORDS[call.gap]) })}
         </DropdownMenuItem>,
       );
     }
@@ -88,7 +90,7 @@ export function CaseActionsMenu({
   if (planned && (actions.can("assign_other", c, { role: "surgeon" }) || actions.can("assign_other", c, { role: "anesthesia_provider" }))) {
     items.push(
       <DropdownMenuItem key="add" onSelect={() => dialogs.addPerson(c)}>
-        {`Put someone on…${draftNote("assign_other", "surgeon")}`}
+        {t("Put someone on…{draft}", { draft: draftNote("assign_other", "surgeon") })}
       </DropdownMenuItem>,
     );
   }
@@ -97,7 +99,7 @@ export function CaseActionsMenu({
       if (actions.can("accept", c, { role: a.role })) {
         items.push(
           <DropdownMenuItem key={`accept-${a.id}`} onSelect={() => actions.accept(c, a)}>
-            {`Accept ${a.name} (${ROLE_WORDS[a.role]}) (draft)`}
+            {t("Accept {name} ({role}) (draft)", { name: a.name, role: shown(ROLE_WORDS[a.role]) })}
           </DropdownMenuItem>,
         );
       }
@@ -107,7 +109,7 @@ export function CaseActionsMenu({
       if (actions.can("remove_other", c, { role: a.role })) {
         items.push(
           <DropdownMenuItem key={`rm-${a.id}`} onSelect={() => void actions.removePerson(c, a)}>
-            {`Take ${a.name} off${draftNote("remove_other", a.role)}`}
+            {t("Take {name} off{draft}", { name: a.name, draft: draftNote("remove_other", a.role) })}
           </DropdownMenuItem>,
         );
       }
@@ -117,12 +119,12 @@ export function CaseActionsMenu({
     items.push(<DropdownMenuSeparator key="arr-sep" />);
     items.push(
       <DropdownMenuItem key="edit" onSelect={() => dialogs.edit(c)}>
-        {`Change day, room, order…${draftNote("arrange")}`}
+        {t("Change day, room, order…{draft}", { draft: draftNote("arrange") })}
       </DropdownMenuItem>,
     );
     items.push(
       <DropdownMenuItem key="standby" onSelect={() => void actions.arrange(c, { standby: !c.standby })}>
-        {`${c.standby ? "Take off standby" : "Make standby"}${draftNote("arrange")}`}
+        {c.standby ? t("Take off standby{draft}", { draft: draftNote("arrange") }) : t("Make standby{draft}", { draft: draftNote("arrange") })}
       </DropdownMenuItem>,
     );
   }
@@ -141,7 +143,7 @@ export function CaseActionsMenu({
       if (!actions.can("call", c, { gap })) continue;
       items.push(
         <DropdownMenuItem key={`call-${gap}`} onSelect={() => void actions.call(c, gap)}>
-          {`Ask who can take this (${GAP_WORDS[gap]})`}
+          {t("Ask who can take this ({gap})", { gap: shown(GAP_WORDS[gap]) })}
         </DropdownMenuItem>,
       );
     }
@@ -149,7 +151,7 @@ export function CaseActionsMenu({
       if (actions.can("close_call", c, { sentCall: call.sentById === viewerId })) {
         items.push(
           <DropdownMenuItem key={`close-${call.id}`} onSelect={() => void actions.closeCall(call)}>
-            {`Close the call for ${GAP_WORDS[call.gap]}`}
+            {t("Close the call for {gap}", { gap: shown(GAP_WORDS[call.gap]) })}
           </DropdownMenuItem>,
         );
       }
@@ -166,7 +168,7 @@ export function CaseActionsMenu({
     items.push(<DropdownMenuSeparator key="cancel-sep" />);
     items.push(
       <DropdownMenuItem key="cancel" className="text-red-700 dark:text-red-400" onSelect={() => dialogs.cancel(c)}>
-        {`Cancel the case…${draftNote("cancel")}`}
+        {t("Cancel the case…{draft}", { draft: draftNote("cancel") })}
       </DropdownMenuItem>,
     );
   }

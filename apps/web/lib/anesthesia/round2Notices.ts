@@ -18,7 +18,7 @@
 // kept to the caller's space here (`inSpace`).
 import { noticeLink, noticePushType } from "@firstline/shared/notifications";
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
-import { REQUEST_REASON_LABELS, REQUEST_TOLD_AGAIN_MINUTES, type RequestReason, type RequestUrgency } from "@firstline/shared/anesthesia";
+import { LEAD_IN_SENTENCE, REQUEST_REASON_LABELS, REQUEST_TOLD_AGAIN_MINUTES, type RequestReason, type RequestUrgency } from "@firstline/shared/anesthesia";
 import { CASE_LIST_CATEGORY } from "@firstline/shared/my-cases";
 import { db } from "@/db";
 import { notifications, users } from "@/db/schema";
@@ -26,8 +26,8 @@ import { isDemo } from "@/lib/demo/config";
 import { errorSummary } from "@/lib/errorSummary";
 import { notificationService } from "@/lib/NotificationService";
 
-/** The working word for the marker until the labels file of the "leads visible" phase exists. */
-const LEAD = "anesthesia lead";
+/** The marker's word inside a sentence ("head of anesthesia"), read from the labels file by the rules file. */
+const LEAD = LEAD_IN_SENTENCE;
 
 const when = (urgency: RequestUrgency) => (urgency === "now" ? "now" : "later");
 /** The reason as the list words it. Never what was typed under "Other". */
@@ -43,7 +43,7 @@ export const ROUND2_NOTICE_TITLES = {
   request_given_to: "A request for anesthesia for you",
   request_closed: "Request closed",
   request_withdrawn: "Request withdrawn",
-  lead_marked: "You are an anesthesia lead",
+  lead_marked: `You are a ${LEAD}`,
   list_changed: "An anesthesia list was changed",
 } as const;
 
@@ -71,11 +71,11 @@ export const round2NoticeText = {
   requestClosedByCase: (initials: string) => `Your request for anesthesia (${initials}) is closed: a case was made.`,
   requestWithdrawn: (by: string, initials: string) => `${by} withdrew the request for anesthesia (${initials}).`,
   /**
-   * `address` is the page's full address on the web. A phone shows the sentence as it is and
-   * has no page of its own yet, so the sentence says where the settings are.
+   * `address` is the page's full address on the web. The notice itself opens the mission's
+   * Anesthesia settings, on the web and in the phone app, so the sentence names no app.
    */
   leadMarked: (by: string, mission: string, address?: string | null) =>
-    `${by} marked you as ${LEAD} of ${mission}. Its Anesthesia settings are yours to set, on the web${address ? `: ${address}` : " (Theatre list, Anesthesia settings)."}`,
+    `${by} marked you as ${LEAD} for ${mission}. Its Anesthesia settings are yours to set${address ? `: ${address}` : " (Theatre list, Anesthesia settings)."}`,
   listChanged: (name: string, list: "drug_list" | "case_templates") =>
     `${name} changed ${list === "drug_list" ? "the drug list" : "the case templates"} as ${LEAD}. The list's history shows what changed.`,
 };

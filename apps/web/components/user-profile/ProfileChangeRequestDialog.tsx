@@ -34,6 +34,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
+import { t } from "@firstline/shared/i18n"
 
 interface ProfileChangeRequestDialogProps {
     /** The field to ask about; null = closed. */
@@ -112,7 +113,7 @@ export function ProfileChangeRequestDialog({
                     </div>
                 ) : field ? (
                     <div className="space-y-4">
-                        <p className="font-medium">{`${label} now: ${describeGatedValue(currentValue, field)}`}</p>
+                        <p className="font-medium">{t("{label} now: {value}", { label, value: describeGatedValue(currentValue, field) })}</p>
                         {waiting && (
                             <p className="text-sm text-amber-700 dark:text-amber-300">
                                 {waiting} Sending again replaces it.

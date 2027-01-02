@@ -147,7 +147,7 @@ describe('the word people read', () => {
     expect(getRecipientTabs().find((t) => t.id === 'doctors')?.label).toBe('Clinicians');
   });
 
-  test('the anesthesia Beta sentence is word for word what it was', () => {
-    expect(ANESTHESIA_BETA_NOTE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
+  test('the anesthesia In review sentence is word for word what Kyle set on 1 Jan 2027', () => {
+    expect(ANESTHESIA_BETA_NOTE).toBe('Built from research. Not yet reviewed by an anesthesiologist.');
   });
 });

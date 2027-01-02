@@ -29,6 +29,10 @@ describe('openTarget', () => {
       ['navigate', 'Dashboard', { screen: 'TheatreList', params: { missionId: 'm', day: '2026-12-30', fromNotification: true }, initial: false }],
     ],
     [
+      { screen: 'AnesthesiaSettings', params: { missionId: 'm' } },
+      ['navigate', 'Dashboard', { screen: 'AnesthesiaSettings', params: { missionId: 'm', fromNotification: true }, initial: false }],
+    ],
+    [
       { screen: 'Messages', params: { openThreadId: 't' } },
       ['navigate', 'Messages', { openThreadId: 't', fromNotification: true, at: 7 }],
     ],
@@ -40,7 +44,7 @@ describe('openTarget', () => {
       { screen: 'AdminSection', params: {} },
       ['navigate', 'Admin', { screen: 'AdminDashboard', params: { fromNotification: true, at: 7 } }],
     ],
-    [{ screen: 'Profile', params: { open: 'twoFactor' } }, ['navigate', 'Profile', { open: 'twoFactor', at: 7 }]],
+    [{ screen: 'Profile', params: { open: 'twoFactor' } }, ['navigate', 'Profile', { screen: 'ProfileMain', params: { open: 'twoFactor', at: 7 } }]],
     [{ list: true }, ['navigate', 'Notifications']],
     [{ web: '/anesthesia-settings/org' }, ['web', 'https://clinic.example.org/anesthesia-settings/org']],
     [{ web: 'https://example.org/x' }, ['web', 'https://example.org/x']],

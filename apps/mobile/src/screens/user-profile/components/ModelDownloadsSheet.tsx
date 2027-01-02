@@ -1,6 +1,6 @@
 // Unified bottom sheet for all AI model downloads (translation + voice dictation).
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Globe, Mic } from 'lucide-react-native';
 import { BottomSheet } from '../../../components/BottomSheet';
@@ -9,10 +9,20 @@ import { spacing, typography } from '../../../utils/theme';
 import { TranslationModelSection } from './TranslationModelSection';
 import { VoiceDictationSection } from './VoiceDictationSection';
 import { FeatureFlags } from '../../../config/featureFlags';
+import type { ProfileSettingsScreen } from '../../../navigation/ProfileStackNavigator';
+
+/** Longest wait for the sheet's close before a settings screen opens anyway. */
+const OPEN_SCREEN_FALLBACK_MS = 1500;
 
 interface ModelDownloadsSheetProps {
   visible: boolean;
   onClose: () => void;
+  /**
+   * Open a settings screen of the Profile stack. The sheet closes first and the screen opens
+   * once it has gone (a screen or sheet opened under a closing sheet is what made the old
+   * try-dictation sheet on top of this one fickle).
+   */
+  onOpenScreen?: (screen: ProfileSettingsScreen) => void;
 }
 
 type Tab = 'translation' | 'voice';
@@ -20,8 +30,31 @@ type Tab = 'translation' | 'voice';
 export const ModelDownloadsSheet: React.FC<ModelDownloadsSheetProps> = ({
   visible,
   onClose,
+  onOpenScreen,
 }) => {
   const colors = useThemeColors();
+
+  // The screen asked for while the sheet closes; opened by onDismissed (or the fallback timer).
+  const pendingScreen = useRef<ProfileSettingsScreen | null>(null);
+  const fallbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openPendingScreen = useCallback(() => {
+    if (fallbackTimer.current) {
+      clearTimeout(fallbackTimer.current);
+      fallbackTimer.current = null;
+    }
+    const screen = pendingScreen.current;
+    pendingScreen.current = null;
+    if (screen) onOpenScreen?.(screen);
+  }, [onOpenScreen]);
+  const requestScreen = useCallback((screen: ProfileSettingsScreen) => {
+    if (pendingScreen.current) return;
+    pendingScreen.current = screen;
+    fallbackTimer.current = setTimeout(openPendingScreen, OPEN_SCREEN_FALLBACK_MS);
+    onClose();
+  }, [onClose, openPendingScreen]);
+  useEffect(() => () => {
+    if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
+  }, []);
 
   const showTranslation = FeatureFlags.OFFLINE_TRANSLATION;
   const showVoice = FeatureFlags.VOICE_DICTATION;
@@ -39,6 +72,7 @@ export const ModelDownloadsSheet: React.FC<ModelDownloadsSheetProps> = ({
       snapPoint={80}
       showHandle={true}
       showCloseButton={true}
+      onDismissed={openPendingScreen}
     >
       {showTabs && (
         <View style={[styles.tabBar, { borderBottomColor: colors.border }]}>
@@ -120,7 +154,10 @@ export const ModelDownloadsSheet: React.FC<ModelDownloadsSheetProps> = ({
         <View
           style={showTabs && activeTab !== 'voice' ? styles.hidden : undefined}
         >
-          <VoiceDictationSection />
+          <VoiceDictationSection
+            onTryDictation={onOpenScreen ? () => requestScreen('TryDictation') : undefined}
+            onVoiceCommands={onOpenScreen ? () => requestScreen('VoiceCommands') : undefined}
+          />
         </View>
       )}
     </BottomSheet>

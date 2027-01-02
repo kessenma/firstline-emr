@@ -17,6 +17,8 @@ import type {
   StaffBotLinkTokenResponse,
   StaffBotMe,
 } from "@firstline/shared/staff-bot";
+import { t } from "@firstline/shared/i18n";
+import { T } from "@firstline/shared/i18n/react";
 
 function useAuthHeaders() {
   const { data: session } = useSession();
@@ -102,7 +104,9 @@ export function StaffBotCard() {
   const who = (p: { telegramUsername: string | null; telegramFirstName: string | null }) =>
     [p.telegramFirstName, p.telegramUsername ? `@${p.telegramUsername}` : null]
       .filter(Boolean)
-      .join(" ") || "a Telegram account";
+      .join(" ") || t("a Telegram account");
+  const claimedName = pending?.claimedBy ? who(pending.claimedBy) : "";
+  const codeShown = started ? `${started.code.slice(0, 4)} ${started.code.slice(4)}` : "";
 
   return (
     <div className="rounded-lg border p-4 space-y-3">
@@ -111,9 +115,9 @@ export function StaffBotCard() {
         <div className="flex-1">
           <Label className="text-sm font-medium">Telegram notices</Label>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Get short notices in Telegram when the app is closed. They follow the settings
-            below.
-            {me.botUsername ? ` The bot is @${me.botUsername}; it never asks for passwords or codes.` : ""}
+            {me.botUsername
+              ? t("Get short notices in Telegram when the app is closed. They follow the settings below. The bot is @{bot}; it never asks for passwords or codes.", { bot: me.botUsername })
+              : t("Get short notices in Telegram when the app is closed. They follow the settings below.")}
           </p>
         </div>
       </div>
@@ -122,7 +126,7 @@ export function StaffBotCard() {
       {pending?.claimedBy && (
         <div className="rounded-md bg-muted p-3 space-y-2">
           <p className="text-sm">
-            Connect Telegram account <strong>{who(pending.claimedBy)}</strong>?
+            <T>Connect Telegram account <strong>{claimedName}</strong>?</T>
           </p>
           <div className="flex gap-2">
             <Button intent="primary"
@@ -157,10 +161,10 @@ export function StaffBotCard() {
                 </a>
               </Button>
               <p className="text-xs text-muted-foreground">
-                No link? Send this code to the bot:{" "}
+                <T>No link? Send this code to the bot:{" "}
                 <span className="font-mono text-foreground">
-                  {started.code.slice(0, 4)} {started.code.slice(4)}
-                </span>
+                  {codeShown}
+                </span></T>
               </p>
             </div>
           </div>
@@ -172,10 +176,10 @@ export function StaffBotCard() {
 
       {!pending?.claimedBy && !started && pending && !link && (
         <p className="text-xs text-muted-foreground">
-          A connection was started but not finished.{" "}
+          <T>A connection was started but not finished.{" "}
           <Button type="button" intent="link" size="sm" onClick={() => start.mutate()}>
             Start again
-          </Button>
+          </Button></T>
         </p>
       )}
 
@@ -184,8 +188,7 @@ export function StaffBotCard() {
         <div className="space-y-3">
           <p className="flex items-center gap-2 text-sm">
             <CheckCircle2 className="h-4 w-4 text-green-600" />
-            Connected as {who(link)}
-            {link.status === "paused" ? " (paused)" : ""}
+            {link.status === "paused" ? t("Connected as {name} (paused)", { name: who(link) }) : t("Connected as {name}", { name: who(link) })}
           </p>
           <div className="flex items-center justify-between gap-4">
             <Label htmlFor="staff-bot-pause" className="text-sm">

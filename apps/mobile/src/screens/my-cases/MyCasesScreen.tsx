@@ -21,6 +21,7 @@ import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { useTimePrefs } from '../../hooks/useTimePrefs';
 import { CaseFactsNote, caseFactsLine } from '../../components/anesthesia-list/CaseFactsLine';
+import { RequestsLink } from '../../components/anesthesia-list/RequestsLink';
 import { useAnesthesiaListFacts } from '../../hooks/useAnesthesiaListFacts';
 import { spacing, typography } from '../../utils/theme';
 import {
@@ -54,6 +55,8 @@ import { StepsInfoSheet } from '../../components/my-cases/StepsInfoSheet';
 import { TimeControl } from '../../components/my-cases/TimeControl';
 import { bottomTabBarHeight } from '../../utils/tabBarLayout';
 import { refusalTitle } from '../../utils/myCases/notOnMission';
+import { t } from '@firstline/shared/i18n';
+import { shown as shownWord } from '../../i18n/words';
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -150,7 +153,7 @@ export default function MyCasesScreen() {
       const out = await answerCallOrQueue(service, c.id, callWhat(c, item));
       if (out.kind === 'won') Alert.alert('Answer sent', 'The list updates when the phone syncs.');
       else if (out.kind === 'queued') Alert.alert('Answer queued', "No connection now. It goes out with the time you tapped as soon as you're back online, and you're told if someone else took it first.");
-      else if (out.kind === 'lost') Alert.alert('Someone else took it first', `${out.takenByName ? `${out.takenByName} took` : 'Someone took'} this place before your answer.`);
+      else if (out.kind === 'lost') Alert.alert('Someone else took it first', out.takenByName ? t('{name} took this place before your answer.', { name: out.takenByName }) : t('Someone took this place before your answer.'));
       else Alert.alert(refusalTitle(out.message, 'Not done'), out.message);
     } finally {
       setBusy(null);
@@ -219,7 +222,7 @@ export default function MyCasesScreen() {
               setDay(d);
             }}
             accessibilityRole="button"
-            accessibilityLabel={d ? `${dayWord(d, today)}, open the day` : 'No day yet'}
+            accessibilityLabel={d ? t('{day}, open the day', { day: dayWord(d, today) }) : 'No day yet'}
           >
             <Text style={[styles.dayHead, { color: colors.text }]}>{d ? dayWord(d, today) : 'No day yet'}</Text>
           </TouchableOpacity>
@@ -237,7 +240,7 @@ export default function MyCasesScreen() {
                     )}
                     max={3}
                     size={22}
-                    label={`${r.room ?? 'No room'} team`}
+                    label={r.room ? t('{room} team', { room: r.room }) : t('No room team')}
                   />
                 ) : null}
               </View>
@@ -322,10 +325,11 @@ export default function MyCasesScreen() {
       {/* "handled": the panels (Modal) are React children of this list, so with the default a tap
           in a panel while its keyboard is up only closed the keyboard (iOS). */}
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomTabBarHeight(0) + 120 }]} keyboardShouldPersistTaps="handled" testID="my-cases-list">
+        <RequestsLink missions={data.missions} onOpen={(m) => navigation.navigate('TheatreList', { missionId: m })} />
         {withToday.length ? (
           <View style={styles.todayWith} testID="my-cases-today-with">
             <Text style={[styles.todayWithText, { color: colors.textSecondary }]}>Today with</Text>
-            <FaceRow people={withToday} max={5} size={28} label={`Today with ${withToday.map((p) => p.name).join(', ')}`} />
+            <FaceRow people={withToday} max={5} size={28} label={t('Today with {names}', { names: withToday.map((p) => p.name).join(', ') })} />
           </View>
         ) : null}
         <CalendarBar
@@ -342,7 +346,7 @@ export default function MyCasesScreen() {
         <CaseFactsNote facts={anesthesiaFacts} shown={anesthesiaShown} />
         <View style={styles.filterRow}>
           <TouchableOpacity onPress={() => setShowFilters((s) => !s)} accessibilityRole="button" accessibilityLabel="Filters">
-            <Text style={[styles.link, { color: colors.text }]}>{`Filters${filterCount(filters) ? ` (${filterCount(filters)})` : ''} ${showFilters ? '▲' : '▼'}`}</Text>
+            <Text style={[styles.link, { color: colors.text }]}>{filterCount(filters) ? t('Filters ({count}) {arrow}', { count: filterCount(filters), arrow: showFilters ? '▲' : '▼' }) : t('Filters {arrow}', { arrow: showFilters ? '▲' : '▼' })}</Text>
           </TouchableOpacity>
           {filterCount(filters) ? (
             <TouchableOpacity onPress={() => setFilters(NO_FILTERS)} accessibilityRole="button">
@@ -382,21 +386,21 @@ export default function MyCasesScreen() {
                   {answered.length ? (
                     <View style={styles.answered}>
                       <Text style={[styles.small, { color: colors.textSecondary }]}>Answered</Text>
-                      <FaceRow people={answered} max={4} size={22} label={`Answered: ${answered.map((a) => a.name).join(', ')}`} />
+                      <FaceRow people={answered} max={4} size={22} label={t('Answered: {names}', { names: answered.map((a) => a.name).join(', ') })} />
                     </View>
                   ) : null}
                   <View style={styles.actions}>
                     {stillOpen(i).map((c) =>
                       queuedCalls.has(c.id) ? (
                         <Text key={c.id} style={[styles.small, { color: colors.text }]} testID={`my-cases-call-queued-${c.id}`}>
-                          {`Your answer (${GAP_WORD[c.gap]}) is queued: sent when you're back online.`}
+                          {t("Your answer ({gap}) is queued: sent when you're back online.", { gap: shownWord(GAP_WORD[c.gap]) })}
                         </Text>
                       ) : (
                         <SmallButton
                           key={c.id}
                           tone="filled"
                           disabled={busy !== null}
-                          label={`I can take it (${GAP_WORD[c.gap]})`}
+                          label={t('I can take it ({gap})', { gap: shownWord(GAP_WORD[c.gap]) })}
                           testID={`my-cases-take-${c.id}`}
                           onPress={() => void takeIt(c, i)}
                         />
@@ -422,7 +426,7 @@ export default function MyCasesScreen() {
           />
         ) : data.loading ? null : open.length === 0 && done.length === 0 ? (
           <View style={styles.group}>
-            <EmptyLine>{view === 'day' ? `No cases for you ${day === today ? 'today' : `on ${dayWord(day, today)}`}.` : 'No cases for you in this view.'}</EmptyLine>
+            <EmptyLine>{view === 'day' ? (day === today ? t('No cases for you today.') : t('No cases for you on {day}.', { day: dayWord(day, today) })) : 'No cases for you in this view.'}</EmptyLine>
             <Banner tone="info">{howToGetOn(firstCtx, isPlanner)}</Banner>
           </View>
         ) : view === 'day' ? (
@@ -434,7 +438,7 @@ export default function MyCasesScreen() {
         {view !== 'month' && done.length ? (
           <View style={styles.group}>
             <TouchableOpacity onPress={() => setDoneOpen((o) => !o)} accessibilityRole="button" accessibilityLabel={`Done, ${done.length}`}>
-              <SectionTitle>{`Done (${done.length}) ${doneOpen ? '▲' : '▼'}`}</SectionTitle>
+              <SectionTitle>{t('Done ({count}) {arrow}', { count: done.length, arrow: doneOpen ? '▲' : '▼' })}</SectionTitle>
             </TouchableOpacity>
             {doneOpen ? renderDays(done) : null}
           </View>

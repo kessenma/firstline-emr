@@ -1,7 +1,9 @@
 // Docs: https://docs.firstline.care/clinicians/patient-chart/
 // apps/web/components/patient-chart/PatientViewModel
+import { t } from "@firstline/shared/i18n";
 import { useState, useEffect, useRef, ComponentType } from 'react';
 import { useReactToPrint } from 'react-to-print';
+import { Clinical } from "@firstline/shared/i18n/react";
 import { fontVariables } from '@/app/fonts';
 import { printWithFonts } from '@/lib/print/printWithFonts';
 import { useRouter, useParams } from 'next/navigation';
@@ -204,7 +206,7 @@ const PatientDashboardContent: React.FC = () => {
                 <PatientCasesSection
                     patientId={patientId}
                     patientMissionId={patientInfo?.missionId ?? null}
-                    patientLabel={patientInfo?.patientName?.trim() || 'this patient'}
+                    patientLabel={patientInfo?.patientName?.trim() || t("this patient")}
                 />
             );
         } else if (section === 'notes') {
@@ -244,21 +246,21 @@ const PatientDashboardContent: React.FC = () => {
         {
             id: 'patient-dashboard',
             icon: User,
-            label: 'Patient Info',
+            label: t('Patient Info'),
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
         {
             id: 'clinical-lists',
             icon: ClipboardList,
-            label: 'History, Allergies & Medicines',
+            label: t('History, Allergies & Medicines'),
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
         {
             id: 'visits',
             icon: HeartPulse,
-            label: 'Visits, Vitals & Labs',
+            label: t('Visits, Vitals & Labs'),
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
@@ -276,21 +278,21 @@ const PatientDashboardContent: React.FC = () => {
         {
             id: 'notes',
             icon: FileText,
-            label: 'Notes',
+            label: t('Notes'),
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
         {
             id: 'medications',
             icon: PillBottle,
-            label: 'Medications',
+            label: t('Medications'),
             color: 'bg-primary',
             textColor: 'text-primary-foreground'
         },
         {
             id: 'images',
             icon: ImageIcon,
-            label: 'Media',
+            label: t('Media'),
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
@@ -300,14 +302,14 @@ const PatientDashboardContent: React.FC = () => {
         {
             id: 'contact',
             icon: TelegramIcon,
-            label: 'Messaging',
+            label: t('Messaging'),
             color: 'bg-secondary',
             textColor: 'text-secondary-foreground'
         },
         {
             id: 'video',
             icon: VideoIcon,
-            label: 'Video',
+            label: t('Video'),
             color: 'bg-accent',
             textColor: 'text-accent-foreground'
         }
@@ -318,7 +320,7 @@ const PatientDashboardContent: React.FC = () => {
         sections.splice(3, 0, {
             id: 'anesthesia',
             icon: Syringe,
-            label: 'Anesthesia',
+            label: t('Anesthesia'),
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         });
@@ -525,7 +527,7 @@ const PatientDashboardContent: React.FC = () => {
 
             setToast({
                 title: 'Patient sent',
-                description: `Patient card was sent to ${[selectedRecipient.firstName, selectedRecipient.lastName].filter(Boolean).join(' ') || selectedRecipient.email}.`,
+                description: t('Patient card was sent to {name}.', { name: [selectedRecipient.firstName, selectedRecipient.lastName].filter(Boolean).join(' ') || selectedRecipient.email }),
                 variant: 'success',
             });
             setSentThreadPathId(thread?.slug || targetId);
@@ -606,9 +608,12 @@ const PatientDashboardContent: React.FC = () => {
                 <ChartLookBanner endsAt={chartLookEndsAt} onJoin={() => setIsCareTeamModalOpen(true)} />
             )}
             {/* Left out while the export view is up: react-to-print copies this element, and
-                print:hidden alone didn't keep the buttons out of every browser's PDF. */}
+                print:hidden alone didn't keep the buttons out of every browser's PDF.
+                Another language's words can be longer than the row (German at 390: the first
+                button began left of the screen). There the row may take a second line; the
+                English row is as it was. */}
             {!isExporting && (
-            <div className="flex justify-end gap-2 mb-4 print:hidden" data-chart-header-actions>
+            <div className="flex justify-end gap-2 mb-4 print:hidden [&:not(:lang(en))]:flex-wrap" data-chart-header-actions>
                 <button
                     type="button"
                     onClick={() => setIsCareTeamModalOpen(true)}

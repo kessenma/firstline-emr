@@ -7,9 +7,13 @@ import PatientChartScreen from '../screens/PatientChartScreen';
 // The anesthesia record (a Beta feature). Reached only from the bar on the patient chart, which
 // shows while the organization has the feature switched on; each screen checks the gate again.
 import AnesthesiaStartScreen from '../screens/anesthesia/AnesthesiaStartScreen';
+import ShortCaseScreen from '../screens/anesthesia/ShortCaseScreen';
+import AnesthesiaAssessmentScreen from '../screens/anesthesia/AnesthesiaAssessmentScreen';
 import AnesthesiaCaseScreen from '../screens/anesthesia/AnesthesiaCaseScreen';
 import AnesthesiaCasesScreen from '../screens/anesthesia/AnesthesiaCasesScreen';
 import AnesthesiaLimitsScreen from '../screens/anesthesia/AnesthesiaLimitsScreen';
+import MissionAnesthesiaSettingsScreen from '../screens/anesthesia/MissionAnesthesiaSettingsScreen';
+import MissionDrugsScreen from '../screens/anesthesia/MissionDrugsScreen';
 // My cases (not Beta: docs/features/my-cases D15).
 import MyCasesScreen from '../screens/my-cases/MyCasesScreen';
 import TheatreListScreen from '../screens/my-cases/TheatreListScreen';
@@ -23,9 +27,13 @@ import { ModuleOffRoute, moduleScreen } from '../components/modules/ModuleOffScr
 import { SURGERY_MODULE, type ModuleKey } from '../hooks/useModule';
 
 const AnesthesiaStartGated = moduleScreen(SURGERY_MODULE, AnesthesiaStartScreen);
+const AnesthesiaShortCaseGated = moduleScreen(SURGERY_MODULE, ShortCaseScreen);
+const AnesthesiaAssessmentGated = moduleScreen(SURGERY_MODULE, AnesthesiaAssessmentScreen);
 const AnesthesiaCaseGated = moduleScreen(SURGERY_MODULE, AnesthesiaCaseScreen);
 const AnesthesiaCasesGated = moduleScreen(SURGERY_MODULE, AnesthesiaCasesScreen);
 const AnesthesiaLimitsGated = moduleScreen(SURGERY_MODULE, AnesthesiaLimitsScreen);
+const AnesthesiaSettingsGated = moduleScreen(SURGERY_MODULE, MissionAnesthesiaSettingsScreen);
+const MissionDrugsGated = moduleScreen(SURGERY_MODULE, MissionDrugsScreen);
 const MyCasesGated = moduleScreen(SURGERY_MODULE, MyCasesScreen);
 const TheatreListGated = moduleScreen(SURGERY_MODULE, TheatreListScreen);
 
@@ -37,10 +45,21 @@ export type PatientStackParamList = {
    */
   PatientChart: { patientId: string; initialTab?: string; fromNotification?: boolean; returnTo?: string };
   AnesthesiaStart: { patientId: string };
+  /** Starts a short case on one patient (anesthesia work outside an operation). It opens as AnesthesiaCase. */
+  AnesthesiaShortCase: { patientId: string };
+  /** The assessment before anesthesia of one patient: the marks, the newest one, the form. */
+  AnesthesiaAssessment: { patientId: string };
   AnesthesiaCase: { caseId: string };
   /** One patient's cases, or every case on this phone without a patient. */
   AnesthesiaCases: { patientId?: string } | undefined;
   AnesthesiaLimits: undefined;
+  /**
+   * A mission's Anesthesia settings (`missionId` null: an organization that keeps no missions).
+   * `fromNotification`: Back returns to the Notifications tab; `returnTo`: a tab to go to on Back.
+   */
+  AnesthesiaSettings: { missionId: string | null; fromNotification?: boolean; returnTo?: string };
+  /** A mission's drugs sheet (`missionId` null: an organization that keeps no missions). */
+  MissionDrugs: { missionId: string | null };
   /** My cases (docs/features/my-cases): today by default; `day` opens that day's view. */
   MyCases: { day?: string; fromNotification?: boolean } | undefined;
   /** A mission's Theatre list on a day (default: today, or tomorrow from the evening reminder). */
@@ -99,9 +118,13 @@ export function PatientStackNavigator({}: PatientStackNavigatorProps) {
       />
 
       <Stack.Screen name="AnesthesiaStart" component={AnesthesiaStartGated} options={{ headerShown: false }} />
+      <Stack.Screen name="AnesthesiaShortCase" component={AnesthesiaShortCaseGated} options={{ headerShown: false }} />
+      <Stack.Screen name="AnesthesiaAssessment" component={AnesthesiaAssessmentGated} options={{ headerShown: false }} />
       <Stack.Screen name="AnesthesiaCase" component={AnesthesiaCaseGated} options={{ headerShown: false }} />
       <Stack.Screen name="AnesthesiaCases" component={AnesthesiaCasesGated} options={{ headerShown: false }} />
       <Stack.Screen name="AnesthesiaLimits" component={AnesthesiaLimitsGated} options={{ headerShown: false }} />
+      <Stack.Screen name="AnesthesiaSettings" component={AnesthesiaSettingsGated} options={{ headerShown: false }} />
+      <Stack.Screen name="MissionDrugs" component={MissionDrugsGated} options={{ headerShown: false }} />
       <Stack.Screen name="MyCases" component={MyCasesGated} options={{ headerShown: false }} />
       <Stack.Screen name="TheatreList" component={TheatreListGated} options={{ headerShown: false }} />
       <Stack.Screen name="ModuleOff" component={ModuleOffRoute} options={{ headerShown: false }} />

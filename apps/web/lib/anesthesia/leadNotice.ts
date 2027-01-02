@@ -53,8 +53,8 @@ export async function tellLeadMarked(marked: MarkedRole, session: UserSession): 
       const [m] = await db.select({ name: missions.name }).from(missions).where(eq(missions.id, marked.missionId)).limit(1);
       if (m) missionName = m.name;
     }
-    // The notice opens the mission's Anesthesia settings page on the web; the sentence carries
-    // the page's full address for a phone, which has no such page yet.
+    // The notice opens the mission's Anesthesia settings, on the web and in the phone app; the
+    // sentence also carries the page's full address on the web, for a message read elsewhere.
     const path = noticeLinks.anesthesiaSettings(marked.missionId);
     const base = publicBaseUrl();
     return await sendRound2Notice({

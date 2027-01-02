@@ -21,6 +21,8 @@ import {
   controlledDrugsFromRows,
   correctionStatements,
   doseStatement,
+  handoffStatement,
+  infusionStepStatement,
   dosesFromRows,
   entriesSql,
   entryTableOf,
@@ -88,6 +90,8 @@ describe('anesthesia rows (synced tables)', () => {
     expect(Object.values(ANES_TABLES).some((t) => t.startsWith('proto_'))).toBe(false);
     expect(Object.values(ENTRY_TABLE_NAMES)).toEqual([
       'case_events', 'case_doses', 'case_fluids', 'case_readings', 'case_checklist', 'case_controlled_drugs',
+      // Round 2: the steps of a drip, and where the patient went (their own tables, not among the twelve).
+      'case_infusion_steps', 'case_handoffs',
     ]);
     expect(entryTableOf('case_doses')).toBe('doses');
     expect(entryTableOf('surgical_cases')).toBeNull();
@@ -190,6 +194,9 @@ describe('anesthesia rows (synced tables)', () => {
       controlledDrugStatement(stamp('k1'), {
         drug: 'Ketamine', drugKey: 'ketamine', drawnUp: 200, wasted: null, unit: 'mg', witnessUserId: null, witnessName: ' Rana Aziz ',
       }),
+      // Round 2. A test value, not a regimen.
+      infusionStepStatement(stamp('i1'), { step: 'start', drug: 'Test drug', drugKey: null, strength: null, route: null, rate: 1, rateUnit: 'ml/h' }),
+      handoffStatement(stamp('h1'), { wentTo: 'ward', wentToLabel: 'Ward', wentToNote: null, receiverUserId: null, receiverName: null, receiverRole: null }),
     ];
     expect(statements.map(tableOf)).toEqual(Object.values(ENTRY_TABLE_NAMES));
     for (const s of statements) {

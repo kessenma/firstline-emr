@@ -39,6 +39,7 @@ import { sheetHidesTabBar } from '../utils/sheetTabBar';
 import { TAB_BAR_CHROME, minimizedSheetHeight } from '../utils/tabBarLayout';
 import { minimizedSheets } from '../utils/minimizedSheets';
 import { InsideBottomSheetContext, useInsideBottomSheet } from './insideBottomSheet';
+import { scrollsUpright } from '../i18n/neverMirrors';
 import { CHROME_MAX_FONT_SCALE } from '../utils/textScale';
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
@@ -136,6 +137,10 @@ interface BottomSheetProps {
    *  For forms with their buttons at the bottom: the tab bar can otherwise draw over them
    *  (seen after the light/dark switch remounts the screens). See utils/sheetTabBar.ts. */
   hideTabBarWhileOpen?: boolean;
+  /** Fires once the sheet has fully left the screen (after its closing animation), however it
+   *  was closed. Open the next sheet from here rather than in the same tick as closing this one:
+   *  two modals moving at once is what left a half-drawn sheet behind the note dictation. */
+  onDismissed?: () => void;
 }
 
 export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
@@ -153,9 +158,11 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
   titleAccessory,
   onIndexChange,
   hideTabBarWhileOpen = false,
+  onDismissed,
 }, ref) => {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const upright = scrollsUpright();
   const windowInsets = useWindowInsets();
   const { hideTabBar, showTabBar } = useTabBarVisibility();
   const { registerSheet, unregisterSheet } = useBottomSheetManager();
@@ -343,7 +350,8 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
       didHideTabBar.current = false;
     }
     onClose();
-  }, [onClose, showTabBar, tabBarKey]);
+    onDismissed?.();
+  }, [onClose, onDismissed, showTabBar, tabBarKey]);
 
   // --- Header button handlers ---
   const handleLockToggle = useCallback(() => {
@@ -566,13 +574,26 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
           children
         ) : (
           <BottomSheetScrollView
-            style={styles.scrollView}
+            // Right to left, the body went empty at full height (i18n/neverMirrors.ts).
+            style={upright ? [styles.scrollView, upright.outer] : styles.scrollView}
             scrollEnabled={!locked}
-            contentContainerStyle={[
-              styles.contentContainer,
-              { paddingBottom: tabBarHeight + spacing.xxl * 2 }, // Added significant extra padding
-              contentContainerStyle,
-            ]}
+            contentContainerStyle={
+              upright
+                ? // Two entries: the sheet library keeps only the first two of a list, so a
+                  // third and fourth would be dropped (as `contentContainerStyle` is below).
+                  [
+                    StyleSheet.flatten([
+                      styles.contentContainer,
+                      { paddingBottom: tabBarHeight + spacing.xxl * 2 },
+                    ]),
+                    upright.inner,
+                  ]
+                : [
+                    styles.contentContainer,
+                    { paddingBottom: tabBarHeight + spacing.xxl * 2 }, // Added significant extra padding
+                    contentContainerStyle,
+                  ]
+            }
             showsVerticalScrollIndicator={false}
             bounces={false}
             keyboardShouldPersistTaps="handled"

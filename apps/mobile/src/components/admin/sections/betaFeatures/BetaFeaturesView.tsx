@@ -14,7 +14,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { ANESTHESIA_RECORD_FEATURE } from '@firstline/shared/beta-features';
+import { ANESTHESIA_RECORD_FEATURE, betaBadgeLabelFor } from '@firstline/shared/beta-features';
 import type { LimitSettings } from '@firstline/shared/anesthesia';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../../utils/theme';
@@ -23,6 +23,7 @@ import { limitChoiceLine, limitSourceLines, pickedLine } from '../../../../utils
 import { useBetaFeaturesViewModel } from '../../../../viewModels/admin/useBetaFeaturesViewModel';
 import { ToggleSwitch } from '../../../ui/ToggleSwitch';
 import { LimitsView } from '../../../patient-chart/anesthesia/LimitsView';
+import { strictLimitSettings } from '../../../../utils/anesthesia/strictLimits';
 import { BetaBadge, BigButton, formBackPressed } from '../../../patient-chart/anesthesia/parts';
 import { AnesthesiaSettings } from './AnesthesiaSettings';
 
@@ -75,7 +76,7 @@ export default function BetaFeaturesView({ demo = false }: Props) {
             <View style={styles.headText}>
               <View style={styles.titleRow}>
                 <Text style={[styles.title, { color: colors.text }]}>{feature.title}</Text>
-                <BetaBadge testID={`admin-beta-feature-${feature.key}-badge`} />
+                <BetaBadge label={betaBadgeLabelFor(feature.key)} testID={`admin-beta-feature-${feature.key}-badge`} />
               </View>
               <Text style={[styles.state, { color: colors.text }]}>{feature.enabled ? 'On' : 'Off'}</Text>
             </View>
@@ -168,7 +169,11 @@ export default function BetaFeaturesView({ demo = false }: Props) {
                 saving={vm.savingLimit}
                 saveError={vm.limitError}
                 onSave={() => {
-                  void vm.saveLimit(draft).then((ok) => {
+                  // Saved with the own table's numbers in their plain form (strictLimits.ts);
+                  // LimitsView offers Save only when every number was read.
+                  const strict = strictLimitSettings(draft);
+                  if (!strict.ok) return;
+                  void vm.saveLimit(strict.settings).then((ok) => {
                     if (ok) setDraft(null);
                   });
                 }}

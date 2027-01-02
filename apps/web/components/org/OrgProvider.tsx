@@ -8,6 +8,7 @@
 import { createContext, useContext, type ReactNode } from "react"
 import type { PublicOrgProfile } from "@firstline/shared/org"
 import { BRAND_NAME } from "@firstline/shared/constants"
+import { setPatientDraftLanguages, setPatientLanguagesOff } from "@firstline/shared/constants/patientDraftLanguages"
 
 export const DEFAULT_ORG_PROFILE: PublicOrgProfile = {
   name: null,
@@ -28,6 +29,12 @@ export const DEFAULT_ORG_PROFILE: PublicOrgProfile = {
 const OrgContext = createContext<PublicOrgProfile>(DEFAULT_ORG_PROFILE)
 
 export function OrgProvider({ profile, children }: { profile: PublicOrgProfile; children: ReactNode }) {
+  // Draft patient languages (docs/features/languages): the browser learns here which ones the
+  // server has switched on, before any patient page below reads a language. Absent means none.
+  // On the server this call does nothing: there the environment decides.
+  setPatientDraftLanguages(profile.patientDraftLanguages)
+  // Machine-written patient languages an admin switched off (D23). Absent: all on.
+  setPatientLanguagesOff(profile.patientLanguagesOff ?? [])
   return <OrgContext.Provider value={profile}>{children}</OrgContext.Provider>
 }
 

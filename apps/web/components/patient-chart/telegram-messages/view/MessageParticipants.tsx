@@ -7,6 +7,7 @@ import { useState } from "react"
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Loader2 } from "lucide-react"
+import { t } from "@firstline/shared/i18n"
 
 interface MessageParticipantsProps {
     participants: { _id: string }[]
@@ -62,9 +63,9 @@ export const MessageParticipants: React.FC<MessageParticipantsProps> = ({ partic
                                     {userDetails.firstName} {userDetails.lastName}
                                 </p>
                                 <p className="text-xs text-muted-foreground">{userDetails.email}</p>
-                                <p className="text-xs text-muted-foreground">Account Type: {accountTypeWord(userDetails.accountType)}</p>
+                                <p className="text-xs text-muted-foreground">{t("Account Type: {type}", { type: accountTypeWord(userDetails.accountType) })}</p>
                                 <p className="text-xs text-muted-foreground">
-                                    Languages: {(userDetails.languages || []).join(", ")}
+                                    {t("Languages: {languages}", { languages: (userDetails.languages || []).join(", ") })}
                                 </p>
                             </div>
                         ) : (

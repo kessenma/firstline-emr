@@ -215,7 +215,7 @@ describe("the printed sheet with round 2", () => {
   });
 
   test("the footer is the one agreed line, and the sheet judges nothing", () => {
-    expect(ANESTHESIA_BETA_PRINT_NOTE).toBe("Recorded with Firstline's anesthesia record (beta).");
+    expect(ANESTHESIA_BETA_PRINT_NOTE).toBe("Recorded with Firstline's anesthesia record (in review).");
     expect(html).toMatch(new RegExp(`data-print-beta-note[^>]*>${ANESTHESIA_BETA_PRINT_NOTE.replace(/[.()']/g, (c) => (c === "'" ? "&#x27;" : `\\${c}`))}</div></div>$`));
     for (const word of JUDGING) expect(`${word}: ${html.includes(word)}`).toBe(`${word}: false`);
   });
@@ -264,6 +264,55 @@ describe("a drip on the page", () => {
     const other = renderToStaticMarkup(React.createElement(AnesthesiaPageGrid, { page: viewOf(high).page, columnWidth: 40 }));
     expect(other.replace(/700 ml\/h/g, "7 ml/h")).toBe(html);
     for (const word of JUDGING) expect(`${word}: ${html.includes(word)}`).toBe(`${word}: false`);
+  });
+
+  // Two rates set less than a column apart were printed over each other (absolute, same top).
+  describe("rates of one drip set close together", () => {
+    const res = madeUpRound2Case();
+    /** The second rate of drip-a a minute after its start, and a third two minutes later. */
+    const close = {
+      ...res,
+      infusionSteps: [
+        ...res.infusionSteps!.map((s) => (s.id === "a-rate" ? { ...s, happenedAt: iso("14:11"), enteredAt: iso("14:11") } : s)),
+        { ...res.infusionSteps!.find((s) => s.id === "a-rate")!, id: "a-rate-2", rate: 0.0125, rateUnit: "mcg/kg/min", happenedAt: iso("14:13"), enteredAt: iso("14:13") },
+      ],
+    } as CaseRecordResponse;
+    const rowOf = (markup: string) => markup.match(/data-drip-row="drip-a".*?(?=data-drip-row="drip-b")/s)![0];
+    /** Each rate of the row: its words, where it starts and how far down it is written. */
+    const ratesOf = (row: string) =>
+      [...row.matchAll(/<span[^>]*style="([^"]*)"[^>]*data-drip-rate="(\d+)"[^>]*>([^<]*)<\/span>/g)].map((m) => ({
+        text: m[3],
+        line: Number(m[2]),
+        left: Number(/left:([\d.]+)px/.exec(m[1])![1]),
+        top: Number(/top:([\d.]+)px/.exec(m[1])![1]),
+      }));
+    /** How tall drip-a's row is (its own box, in the middle of the page). */
+    const heightOf = (markup: string) => Number(/style="height:([\d.]+)px[^"]*" data-drip-row="drip-a"/.exec(markup)![1]);
+
+    for (const [name, compact] of [["on screen", false], ["on the printed sheet", true]] as const) {
+      test(`${name}: each rate is whole, at its own time, on a line of its own`, () => {
+        const grid = (r: CaseRecordResponse) => renderToStaticMarkup(React.createElement(AnesthesiaPageGrid, { page: viewOf(r).page, columnWidth: 40, compact }));
+        const rates = ratesOf(rowOf(grid(close)));
+        expect(rates.map((r) => r.text)).toEqual(["7 ml/h", "11 ml/h", "0.0125 mcg/kg/min"]);
+        expect(rates.map((r) => r.line)).toEqual([0, 1, 2]);
+        // 8 px a minute: 14:10, 14:11 and 14:13 are 15, 16 and 18 minutes in, 3 px after the place.
+        expect(rates.map((r) => r.left)).toEqual([123, 131, 147]);
+        // One under the other, at least the height of the words apart (11 px on screen, 8 pt printed).
+        expect(rates[1].top - rates[0].top).toBeGreaterThanOrEqual(11);
+        expect(rates[2].top - rates[1].top).toBe(rates[1].top - rates[0].top);
+        // The row is as much taller as the last rate is lower; the made-up case's two rates, 25 minutes apart, get two lines too.
+        const before = grid(res);
+        expect(ratesOf(rowOf(before)).map((r) => r.line)).toEqual([0, 1]);
+        expect(heightOf(grid(close)) - heightOf(before)).toBe(rates[2].top - rates[1].top);
+      });
+    }
+
+    test("the row's label and total cells are as tall as the row", () => {
+      const markup = renderToStaticMarkup(React.createElement(AnesthesiaPageGrid, { page: viewOf(close).page, columnWidth: 40 }));
+      const tall = heightOf(markup);
+      // No other row of the made-up page is that tall: the label's cell, the row and the total's cell.
+      expect(markup.split(`height:${tall}px`).length - 1).toBe(3);
+    });
   });
 });
 

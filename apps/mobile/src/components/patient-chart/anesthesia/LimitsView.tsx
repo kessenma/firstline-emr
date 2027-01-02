@@ -32,6 +32,9 @@ import {
 } from '@firstline/shared/anesthesia';
 import { LimitInfoSheet } from './LimitCheck';
 import { BigButton, Notes, Panel } from './parts';
+import { t } from '@firstline/shared/i18n';
+import { keepTyping } from '../../../i18n/typedNumbers';
+import { OWN_NUMBER_FIELDS, strictLimitSettings } from '../../../utils/anesthesia/strictLimits';
 
 type Colors = ReturnType<typeof useThemeColors>;
 
@@ -78,13 +81,6 @@ const PublishedTable: React.FC<{ table: LimitTable; colors: Colors }> = ({ table
   </View>
 );
 
-const OWN_FIELDS: { key: keyof OwnRowDraft; label: string }[] = [
-  { key: 'mgPerKg', label: 'mg per kg' },
-  { key: 'maxMg', label: 'Maximum, mg' },
-  { key: 'epiMgPerKg', label: 'With epinephrine: mg per kg' },
-  { key: 'epiMaxMg', label: 'With epinephrine: maximum, mg' },
-];
-
 export const LimitsView: React.FC<{
   settings: LimitSettings;
   onChange: (next: LimitSettings) => void;
@@ -104,7 +100,9 @@ export const LimitsView: React.FC<{
   const colors = useThemeColors();
   const [showInfo, setShowInfo] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const own = readOwnRows(settings.ownRows);
+  // Typed numbers read strictly before anything else (utils/anesthesia/strictLimits.ts).
+  const strict = strictLimitSettings(settings);
+  const own = readOwnRows(strict.ok ? strict.settings.ownRows : settings.ownRows);
   // True once a choice was tapped or a row typed. The form is drawn anew when it comes back from
   // the question before saving, and Android's Back must still ask there before dropping that.
   const worked = useRef(false);
@@ -118,10 +116,10 @@ export const LimitsView: React.FC<{
   const input = [styles.input, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.background }];
   const chosen = settings.tableId === null ? null : (PUBLISHED_TABLES.find((t) => t.id === settings.tableId) ?? null);
   // Why this draft can't be saved: nothing was chosen, or our own table has no complete row.
-  const problem = onSave ? limitChoiceProblem(settings, inUse) : null;
+  const problem = onSave ? (strict.ok ? limitChoiceProblem(strict.settings, inUse) : strict.error) : null;
 
-  if (onSave && confirming && !problem) {
-    const asked = limitChoiceConfirm(settings);
+  if (onSave && confirming && !problem && strict.ok) {
+    const asked = limitChoiceConfirm(strict.settings);
     // "Go back" sits where Save was and the button that saves is up in the body, under what it
     // asks about: a second tap on the same spot can't save.
     return (
@@ -223,18 +221,18 @@ export const LimitsView: React.FC<{
                   style={input}
                   value={row.name}
                   onChangeText={(t) => setRow(index, { name: t })}
-                  accessibilityLabel={`Row ${index + 1}: drug`}
+                  accessibilityLabel={t('Row {row}: drug', { row: index + 1 })}
                   autoCorrect={false}
                 />
-                {OWN_FIELDS.map((f) => (
+                {OWN_NUMBER_FIELDS.map((f) => (
                   <View key={f.key}>
-                    <Text style={[styles.fieldLabel, { color: colors.text }]}>{f.label}</Text>
+                    <Text style={[styles.fieldLabel, { color: colors.text }]}>{t(f.label)}</Text>
                     <TextInput
                       style={input}
                       value={row[f.key]}
-                      onChangeText={(t) => setRow(index, { [f.key]: t })}
+                      onChangeText={(typed) => setRow(index, { [f.key]: keepTyping(typed) })}
                       keyboardType="decimal-pad"
-                      accessibilityLabel={`Row ${index + 1}: ${f.label}`}
+                      accessibilityLabel={t('Row {row}: {field}', { row: index + 1, field: t(f.label) })}
                     />
                   </View>
                 ))}
@@ -252,14 +250,14 @@ export const LimitsView: React.FC<{
               compact
               onPress={() => change({ ...settings, ownRows: [...settings.ownRows, emptyOwnRow()] })}
             />
-            <Notes lines={own.errors} />
+            <Notes lines={strict.ok ? own.errors : [strict.error, ...own.errors]} />
             {own.rows.length === 0 ? (
               <Text style={[styles.body, { color: colors.text }]}>
                 The check stays off until the table has at least one complete row.
               </Text>
             ) : (
               <Text style={[styles.body, { color: colors.text }]}>
-                {`In use: ${own.rows.flatMap(rowText).join('; ')}.`}
+                {t('In use: {rows}.', { rows: own.rows.flatMap(rowText).join('; ') })}
               </Text>
             )}
           </View>

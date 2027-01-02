@@ -194,7 +194,8 @@ describe("printed chart", () => {
   test("a note names its visit (date and kind) and the typed BMI sits beside the worked-out one", () => {
     for (const mode of ["full", "anon"] as const) {
       const text = printed(mode);
-      expect(text).toMatch(/Visit: Nov \d+, 2026 · In person/);
+      // Q12: English shows the month by name too ("5 Nov 2026")
+      expect(text).toMatch(/Visit: \d+ Nov 2026 · In person/);
       expect(text).toContain("BMI (typed): 24.9");
       expect(text).toContain("BMI (worked out): needs height and weight in one visit");
     }
@@ -253,6 +254,6 @@ describe("printed chart", () => {
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ");
     expect(text).toContain("Made-up amoxicillin 500 mg");
-    expect(text).toMatch(/Visit: Nov \d+, 2026 · In person/);
+    expect(text).toMatch(/Visit: \d+ Nov 2026 · In person/);
   });
 });

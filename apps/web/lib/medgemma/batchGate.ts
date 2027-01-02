@@ -1,8 +1,10 @@
 // apps/web/lib/medgemma/batchGate.ts
 //
 // What runs before every batch (docs/features/medgemma, R5, D10): when the model runs on this
-// server, the free memory is read; under 4 GB the batch waits for the next slot, the admin
-// section says why, and the admins are told once a day in the app.
+// server, the free memory is read; under 4 GB the batch tries again a minute later (Builds and
+// the model: not at the next slot, so a batch a build paused goes on once the build is done),
+// the admin section says why, and the admins are told once a day in the app.
+import { MEDGEMMA_PAUSE_RETRY_MS } from "@firstline/shared/medgemma";
 import { noticeLink } from "@firstline/shared/notifications";
 import { errorSummary } from "@/lib/errorSummary";
 import { decideOnMemory, readFreeMemoryBytes, type MemoryDecision } from "./memory";
@@ -37,8 +39,8 @@ const dayOf = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
  * May the batch start? On "own machine" always. On "this server" only with 4 GB free;
- * otherwise the batch is put off to the next slot (written here) and the admins are told,
- * once a day.
+ * otherwise the batch is put off by a minute (written here) and the admins are told, once a
+ * day.
  */
 export async function gateBeforeBatch(
   s: Pick<MedGemmaSettings, "runsOn" | "scheduleHours" | "waitedNoticeOn">,
@@ -50,10 +52,11 @@ export async function gateBeforeBatch(
   if (decision.run) return decision;
   const today = dayOf(now);
   await deps.write({
-    nextRunAt: new Date(now.getTime() + s.scheduleHours * 3_600_000),
+    nextRunAt: new Date(now.getTime() + MEDGEMMA_PAUSE_RETRY_MS),
     runRequestedAt: null,
     lastPostponedAt: now,
     lastPostponedDetail: decision.detail.slice(0, 200),
+    pausedReason: "memory",
     ...(s.waitedNoticeOn === today ? {} : { waitedNoticeOn: today }),
   });
   if (s.waitedNoticeOn !== today) {

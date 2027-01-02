@@ -15,7 +15,7 @@ import {
 import { db } from "@/db";
 import { patientIntakes } from "@/db/schema";
 import { desc } from "drizzle-orm";
-import { Languages } from "@/data/languages.enum";
+import { Languages, offeredLanguagesList } from "@/data/languages.enum";
 import TelegramBot from "node-telegram-bot-api";
 
 /**
@@ -69,7 +69,8 @@ export async function POST(request: Request) {
     }
 
     // Default to English if language is not provided or invalid
-    const supportedLanguages = Object.values(Languages);
+    // The eight languages, and each draft language the server has switched on.
+    const supportedLanguages = offeredLanguagesList();
     const languageValue = supportedLanguages.includes(language)
       ? language
       : Languages.ENGLISH;

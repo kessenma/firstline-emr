@@ -9,6 +9,7 @@
 // Pure: no React Native imports. Opening a target is `openTarget.ts`.
 
 import { ADMIN_SECTIONS, type AdminSectionMeta } from '@firstline/shared/admin';
+import { SETTINGS_PAGE_TITLE } from '@firstline/shared/anesthesia';
 import { SURGERY_MODULE, isModuleOn, type ModuleKey } from '@firstline/shared/modules';
 import type { AdminWebOnlyPart } from '../admin/webOnlyParts';
 import { caseNoticeTarget } from '../myCases/noticeTarget';
@@ -85,6 +86,8 @@ export type ScreenTarget =
   | { screen: 'PatientChart'; params: { patientId: string; initialTab?: ChartTab } }
   | { screen: 'MyCases'; params: { day?: string } }
   | { screen: 'TheatreList'; params: { missionId: string | null; day?: string } }
+  /** A mission's Anesthesia settings (`missionId` null: an organization that keeps no missions). */
+  | { screen: 'AnesthesiaSettings'; params: { missionId: string | null } }
   /** A notice of a module that is switched off: the "switched off" screen (org-modules D12). */
   | { screen: 'ModuleOff'; params: { module: ModuleKey } }
   | { screen: 'Messages'; params: { openThreadId?: string } }
@@ -244,17 +247,16 @@ function linkTarget(
     case 'mission':
       return missionSheet({ missionLinkId: link.missionId });
     case 'anesthesiaSettings':
-      // Q10: admins open the phone's Beta features section, everyone else the web page.
+      // Q10: admins open the phone's admin section that holds the record. Everyone else opens
+      // the mission's Anesthesia settings screen on the phone (anesthesia round 2, phase 13),
+      // which asks the server what the person may do there.
       if (ctx.isAdmin) {
         const t = adminSectionTarget('beta-features', undefined, ctx);
         if (isScreenTarget(t)) return t;
       }
-      return {
-        sheet: 'webOnly',
-        webTitle: 'Anesthesia settings',
-        webPart: 'missions-management/anesthesia-settings',
-        full: { web: link.path },
-      };
+      // The record needs surgery: with it off, the switched-off screen (org-modules D12).
+      if (!isModuleOn({ modules: ctx.modules }, SURGERY_MODULE)) return SURGERY_OFF;
+      return { screen: 'AnesthesiaSettings', params: { missionId: link.scope === 'org' ? null : link.scope } };
     case 'web':
       return { sheet: 'webOnly', full: { web: link.url } };
     case 'unknown':
@@ -465,6 +467,8 @@ export function targetActionText(target: Target, input?: NoticeInput): string | 
         return 'Open My cases';
       case 'TheatreList':
         return 'Open the Theatre list';
+      case 'AnesthesiaSettings':
+        return `Open ${SETTINGS_PAGE_TITLE}`;
       case 'ModuleOff':
         return null;
       case 'Messages':

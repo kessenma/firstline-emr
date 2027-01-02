@@ -26,6 +26,8 @@ import { spacing, borderRadius } from '../../../utils/theme';
 import { isCancellationReasonRequired } from '@firstline/shared/medications';
 import { Button } from '../../ui/Button';
 import { typeStyles, fontForWeight } from '../../../theme/typography';
+import { t } from '@firstline/shared/i18n';
+import { T } from '@firstline/shared/i18n/react';
 
 interface CancelPrescriptionModalProps {
   visible: boolean;
@@ -95,14 +97,14 @@ export const CancelPrescriptionModal: React.FC<CancelPrescriptionModalProps> = (
             ]}
           >
             <Text style={[styles.warningText, { color: colors.text }]}>
-              The patient will be told on Telegram, and{' '}
+              <T>The patient will be told on Telegram, and{' '}
               <Text style={styles.bold}>your reason is sent word for word</Text>.
-              Write it for the patient, not for the chart.
+              Write it for the patient, not for the chart.</T>
             </Text>
           </View>
 
           <Text style={[styles.label, { color: colors.text }]}>
-            Reason {reasonRequired ? '*' : '(optional)'}
+            {reasonRequired ? t('Reason *') : t('Reason (optional)')}
           </Text>
           <TextInput
             style={[

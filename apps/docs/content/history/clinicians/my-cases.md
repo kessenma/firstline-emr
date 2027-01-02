@@ -1,3 +1,4 @@
+- 2027-01-01: A mission's marks are now called Head of anesthesia and Head of surgery, and the anesthesia record is marked "In review" in place of "Beta".
 - 2026-12-29: The Theatre list's gaps card lists open requests for anesthesia under "Asked for, no case yet" (beta).
 - 2026-12-29: The line names a lead by their label and carries the airway tick when it was answered yes.
 - 2026-12-29: A running case's row carries a line from the anesthesia record, for people who can open that record (beta). (f0995cf9)

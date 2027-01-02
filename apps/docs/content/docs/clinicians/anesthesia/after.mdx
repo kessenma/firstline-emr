@@ -1,19 +1,27 @@
 ---
-title: After surgery (beta)
-description: Hand over to recovery, read the Summary and the Missing list, log controlled drugs, sign the record, and read or print it on the web, with its drips, where the patient went, paper pages and short cases.
+title: After surgery (in review)
+description: Hand over to recovery, read the Summary and the Missing list, log controlled drugs, sign the record, add a photo of a paper record, and read or print it on the web, with its drips, where the patient went, paper pages and short cases.
 modules:
   - anesthesia_record
 keyFiles:
   - apps/mobile/src/components/patient-chart/anesthesia/AfterView.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/HandoffPanel.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/PaperPagePanel.tsx
   - apps/web/components/patient-chart/anesthesia/CaseRecordView.tsx
   - apps/web/components/patient-chart/anesthesia/AnesthesiaPrintSheet.tsx
   - apps/web/components/patient-chart/anesthesia/KeyFacts.tsx
 code:
   - apps/mobile/src/components/patient-chart/anesthesia/SummaryView.tsx
+  - apps/mobile/src/utils/anesthesia/handoffForm.ts
   - apps/mobile/src/components/patient-chart/anesthesia/ControlledDrugPanel.tsx
   - apps/mobile/src/utils/anesthesia/after.ts
   - apps/mobile/src/utils/anesthesia/controlledDrugs.ts
   - apps/mobile/src/services/anesthesiaCases.ts
+  - apps/mobile/src/utils/anesthesia/paperPages.ts
+  - apps/mobile/src/hooks/useCasePaperPages.ts
+  - apps/mobile/src/services/paperPages.ts
+  - apps/mobile/src/services/patientPhotoQueue.ts
+  - apps/web/app/api/patient/[id]/upload-photo/route.ts
   - apps/web/components/patient-chart/anesthesia/AnesthesiaSectionView.tsx
   - apps/web/components/patient-chart/anesthesia/AnesthesiaCaseView.tsx
   - apps/web/components/patient-chart/anesthesia/AnesthesiaPageGrid.tsx
@@ -49,32 +57,50 @@ code:
 
 The **After** tab appears once **Anesthesia end** is charted.
 
-- **Handover to recovery**: what was done and what was given, as charted, to read out.
-- **Rounds in recovery**: a line says when the next round is due, every 15 minutes. That
-  interval is a draft. It's text only; nothing sounds.
+- **Handover to recovery**: what was done and what was given, as charted, to read out. It
+  carries a drip that has no stop, a stopped drip's total, and where the patient went.
+- A drip with no stop is said here, for example "Made-up drug drip: no stop charted, started
+  14:10", with **New rate** and **Stop**. It is not shown as running and no minutes count. See
+  [Drips](/clinicians/anesthesia/drips/).
+- **After the case**: **Where did the patient go?** opens a short form. Choose the place from
+  your mission's list (a draft list until the mission has its own), add a note if you like,
+  and say who took over: someone from the staff directory, a typed name, or nobody. Their
+  role is kept as you type it. A head of anesthesia or of surgery on the mission carries that
+  label after the name. It is one entry of the record and works without a connection.
+- A wrong entry: **Strike and chart the right one**. Both stay on the record. On a signed
+  record nothing is struck; **Add a late entry** adds the right one, marked as entered after
+  the signature.
+- **Rounds in recovery**: a line says when the next round is due. The interval is your
+  mission's setting, or 15 minutes, a draft, when the mission has none. It's text only;
+  nothing sounds.
 - **Note after the case**, with **Any complication?** Yes or No.
 
-<Shot id="anesafter-01-after-tab" where="ios-sim" alt="The After tab: the handover to recovery summary, rounds in recovery with the next round due, and the note after the case">
+<Shot id="anesafter-01-after-tab" where="ios-sim" alt="The After tab with the In review line at the top: the handover to recovery summary with where the patient went, After the case with its entry and Strike and chart the right one, and rounds in recovery with the next round due">
   iOS app in the simulator, local stack, signed in as a clinician. A made-up case after Anesthesia
-  end, on the After tab: Handover to recovery, Rounds in recovery and Note after the case.
+  end and after Where did the patient go?, on the After tab: Handover to recovery, After the
+  case and Rounds in recovery.
 </Shot>
 
 ## Summary and Missing
 <Tags of="syncs-later anesthesia" />
 
 **Summary** is the record from top to bottom: who was on the case, the monitors, totals,
-**Controlled drugs**, **Missing** and every entry.
+**Controlled drugs**, **Missing**, every entry and [the paper pages](#paper-pages).
 
 - **Missing** lists gaps in the record: a stretch with no round, a checklist pause not done, no
-  weight on the chart. It never judges a value.
+  weight on the chart, a drip with no stop after Anesthesia end, nothing charted about where
+  the patient went. It never judges a value.
+- **Drips** and **After the case** show what was charted: each rate with its time, the stop and
+  the total a person entered; where the patient went and who took over.
 - **Controlled drugs**: for a drug marked controlled, **Log drawn up or wasted** takes the
   amount drawn up, the amount wasted and who saw the waste. **Given** is added up from the
   doses and never typed twice. Drawn up more than given, with no waste recorded, shows under
-  **Missing**.
+  **Missing**. A total entered for a drip of the drug stands on its line, marked "drip", and
+  is not added to **Given**.
 
 <Shot id="anesafter-02-controlled-and-missing" where="ios-sim" alt="The Summary tab with the Controlled drugs block, Log drawn up or wasted, and the Missing list">
-  Same app, Summary of a case with one controlled drug drawn up and given: the Controlled drugs
-  block with Log drawn up or wasted and the Missing list under it.
+  Same app, Summary of a running case with no dose charted: the Controlled drugs block with Log
+  drawn up or wasted and the Missing list under it.
 </Shot>
 
 ## Sign record
@@ -84,8 +110,8 @@ The **After** tab appears once **Anesthesia end** is charted.
 question says how many. Signing closes the record under your name:
 
 - Nothing on it can be struck any more.
-- **Add a late note** is the only way to add, and the note is marked as entered after the
-  signature.
+- What is added afterwards is marked as entered after the signature: **Add a late note**, a
+  late entry for where the patient went, or a [paper page](#paper-pages).
 
 <Shots>
   <Shot id="anesafter-03-sign" where="ios-sim" alt="The Sign record question: how many things are missing, what signing does, and the buttons Not yet and Sign">
@@ -114,43 +140,41 @@ assessment that isn't struck:
 It lists what was recorded, in the form's own words, and judges nothing. The printed sheet
 carries the same line.
 
-<Shot id="anesafter-05-web-case" where="web" alt="A signed case on the web chart: the operation with its Beta badge and Beta line, the line Key facts from the assessment, the header facts, who was on it and the monitors, with the buttons All cases and Print">
-  Local demo, entered as a clinician. Mahmoud Qasem's chart → Anesthesia → the signed case: the
-  top of the case with All cases, Print, the Beta badge and line, the key facts line and the
-  header.
+<Shot id="anesafter-05-web-case" where="web" alt="A running case on the web chart: the Anesthesia section with its In review badge, the buttons All cases and Print, the operation with its In review badge and the sentence under it, the line Key facts from the assessment, the header facts, who was on it and the monitors">
+  Local stack with made-up patients, signed in as an admin. A chart → Anesthesia → a running
+  surgeon-led case without an assessment: the top of the case with All cases, Print, the In
+  review badge and its sentence, the key facts line and the header.
 </Shot>
 
 <Shot id="anesafter-07-web-page" where="web" alt="The page of a case on the web: time across in 5-minute columns, drugs and fluids with totals, the pressure and pulse graph, SpO2 and the events">
-  Same case, scrolled to The page: the whole grid with its key line and the list of events
-  under it.
+  Local demo, a signed case, scrolled to The page: the whole grid with its key line and the
+  list of events under it.
 </Shot>
 
 **Print** makes one sheet in that layout, in English, for the host hospital to file. Its last
-line reads "Recorded with Firstline's anesthesia record (beta)." The chart's **Export PDF**
+line reads "Recorded with Firstline's anesthesia record (in review)." The chart's **Export PDF**
 doesn't include the anesthesia record.
 
-<Shot id="anesafter-06-print" where="web" alt="The printed sheet of a case: the key facts line under the title, header facts, the page with drugs, fluids and the pressure and pulse graph, events, totals, Missing and the signature, ending with the beta line">
-  Same case: the sheet that Print hands to the printer (A4 on its side), whole, with made-up
-  names only, the key facts line under the title and the last line Recorded with Firstline's
-  anesthesia record (beta).
+<Shot id="anesafter-06-print" where="web" alt="The printed sheet of a running case: the key facts line under the title, header facts, the page with the pressure and pulse graph and SpO2, events, totals, checklist pauses, Missing and the signature box, ending with the in review line">
+  The same running case as above: the sheet that Print hands to the printer (A4 on its side),
+  whole, with made-up names only, the key facts line under the title and the last line Recorded
+  with Firstline's anesthesia record (in review). Nothing is charted but rounds, so Drugs and
+  Totals are empty and the box says Not signed.
 </Shot>
 
-## Drips, after the case, paper pages
+## Drips and after the case, on the web
 <Tags of="web-only anesthesia" />
 
-A case shows three more parts when the record has them. The printed sheet carries the same.
+A case on the web shows two more parts when the record has them. The printed sheet carries the
+same.
 
 - **Drips**: each rate as it was typed, with its time and how long it ran, then the stop and the
   total a person entered, marked **typed** or **taken**. A drip without one says **No total
   entered**. No total is worked out here, and a drip's total is never added to the doses. On the
   page a drip is a row with a line from its start to its stop; the line is the same whatever
   the rate.
-- **After the case**: where the patient went and who took over. A lead's label stands after the
-  name when that person holds one on the case's mission.
-- **Paper pages**: photos of a paper record, kept with the chart's photos. Whoever can open the
-  record sees them and opens one in the viewer. **Add a photo of the paper record** adds one,
-  also after the signature; the page then says so. Nothing is read out of a picture. The sheet
-  says how many there are: "Paper pages: 2, kept in the chart".
+- **After the case**: where the patient went and who took over. The label of a head of anesthesia or of
+  surgery stands after the name when that person holds one on the case's mission.
 
 <Shot id="anesafter-08-web-after-the-case" where="web" alt="The parts After the case and Paper pages of a signed case on the web: the line Went to Recovery area, taken over by a named recovery nurse, and under it the paper pages part with no page and the line that none can be added on the demo">
   Local demo, entered as a clinician, clock set to the mission's (Asia/Amman). Mahmoud Qasem's
@@ -158,16 +182,45 @@ A case shows three more parts when the record has them. The printed sheet carrie
   The demo seeds no drip (no rate could be cited) and takes no upload, so neither shows here.
 </Shot>
 
+## Paper pages
+<Tags of="partly anesthesia" />
+
+A paper page is a photo of a paper anesthesia record. It is kept with the chart's photos and
+shown with its case, on the phone and on the web. Nothing is read out of a picture.
+
+On the phone, **Paper pages** is on the case's **Summary**, just above the signature:
+
+- It says how many pages the case has, for example "Paper pages: 2, kept in the chart", and
+  lists each with when it was added. Tap a page to open it.
+- **Add a photo of the paper record** asks **Take a photo** or **Choose from the photo
+  library**. You can pick up to five photos from the library at once.
+- A signed case takes a page too. The page then reads "after the record was signed".
+- **Without a connection** the photo waits on the phone, and the panel says so: "1 photo will
+  upload when the phone is online". It uploads by itself later, with its case.
+- Opening a page that is already on the server needs a connection, unless the phone has kept
+  a copy of it.
+- If the server doesn't take a page, the panel shows the server's own sentence. **Discard**
+  removes that photo from the phone.
+
+On the web, an open case has the same part: whoever can open the record sees the pages and
+opens one in the viewer, and **Add a photo of the paper record** adds a photo or a PDF. The
+printed sheet says how many there are. The phone adds photos only; it shows a PDF page that
+was added on the web.
+
+The button is for accounts that may write to the record. The server decides who may add a
+page. On a demo no file is uploaded, so a line stands where the button would be.
+
 ## A short case
 <Tags of="web-only anesthesia" />
 
-Anesthesia work outside an operation, such as a line placed, is a **short case**. It opens in a
+Anesthesia work outside an operation, such as a line placed, is a **short case**. It is started
+and charted [in the iPhone app](/clinicians/anesthesia/short-cases/). On the web it opens in a
 short layout: its kind, where, when it started and ended, the entries, totals and **Missing**.
 There is no page, no checklist pause and no monitors, and it prints as a list on an upright
 sheet. Its **Missing** list is a draft: no start or end time, no note, and no dose where the
 kind is a nerve block or a sedation.
 
-<Shot id="anesafter-09-web-short-case" where="web" alt="A signed short case on the web chart: Line placement with its Beta badge and Beta line, the key facts line, the kind, date, where, start and end, the assessment before, three entries and empty totals">
+<Shot id="anesafter-09-web-short-case" where="web" alt="A signed short case on the web chart: Line placement with its In review badge and the sentence under it, the key facts line, the kind, date, where, start and end, the assessment before, three entries and empty totals">
   Same demo and patient: Anesthesia → the case Line placement, from its title down to Totals.
   A made-up case with a start, a note and an end, and no dose.
 </Shot>
@@ -175,4 +228,8 @@ kind is a nerve block or a sedation.
 ## Related
 
 - [During surgery, on the phone](/clinicians/anesthesia/during/)
+- [Drips, on the phone](/clinicians/anesthesia/drips/)
+- [Short cases, on the phone](/clinicians/anesthesia/short-cases/)
+- [Drugs on a mission](/clinicians/anesthesia/drugs-on-a-mission/): a mission's drugs sheet,
+  and for admins what its records say was used.
 - [Exporting a chart](/clinicians/exporting/)

@@ -23,6 +23,8 @@ import { accountTypeWord } from '@firstline/shared/patient';
 import { STORED_ACCOUNT_TYPES, type StoredAccountType } from '@firstline/shared/user';
 import { sameAccountKind } from '../utils/accountKind';
 import { errorForLog, serverAnswerError } from '../utils/logSafe';
+import { t } from '@firstline/shared/i18n';
+import { shown } from '../i18n/words';
 
 type AccountType = StoredAccountType;
 
@@ -189,7 +191,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({
       if (result.isOffline) {
         Alert.alert(
           'Offline Mode',
-          `Account type changed to ${accountTypeWord(newType)}. Changes will sync when you're back online.`,
+          t("Account type changed to {type}. Changes will sync when you're back online.", { type: accountTypeWord(newType) }),
           [{ text: 'OK' }],
         );
       } else {
@@ -258,7 +260,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({
           Switch Account Type
         </Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          Current: {getRoleTheme(currentAccountType).label}
+          {t('Current: {role}', { role: shown(getRoleTheme(currentAccountType).label) })}
         </Text>
 
         {/* Online/Offline Status */}

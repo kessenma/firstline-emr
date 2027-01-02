@@ -41,6 +41,16 @@ export type PhotoSendResult =
   | { ok: false; status: number; message: string };
 
 /**
+ * Two optional fields of the upload: the case a photo belongs to and where it comes from (a
+ * photo of a paper anesthesia record names both). Left out, the upload is an ordinary chart
+ * photo and the request is what it always was.
+ */
+export interface PhotoOfCase {
+  caseId?: string;
+  source?: string;
+}
+
+/**
  * Send a patient photo (POST /api/patient/{id}/upload-photo). `status` 0 = no answer.
  * On a demo server the file is not sent: throws DemoBlockedError.
  */
@@ -48,6 +58,7 @@ export async function sendPatientPhoto(
   patientId: string,
   fileUri: string,
   fileName?: string,
+  ofCase?: PhotoOfCase,
 ): Promise<PhotoSendResult> {
   assertUploadAllowed();
   const token = await getStoredToken();
@@ -62,6 +73,9 @@ export async function sendPatientPhoto(
     type: mimeType,
     name,
   } as any);
+  // Only when given: the server decides what the two mean and who may send them.
+  if (ofCase?.source) formData.append('source', ofCase.source);
+  if (ofCase?.caseId) formData.append('caseId', ofCase.caseId);
 
   let response: Response;
   try {

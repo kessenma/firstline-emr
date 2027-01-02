@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as Repack from '@callstack/repack';
@@ -6,6 +7,30 @@ import { RepackLogsPlugin } from 'repack-logs-mcp/plugin';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const require = createRequire(import.meta.url);
+
+// Languages (docs/features/languages): when UI_LANGUAGES (read from the environment the
+// bundle is built in) offers a language besides English, a loader marks English text for
+// translation just before the normal compile. Unset, which is the default, the bundle has
+// every language; UI_LANGUAGES=en loads nothing of the feature and adds no rule.
+//
+// `uiLanguages` is what the setting offers, English first: ['en'] for `en`.
+const uiLanguages = require('@firstline/shared/i18n-tools/setting').offeredLanguages(process.env.UI_LANGUAGES);
+const i18nMarker =
+  uiLanguages.length > 1 ? require.resolve('@firstline/shared/i18n-tools/automark-loader') : null;
+
+// The one build constant of the feature: the bundle's own languages as text, "en" or for
+// example "en,ar,de". The app reads it in src/i18n/buildLanguages.ts to know which of the
+// languages a server offers it was built for; src/i18n/catalogs.ts and LanguagePicker.tsx
+// use it so that an English-only bundle leaves the catalog files and the language row out.
+// Only files that name the constant are changed by it.
+const i18nBuildConstant = {
+  apply(compiler) {
+    new compiler.webpack.DefinePlugin({
+      __FIRSTLINE_UI_LANGUAGES__: JSON.stringify(uiLanguages.join(',')),
+    }).apply(compiler);
+  },
+};
 
 /**
  * Rspack configuration enhanced with Re.Pack defaults for React Native.
@@ -95,11 +120,26 @@ export default Repack.defineRspackConfig({
           options: {},
         },
       },
+      ...(i18nMarker
+        ? [
+            {
+              test: /\.tsx?$/,
+              include: [
+                path.resolve(__dirname, 'src'),
+                path.resolve(__dirname, 'App.tsx'),
+              ],
+              exclude: [/__tests__/, /node_modules/],
+              enforce: 'pre',
+              use: [{ loader: i18nMarker, options: {} }],
+            },
+          ]
+        : []),
       ...Repack.getAssetTransformRules(),
     ],
   },
   plugins: [
     new Repack.RepackPlugin(),
+    i18nBuildConstant,
     new ReanimatedPlugin({
       unstable_disableTransform: true,
     }),

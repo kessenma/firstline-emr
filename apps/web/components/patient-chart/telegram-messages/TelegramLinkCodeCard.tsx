@@ -10,9 +10,10 @@ import QRCode from "qrcode";
 import { getLinkCodeMessages, normalizeLanguage } from "@/utils/telegram/linkCodeMessages";
 import {
   Languages,
-  LanguagesList,
+  offeredLanguagesList,
   isRtlLanguage,
 } from "@firstline/shared/constants/languages";
+import { t } from "@firstline/shared/i18n";
 
 // Native language labels for the selector
 const nativeLabels: Record<Languages, string> = {
@@ -24,6 +25,7 @@ const nativeLabels: Record<Languages, string> = {
   [Languages.URDU]: "اردو",
   [Languages.SPANISH]: "Español",
   [Languages.FRENCH]: "Français",
+  [Languages.GERMAN]: "Deutsch",
 };
 
 
@@ -207,7 +209,7 @@ export default function TelegramLinkCodeCard({
             >
               <Globe className="w-4 h-4 text-muted-foreground" />
               <span className="flex-1 text-left">
-                Patient instructions: {nativeLabels[selectedLanguage]}
+                {t("Patient instructions: {language}", { language: nativeLabels[selectedLanguage] })}
               </span>
               <svg
                 className={`w-4 h-4 text-muted-foreground transition-transform ${showLanguagePicker ? "rotate-180" : ""}`}
@@ -221,7 +223,7 @@ export default function TelegramLinkCodeCard({
 
             {showLanguagePicker && (
               <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-lg shadow-lg z-10 overflow-hidden">
-                {LanguagesList.map((lang) => (
+                {offeredLanguagesList().map((lang) => (
                   <button
                     key={lang}
                     onClick={() => {
@@ -245,7 +247,7 @@ export default function TelegramLinkCodeCard({
           <div className="w-full p-4 bg-card border border-border rounded-xl">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-semibold text-foreground">
-                Patient Instructions ({nativeLabels[selectedLanguage]})
+                {t("Patient Instructions ({language})", { language: nativeLabels[selectedLanguage] })}
               </p>
               <button
                 onClick={copyInstructions}

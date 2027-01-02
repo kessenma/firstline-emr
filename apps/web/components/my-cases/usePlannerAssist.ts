@@ -39,6 +39,7 @@ import { setTeamSlot, teamsByDay } from "./teamEdits";
 import { SUGGESTED_OPERATION, suggestInputFrom, suggestTeams } from "./suggestInput";
 import type { CaseActions } from "./useCaseActions";
 import { useCaseList, type Viewer } from "./useCaseData";
+import { t, plural } from "@firstline/shared/i18n";
 
 type Editor = {
   drafts: Array<{ day: string; data: DraftData }>;
@@ -257,7 +258,7 @@ export function usePlannerAssist(o: {
       const changes = moveUnstartedToTomorrow(pool, day, tomorrow);
       const n = changes.filter((c) => c.fields.plannedOn === tomorrow).length;
       if (n === 0) {
-        setToast({ title: "Nothing to move", description: `Every case of ${dayLabel(day)} started or was cancelled.` });
+        setToast({ title: "Nothing to move", description: t("Every case of {day} started or was cancelled.", { day: dayLabel(day) }) });
         return;
       }
       await applyChanges(changes, pool, `${n} case${n === 1 ? "" : "s"} moved to ${dayLabel(tomorrow)}`, "First in each room, in their order.");
@@ -318,12 +319,12 @@ export function usePlannerAssist(o: {
             d,
           ),
         );
-        setToast({ title: `${room} team set for ${dayLabel(day)}`, description: "Its cases take the team when you publish." });
+        setToast({ title: t("{room} team set for {day}", { room, day: dayLabel(day) }), description: "Its cases take the team when you publish." });
         return;
       }
       try {
         const res = await plannerApi.putRoomTeam({ missionId: o.missionId, day, room, ...roles });
-        setToast({ title: `${room} team saved`, description: res.filled ? `${res.filled} place${res.filled === 1 ? "" : "s"} filled on its cases.` : undefined, variant: "success" });
+        setToast({ title: `${room} team saved`, description: res.filled ? plural(res.filled, { one: "# place filled on its cases.", other: "# places filled on its cases." }) : undefined, variant: "success" });
       } catch (e) {
         setToast({ title: "Team not saved", description: e instanceof Error ? e.message : "Try again.", variant: "destructive" });
       }
@@ -341,8 +342,8 @@ export function usePlannerAssist(o: {
         if (!res.copiedFrom) setToast({ title: "No earlier team to copy", description: "Set the rooms' teams on an earlier day first." });
         else
           setToast({
-            title: `Teams copied from ${dayLabel(res.copiedFrom)}`,
-            description: res.via === "draft" ? "In the draft until you publish." : res.filled ? `${res.filled} place${res.filled === 1 ? "" : "s"} filled on the day's cases.` : undefined,
+            title: t("Teams copied from {day}", { day: dayLabel(res.copiedFrom) }),
+            description: res.via === "draft" ? "In the draft until you publish." : res.filled ? plural(res.filled, { one: "# place filled on the day's cases.", other: "# places filled on the day's cases." }) : undefined,
             variant: "success",
           });
         if (res.via === "draft") void o.editor.refetch();

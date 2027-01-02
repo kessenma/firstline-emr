@@ -1,0 +1,102 @@
+{
+  "source": {
+    "texts": 7329,
+    "toTranslate": 7283,
+    "nothingToTranslate": 46,
+    "safety": 2275,
+    "audience": {
+      "patient": 249,
+      "clinical": 4755,
+      "admin": 1547,
+      "it": 732
+    }
+  },
+  "languages": {
+    "ar": {
+      "draft": true,
+      "rows": 7718,
+      "unreadPatientOrSafety": 2520,
+      "all": {
+        "new": 896,
+        "machine": 6822,
+        "reviewed": 0,
+        "question": 0
+      },
+      "safety": {
+        "new": 175,
+        "machine": 2230,
+        "reviewed": 0,
+        "question": 0
+      },
+      "audience": {
+        "patient": {
+          "new": 0,
+          "machine": 249,
+          "reviewed": 0,
+          "question": 0
+        },
+        "clinical": {
+          "new": 233,
+          "machine": 4937,
+          "reviewed": 0,
+          "question": 0
+        },
+        "admin": {
+          "new": 0,
+          "machine": 1567,
+          "reviewed": 0,
+          "question": 0
+        },
+        "it": {
+          "new": 663,
+          "machine": 69,
+          "reviewed": 0,
+          "question": 0
+        }
+      }
+    },
+    "de": {
+      "draft": true,
+      "rows": 7370,
+      "unreadPatientOrSafety": 2416,
+      "all": {
+        "new": 892,
+        "machine": 6478,
+        "reviewed": 0,
+        "question": 0
+      },
+      "safety": {
+        "new": 171,
+        "machine": 2130,
+        "reviewed": 0,
+        "question": 0
+      },
+      "audience": {
+        "patient": {
+          "new": 0,
+          "machine": 249,
+          "reviewed": 0,
+          "question": 0
+        },
+        "clinical": {
+          "new": 229,
+          "machine": 4609,
+          "reviewed": 0,
+          "question": 0
+        },
+        "admin": {
+          "new": 0,
+          "machine": 1551,
+          "reviewed": 0,
+          "question": 0
+        },
+        "it": {
+          "new": 663,
+          "machine": 69,
+          "reviewed": 0,
+          "question": 0
+        }
+      }
+    }
+  }
+}

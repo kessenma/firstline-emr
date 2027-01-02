@@ -25,7 +25,7 @@ import { useDeviceType } from '../hooks/useDeviceType';
 import { HomeStackNavigator } from './HomeStackNavigator';
 import MessagesScreen from '../screens/MessagesScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
-import ProfileScreen from '../screens/ProfileScreen';
+import { ProfileStackNavigator } from './ProfileStackNavigator';
 import { AdminStackNavigator } from './AdminStackNavigator';
 import { usePatientPhotoQueueDrain } from '../hooks/usePatientPhotoQueueDrain';
 import { useOfflineClaims } from '../hooks/useOfflineClaims';
@@ -66,6 +66,10 @@ function DashboardTab() {
 
 function AdminTab() {
   return <AdminStackNavigator />;
+}
+
+function ProfileTab() {
+  return <ProfileStackNavigator />;
 }
 
 /**
@@ -263,7 +267,7 @@ export const MainNavigator: React.FC = () => {
 
             <Tab.Screen
               name="Profile"
-              component={ProfileScreen}
+              component={ProfileTab}
               options={{
                 tabBarLabel: 'Profile',
                 tabBarIcon: ({ color, size }) => <User size={size} color={color} />,

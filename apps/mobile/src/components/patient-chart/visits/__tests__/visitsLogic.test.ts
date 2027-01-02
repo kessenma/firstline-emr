@@ -291,8 +291,9 @@ describe('the vitals form', () => {
     return { ...emptyVitalsDraft(), ...over };
   }
 
-  it('reads typed numbers, with a comma as the point', () => {
+  it('reads typed numbers strictly: a comma or the Arabic mark as the point, nothing guessed', () => {
     expect(parseDecimal('36,8')).toBe(36.8);
+    expect(parseDecimal('٣٦٫٨')).toBe(36.8);
     expect(parseDecimal(' 98 ')).toBe(98);
     expect(parseDecimal('')).toBeNull();
     expect(parseDecimal('3x')).toBe('invalid');

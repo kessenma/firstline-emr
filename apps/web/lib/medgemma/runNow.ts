@@ -12,9 +12,10 @@ export type RunNowAnswer = { ok: true; message: string } | { ok: false; message:
  * Shared by every copy of this module in the process: Next bundles instrumentation.ts (which
  * starts the runner) apart from the route handlers, so a module variable would not reach it.
  */
-const shared = ((globalThis as { __firstlineMedgemmaRunNow?: { wake: (() => void) | null; scoped: Set<string> } }).__firstlineMedgemmaRunNow ??= {
+const shared = ((globalThis as { __firstlineMedgemmaRunNow?: { wake: (() => void) | null; scoped: Set<string>; notBefore?: number } }).__firstlineMedgemmaRunNow ??= {
   wake: null,
   scoped: new Set<string>(),
+  notBefore: 0,
 });
 const wake = (): void => shared.wake?.();
 
@@ -30,17 +31,23 @@ export function onRunNow(fn: () => void): void {
  */
 const scopedWaiting = shared.scoped;
 
-/** The runner takes the waiting ids (null when none). */
-export function takeScopedRun(): string[] | null {
-  if (scopedWaiting.size === 0) return null;
+/** The runner takes the waiting ids (null when none, or while a pause lasts). */
+export function takeScopedRun(now: number = Date.now()): string[] | null {
+  if (!hasScopedWaiting(now)) return null;
   const ids = [...scopedWaiting];
   scopedWaiting.clear();
+  shared.notBefore = 0;
   return ids;
 }
-export function putBackScopedRun(ids: readonly string[]): void {
+/**
+ * Puts ids back. `notBefore`: a batch paused (Builds and the model), so the runner takes them
+ * again only from then on; ids asked for meanwhile wait with them.
+ */
+export function putBackScopedRun(ids: readonly string[], notBefore?: number): void {
   for (const id of ids) scopedWaiting.add(id);
+  if (notBefore !== undefined) shared.notBefore = Math.max(shared.notBefore ?? 0, notBefore);
 }
-export const hasScopedWaiting = (): boolean => scopedWaiting.size > 0;
+export const hasScopedWaiting = (now: number = Date.now()): boolean => scopedWaiting.size > 0 && now >= (shared.notBefore ?? 0);
 
 /**
  * Run now for these patients only: the flag and the suggestion for them at once, while their

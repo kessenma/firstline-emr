@@ -360,9 +360,9 @@ describe("the web app asks the modules seam", () => {
     for (const a of ALLOWED) expect({ file: a.file, said: a.reason.length > 30 }).toEqual({ file: a.file, said: true });
   });
 
-  test("every route of the two modules is behind one of the two gates (44 today)", () => {
+  test("every route of the two modules is behind one of the two gates (48 today)", () => {
     const routes = files.map((p) => relative(WEB, p)).filter((f) => ROUTE_DIRS.some((d) => f.startsWith(d)) && f.endsWith("/route.ts"));
-    expect(routes.length).toBe(44);
+    expect(routes.length).toBe(48);
   });
 
   // Places the plan names (Phase 0): each function must ask the seam.

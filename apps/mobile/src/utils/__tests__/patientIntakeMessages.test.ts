@@ -267,8 +267,9 @@ describe('preview and previous settings', () => {
     ]);
   });
 
-  it('offers the eight languages of the shared list', () => {
-    expect(INTAKE_PROMPT_LANGUAGES).toHaveLength(8);
+  // Nine on the languages branch: German is a draft patient language (PATIENT_DRAFT_LANGUAGES).
+  it('offers the languages of the shared list', () => {
+    expect(INTAKE_PROMPT_LANGUAGES).toHaveLength(9);
     expect(INTAKE_PROMPT_LANGUAGES[0]).toBe('English');
   });
 });

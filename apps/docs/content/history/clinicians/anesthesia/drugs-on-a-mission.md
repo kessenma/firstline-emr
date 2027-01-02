@@ -1,0 +1,7 @@
+- 2027-01-02: The people who keep the sheet can ask the clinic: a link and a six-digit code for one person there, who reports which drugs are on site without an account. A report is on the sheet only after a keeper takes it.
+- 2027-01-02: Admins can narrow the medication orders to one mission, with a way to the Drugs page and back. Beside an order's medicines a column says what the mission's sheet holds for a row of exactly that name. The page says near the top that the anesthesia record never reads it, and gains its first pictures.
+- 2027-01-02: The sheet is in the phone app too: read with no connection, changed by a keeper with no connection and sent later, with what the server refused kept beside the row.
+- 2027-01-02: Needed drugs can be ticked from three lists (the drug list, the drug buttons of templates, drugs used on earlier missions, names only), and the needed rows can be printed or saved as a CSV file. Nothing is ticked or filled in by the app.
+- 2027-01-02: The sheet is on the web: what is on site and what is needed, as the team typed it, who keeps it, and a history under each row.
+- 2027-01-02: A row can count containers: a count unit and a whole number for what is on site and what is needed. Where needed is more, the row says "short by" with the age of both numbers, and a filter, Short, lists those rows. Nothing is added up.
+- 2027-01-01: New page. A mission's Drugs page on the web, for admins: what the anesthesia records say was used, per drug and unit, and what was asked for.

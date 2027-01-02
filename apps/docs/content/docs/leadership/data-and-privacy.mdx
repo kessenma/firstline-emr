@@ -86,6 +86,29 @@ How staff get notices when the app is closed is a choice your admin makes:
 
 See [Notifications](/admin/notifications/) and [Service: push gateway](/services/push-gateway/).
 
+## Pages that open without an account
+
+A few pages open for someone who has a link and no account: a patient's intake form and
+prescription, the pharmacist's page, a video call, and the page for local staff.
+
+**The page for local staff** belongs to the anesthesia record (in review). The people who keep a
+mission's drugs sheet make a link and a six-digit code for one named person at a clinic, who
+reports which of the sheet's drugs are on site. See
+[Ask the clinic](/clinicians/anesthesia/drugs-on-a-mission/#ask-the-clinic).
+
+- **What that person sees**, after the code: your organization's name, the mission's name, the name
+  of whoever made the link, and each drug's name, strength and count unit. No number and no note of
+  the sheet, nothing about a patient or a case, and no account, email or id.
+- **What is stored**: the name and role typed for the link, who made it and when, and the report
+  as sent (the sender's name and role, an answer per drug, a short note). Each open and each send
+  is recorded with its time. The sender's network address is stored only as a keyed hash.
+- **The link and the code** are stored as hashes. They are shown once, to the person who made the
+  link, and cannot be read back. Wrong codes make the page wait and then lock the link.
+- The report stays on your server. It is not copied to phones, and it is not in a backup. It is
+  removed with its mission.
+- A link ends on its date (3, 7 or 14 days), when a keeper ends it, when the report is taken, and
+  when the mission is completed.
+
 ## On staff phones
 
 - The app's data is in an **encrypted database**. The key stays in the phone's secure storage and

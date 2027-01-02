@@ -37,6 +37,7 @@ import {
 import { useDropzone } from "react-dropzone";
 import { RadioCard } from "@/components/ui/radio-card";
 import { cn } from "@/lib/utils";
+import { t } from "@firstline/shared/i18n";
 
 interface FeedbackSubmissionModalProps {
   isOpen: boolean;
@@ -155,7 +156,7 @@ export function FeedbackSubmissionModal({
         const maxSize = isVideo ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
         if (file.size > maxSize) {
           setError(
-            `"${file.name}" exceeds ${isVideo ? "50MB" : "10MB"} limit`,
+            t("\"{name}\" exceeds {limit} limit", { name: file.name, limit: isVideo ? "50MB" : "10MB" }),
           );
           return;
         }

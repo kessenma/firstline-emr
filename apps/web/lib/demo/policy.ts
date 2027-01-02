@@ -44,6 +44,7 @@ export interface DemoRule {
 }
 
 const WHY = {
+  medgemmaHold: "A deploy's hold on MedGemma suggestions: the deploy token only, no patient data",
   clinical: "Patient and clinical data: real, the reset undoes it",
   people: "Signups, staff lists, feedback, profile requests: real, on seeded people",
   denyWaiting:
@@ -78,6 +79,16 @@ const WHY = {
     "The clearance setting, the drug list and the templates change the record for every visitor: view only",
   anesthesiaListHistory:
     "The history of the drug list and the templates: the seed's sample lines, the same for every visitor, since neither list can be saved here. A read, nothing is stored",
+  missionDrugs:
+    "A mission's Drugs page (admins): what the records of the visitor's own copies say was used and what was asked for. A read, nothing is stored",
+  drugSheet:
+    "A mission's drugs sheet (on site, needed, notes): real, in the visitor's own space; the reset puts the seed's rows back",
+  drugReports:
+    "Ask the clinic, for the people who keep a mission's drugs sheet: links, their reports, taking lines, in the visitor's own space; the reset removes them",
+  localReport:
+    "The page for local staff, outside sign-in: a link a visitor made opens with its code, and a report lands in that visitor's own space with the same caps as anywhere; the reset removes it",
+  drugNames:
+    "Names to tick for a mission's drugs sheet, for the people who keep it: the drug list, the templates' drug buttons, and the names the records of the visitor's own copies of completed missions hold. A read, nothing is stored",
   myCases:
     "My cases: each visitor plans on their own copy of the clinic's missions (settings, drafts, publications, calls); the reset undoes it",
   myCasesChat:
@@ -396,6 +407,12 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/anesthesia/given", "allow", WHY.givenInTheatre),
   read("/api/anesthesia/list-facts", "allow", WHY.listFacts),
   read("/api/anesthesia/list-changes", "allow", WHY.anesthesiaListHistory),
+  read("/api/anesthesia/mission-drugs", "allow", WHY.missionDrugs),
+  both("/api/anesthesia/drug-sheet", "allow", "allow", WHY.drugSheet),
+  read("/api/anesthesia/drug-names", "allow", WHY.drugNames),
+  both("/api/anesthesia/drug-reports", "allow", "allow", WHY.drugReports),
+  both("/api/mission-drug-report/[id]", "allow", "allow", WHY.localReport),
+  write("/api/mission-drug-report/[id]/unlock", "allow", WHY.localReport),
   both("/api/anesthesia/limit-table", "allow", "allow", WHY.anesthesiaLimitTable),
   // Reading these three stays open (the phone and the chart need the lists); a rule that
   // names only the write is what adminSections.test.ts asks of a part shown without controls.
@@ -442,6 +459,9 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/cli/cases", "block", WHY.cliKeys),
   write("/api/cli/cases/import", "block", WHY.cliKeys),
   write("/api/cli/cases/publish", "block", WHY.cliKeys),
+  // MedGemma's hold from a deploy (Builds and the model): the deploy token only, no patient data;
+  // the demo runs no model, so a hold there only proves the path.
+  both("/api/medgemma/hold", "allow", "allow", WHY.medgemmaHold),
   // Automatic sending's tick from the telegram-bots container: it sends to OpenEMR.
   write("/api/data-exchange/internal/auto-send/tick", "block", WHY.openemr),
   // The FHIR API, token and data routes alike (it answers 404 anyway while no client exists).

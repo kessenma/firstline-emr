@@ -14,6 +14,8 @@
 // Nothing a person chose is filled in or tidied here: a mode or monitors that are stored are
 // handed on as stored.
 import { NO_SEPARATE_WATCHER, STAFFING_NOT_CHOSEN_LABEL, emptyMonitors, staffingLabel } from './catalog';
+import { RECORD_ENGLISH, i18nFor } from './reader';
+import type { I18n } from '../i18n';
 import type { Monitors, StaffingMode } from './types';
 
 /** What a reader holds of a case: the two fields as stored, null or left out while not chosen. */
@@ -62,13 +64,13 @@ export function caseShape(c: CaseShapeSource): CaseShape {
 type Labelled = Pick<CaseShapeSource, 'staffingMode'> & { noSeparateWatcher?: boolean };
 
 /** The staffing as a header or a summary names it; "Staffing not chosen yet" while it is null. */
-export function staffingLabelOfCase(c: Labelled): string {
-  if (c.staffingMode === null || c.staffingMode === undefined) return STAFFING_NOT_CHOSEN_LABEL;
-  return staffingLabel(c.staffingMode, c);
+export function staffingLabelOfCase(c: Labelled, i18n: I18n = RECORD_ENGLISH): string {
+  if (c.staffingMode === null || c.staffingMode === undefined) return i18nFor(i18n).word(STAFFING_NOT_CHOSEN_LABEL);
+  return staffingLabel(c.staffingMode, c, i18n);
 }
 
 /** The staffing on one line, for a list; "Staffing not chosen yet" while it is null. */
-export function staffingLineOfCase(c: Labelled): string {
-  const label = staffingLabelOfCase(c);
-  return c.noSeparateWatcher ? `${label} · ${NO_SEPARATE_WATCHER}` : label;
+export function staffingLineOfCase(c: Labelled, i18n: I18n = RECORD_ENGLISH): string {
+  const label = staffingLabelOfCase(c, i18n);
+  return c.noSeparateWatcher ? `${label} · ${i18nFor(i18n).word(NO_SEPARATE_WATCHER)}` : label;
 }

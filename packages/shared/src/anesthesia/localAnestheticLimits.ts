@@ -15,10 +15,12 @@
 // THE NUMBERS BELOW ARE COPIED FROM THE SOURCES NAMED BESIDE THEM, read on 19 Dec 2026. Do not
 // edit a number without re-reading its source; `limits.test.ts` pins each.
 import { drugByKey } from './catalog';
+import type { I18n } from '../i18n';
 import { active, byHappened } from './entries';
+import { RECORD_ENGLISH, i18nFor } from './reader';
 import { formatAmount } from './totals';
 import type { CaseDose } from './types';
-import { isUnclearNumber, plainNumberHelp, readTypedNumber } from '../visits/typedNumber';
+import { isUnclearNumber, readTypedNumber, typedNumberHelp } from '../visits/typedNumber';
 
 /** A limit: mg per kg of body weight, and a ceiling in mg. Either may be missing in "our own table". */
 export interface Limit {
@@ -225,18 +227,19 @@ export function nameKey(name: string): string {
  * A typed row of "our own table" as a limit row, or the reason it can't be used yet.
  * A row needs a name and at least one of mg per kg and a maximum in mg.
  */
-export function readOwnRow(draft: OwnRowDraft): { ok: true; row: LimitRow } | { ok: false; error: string } {
+export function readOwnRow(draft: OwnRowDraft, i18n: I18n = RECORD_ENGLISH): { ok: true; row: LimitRow } | { ok: false; error: string } {
+  const { t } = i18nFor(i18n);
   const name = draft.name.trim();
-  if (name === '') return { ok: false, error: 'Type the drug.' };
+  if (name === '') return { ok: false, error: t('Type the drug.') };
   const typed = [draft.mgPerKg, draft.maxMg, draft.epiMgPerKg, draft.epiMaxMg];
-  if (typed.some((text) => isUnclearNumber(readTypedNumber(text)))) return { ok: false, error: plainNumberHelp(name) };
+  if (typed.some((text) => isUnclearNumber(readTypedNumber(text)))) return { ok: false, error: typedNumberHelp(name, i18n) };
   const bad = (text: string) => text.trim() !== '' && readPositive(text) === null;
   if (typed.some(bad)) {
-    return { ok: false, error: `${name}: use numbers above 0.` };
+    return { ok: false, error: t('{name}: use numbers above 0.', { name }) };
   }
   const plain: Limit = { mgPerKg: readPositive(draft.mgPerKg), maxMg: readPositive(draft.maxMg) };
   if (plain.mgPerKg === null && plain.maxMg === null) {
-    return { ok: false, error: `${name}: type mg per kg, a maximum in mg, or both.` };
+    return { ok: false, error: t('{name}: type mg per kg, a maximum in mg, or both.', { name }) };
   }
   const epi: Limit = { mgPerKg: readPositive(draft.epiMgPerKg), maxMg: readPositive(draft.epiMaxMg) };
   return {
@@ -251,13 +254,14 @@ export function readOwnRow(draft: OwnRowDraft): { ok: true; row: LimitRow } | { 
 }
 
 /** The rows of "our own table" that can be used, and what is wrong with the others. */
-export function readOwnRows(drafts: readonly OwnRowDraft[]): { rows: LimitRow[]; errors: string[] } {
+export function readOwnRows(drafts: readonly OwnRowDraft[], i18n: I18n = RECORD_ENGLISH): { rows: LimitRow[]; errors: string[] } {
+  const { t } = i18nFor(i18n);
   const rows: LimitRow[] = [];
   const errors: string[] = [];
   for (const draft of drafts) {
-    const read = readOwnRow(draft);
+    const read = readOwnRow(draft, i18n);
     if (!read.ok) errors.push(read.error);
-    else if (rows.some((r) => r.key === read.row.key)) errors.push(`${read.row.name}: listed twice. The first row is used.`);
+    else if (rows.some((r) => r.key === read.row.key)) errors.push(t('{name}: listed twice. The first row is used.', { name: read.row.name }));
     else rows.push(read.row);
   }
   return { rows, errors };
@@ -503,11 +507,13 @@ export function percentOf(fraction: number): number {
   return isOver(fraction) ? Math.ceil(fraction * 100 - 1e-7) : Math.floor(fraction * 100 + 1e-7);
 }
 
-function limitText(limit: { mg: number; from: 'per_kg' | 'max' }, perKg: number | null, weightKg: number | null): string {
+function limitText(limit: { mg: number; from: 'per_kg' | 'max' }, perKg: number | null, weightKg: number | null, i18n: I18n): string {
+  const { t, value } = i18nFor(i18n);
   if (limit.from === 'per_kg' && perKg !== null && weightKg !== null) {
-    return `${formatAmount(limit.mg)} mg (${formatAmount(perKg)} mg per kg × ${formatAmount(weightKg)} kg)`;
+    // Numbers and units only: one run, never translated or reordered.
+    return value(`${formatAmount(limit.mg)} mg (${formatAmount(perKg)} mg per kg × ${formatAmount(weightKg)} kg)`);
   }
-  return `${formatAmount(limit.mg)} mg (the table's maximum)`;
+  return t("{amount} (the table's maximum)", { amount: `${formatAmount(limit.mg)} mg` });
 }
 
 /**
@@ -515,35 +521,52 @@ function limitText(limit: { mg: number; from: 'per_kg' | 'max' }, perKg: number 
  * On the now view the mg are what was "given"; on the dose form they include the dose being
  * typed ("with this dose").
  */
-export function drugCheckLines(check: LimitCheck, drug: DrugCheck, wording: 'given' | 'with this dose' = 'given'): string[] {
+export function drugCheckLines(
+  check: LimitCheck,
+  drug: DrugCheck,
+  wording: 'given' | 'with this dose' = 'given',
+  i18n: I18n = RECORD_ENGLISH,
+): string[] {
+  const { t, plural } = i18nFor(i18n);
   const row = check.table.rows.find((r) => r.key === drug.key);
   const lines: string[] = [];
-  const perKg = drug.mgPerKg === null ? '' : ` (${formatAmount(Math.round(drug.mgPerKg * 100) / 100)} mg per kg)`;
-  lines.push(drug.givenMg > 0 ? `${drug.name}: ${formatAmount(drug.givenMg)} mg ${wording}${perKg}` : `${drug.name}: none counted yet`);
+  const amount = `${formatAmount(drug.givenMg)} mg`;
+  const perKg = drug.mgPerKg === null ? null : `${formatAmount(Math.round(drug.mgPerKg * 100) / 100)} mg per kg`;
+  if (drug.givenMg <= 0) lines.push(t('{drug}: none counted yet', { drug: drug.name }));
+  else if (wording === 'given') {
+    lines.push(perKg === null ? t('{drug}: {amount} given', { drug: drug.name, amount }) : t('{drug}: {amount} given ({perKg})', { drug: drug.name, amount, perKg }));
+  } else {
+    lines.push(perKg === null ? t('{drug}: {amount} with this dose', { drug: drug.name, amount }) : t('{drug}: {amount} with this dose ({perKg})', { drug: drug.name, amount, perKg }));
+  }
   const both = drug.usedPlain && drug.usedEpinephrine;
   if (row && (drug.usedPlain || !drug.usedEpinephrine)) {
     lines.push(
       drug.plainLimit
-        ? `Limit${both ? ' without epinephrine' : ''}: ${limitText(drug.plainLimit, row.plain.mgPerKg, check.weightKg)}`
-        : 'No limit can be worked out: the table gives only mg per kg and the chart has no weight',
+        ? both
+          ? t('Limit without epinephrine: {limit}', { limit: limitText(drug.plainLimit, row.plain.mgPerKg, check.weightKg, i18n) })
+          : t('Limit: {limit}', { limit: limitText(drug.plainLimit, row.plain.mgPerKg, check.weightKg, i18n) })
+        : t('No limit can be worked out: the table gives only mg per kg and the chart has no weight'),
     );
   }
   if (row && drug.usedEpinephrine) {
     lines.push(
       drug.epinephrineLimit
-        ? `Limit with epinephrine: ${limitText(drug.epinephrineLimit, limitFor(row, true).mgPerKg, check.weightKg)}${row.withEpinephrine ? '' : ' (the table has none of its own)'}`
-        : 'No limit can be worked out: the table gives only mg per kg and the chart has no weight',
+        ? row.withEpinephrine
+          ? t('Limit with epinephrine: {limit}', { limit: limitText(drug.epinephrineLimit, limitFor(row, true).mgPerKg, check.weightKg, i18n) })
+          : t('Limit with epinephrine: {limit} (the table has none of its own)', { limit: limitText(drug.epinephrineLimit, limitFor(row, true).mgPerKg, check.weightKg, i18n) })
+        : t('No limit can be worked out: the table gives only mg per kg and the chart has no weight'),
     );
   }
-  if (drug.fraction !== null && drug.givenMg > 0) lines.push(`${percentOf(drug.fraction)}% of the limit`);
+  if (drug.fraction !== null && drug.givenMg > 0) lines.push(t('{percent}% of the limit', { percent: percentOf(drug.fraction) }));
   if (drug.notCounted > 0) {
-    lines.push(`${drug.notCounted} dose${drug.notCounted === 1 ? '' : 's'} not in mg ${drug.notCounted === 1 ? 'is' : 'are'} not counted`);
+    lines.push(plural(drug.notCounted, { one: '# dose not in mg is not counted', other: '# doses not in mg are not counted' }));
   }
   return lines;
 }
 
-export function togetherLine(check: LimitCheck): string | null {
-  return check.togetherFraction === null ? null : `Together: ${percentOf(check.togetherFraction)}% (percentages added)`;
+export function togetherLine(check: LimitCheck, i18n: I18n = RECORD_ENGLISH): string | null {
+  const { t } = i18nFor(i18n);
+  return check.togetherFraction === null ? null : t('Together: {percent}% (percentages added)', { percent: percentOf(check.togetherFraction) });
 }
 
 /**
@@ -577,15 +600,17 @@ export function overLimitQuestion(
   doses: readonly CaseDose[],
   next: CheckedDose,
   weightKg: number | null,
+  i18n: I18n = RECORD_ENGLISH,
 ): string | null {
+  const { t } = i18nFor(i18n);
   const preview = next.dose > 0 ? previewCheck(table, doses, next, weightKg) : null;
   if (!preview) return null;
   const { check: after, drug } = preview;
   if (isOver(drug.fraction)) {
-    return `This takes ${drug.name.toLowerCase()} to ${percentOf(drug.fraction ?? 0)}% of the limit in your table. Save anyway?`;
+    return t('This takes {drug} to {percent}% of the limit in your table. Save anyway?', { drug: drug.name.toLowerCase(), percent: percentOf(drug.fraction ?? 0) });
   }
   if (isOver(after.togetherFraction)) {
-    return `This takes the local anesthetics together to ${percentOf(after.togetherFraction ?? 0)}% of the limit in your table (percentages added). Save anyway?`;
+    return t('This takes the local anesthetics together to {percent}% of the limit in your table (percentages added). Save anyway?', { percent: percentOf(after.togetherFraction ?? 0) });
   }
   return null;
 }

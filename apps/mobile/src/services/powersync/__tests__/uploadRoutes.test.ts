@@ -215,15 +215,31 @@ describe('sync rules vs schema', () => {
     expect(schemaTables.filter(s => s.name.startsWith('proto_'))).toEqual([]);
   });
 
-  it('declares the five tables of anesthesia round 2: names only, nothing uploads them yet', () => {
-    const round2 = [
-      'case_infusion_steps', 'case_handoffs', 'anesthesia_requests', 'mission_anesthesia_settings',
-      'mission_drug_sheet_rows',
-    ];
-    for (const table of round2) {
+  it("declares the five tables of anesthesia round 2: the two entry tables upload like the record, the drugs sheet through its own handler, the other two never", () => {
+    const entries = ['case_infusion_steps', 'case_handoffs'];
+    const readOnly = ['anesthesia_requests', 'mission_anesthesia_settings'];
+    const sheet = 'mission_drug_sheet_rows';
+    for (const table of [...entries, ...readOnly, sheet]) {
       expect(syncedTables).toContain(table);
       expect(ruleTables).toContain(table);
+    }
+    // A drip's steps and the handoff are charted on the phone: they go through the record's own
+    // uploader (anesthesiaUpload.ts), which keeps a refusal and never deletes.
+    for (const table of entries) {
+      expect(uploadRouteFor(table)).toMatchObject({ kind: 'special', handler: 'anesthesia' });
+    }
+    // A request and the mission's settings change through their routes, online.
+    for (const table of readOnly) {
       expect(uploadRouteFor(table)).toMatchObject({ kind: 'serverWrittenOnly' });
+    }
+    // The drugs sheet (drugs-on-a-mission, DR3): a keeper changes a row offline, and it goes to
+    // the sheet's own route part by part (drugSheetUpload.ts). Never through the record's
+    // uploader, and the two tables the phone keeps beside it are local only.
+    expect(uploadRouteFor(sheet)).toEqual({ kind: 'special', handler: 'mission_drug_sheet_rows' });
+    for (const table of ['drug_sheet_typed', 'drug_sheet_said']) {
+      expect(schemaTables.find(s => s.name === table)).toMatchObject({ localOnly: true });
+      expect(ruleTables).not.toContain(table);
+      expect(uploadRouteFor(table)).toBeUndefined();
     }
     // The histories stay on the server: no rule fills them and the phone declares none.
     for (const table of ['anesthesia_request_events', 'anesthesia_list_changes', 'mission_drug_sheet_changes']) {

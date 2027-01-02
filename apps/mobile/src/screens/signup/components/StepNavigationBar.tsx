@@ -1,4 +1,5 @@
 import React from 'react';
+import { Turned } from '../../../i18n/Turned';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { ChevronLeft, ArrowRight, Send } from 'lucide-react-native';
 import { useSignupContext } from '../SignupContext';
@@ -37,7 +38,7 @@ export const StepNavigationBar: React.FC<StepNavigationBarProps> = ({
           activeOpacity={0.7}
           disabled={isSubmitting}
         >
-          <ChevronLeft size={22} color="rgba(255,255,255,0.7)" />
+          <Turned><ChevronLeft size={22} color="rgba(255,255,255,0.7)" /></Turned>
           <Text style={styles.backText}>Back</Text>
         </TouchableOpacity>
       ) : (

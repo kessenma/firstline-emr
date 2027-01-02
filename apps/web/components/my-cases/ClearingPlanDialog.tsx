@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/hooks/useToast";
 import { MedGemmaButton } from "../medgemma/MedGemmaButton";
 import { putClearingPlan } from "./plannerApi";
+import { t } from "@firstline/shared/i18n";
 
 export interface ClearingTarget {
   patientId: string;
@@ -62,7 +63,7 @@ export function ClearingPlanDialog({ target, onOpenChange }: { target: ClearingT
     <Dialog open={!!target} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{`Cleared: ${target?.label ?? ""}`}</DialogTitle>
+          <DialogTitle>{t("Cleared: {target}", { target: target?.label ?? "" })}</DialogTitle>
           <DialogDescription>What operation is planned, and about how long? Both optional; the theatre list planners use them.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">

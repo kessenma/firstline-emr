@@ -1,6 +1,6 @@
 ---
-title: A mission's anesthesia settings (beta)
-description: The page where a mission's anesthesia lead, or an admin, answers four questions about how the anesthesia record works on that mission, with the team beside it.
+title: A mission's anesthesia settings (in review)
+description: The page where a mission's head of anesthesia, or an admin, answers four questions about how the anesthesia record works on that mission, with the team beside it.
 modules:
   - anesthesia_record
 keyFiles:
@@ -8,6 +8,11 @@ keyFiles:
   - packages/shared/src/anesthesia/settingsPage.ts
 code:
   - apps/web/components/anesthesia-settings/
+  - apps/mobile/src/screens/anesthesia/MissionAnesthesiaSettingsScreen.tsx
+  - apps/mobile/src/components/anesthesia-settings/
+  - apps/mobile/src/hooks/useAnesthesiaMissionSettings.ts
+  - apps/mobile/src/services/anesthesiaMissionSettings.ts
+  - apps/mobile/src/utils/anesthesia/settingsPage.ts
   - apps/web/app/anesthesia-settings/
   - apps/web/app/api/anesthesia/mission-settings/route.ts
   - apps/web/app/api/anesthesia-settings/team/route.ts
@@ -20,29 +25,31 @@ code:
   - packages/shared/src/anesthesia/listHistory.ts
   - packages/shared/src/anesthesia/missionSettings.ts
   - packages/shared/src/anesthesia/leadRights.ts
+  - packages/shared/src/anesthesia/caseMission.ts
+  - apps/web/lib/anesthesia/caseMission.ts
   - docs/features/anesthesia/round-2/contract.md
 ---
 
 <BetaNote />
 
-Each mission has its own **Anesthesia settings** page on the web. The mission's anesthesia lead
+Each mission has its own **Anesthesia settings** page on the web. The mission's head of anesthesia
 answers four questions there; an admin can answer them too. Everyone else on the mission can
-read the page.
+read the page. The page is [in the iPhone app](#in-the-iphone-app) too.
 
 <Shot id="missionanes-01-page" where="web" alt="A mission's Anesthesia settings page: the four settings on the left, each with its default, and the team on the right">
   Local demo, entered with admin rights, the anesthesia record switched on. Admin Dashboard →
   Missions Management → the Anesthesia settings button on Amman Orthopedic Mission. Nothing
   saved yet, so each setting reads Default. The team is the demo's own: its seed marks one
-  member anesthesia lead and one surgical lead.
+  member head of anesthesia and one head of surgery.
 </Shot>
 
 ## How to get there
 
 - **An admin:** Admin Dashboard → **Missions Management** → the **Anesthesia settings** button
   on the mission's row, beside **Cases**.
-- **The lead:** the notice sent when an admin marks them, or the **Anesthesia settings** link
+- **The head of anesthesia:** the notice sent when an admin marks them, or the **Anesthesia settings** link
   at the top of the mission's Theatre list. Members see the same link.
-- An admin marks the lead in the mission's [Cases settings](/admin/missions/#cases).
+- An admin marks the head of anesthesia in the mission's [Cases settings](/admin/missions/#cases).
 
 The page is there while the anesthesia record is [switched on](/admin/beta-features/).
 
@@ -50,9 +57,9 @@ The page is there while the anesthesia record is [switched on](/admin/beta-featu
 
 | Setting | What it changes | Built in |
 | --- | --- | --- |
-| **Drip totals: show a worked-out figure** | When a drip is stopped, a person types the total given. With this on, a figure worked out from the charted rates and times shows beside that field, and one tap takes it. Nothing is filled in for them. No screen charts a drip yet, so this changes nothing today. | Off |
+| **Drip totals: show a worked-out figure** | When a drip is stopped, a person types the total given. With this on, a figure worked out from the charted rates and times shows beside that field, and one tap takes it. Nothing is filled in for them, and nothing is saved unless they tap it. It applies to the stop form in the iPhone app, from the next form opened. | Off |
 | **Theatre list: show the last round** | A case that is running or in recovery shows its last charted round and how long ago, as plain text. With it off, the line on the list leaves the round out and keeps the rest. | On |
-| **Minutes between rounds in recovery** | How often rounds are charted in recovery. It is kept for the record's recovery screen, which does not use it yet. It is not an alarm: nothing sounds and nothing is coloured. | 15, a draft |
+| **Minutes between rounds in recovery** | How often rounds are charted in recovery. The After tab in the iPhone app counts with it. It is not an alarm: nothing sounds and nothing is coloured. | 15, a draft |
 | **Where patients go after a case** | The places offered when someone charts where a patient went. Switch one off, or add your own. | A draft list |
 
 - Nothing here is a dose, a rate or a limit.
@@ -65,17 +72,34 @@ The page is there while the anesthesia record is [switched on](/admin/beta-featu
 - [Copy settings from…](/admin/missions/#cases) takes these four with the rest of a mission's
   Cases settings.
 
+## Which cases the settings reach
+
+A mission's settings reach the cases that are on that mission:
+
+- a case planned on the mission's Theatre list or My cases, once it is started there;
+- a case started from a patient's chart in the iPhone app with **Start a case**, when it took
+  this mission. It takes the mission the patient is planned on. With none or several, the
+  person who starts it picks one: see [Start a case](/clinicians/anesthesia/during/#start-a-case).
+
+A case with no mission follows the organization's own settings.
+
+- A case's mission is set when the case starts and is not changed afterwards. A case that was
+  started from a chart with no mission stays as it is.
+- The server keeps the mission a phone names only when the patient has a case on that mission,
+  or the person who started the case is on it. Otherwise the case is kept, with no mission.
+- A phone that is offline uses the settings it last received for that mission.
+
 ## The team
 
-The team block lists the mission's current members: its leads first, each with the label an
-admin gave them, then everyone else by name, and the local staff names from Cases settings.
+The team block lists the mission's current members: its head of anesthesia and head of surgery first, each
+with the label an admin gave them, then everyone else by name, and the local staff names from Cases settings.
 
-<Shot id="missionanes-02-team" where="web-phone" alt="The team block in a narrow browser window: each person's name, specialties and a line for their level, with the mission's two leads labelled">
-  Same page in a phone-width browser window, scrolled to the team block. Each lead carries a
-  label; the second line under each name is the level the account states, or Not stated.
+<Shot id="missionanes-02-team" where="web-phone" alt="The team block in a narrow browser window: each person's name, specialties and a line for their level, with the mission's head of anesthesia and head of surgery labelled">
+  Same page in a phone-width browser window, scrolled to the team block. The head of anesthesia
+  and the head of surgery each carry their label; the second line under each name is the level the account states, or Not stated.
 </Shot>
 
-- A lead's label is the mark an admin put on that person for this mission. It is not a kind
+- The label is the mark an admin put on that person for this mission. It is not a kind
   of account and says nothing about training.
 - The line under each name is the kind of care provider and stage their account states, or
   **Not stated**. It is a label: nobody is asked for it here, and it changes nothing a person
@@ -84,7 +108,7 @@ admin gave them, then everyone else by name, and the local staff names from Case
 
 ## Set for the whole organization
 
-The page also shows, read-only, what an admin holds for every mission: the beta switch, the
+The page also shows, read-only, what an admin holds for every mission: the record's switch, the
 drug list, the templates, the local anesthetic limit table and the clearances. Admins change
 those under [Anesthesia record settings](/admin/anesthesia-settings/).
 
@@ -93,12 +117,12 @@ those under [Anesthesia record settings](/admin/anesthesia-settings/).
 These two lists belong to the whole organization. For most people they are two of the read-only
 lines above.
 
-An admin can [let leads change them](/admin/anesthesia-settings/#letting-anesthesia-leads-change-the-two-lists).
-While that is on, a person who leads the anesthesia of a mission that is not completed, and is
+An admin can [let heads of anesthesia change them](/admin/anesthesia-settings/#letting-heads-of-anesthesia-change-the-two-lists).
+While that is on, a person who is head of anesthesia for a mission that is not completed, and is
 on that mission, sees the two lists here as editors: the same **Drug list** and **Templates**
 cards an admin has, with **Show the history** under each. An admin sees the editors here too.
 
-<Shot id="missionanes-03-lists" where="web" alt="The block Drug list and case templates on a mission's Anesthesia settings page: that the two lists belong to the whole organization, the drug list card, and its History open with two sample lines, one made as an admin and one as the mission's lead">
+<Shot id="missionanes-03-lists" where="web" alt="The block Drug list and case templates on a mission's Anesthesia settings page: that the two lists belong to the whole organization, the drug list card, and its History open with two sample lines, one made as an admin and one as the mission's head of anesthesia">
   Local demo, entered with admin rights. Theatre list → Anesthesia settings, scrolled to the
   block under the settings, History opened on the drug list. The demo's two lists cannot be
   saved, so the card shows the built-in list, and the History shows the demo's sample lines.
@@ -113,13 +137,73 @@ cards an admin has, with **Show the history** under each. An admin sees the edit
 - If an admin switches this off while you have a form open, your next save is refused with "An
   admin has switched this off. Your change was not saved." The form turns read-only and keeps
   what you typed, so you can copy it.
-- The limit table, the clearances and the Beta switch cannot be changed from this page.
-- **Show the history** is there for admins, and for a lead while the switch is on.
+- The limit table, the clearances and the record's own switch cannot be changed from this page.
+- **Show the history** is there for admins, and for a head of anesthesia while the switch is on.
+
+## The drugs sheet
+
+A mission has a [drugs sheet](/clinicians/anesthesia/drugs-on-a-mission/#the-sheet) on the web
+and in the phone app: what is on site and what is needed, as the team typed it. **Open the drugs
+sheet** on this page leads to it, on the web and on the phone.
+
+Who keeps that sheet is a fifth choice stored with these settings. It is made on the sheet's own
+page, by the people who may change the settings here. The choice is between those people, and
+those people together with everyone on the mission who holds the Anesthesia specialty. Everyone
+on the mission reads the sheet either way.
+
+## In the iPhone app
+
+The same page is a screen in the iPhone app, for the mission's head of anesthesia and for
+admins. It has the page's blocks in the same order and the same words.
+
+**How to get there**
+
+- **The mission's head of anesthesia:** tap the notice sent when an admin marks you, or open
+  the mission's **Theatre list** and tap **Anesthesia settings** near the top.
+- **An admin:** the same row on the Theatre list, or **Admin** tab → **Missions Management** →
+  the pencil on the mission → **Anesthesia settings** at the end of the form. **Back** returns
+  to the Admin tab.
+- Other members have no row on the Theatre list. If one opens the screen from an old notice,
+  it can only be read, and it says who can change the settings.
+
+Leaving the screen with a setting changed and not saved asks first: **Keep editing** or **Close
+without saving**. Leaving saves nothing. On an iPhone the swipe back does nothing while a change
+is not saved: use the arrow at the top.
+
+**What needs a connection**
+
+- The four settings and the team come from what the phone already holds, so the screen opens
+  without signal and shows the settings as they are.
+- Changing a setting needs a connection. The phone asks the server whether you may change
+  them each time the screen opens. Until it has answered, and whenever it cannot be reached,
+  the switches and fields are locked and a line says a connection is needed.
+- **Save settings** sends the change at once. Nothing is kept to send later. If the change
+  gets no answer, what you set stays on the screen and you tap **Save settings** again once
+  you are back online.
+- If the server refuses a change, the screen shows the server's sentence as it came, keeps
+  what you set so it can be copied, and locks.
+- The line for each person's level comes from the server. Without a connection it is left
+  out, and a line says so.
+
+**What stays on the web**
+
+- The drug list and the case templates are shown as one read-only line each, with a line
+  saying they are edited on the web. Their history is on the web too.
+- An admin picks the limit table in the admin dashboard, on the web or in the app.
+- The app is for iPhone and iPad. There is no Android app yet.
 
 ## Related
 
 - [Anesthesia record settings](/admin/anesthesia-settings/)
+- [Drips, on the phone](/clinicians/anesthesia/drips/#the-worked-out-figure): what the first
+  setting shows on the stop form.
+- [After surgery](/clinicians/anesthesia/after/#the-after-tab): where the recovery minutes and
+  the list of places are used.
+- [Drugs on a mission](/clinicians/anesthesia/drugs-on-a-mission/): the drugs sheet, and for
+  admins what a mission's records say was used.
 - [Missions](/admin/missions/)
+- [The iPhone app and working offline](/clinicians/mobile-app/)
 - [My cases and the Theatre list](/clinicians/my-cases/)
-- Code: <Source path="apps/web/components/anesthesia-settings/" />, the page's words in
+- Code: <Source path="apps/web/components/anesthesia-settings/" />, the phone's screen in
+  <Source path="apps/mobile/src/components/anesthesia-settings/" />, the words of both in
   <Source path="packages/shared/src/anesthesia/settingsPage.ts" />.

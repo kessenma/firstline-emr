@@ -24,6 +24,7 @@ import {
   type PhotoQueueDeps,
   type PhotoUploadTally,
   type QueuedPhotoData,
+  type QueuedPhotoOfCase,
 } from '../utils/patientPhotoQueue';
 import type { QueueDrainSummary } from '../utils/telegramQueueDrain';
 import { sendPatientPhoto } from './PatientMediaService';
@@ -51,8 +52,11 @@ function deps(db: PhotoQueueDb): PhotoQueueDeps {
     db,
     table: TABLES.OFFLINE_QUEUE,
     documentDir: DocumentDirectoryPath,
-    send: async (patientId, uri, fileName) => {
-      const result = await sendPatientPhoto(patientId, uri, fileName);
+    send: async (patientId, uri, fileName, ofCase) => {
+      // An ordinary photo goes out with the three arguments it always had.
+      const result = ofCase
+        ? await sendPatientPhoto(patientId, uri, fileName, ofCase)
+        : await sendPatientPhoto(patientId, uri, fileName);
       if (!result.ok) return result;
       photoQueueEvents.uploaded({ patientId, id: result.mediaId, url: result.filePath });
       return { ok: true };
@@ -64,13 +68,15 @@ function deps(db: PhotoQueueDb): PhotoQueueDeps {
 
 /**
  * Queue a photo for a patient: copy it into the app's folder (the picker's file is
- * temporary) and add an offline_queue row naming the copy.
+ * temporary) and add an offline_queue row naming the copy. `ofCase` (optional) is kept on the
+ * row and sent with the photo: the case it belongs to and its source.
  */
 export async function queuePatientPhoto(
   db: PhotoQueueDb,
   patientId: string,
   localUri: string,
   fileName: string,
+  ofCase?: QueuedPhotoOfCase,
 ): Promise<void> {
   const queueId = `queue-patient-photo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const file = queuedPhotoFile(queueId, fileName);
@@ -87,6 +93,9 @@ export async function queuePatientPhoto(
     console.warn('[PhotoQueue] Could not keep a copy of the photo:', err instanceof Error ? err.message : err);
     data = { localUri, fileName };
   }
+  // Only when given: an ordinary photo's row is what it always was.
+  if (ofCase?.caseId) data.caseId = ofCase.caseId;
+  if (ofCase?.source) data.source = ofCase.source;
   await db.execute(
     `INSERT INTO ${TABLES.OFFLINE_QUEUE} (id, operation, table_name, record_id, data, retry_count, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,

@@ -53,6 +53,7 @@ import { AddPersonDialog, CancelCaseDialog, EditCaseDialog, PlanCaseDialog, Star
 import { DayBoard, timingFrom, type CardKit } from "./DayBoard";
 import { DayQueues } from "./DayQueues";
 import { PeopleRail } from "./Faces";
+import { DrugSheetLink } from "@/components/anesthesia-drugs/DrugSheetLink";
 import { AnesthesiaSettingsLink } from "@/components/anesthesia-settings/AnesthesiaSettingsLink";
 import { useRequestsQueue } from "@/components/anesthesia-list/RequestsQueue";
 import { FiltersRow, MissionPicker, ViewAndDay } from "./ListControls";
@@ -75,6 +76,7 @@ import { useCaseFacts } from "@/components/anesthesia-list/useCaseFacts";
 import { AssistantPanel } from "./AssistantPanel";
 import { CaseNotes, CaseWhy, DayTools, PlannerToolbar, RoomTeamControl, SelectAllLink, SelectSeveralBar, SuggestBanner, WaitingCheck, WaitingReason, useWaitingSelection } from "./PlannerAssistUI";
 import { usePlannerAssist } from "./usePlannerAssist";
+import { t, plural } from "@firstline/shared/i18n";
 
 const DRAG_CASE = "application/x-firstline-case";
 // One empty value each while the lists load, so memos and hooks fed from them don't see a
@@ -352,6 +354,7 @@ export default function TheatreListView() {
           <>
             <MissionPicker missions={m.missions} missionId={missionId} ready={m.ready} onChange={pickMission} />
             <AnesthesiaSettingsLink missionId={missionId} show={!!s} />
+            <DrugSheetLink missionId={missionId} show={!!s} />
             <Link href="/my-cases" className={cn(buttonVariants({ intent: "outline", size: "sm" }))}>
               My cases
             </Link>
@@ -375,7 +378,7 @@ export default function TheatreListView() {
           onOpenPanel={() => setAssistantOpen(true)}
         />
         <Button type="button" size="sm" intent="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => setPrinting(true)}>
-          {`Print ${dayWord(shownDay, today).toLowerCase() === "today" ? "today" : dayLabel(shownDay)}`}
+          {dayWord(shownDay, today).toLowerCase() === "today" ? t("Print today") : t("Print {day}", { day: dayLabel(shownDay) })}
         </Button>
         {canImport && (
           <Button type="button" size="sm" intent="outline" leftIcon={<FileUp className="h-4 w-4" />} onClick={() => setImporting(true)}>
@@ -395,7 +398,7 @@ export default function TheatreListView() {
       {list?.reminder === "no_list_tomorrow" && (
         <div role="status" className="flex items-center gap-2 rounded-lg border border-amber-600/40 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-          {`Tomorrow (${dayLabel(addDays(today, 1))}) has no published list yet.`}
+          {t("Tomorrow ({day}) has no published list yet.", { day: dayLabel(addDays(today, 1)) })}
         </div>
       )}
       {(list?.warnings ?? []).map((w) => (
@@ -405,7 +408,7 @@ export default function TheatreListView() {
         </div>
       ))}
       {drafted.skipped.length > 0 && (
-        <p className="text-caption text-muted-foreground">{`${drafted.skipped.length} draft change${drafted.skipped.length === 1 ? "" : "s"} can't apply any more (a case started or an ask was withdrawn).`}</p>
+        <p className="text-caption text-muted-foreground">{plural(drafted.skipped.length, { one: "# draft change can't apply any more (a case started or an ask was withdrawn).", other: "# draft changes can't apply any more (a case started or an ask was withdrawn)." })}</p>
       )}
 
       {(listQ.isError || settingsQ.isError) && (

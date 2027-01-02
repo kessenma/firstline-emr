@@ -8,6 +8,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, typography } from '../../utils/theme';
 import { CALENDAR_VIEWS, rangeTitle, stepView, type CalendarView, type MissionDates } from '../../utils/myCases/calendar';
 import { Chips, SmallButton } from './parts';
+import { t } from '@firstline/shared/i18n';
 
 const lh = (n: number) => Math.round(n * 1.25);
 
@@ -30,7 +31,7 @@ export const CalendarBar: React.FC<{
       <View style={styles.row}>
         <SmallButton label="‹" disabled={view === 'mission'} onPress={() => onChange(view, stepView(view, day, -1))} testID={testID ? `${testID}-back` : undefined} />
         <Text style={[styles.title, { color: colors.text }]} numberOfLines={1} accessibilityRole="header">
-          {view === 'mission' ? `Mission · ${rangeTitle('mission', day, today, mission)}` : rangeTitle(view, day, today, mission)}
+          {view === 'mission' ? t('Mission · {range}', { range: rangeTitle('mission', day, today, mission) }) : rangeTitle(view, day, today, mission)}
         </Text>
         <SmallButton label="›" disabled={view === 'mission'} onPress={() => onChange(view, stepView(view, day, 1))} testID={testID ? `${testID}-next` : undefined} />
         <SmallButton label="Today" disabled={day === today && view !== 'mission'} onPress={() => onChange(view === 'mission' ? 'day' : view, today)} testID={testID ? `${testID}-today` : undefined} />

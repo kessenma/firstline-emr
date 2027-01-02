@@ -20,6 +20,7 @@ import {
     SheetDescription,
 } from "@/components/ui/sheet";
 import { usePasskey } from "@/hooks/usePasskey";
+import { T } from "@firstline/shared/i18n/react";
 
 const passwordEmailSchema = z.object({
     email: z.string().email("Invalid email address").transform(val => val.toLowerCase()),
@@ -193,8 +194,8 @@ const PasswordEmailForm = () => {
 
                         <div className="bg-muted/50 rounded-lg p-4">
                             <p className="text-xs text-muted-foreground">
-                                <strong className="text-foreground">Note:</strong> You can add or remove passkeys
-                                at any time from your account settings after signing up.
+                                <T><strong className="text-foreground">Note:</strong> You can add or remove passkeys
+                                at any time from your account settings after signing up.</T>
                             </p>
                         </div>
                     </div>

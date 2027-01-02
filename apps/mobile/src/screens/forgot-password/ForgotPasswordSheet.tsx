@@ -22,6 +22,8 @@ import { authService } from '../../services/AuthService';
 import { spacing, borderRadius } from '../../utils/theme';
 import { palette } from '../../utils/colors';
 import { typeStyles, fontForWeight } from '../../theme/typography';
+import { t } from '@firstline/shared/i18n';
+import { T } from '@firstline/shared/i18n/react';
 
 interface ForgotPasswordSheetProps {
   visible: boolean;
@@ -254,9 +256,9 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
               <KeyRound size={32} color={colors.text} />
             </View>
             <Text style={[styles.description, { color: colors.textSecondary }]}>
-              We sent a 6-character code to{' '}
+              <T>We sent a 6-character code to{' '}
               <Text style={[styles.strong, { color: colors.text }]}>{email}</Text>.
-              Check your email and enter the code below.
+              Check your email and enter the code below.</T>
             </Text>
 
             <Text style={[styles.label, { color: colors.text }]}>Verification Code</Text>
@@ -375,13 +377,13 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
             {/* Validation hints */}
             <View style={styles.validationHints}>
               <Text style={[styles.hint, hasMinLength && { color: colors.successText }]}>
-                {hasMinLength ? '\u2713' : '\u2022'} At least 8 characters
+                {hasMinLength ? '\u2713' : '\u2022'} {t('At least 8 characters')}
               </Text>
               <Text style={[styles.hint, hasNumber && { color: colors.successText }]}>
-                {hasNumber ? '\u2713' : '\u2022'} Contains a number
+                {hasNumber ? '\u2713' : '\u2022'} {t('Contains a number')}
               </Text>
               <Text style={[styles.hint, passwordsMatch && { color: colors.successText }]}>
-                {passwordsMatch ? '\u2713' : '\u2022'} Passwords match
+                {passwordsMatch ? '\u2713' : '\u2022'} {t('Passwords match')}
               </Text>
             </View>
 

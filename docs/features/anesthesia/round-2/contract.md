@@ -98,6 +98,11 @@ short case is asked these four things and nothing else of the full list:
 A struck entry does not count. A line placed with no dose is not a gap. Like the full list, it
 lists gaps and judges no value.
 
+One more line is shared with the full list (`dripsWithNoStop` in `missing.ts`): once a case is
+over (its end is charted, or the record is signed), each drip with no stop that counts is listed
+as "{drug} drip: no stop charted, started {time}". While the case runs a drip with no stop is no
+gap. The line holds nothing back, and no stop or total is ever written by the app.
+
 ### `patient_media`: a paper page names its case
 
 | Column | Type | Notes |

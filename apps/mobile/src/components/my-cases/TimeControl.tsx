@@ -9,6 +9,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { CLOCK_WORDS, ZONE_WORDS, deviceZone, prefsWords, TIME_SETTINGS_PLACE, type TimePrefs } from '../../utils/myCases/dayTimes';
 import { BodyText, Chips, PanelModal, SectionTitle, SmallButton } from './parts';
+import { t } from '@firstline/shared/i18n';
 
 const lh = (n: number) => Math.round(n * 1.25);
 
@@ -35,9 +36,11 @@ export const TimePrefsForm: React.FC<{ value: TimePrefs; onChange: (next: TimePr
       />
       <BodyText muted>
         {value.timeZoneMode === 'mission'
-          ? `The mission's zone${missionZone ? ` (${missionZone})` : ''}: the same times the team sees.`
+          ? missionZone
+              ? t("The mission's zone ({zone}): the same times the team sees.", { zone: missionZone })
+              : t("The mission's zone: the same times the team sees.")
           : value.timeZoneMode === 'device'
-            ? `This phone's zone (${deviceZone()}).`
+            ? t("This phone's zone ({zone}).", { zone: deviceZone() })
             : 'A zone you choose, such as the one you live in.'}
       </BodyText>
       {value.timeZoneMode === 'home' ? (
@@ -87,7 +90,7 @@ export const TimeControl: React.FC<{ prefs: TimePrefs; onChange: (next: TimePref
   return (
     <View style={styles.line}>
       <Text style={[styles.small, styles.grow, { color: colors.textSecondary }]} numberOfLines={2}>
-        {`Times: ${prefsWords(prefs)}${fromView ? ' (only here)' : ''}`}
+        {fromView ? t('Times: {words} (only here)', { words: prefsWords(prefs) }) : t('Times: {words}', { words: prefsWords(prefs) })}
       </Text>
       <TouchableOpacity
         onPress={() => {

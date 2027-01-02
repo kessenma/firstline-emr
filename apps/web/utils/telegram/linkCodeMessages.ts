@@ -105,6 +105,19 @@ const messages: Record<Languages, LinkCodeMessages> = {
     patientInstructions: (code, botUsername) =>
       `Pour connecter votre Telegram à votre dossier médical :\n1. Ouvrez Telegram\n2. Recherchez @${botUsername}\n3. Envoyez ce code : ${code}`,
   },
+  [Languages.GERMAN]: {
+    // Machine draft (docs/features/languages): no native speaker has read it yet.
+    linkSuccess: (name) =>
+      `Ihr Telegram ist jetzt mit Ihrer Patientenakte verknüpft. Willkommen, ${name}!`,
+    linkPending:
+      "Der Code ist noch nicht registriert. Bitte versuchen Sie es gleich noch einmal.",
+    linkInvalid:
+      "Der Code ist ungültig oder abgelaufen. Bitte fragen Sie Ihre behandelnde Person nach einem neuen Code.",
+    linkRateLimited:
+      "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
+    patientInstructions: (code, botUsername) =>
+      `So verbinden Sie Ihr Telegram mit Ihrer Patientenakte:\n1. Öffnen Sie Telegram\n2. Suchen Sie nach @${botUsername}\n3. Senden Sie diesen Code: ${code}`,
+  },
 };
 
 // `normalizeLanguage` now lives in @firstline/shared/constants/languages — it is

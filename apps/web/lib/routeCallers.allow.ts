@@ -93,6 +93,7 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/cli/token/route.ts", kind: "own-gate", holds: "issueCliToken(", why: "The command-line tool asking for a token, with an assertion its paired key signed." },
   { file: "app/api/cli/test-accounts/route.ts", kind: "own-gate", holds: "listRoute(", why: TEST_ACCOUNTS_CLI },
   { file: "app/api/cli/test-accounts/remove/route.ts", kind: "own-gate", holds: "removeRoute(", why: TEST_ACCOUNTS_CLI },
+  { file: "app/api/medgemma/hold/route.ts", kind: "own-gate", holds: "answerHold(", why: "A deploy holding MedGemma suggestions, with the deploy token (MEDGEMMA_HOLD_TOKEN); no patient data in or out." },
   { file: "app/api/cli/test-accounts/rotate/route.ts", kind: "own-gate", holds: "rotateRoute(", why: TEST_ACCOUNTS_CLI },
   { file: "app/api/cli/test-accounts/status/route.ts", kind: "own-gate", holds: "statusRoute(", why: TEST_ACCOUNTS_CLI },
   {
@@ -119,6 +120,8 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/rx-order-qr-code/pharmacy/[uuid]/route.ts", kind: "own-gate", holds: "loadGatedOrder(", why: RX_GATE },
   { file: "app/api/rx-order-qr-code/pharmacy/[uuid]/cancel/route.ts", kind: "own-gate", holds: "loadGatedOrder(", why: RX_GATE },
   { file: "app/api/rx-order-qr-code/pharmacy/[uuid]/unlock/route.ts", kind: "own-gate", holds: "@/lib/rx-access-gate", why: "The prescription's access gate itself: the pharmacist's check opens it." },
+  { file: "app/api/mission-drug-report/[id]/unlock/route.ts", kind: "own-gate", holds: "unlockDrugReport(", why: "The check of a link for local staff: the six-digit code opens it, with the prescription pages' throttle and this link's own counters." },
+  { file: "app/api/mission-drug-report/[id]/route.ts", kind: "own-gate", holds: "reportProofOf(", why: "Local staff reading the drug names and sending a report, with the short-lived proof their browser got for that one link after its code." },
   { file: "app/api/telegram-intake-form/[token]/route.ts", kind: "own-gate", holds: "validateIntakeToken(", why: "A patient filling in the intake form, with the link the bot sent them." },
   { file: "app/api/media/file/[ticket]/[name]/route.ts", kind: "own-gate", holds: "createFileLinkRoute(", why: "A stored file through a link this server signed for that one file and an hour (lib/storage/fileLinks.ts), made after the file's owner rule was checked; players, image tags and Telegram send no session." },
 
@@ -139,6 +142,7 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/org/logo/[size]/route.ts", kind: "public", why: "The organization's logo, shown before sign-in and to patients." },
   { file: "app/api/org/legal/[kind]/route.ts", kind: "public", why: "The published legal documents, read before sign-in and by patients." },
   { file: "app/api/cli/info/route.ts", kind: "public", why: "What the command-line tool reads before it has a key: the contract number and the build, nothing else." },
+  { file: "app/api/i18n/[file]/route.ts", kind: "public", why: "The interface texts of one language, the same for every reader; the sign-in page loads them before there is a session. No cookie, no database." },
 
   // ── Undecided ─────────────────────────────────────────────────────────────────────────
   { file: "app/api/powersync/health/route.ts", kind: "undecided", why: "undecided, see lead: the sync service's status for the admin screens, the phone's among them." },

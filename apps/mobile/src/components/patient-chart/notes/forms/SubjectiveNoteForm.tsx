@@ -1,6 +1,7 @@
 import React, { useRef, useCallback } from 'react';
 import { View, TextInput, StyleSheet } from 'react-native';
 import { TextAreaField } from '../../../form/TextAreaField';
+import { FieldMicButton } from '../voice-dictation/FieldMicButton';
 import type { SubjectiveNoteContent } from '../../../../types/notes';
 
 interface SubjectiveNoteFormProps {
@@ -73,6 +74,7 @@ export const SubjectiveNoteForm: React.FC<SubjectiveNoteFormProps> = React.memo(
           containerStyle={styles.field}
           autoFocus={focusField === 'subjective'}
         />
+        <FieldMicButton field="subjective" label="Subjective" value={note.subjective} onChange={onChange} />
       </View>
       <View onLayout={(e) => onFieldLayout?.('objective', e.nativeEvent.layout.y)}>
         <TextAreaField
@@ -85,6 +87,7 @@ export const SubjectiveNoteForm: React.FC<SubjectiveNoteFormProps> = React.memo(
           containerStyle={styles.field}
           autoFocus={focusField === 'objective'}
         />
+        <FieldMicButton field="objective" label="Objective" value={note.objective} onChange={onChange} />
       </View>
       <View onLayout={(e) => onFieldLayout?.('assessment', e.nativeEvent.layout.y)}>
         <TextAreaField
@@ -97,6 +100,7 @@ export const SubjectiveNoteForm: React.FC<SubjectiveNoteFormProps> = React.memo(
           containerStyle={styles.field}
           autoFocus={focusField === 'assessment'}
         />
+        <FieldMicButton field="assessment" label="Assessment" value={note.assessment} onChange={onChange} />
       </View>
       <View onLayout={(e) => onFieldLayout?.('plan', e.nativeEvent.layout.y)}>
         <TextAreaField
@@ -109,6 +113,7 @@ export const SubjectiveNoteForm: React.FC<SubjectiveNoteFormProps> = React.memo(
           containerStyle={styles.field}
           autoFocus={focusField === 'plan'}
         />
+        <FieldMicButton field="plan" label="Plan" value={note.plan} onChange={onChange} />
       </View>
     </View>
   );

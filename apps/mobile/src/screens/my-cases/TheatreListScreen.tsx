@@ -82,8 +82,13 @@ import { TimeControl } from '../../components/my-cases/TimeControl';
 import { AssistantSheet, PeopleSheet, RoomTeamSheet, type TeamChoice } from '../../components/my-cases/PlannerSheets';
 import { useLeadLabels } from '../../hooks/useLeadLabels';
 import { CaseFactsNote, caseFactsLine } from '../../components/anesthesia-list/CaseFactsLine';
+import { RequestsQueue } from '../../components/anesthesia-list/RequestsQueue';
 import { useAnesthesiaListFacts } from '../../hooks/useAnesthesiaListFacts';
+import { TheatreListSettingsRow } from '../../components/anesthesia-settings/AnesthesiaSettingsRow';
+import { TheatreListDrugsRow } from '../../components/anesthesia-drugs/DrugsRow';
 import { refusalTitle } from '../../utils/myCases/notOnMission';
+import { t, plural } from '@firstline/shared/i18n';
+import { shown, shownInSentence } from '../../i18n/words';
 
 function useHideTabBar(): void {
   const { hideTabBar, showTabBar } = useTabBarVisibility();
@@ -96,7 +101,7 @@ function useHideTabBar(): void {
   );
 }
 
-const caseCount = (n: number): string => (n === 1 ? '1 case' : `${n} cases`);
+const caseCount = (n: number): string => plural(n, { one: '# case', other: '# cases' });
 
 function conflictText(conflicts: PublishConflict[]): string {
   return conflicts.map((c) => `${c.what}${c.changedByName ? ` (${c.changedByName})` : ''}${c.overridable ? '' : ': cannot be published as it is'}`).join('\n');
@@ -294,16 +299,16 @@ export default function TheatreListScreen() {
     if (out.noAges) return Alert.alert('Order kept', "No dates of birth in this list (they come from the server for planners), so the age rules can't order it.");
     if (out.changes.length === 0) return Alert.alert('Already in order', "This day follows the mission's rules.");
     await saveMany(applyPlaceChanges(drafts, out.changes, dayOfCase, stamp()));
-    Alert.alert(`${dayLabel(day)} ordered`, `${out.reasons}\n\nIn the draft until you publish.`);
+    Alert.alert(t('{day} ordered', { day: dayLabel(day) }), t('{reasons}\n\nIn the draft until you publish.', { reasons: out.reasons }));
   };
 
   const moveToTomorrow = async () => {
     const tomorrow = addDays(day, 1);
     const ch = moveUnstartedToTomorrow(shownAll, day, tomorrow);
     const n = ch.filter((c) => c.fields.plannedOn === tomorrow).length;
-    if (n === 0) return Alert.alert('Nothing to move', `Every case of ${dayLabel(day)} started or was cancelled.`);
+    if (n === 0) return Alert.alert('Nothing to move', t('Every case of {day} started or was cancelled.', { day: dayLabel(day) }));
     await saveMany(applyPlaceChanges(drafts, ch, dayOfCase, stamp()));
-    Alert.alert(`${n} case${n === 1 ? '' : 's'} moved to ${dayLabel(tomorrow)}`, 'First in each room, in their order. In the draft until you publish.');
+    Alert.alert(plural(n, { one: '# case moved to {day}', other: '# cases moved to {day}' }, { day: dayLabel(tomorrow) }), 'First in each room, in their order. In the draft until you publish.');
   };
 
   const sameTeamAsYesterday = async () => {
@@ -312,10 +317,12 @@ export default function TheatreListScreen() {
     const out = copyEarlierTeams(day, byDay, dayDraft, stamp(), dayTeams);
     if (!out.copiedFrom) return Alert.alert('No earlier team', 'No earlier day of this mission has a room team to copy.');
     if (out.copied > 0) await saveDay(day, out.draft);
-    const skips = out.skipped.length ? `\n\nNot copied (one person, one role):\n${out.skipped.map(skipLine).join('\n')}` : '';
+    const skips = out.skipped.length ? `\n\n${t('Not copied (one person, one role):')}\n${out.skipped.map(skipLine).join('\n')}` : '';
     Alert.alert(
       out.copied ? 'Teams copied' : 'Nothing copied',
-      `${out.copied} ${out.copied === 1 ? 'place' : 'places'} from ${dayLabel(out.copiedFrom)}.${out.copied ? ' In the draft until you publish.' : ''}${skips}`,
+      (out.copied
+        ? plural(out.copied, { one: '# place from {day}. In the draft until you publish.', other: '# places from {day}. In the draft until you publish.' }, { day: dayLabel(out.copiedFrom) })
+        : plural(out.copied, { one: '# place from {day}.', other: '# places from {day}.' }, { day: dayLabel(out.copiedFrom) })) + skips,
     );
   };
 
@@ -346,7 +353,7 @@ export default function TheatreListScreen() {
       (d) => addPerson(d, { assignmentId: generateUUID(), caseId: item.id, role, userId: picking.userId, localStaffId: picking.localStaffId, name: picking.name }, stamp()),
       item.plannedOn ?? day,
     );
-    Alert.alert(`${picking.name} put on as ${ROLE_WORDS[role].toLowerCase()}`, 'In the draft until you publish.');
+    Alert.alert(t('{name} put on as {role}', { name: picking.name, role: shownInSentence(ROLE_WORDS[role]) }), 'In the draft until you publish.');
     setPicking(null);
   };
 
@@ -362,12 +369,16 @@ export default function TheatreListScreen() {
         draftReminder.published();
         setSuggestion(null);
         const told = res.data.told;
-        Alert.alert('Published', `${draftDays.length === 1 ? `The list for ${dayLabel(draftDays[0]!)} is` : `${draftDays.length} days are`} published.${told ? ` ${told} ${told === 1 ? 'person was' : 'people were'} told.` : ''}`);
+        Alert.alert(
+          'Published',
+          (draftDays.length === 1 ? t('The list for {day} is published.', { day: dayLabel(draftDays[0]!) }) : t('{count} days are published.', { count: draftDays.length })) +
+            (told ? ' ' + plural(told, { one: '# person was told.', other: '# people were told.' }) : ''),
+        );
       } else if (res.kind === 'conflict') {
         const canOverride = res.conflicts.every((c) => c.overridable);
         Alert.alert(
           'Changes were published meanwhile',
-          `${conflictText(res.conflicts)}\n\nYour draft is kept on this phone.`,
+          t('{conflicts}\n\nYour draft is kept on this phone.', { conflicts: conflictText(res.conflicts) }),
           canOverride
             ? [
                 { text: 'Keep editing', style: 'cancel' },
@@ -396,14 +407,14 @@ export default function TheatreListScreen() {
         : `Publish ${draftDays.length} days`;
 
   const askPublish = () =>
-    Alert.alert(`${publishWord}?`, `${changes} ${changes === 1 ? 'change' : 'changes'}. Everyone whose cases changed is told once.`, [
+    Alert.alert(`${publishWord}?`, plural(changes, { one: '# change. Everyone whose cases changed is told once.', other: '# changes. Everyone whose cases changed is told once.' }), [
       { text: 'Not yet', style: 'cancel' },
       { text: 'Publish and send to mission chat', onPress: () => void publish(true) },
       { text: 'Publish', style: 'default', onPress: () => void publish(false) },
     ]);
 
   const askDiscard = () =>
-    Alert.alert('Discard the draft?', `Your unpublished changes${draftDays.length > 1 ? ` on ${draftDays.length} days` : ''} go.`, [
+    Alert.alert('Discard the draft?', draftDays.length >= 2 ? t('Your unpublished changes on {count} days go.', { count: draftDays.length }) : t('Your unpublished changes go.'), [
       { text: 'Keep it', style: 'cancel' },
       {
         text: 'Discard',
@@ -516,13 +527,13 @@ export default function TheatreListScreen() {
             onPressCase={picking ? pickOnto : undefined}
           />
         ) : null}
-        {groups.length === 0 ? <EmptyLine>{`No cases on ${dayLabel(day)}.`}</EmptyLine> : null}
+        {groups.length === 0 ? <EmptyLine>{t('No cases on {day}.', { day: dayLabel(day) })}</EmptyLine> : null}
         {groups.map((g) => (
           <View key={g.room ?? 'none'} style={styles.group}>
             <View style={styles.roomHead}>
               <SectionTitle>{g.room ?? 'No room yet'}</SectionTitle>
               <View style={styles.roomRight}>
-                <FaceRow people={roomTeamFaces(day, g.room, g.items)} max={3} size={22} label={`${g.room ?? 'No room'} team`} />
+                <FaceRow people={roomTeamFaces(day, g.room, g.items)} max={3} size={22} label={g.room ? t('{room} team', { room: g.room }) : t('No room team')} />
                 {canEdit && g.room ? <SmallButton label="Team" testID={`theatre-team-${g.room}`} onPress={() => setTeamRoom(g.room)} /> : null}
               </View>
             </View>
@@ -549,7 +560,7 @@ export default function TheatreListScreen() {
     return groupByDay(items).map((g) => (
       <View key={g.day ?? 'none'} style={styles.group}>
         <SmallButton
-          label={`${g.day ? dayWord(g.day, today) : 'No day yet'} · ${caseCount(g.items.filter((i) => !i.cancelledAt).length)} ›`}
+          label={t('{day} · {count} ›', { day: g.day ? dayWord(g.day, today) : t('No day yet'), count: caseCount(g.items.filter((i) => !i.cancelledAt).length) })}
           onPress={() => {
             if (!g.day) return;
             setView('day');
@@ -561,7 +572,7 @@ export default function TheatreListScreen() {
           <View key={r.room ?? 'none'} style={styles.group}>
             <View style={styles.roomHead}>
               <SectionTitle>{r.room ?? 'No room yet'}</SectionTitle>
-              {g.day ? <FaceRow people={roomTeamFaces(g.day, r.room, r.items)} max={3} size={22} label={`${r.room ?? 'No room'} team`} /> : null}
+              {g.day ? <FaceRow people={roomTeamFaces(g.day, r.room, r.items)} max={3} size={22} label={r.room ? t('{room} team', { room: r.room }) : t('No room team')} /> : null}
             </View>
             {r.items.map((item, index) => card(item, r.items, index, null, false))}
           </View>
@@ -611,7 +622,7 @@ export default function TheatreListScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top', 'left', 'right', 'bottom']}>
       <ScreenHeader
         title="Theatre list"
-        subtitle={`${mission?.name ?? (missionId ? 'Mission' : 'Organization')} · ${dayLabel(day)}`}
+        subtitle={t('{mission} · {day}', { mission: mission?.name ?? (missionId ? t('Mission') : t('Organization')), day: dayLabel(day) })}
         onBack={
           fromNotification
             ? backToNotifications
@@ -638,10 +649,14 @@ export default function TheatreListScreen() {
         />
 
         <CaseFactsNote facts={anesthesiaFacts} shown={anesthesiaShown} />
-        {noListTomorrow ? <Banner tone="caution" testID="theatre-no-list">{`Tomorrow (${dayLabel(tomorrow)}) has no published list yet.`}</Banner> : null}
+        <TheatreListSettingsRow missionId={missionId} />
+        <TheatreListDrugsRow missionId={missionId} />
+        {noListTomorrow ? <Banner tone="caution" testID="theatre-no-list">{t('Tomorrow ({day}) has no published list yet.', { day: dayLabel(tomorrow) })}</Banner> : null}
         {canEdit && changes > 0 ? (
           <Banner tone="caution" testID="theatre-draft-banner">
-            <Text style={[styles.bannerTitle, { color: colors.text }]}>{`Draft: ${changes} unpublished ${changes === 1 ? 'change' : 'changes'}${draftDays.length > 1 ? ` on ${draftDays.length} days` : ''}`}</Text>
+            <Text style={[styles.bannerTitle, { color: colors.text }]}>{draftDays.length >= 2
+                  ? plural(changes, { one: 'Draft: # unpublished change on {days} days', other: 'Draft: # unpublished changes on {days} days' }, { days: draftDays.length })
+                  : plural(changes, { one: 'Draft: # unpublished change', other: 'Draft: # unpublished changes' })}</Text>
             <Text style={[styles.bannerText, { color: colors.text }]}>Only planners see these changes until you publish. They are kept on this phone, also offline.</Text>
             {alsoEditing ? <Text style={[styles.bannerText, { color: colors.text }]}>{`${alsoEditing} is also editing this day.`}</Text> : null}
           </Banner>
@@ -674,7 +689,7 @@ export default function TheatreListScreen() {
         {picking ? (
           <Banner tone="info" testID="theatre-picking">
             <View style={styles.inline}>
-              <Text style={[styles.bannerText, styles.grow, { color: colors.text }]}>{`Tap a case to put ${picking.name} on it (${ROLE_WORDS[picking.role].toLowerCase()} unless that place is taken).`}</Text>
+              <Text style={[styles.bannerText, styles.grow, { color: colors.text }]}>{t('Tap a case to put {name} on it ({role} unless that place is taken).', { name: picking.name, role: shownInSentence(ROLE_WORDS[picking.role]) })}</Text>
               <SmallButton label="Cancel" onPress={() => setPicking(null)} />
             </View>
           </Banner>
@@ -697,12 +712,12 @@ export default function TheatreListScreen() {
             </View>
             {selected.length ? (
               <View style={[styles.tools, { borderColor: colors.text, backgroundColor: colors.surface }]} testID="theatre-select-several">
-                <BodyText bold>{`${selected.length} selected: put on ${dayLabel(day)}`}</BodyText>
+                <BodyText bold>{t('{count} selected: put on {day}', { count: selected.length, day: dayLabel(day) })}</BodyText>
                 {settings.rooms.length ? (
                   <Chips<string> label="Room" options={[...settings.rooms.map((r) => ({ value: r, label: r })), { value: '', label: 'No room yet' }]} value={putRoom} onChange={setPutRoom} />
                 ) : null}
                 <View style={styles.actions}>
-                  <SmallButton tone="filled" label={`Put on ${dayLabel(day)}${putRoom ? ` · ${putRoom}` : ''}`} onPress={() => void putSelected()} testID="theatre-put-several" />
+                  <SmallButton tone="filled" label={putRoom ? t('Put on {day} · {room}', { day: dayLabel(day), room: putRoom }) : t('Put on {day}', { day: dayLabel(day) })} onPress={() => void putSelected()} testID="theatre-put-several" />
                   {selected.length === 1 ? (
                     <SmallButton label="Plan with details" onPress={() => setPanel({ kind: 'new', patientId: selected[0]!, initials: waiting.find((w) => w.id === selected[0])?.initials ?? '?' })} />
                   ) : null}
@@ -719,6 +734,7 @@ export default function TheatreListScreen() {
           </View>
         ) : null}
 
+        <RequestsQueue missionId={missionId} onOpenChart={(patientId) => navigation.navigate('PatientChart', { patientId })} />
         {view === 'month' ? (
           <MonthGrid
             cells={cells}
@@ -810,7 +826,7 @@ export default function TheatreListScreen() {
         onSave={async (form) => {
           const res = await api.saveCaseSettings({ missionId, ...form });
           if (!res.ok) Alert.alert(refusalTitle(res.error, 'Not saved'), res.error ?? 'Try again.');
-          else Alert.alert('Saved', `The scheduling assistant follows these for ${mission?.name ?? 'this mission'}.`);
+          else Alert.alert('Saved', mission?.name ? t('The scheduling assistant follows these for {mission}.', { mission: mission.name }) : t('The scheduling assistant follows these for this mission.'));
           return res.ok;
         }}
       />

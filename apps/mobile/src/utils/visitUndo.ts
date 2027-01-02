@@ -16,6 +16,7 @@
 // carries `removedAt`, and POST .../observations/{obsId}/restore brings it back. One store per
 // kind: visitUndoStore and readingUndoStore.
 import { RESTORE_WINDOW_MINUTES, observationRestoreDeadline, restoreDeadline } from '@firstline/shared/visits';
+import { plural } from '@firstline/shared/i18n';
 
 /** What was removed: a whole visit (Q95) or one reading (Q108). */
 export type UndoKind = 'visit' | 'reading';
@@ -65,7 +66,14 @@ export function undoOffer(entry: VisitUndoEntry, now: Date, online: boolean): Un
   const minutesLeft = Math.min(RESTORE_WINDOW_MINUTES, Math.max(1, Math.ceil(left / 60000)));
   return {
     kind: 'undo',
-    text: `Removed ${entry.label}. You can undo this for ${minutesLeft} more minute${minutesLeft === 1 ? '' : 's'}.`,
+    text: plural(
+      minutesLeft,
+      {
+        one: 'Removed {label}. You can undo this for # more minute.',
+        other: 'Removed {label}. You can undo this for # more minutes.',
+      },
+      { label: entry.label },
+    ),
     minutesLeft,
   };
 }

@@ -22,6 +22,8 @@ import { Button } from './ui/Button';
 import { ToggleSwitch } from './ui/ToggleSwitch';
 import { borderRadius, spacing, typography } from '../utils/theme';
 import { fontForWeight } from '../theme/typography';
+import { t } from '@firstline/shared/i18n';
+import { T } from '@firstline/shared/i18n/react';
 
 interface StaffBotCardProps {
   variant?: 'settings' | 'waitingRoom';
@@ -55,13 +57,15 @@ export const StaffBotCard: React.FC<StaffBotCardProps> = ({
   const broken = link && (link.status === 'blocked' || link.status === 'needs_relink');
 
   const description = compact
-    ? 'Get told on Telegram when your account is approved.'
-    : 'Get short notices in Telegram when the app is closed. They follow the settings below.';
+    ? t('Get told on Telegram when your account is approved.')
+    : t('Get short notices in Telegram when the app is closed. They follow the settings below.');
   const botNote = me.botUsername
-    ? ` The bot is @${me.botUsername}; it never asks for passwords or codes.`
+    ? ' ' + t('The bot is @{bot}; it never asks for passwords or codes.', { bot: me.botUsername })
     : '';
 
   const muted = { color: colors.textSecondary };
+  const claimedName = pending?.claimedBy ? telegramName(pending.claimedBy) : '';
+  const codeShown = started ? `${started.code.slice(0, 4)} ${started.code.slice(4)}` : '';
 
   return (
     <View
@@ -88,8 +92,8 @@ export const StaffBotCard: React.FC<StaffBotCardProps> = ({
       {pending?.claimedBy && (
         <View style={[styles.box, { backgroundColor: colors.surfaceSecondary }]}>
           <Text style={[styles.body, { color: colors.text }]}>
-            Connect Telegram account{' '}
-            <Text style={styles.bold}>{telegramName(pending.claimedBy)}</Text>?
+            <T>Connect Telegram account{' '}
+            <Text style={styles.bold}>{claimedName}</Text>?</T>
           </Text>
           <View style={styles.row}>
             <Button
@@ -123,10 +127,10 @@ export const StaffBotCard: React.FC<StaffBotCardProps> = ({
             </Button>
           </View>
           <Text style={[styles.small, muted]}>
-            No link? Send this code to the bot:{' '}
+            <T>No link? Send this code to the bot:{' '}
             <Text style={[styles.code, { color: colors.text }]}>
-              {started.code.slice(0, 4)} {started.code.slice(4)}
-            </Text>
+              {codeShown}
+            </Text></T>
           </Text>
           <View style={styles.row}>
             <ActivityIndicator size="small" color={colors.textSecondary} />
@@ -137,13 +141,13 @@ export const StaffBotCard: React.FC<StaffBotCardProps> = ({
 
       {!pending?.claimedBy && !started && pending && !link && (
         <Text style={[styles.small, muted]}>
-          A connection was started but not finished.{' '}
+          <T>A connection was started but not finished.{' '}
           <Text
             style={[styles.linkText, { color: colors.primary }]}
             onPress={() => start.mutate()}
           >
             Start again
-          </Text>
+          </Text></T>
         </Text>
       )}
 
@@ -153,8 +157,7 @@ export const StaffBotCard: React.FC<StaffBotCardProps> = ({
           <View style={styles.row}>
             <CheckCircle2 size={16} color={colors.success} />
             <Text style={[styles.body, styles.flex, { color: colors.text }]}>
-              Connected as {telegramName(link)}
-              {link.status === 'paused' ? ' (paused)' : ''}
+              {link.status === 'paused' ? t('Connected as {name} (paused)', { name: telegramName(link) }) : t('Connected as {name}', { name: telegramName(link) })}
             </Text>
           </View>
           {!compact && (

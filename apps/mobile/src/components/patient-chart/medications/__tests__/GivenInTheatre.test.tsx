@@ -83,7 +83,7 @@ describe('Given in theatre on the phone', () => {
     expect(view.getByText(GIVEN_TITLE).props.accessibilityRole).toBe('header');
     expect(view.getByText('Read from the anesthesia record. These are not prescriptions or medication orders.')).toBeTruthy();
     expect(GIVEN_INTRO).toBe('Read from the anesthesia record. These are not prescriptions or medication orders.');
-    expect(view.getByTestId('given-in-theatre-beta').props.children).toBe('Beta');
+    expect(view.getByTestId('given-in-theatre-beta').props.children).toBe('In review');
   });
 
   it('lists each case with a dose left, newest first, and its doses in the order given, as typed', () => {

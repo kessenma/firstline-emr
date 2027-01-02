@@ -1,6 +1,7 @@
 // apps/web/components/patient-chart/visits/VisitFormView.tsx
 "use client";
 // New visit / edit visit: kind, status, date and time, reason, note.
+import { VISIT_CONTEXT, shown } from "@/lib/i18n/labels";
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,7 +45,7 @@ export function VisitFormView({ mode, draft, onChange, onSubmit, onCancel, savin
             <SelectContent>
               {PICKABLE_CLASSES.map((c) => (
                 <SelectItem key={c} value={c}>
-                  {CLASS_LABELS[c]}
+                  {shown(CLASS_LABELS[c], VISIT_CONTEXT)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -59,7 +60,7 @@ export function VisitFormView({ mode, draft, onChange, onSubmit, onCancel, savin
             <SelectContent>
               {PICKABLE_STATUSES.map((s) => (
                 <SelectItem key={s} value={s}>
-                  {STATUS_LABELS[s]}
+                  {shown(STATUS_LABELS[s], VISIT_CONTEXT)}
                 </SelectItem>
               ))}
             </SelectContent>

@@ -4,9 +4,9 @@
 import { useCallback, useMemo, useState } from "react";
 import type { ListItemKind, ListItemRow } from "@firstline/shared/clinical";
 import { useToast } from "@/components/hooks/useToast";
+import { shownKindCopy } from "@/lib/i18n/labels";
 import { useClinicalLists } from "./ClinicalListsContext";
 import {
-  KIND_COPY,
   allergyState,
   buildCreateInput,
   buildUpdate,
@@ -25,7 +25,7 @@ const newId = () =>
 export function useClinicalListSection(kind: ListItemKind) {
   const { items, loading, loadError, refresh, create, update, remove } = useClinicalLists();
   const { setToast } = useToast();
-  const copy = KIND_COPY[kind];
+  const copy = shownKindCopy(kind);
 
   const { active, inactive } = useMemo(() => groupForKind(items, kind), [items, kind]);
   const allergies = useMemo(() => (kind === "allergy" ? allergyState(items) : null), [items, kind]);

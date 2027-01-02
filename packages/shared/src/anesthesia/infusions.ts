@@ -8,9 +8,12 @@
 // was typed. A worked-out figure beside the total field is the charting screen's (a mission's
 // setting switches it on); `totalSource` keeps whether the person typed the total or took that
 // figure. A drip never feeds the local anesthetic check (plan D19). Pure.
+import type { I18n } from '../i18n';
 import { camelKeys, isUuid, type ServerEntryFields, type ValidationResult } from './api';
 import { blank, listed, num, oneOf, text } from './bodyRead';
+import { formatClock } from './clock';
 import { active, byHappened } from './entries';
+import { RECORD_ENGLISH, i18nFor } from './reader';
 import type { EntryBase } from './types';
 
 export const INFUSION_STEPS_TABLE = 'case_infusion_steps';
@@ -167,6 +170,21 @@ export function infusionsOf<T extends CaseInfusionStep>(steps: readonly T[]): In
 /** The drips with no stop that counts: what a hand-over screen lists as running. */
 export function runningInfusions<T extends CaseInfusionStep>(steps: readonly T[]): Infusion<T>[] {
   return infusionsOf(steps).filter((i) => i.running);
+}
+
+/**
+ * A drip with no stop that counts, once its case is over (the end charted, or the record
+ * signed): "Made-up drug drip: no stop charted, started 14:10". The record cannot know whether
+ * the drip went on, so it does not say "running" and counts no time: it says what is charted.
+ * Nothing is stopped, totalled or filled in for anyone; a person can still chart the stop.
+ * With no start on the record, the time reads "not charted".
+ */
+export function dripNoStopLine(drip: Pick<Infusion, 'drug' | 'start'>, i18n: I18n = RECORD_ENGLISH): string {
+  const { t } = i18nFor(i18n);
+  return t('{drug} drip: no stop charted, started {time}', {
+    drug: drip.drug.trim(),
+    time: drip.start ? formatClock(drip.start.happenedAt) : t('not charted'),
+  });
 }
 
 /**

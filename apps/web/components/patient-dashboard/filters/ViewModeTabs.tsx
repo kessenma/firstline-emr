@@ -3,6 +3,7 @@
 import { cn } from "@/utils/classNames";
 import useDashboardStore from "@/stores/useDashboardStore";
 import { VIEW_MODES, type ViewMode } from "@firstline/shared/patient-dashboard";
+import { LIST_CONTEXT, shown } from "@/lib/i18n/labels";
 
 export function ViewModeTabs() {
   const { filters, updateFilters } = useDashboardStore();
@@ -34,7 +35,7 @@ export function ViewModeTabs() {
                 : "hover:bg-muted",
             )}
           >
-            {mode.label}
+            {shown(mode.label, LIST_CONTEXT)}
           </button>
         );
       })}

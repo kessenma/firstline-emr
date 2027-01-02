@@ -44,6 +44,7 @@ import {
   type SectionCategory,
   type SectionDefinition,
 } from "./sectionRegistry";
+import { shown } from "@/lib/i18n/labels";
 import { adminCategoryLabel, adminSectionWords } from "@firstline/shared/admin";
 import { useOrg } from "@/components/org/OrgProvider";
 import { sectionMatchesSearch } from "./sectionSearch";
@@ -75,6 +76,10 @@ function asDefinition(section: ServerSection): SectionDefinition {
     component: () => <>{section.body}</>,
   };
 }
+
+/** Languages: a section is also found by its title as the reader sees it. */
+const shownTitleMatches = (s: SectionDefinition, searchTerm: string) =>
+  searchTerm.trim() !== "" && shown(s.title).toLocaleLowerCase().includes(searchTerm.trim().toLocaleLowerCase());
 
 // ─── Section body ────────────────────────────────────────────────────────────
 
@@ -139,7 +144,7 @@ function SectionGrid({
     <>
       {CATEGORY_ORDER.map((category) => {
         const categorySections = sectionsByCategory.get(category) ?? [];
-        const visible = categorySections.filter((s) => sectionMatchesSearch(s, searchTerm));
+        const visible = categorySections.filter((s) => sectionMatchesSearch(s, searchTerm) || shownTitleMatches(s, searchTerm));
         if (visible.length === 0) return null;
         totalVisible += visible.length;
 
@@ -147,7 +152,7 @@ function SectionGrid({
           <div key={category} className="mt-8 first:mt-0">
             <div className="flex items-center gap-3 mb-4">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                {adminCategoryLabel(category, missionWordKey)}
+                {shown(adminCategoryLabel(category, missionWordKey))}
               </h2>
               <Separator className="flex-1" />
             </div>
@@ -164,7 +169,7 @@ function SectionGrid({
                       <Icon className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
                     </div>
                     <span className="text-xs font-medium text-center text-foreground leading-tight">
-                      {section.title}
+                      {shown(section.title)}
                     </span>
                     {section.subtitle && (
                       <span className="text-caption text-center text-muted-foreground line-clamp-2">
@@ -217,7 +222,7 @@ function SectionDetail({
           <Icon className="h-5 w-5 text-muted-foreground" aria-hidden />
           {/* The open section is the page: its title is the page's only h1 (W9). */}
           <Heading level={1}>
-            {section.title}
+            {shown(section.title)}
           </Heading>
           <div className="ml-auto">
             <RefreshButton label="Reload this section" onRefresh={onRefresh} />
@@ -254,7 +259,7 @@ function SectionAccordion({
     <>
       {CATEGORY_ORDER.map((category) => {
         const categorySections = sectionsByCategory.get(category) ?? [];
-        const visible = categorySections.filter((s) => sectionMatchesSearch(s, searchTerm));
+        const visible = categorySections.filter((s) => sectionMatchesSearch(s, searchTerm) || shownTitleMatches(s, searchTerm));
         if (visible.length === 0) return null;
         totalVisible += visible.length;
 
@@ -262,7 +267,7 @@ function SectionAccordion({
           <div key={category} className="mt-8 first:mt-0">
             <div className="flex items-center gap-3 mb-4">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                {adminCategoryLabel(category, missionWordKey)}
+                {shown(adminCategoryLabel(category, missionWordKey))}
               </h2>
               <Separator className="flex-1" />
             </div>

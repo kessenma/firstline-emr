@@ -1,4 +1,5 @@
 "use client";
+import { clinicalDateOr } from "@firstline/shared/i18n";
 // apps/web/components/adminDashboard/sections/staff-bot/StaffBotAdminView.tsx
 // Admin dashboard: the staff Telegram bot. Status, settings, who can be
 // reached, and a delivery log. The bot token is set in the server's
@@ -71,7 +72,7 @@ const STATUS_COLORS: Record<string, string> = {
   dropped: "text-amber-600 dark:text-amber-400",
 };
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
+const when = (iso: string | null) => (iso ? clinicalDateOr(new Date(iso).toLocaleString(), new Date(iso), "dateTime") : "—");
 
 function StatusLine({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (

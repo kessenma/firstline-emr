@@ -1,6 +1,7 @@
 // components/user-profile/PendingChangeIndicator.tsx
 'use client';
 
+import { clinicalDateOr, t } from "@firstline/shared/i18n";
 import React from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -39,13 +40,13 @@ export function PendingChangeIndicator({
   showBadge = true,
 }: PendingChangeIndicatorProps) {
   const formattedDate = requestedAt
-    ? new Date(requestedAt).toLocaleString()
+    ? clinicalDateOr(new Date(requestedAt).toLocaleString(), new Date(requestedAt), "dateTime")
     : 'recently';
 
   return (
     <div className={`inline-flex items-center gap-2 ${className}`}>
       {/* Tooltip removed due to missing component */}
-      <div title={`Change Pending Admin Approval\nRequested: ${formatValue(requestedValue)}\nRequested at: ${formattedDate}`}>
+      <div title={t("Change Pending Admin Approval\nRequested: {value}\nRequested at: {date}", { value: formatValue(requestedValue), date: formattedDate })}>
             <div className="inline-flex items-center gap-1">
               <ShieldAlert className="w-4 h-4 text-amber-500 animate-pulse" />
               {showBadge && (
@@ -71,7 +72,7 @@ export function PendingChangeIndicatorInline({
   className?: string;
 }) {
   return (
-    <div title={`Change Pending Admin Approval\nRequested: ${formatValue(requestedValue)}`}>
+    <div title={t("Change Pending Admin Approval\nRequested: {value}", { value: formatValue(requestedValue) })}>
         <ShieldAlert className={`w-4 h-4 text-amber-500 animate-pulse cursor-help ${className}`} />
     </div>
   );

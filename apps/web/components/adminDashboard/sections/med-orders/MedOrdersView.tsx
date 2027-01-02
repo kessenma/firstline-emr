@@ -1,7 +1,9 @@
 // apps/web/components/auth/adminDashboard/sections/MedOrdersView.tsx
 // ADMIN MED ORDERS view!!
 
+import { Clinical } from "@firstline/shared/i18n/react";
 import React, { useState } from "react";
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { Table } from "@/components/ui/Table/Table";
 import { TableColumn } from "@/components/ui/Table/types";
 import { Button } from "@/components/ui/button";
@@ -9,10 +11,13 @@ import { Loader2, ChevronDown, ChevronRight, Download } from "lucide-react";
 import { useMedOrdersViewModel } from "./MedOrderViewModel";
 import type { MedOrder, Medication } from "@/db/schema/medOrders";
 import { medOrdersCsv } from "./medOrdersCsv";
+import { OrderSheetCells, OrdersMissionBar, useOrdersMission } from "@/components/anesthesia-drugs/OrdersMission";
 
 export default function MedOrdersView() {
-  const { medOrders, loadingMedOrders, hasMoreMedOrders, nextMedOrders } =
-    useMedOrdersViewModel();
+  // The mission filter and the column On this mission's sheet (components/anesthesia-drugs/OrdersMission.tsx).
+  const ofMission = useOrdersMission();
+  const { medOrders, loadingMedOrders, hasMoreMedOrders, nextMedOrders, ordersOfEarlierFilter } =
+    useMedOrdersViewModel(ofMission.missionId);
 
   const [visibleGroups, setVisibleGroups] = useState({
     patient: true,
@@ -31,13 +36,17 @@ export default function MedOrdersView() {
       header: "D&T" + "",
       width: "w-32",
       render: (value) =>
-        new Date(value as Date).toLocaleString("en-US", {
-          hour: "2-digit",
-          minute: "2-digit",
-          month: "2-digit",
-          day: "2-digit",
-          year: "2-digit",
-        }),
+        clinicalDateOr(
+          new Date(value as Date).toLocaleString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            month: "2-digit",
+            day: "2-digit",
+            year: "2-digit",
+          }),
+          new Date(value as Date),
+          "dateTime",
+        ),
     },
     {
       key: "patientId",
@@ -139,7 +148,7 @@ export default function MedOrdersView() {
           <div className="space-y-1">
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-name-${index}`} className="text-sm">
-                {med.medication}
+                <Clinical>{med.medication}</Clinical>
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}
@@ -148,6 +157,18 @@ export default function MedOrdersView() {
           </div>
         );
       },
+    },
+    {
+      // Only with a mission picked: what that mission's drugs sheet says, medicine by medicine.
+      key: "medications-sheet",
+      id: "medications-sheet",
+      header: "On this mission's sheet",
+      width: "w-40",
+      resizable: true,
+      hidden: !visibleGroups.medications || ofMission.missionId === null,
+      render: (value, item: MedOrder) => (
+        <OrderSheetCells medications={item.medications} rows={ordersOfEarlierFilter ? [] : ofMission.rows} />
+      ),
     },
     {
       key: "medications-dosage",
@@ -162,7 +183,7 @@ export default function MedOrdersView() {
           <div className="space-y-1">
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-dosage-${index}`} className="text-sm">
-                {med.dosage}
+                <Clinical>{med.dosage}</Clinical>
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}
@@ -208,7 +229,7 @@ export default function MedOrdersView() {
           <div className="space-y-1">
             {item.medications.map((med: Medication, index: number) => (
               <div key={`${item.id}-quantity-${index}`} className="text-sm">
-                {med.quantity}
+                <Clinical>{med.quantity}</Clinical>
                 {index < item.medications.length - 1 && (
                   <hr className="border-border my-1" />
                 )}
@@ -277,6 +298,7 @@ export default function MedOrdersView() {
 
   return (
     <div className="bg-background container mx-auto px-4 py-8">
+      <OrdersMissionBar {...ofMission} />
       <div className="mb-4 flex flex-wrap items-center">
         <GroupToggleButton group="patient" label="Patient Info" />
         <GroupToggleButton group="doctor" label="Doctor Info" />

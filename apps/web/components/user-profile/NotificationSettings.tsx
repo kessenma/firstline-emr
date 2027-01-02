@@ -19,6 +19,7 @@ import {
 import { useUserSettings } from "./settings/UserSettingsViewModel";
 import { StaffBotCard } from "./StaffBotCard";
 import { SURGERY_MODULE, useModule } from "@/components/modules/useModule";
+import { T } from "@firstline/shared/i18n/react";
 
 interface NotificationToggleProps {
   icon: React.ReactNode;
@@ -160,9 +161,9 @@ export function NotificationSettings() {
             <p className="text-sm font-medium">Timezone Changed</p>
           </div>
           <p className="text-sm text-muted-foreground">
-            Your timezone changed from <strong>{s.quietHoursTimezone}</strong> to{" "}
+            <T>Your timezone changed from <strong>{s.quietHoursTimezone}</strong> to{" "}
             <strong>{detectedTimezone}</strong>. Your quiet hours are set to{" "}
-            {s.quietHoursStart}–{s.quietHoursEnd} ({s.quietHoursTimezone}).
+            {s.quietHoursStart}–{s.quietHoursEnd} ({s.quietHoursTimezone}).</T>
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" intent="outline" size="sm" onClick={handleKeepSameLocalTimes}>

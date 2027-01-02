@@ -59,7 +59,7 @@ status menu starts today's case, or makes one and starts it.
 The **(i)** button on both pages explains the four steps every case goes through: **Plan**,
 **Publish**, **Confirm** (the surgeon has seen the patient), **Start**.
 
-## A running case's line (beta)
+## A running case's line (in review)
 <Tags of="partly anesthesia cases" />
 
 <BetaNote />
@@ -69,7 +69,7 @@ While a case is **Running** or in **Recovery**, its row carries one more line, r
 
 <Shot id="mycases-09-facts-line" where="web" alt="My cases with one running case: under the people on the case, a grey line with the time since anesthesia start, who is charting, the number of missing lines, and the last round with its time and how long ago it was taken"
   marks={[
-    { title: 'Beta', text: "The record's Beta sentence shows while a row has the line.", x: 212, y: 184 },
+    { title: 'In review', text: "The record's In review sentence shows while a row has the line.", x: 212, y: 184 },
     { title: 'The line', text: 'Time since anesthesia start, who is charting, missing lines, the last round and its age.', x: 212, y: 475 },
   ]}>
   Local demo seeded like a demo server (case lists and the anesthesia record on), signed in as
@@ -79,7 +79,7 @@ While a case is **Running** or in **Recovery**, its row carries one more line, r
 
 - **Time since anesthesia start** counts from the charted step. Until it is charted the line says
   "started … ago", from the moment the case began to run.
-- **Who is charting**, with a lead's label after the name when they hold one on that mission,
+- **Who is charting**, with the label of a head of anesthesia or of surgery after the name when they hold one on that mission,
   and how many lines the record's **Missing** list has.
 - **ASA** shows when the assessment recorded class IV or higher. **Airway expected to be
   difficult** shows when the assessment has that tick answered yes.
@@ -142,7 +142,7 @@ here for now** or **Save as my default** ([Settings](#settings)).
 ## Who sees and changes a mission's list
 <Tags of="offline cases" />
 
-A mission's list is open to its members, its planners and anesthesia lead, and admins; others
+A mission's list is open to its members, its planners and head of anesthesia, and admins; others
 don't see it. What each may do follows the mission's case style (below). Someone on a case can
 always start it and take themselves off it, and answering a [call](#calling-for-someone) makes you
 a member. Admins add members in [Missions](/admin/missions/#members).
@@ -169,7 +169,7 @@ own that puts you on; otherwise the planner decides. On the phone this works off
 answer goes out once you're back online, and you're told if someone else took the place first.
 **Ask who can take this** needs a connection.
 
-## Asked for, no case yet (beta) [#asked-for]
+## Asked for, no case yet (in review) [#asked-for]
 <Tags of="web-only anesthesia cases" />
 
 While the anesthesia record is switched on, the Theatre list's gaps card also lists the open

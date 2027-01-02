@@ -1,13 +1,22 @@
 ---
-title: Asking for anesthesia (beta)
+title: Asking for anesthesia (in review)
 description: Ask for anesthesia from a patient's chart, now or later, and take, give back or hand on a request from the Theatre list.
 modules:
   - anesthesia_record
 keyFiles:
   - apps/web/components/patient-chart/anesthesia/RequestCard.tsx
   - apps/web/components/anesthesia-list/RequestsQueue.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/AnesthesiaRequestSheet.tsx
+  - apps/mobile/src/components/anesthesia-list/RequestsQueue.tsx
   - packages/shared/src/anesthesia/requestViews.ts
 code:
+  - apps/mobile/src/components/anesthesia-list/RequestLine.tsx
+  - apps/mobile/src/components/anesthesia-list/RequestMoves.tsx
+  - apps/mobile/src/components/anesthesia-list/RequestsLink.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/AnesthesiaChartEntry.tsx
+  - apps/mobile/src/hooks/useAnesthesiaRequests.ts
+  - apps/mobile/src/services/anesthesiaRequests.ts
+  - apps/mobile/src/utils/anesthesia/requests.ts
   - apps/web/components/anesthesia-list/
   - apps/web/components/patient-chart/anesthesia/AnesthesiaSectionView.tsx
   - apps/web/components/patient-chart/anesthesia/anesthesiaApi.ts
@@ -26,7 +35,9 @@ A request asks for someone from anesthesia for one patient: a block on the ward,
 airway, an assessment. It is not an order. It names no drug, no dose and no plan.
 
 - A patient has one open request at a time.
-- It is on the web today. The phone app follows.
+- It is on the web and in the iPhone app, in the same words.
+- Asking, and every button of a request, needs a connection. The iPhone app shows the open
+  requests without one: see [In the iPhone app](#in-the-iphone-app).
 
 <Shot id="askanes-01-queue" where="web" alt="The Theatre list's gaps card with the group Asked for, no case yet: one line with initials, record number, the reason, later with its day, who asked and how long ago, and the buttons I'll take it, Give it to, Close as done and Withdraw">
   Local demo, entered as a clinician with admin rights, the anesthesia record switched on. My
@@ -34,9 +45,10 @@ airway, an assessment. It is not an order. It names no drug, no dose and no plan
 </Shot>
 
 ## Ask
-<Tags of="web-only anesthesia notifications" />
+<Tags of="online anesthesia notifications" />
 
-1. Open the patient's chart on the web and open **Anesthesia**.
+1. Open the patient's chart. On the web, open **Anesthesia**. In the iPhone app, find the
+   **Anesthesia record** bar at the top of the chart, above the tabs.
 2. Select **Ask for anesthesia**.
 3. Pick what it is for. The list of reasons is a draft, not yet checked by a clinician. **Other**
    takes a few words, at most 80 characters; everyone who sees the Theatre list reads them.
@@ -51,10 +63,10 @@ airway, an assessment. It is not an order. It names no drug, no dose and no plan
 | | Now | Later |
 | --- | --- | --- |
 | Who is told | The people who can take it, once | Nobody |
-| If nobody takes it | After 10 minutes (a draft) the mission's anesthesia lead and its planners are told once more, and so are you. Nothing is sent a third time | It waits on the Theatre list |
+| If nobody takes it | After 10 minutes (a draft) the mission's head of anesthesia and its planners are told once more, and so are you. Nothing is sent a third time | It waits on the Theatre list |
 
 - The card then says how many people were told. When nobody could be told it says so: ask the
-  mission's anesthesia lead or an admin in person.
+  mission's head of anesthesia or an admin in person.
 - On a mission whose anesthesia is given by local staff, no notice is sent. Tell them in person.
 - You are told when someone takes your request, gives it back or closes it.
 
@@ -64,10 +76,12 @@ airway, an assessment. It is not an order. It names no drug, no dose and no plan
 </Shot>
 
 ## The queue on the Theatre list
-<Tags of="web-only anesthesia cases" />
+<Tags of="partly anesthesia cases" />
 
-Open requests show on the mission's [Theatre list](/clinicians/my-cases/), in the gaps card,
-under **Asked for, no case yet**. Each line says:
+Open requests show on the mission's [Theatre list](/clinicians/my-cases/) under **Asked for, no
+case yet**: in the gaps card on the web, above the cases in the iPhone app. The iPhone app shows
+them without a connection, from the rows it holds; the record number and the buttons need one.
+Each line says:
 
 - the patient's initials and record number,
 - the reason, and now or later with its day,
@@ -81,7 +95,7 @@ Until someone takes a request, that line is all it shows of the patient to anyon
 already open the chart. A request opens no chart.
 
 ## Take it, give it back, hand it on
-<Tags of="web-only anesthesia" />
+<Tags of="online anesthesia" />
 
 You see only the buttons the server allows you.
 
@@ -89,20 +103,61 @@ You see only the buttons the server allows you.
 | --- | --- | --- |
 | **I'll take it** | A clinician who may take it (below) | Puts you on the patient's care team, so the chart opens for you. The person who asked is told |
 | **Give it back** | Whoever holds the request | It is open again. You leave the care team if taking it is what put you there |
-| **Give it to** | The mission's anesthesia lead, and admins | You pick from the people who could take it. That person is told and can give it back |
-| **Close as done** | Whoever holds it, the lead, admins | Closes the request. The person who asked is told |
-| **Withdraw** | The person who asked, the lead, admins | Closes the request. Whoever took it is told and stays on the care team until they leave it |
+| **Give it to** | The mission's head of anesthesia, and admins | You pick from the people who could take it. That person is told and can give it back |
+| **Close as done** | Whoever holds it, the head of anesthesia, admins | Closes the request. The person who asked is told |
+| **Withdraw** | The person who asked, the head of anesthesia, admins | Closes the request. Whoever took it is told and stays on the care team until they leave it |
 
-- **Who may take one:** a clinician who is the mission's anesthesia lead, or an admin. A
-  clinician on the mission who holds the Anesthesia specialty may too, but no account can be
-  given that specialty yet.
+- **Who may take one:** a clinician who is the mission's head of anesthesia, an admin, or a
+  clinician on the mission who holds the Anesthesia specialty. An admin switches that field on
+  under **Admin → Modules → Specialty fields in use** and can then give it to people. The demo
+  has one clinician who holds it.
 - If two people take it at once, the first is kept and the second is told who took it.
 - Planning the patient's operation closes a request that asked for **An operation**. Any other
   request stays open and says the day the operation is planned for.
 - **Show what happened** on the card lists every move with its time.
 
+## In the iPhone app
+<Tags of="partly anesthesia cases" />
+
+The iPhone app has the same request, in the same words and the same order.
+
+- **Ask:** at the top of a chart, above the tabs, **Ask for anesthesia** on the **Anesthesia
+  record** bar opens a sheet with the form. After sending, the sheet says who was told and who
+  took it, and has **Show what happened**. A day for **Later** is picked from the phone's
+  calendar.
+- **The queue:** **My cases**, then **Theatre list**. **Asked for, no case yet** is above the
+  cases, in every view of the list.
+- **From a notice:** a request notice opens **My cases**. While a request is open on a list your
+  phone holds, the top of **My cases** says **Asked for, no case yet** with the count and has
+  one button, **Open the Theatre list**.
+- **The buttons** are the ones the server lists for you, as on the web. The phone asks the
+  server when the list or the sheet opens, again after every move, and once a minute while the
+  list is open.
+
+<Shot id="askanes-04-phone-queue" where="ios-sim" alt="The iPhone app's Theatre list with Asked for, no case yet and its In review badge above the cases: two lines, each with initials, record number, the reason, now or later with its day, who asked with the label Head of surgery and how long ago, and the buttons I'll take it, Give it to, Close as done and Withdraw">
+  iOS app in the simulator, local stack with made-up patients, signed in as a clinician who is
+  the mission's head of anesthesia. My cases → Theatre list, Amman Orthopedic Mission, with two
+  open requests.
+</Shot>
+
+Without a connection:
+
+| | Without a connection |
+| --- | --- |
+| The queue on the Theatre list | Shows, from the rows the phone holds: initials, the reason, now or later, who asked, who took it |
+| The record number, the label of a head of anesthesia or of surgery, the day an operation is planned | Not shown. The server sends them with its answer |
+| A request's buttons | One button that says a connection is needed. It sends nothing |
+| **Ask for anesthesia** | Says a connection is needed and cannot be pressed |
+| **Show what happened** | Not offered. The history stays on the server |
+
+- Nothing is kept to send later. A request is sent when you press, or not at all.
+- With no connection the sheet does not say that nobody has asked. Only the server can say so.
+- When the server refuses a move, the phone shows the server's sentence.
+
 ## Related
 
 - [Before surgery](/clinicians/anesthesia/before/): the assessment.
-- [Missions](/admin/missions/#cases): where an admin marks a mission's anesthesia lead.
+- [Short cases, on the phone](/clinicians/anesthesia/short-cases/): anesthesia work outside an
+  operation, such as a block on the ward.
+- [Missions](/admin/missions/#cases): where an admin marks a mission's head of anesthesia.
 - [My cases](/clinicians/my-cases/): the Theatre list.

@@ -34,9 +34,9 @@ import { ITINERARY_WORDS, STYLE_WORDS } from "@/components/my-cases/caseListView
 import { personName, usePeople } from "@/components/my-cases/CaseDialogs";
 
 const STYLE_HINTS: Record<CaseSettings["style"], string> = {
-  pick_own: "Clinicians put themselves on cases. Planners, the anesthesia lead and admins can put anyone on.",
+  pick_own: "Clinicians put themselves on cases. Planners, the head of anesthesia and admins can put anyone on.",
   picks_need_ok: "Clinicians ask; a planner accepts the ask in the draft and publishes.",
-  planner_assigns: "Only planners, the anesthesia lead and admins put people on cases.",
+  planner_assigns: "Only planners, the head of anesthesia and admins put people on cases.",
 };
 
 const ITINERARY_HINTS: Record<CaseSettings["itinerary"], string> = {
@@ -199,7 +199,7 @@ export function MissionCasesDialog({
       loadForm(res);
       setPreview(null);
       setCopyFrom("");
-      setToast({ title: "Settings copied", description: "Mark this mission's planners and anesthesia lead again.", variant: "success" });
+      setToast({ title: "Settings copied", description: "Mark this mission's planners and head of anesthesia again.", variant: "success" });
     } catch (e) {
       setToast({ title: "Not copied", description: e instanceof Error ? e.message : "Try again.", variant: "destructive" });
     }
@@ -315,7 +315,7 @@ export function MissionCasesDialog({
                       <p className="text-muted-foreground">
                         {`Not copied (people change between missions). Last time: ${[
                           preview.lastTime.planners.length ? `planners ${preview.lastTime.planners.join(", ")}` : "",
-                          preview.lastTime.anesthesiaLeads.length ? `anesthesia lead ${preview.lastTime.anesthesiaLeads.join(", ")}` : "",
+                          preview.lastTime.anesthesiaLeads.length ? `${MISSION_ROLE_LABELS.anesthesia_lead.label.toLowerCase()} ${preview.lastTime.anesthesiaLeads.join(", ")}` : "",
                           preview.lastTime.surgicalLeads.length ? `${MISSION_ROLE_LABELS.surgical_lead.label.toLowerCase()} ${preview.lastTime.surgicalLeads.join(", ")}` : "",
                         ]
                           .filter(Boolean)

@@ -61,6 +61,7 @@ import { PageHeader, SectionHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Text, textClass } from "@/components/ui/text";
+import { DrugSheetLink } from "@/components/anesthesia-drugs/DrugSheetLink";
 
 export type Load<T> = { phase: "loading" } | { phase: "failed" } | { phase: "ready"; value: T };
 
@@ -513,10 +514,13 @@ function HeldBlock({ held, organization, isAdmin }: Pick<MissionAnesthesiaSettin
   );
 }
 
-function DrugsBlock() {
+function DrugsBlock({ missionId }: { missionId: string | null }) {
   return (
     <section className={BLOCK} aria-labelledby="drugs-title" data-block="drugs">
       <SectionHeader title={<span id="drugs-title">{DRUGS_LINK_TITLE}</span>} role="cardTitle" description={DRUGS_LINK_NOT_YET} />
+      <div className="mt-3">
+        <DrugSheetLink missionId={missionId} show label="Open the drugs sheet" />
+      </div>
     </section>
   );
 }
@@ -567,7 +571,7 @@ export function MissionAnesthesiaSettingsView(props: MissionAnesthesiaSettingsVi
           <HeldBlock {...props} />
         </div>
         <div className="min-w-0 lg:col-start-1">
-          <DrugsBlock />
+          <DrugsBlock missionId={mission.id} />
         </div>
       </div>
       {/* Full width: the drug list is a wide table. */}

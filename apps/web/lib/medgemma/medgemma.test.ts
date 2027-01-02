@@ -181,15 +181,18 @@ describe("the gate before a batch (R5, D10)", () => {
     expect(writes).toEqual([]);
   });
 
-  test("this server with too little free: the batch moves to the next slot and admins are told once that day", async () => {
+  test("this server with too little free: the batch tries again in a minute and admins are told once that day", async () => {
     const { d, writes, notices } = deps(2 * 1024 ** 3);
     const first = await gateBeforeBatch({ runsOn: "this_server", scheduleHours: 3, waitedNoticeOn: null }, now, d);
     expect(first.run).toBe(false);
+    // Builds and the model: a minute later, not the next slot, so a batch a build paused goes on
+    // as soon as the build has given the memory back.
     expect(writes[0]).toMatchObject({
-      nextRunAt: new Date("2026-12-31T13:00:00Z"),
+      nextRunAt: new Date("2026-12-31T10:01:00Z"),
       runRequestedAt: null,
       lastPostponedAt: now,
       lastPostponedDetail: "MedGemma waited: 2 GB free, it needs 4",
+      pausedReason: "memory",
       waitedNoticeOn: "2026-12-31",
     });
     expect(notices).toEqual(["MedGemma waited: 2 GB free, it needs 4."]);

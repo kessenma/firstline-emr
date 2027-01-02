@@ -34,6 +34,7 @@ import { switchToServer } from '../services/ServerSwitchService';
 import { parseAppLink } from '../utils/appLinks';
 import { hostLabel, isSameServer } from '../utils/serverAddress';
 import { spacing, borderRadius, typography } from '../utils/theme';
+import { t } from '@firstline/shared/i18n';
 
 interface AppLinkHostProps {
   /** Session restore finished: links can be acted on. Until then they wait. */
@@ -160,7 +161,7 @@ export const AppLinkHost: React.FC<AppLinkHostProps> = ({
                 <>
                   <ActivityIndicator color={colors.textSecondary} />
                   <Text style={[styles.message, { color: colors.textSecondary }]}>
-                    Checking {target ? hostLabel(target) : ''}…
+                    {t('Checking {host}…', { host: target ? hostLabel(target) : '' })}
                   </Text>
                   <Button variant="ghost" onPress={close} style={styles.button}>
                     <Text style={{ color: colors.textSecondary }}>Cancel</Text>

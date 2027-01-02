@@ -10,6 +10,8 @@ import type React from "react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ValidationIssue } from "./csvMatch";
+import { t, plural } from "@firstline/shared/i18n";
+import { T } from "@firstline/shared/i18n/react";
 
 // Cell components defined OUTSIDE the main component to prevent re-creation on each render
 export interface EditableCellProps {
@@ -186,7 +188,7 @@ export function RowIssuesPanel({
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />
             <span className="font-medium text-blue-800 dark:text-blue-200">
-              {issues.filter((i) => i.type === "corrected").length} value{issues.filter((i) => i.type === "corrected").length !== 1 ? "s" : ""} auto-corrected
+              {plural(issues.filter((i) => i.type === "corrected").length, { one: "# value auto-corrected", other: "# values auto-corrected" })}
             </span>
           </div>
           <p className="text-sm text-blue-700 dark:text-blue-300">
@@ -197,7 +199,7 @@ export function RowIssuesPanel({
               .filter((i) => i.type === "corrected")
               .map((i, idx) => (
                 <li key={idx}>
-                  Row {i.row}: <span className="font-medium">{i.field}</span> &quot;{i.originalValue}&quot; → &quot;{i.correctedValue}&quot;
+                  <T>Row {i.row}: <span className="font-medium">{i.field}</span> &quot;{i.originalValue}&quot; → &quot;{i.correctedValue}&quot;</T>
                 </li>
               ))}
           </ul>
@@ -211,7 +213,7 @@ export function RowIssuesPanel({
             <div className="flex items-center gap-2">
               <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
               <span className="font-medium text-red-800 dark:text-red-200">
-                {issues.filter((i) => i.type === "error").length} validation error{issues.filter((i) => i.type === "error").length !== 1 ? "s" : ""}{` - ${blockedWord}`}
+                {plural(issues.filter((i) => i.type === "error").length, { one: "# validation error", other: "# validation errors" })}{` - ${blockedWord}`}
               </span>
             </div>
             {issues.filter((i) => i.type === "error" && i.suggestedValue).length > 0 && (
@@ -221,7 +223,7 @@ export function RowIssuesPanel({
                 size="sm"
                 onClick={onApplyAll}
               >
-                Apply All Fixes ({issues.filter((i) => i.type === "error" && i.suggestedValue).length})
+                {t("Apply All Fixes ({count})", { count: issues.filter((i) => i.type === "error" && i.suggestedValue).length })}
               </Button>
             )}
           </div>
@@ -238,7 +240,7 @@ export function RowIssuesPanel({
                       `Row ${i.row}: ${i.message}`
                     ) : (
                       <>
-                        Row {i.row}: <span className="font-medium">{i.field}</span> = &quot;{i.originalValue}&quot;
+                        <T>Row {i.row}: <span className="font-medium">{i.field}</span> = &quot;{i.originalValue}&quot;</T>
                       </>
                     )}
                   </span>

@@ -28,6 +28,7 @@ import {
   type PlanAssignment,
   type PlanCase,
 } from "@firstline/shared/my-cases";
+import { plural } from "@firstline/shared/i18n";
 
 // ─── Words ──────────────────────────────────────────────────────────────────────────────────
 
@@ -625,7 +626,7 @@ export function publishLabel(itinerary: Itinerary, days: readonly string[], toda
 
 /** "3 unpublished changes". */
 export function unpublishedLine(n: number): string {
-  return n === 1 ? "1 unpublished change" : `${n} unpublished changes`;
+  return plural(n, { one: "# unpublished change", other: "# unpublished changes" });
 }
 
 // ─── Moved lines (My cases) ─────────────────────────────────────────────────────────────────
