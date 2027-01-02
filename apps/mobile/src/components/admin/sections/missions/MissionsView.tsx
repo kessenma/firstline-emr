@@ -940,13 +940,16 @@ export function MissionsView() {
               ) : null}
               {/* The mission's Anesthesia settings open on the phone (anesthesia round 2, phase 13).
                   The form closes first: iOS shows nothing over an open sheet. The record needs the
-                  surgery module, and the row draws nothing with the record switched off. */}
+                  surgery module, and the row draws nothing with the record switched off. The row
+                  has a label of its own: it is not one of the rows that open the web admin. */}
               {editingMission && surgeryOn && anesthesiaOn ? (
-                <AdminMissionSettingsRow
-                  missionId={editingMission.id}
-                  line={webOnlyPartWhy('missions-management/anesthesia-settings')}
-                  beforeOpen={() => setShowEdit(false)}
-                />
+                <FormField label="Anesthesia record" colors={colors}>
+                  <AdminMissionSettingsRow
+                    missionId={editingMission.id}
+                    line={webOnlyPartWhy('missions-management/anesthesia-settings')}
+                    beforeOpen={() => setShowEdit(false)}
+                  />
+                </FormField>
               ) : null}
 
             </FormLayout>

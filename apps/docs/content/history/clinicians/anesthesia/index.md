@@ -1,3 +1,5 @@
+- 2027-01-02: The overview has a table of what is on the web and what is in the iPhone app. Start here on the phone has nine steps: it now names the short case, drips, where the patient went, paper pages and a mission's settings.
+- 2027-01-02: Pictures that still showed the Beta badge were replaced with pictures of today's screens, or taken out until they are taken again.
 - 2027-01-01: The pages gain Short cases, on the phone.
 - 2027-01-01: The list of pages names Drugs on a mission.
 - 2027-01-01: Start here on the phone gains a sixth step, where the requests for anesthesia are.

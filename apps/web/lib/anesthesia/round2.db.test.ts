@@ -1999,7 +1999,7 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       const told = await toldOf(people.anes2, await markerId(people.anes2));
       const address = (process.env.PUBLIC_URL || process.env.NEXTAUTH_URL || "").replace(/\/+$/, "");
       expect(told).toEqual([
-        `Made-up admin marked you as head of anesthesia for ${A.name}. Its Anesthesia settings are yours to set, on the web${
+        `Made-up admin marked you as head of anesthesia for ${A.name}. Its Anesthesia settings are yours to set${
           address ? `: ${address}/anesthesia-settings/${A.id}` : " (Theatre list, Anesthesia settings)."
         }`,
       ]);
