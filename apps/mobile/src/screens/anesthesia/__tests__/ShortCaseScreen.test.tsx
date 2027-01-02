@@ -3,6 +3,7 @@
 // bar. The phone's tables are stand-ins. Made-up people and drugs only; every number is a test
 // value and names no regimen.
 import React from 'react';
+import { Keyboard, ScrollView, TextInput, type KeyboardEvent } from 'react-native';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import type { LimitTable } from '@firstline/shared/anesthesia';
 
@@ -502,6 +503,61 @@ describe('the screen that starts a short case', () => {
     });
     return view;
   };
+
+  describe('typing where it is done, with the keyboard up', () => {
+    type Handler = (e: KeyboardEvent) => void;
+    type Measure = (cb: (x: number, y: number, w: number, h: number) => void) => void;
+    let handlers: Record<string, Handler[]>;
+    const nativeMeasure = jest.requireActual('react-native/jest/MockNativeMethods').default.measureInWindow as jest.Mock;
+
+    beforeEach(() => {
+      handlers = {};
+      jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, handler: Handler) => {
+        (handlers[name] ??= []).push(handler);
+        return { remove: () => (handlers[name] = handlers[name].filter((h) => h !== handler)) };
+      }) as unknown as typeof Keyboard.addListener);
+    });
+    afterEach(() => {
+      nativeMeasure.mockReset();
+      jest.restoreAllMocks();
+    });
+
+    it('the Where field and the Start button after it are scrolled above the keyboard', async () => {
+      const view = await openStart();
+      // The view that is kept in sight holds the field, the start time and the button that starts.
+      const kept = within(view.getByTestId('anesthesia-short-where-to-start'));
+      expect(kept.getByTestId('anesthesia-short-where')).toBeTruthy();
+      expect(kept.getByTestId('anesthesia-short-start-button')).toBeTruthy();
+      // It is part of what scrolls: nothing is fixed in place but "Hide keyboard", while the keyboard is up.
+      expect(within(view.getByTestId('anesthesia-form-body')).getByTestId('anesthesia-short-start-button')).toBeTruthy();
+      expect(view.queryByTestId('anesthesia-form-footer')).toBeNull();
+
+      // As on a phone: the form shows 100 to 400 pt above the keyboard; the field sits at 500 pt,
+      // under the keyboard, and the Start button ends at 750 pt.
+      const frames: Record<string, { y: number; height: number }> = {
+        'anesthesia-form-body': { y: 100, height: 300 },
+        'anesthesia-short-where-to-start': { y: 500, height: 250 },
+      };
+      nativeMeasure.mockImplementation(function (this: { props?: { testID?: string } }, cb: Parameters<Measure>[0]) {
+        const f = frames[this?.props?.testID ?? ''] ?? { y: 0, height: 800 };
+        cb(0, f.y, 375, f.height);
+      });
+      jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue({ measureInWindow: ((cb) => cb(0, 500, 340, 48)) as Measure } as never);
+      const scrollTo = jest.fn();
+      const body = view.UNSAFE_getAllByType(ScrollView).find((s) => s.props.testID === 'anesthesia-short-start')!;
+      (body.instance as unknown as { scrollTo: jest.Mock }).scrollTo = scrollTo;
+
+      const shown = { endCoordinates: { screenX: 0, screenY: 400, width: 400, height: 300 }, duration: 0, easing: 'keyboard' } as unknown as KeyboardEvent;
+      // iOS says where the keyboard is going, Android where it is: whichever this run listens for.
+      act(() => ['keyboardWillChangeFrame', 'keyboardDidShow'].forEach((name) => (handlers[name] ?? []).forEach((h) => h(shown))));
+      expect(view.getByTestId('anesthesia-hide-keyboard')).toBeTruthy();
+      // 750 - (400 - 12): the button's lower edge comes to the form's; the field (top 500) is then at 138, in sight.
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ y: 362, animated: true }));
+      // What was typed is kept as typed.
+      fireEvent.changeText(view.getByTestId('anesthesia-short-where'), 'Ward 3');
+      expect(view.getByTestId('anesthesia-short-where').props.value).toBe('Ward 3');
+    });
+  });
 
   it('offers the shared kinds, marked as a draft, with nothing chosen', async () => {
     const view = await openStart();
