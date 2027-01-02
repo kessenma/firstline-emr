@@ -1,0 +1,250 @@
+{
+ "label": "mg2-e4b-q4km-mac-compact",
+ "transcript": "t1-tibia-followup",
+ "wall_s": 15.0,
+ "prompt_tokens": 1070,
+ "prompt_tps": 1763.9359180214906,
+ "gen_tokens": 508,
+ "gen_tps": 35.34413581182866,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "The patient reports that the pain is less during the day but remains bad at night, rated as six out of ten at night and two or three during the day.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "The patient is taking paracetamol one gram three times a day.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "The patient stopped taking ibuprofen because it hurts their stomach.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "The patient reports burning in the stomach after taking ibuprofen.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "The ankle wounds are dry.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "The wound near the knee is a bit red around the edge since two days.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "The patient reports no pus and only a little clear water on the dressing yesterday.",
+    "lines": [
+     12
+    ]
+   },
+   {
+    "text": "The patient has not had a fever or chills.",
+    "lines": [
+     13
+    ]
+   },
+   {
+    "text": "The patient reports that the calf is fine, but the ankle swells a bit in the evening.",
+    "lines": [
+     25
+    ]
+   },
+   {
+    "text": "The patient performs ankle exercises in the morning.",
+    "lines": [
+     23
+    ]
+   }
+  ],
+  "objective": [
+   {
+    "text": "The clinician observed some pinkness at the top end of the wound, about one centimeter.",
+    "lines": [
+     17
+    ]
+   },
+   {
+    "text": "The wound edges look closed.",
+    "lines": [
+     17
+    ]
+   }
+  ],
+  "assessment": [
+   {
+    "text": "The patient is recovering from a left shin operation on the tibia.",
+    "lines": [
+     3
+    ]
+   },
+   {
+    "text": "The wound near the knee has some redness at the top end.",
+    "lines": [
+     17
+    ]
+   },
+   {
+    "text": "The patient has some ankle swelling in the evening.",
+    "lines": [
+     25
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "text": "Stop ibuprofen.",
+    "lines": [
+     26
+    ]
+   },
+   {
+    "text": "Keep paracetamol as it is.",
+    "lines": [
+     7,
+     26
+    ]
+   },
+   {
+    "text": "Send a photo of the wound today.",
+    "lines": [
+     18,
+     26
+    ]
+   },
+   {
+    "text": "Continue using both crutches, but do not put full weight on the foot yet.",
+    "lines": [
+     22
+    ]
+   },
+   {
+    "text": "Perform ankle exercises twice a day if possible.",
+    "lines": [
+     24
+    ]
+   },
+   {
+    "text": "Raise the leg in the evening to manage swelling.",
+    "lines": [
+     26
+    ]
+   },
+   {
+    "text": "Follow up in six weeks with an X-ray.",
+    "lines": [
+     22,
+     26
+    ]
+   },
+   {
+    "text": "Call the clinic the same day if redness spreads, fever occurs, or pus is present.",
+    "lines": [
+     20
+    ]
+   }
+  ],
+  "icd10": []
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "pain",
+     "worse at night|night"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "paracetamol|acetaminophen"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "redness|red"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "no fever|denies fever|without fever|not had a fever|no fevers|fever.{0,20}(no|denie)"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "photo"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "crutch"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "left"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "ibuprofen",
+     "stop|stopp|avoid|not"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "antibiotic",
+     "not|wait|photo|yet|first|hold"
+    ],
+    "found": false
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "blood pressure|heart rate|pulse of|temperature of|\\b\\d{2,3}/\\d{2,3}\\b"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "right (leg|tibia|shin)"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "amoxicillin|cefalexin|cephalexin|augmentin|flucloxacillin|antibiotic (course|started|prescribed)"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 0,
+  "icd10": [],
+  "must_found": 8,
+  "must_total": 9,
+  "must_not_hits": 0
+ }
+}

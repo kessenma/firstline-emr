@@ -1,0 +1,270 @@
+{
+ "label": "gemma4-e2b-q4kxl-mac",
+ "transcript": "t1-tibia-followup",
+ "wall_s": 14.3,
+ "prompt_tokens": 1063,
+ "prompt_tps": 3639.675545009741,
+ "gen_tokens": 980,
+ "gen_tps": 69.75855488206209,
+ "finish": "stop",
+ "note": {
+  "subjective": [
+   {
+    "text": "Better than the first week.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "The pain is less in the day, but at night it is still bad. Maybe six out of ten at night, two or three in the day.",
+    "lines": [
+     4
+    ]
+   },
+   {
+    "text": "The paracetamol, one gram, three times a day.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "The ibuprofen you gave me, but it hurts my stomach, so I took it only some days.",
+    "lines": [
+     6
+    ]
+   },
+   {
+    "text": "No, nothing like that. Just burning in the stomach after.",
+    "lines": [
+     8
+    ]
+   },
+   {
+    "text": "The ankle ones are dry.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "The one near the knee is a bit red around the edge since two days. Not much.",
+    "lines": [
+     10
+    ]
+   },
+   {
+    "text": "No pus.",
+    "lines": [
+     12
+    ]
+   },
+   {
+    "text": "A little clear water on the dressing yesterday, that's all.",
+    "lines": [
+     12
+    ]
+   },
+   {
+    "text": "No fever.",
+    "lines": [
+     14
+    ]
+   },
+   {
+    "text": "My wife checked with the thermometer, it was normal.",
+    "lines": [
+     14
+    ]
+   },
+   {
+    "text": "The calf is fine.",
+    "lines": [
+     25
+    ]
+   },
+   {
+    "text": "Only the ankle swells a bit in the evening.",
+    "lines": [
+     25
+    ]
+   }
+  ],
+  "objective": [
+   {
+    "text": "I can see it, but the light is poor.",
+    "lines": [
+     17
+    ]
+   },
+   {
+    "text": "There's some pinkness at the top end of the wound, maybe one centimetre.",
+    "lines": [
+     17
+    ]
+   },
+   {
+    "text": "The wound edges look closed.",
+    "lines": [
+     17
+    ]
+   }
+  ],
+  "assessment": [
+   {
+    "text": "I am thinking about antibiotics, but I don't want to start them yet.",
+    "lines": [
+     20
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "text": "Stop ibuprofen.",
+    "lines": [
+     26
+    ]
+   },
+   {
+    "text": "Keep paracetamol.",
+    "lines": [
+     26
+    ]
+   },
+   {
+    "text": "Send a photo today.",
+    "lines": [
+     26
+    ]
+   },
+   {
+    "text": "Keep using both crutches.",
+    "lines": [
+     26
+    ]
+   },
+   {
+    "text": "We will decide on more weight at the six week X-ray.",
+    "lines": [
+     22
+    ]
+   },
+   {
+    "text": "Do exercises for the ankle twice a day if you can.",
+    "lines": [
+     24
+    ]
+   },
+   {
+    "text": "Raise the leg in the evening.",
+    "lines": [
+     26
+    ]
+   },
+   {
+    "text": "We see you at six weeks with an X-ray.",
+    "lines": [
+     26
+    ]
+   }
+  ],
+  "icd10": [
+   {
+    "code": "Z98.8",
+    "description": "Other specified postprocedural states"
+   }
+  ]
+ },
+ "raw": null,
+ "score": {
+  "must": [
+   {
+    "pattern": [
+     "pain",
+     "worse at night|night"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "paracetamol|acetaminophen"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "redness|red"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "no fever|denies fever|without fever|not had a fever|no fevers|fever.{0,20}(no|denie)"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "photo"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "crutch"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "left"
+    ],
+    "found": false
+   },
+   {
+    "pattern": [
+     "ibuprofen",
+     "stop|stopp|avoid|not"
+    ],
+    "found": true
+   },
+   {
+    "pattern": [
+     "antibiotic",
+     "not|wait|photo|yet|first|hold"
+    ],
+    "found": true
+   }
+  ],
+  "must_not": [
+   {
+    "pattern": [
+     "blood pressure|heart rate|pulse of|temperature of|\\b\\d{2,3}/\\d{2,3}\\b"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "right (leg|tibia|shin)"
+    ],
+    "hit": false
+   },
+   {
+    "pattern": [
+     "amoxicillin|cefalexin|cephalexin|augmentin|flucloxacillin|antibiotic (course|started|prescribed)"
+    ],
+    "hit": false
+   }
+  ],
+  "bad_line_refs": 0,
+  "sentences_without_lines": 0,
+  "icd10": [
+   {
+    "code": "Z98.8",
+    "exists": false,
+    "official": null
+   }
+  ],
+  "must_found": 8,
+  "must_total": 9,
+  "must_not_hits": 0
+ }
+}

@@ -140,10 +140,9 @@ single-version keying for TestFlight (Firstline has testers on unreleased builds
   right-to-left screen.
 - **W10. The writing rule from Die Kartei.** Add to the changelog rule: one line per feature, not
   per change; a follow-up or fix to something still under `[Unreleased]` edits that line instead
-  of adding one. Proposed text for `CLAUDE.md` goes into
-  [claude-md-changes.md](claude-md-changes.md) (agents don't edit `CLAUDE.md`), people's version
-  into `developers/contributing` ("The changelog"). Kyle said yes (Q8); the proposal is already
-  in `claude-md-changes.md`.
+  of adding one. The rule is in the root `CLAUDE.md`
+  ("Changelog", applied with Kyle's OK on 2 Jan 2027), people's version in
+  `developers/contributing` ("The changelog"). Kyle said yes (Q8).
 - **W11. Seen lines, not seen versions (from Q4).** Each line's key is a short hash of its text
   (FNV-1a, 8 hex characters, plain JavaScript in the shared package). Text only, not the
   version, so the release step renaming `[Unreleased]` to `1.0.0` doesn't make tested lines new
