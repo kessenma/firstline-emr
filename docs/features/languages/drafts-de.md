@@ -543,3 +543,66 @@ was found; the same reader wrote and re-read the texts.
 - Not marked yet, so still English on the page: "Level: …", the built-in minutes' draft note,
   "Last changed by …" and the member's read-only sentence (see the comment in settingsWords.ts).
   When they are marked, they should reuse the words above.
+
+## Anesthesia rows, second build (2027-01)
+
+Written by the drafting worker on 2027-01-02, branch `lang/drafts-anes-tonight`: the rows tonight's
+anesthesia work left `new` outside audience `it`. **Machine drafts, status `machine`; no native
+speaker has read them.**
+
+- 52 rows, all audience clinical, 50 of them safety rows, in one batch through the tool's
+  import, then one second-look batch of 2 rows. Files:
+  `apps/mobile/src/components/patient-chart/anesthesia/SummaryView.tsx` 4,
+  `apps/mobile/src/components/start-here/startHereContent.ts` 6,
+  `apps/mobile/src/utils/anesthesia/assessment.ts` 3,
+  `apps/mobile/src/utils/anesthesia/settingsWords.ts` 1,
+  `apps/mobile/src/utils/anesthesia/shortCase.ts` 18,
+  `apps/web/components/anesthesia-drugs/MissionDrugsButton.tsx` 2,
+  `apps/web/components/anesthesia-drugs/MissionDrugsView.tsx` 13,
+  `packages/shared/src/anesthesia/caseMission.ts` 5.
+- The tool refused no row; `check` passed after each import. No row drafted before this round
+  changed (a script compares every row with main a0752c3e5).
+- Worded as the drafted anesthesia rows are:
+  Theatre list OP-Plan, drip Infusion, drip totals Gesamtmenge(n) der Infusion(en), recovery
+  Aufwachraum, round Messrunde, mission Einsatz, record Protokoll, chart (verb) protokollieren,
+  limit check Höchstdosis-Prüfung, struck gestrichen, Short case Kurzer Fall, the After tab Tab
+  „Nachher“, Done „Fertig“ (as the drafted rows say). New this round: wheels Auswahlräder, store
+  room Lagerbestand, requests for unavailable medicines Anforderungen (the medication rows' word;
+  a request for a person stays Anfrage).
+- The four short case kinds that already had a draft elsewhere (Airway help, Line placement,
+  Epidural or pain procedure, Sedation outside the operating room) and Other reuse that draft
+  letter for letter.
+
+### The second look
+
+I read the German of all 52 rows alone, wrote down what each says in English, and compared by
+script. **2 rows changed.** No lost negation, no swapped before/after, no changed limit was
+found; the same reader wrote and re-read the texts.
+
+| Id | Before | After | Why |
+|---|---|---|---|
+| `r01adcc2852` | …Der Tab „Nachher“ in der Telefon-App rechnet damit… | Wie oft in diesem Einsatz Messrunden im Aufwachraum protokol… | „rechnet damit“ reads "expects it"; the tab counts by it |
+| `ra2b7dfd39c` | Wählen Sie aus, wofür der kurze Fall ist. | Wählen Sie aus, wofür der kurze Fall dient. | grammar: „dient“ |
+
+### Rows I am least sure of
+
+| Id | English | Draft | Why |
+|---|---|---|---|
+| `r58088713b9` | Asked for | Angefordert | Medicine requests are Anforderungen (as "Request for Unavailable Medications" is drafted), not the Anfrage of anesthesia requests; same in the count and the empty line |
+| `rff024f5808` | Where: {where} | Ort: {where} | The short case's place as „Ort: {where}“; the drafted label "Where" of the same form says „Wohin“ (see below) |
+| `r3b00385c34` | Nothing is kept until you turn the wheels and tap Done. | Es wird nichts gespeichert, bis Sie die Auswahlräder drehen und auf „F… | The phone's date and time wheels: Auswahlräder |
+| `r5d9252a60e` | In an open case: Drip instead is at the top of the dose form. After th… | In einem geöffneten Fall: „Stattdessen Infusion…“ steht oben im Dosisf… | "In an open case" as „In einem geöffneten Fall“, not the glossary's „Laufend“ (status: visit) |
+| `r0957e0557e` | Finish | Beenden | Finish (charts the end time, does not sign) as „Beenden“, not „Abschließen“ |
+| `r0d0caacaa0` | Drip totals | Gesamtmengen der Infusionen | Card title „Gesamtmengen der Infusionen“; the settings row says „Gesamtmenge der Infusion“ |
+
+### Glossary, code, older drafts
+
+- Glossary words met in another meaning, kept out on purpose: Open (status: visit) in "an open
+  case"; Emergency (priority) in "the emergency room"; Chart (noun) in "Chart a short case"
+  (the verb); Signed (status) in "until it is signed" (the verb).
+- Needs a code change: none found. May not fit: none (the buttons are two or three words).
+- The English note of "Drugs for {name}" gives a person's name as the example; the code passes
+  the mission's name.
+- An older draft I would change:
+  `Where` (short case, shortCase.ts, id `radd28f97e7`) is drafted „Wohin“ (where to). On the short
+  case form it is the place where the work is done: „Ort“ would fit. Not changed (an older draft).

@@ -1,6 +1,7 @@
 # Drugs on a mission: what is on site, what is needed, what was asked for, what was used
 
-Status: a plan, 28 Dec 2026. Second pass the same day, after Kyle answered Q72. Nothing here is
+Status: a plan, 28 Dec 2026. Second pass the same day, after Kyle answered Q72. Its first phase
+(DR1, what was used and what was asked for) is on `main` since 1 Jan 2027; nothing else here is
 built. It is a second feature beside the anesthesia record's second round
 ([the work order](../round-2/README.md)), written on `anesthesia-gaps-plan` with `main` merged in
 (5c795250). Paths are from the repository root. F and D numbers here are this file's own; "round
@@ -353,7 +354,7 @@ None. Q72 is answered (see [Decisions from Kyle](#decisions-from-kyle)).
 | Phase | Status |
 | --- | --- |
 | Plan | Written 28 Dec 2026; second pass the same day for Q72 (numbers and notes) |
-| DR1 Used and asked for | Built on `feat/drugs-used`, 1 Jan 2027: the route, the page in a dialog from the mission's row, admins only. Drip totals are listed apart (D3). The lead reads the route before `main` |
+| DR1 Used and asked for | **On `main`** since 1 Jan 2027: the route, the page in a dialog from the mission's row, admins only. Drip totals are listed apart (D3). No mark on a mission opens the page yet |
 | DR2 The sheet on the web | Built on `feat/drugs-sheet-web`, 2 Jan 2027: the route `drug-sheet`, a page of its own reached from the Theatre list and the admin's Drugs dialog; one rule for who reads and who keeps (`sheetAccess`), tested per caller; six demo rows. Not built: the "asked for" and "used" columns inside the sheet's table (they stay part 1, for admins, under the sheet), the "asked for" filter, pointing a typed name at a list drug, and the way in from the Anesthesia settings page (its Drugs block shares a sentence with the phone's page, and the phone's guard holds the two together: the lead decides). The lead reads the route before `main` |
 | DR2A Numbers on the sheet | Built in part on `feat/drugs-sheet-web`, 2 Jan 2027: the count unit (a draft list or a typed word), a whole number for on site and for needed, the number's check, a change of unit clears both numbers and the history keeps them, a number typed in a unit the row no longer has is not stored, two demo rows with counts. **Not built: the "short by" line and the filter Short** (D13). The worker's brief says the app works out no difference; this plan says one. The lead decides. Until then a guard (`drugSheetNumbers.guard.test.ts`) finds no arithmetic on the sheet's numbers in any function |
 | DR3 The sheet on the phone | Not started. After DR2B |
@@ -361,5 +362,4 @@ None. Q72 is answered (see [Decisions from Kyle](#decisions-from-kyle)).
 | DR5 The page for local staff | Not started. After DR2B; security read first |
 | DR6 Docs and orders | Not started. Last |
 
-Next task: the lead gives the Phase 5 worker the column list of the Data model above, and
-dispatches DR1 when a web lane is free.
+Next task: none is given out (2 Jan 2027). DR2 to DR6 are not started.

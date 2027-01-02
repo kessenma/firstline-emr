@@ -1,3 +1,4 @@
+- 2027-01-02: The page says what a Head of surgery is: a label an admin puts on a person for one mission, which lets nobody plan, publish or open a chart.
 - 2027-01-01: A mission's marks are now called Head of anesthesia and Head of surgery; "lead" stays the word for a patient's care team.
 - 2026-12-31: With surgery switched off, the care-team lead reads Lead clinician and Assistant is not offered. (005817a8)
 - 2026-12-28: A mission's case list is open to its members, planners, anesthesia lead and admins. (33ed4699)

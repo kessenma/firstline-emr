@@ -17,6 +17,7 @@ How to add a line:
 
 ### Added
 
+- [staff] [phone] Start here names the short case, drips, paper pages and a mission's anesthesia settings.
 - [staff] [phone] A short anesthesia record for work outside an operation.
 - [admins] [web] A mission's Drugs page shows what the anesthesia records say was used and what was asked for.
 - [staff] [web] Drugs on this mission: a sheet the mission's anesthesia team keeps (on site, needed, notes), with a history under each row.
@@ -74,6 +75,8 @@ How to add a line:
 
 ### Fixed
 
+- [staff] [phone, web] The notice to a newly marked head of anesthesia no longer says that the settings are on the web only.
+- [admins] [phone] In Edit Mission, the Anesthesia settings row no longer stands under the label "On the web admin".
 - [staff] [phone, web] On the anesthesia page, two rates of one drip set close together are no longer printed over each other.
 - [staff] [phone] The anesthesia page says "No dose charted yet." under Drugs only.
 - [staff] [phone, web] The help of "Minutes between rounds in recovery" says the phone's After tab counts with it.

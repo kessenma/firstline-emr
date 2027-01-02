@@ -102,6 +102,26 @@ const CONTENT: Record<StartHereKind, StartHereContent> = {
         where: "An admin picks it in Admin, under Beta Features. The record's screens say whether the check is on.",
         link: { type: 'tab', tab: 'Admin', label: 'Open Admin', adminOnly: true },
       },
+      // The record's second round on the phone: the short case, drips, After the case, paper
+      // pages and a mission's settings page. Each says where the thing is and nothing more.
+      {
+        key: 'short-case',
+        text: 'Chart a short case.',
+        where:
+          'Short case is on the Anesthesia record bar, beside Start a case. It is for anesthesia work outside an operation, on one screen.',
+      },
+      {
+        key: 'drips-after-paper',
+        text: 'Chart a drip, where the patient went, and a photo of a paper record.',
+        where:
+          'In an open case: Drip instead is at the top of the dose form. After the case is on the After tab, once Anesthesia end is charted. Paper pages is on Summary.',
+      },
+      {
+        key: 'mission-settings',
+        text: "Find a mission's Anesthesia settings.",
+        where:
+          "Anesthesia settings is near the top of the Theatre list when the mission's settings are yours to set. To change a setting you need a connection.",
+      },
       {
         key: 'emergency-manual',
         text: 'Emergency manual.',
@@ -128,14 +148,27 @@ export function startHereKind(
 }
 
 /**
- * The words of steps that are marked for the list of texts, so far the step about the requests
- * for anesthesia. The steps above keep their English (tests compare it); StartHereView draws a
- * step's words through `shown()`, and a step that is not marked here reads as it is written.
+ * The words of steps that are marked for the list of texts: the step about the requests for
+ * anesthesia, then the three steps of the record's second round, each step's text and then where
+ * it is. The earlier steps keep their English (tests compare it); StartHereView draws a step's
+ * words through `shown()`, and a step that is not marked here reads as it is written.
  */
 export const MARKED_STEP_WORDS: readonly MessageDescriptor[] = [
   msg('Open the Theatre list and find "Asked for, no case yet".'),
   msg(
     'From Home: My cases, then Theatre list. The list shows it while a request is open. To ask for a patient, use Ask for anesthesia on the Anesthesia record bar of the chart. Asking and taking need a connection.',
+  ),
+  msg('Chart a short case.'),
+  msg(
+    'Short case is on the Anesthesia record bar, beside Start a case. It is for anesthesia work outside an operation, on one screen.',
+  ),
+  msg('Chart a drip, where the patient went, and a photo of a paper record.'),
+  msg(
+    'In an open case: Drip instead is at the top of the dose form. After the case is on the After tab, once Anesthesia end is charted. Paper pages is on Summary.',
+  ),
+  msg("Find a mission's Anesthesia settings."),
+  msg(
+    "Anesthesia settings is near the top of the Theatre list when the mission's settings are yours to set. To change a setting you need a connection.",
   ),
 ];
 
