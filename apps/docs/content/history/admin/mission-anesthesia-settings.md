@@ -1,4 +1,5 @@
 - 2027-01-01: The help of "Minutes between rounds in recovery" says that the phone app's After tab counts with it; it no longer says no screen uses it.
+- 2027-01-01: The page says which cases a mission's settings reach: a case started from a chart now takes the patient's mission, or the one the person picks.
 - 2027-01-01: The page is a screen in the iPhone app too, for the mission's head of anesthesia and for admins; changing a setting there needs a connection.
 - 2027-01-01: A mission's marks are now called Head of anesthesia and Head of surgery, and the anesthesia record is marked "In review" in place of "Beta".
 - 2026-12-29: While an admin allows it, the mission's lead changes the drug list and the templates on this page, with a history under each.
