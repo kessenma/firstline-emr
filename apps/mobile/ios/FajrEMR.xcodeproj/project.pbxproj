@@ -34,6 +34,8 @@
 		CAP000260000000000000001 /* CallLiveTranscription.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAP000160000000000000001 /* CallLiveTranscription.swift */; };
 		CC8FC49F6C8C05F33B81FC62 /* GeistMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B48DC3538D7C7E5D9233F886 /* GeistMono-Regular.ttf */; };
 		CE34B84A90542CD4785E8FD7 /* SecureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 179C87541769055F28452571 /* SecureScreen.swift */; };
+		KAWK00210000000000000001 /* KeepAwake.swift in Sources */ = {isa = PBXBuildFile; fileRef = KAWK00110000000000000001 /* KeepAwake.swift */; };
+		KAWK00220000000000000001 /* KeepAwake.m in Sources */ = {isa = PBXBuildFile; fileRef = KAWK00120000000000000001 /* KeepAwake.m */; };
 		FF57C1E3CFF186E4024F8970 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
@@ -73,6 +75,8 @@
 		CCF98A2A0B19B2A08C4B6651 /* libPods-FajrEMR.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-FajrEMR.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		CEA29851AF5C36EECD22A194 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Medium.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		KAWK00110000000000000001 /* KeepAwake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KeepAwake.swift; path = FajrEMR/KeepAwake.swift; sourceTree = "<group>"; };
+		KAWK00120000000000000001 /* KeepAwake.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = KeepAwake.m; path = FajrEMR/KeepAwake.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -138,6 +142,8 @@
 				179C87541769055F28452571 /* SecureScreen.swift */,
 				7A11C0DE5E1F00A1B2C3D403 /* NotificationTaps.m */,
 				7A11C0DE5E1F00A1B2C3D404 /* NotificationTaps.swift */,
+				KAWK00120000000000000001 /* KeepAwake.m */,
+				KAWK00110000000000000001 /* KeepAwake.swift */,
 				13B07FAE1A68108700A75B9A /* FajrEMR */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
@@ -340,6 +346,8 @@
 				CE34B84A90542CD4785E8FD7 /* SecureScreen.swift in Sources */,
 				7A11C0DE5E1F00A1B2C3D401 /* NotificationTaps.m in Sources */,
 				7A11C0DE5E1F00A1B2C3D402 /* NotificationTaps.swift in Sources */,
+				KAWK00220000000000000001 /* KeepAwake.m in Sources */,
+				KAWK00210000000000000001 /* KeepAwake.swift in Sources */,
 				13B07FBC1A68108700A75B9A /* AppDelegate.swift in Sources */,
 				APNS00030000000000000001 /* APNsDiagnostics.swift in Sources */,
 				APNS00040000000000000001 /* APNsDiagnostics.m in Sources */,
