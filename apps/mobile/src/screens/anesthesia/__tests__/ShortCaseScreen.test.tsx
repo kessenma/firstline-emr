@@ -13,6 +13,8 @@ let mockDoseRows: Record<string, unknown>[] = [];
 let mockMissionRows: Record<string, unknown>[] = [];
 let mockMemberRows: Record<string, unknown>[] = [];
 let mockListedRows: Record<string, unknown>[] = [];
+// The organization's own drug list; empty, the built-in one (a draft) is used.
+let mockDrugRows: Record<string, unknown>[] = [];
 const mockQuery = jest.fn((sql: string) => ({
   data: /FROM surgical_cases/.test(sql)
     ? /COUNT\(\*\)/.test(sql)
@@ -28,7 +30,9 @@ const mockQuery = jest.fn((sql: string) => ({
             ? mockMemberRows
             : /FROM case_list /.test(sql)
               ? mockListedRows
-              : [],
+              : sql === require('../../../utils/anesthesia/rows').DRUG_ROWS_SQL
+                ? mockDrugRows
+                : [],
   error: null,
 }));
 jest.mock('../../../hooks/powersync', () => ({
@@ -193,6 +197,7 @@ beforeEach(() => {
   mockMissionRows = [];
   mockMemberRows = [];
   mockListedRows = [];
+  mockDrugRows = [];
   mockLimitTable = null;
   mockParams = { caseId: 'case-1' };
   mockQuery.mockClear();
@@ -318,6 +323,43 @@ describe('an open short case: one screen', () => {
     expect(view.getAllByLabelText(/^Drug list: /).length).toBeGreaterThan(3);
     // Nothing is filled in for the person.
     expect(view.getByTestId('anesthesia-dose-value').props.children).toBe('_');
+  });
+});
+
+describe('the drug list of a short case\'s forms', () => {
+  const DRAFT_MARK = 'Draft, not yet checked by a clinician.';
+  // One made-up drug of an organization's own list.
+  const OWN_DRUG = { id: 'drug-1', key: 'testocaine', name: 'Testocaine', unit: 'mg', route: 'Local', active: 1, antibiotic: 0, controlled: 0, position: 1 };
+
+  it('the dose form marks the built-in list a draft, and an organization\'s own list not', async () => {
+    const builtIn = await openCase();
+    fireEvent.press(builtIn.getByTestId('anesthesia-short-dose'));
+    expect(builtIn.getByLabelText('Drug list: Lidocaine')).toBeTruthy();
+    expect(builtIn.getByText(DRAFT_MARK)).toBeTruthy();
+    // No template on a short case, so nothing says "From the template".
+    expect(builtIn.queryByText(/From the template/)).toBeNull();
+    builtIn.unmount();
+
+    mockDrugRows = [OWN_DRUG];
+    const own = await openCase();
+    fireEvent.press(own.getByTestId('anesthesia-short-dose'));
+    expect(own.getByLabelText('Drug list: Testocaine')).toBeTruthy();
+    expect(own.queryByText(DRAFT_MARK)).toBeNull();
+  });
+
+  it('the drip form marks the built-in list a draft, and an organization\'s own list not', async () => {
+    const builtIn = await openCase();
+    fireEvent.press(builtIn.getByTestId('anesthesia-short-drip'));
+    expect(builtIn.getByLabelText('Drug list: Propofol')).toBeTruthy();
+    expect(builtIn.getByText(DRAFT_MARK)).toBeTruthy();
+    expect(builtIn.queryByText(/From the template/)).toBeNull();
+    builtIn.unmount();
+
+    mockDrugRows = [OWN_DRUG];
+    const own = await openCase();
+    fireEvent.press(own.getByTestId('anesthesia-short-drip'));
+    expect(own.getByLabelText('Drug list: Testocaine')).toBeTruthy();
+    expect(own.queryByText(DRAFT_MARK)).toBeNull();
   });
 });
 

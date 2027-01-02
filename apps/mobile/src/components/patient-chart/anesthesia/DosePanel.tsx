@@ -344,7 +344,9 @@ export const DosePanel: React.FC<{
           <BigButton label="Drip instead…" variant="outline" compact onPress={onDrip} testID="anesthesia-dose-open-drip" />
         ) : null}
         {noTemplate ? (
-          <SectionLabel>Drug</SectionLabel>
+          // No template here, so the whole list is open. The built-in list is a draft and says so;
+          // an organization's own list carries no mark.
+          <SectionLabel hint={lists.builtInDrugs ? `${recordWord(DRAFT_LABEL)}.` : undefined}>Drug</SectionLabel>
         ) : (
           <>
         <SectionLabel hint={lists.builtInDrugs || lists.builtInTemplates ? t('From the template. {DRAFT_LABEL}.', { DRAFT_LABEL: recordWord(DRAFT_LABEL) }) : t('From the template.')}>Drug</SectionLabel>

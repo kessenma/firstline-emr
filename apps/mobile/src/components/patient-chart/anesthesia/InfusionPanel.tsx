@@ -173,7 +173,9 @@ const StartForm: React.FC<CommonProps & { template: CaseTemplate; lists: Anesthe
     >
       {/* Picking a drug sets its name only: no rate, no unit and no route come with it. */}
       {noTemplate ? (
-        <SectionLabel>Drug</SectionLabel>
+        // No template here, so the whole list is open. The built-in list is a draft and says so;
+        // an organization's own list carries no mark.
+        <SectionLabel hint={lists.builtInDrugs ? `${DRAFT_LABEL}.` : undefined}>Drug</SectionLabel>
       ) : (
         <>
       <SectionLabel hint={lists.builtInDrugs || lists.builtInTemplates ? `From the template. ${DRAFT_LABEL}.` : 'From the template.'}>Drug</SectionLabel>
